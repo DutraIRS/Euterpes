@@ -7,9 +7,9 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files
 
 block_cipher = None
-root = Path(SPECPATH)
+root = Path(SPECPATH).parent  # Go up one level to project root
 
-datas = [("euterpes/resources", "euterpes/resources")]
+datas = [(str(root / "euterpes" / "resources"), "euterpes/resources")]
 
 a = Analysis(
     [str(root / "packaging" / "launcher.py")],
