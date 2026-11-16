@@ -1,0 +1,10 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+hypothesis==6.170.15
+ruff==0.17.5
+mypy==2.4.1
+pyinstaller==6.22.3
+pip-audit==2.10.1
+rational==0.4.0a2  # builds the website (tools/website.py)
+markdown-it-py==4.3.0  # renders docs/*.md for the website

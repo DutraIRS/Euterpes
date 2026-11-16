@@ -1,0 +1,78 @@
+"""The ports: every door between the program and the outside world.
+
+Each port is a small ``Protocol`` with one job. ``euterpes.adapters`` holds the real
+implementations (a sound card, the system clock), the tests hold fakes, and ``euterpes.app``
+is the only place that chooses between them. Services depend on these protocols and on nothing
+concrete, which is what lets them run in tests without hardware and on other platforms.
+
+A port is added here together with its first user, not before.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, Protocol
+
+type Samples = Any
+"""A block of mono sound: a float32 numpy array of shape ``(frames,)`` with values in -1 to 1.
+
+It is typed as ``Any`` on purpose, so that this package never imports numpy.
+"""
+
+type RenderCallback = Callable[[int], Samples]
+"""Called by the sound card for the next ``frames`` samples. Runs on the audio thread."""
+
+
+class Clock(Protocol):
+    """A source of time."""
+
+    def now(self) -> float:
+        """Seconds since an arbitrary start. Never goes back."""
+        ...
+
+
+class AudioOutput(Protocol):
+    """A sound card, or anything that consumes sound at a steady rate.
+
+    Its count of delivered samples is the master clock of the program: the synthesiser, the
+    metronome and the cursor all read :meth:`stream_time`, so they cannot drift apart.
+    """
+
+    sample_rate: int
+    """Samples per second."""
+
+    def start(self, render: RenderCallback) -> None:
+        """Begin pulling sound from ``render``. Does nothing if already started."""
+        ...
+
+    def stop(self) -> None:
+        """Stop pulling sound. Does nothing if already stopped."""
+        ...
+
+    def stream_time(self) -> float:
+        """Seconds of sound delivered since :meth:`start`: frames delivered over the rate."""
+        ...
+
+
+class Synth(Protocol):
+    """Something that makes sound from notes.
+
+    Every ``at`` is a time on the clock of the :class:`AudioOutput` the synthesiser plays
+    through. A time in the past means "as soon as possible".
+    """
+
+    def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
+        """Start a note. ``pitch`` is a MIDI number, ``velocity`` 1 to 127."""
+        ...
+
+    def note_off(self, pitch: int, channel: int, at: float) -> None:
+        """Release a note started with :meth:`note_on`."""
+        ...
+
+    def click(self, accent: bool, at: float) -> None:
+        """Sound one metronome click, stronger when ``accent`` is true."""
+        ...
+
+    def silence(self) -> None:
+        """Stop every sounding and scheduled note at once."""
+        ...

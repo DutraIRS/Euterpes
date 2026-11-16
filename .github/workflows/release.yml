@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Check the tag matches the version
+        shell: pwsh
+        run: |
+          $version = (python -c "import euterpes; print(euterpes.__version__)")
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "tag ${{ github.ref_name }} does not match version $version"
+          }
+      - run: python -m pytest
+      - run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Euterpes-Portable.zip
+            dist/Euterpes-Setup.exe
+            dist/Euterpes.msix
+            dist/SHA256SUMS.txt

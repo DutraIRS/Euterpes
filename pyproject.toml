@@ -1,0 +1,125 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "euterpes"
+description = "Write, hear and practise music: a LilyPond score editor with playback, a metronome and practice tools."
+readme = "README.md"
+license = "Unlicense"
+requires-python = ">=3.12"
+dynamic = ["version"]
+authors = [{ name = "Euterpes contributors" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Education",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Editors",
+    "Topic :: Multimedia :: Sound/Audio :: MIDI",
+]
+dependencies = [
+    "PySide6-Essentials>=6.8",
+    "numpy>=2.0",
+    "sounddevice>=0.5",
+    "mido>=1.3",
+    "python-rtmidi>=1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=7",
+    "hypothesis>=6",
+    "ruff>=0.17",
+    "mypy>=2",
+    "pyinstaller>=6.10",
+    "pip-audit>=2.10",
+    "rational==0.4.0a2",
+    "markdown-it-py>=4",
+]
+
+[project.urls]
+Homepage = "https://dutrairs.github.io/Euterpes/"
+Documentation = "https://dutrairs.github.io/Euterpes/docs/"
+Source = "https://github.com/DutraIRS/Euterpes"
+Issues = "https://github.com/DutraIRS/Euterpes/issues"
+Funding = "https://ko-fi.com/dutrairs"
+
+[project.gui-scripts]
+euterpes = "euterpes.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "euterpes.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["euterpes*"]
+
+[tool.setuptools.package-data]
+euterpes = [
+    "resources/*",
+    "resources/fonts/*",
+    "resources/smufl/*",
+    "resources/locales/*.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers --strict-config --import-mode=importlib"
+markers = [
+    "lilypond: needs a LilyPond installation (skipped when there is none)",
+    "hardware: needs a real sound card or MIDI device (run with -m hardware)",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+# E/F/W: errors. I: imports. UP: modern syntax. B: likely bugs. SIM: simpler code.
+# N: names. D: docstrings on everything public. C90: a complexity cap, for KISS. RUF: ruff's own.
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "N", "D", "C90", "RUF"]
+ignore = [
+    "D105", # magic methods say what they do by their name
+    "D107", # __init__ is documented by its class
+    "RUF001", # musical and Greek characters in strings are deliberate
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+# A test is documented by its name and its module docstring.
+"tests/**" = ["D", "N802", "N806"]
+"packaging/*.spec" = ["D", "F821", "N"]
+
+[tool.coverage.run]
+branch = true
+source = ["euterpes"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "^\\s*\\.\\.\\.$",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["euterpes/core", "euterpes/services"]
+
+[[tool.mypy.overrides]]
+module = "euterpes.core.lilypond.parser"
+ignore_errors = true

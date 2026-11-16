@@ -1,0 +1,39 @@
+# Byte-compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Packaging
+build/
+dist/
+*.egg-info/
+*.egg
+*.spec
+!packaging/euterpes.spec
+*.msix
+*.part
+
+# Tests, coverage and caches
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.ruff_cache/
+.mypy_cache/
+
+# Environments
+.venv/
+venv/
+.env
+
+# Editors
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# Claude Code (local settings, worktrees)
+.claude/

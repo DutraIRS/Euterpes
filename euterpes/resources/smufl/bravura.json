@@ -1,0 +1,1302 @@
+{
+ "defaults": {
+  "arrowShaftThickness": 0.16,
+  "barlineSeparation": 0.4,
+  "beamSpacing": 0.25,
+  "beamThickness": 0.5,
+  "bracketThickness": 0.5,
+  "dashedBarlineDashLength": 0.5,
+  "dashedBarlineGapLength": 0.25,
+  "dashedBarlineThickness": 0.16,
+  "hBarThickness": 1.0,
+  "hairpinThickness": 0.16,
+  "legerLineExtension": 0.4,
+  "legerLineThickness": 0.16,
+  "lyricLineThickness": 0.16,
+  "octaveLineThickness": 0.16,
+  "pedalLineThickness": 0.16,
+  "repeatBarlineDotSeparation": 0.16,
+  "repeatEndingLineThickness": 0.16,
+  "slurEndpointThickness": 0.1,
+  "slurMidpointThickness": 0.22,
+  "staffLineThickness": 0.13,
+  "stemThickness": 0.12,
+  "subBracketThickness": 0.16,
+  "textEnclosureThickness": 0.16,
+  "thickBarlineThickness": 0.5,
+  "thinBarlineThickness": 0.16,
+  "thinThickBarlineSeparation": 0.4,
+  "tieEndpointThickness": 0.1,
+  "tieMidpointThickness": 0.22,
+  "tupletBracketThickness": 0.16
+ },
+ "font": "Bravura",
+ "glyphs": {
+  "accidentalDoubleFlat": {
+   "advance": 1.652,
+   "anchors": {
+    "cutOutNE": [
+     0.988,
+     0.644
+    ],
+    "cutOutSE": [
+     1.336,
+     -0.396
+    ]
+   },
+   "box": [
+    0.0,
+    -0.7,
+    1.644,
+    1.748
+   ],
+   "codepoint": 57956
+  },
+  "accidentalDoubleSharp": {
+   "advance": 1.0,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.5,
+    0.988,
+    0.508
+   ],
+   "codepoint": 57955
+  },
+  "accidentalFlat": {
+   "advance": 0.904,
+   "anchors": {
+    "cutOutNE": [
+     0.252,
+     0.656
+    ],
+    "cutOutSE": [
+     0.504,
+     -0.476
+    ]
+   },
+   "box": [
+    0.0,
+    -0.7,
+    0.904,
+    1.756
+   ],
+   "codepoint": 57952
+  },
+  "accidentalNatural": {
+   "advance": 0.672,
+   "anchors": {
+    "cutOutNE": [
+     0.192,
+     0.776
+    ],
+    "cutOutSW": [
+     0.476,
+     -0.828
+    ]
+   },
+   "box": [
+    0.0,
+    -1.34,
+    0.672,
+    1.364
+   ],
+   "codepoint": 57953
+  },
+  "accidentalParensLeft": {
+   "advance": 0.564,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.992,
+    0.564,
+    0.988
+   ],
+   "codepoint": 57962
+  },
+  "accidentalParensRight": {
+   "advance": 0.564,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.992,
+    0.564,
+    0.988
+   ],
+   "codepoint": 57963
+  },
+  "accidentalSharp": {
+   "advance": 0.996,
+   "anchors": {
+    "cutOutNE": [
+     0.84,
+     0.896
+    ],
+    "cutOutNW": [
+     0.144,
+     0.568
+    ],
+    "cutOutSE": [
+     0.84,
+     -0.596
+    ],
+    "cutOutSW": [
+     0.144,
+     -0.896
+    ]
+   },
+   "box": [
+    0.0,
+    -1.392,
+    0.996,
+    1.4
+   ],
+   "codepoint": 57954
+  },
+  "articAccentAbove": {
+   "advance": 1.356,
+   "anchors": {},
+   "box": [
+    0.0,
+    0.004,
+    1.356,
+    0.98
+   ],
+   "codepoint": 58528
+  },
+  "articAccentBelow": {
+   "advance": 1.356,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.976,
+    1.356,
+    0.0
+   ],
+   "codepoint": 58529
+  },
+  "articMarcatoAbove": {
+   "advance": 0.944,
+   "anchors": {},
+   "box": [
+    -0.004,
+    -0.004,
+    0.94,
+    1.012
+   ],
+   "codepoint": 58540
+  },
+  "articMarcatoBelow": {
+   "advance": 0.944,
+   "anchors": {},
+   "box": [
+    -0.004,
+    -1.016,
+    0.94,
+    0.0
+   ],
+   "codepoint": 58541
+  },
+  "articStaccatissimoAbove": {
+   "advance": 0.408,
+   "anchors": {},
+   "box": [
+    0.004,
+    -0.008,
+    0.4,
+    1.172
+   ],
+   "codepoint": 58534
+  },
+  "articStaccatissimoBelow": {
+   "advance": 0.408,
+   "anchors": {},
+   "box": [
+    0.004,
+    -1.18,
+    0.4,
+    0.0
+   ],
+   "codepoint": 58535
+  },
+  "articStaccatoAbove": {
+   "advance": 0.336,
+   "anchors": {},
+   "box": [
+    0.0,
+    0.0,
+    0.336,
+    0.336
+   ],
+   "codepoint": 58530
+  },
+  "articStaccatoBelow": {
+   "advance": 0.336,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.336,
+    0.336,
+    0.0
+   ],
+   "codepoint": 58531
+  },
+  "articTenutoAbove": {
+   "advance": 1.352,
+   "anchors": {},
+   "box": [
+    -0.004,
+    0.0,
+    1.352,
+    0.192
+   ],
+   "codepoint": 58532
+  },
+  "articTenutoBelow": {
+   "advance": 1.352,
+   "anchors": {},
+   "box": [
+    -0.004,
+    -0.192,
+    1.352,
+    0.0
+   ],
+   "codepoint": 58533
+  },
+  "augmentationDot": {
+   "advance": 0.4,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.2,
+    0.4,
+    0.2
+   ],
+   "codepoint": 57831
+  },
+  "brace": {
+   "advance": 0.28,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.002531,
+    0.277415,
+    4.00244
+   ],
+   "codepoint": 57344
+  },
+  "bracketBottom": {
+   "advance": 1.876,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.18,
+    1.876,
+    0.0
+   ],
+   "codepoint": 57348
+  },
+  "bracketTop": {
+   "advance": 1.876,
+   "anchors": {},
+   "box": [
+    0.0,
+    0.0,
+    1.876,
+    1.18
+   ],
+   "codepoint": 57347
+  },
+  "cClef": {
+   "advance": 2.796,
+   "anchors": {},
+   "box": [
+    0.0,
+    -2.024,
+    2.796,
+    2.024
+   ],
+   "codepoint": 57436
+  },
+  "cClefChange": {
+   "advance": 2.024,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.328,
+    2.024,
+    1.328
+   ],
+   "codepoint": 57467
+  },
+  "dynamicFF": {
+   "advance": 2.436,
+   "anchors": {
+    "opticalCenter": [
+     1.852,
+     0.0
+    ]
+   },
+   "box": [
+    -0.54,
+    -0.608,
+    2.44,
+    1.776
+   ],
+   "codepoint": 58671
+  },
+  "dynamicFFF": {
+   "advance": 3.324,
+   "anchors": {
+    "opticalCenter": [
+     2.472,
+     0.0
+    ]
+   },
+   "box": [
+    -0.62,
+    -0.608,
+    3.32,
+    1.776
+   ],
+   "codepoint": 58672
+  },
+  "dynamicForte": {
+   "advance": 1.456,
+   "anchors": {
+    "opticalCenter": [
+     1.256,
+     0.0
+    ]
+   },
+   "box": [
+    -0.564,
+    -0.608,
+    1.456,
+    1.776
+   ],
+   "codepoint": 58658
+  },
+  "dynamicFortePiano": {
+   "advance": 2.476,
+   "anchors": {
+    "opticalCenter": [
+     1.5,
+     0.0
+    ]
+   },
+   "box": [
+    -0.564,
+    -0.608,
+    2.476,
+    1.776
+   ],
+   "codepoint": 58676
+  },
+  "dynamicMF": {
+   "advance": 3.188,
+   "anchors": {
+    "opticalCenter": [
+     1.796,
+     0.0
+    ]
+   },
+   "box": [
+    -0.08,
+    -0.66,
+    3.272,
+    1.724
+   ],
+   "codepoint": 58669
+  },
+  "dynamicMP": {
+   "advance": 3.304,
+   "anchors": {
+    "opticalCenter": [
+     1.848,
+     0.0
+    ]
+   },
+   "box": [
+    -0.08,
+    -0.568,
+    3.3,
+    1.096
+   ],
+   "codepoint": 58668
+  },
+  "dynamicPP": {
+   "advance": 2.908,
+   "anchors": {
+    "opticalCenter": [
+     1.708,
+     0.0
+    ]
+   },
+   "box": [
+    -0.328,
+    -0.568,
+    2.912,
+    1.096
+   ],
+   "codepoint": 58667
+  },
+  "dynamicPPP": {
+   "advance": 4.288,
+   "anchors": {
+    "opticalCenter": [
+     2.368,
+     0.0
+    ]
+   },
+   "box": [
+    -0.368,
+    -0.568,
+    4.292,
+    1.096
+   ],
+   "codepoint": 58666
+  },
+  "dynamicPiano": {
+   "advance": 1.46,
+   "anchors": {
+    "opticalCenter": [
+     1.22,
+     0.0
+    ]
+   },
+   "box": [
+    -0.356,
+    -0.568,
+    1.464,
+    1.096
+   ],
+   "codepoint": 58656
+  },
+  "dynamicSforzando1": {
+   "advance": 2.416,
+   "anchors": {
+    "opticalCenter": [
+     1.3,
+     0.0
+    ]
+   },
+   "box": [
+    0.0,
+    -0.608,
+    2.416,
+    1.776
+   ],
+   "codepoint": 58678
+  },
+  "dynamicSforzato": {
+   "advance": 2.928,
+   "anchors": {
+    "opticalCenter": [
+     1.76,
+     0.0
+    ]
+   },
+   "box": [
+    0.0,
+    -0.608,
+    2.932,
+    1.776
+   ],
+   "codepoint": 58681
+  },
+  "fClef": {
+   "advance": 2.736,
+   "anchors": {},
+   "box": [
+    -0.02,
+    -2.54,
+    2.736,
+    1.048
+   ],
+   "codepoint": 57442
+  },
+  "fClefChange": {
+   "advance": 1.848,
+   "anchors": {},
+   "box": [
+    -0.06,
+    -1.656,
+    1.852,
+    0.68
+   ],
+   "codepoint": 57468
+  },
+  "fermataAbove": {
+   "advance": 2.42,
+   "anchors": {},
+   "box": [
+    0.012,
+    -0.012,
+    2.42,
+    1.316
+   ],
+   "codepoint": 58560
+  },
+  "fermataBelow": {
+   "advance": 2.42,
+   "anchors": {},
+   "box": [
+    0.012,
+    -1.328,
+    2.42,
+    0.0
+   ],
+   "codepoint": 58561
+  },
+  "flag128thDown": {
+   "advance": 1.1,
+   "anchors": {
+    "stemDownSW": [
+     0.0,
+     -2.076
+    ]
+   },
+   "box": [
+    0.0,
+    -2.32,
+    1.092,
+    3.248
+   ],
+   "codepoint": 57929
+  },
+  "flag128thUp": {
+   "advance": 1.036,
+   "anchors": {
+    "stemUpNW": [
+     0.0,
+     1.9
+    ]
+   },
+   "box": [
+    0.0,
+    -3.248,
+    1.044,
+    2.132
+   ],
+   "codepoint": 57928
+  },
+  "flag16thDown": {
+   "advance": 1.168,
+   "anchors": {
+    "stemDownSW": [
+     0.0,
+     0.128
+    ]
+   },
+   "box": [
+    0.0,
+    -0.036,
+    1.164,
+    3.248026
+   ],
+   "codepoint": 57923
+  },
+  "flag16thUp": {
+   "advance": 1.116,
+   "anchors": {
+    "stemUpNW": [
+     0.0,
+     -0.088
+    ]
+   },
+   "box": [
+    0.0,
+    -3.252,
+    1.116,
+    0.008
+   ],
+   "codepoint": 57922
+  },
+  "flag32ndDown": {
+   "advance": 1.096,
+   "anchors": {
+    "stemDownSW": [
+     0.0,
+     -0.448
+    ]
+   },
+   "box": [
+    0.0,
+    -0.688,
+    1.092,
+    3.248
+   ],
+   "codepoint": 57925
+  },
+  "flag32ndUp": {
+   "advance": 1.048,
+   "anchors": {
+    "stemUpNW": [
+     0.0,
+     0.376
+    ]
+   },
+   "box": [
+    0.0,
+    -3.248,
+    1.044,
+    0.596
+   ],
+   "codepoint": 57924
+  },
+  "flag64thDown": {
+   "advance": 1.1,
+   "anchors": {
+    "stemDownSW": [
+     0.0,
+     -1.244
+    ]
+   },
+   "box": [
+    0.0,
+    -1.504,
+    1.092,
+    3.248
+   ],
+   "codepoint": 57927
+  },
+  "flag64thUp": {
+   "advance": 1.048,
+   "anchors": {
+    "stemUpNW": [
+     0.0,
+     1.172
+    ]
+   },
+   "box": [
+    0.0,
+    -3.248,
+    1.044,
+    1.388
+   ],
+   "codepoint": 57926
+  },
+  "flag8thDown": {
+   "advance": 1.224,
+   "anchors": {
+    "graceNoteSlashNW": [
+     -0.596,
+     2.168
+    ],
+    "graceNoteSlashSE": [
+     1.328,
+     0.628
+    ],
+    "stemDownSW": [
+     0.0,
+     0.132
+    ]
+   },
+   "box": [
+    0.0,
+    -0.056,
+    1.224,
+    3.232
+   ],
+   "codepoint": 57921
+  },
+  "flag8thUp": {
+   "advance": 1.056,
+   "anchors": {
+    "graceNoteSlashNE": [
+     1.284,
+     -0.796
+    ],
+    "graceNoteSlashSW": [
+     -0.644,
+     -2.456
+    ],
+    "stemUpNW": [
+     0.0,
+     -0.04
+    ]
+   },
+   "box": [
+    0.0,
+    -3.24,
+    1.056,
+    0.036
+   ],
+   "codepoint": 57920
+  },
+  "gClef": {
+   "advance": 2.684,
+   "anchors": {},
+   "box": [
+    0.0,
+    -2.632,
+    2.684,
+    4.392
+   ],
+   "codepoint": 57424
+  },
+  "gClef8vb": {
+   "advance": 2.656,
+   "anchors": {},
+   "box": [
+    0.0,
+    -3.512,
+    2.684,
+    4.392
+   ],
+   "codepoint": 57426
+  },
+  "gClefChange": {
+   "advance": 1.76,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.82,
+    1.76,
+    2.828
+   ],
+   "codepoint": 57466
+  },
+  "noteheadBlack": {
+   "advance": 1.18,
+   "anchors": {
+    "cutOutNW": [
+     0.208,
+     0.3
+    ],
+    "cutOutSE": [
+     0.94,
+     -0.296
+    ],
+    "splitStemDownNE": [
+     0.968,
+     -0.248
+    ],
+    "splitStemDownNW": [
+     0.12,
+     -0.416
+    ],
+    "splitStemUpSE": [
+     1.092,
+     0.392
+    ],
+    "splitStemUpSW": [
+     0.312,
+     0.356
+    ],
+    "stemDownNW": [
+     0.0,
+     -0.168
+    ],
+    "stemUpSE": [
+     1.18,
+     0.168
+    ]
+   },
+   "box": [
+    0.0,
+    -0.5,
+    1.18,
+    0.5
+   ],
+   "codepoint": 57508
+  },
+  "noteheadDoubleWhole": {
+   "advance": 2.396,
+   "anchors": {
+    "noteheadOrigin": [
+     0.36,
+     0.0
+    ],
+    "stemDownNW": [
+     0.36,
+     0.004
+    ],
+    "stemUpSE": [
+     2.036,
+     0.004
+    ]
+   },
+   "box": [
+    0.0,
+    -0.62,
+    2.396,
+    0.62
+   ],
+   "codepoint": 57504
+  },
+  "noteheadHalf": {
+   "advance": 1.18,
+   "anchors": {
+    "cutOutNW": [
+     0.204,
+     0.296
+    ],
+    "cutOutSE": [
+     0.98,
+     -0.3
+    ],
+    "splitStemDownNE": [
+     0.956,
+     -0.3
+    ],
+    "splitStemDownNW": [
+     0.128,
+     -0.428
+    ],
+    "splitStemUpSE": [
+     1.108,
+     0.372
+    ],
+    "splitStemUpSW": [
+     0.328,
+     0.38
+    ],
+    "stemDownNW": [
+     0.0,
+     -0.168
+    ],
+    "stemUpSE": [
+     1.18,
+     0.168
+    ]
+   },
+   "box": [
+    0.0,
+    -0.5,
+    1.18,
+    0.5
+   ],
+   "codepoint": 57507
+  },
+  "noteheadWhole": {
+   "advance": 1.688,
+   "anchors": {
+    "cutOutNW": [
+     0.172,
+     0.332
+    ],
+    "cutOutSE": [
+     1.532,
+     -0.364
+    ]
+   },
+   "box": [
+    0.0,
+    -0.5,
+    1.688,
+    0.5
+   ],
+   "codepoint": 57506
+  },
+  "ornamentTrill": {
+   "advance": 2.084,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.04,
+    2.084,
+    1.56
+   ],
+   "codepoint": 58726
+  },
+  "repeatDot": {
+   "advance": 0.4,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.2,
+    0.4,
+    0.2
+   ],
+   "codepoint": 57412
+  },
+  "repeatDots": {
+   "advance": 0.4,
+   "anchors": {},
+   "box": [
+    0.0,
+    1.272,
+    0.4,
+    2.68
+   ],
+   "codepoint": 57411
+  },
+  "rest128th": {
+   "advance": 1.94,
+   "anchors": {},
+   "box": [
+    0.0,
+    -3.0,
+    1.94,
+    2.756
+   ],
+   "codepoint": 58602
+  },
+  "rest16th": {
+   "advance": 1.28,
+   "anchors": {},
+   "box": [
+    0.0,
+    -2.0,
+    1.28,
+    0.716
+   ],
+   "codepoint": 58599
+  },
+  "rest32nd": {
+   "advance": 1.452,
+   "anchors": {},
+   "box": [
+    0.0,
+    -2.0,
+    1.452,
+    1.704
+   ],
+   "codepoint": 58600
+  },
+  "rest64th": {
+   "advance": 1.696,
+   "anchors": {},
+   "box": [
+    0.0,
+    -3.012,
+    1.692,
+    1.72
+   ],
+   "codepoint": 58601
+  },
+  "rest8th": {
+   "advance": 1.0,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.004,
+    0.988,
+    0.696
+   ],
+   "codepoint": 58598
+  },
+  "restDoubleWhole": {
+   "advance": 0.504,
+   "anchors": {},
+   "box": [
+    0.0,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "codepoint": 58594
+  },
+  "restHBar": {
+   "advance": 3.136,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.084,
+    3.128,
+    1.044
+   ],
+   "codepoint": 58606
+  },
+  "restHalf": {
+   "advance": 1.132,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.008,
+    1.128,
+    0.568
+   ],
+   "codepoint": 58596
+  },
+  "restLonga": {
+   "advance": 0.5,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.996,
+    0.5,
+    1.0
+   ],
+   "codepoint": 58593
+  },
+  "restQuarter": {
+   "advance": 1.08,
+   "anchors": {},
+   "box": [
+    0.004,
+    -1.5,
+    1.08,
+    1.492
+   ],
+   "codepoint": 58597
+  },
+  "restWhole": {
+   "advance": 1.132,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.54,
+    1.128,
+    0.036
+   ],
+   "codepoint": 58595
+  },
+  "timeSig0": {
+   "advance": 1.88,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.0,
+    1.8,
+    1.004
+   ],
+   "codepoint": 57472
+  },
+  "timeSig1": {
+   "advance": 1.336,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.0,
+    1.256,
+    1.004
+   ],
+   "codepoint": 57473
+  },
+  "timeSig2": {
+   "advance": 1.784,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.028,
+    1.704,
+    1.016
+   ],
+   "codepoint": 57474
+  },
+  "timeSig3": {
+   "advance": 1.684,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.004,
+    1.604,
+    0.996
+   ],
+   "codepoint": 57475
+  },
+  "timeSig4": {
+   "advance": 1.88,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.0,
+    1.8,
+    1.004
+   ],
+   "codepoint": 57476
+  },
+  "timeSig5": {
+   "advance": 1.612,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.004,
+    1.532,
+    0.984
+   ],
+   "codepoint": 57477
+  },
+  "timeSig6": {
+   "advance": 1.736,
+   "anchors": {},
+   "box": [
+    0.08,
+    -0.996,
+    1.656,
+    1.004
+   ],
+   "codepoint": 57478
+  },
+  "timeSig7": {
+   "advance": 1.764,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.0,
+    1.684,
+    0.996
+   ],
+   "codepoint": 57479
+  },
+  "timeSig8": {
+   "advance": 1.744,
+   "anchors": {},
+   "box": [
+    0.08,
+    -1.036,
+    1.664,
+    1.036
+   ],
+   "codepoint": 57480
+  },
+  "timeSig9": {
+   "advance": 1.736,
+   "anchors": {},
+   "box": [
+    0.08,
+    -0.996,
+    1.656,
+    1.004
+   ],
+   "codepoint": 57481
+  },
+  "timeSigCommon": {
+   "advance": 1.696,
+   "anchors": {},
+   "box": [
+    0.02,
+    -0.996,
+    1.696,
+    1.004
+   ],
+   "codepoint": 57482
+  },
+  "timeSigCutCommon": {
+   "advance": 1.668,
+   "anchors": {},
+   "box": [
+    0.0,
+    -1.436,
+    1.672,
+    1.444
+   ],
+   "codepoint": 57483
+  },
+  "tuplet0": {
+   "advance": 1.276,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.032,
+    1.272,
+    1.5
+   ],
+   "codepoint": 59520
+  },
+  "tuplet1": {
+   "advance": 0.984,
+   "anchors": {},
+   "box": [
+    0.04,
+    0.0,
+    1.024,
+    1.488
+   ],
+   "codepoint": 59521
+  },
+  "tuplet2": {
+   "advance": 1.276,
+   "anchors": {},
+   "box": [
+    0.04,
+    -0.024,
+    1.316,
+    1.5
+   ],
+   "codepoint": 59522
+  },
+  "tuplet3": {
+   "advance": 1.184,
+   "anchors": {},
+   "box": [
+    0.04,
+    -0.032,
+    1.224,
+    1.5
+   ],
+   "codepoint": 59523
+  },
+  "tuplet4": {
+   "advance": 1.212,
+   "anchors": {},
+   "box": [
+    0.04,
+    0.0,
+    1.252,
+    1.488
+   ],
+   "codepoint": 59524
+  },
+  "tuplet5": {
+   "advance": 1.268,
+   "anchors": {},
+   "box": [
+    0.04,
+    -0.032,
+    1.308,
+    1.492
+   ],
+   "codepoint": 59525
+  },
+  "tuplet6": {
+   "advance": 1.216,
+   "anchors": {},
+   "box": [
+    0.04,
+    -0.032,
+    1.256,
+    1.5
+   ],
+   "codepoint": 59526
+  },
+  "tuplet7": {
+   "advance": 1.212,
+   "anchors": {},
+   "box": [
+    0.12,
+    -0.016,
+    1.332,
+    1.488
+   ],
+   "codepoint": 59527
+  },
+  "tuplet8": {
+   "advance": 1.252,
+   "anchors": {},
+   "box": [
+    0.04,
+    -0.032,
+    1.292,
+    1.5
+   ],
+   "codepoint": 59528
+  },
+  "tuplet9": {
+   "advance": 1.216,
+   "anchors": {},
+   "box": [
+    0.04,
+    -0.032,
+    1.256,
+    1.5
+   ],
+   "codepoint": 59529
+  },
+  "tupletColon": {
+   "advance": 0.444,
+   "anchors": {},
+   "box": [
+    0.04,
+    0.232,
+    0.484,
+    1.072
+   ],
+   "codepoint": 59530
+  }
+ },
+ "version": 1.482
+}
