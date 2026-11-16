@@ -12,8 +12,8 @@ from euterpes import APP_NAME, __version__
 
 def version_tuple(version: str) -> str:
     """The dotted-quad tuple a version resource wants, always four numbers."""
-    parts = [int(part) for part in version.split(".")[:3]]
-    return "(" + ", ".join([*parts, 0]) + ")"
+    parts = [str(int(part)) for part in version.split(".")[:3]]
+    return "(" + ", ".join([*parts, "0"]) + ")"
 
 
 TEMPLATE = f"""# UTF-8
