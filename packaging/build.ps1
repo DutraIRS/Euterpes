@@ -1,0 +1,54 @@
+# Build the Windows distribution: PyInstaller folder, portable zip, Inno Setup installer.
+# Usage: powershell -ExecutionPolicy Bypass -File packaging\build.ps1 [-SkipInstaller] [-SkipZip]
+param(
+    [switch]$SkipInstaller,
+    [switch]$SkipZip
+)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+
+$venvPython = Join-Path $root ".venv\Scripts\python.exe"
+if (-not (Test-Path $venvPython)) { $venvPython = "python" }
+
+# Run the test suite first: a broken build is worse than no build.
+& $venvPython -m pytest -q
+if ($LASTEXITCODE -ne 0) { throw "tests failed; aborting build" }
+
+# The version, read once, given to every artefact.
+$version = & $venvPython -c "import euterpes; print(euterpes.__version__)"
+$env:EUTERPES_VERSION = $version
+Write-Host "Building Euterpes $version"
+
+# Version resource for the executable.
+New-Item -ItemType Directory -Force -Path "build" | Out-Null
+& $venvPython packaging\make_version_info.py | Out-File -FilePath "build\version_info.txt" -Encoding ascii
+
+# PyInstaller one-folder build.
+& $venvPython -m PyInstaller --noconfirm --clean packaging\euterpes.spec
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
+
+# The packaged program must prove itself.
+& (Join-Path $root "dist\Euterpes\Euterpes.exe") --self-test
+if ($LASTEXITCODE -ne 0) { throw "packaged self-test failed" }
+
+if (-not $SkipZip) {
+    Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force
+}
+
+if (-not $SkipInstaller) {
+    $iscc = Get-ChildItem "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue
+    if (-not $iscc) { $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue }
+    if ($iscc) {
+        & $iscc.FullName "packaging\installer.iss"
+        if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+    } else {
+        Write-Warning "Inno Setup 6 not found; installer skipped."
+    }
+}
+
+# Checksums over everything in dist.
+$hashes = Get-ChildItem "dist" -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+    ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+$hashes | Out-File -FilePath "dist\SHA256SUMS.txt" -Encoding ascii
+Write-Host "Done. Artefacts in $root\dist"

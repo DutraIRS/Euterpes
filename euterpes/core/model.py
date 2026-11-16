@@ -1,0 +1,416 @@
+"""The score model: what the LilyPond reader produces and everything else consumes.
+
+These are plain frozen dataclasses. Time is exact: every position and length is a fraction of a
+whole note. Positions are in *written* time, the time of the page, where a repeated passage
+appears once. :mod:`euterpes.core.timing` turns written time into performance time.
+
+The model is deliberately small. It holds what the program understands of a LilyPond file, and
+each note remembers where it was written (:class:`Span`), so an edit can go back to the text.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from enum import Enum
+from fractions import Fraction
+
+from euterpes.core.duration import Duration
+from euterpes.core.pitch import C_MAJOR, Key, Pitch
+
+
+class EventKind(Enum):
+    """What an :class:`Event` is."""
+
+    NOTE = "note"
+    """One pitch or a chord."""
+    REST = "rest"
+    SKIP = "skip"
+    """Takes time and draws nothing (LilyPond's ``s``)."""
+    MEASURE_REST = "measure-rest"
+    """One or more whole bars of rest (LilyPond's ``R``)."""
+
+
+class Clef(Enum):
+    """The clefs the program draws."""
+
+    TREBLE = "treble"
+    BASS = "bass"
+    ALTO = "alto"
+    TENOR = "tenor"
+    TREBLE_8VB = "treble_8"
+    """A treble clef that sounds an octave lower, as tenor voices read."""
+
+
+class Barline(Enum):
+    """The line drawn at the end of a bar."""
+
+    NORMAL = "|"
+    DOUBLE = "||"
+    FINAL = "|."
+    REPEAT_START = ".|:"
+    REPEAT_END = ":|."
+    REPEAT_END_START = ":|.|:"
+    INVISIBLE = ""
+
+
+class BeamMark(Enum):
+    """A beam the composer wrote by hand, with ``[`` and ``]`` in LilyPond."""
+
+    AUTO = "auto"
+    """No mark: the engraver beams by the metre."""
+    START = "start"
+    END = "end"
+
+
+class GroupKind(Enum):
+    """How a group of staves is joined at the left."""
+
+    BRACE = "brace"
+    """A piano brace (LilyPond's ``PianoStaff`` and ``GrandStaff``)."""
+    BRACKET = "bracket"
+    """A bracket (LilyPond's ``StaffGroup`` and ``ChoirStaff``)."""
+
+
+@dataclass(frozen=True, slots=True)
+class Span:
+    """A stretch of the source text, as offsets from its start. ``end`` is exclusive."""
+
+    start: int
+    end: int
+
+    def contains(self, offset: int) -> bool:
+        """Whether ``offset`` falls inside the span."""
+        return self.start <= offset < self.end
+
+
+@dataclass(frozen=True, slots=True)
+class Note:
+    """One pitch of an event.
+
+    Attributes:
+        pitch: The spelled pitch.
+        tie: Whether a tie joins this note to the next note of the same pitch in its voice.
+        forced_accidental: The composer asked for the accidental to be printed (``!``).
+        cautionary: The composer asked for a cautionary accidental in brackets (``?``).
+        span: Where the pitch, with its octave marks, is written.
+    """
+
+    pitch: Pitch
+    tie: bool = False
+    forced_accidental: bool = False
+    cautionary: bool = False
+    span: Span | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Tuplet:
+    """Membership of a tuplet. Events that share an ``id`` sit under one bracket.
+
+    A triplet has ``numerator=3`` and ``denominator=2``: three notes in the time of two.
+
+    Attributes:
+        id: Identifies the bracket within its score.
+        numerator: The number printed over the bracket.
+        denominator: How many notes of the same value the group replaces.
+    """
+
+    id: int
+    numerator: int
+    denominator: int
+
+    @property
+    def ratio(self) -> Fraction:
+        """The factor the tuplet applies to each length: 2/3 for a triplet."""
+        return Fraction(self.denominator, self.numerator)
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    """Something that happens in a voice at one moment: a note, a chord or a rest.
+
+    Attributes:
+        id: Unique within its score. It is stable for one reading of the text, not across edits.
+        kind: Note, rest, skip or bar rest.
+        onset: The written position, in whole notes from the start of the piece.
+        length: How long it lasts, in whole notes, with tuplets and multipliers applied.
+            A grace note has length 0.
+        duration: The notated shape: note value, dots and multiplier.
+        notes: The pitches. Empty unless ``kind`` is ``NOTE``.
+        tuplet: The tuplet the event belongs to, if any.
+        grace: Whether this is a grace note, drawn small before the next event.
+        beam: A beam written by hand.
+        slur_starts: How many slurs begin here.
+        slur_ends: How many slurs end here.
+        articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
+        dynamic: A dynamic that starts here, such as ``"p"`` or ``"mf"``. Empty if none.
+        span: Where the whole event is written, duration included.
+    """
+
+    id: int
+    kind: EventKind
+    onset: Fraction
+    length: Fraction
+    duration: Duration
+    notes: tuple[Note, ...] = ()
+    tuplet: Tuplet | None = None
+    grace: bool = False
+    beam: BeamMark = BeamMark.AUTO
+    slur_starts: int = 0
+    slur_ends: int = 0
+    articulations: tuple[str, ...] = ()
+    dynamic: str = ""
+    span: Span | None = None
+
+    def __post_init__(self) -> None:
+        if (self.kind is EventKind.NOTE) != bool(self.notes):
+            raise ValueError("an event has notes exactly when its kind is NOTE")
+        if self.length < 0:
+            raise ValueError(f"length cannot be negative, got {self.length}")
+
+    @property
+    def end(self) -> Fraction:
+        """The written position where the event stops."""
+        return self.onset + self.length
+
+
+@dataclass(frozen=True, slots=True)
+class Voice:
+    r"""One melodic line on a staff.
+
+    Attributes:
+        number: 0 for the only voice of a passage, whose stems follow the pitch. In a passage
+            with several voices, 1 and 3 point their stems up and 2 and 4 down, like LilyPond's
+            ``\voiceOne`` to ``\voiceFour``.
+        events: The events in order of onset. They do not overlap.
+    """
+
+    number: int
+    events: tuple[Event, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TimeSignature:
+    """A metre such as 3/4.
+
+    Attributes:
+        numerator: The upper number.
+        denominator: The lower number: 4 for crotchets, 8 for quavers.
+    """
+
+    numerator: int
+    denominator: int
+
+    def __post_init__(self) -> None:
+        if self.numerator <= 0 or self.denominator <= 0:
+            raise ValueError(f"not a time signature: {self.numerator}/{self.denominator}")
+
+    @property
+    def bar_length(self) -> Fraction:
+        """The length of one full bar, in whole notes."""
+        return Fraction(self.numerator, self.denominator)
+
+
+@dataclass(frozen=True, slots=True)
+class ClefChange:
+    """A clef that takes effect at a written position."""
+
+    position: Fraction
+    clef: Clef
+
+
+@dataclass(frozen=True, slots=True)
+class KeyChange:
+    """A key signature that takes effect at a written position."""
+
+    position: Fraction
+    key: Key
+
+
+@dataclass(frozen=True, slots=True)
+class TimeChange:
+    """A time signature that takes effect at a written position."""
+
+    position: Fraction
+    time: TimeSignature
+
+
+@dataclass(frozen=True, slots=True)
+class TempoMark:
+    """A tempo indication such as ``Allegro`` or a crotchet at 120.
+
+    Attributes:
+        position: The written position where it applies.
+        beat: The length of the beat it counts, in whole notes: 1/4 for a crotchet.
+        per_minute: Beats per minute, or None for a mark that is only a word.
+        text: The word, such as ``"Allegro"``. Empty if none.
+    """
+
+    position: Fraction
+    beat: Fraction
+    per_minute: float | None
+    text: str = ""
+
+
+DEFAULT_TIME = TimeSignature(4, 4)
+"""The metre of a piece that names none."""
+
+DEFAULT_TEMPO = TempoMark(Fraction(0), Fraction(1, 4), 60.0)
+"""The tempo of a piece that names none: 60 crotchets a minute, as LilyPond plays it."""
+
+
+@dataclass(frozen=True, slots=True)
+class Staff:
+    """One staff with its voices.
+
+    Attributes:
+        number: The position of the staff in the score, from 0 at the top.
+        name: The name given in the source, or empty.
+        voices: The voices that have events on this staff.
+        clefs: Clef changes in order. The first is at position 0.
+        keys: Key changes in order. The first is at position 0.
+    """
+
+    number: int
+    name: str = ""
+    voices: tuple[Voice, ...] = ()
+    clefs: tuple[ClefChange, ...] = (ClefChange(Fraction(0), Clef.TREBLE),)
+    keys: tuple[KeyChange, ...] = (KeyChange(Fraction(0), C_MAJOR),)
+
+    def __post_init__(self) -> None:
+        if not self.clefs or self.clefs[0].position != 0:
+            raise ValueError("a staff needs a clef at position 0")
+        if not self.keys or self.keys[0].position != 0:
+            raise ValueError("a staff needs a key at position 0")
+
+    def clef_at(self, position: Fraction) -> Clef:
+        """The clef in effect at a written position."""
+        return change_at(self.clefs, position).clef
+
+    def key_at(self, position: Fraction) -> Key:
+        """The key in effect at a written position."""
+        return change_at(self.keys, position).key
+
+
+@dataclass(frozen=True, slots=True)
+class StaffGroup:
+    """Staves joined by a brace or a bracket.
+
+    Attributes:
+        kind: Brace or bracket.
+        staves: The numbers of the staves in the group, top to bottom.
+    """
+
+    kind: GroupKind
+    staves: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Bar:
+    """One bar of the score.
+
+    Attributes:
+        index: Its place in the score, from 0.
+        number: The printed bar number. A pickup bar has number 0.
+        start: The written position where it begins.
+        length: Its length in whole notes. Pickup and final bars may be short.
+        barline: The line at its end.
+    """
+
+    index: int
+    number: int
+    start: Fraction
+    length: Fraction
+    barline: Barline = Barline.NORMAL
+
+    @property
+    def end(self) -> Fraction:
+        """The written position where the bar stops."""
+        return self.start + self.length
+
+
+@dataclass(frozen=True, slots=True)
+class Section:
+    """A stretch of written time that is played from ``start`` to ``end`` without a jump."""
+
+    start: Fraction
+    end: Fraction
+
+
+@dataclass(frozen=True, slots=True)
+class Volta:
+    """An alternative ending of a repeat, drawn as a bracket with a label such as ``1.``."""
+
+    start: Fraction
+    end: Fraction
+    label: str
+
+
+@dataclass(frozen=True, slots=True)
+class Score:
+    """A whole piece, as far as the program understands it.
+
+    Attributes:
+        staves: The staves, top to bottom.
+        groups: Braces and brackets that join staves.
+        times: Time signature changes in order. The first is at position 0.
+        tempos: Tempo marks in order. May be empty, which means :data:`DEFAULT_TEMPO`.
+        bars: Every bar, in order, with no gaps.
+        play_order: The sections in the order they are played. A piece without repeats has one
+            section that covers it. A repeated passage appears twice.
+        voltas: Alternative endings.
+        header: The fields of the LilyPond header, such as ``("title", "Minuet")``.
+    """
+
+    staves: tuple[Staff, ...] = ()
+    groups: tuple[StaffGroup, ...] = ()
+    times: tuple[TimeChange, ...] = (TimeChange(Fraction(0), DEFAULT_TIME),)
+    tempos: tuple[TempoMark, ...] = ()
+    bars: tuple[Bar, ...] = ()
+    play_order: tuple[Section, ...] = ()
+    voltas: tuple[Volta, ...] = ()
+    header: tuple[tuple[str, str], ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.times or self.times[0].position != 0:
+            raise ValueError("a score needs a time signature at position 0")
+
+    @property
+    def length(self) -> Fraction:
+        """The written length of the piece: the end of its last bar."""
+        return self.bars[-1].end if self.bars else Fraction(0)
+
+    @property
+    def title(self) -> str:
+        """The title from the header, or an empty string."""
+        return self.header_field("title")
+
+    def header_field(self, name: str) -> str:
+        """A header field by name, or an empty string when it is absent."""
+        return next((value for key, value in self.header if key == name), "")
+
+    def events(self) -> Iterator[Event]:
+        """Every event of every voice, staff by staff. Not sorted across voices."""
+        for staff in self.staves:
+            for voice in staff.voices:
+                yield from voice.events
+
+    def time_at(self, position: Fraction) -> TimeSignature:
+        """The time signature in effect at a written position."""
+        return change_at(self.times, position).time
+
+    def bar_at(self, position: Fraction) -> Bar | None:
+        """The bar that contains a written position, or None outside the piece."""
+        return next((bar for bar in self.bars if bar.start <= position < bar.end), None)
+
+
+def change_at[T: (ClefChange, KeyChange, TimeChange)](
+    changes: Sequence[T], position: Fraction
+) -> T:
+    """The last change at or before ``position``. ``changes`` is sorted and starts at 0."""
+    current = changes[0]
+    for change in changes:
+        if change.position > position:
+            break
+        current = change
+    return current

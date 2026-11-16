@@ -1,0 +1,143 @@
+"""The layering rules of the package, checked from its import statements.
+
+| Layer      | May import                                                        |
+|------------|-------------------------------------------------------------------|
+| core       | the standard library                                              |
+| dsp        | numpy and core                                                    |
+| adapters   | their input and output libraries, core and dsp. Never Qt.         |
+| services   | core                                                              |
+| ui         | anything                                                          |
+
+Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``. Any layer may import
+the bare ``euterpes`` package, which holds only names and addresses.
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+PACKAGE = Path(__file__).resolve().parents[1] / "euterpes"
+
+# layer -> (layers of this package it may import, third-party packages it may import)
+RULES: dict[str, tuple[set[str], set[str]]] = {
+    "core": ({"core"}, set()),
+    "dsp": ({"core", "dsp"}, {"numpy"}),
+    "adapters": ({"core", "dsp", "adapters"}, {"numpy", "sounddevice", "mido", "rtmidi"}),
+    "services": ({"core", "services"}, set()),
+}
+MAY_IMPORT_UI = {"app", "__main__"}
+
+
+def imported_modules(path: Path, package_root: Path) -> set[str]:
+    """Every module a file imports, as absolute dotted names."""
+    relative = path.relative_to(package_root.parent).with_suffix("")
+    own_package = list(relative.parts[:-1])
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            base = own_package[: len(own_package) - node.level + 1] if node.level else []
+            module = ".".join([*base, *(node.module.split(".") if node.module else [])])
+            for alias in node.names:
+                submodule = f"{module}.{alias.name}"
+                found.add(submodule if _is_module(submodule, package_root) else module)
+    return found
+
+
+def _is_module(dotted: str, package_root: Path) -> bool:
+    """Whether a dotted name is a module or package of the tree under test.
+
+    ``from euterpes import settings`` imports a module and ``from euterpes import APP_NAME``
+    a constant. Only the file system tells them apart.
+    """
+    target = package_root.parent.joinpath(*dotted.split("."))
+    return target.is_dir() or target.with_suffix(".py").is_file()
+
+
+def violations(package_root: Path) -> list[str]:
+    """Every import that breaks a rule, as ``file: imports module``."""
+    name = package_root.name
+    problems = []
+    for path in sorted(package_root.rglob("*.py")):
+        parts = path.relative_to(package_root).parts
+        layer = parts[0] if len(parts) > 1 else ""
+        for module in sorted(imported_modules(path, package_root)):
+            top, _, rest = module.partition(".")
+            target_layer = rest.split(".")[0] if top == name else None
+            if not _allowed(layer, path.stem, top, target_layer, top == name):
+                problems.append(f"{path.relative_to(package_root.parent)}: imports {module}")
+    return problems
+
+
+def _allowed(layer: str, stem: str, top: str, target_layer: str | None, internal: bool) -> bool:
+    if internal and target_layer == "ui":
+        return layer == "ui" or (layer == "" and stem in MAY_IMPORT_UI)
+    if layer not in RULES:
+        return True  # ui and the modules at the root of the package may import anything else
+    layers, third_party = RULES[layer]
+    if internal:
+        return target_layer == "" or target_layer in layers
+    return top in sys.stdlib_module_names or top in third_party
+
+
+def test_the_package_follows_its_layering_rules():
+    assert violations(PACKAGE) == []
+
+
+def test_every_layer_exists():
+    for layer in [*RULES, "ui"]:
+        assert (PACKAGE / layer).is_dir(), f"missing layer: {layer}"
+
+
+def _write(root: Path, relative: str, source: str) -> None:
+    target = root / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(source, encoding="utf-8")
+
+
+def test_the_check_catches_each_kind_of_forbidden_import(tmp_path):
+    package = tmp_path / "euterpes"
+    _write(package, "__init__.py", "")
+    _write(
+        package,
+        "core/ok.py",
+        "import fractions\nfrom euterpes.core import other\nimport euterpes\n",
+    )
+    _write(package, "core/uses_numpy.py", "import numpy\n")
+    _write(package, "core/uses_qt.py", "from PySide6.QtCore import QObject\n")
+    _write(package, "core/uses_dsp.py", "from euterpes.dsp import synth\n")
+    _write(package, "core/relative.py", "from ..ui import theme\n")
+    _write(package, "dsp/ok.py", "import numpy\nfrom euterpes.core import model\n")
+    _write(package, "dsp/uses_adapter.py", "from euterpes.adapters import audio\n")
+    _write(package, "services/uses_adapter.py", "import sounddevice\n")
+    _write(
+        package,
+        "services/uses_settings.py",
+        "from euterpes import settings\nimport euterpes.paths\n",
+    )
+    _write(package, "adapters/uses_qt.py", "import PySide6.QtCore\n")
+    _write(
+        package,
+        "ui/ok.py",
+        "from PySide6.QtWidgets import QWidget\nfrom euterpes.services import x\n",
+    )
+    _write(package, "settings.py", "from euterpes.ui import theme\n")
+    _write(package, "app.py", "from euterpes.ui import main_window\nimport PySide6\n")
+
+    found = {problem.replace("\\", "/") for problem in violations(package)}
+
+    assert found == {
+        "euterpes/core/uses_numpy.py: imports numpy",
+        "euterpes/core/uses_qt.py: imports PySide6.QtCore",
+        "euterpes/core/uses_dsp.py: imports euterpes.dsp",
+        "euterpes/core/relative.py: imports euterpes.ui",
+        "euterpes/dsp/uses_adapter.py: imports euterpes.adapters",
+        "euterpes/services/uses_adapter.py: imports sounddevice",
+        "euterpes/services/uses_settings.py: imports euterpes.paths",
+        "euterpes/services/uses_settings.py: imports euterpes.settings",
+        "euterpes/adapters/uses_qt.py: imports PySide6.QtCore",
+        "euterpes/settings.py: imports euterpes.ui",
+    }

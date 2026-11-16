@@ -1,0 +1,51 @@
+"""Cutting written time into bars.
+
+The LilyPond reader and the tests both need this, so it lives apart from either.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from fractions import Fraction
+
+from euterpes.core.model import Bar, Barline, TimeChange, change_at
+
+
+def build_bars(
+    times: Sequence[TimeChange],
+    length: Fraction,
+    partial: Fraction | None = None,
+    barlines: Mapping[Fraction, Barline] | None = None,
+) -> tuple[Bar, ...]:
+    """Cut a piece of ``length`` whole notes into bars.
+
+    A bar is as long as the time signature in effect at its start says. It is cut short by a
+    time signature change that falls inside it, and the last bar stops where the music stops.
+
+    Args:
+        times: Time signature changes, sorted, the first at position 0.
+        length: The written length of the music.
+        partial: The length of a pickup bar before the first full bar, if there is one.
+        barlines: Barlines the composer asked for, by the position where each bar ends.
+            Bars without an entry end with a normal line.
+
+    Returns:
+        The bars in order, with no gaps. Empty when ``length`` is zero. A pickup bar has
+        number 0 and the bars after it count from 1.
+    """
+    requested = barlines or {}
+    bars: list[Bar] = []
+    start = Fraction(0)
+    number = 0 if partial else 1
+    while start < length:
+        full = partial if (partial and not bars) else change_at(times, start).time.bar_length
+        end = min(start + full, length, _next_change(times, start) or length)
+        barline = requested.get(end, Barline.NORMAL)
+        bars.append(Bar(len(bars), number, start, end - start, barline))
+        start, number = end, number + 1
+    return tuple(bars)
+
+
+def _next_change(times: Sequence[TimeChange], position: Fraction) -> Fraction | None:
+    """The position of the first time signature change after ``position``, if any."""
+    return next((change.position for change in times if change.position > position), None)
