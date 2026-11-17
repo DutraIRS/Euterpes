@@ -1,0 +1,165 @@
+"""The practice service over a real player, with a fake clock and a recording synthesiser."""
+
+import pytest
+
+from euterpes.core.practice import Verdict
+from euterpes.services.player import LIVE_CHANNEL, Player
+from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
+from tests.builders import melody, score, staff
+from tests.fakes import FakeClock, RecordingSynth
+
+# Two staves at 120 crotchets a minute: every crotchet lasts half a second.
+RIGHT = "C4:1/4 D4:1/4 E4:1/4 F4:1/4"
+LEFT = "C3:1/4 C3:1/4 C3:1/4 C3:1/4"
+
+
+@pytest.fixture
+def clock():
+    return FakeClock(10.0)
+
+
+@pytest.fixture
+def synth():
+    return RecordingSynth()
+
+
+@pytest.fixture
+def player(clock, synth):
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody(RIGHT)), staff(melody(LEFT)), tempo=120))
+    return playing
+
+
+@pytest.fixture
+def practice(player):
+    return Practice(player)
+
+
+def run(player, practice, clock, seconds, step=1 / 60):
+    found = []
+    for _ in range(round(seconds / step)):
+        found += practice.tick()
+        player.tick()
+        clock.advance(step)
+    return found
+
+
+def right_hand(mode=PracticeMode.WAIT, **options):
+    return PracticeOptions(frozenset({0}), mode, **options)
+
+
+def test_wait_mode_holds_the_music_at_the_first_note(player, practice, clock, synth):
+    practice.start(right_hand())
+    run(player, practice, clock, 1.0)
+    assert player.playing
+    assert player.position() == 0.0
+    assert practice.awaited == {0}
+    assert practice.hints == {60}
+    assert synth.of("on") == []
+
+
+def test_playing_the_awaited_note_moves_the_music_on(player, practice, clock, synth):
+    practice.start(right_hand())
+    run(player, practice, clock, 0.2)
+    practice.note(60, 90)
+    judged = run(player, practice, clock, 1.0)
+    assert [(item.verdict, item.event_id) for item in judged] == [(Verdict.CORRECT, 0)]
+    assert player.position() == pytest.approx(0.5)
+    assert {call[1] for call in synth.of("on")} == {48}, "the left hand plays, the right does not"
+
+
+def test_a_wrong_note_is_marked_and_the_music_still_waits(player, practice, clock):
+    practice.start(right_hand())
+    practice.note(61, 90)
+    run(player, practice, clock, 0.5)
+    assert practice.marks == {0: Verdict.WRONG}
+    assert player.position() == 0.0
+
+
+def test_a_whole_run_in_wait_mode_ends_with_a_summary(player, practice, clock):
+    practice.start(right_hand())
+    for pitch in (60, 62, 64, 65):
+        practice.note(pitch, 90)
+        run(player, practice, clock, 0.6)
+    run(player, practice, clock, 1.0)
+    assert not practice.active
+    summary = practice.summary()
+    assert (summary.correct, summary.wrong, summary.missed, summary.expected) == (4, 0, 0, 4)
+    assert set(practice.marks.values()) == {Verdict.CORRECT}
+
+
+def test_tempo_mode_judges_timing_and_calls_unplayed_notes_missed(player, practice, clock):
+    practice.start(right_hand(PracticeMode.TEMPO))
+    practice.note(60, 90)
+    run(player, practice, clock, 0.7)
+    practice.note(62, 90)
+    run(player, practice, clock, 3.0)
+    assert not practice.active
+    assert practice.marks == {
+        0: Verdict.CORRECT,
+        1: Verdict.LATE,
+        2: Verdict.MISSED,
+        3: Verdict.MISSED,
+    }
+    assert practice.summary().found == 2
+
+
+def test_the_input_delay_is_taken_off_every_note(player, practice, clock):
+    practice.start(right_hand(PracticeMode.TEMPO, delay=0.2))
+    run(player, practice, clock, 0.7)
+    practice.note(62, 90)
+    run(player, practice, clock, 0.1)
+    assert practice.marks[1] is Verdict.CORRECT
+
+
+def test_releases_are_ignored(player, practice, clock):
+    practice.start(right_hand())
+    practice.note(60, 0)
+    run(player, practice, clock, 0.3)
+    assert practice.marks == {}
+
+
+def test_stopping_gives_the_whole_score_back_and_keeps_the_marks(player, practice, clock, synth):
+    practice.start(right_hand())
+    practice.note(61, 90)
+    run(player, practice, clock, 0.2)
+    practice.stop()
+    assert not practice.active and practice.awaited == frozenset()
+    assert practice.marks == {0: Verdict.WRONG}
+    synth.calls.clear()
+    player.play()
+    run(player, practice, clock, 0.3)
+    assert {call[1] for call in synth.of("on")} == {48, 60}
+
+
+def test_hearing_your_part_plays_it_too(player, practice, clock, synth):
+    practice.start(right_hand(hear_part=True))
+    practice.note(60, 90)
+    run(player, practice, clock, 0.3)
+    assert {call[1] for call in synth.of("on")} == {48, 60}
+
+
+def test_notes_played_without_a_run_are_dropped(player, practice, clock):
+    practice.note(60, 90)
+    assert practice.tick() == []
+    practice.start(right_hand())
+    run(player, practice, clock, 0.2)
+    assert practice.marks == {}
+
+
+def test_a_live_note_sounds_at_once_on_its_own_channel(player, clock, synth):
+    player.sound(60, 100)
+    player.sound(60, 0)
+    assert synth.of("on") == [("on", 60, 100, LIVE_CHANNEL, 10.0)]
+    assert synth.of("off") == [("off", 60, LIVE_CHANNEL, 10.0)]
+
+
+def test_the_pendulum_swings_with_the_music_and_the_stand_alone_metronome(player, clock):
+    assert player.swing() is None
+    player.play()
+    clock.advance(0.25)
+    assert player.swing().beats == pytest.approx(0.5)
+    player.stop()
+    player.start_pulse(60, 4)
+    clock.advance(1.05)
+    assert player.swing().beats == pytest.approx(1.0)

@@ -120,8 +120,7 @@ def test_a_written_score_reads_back_the_same():
     text = write_score(original)
     assert 'title = "The \\"Test\\""' in text
     assert sounding(text) == [
-        (e.onset, e.length, [n.pitch.name() for n in e.notes])
-        for e in original.events()
+        (e.onset, e.length, [n.pitch.name() for n in e.notes]) for e in original.events()
     ]
 
 

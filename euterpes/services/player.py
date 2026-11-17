@@ -7,9 +7,10 @@ clock and the synthesiser come in through their ports.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from fractions import Fraction
 
-from euterpes.core.metronome import Click, Pulse, clicks
+from euterpes.core.metronome import Click, Pendulum, Pulse, Swing, clicks
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote, performance
 from euterpes.core.ports import Clock, Synth
@@ -19,6 +20,9 @@ from euterpes.core.transport import Transport, TransportState
 
 LOOKAHEAD = 0.12
 """How far ahead of the play head notes are handed to the synthesiser, in seconds."""
+
+LIVE_CHANNEL = 127
+"""The synthesiser channel of notes played live, apart from the channels of the score."""
 
 
 class Player:
@@ -33,6 +37,9 @@ class Player:
         self._score: Score | None = None
         self._timeline: Timeline | None = None
         self._notes: tuple[PlayedNote, ...] = ()
+        self._clicks: tuple[Click, ...] = ()
+        self._pendulum = Pendulum(())
+        self._muted: frozenset[int] = frozenset()
         self._metronome = False
         self._count_in = 0
         self._pulse: Pulse | None = None
@@ -47,6 +54,7 @@ class Player:
         self._timeline = Timeline(score)
         self._notes = performance(score, self._timeline)
         self._transport.duration = self._timeline.duration
+        self._count_clicks()
         self._scheduler.set_cues(self._cues())
 
     @property
@@ -59,15 +67,22 @@ class Player:
         """The notes of the loaded score as they sound."""
         return self._notes
 
+    def _count_clicks(self) -> None:
+        """Every click of the loaded score, count-in included, for the sound and the pendulum."""
+        if self._score is None or self._timeline is None:
+            self._clicks = ()
+        else:
+            self._clicks = clicks(self._score, self._timeline, self._count_in)
+        self._pendulum = Pendulum(self._clicks)
+
     def _cues(self) -> tuple:  # type: ignore[type-arg]
         if self._score is None or self._timeline is None:
             return ()
-        found: tuple[Click, ...] = ()
-        if self._metronome or self._count_in:
-            found = clicks(self._score, self._timeline, self._count_in)
-            if not self._metronome:
-                found = tuple(click for click in found if click.time < 0)
-        return cues(self._notes, found)
+        heard = self._clicks if self._metronome else ()
+        if not self._metronome and self._count_in:
+            heard = tuple(click for click in self._clicks if click.time < 0)
+        notes = [note for note in self._notes if note.staff not in self._muted]
+        return cues(notes, heard)
 
     # Playing ------------------------------------------------------------------------------------
 
@@ -130,7 +145,46 @@ class Player:
         """How many bars of clicks come before the music when playing starts from the top."""
         if bars != self._count_in:
             self._count_in = max(bars, 0)
+            self._count_clicks()
             self._scheduler.set_cues(self._cues())
+
+    def set_muted_staves(self, staves: Collection[int]) -> None:
+        """Leave these staves out of what is heard, so that someone can play them."""
+        muted = frozenset(staves)
+        if muted != self._muted:
+            self._muted = muted
+            self._scheduler.set_cues(self._cues())
+
+    def hold_at(self, seconds: float | None) -> None:
+        """Hold playing at a performance time until the hold is moved on or cleared."""
+        self._transport.hold_at(seconds)
+
+    def position_at(self, clock_time: float) -> float:
+        """Where playback was at a recent time on the clock, in performance seconds."""
+        return self._transport.position_at(clock_time)
+
+    def now(self) -> float:
+        """The time on the clock playback follows: the time to stamp live notes with."""
+        return self._clock.now()
+
+    def sound(self, pitch: int, velocity: int) -> None:
+        """Sound a note played live, at once. Velocity 0 releases it."""
+        now = self._clock.now()
+        if velocity > 0:
+            self._synth.note_on(pitch, velocity, LIVE_CHANNEL, now)
+        else:
+            self._synth.note_off(pitch, LIVE_CHANNEL, now)
+
+    def swing(self) -> Swing | None:
+        """Where a metronome pendulum is now: with the stand-alone metronome or with the music.
+
+        None when neither runs, or when the score has fewer than two beats.
+        """
+        if self._pulse is not None:
+            return self._pulse.swing_at(self._clock.now() - self._pulse_origin)
+        if self.state is TransportState.STOPPED:
+            return None
+        return self._pendulum.at(self.position())
 
     def position(self) -> float:
         """Where playback is, in performance seconds. Negative during a count-in."""
@@ -148,14 +202,9 @@ class Player:
         self._tick_pulse()
 
     def _count_in_seconds(self) -> float:
-        if not self._count_in or self._score is None or self._timeline is None:
+        if not self._count_in:
             return 0.0
-        count_in = [
-            click.time
-            for click in clicks(self._score, self._timeline, self._count_in)
-            if click.time < 0
-        ]
-        return -min(count_in, default=0.0)
+        return -min((click.time for click in self._clicks if click.time < 0), default=0.0)
 
     # The stand-alone metronome ------------------------------------------------------------------
 

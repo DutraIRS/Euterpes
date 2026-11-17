@@ -147,3 +147,38 @@ def test_tap_tempo_remembers_only_its_recent_taps():
 def test_tap_tempo_needs_room_for_two_taps():
     with pytest.raises(ValueError):
         TapTempo(memory=1)
+
+
+def test_the_pendulum_is_at_an_end_on_every_click_and_half_way_between():
+    from euterpes.core.metronome import Pendulum
+
+    clicks_ = [Click(0.0, True, 0, 1), Click(0.5, False, 0, 2), Click(1.5, False, 0, 3)]
+    pendulum = Pendulum(clicks_)
+    assert pendulum.at(0.0).beats == 0.0
+    assert pendulum.at(0.25).beats == pytest.approx(0.5)
+    assert pendulum.at(1.0).beats == pytest.approx(1.5)
+    swing = pendulum.at(0.6)
+    assert (swing.beat, swing.accent) == (2, False)
+    assert pendulum.at(0.0).accent
+
+
+def test_the_pendulum_keeps_the_nearest_pace_beyond_the_clicks():
+    from euterpes.core.metronome import Pendulum
+
+    pendulum = Pendulum([Click(0.0, True, 0, 1), Click(1.0, False, 0, 2)])
+    assert pendulum.at(-0.5).beats == pytest.approx(-0.5)
+    assert pendulum.at(2.5).beats == pytest.approx(2.5)
+
+
+def test_a_pendulum_needs_two_clicks():
+    from euterpes.core.metronome import Pendulum
+
+    assert Pendulum([Click(0.0, True, 0, 1)]).at(0.0) is None
+
+
+def test_the_pulse_swings_with_its_beats():
+    pulse = Pulse(120, beats_per_bar=3)
+    assert pulse.swing_at(0.75).beats == pytest.approx(1.5)
+    assert (pulse.swing_at(0.75).beat, pulse.swing_at(0.75).accent) == (2, False)
+    assert pulse.swing_at(1.6).accent
+    assert pulse.swing_at(-0.1).beat == 3

@@ -1,0 +1,133 @@
+"""Judgements of played notes, and the figures of a practice run."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Verdict(Enum):
+    """How a note was played."""
+
+    CORRECT = "correct"
+    """The right pitch, on time."""
+    EARLY = "early"
+    """The right pitch, too early."""
+    LATE = "late"
+    """The right pitch, too late."""
+    WRONG = "wrong"
+    """A pitch that was not expected there."""
+    MISSED = "missed"
+    """An expected note that was not played in time."""
+
+
+_WEIGHT = {
+    Verdict.CORRECT: 0,
+    Verdict.EARLY: 1,
+    Verdict.LATE: 1,
+    Verdict.MISSED: 2,
+    Verdict.WRONG: 3,
+}
+
+
+def worse(first: Verdict, second: Verdict) -> Verdict:
+    """The worse of two verdicts: wrong is worst, then missed, then early or late."""
+    return second if _WEIGHT[second] > _WEIGHT[first] else first
+
+
+@dataclass(frozen=True, slots=True)
+class Attempt:
+    """A note the player played.
+
+    Attributes:
+        pitch: Its MIDI number.
+        position: When it was played, in performance seconds at the written tempo, with the
+            delay of the input already taken off.
+    """
+
+    pitch: int
+    position: float
+
+
+@dataclass(frozen=True, slots=True)
+class Judgement:
+    """What a follower made of a played note, or of an expected note that was not played.
+
+    Attributes:
+        verdict: How it went.
+        pitch: The MIDI number played, or the one expected for a missed note.
+        position: Where it was played, or where it was due for a missed note.
+        event_id: The written event it concerns, or None for a wrong note far from any.
+        offset: For a matched note, how many seconds of real time it came after its due time;
+            negative when early.
+    """
+
+    verdict: Verdict
+    pitch: int
+    position: float
+    event_id: int | None = None
+    offset: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class Summary:
+    """How a practice run went.
+
+    Attributes:
+        correct: Expected notes played on time.
+        early: Expected notes played early.
+        late: Expected notes played late.
+        wrong: Played notes that matched nothing expected.
+        missed: Expected notes that were not played.
+        expected: How many notes the part has in all.
+    """
+
+    correct: int = 0
+    early: int = 0
+    late: int = 0
+    wrong: int = 0
+    missed: int = 0
+    expected: int = 0
+
+    @property
+    def found(self) -> int:
+        """Expected notes that were played, on time or not."""
+        return self.correct + self.early + self.late
+
+    @property
+    def accuracy(self) -> float:
+        """The share of right notes, with wrong notes counting against: from 0 to 1."""
+        attempts = self.expected + self.wrong
+        return self.found / attempts if attempts else 0.0
+
+    @property
+    def on_time(self) -> float:
+        """The share of the notes found that came on time: from 0 to 1."""
+        return self.correct / self.found if self.found else 0.0
+
+
+def summarise(judgements: Iterable[Judgement], expected: int) -> Summary:
+    """Count the verdicts of a run in which ``expected`` notes were due."""
+    counts = Counter(judgement.verdict for judgement in judgements)
+    return Summary(
+        correct=counts[Verdict.CORRECT],
+        early=counts[Verdict.EARLY],
+        late=counts[Verdict.LATE],
+        wrong=counts[Verdict.WRONG],
+        missed=counts[Verdict.MISSED],
+        expected=expected,
+    )
+
+
+def marks(judgements: Iterable[Judgement]) -> dict[int, Verdict]:
+    """The worst verdict of each written event, for colouring the score."""
+    found: dict[int, Verdict] = {}
+    for judgement in judgements:
+        if judgement.event_id is not None:
+            before = found.get(judgement.event_id)
+            found[judgement.event_id] = (
+                judgement.verdict if before is None else worse(before, judgement.verdict)
+            )
+    return found

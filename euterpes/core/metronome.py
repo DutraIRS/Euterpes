@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from statistics import median
@@ -70,6 +72,45 @@ def _count_in(score: Score, timeline: Timeline, bars: int) -> list[Click]:
 
 
 @dataclass(frozen=True, slots=True)
+class Swing:
+    """Where the pendulum of a metronome is, for drawing it.
+
+    Attributes:
+        beats: Clicks gone by since the first, with a fraction: 2.5 is half way between the
+            third click and the fourth. The pendulum is at one end of its swing on every whole
+            number and at the other end on the next.
+        beat: The number within its bar of the last click, from 1.
+        accent: Whether the last click began a bar.
+    """
+
+    beats: float
+    beat: int
+    accent: bool
+
+
+class Pendulum:
+    """Swings in time with the clicks of a performance, whatever their spacing."""
+
+    def __init__(self, clicks: Sequence[Click]) -> None:
+        self._clicks = tuple(clicks)
+        self._times = [click.time for click in self._clicks]
+
+    def at(self, time: float) -> Swing | None:
+        """The pendulum at a performance time, or None with fewer than two clicks.
+
+        Before the first click and after the last, it keeps the pace of the nearest two.
+        """
+        if len(self._clicks) < 2:
+            return None
+        last = bisect_right(self._times, time) - 1
+        index = min(max(last, 0), len(self._times) - 2)
+        start, end = self._times[index], self._times[index + 1]
+        fraction = (time - start) / (end - start) if end > start else 0.0
+        click = self._clicks[max(last, 0)]
+        return Swing(index + fraction, click.beat, click.accent)
+
+
+@dataclass(frozen=True, slots=True)
 class Pulse:
     """The stand-alone metronome: an endless, regular stream of clicks.
 
@@ -102,6 +143,12 @@ class Pulse:
         """
         first, stop = math.ceil(start / self.period), math.ceil(end / self.period)
         return tuple(self._click(number) for number in range(first, stop))
+
+    def swing_at(self, time: float) -> Swing:
+        """The pendulum at a time, counted from the first click."""
+        beats = time / self.period
+        index = math.floor(beats) % self.beats_per_bar
+        return Swing(beats, index + 1, index == 0)
 
     def _click(self, number: int) -> Click:
         """The click with this number, counted from 0 at time 0."""

@@ -1,4 +1,4 @@
-"""Sound output through PortAudio, and a silent stand-in for machines without a sound card.
+"""Sound output and input through PortAudio, and a silent stand-in without a sound card.
 
 The count of samples delivered to the sound card is the master clock of the program. Between two
 callbacks the clock is moved on by the system clock, never by more than one block, so the cursor
@@ -8,9 +8,10 @@ moves smoothly and the clock never goes back.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any
 
-from euterpes.core.ports import RenderCallback
+from euterpes.core.ports import RenderCallback, Samples
 
 BLOCK_FRAMES = 256
 """Samples per callback: about 6 ms at 44.1 kHz."""
@@ -97,3 +98,48 @@ class SilentOutput:
     def stream_time(self) -> float:
         """Seconds since this output was made."""
         return time.monotonic() - self._origin
+
+
+class PortAudioInput:
+    """An ``AudioInput`` that records the default microphone through ``sounddevice``."""
+
+    def __init__(self, sample_rate: int = 44100, block: int = 512) -> None:
+        self.sample_rate = sample_rate
+        self._block = block
+        self._stream: Any = None
+
+    def start(self, on_block: Callable[[Samples, float], None]) -> None:
+        """Open the default input device and deliver its sound to ``on_block``.
+
+        Raises:
+            RuntimeError: If no input device can be opened.
+        """
+        if self._stream is not None:
+            return
+        import sounddevice
+
+        received = 0
+
+        def take(indata: Any, frames: int, _time: Any, _status: Any) -> None:
+            nonlocal received
+            on_block(indata[:, 0].copy(), received / self.sample_rate)
+            received += frames
+
+        try:
+            stream = sounddevice.InputStream(
+                samplerate=self.sample_rate,
+                channels=1,
+                dtype="float32",
+                blocksize=self._block,
+                callback=take,
+            )
+            stream.start()
+        except Exception as error:  # PortAudio reports device problems with many types
+            raise RuntimeError(f"no sound input: {error}") from error
+        self._stream = stream
+
+    def stop(self) -> None:
+        """Close the device. Does nothing if it is not open."""
+        stream, self._stream = self._stream, None
+        if stream is not None:
+            stream.close()
