@@ -1,0 +1,40 @@
+"""How the caller wants the score laid out."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Spacing(Enum):
+    """How notes are spaced along a line."""
+
+    ENGRAVED = "engraved"
+    """Each note gets the room that reads best: longer notes a little more."""
+    CONSTANT_SPEED = "constant speed"
+    """Room is proportional to time, so the playback cursor moves at one speed."""
+
+
+@dataclass(frozen=True, slots=True)
+class LayoutOptions:
+    """The few things a caller may choose about the layout.
+
+    Attributes:
+        width: The room for one line of music, in staff spaces.
+        spacing: Engraved spacing or constant speed.
+        speed: For constant speed, how many staff spaces the cursor moves per second.
+        staff_distance: The room between the bottom line of a staff and the top line of the next.
+        system_distance: The free room between two lines of music.
+        title: Whether to set the title and composer above the music.
+    """
+
+    width: float = 120.0
+    spacing: Spacing = Spacing.ENGRAVED
+    speed: float = 6.0
+    staff_distance: float = 7.0
+    system_distance: float = 5.0
+    title: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.width > 0 or not self.speed > 0:
+            raise ValueError("the width and the speed must be positive")

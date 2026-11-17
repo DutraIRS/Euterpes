@@ -1,73 +1,42 @@
-"""Live engraving: Score model to display list.
+"""The live engraver: a score laid out as drawable notation, in pure Python.
 
-Converts a Score to a list of drawing primitives (glyphs, lines, curves) with
-layout information for the UI to render. Layout invariants ensure correctness.
+:func:`layout_score` turns a :class:`~euterpes.core.model.Score` into a :class:`Layout`: lines of
+music with every glyph, line, beam and tie to draw, in staff spaces with y downwards, plus the
+maps from time to the playback cursor and from the mouse to the notes. A thin painter in the
+interface draws it with the Bravura font. LilyPond stays the reference for print.
 """
 
-from __future__ import annotations
-
-from dataclasses import dataclass
-from fractions import Fraction
-from typing import NamedTuple
+from euterpes.core.engraving.layout import CursorPlace, Hit, Layout, System, TimeStop, layout_score
+from euterpes.core.engraving.metrics import Box, codepoint
+from euterpes.core.engraving.options import LayoutOptions, Spacing
+from euterpes.core.engraving.primitives import (
+    Anchor,
+    Curve,
+    Glyph,
+    Line,
+    Polygon,
+    Primitive,
+    Text,
+    TextStyle,
+)
 
 __all__ = [
+    "Anchor",
+    "Box",
+    "CursorPlace",
+    "Curve",
     "Glyph",
+    "Hit",
+    "Layout",
+    "LayoutOptions",
     "Line",
-    "DisplayList",
-    "engraver",
+    "Polygon",
+    "Primitive",
+    "Spacing",
+    "System",
+    "Text",
+    "TextStyle",
+    "TimeStop",
+    "codepoint",
+    "layout_score",
 ]
-
-
-class Glyph(NamedTuple):
-    """A music symbol to be drawn."""
-
-    x: float
-    y: float
-    codepoint: str
-    scale: float = 1.0
-
-
-class Line(NamedTuple):
-    """A straight line to be drawn."""
-
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    width: float = 1.0
-    color: str = "#000000"
-
-
-@dataclass(frozen=True, slots=True)
-class DisplayList:
-    """The drawing instructions for a Score."""
-
-    glyphs: list[Glyph]
-    lines: list[Line]
-    width: float
-    height: float
-    note_positions: dict[Fraction, float]
-    """Map of note onset (written time) to x pixel position."""
-
-
-def engraver(score, tempo_map=None, width: float = 1000, height: float = 600):
-    """Convert a Score to a DisplayList.
-
-    Args:
-        score: The Score to engrave.
-        tempo_map: TempoMap for playback cursor position (optional).
-        width: Available width in pixels.
-        height: Available height in pixels.
-
-    Returns:
-        DisplayList with glyphs, lines and layout information.
-    """
-    # Placeholder: returns empty display list for now
-    # Phase 1 task: implement full engraving pipeline
-    return DisplayList(
-        glyphs=[],
-        lines=[],
-        width=width,
-        height=height,
-        note_positions={},
-    )

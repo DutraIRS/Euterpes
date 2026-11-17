@@ -1,0 +1,210 @@
+"""What the engraver works out before it places anything.
+
+Which accidentals print, which way stems point, which notes share a beam, and the columns of
+each bar: the moments where something starts, with the room each needs. All of this depends on
+the music alone, not on the width of the page.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+from euterpes.core.engraving import metrics
+from euterpes.core.engraving.notation import (
+    Accidentals,
+    beam_groups,
+    flag_glyph,
+    has_stem,
+    notehead,
+    rest_glyph,
+    second_sides,
+    staff_position,
+    stem_up,
+    tied_over,
+)
+from euterpes.core.model import Bar, Event, EventKind, Score, Staff, Voice
+
+SPACING_BASE = 1.6
+"""The room after a semiquaver, in staff spaces."""
+
+SPACING_STEP = 1.2
+"""The extra room for each doubling of the time to the next note."""
+
+SMALLEST_ROOM = 1.2
+GRACE_ROOM = 1.3
+"""The room each grace note takes before its main note."""
+
+ACCIDENTAL_ROOM = 1.15
+DOT_ROOM = 0.5
+
+
+@dataclass(frozen=True, slots=True)
+class Column:
+    """A moment of a bar where something starts, on any staff.
+
+    Attributes:
+        onset: The written position.
+        lead: The room it needs left of the note-head centre line.
+        tail: The room it needs right of that line.
+        room: The room the time to the next column asks for.
+    """
+
+    onset: Fraction
+    lead: float
+    tail: float
+    room: float
+
+
+@dataclass(frozen=True, slots=True)
+class Placed:
+    """An event with the voice and staff it is in, and its place in that voice."""
+
+    event: Event
+    staff: Staff
+    voice: Voice
+    index: int
+
+
+@dataclass
+class Analysis:
+    """Everything about a score the layout needs before it places things."""
+
+    score: Score
+    shown: dict[tuple[int, int], int] = field(default_factory=dict)
+    """The alteration to print before a note, by (event id, note index)."""
+    up: dict[int, bool] = field(default_factory=dict)
+    """Whether the stem of an event points up, by event id."""
+    beams: list[tuple[Staff, list[Event]]] = field(default_factory=list)
+    """Every group of notes joined by a beam, with its staff."""
+    beamed: set[int] = field(default_factory=set)
+    """The ids of the events under a beam."""
+    columns: list[list[Column]] = field(default_factory=list)
+    """The columns of each bar, by bar index."""
+    placed: list[Placed] = field(default_factory=list)
+    """Every event, with its staff and voice."""
+
+    def events_in(self, bar: Bar) -> Iterator[Placed]:
+        """The events that start in a bar, staff by staff."""
+        return (item for item in self.placed if bar.start <= item.event.onset < bar.end)
+
+
+def analyse(score: Score) -> Analysis:
+    """Work out accidentals, stems, beams and columns for a score."""
+    analysis = Analysis(score)
+    for staff in score.staves:
+        for voice in staff.voices:
+            analysis.placed.extend(
+                Placed(event, staff, voice, index) for index, event in enumerate(voice.events)
+            )
+        _accidentals(analysis, staff)
+        _stems(analysis, staff)
+    analysis.columns = [_columns(analysis, bar) for bar in score.bars]
+    return analysis
+
+
+def positions(event: Event, staff: Staff) -> list[int]:
+    """The staff positions of the notes of an event."""
+    clef = staff.clef_at(event.onset)
+    return [staff_position(note.pitch, clef) for note in event.notes]
+
+
+def space(time: Fraction) -> float:
+    """The room the time between two columns asks for, in staff spaces."""
+    if time <= 0:
+        return SMALLEST_ROOM
+    return max(SPACING_BASE + SPACING_STEP * math.log2(float(time) * 16), SMALLEST_ROOM)
+
+
+def _accidentals(analysis: Analysis, staff: Staff) -> None:
+    """Decide the printed accidentals of one staff, in time order across its voices."""
+    notes = sorted(
+        (
+            item
+            for item in analysis.placed
+            if item.staff is staff and item.event.kind is EventKind.NOTE
+        ),
+        key=lambda item: (item.event.onset, not item.event.grace, item.voice.number),
+    )
+    rule = Accidentals(staff.key_at(Fraction(0)))
+    bars = iter(analysis.score.bars)
+    bar = next(bars, None)
+    key = rule.key
+    for item in notes:
+        while bar is not None and item.event.onset >= bar.end:
+            bar = next(bars, None)
+            rule.new_bar()
+        if staff.key_at(item.event.onset) != key:
+            key = staff.key_at(item.event.onset)
+            rule.new_key(key)
+        for index, note in enumerate(item.event.notes):
+            shown = rule.shown(note, tied_over(item.voice.events, item.index, note))
+            if shown is not None:
+                analysis.shown[(item.event.id, index)] = shown
+
+
+def _stems(analysis: Analysis, staff: Staff) -> None:
+    """Decide stem directions: a beam group as a whole, other notes one by one."""
+    for voice in staff.voices:
+        for group in beam_groups(voice.events, analysis.score):
+            every = [position for event in group for position in positions(event, staff)]
+            up = stem_up(every, voice.number)
+            analysis.beams.append((staff, group))
+            for event in group:
+                analysis.up[event.id] = up
+                analysis.beamed.add(event.id)
+        for event in voice.events:
+            if event.kind is EventKind.NOTE and event.id not in analysis.up:
+                analysis.up[event.id] = (
+                    True if event.grace else stem_up(positions(event, staff), voice.number)
+                )
+
+
+def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
+    """The columns of one bar, with the room each needs."""
+    leads: dict[Fraction, float] = {}
+    tails: dict[Fraction, float] = {}
+    graces: dict[tuple[Fraction, int], int] = {}
+    for item in analysis.events_in(bar):
+        onset = item.event.onset
+        if item.event.grace:
+            key = (onset, id(item.voice))
+            graces[key] = graces.get(key, 0) + 1
+            continue
+        lead, tail = _room(analysis, item)
+        leads[onset] = max(leads.get(onset, 0.0), lead)
+        tails[onset] = max(tails.get(onset, 0.0), tail)
+    for (onset, _), count in graces.items():
+        leads[onset] = max(leads.get(onset, 0.6), 0.6) + count * GRACE_ROOM
+        tails.setdefault(onset, 0.6)
+    onsets = sorted(leads) or [bar.start]
+    ends = [*onsets[1:], bar.end]
+    return [
+        Column(onset, leads.get(onset, 0.6), tails.get(onset, 0.6), space(end - onset))
+        for onset, end in zip(onsets, ends, strict=True)
+    ]
+
+
+def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
+    """The room an event needs left and right of its column's centre line."""
+    event = item.event
+    dots = DOT_ROOM * event.duration.dots + (0.3 if event.duration.dots else 0.0)
+    if event.kind is not EventKind.NOTE:
+        half = (
+            metrics.box(rest_glyph(event.duration)).width / 2
+            if event.kind is EventKind.REST
+            else 0.5
+        )
+        return half, half + dots
+    head = metrics.box(notehead(event.duration)).width
+    up = analysis.up[event.id]
+    far = any(second_sides(positions(event, item.staff), up))
+    accidentals = sum(1 for index in range(len(event.notes)) if (event.id, index) in analysis.shown)
+    lead = head / 2 + min(accidentals, 3) * ACCIDENTAL_ROOM + (head if far and not up else 0.0)
+    tail = head / 2 + (head if far and up else 0.0) + dots
+    flag = flag_glyph(event.duration, up) if has_stem(event.duration) else None
+    if flag is not None and up and event.id not in analysis.beamed:
+        tail += metrics.box(flag).width
+    return lead, tail

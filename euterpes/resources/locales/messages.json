@@ -1,0 +1,194 @@
+{
+ "\\\\ separates voices only inside << >>": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:615"
+  ]
+ },
+ "\\alternative must follow a \\repeat": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:707"
+  ]
+ },
+ "\\fixed needs a pitch": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:634"
+  ]
+ },
+ "\\key needs a pitch and a mode": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:776"
+  ]
+ },
+ "\\partial needs a duration": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:816"
+  ]
+ },
+ "\\skip needs a duration": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:835"
+  ]
+ },
+ "\\time needs a fraction such as 3/4": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:761"
+  ]
+ },
+ "\\times needs a fraction such as 2/3": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:729"
+  ]
+ },
+ "\\transpose needs two pitches": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:646"
+  ]
+ },
+ "A << is not closed": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:365"
+  ]
+ },
+ "A brace is not closed": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:342"
+  ]
+ },
+ "A chord is not closed": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:413"
+  ]
+ },
+ "A context type is missing": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:658"
+  ]
+ },
+ "A pickup bar is only read at the start of the piece": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/interpreter.py:441"
+  ]
+ },
+ "A score needs braces": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:294"
+  ]
+ },
+ "A tuplet needs a fraction such as 3/2": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:718"
+  ]
+ },
+ "Bar check failed: the bar is not full here": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/interpreter.py:637"
+  ]
+ },
+ "Kept as written but not shown: {what}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:842"
+  ]
+ },
+ "Not a duration multiplier": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:505"
+  ]
+ },
+ "Octave check failed; corrected": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/interpreter.py:555"
+  ]
+ },
+ "Only Dutch and English note names are understood; reading Dutch names": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:261"
+  ]
+ },
+ "Only the first score is shown; this one is kept": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:231"
+  ]
+ },
+ "q has no chord before it to repeat": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/interpreter.py:460"
+  ]
+ },
+ "This bar line is shown as a plain one": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:826"
+  ]
+ },
+ "This repeat is shown written out": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:700"
+  ]
+ },
+ "Transposing needs more than a double accidental; not transposed": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/interpreter.py:563"
+  ]
+ },
+ "Unexpected {text}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:203"
+  ]
+ },
+ "Unknown clef {name}": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:785"
+  ]
+ },
+ "Unknown command \\{name}, read as taking no arguments": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:619"
+  ]
+ },
+ "{name} is given no value": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:238"
+  ]
+ },
+ "{value} is not a note value": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:492"
+  ]
+ },
+ "{word} is not a note name": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/parser.py:381"
+  ]
+ }
+}

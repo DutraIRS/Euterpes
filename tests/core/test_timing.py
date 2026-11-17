@@ -1,240 +1,277 @@
-"""The tempo map, the play order and the grid of bars and beats."""
+"""Written time against performance time, and the beats of the bars."""
 
+from dataclasses import replace
 from fractions import Fraction
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from euterpes.core.model import (
-    DEFAULT_TEMPO,
-    Section,
-    TempoMark,
-    TimeChange,
-    TimeSignature,
-)
-from euterpes.core.timing import (
-    PlayOrder,
-    TempoMap,
-    bar_starts,
-    beat_length,
-    beat_times,
-    metronome,
-)
+from euterpes.core.model import Section, TempoMark, TimeChange, TimeSignature
+from euterpes.core.timing import Location, Timeline, beat_unit, beats
 from tests.builders import simple_score
 
-Q = Fraction(1, 4)
+F = Fraction
+FOUR_BARS = "C4:1 D4:1 E4:1 F4:1"
 
 
-def test_default_tempo_is_the_crotchet_at_sixty():
-    assert DEFAULT_TEMPO.beat == Q
-    assert DEFAULT_TEMPO.per_minute == 60.0
+def with_tempos(score, *marks):
+    return replace(score, tempos=tuple(marks))
 
 
-class TestTempoMap:
-    def test_a_piece_without_a_mark_plays_at_the_default(self):
-        tempo = TempoMap(simple_score("C4:1/4"))
-        assert tempo.written_to_seconds(Fraction(0)) == 0
-        assert tempo.written_to_seconds(Q) == 1  # a crotchet a second
-        assert tempo.written_to_seconds(Fraction(1)) == 4
-
-    def test_a_faster_mark_scales_everything(self):
-        tempo = TempoMap(simple_score("C4:1/4", tempo=120))
-        assert tempo.written_to_seconds(Q) == Fraction(1, 2)
-
-    def test_the_beat_length_matters(self):
-        # A minim at 60 lasts two seconds: half as many beats per whole note.
-        score = simple_score("C4:1/2")
-        score = _with_tempos(score, (TempoMark(Fraction(0), Fraction(1, 2), 60.0),))
-        assert TempoMap(score).written_to_seconds(Fraction(1)) == 2
-
-    def test_a_mark_part_way_through_changes_the_rate_from_there(self):
-        score = simple_score("C4:1/4 D4:1/4 E4:1/2")
-        score = _with_tempos(
-            score,
-            (TempoMark(Fraction(0), Q, 60.0), TempoMark(Fraction(1, 2), Q, 120.0)),
-        )
-        tempo = TempoMap(score)
-        # First half: 1 s per crotchet; second half: 0.5 s per crotchet.
-        assert tempo.written_to_seconds(Q) == 1
-        assert tempo.written_to_seconds(Fraction(1, 2)) == 2
-        assert tempo.written_to_seconds(Fraction(3, 4)) == Fraction(5, 2)
-        assert tempo.written_to_seconds(Fraction(1)) == 3
-
-    def test_seconds_to_written_undoes_written_to_seconds(self):
-        score = simple_score("C4:1/4 D4:1/4 E4:1/2")
-        score = _with_tempos(
-            score,
-            (TempoMark(Fraction(0), Q, 90.0), TempoMark(Q, Fraction(1, 8), 60.0)),
-        )
-        tempo = TempoMap(score)
-        for position in (Fraction(0), Q, Fraction(1, 3), Fraction(9, 8), Fraction(2)):
-            assert tempo.seconds_to_written(tempo.written_to_seconds(position)) == position
-
-    def test_word_only_marks_change_nothing(self):
-        score = simple_score("C4:1/4")
-        marked = _with_tempos(score, (TempoMark(Fraction(0), Q, None, "Allegro"),))
-        assert TempoMap(marked).written_to_seconds(Q) == 1
-
-    @given(st.fractions(0, 8), st.integers(1, 400), st.integers(1, 8))
-    def test_round_trips_both_ways(self, position, per_minute, beat_num):
-        beat = Fraction(1, beat_num)
-        score = _with_tempos(
-            simple_score("C4:1 C4:1 C4:1 C4:1"),
-            (
-                TempoMark(Fraction(0), Fraction(1, 4), 60.0),
-                TempoMark(Fraction(1), beat, float(per_minute)),
-            ),
-        )
-        tempo = TempoMap(score)
-        seconds = tempo.written_to_seconds(position)
-        assert tempo.seconds_to_written(seconds) == position
+def crotchets(position, per_minute, text=""):
+    return TempoMark(F(position), F(1, 4), per_minute, text)
 
 
-def _with_tempos(score, tempos):
-    from dataclasses import replace
+def test_without_a_tempo_a_crotchet_lasts_a_second():
+    timeline = Timeline(simple_score(FOUR_BARS))
+    assert timeline.duration == 16.0
+    assert timeline.seconds(F(1, 4)) == 1.0
+    assert timeline.seconds(F(3, 2)) == 6.0
 
-    return replace(score, tempos=tempos)
+
+def test_a_tempo_mark_sets_the_speed_from_the_start():
+    timeline = Timeline(simple_score(FOUR_BARS, tempo=120))
+    assert timeline.duration == 8.0
+    assert timeline.seconds(F(1)) == 2.0
 
 
-class TestPlayOrder:
-    def test_one_section_is_the_identity(self):
-        order = PlayOrder((Section(Fraction(0), Fraction(2)),))
-        assert order.total_length == 2
-        for position in (Fraction(0), Q, Fraction(1), Fraction(2)):
-            assert order.performance_to_written(position) == position
-            assert order.written_to_performance(position) == position
+def test_a_dotted_crotchet_beat_counts_in_dotted_crotchets():
+    score = with_tempos(simple_score("C4:3/4 D4:3/4"), TempoMark(F(0), F(3, 8), 60.0))
+    timeline = Timeline(score)
+    assert timeline.duration == 4.0
+    assert timeline.seconds(F(3, 8)) == 1.0
 
-    def test_a_simple_repeat_doubles_the_length(self):
-        order = PlayOrder((Section(Fraction(0), Fraction(2)), Section(Fraction(0), Fraction(2))))
-        assert order.total_length == 4
-        # The first pass is the identity, the second jumps back to the page start.
-        assert order.performance_to_written(Fraction(0)) == 0
-        assert order.performance_to_written(Fraction(2)) == 0
-        assert order.performance_to_written(Fraction(3)) == 1
-        assert order.performance_to_written(Fraction(4)) == 2
-        # Backwards, a repeated position maps to its first pass.
-        assert order.written_to_performance(Fraction(1)) == 1
-        assert order.written_to_performance(Fraction(0)) == 0
 
-    def test_a_middle_section_can_repeat(self):
-        order = PlayOrder(
-            (
-                Section(Fraction(0), Fraction(1)),
-                Section(Fraction(1), Fraction(2)),
-                Section(Fraction(1), Fraction(2)),
-                Section(Fraction(2), Fraction(3)),
-            )
-        )
-        assert order.total_length == 4
-        assert order.performance_to_written(Fraction(1)) == 1
-        assert order.performance_to_written(Fraction(2)) == 1
-        assert order.performance_to_written(Fraction(5, 2)) == Fraction(3, 2)
-        assert order.performance_to_written(Fraction(3)) == 2
+def test_a_tempo_change_takes_effect_where_it_is_written():
+    score = with_tempos(simple_score(FOUR_BARS), crotchets(0, 60), crotchets(2, 120))
+    timeline = Timeline(score)
+    assert timeline.seconds(F(2)) == 8.0
+    assert timeline.seconds(F(3)) == 10.0
+    assert timeline.duration == 12.0
 
-    def test_a_section_that_ends_before_it_starts_is_refused(self):
-        with pytest.raises(ValueError):
-            PlayOrder((Section(Fraction(2), Fraction(1)),))
 
-    @given(
-        st.lists(
-            st.tuples(st.integers(0, 4), st.integers(1, 4)),
-            min_size=1,
-            max_size=6,
-        )
+def test_a_word_alone_does_not_change_the_speed():
+    score = with_tempos(
+        simple_score(FOUR_BARS), crotchets(0, 120), TempoMark(F(2), F(1, 4), None, "Andante")
     )
-    def test_round_trips_through_performance(self, bounds):
-        sections = [Section(Fraction(start), Fraction(start + length)) for start, length in bounds]
-        order = PlayOrder(sections)
-        cursor = Fraction(0)
-        for section in sections:
-            length = section.end - section.start
-            offsets = {Fraction(0), length / 2, length} if length else {Fraction(0)}
-            for offset in offsets:
-                # Inside the section, performance time maps onto the page.
-                if offset < length:
-                    assert order.performance_to_written(cursor + offset) == section.start + offset
-            cursor += length
+    assert Timeline(score).duration == 8.0
 
 
-class TestBeatsAndBars:
-    def test_simple_quadruple_clicks_four_crotchets_a_bar(self):
-        score = simple_score("C4:1 D4:1", time=(4, 4))
-        beats = [position for position, _ in beat_times(score)]
-        assert beats == [Fraction(n, 4) for n in range(8)]
+def test_the_last_mark_at_a_position_wins():
+    score = with_tempos(simple_score(FOUR_BARS), crotchets(0, 60), crotchets(0, 120))
+    assert Timeline(score).duration == 8.0
 
-    def test_the_first_beat_of_every_bar_carries_the_accent(self):
-        score = simple_score("C4:1 D4:1", time=(4, 4))
-        accents = [accent for _, accent in beat_times(score)]
-        assert accents == [True, False, False, False] * 2
 
-    def test_compound_metres_click_dotted_beats(self):
-        assert beat_length(TimeSignature(6, 8)) == Fraction(3, 8)
-        assert beat_length(TimeSignature(9, 8)) == Fraction(3, 8)
-        assert beat_length(TimeSignature(12, 8)) == Fraction(3, 8)
-        assert beat_length(TimeSignature(3, 4)) == Q  # 3/4 is not compound
-        assert beat_length(TimeSignature(4, 4)) == Q
+REPEAT = (Section(F(0), F(2)), Section(F(0), F(4)))  # the first two bars twice, then on
 
-    def test_six_eight_clicks_two_dotted_crotchets_a_bar(self):
-        score = simple_score("C4:3/8 C4:3/8 C4:3/8 C4:3/8", time=(6, 8))
-        beats = list(beat_times(score))
-        assert [position for position, _ in beats] == [
-            Fraction(0),
-            Fraction(3, 8),
-            Fraction(3, 4),
-            Fraction(9, 8),
-        ]
-        assert [accent for _, accent in beats] == [True, False, True, False]
 
-    def test_bar_starts_list_every_bar_line(self):
-        score = simple_score("C4:1 D4:1", time=(4, 4))
-        assert bar_starts(score) == (Fraction(0), Fraction(1))
+def test_a_repeated_passage_is_played_again():
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=REPEAT))
+    assert timeline.duration == 24.0
+    assert timeline.occurrences(F(1)) == (4.0, 12.0)
+    assert timeline.occurrences(F(3)) == (20.0,)
+    assert timeline.seconds(F(1), occurrence=1) == 12.0
 
-    def test_a_time_change_takes_effect_at_the_bar(self):
-        from dataclasses import replace
 
-        score = simple_score("C4:1 D4:1")
-        score = replace(
-            score,
-            times=(
-                TimeChange(Fraction(0), TimeSignature(4, 4)),
-                TimeChange(Fraction(1), TimeSignature(3, 4)),
-            ),
-        )
-        # Two bars: 4/4 then 3/4. The last bar clicks 1, 5/4, 3/2.
-        from euterpes.core.bars import build_bars
+def test_a_tempo_change_inside_a_repeat_applies_again_on_the_second_pass():
+    score = with_tempos(
+        simple_score(FOUR_BARS, play_order=REPEAT), crotchets(0, 60), crotchets(1, 120)
+    )
+    timeline = Timeline(score)
+    # Pass 1: bar 1 at 60 (4 s), bar 2 at 120 (2 s). Pass 2 restarts at the mark at 0.
+    assert timeline.occurrences(F(1)) == (4.0, 10.0)
+    assert timeline.occurrences(F(3, 2)) == (5.0, 11.0)
+    assert timeline.duration == 16.0  # 6 s for the first pass, 10 s for the second
 
-        score = replace(
-            score,
-            times=(
-                TimeChange(Fraction(0), TimeSignature(4, 4)),
-                TimeChange(Fraction(1), TimeSignature(3, 4)),
-            ),
-            bars=build_bars(
-                (
-                    TimeChange(Fraction(0), TimeSignature(4, 4)),
-                    TimeChange(Fraction(1), TimeSignature(3, 4)),
-                ),
-                Fraction(7, 4),
-            ),
-        )
-        beats = [position for position, _ in beat_times(score)]
-        assert beats == [
-            Fraction(0),
-            Q,
-            Fraction(1, 2),
-            Fraction(3, 4),
-            Fraction(1),
-            Fraction(5, 4),
-            Fraction(3, 2),
-        ]
 
-    def test_the_metronome_clicks_a_repeat_twice_in_seconds(self):
-        length = Fraction(1)
-        score = simple_score(
-            "C4:1 D4:1",
-            play_order=(Section(length, length * 2), Section(length, length * 2)),
-        )
-        clicks = list(metronome(score))
-        # First pass: 0..4 s (60 crotchets a minute); the repeat starts at 4 s.
-        assert [time for time, _ in clicks] == [0, 1, 2, 3, 4, 5, 6, 7]
+def test_a_mark_after_the_repeat_waits_until_playing_reaches_it():
+    score = with_tempos(simple_score(FOUR_BARS, play_order=REPEAT), crotchets(3, 120))
+    timeline = Timeline(score)
+    assert timeline.occurrences(F(1)) == (4.0, 12.0)  # still at 60 on both passes
+    assert timeline.seconds(F(3)) == 20.0
+    assert timeline.duration == 22.0
+
+
+def test_a_mark_reached_in_the_first_ending_stays_in_force_after_the_jump_back():
+    play_order = (
+        Section(F(0), F(2)),
+        Section(F(2), F(3)),
+        Section(F(0), F(2)),
+        Section(F(3), F(4)),
+    )
+    score = with_tempos(simple_score(FOUR_BARS, play_order=play_order), crotchets(2, 120))
+    timeline = Timeline(score)
+    # Bars 1-2 at 60 (8 s), first ending at 120 (2 s), bars 1-2 again at 120 (4 s), then bar 4.
+    assert timeline.occurrences(F(0)) == (0.0, 10.0)
+    assert timeline.seconds(F(3)) == 14.0
+    assert timeline.duration == 16.0
+
+
+def test_a_border_between_sections_belongs_to_the_section_that_starts_there():
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=REPEAT))
+    assert timeline.sections_playing(F(2)) == (1,)
+    assert timeline.sections_playing(F(0)) == (0, 1)
+    assert timeline.occurrences(F(2)) == (16.0,)
+
+
+def test_the_very_end_is_the_end_of_the_last_section():
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=REPEAT))
+    assert timeline.occurrences(F(4)) == (24.0,)
+    assert timeline.seconds(F(4)) == timeline.duration
+
+
+def test_an_end_reached_twice_has_two_occurrences():
+    da_capo_al_fine = (Section(F(0), F(4)), Section(F(0), F(2)))
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=da_capo_al_fine))
+    assert timeline.occurrences(F(2)) == (8.0, 24.0)
+
+
+def test_asking_for_what_is_never_played_is_an_error():
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=REPEAT))
+    with pytest.raises(ValueError, match="not played"):
+        timeline.seconds(F(5))
+    with pytest.raises(ValueError, match="2 time"):
+        timeline.seconds(F(3), occurrence=1)
+    assert timeline.occurrences(F(-1)) == ()
+
+
+def test_seconds_in_a_section_extend_beyond_it_at_its_tempo():
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=REPEAT))
+    assert timeline.seconds_in(0, F(3)) == 12.0
+    assert timeline.seconds_in(1, F(1)) == 12.0
+
+
+def test_locate_finds_the_place_and_the_section():
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=REPEAT))
+    assert timeline.locate(4.0) == Location(F(1), 0)
+    assert timeline.locate(8.0) == Location(F(0), 1)  # the jump back
+    assert timeline.locate(13.0) == Location(F(5, 4), 1)
+    assert timeline.locate(-3.0) == Location(F(0), 0)
+    assert timeline.locate(99.0) == Location(F(4), 1)
+
+
+@given(st.fractions(min_value=0, max_value=24))
+def test_locate_and_seconds_in_are_inverse(moment):
+    score = with_tempos(
+        simple_score(FOUR_BARS, play_order=REPEAT), crotchets(0, 75), crotchets(1, 110)
+    )
+    timeline = Timeline(score)
+    location = timeline.locate(float(moment))
+    assert timeline.seconds_in(location.section, location.position) == pytest.approx(
+        min(float(moment), timeline.duration), abs=1e-9
+    )
+
+
+def test_a_score_without_a_play_order_is_played_once_through():
+    score = replace(simple_score(FOUR_BARS), play_order=())
+    assert Timeline(score).duration == 16.0
+
+
+def test_an_empty_score_lasts_no_time():
+    timeline = Timeline(replace(simple_score("C4:1"), staves=(), bars=(), play_order=()))
+    assert timeline.duration == 0.0
+    assert timeline.locate(3.0) == Location(F(0), 0)
+    assert timeline.written_seconds(F(1)) == 4.0
+
+
+def test_written_seconds_count_each_written_stretch_once_at_its_first_tempo():
+    score = with_tempos(
+        simple_score(FOUR_BARS, play_order=REPEAT), crotchets(0, 60), crotchets(1, 120)
+    )
+    timeline = Timeline(score)
+    assert timeline.written_seconds(F(0)) == 0.0
+    assert timeline.written_seconds(F(1)) == 4.0
+    assert timeline.written_seconds(F(2)) == 6.0
+    assert timeline.written_seconds(F(4)) == 10.0  # bars 3 and 4 stay at 120
+    assert timeline.written_seconds(F(-1, 4)) == -1.0  # before the start, at the first tempo
+
+
+def test_written_seconds_skip_over_stretches_that_are_never_played():
+    skips_bar_three = (Section(F(0), F(2)), Section(F(3), F(4)))
+    timeline = Timeline(simple_score(FOUR_BARS, play_order=skips_bar_three))
+    assert timeline.written_seconds(F(5, 2)) == 10.0
+    assert timeline.written_seconds(F(4)) == 16.0
+
+
+@given(st.lists(st.fractions(min_value=0, max_value=6), min_size=2, max_size=6))
+def test_written_seconds_never_go_backwards(positions):
+    score = with_tempos(
+        simple_score(FOUR_BARS, play_order=REPEAT), crotchets(0, 90), crotchets(F(3, 2), 140)
+    )
+    timeline = Timeline(score)
+    values = [timeline.written_seconds(position) for position in sorted(positions)]
+    assert values == sorted(values)
+
+
+@pytest.mark.parametrize(
+    ("time", "unit"),
+    [
+        ((4, 4), F(1, 4)),
+        ((3, 4), F(1, 4)),
+        ((2, 2), F(1, 2)),
+        ((5, 4), F(1, 4)),
+        ((3, 8), F(1, 8)),
+        ((6, 8), F(3, 8)),
+        ((9, 8), F(3, 8)),
+        ((12, 8), F(3, 8)),
+        ((6, 4), F(3, 4)),
+        ((7, 8), F(1, 8)),
+    ],
+)
+def test_the_beat_of_each_metre(time, unit):
+    assert beat_unit(TimeSignature(*time)) == unit
+
+
+def beat_list(score):
+    return [(beat.position, beat.bar, beat.beat, beat.accent) for beat in beats(score)]
+
+
+def test_four_four_beats_four_crotchets_with_the_first_accented():
+    assert beat_list(simple_score("C4:1 D4:1")) == [
+        (F(0), 0, 1, True),
+        (F(1, 4), 0, 2, False),
+        (F(1, 2), 0, 3, False),
+        (F(3, 4), 0, 4, False),
+        (F(1), 1, 1, True),
+        (F(5, 4), 1, 2, False),
+        (F(3, 2), 1, 3, False),
+        (F(7, 4), 1, 4, False),
+    ]
+
+
+def test_six_eight_beats_two_dotted_crotchets():
+    assert beat_list(simple_score("C4:3/4", time=(6, 8))) == [
+        (F(0), 0, 1, True),
+        (F(3, 8), 0, 2, False),
+    ]
+
+
+def test_a_pickup_bar_holds_the_last_beats_of_a_bar():
+    score = simple_score("G3:1/4 C4:3/4", time=(3, 4), partial=F(1, 4))
+    assert beat_list(score) == [
+        (F(0), 0, 3, False),
+        (F(1, 4), 1, 1, True),
+        (F(1, 2), 1, 2, False),
+        (F(3, 4), 1, 3, False),
+    ]
+
+
+def test_a_quaver_pickup_in_four_four_holds_no_beat():
+    score = simple_score("G3:1/8 C4:1", partial=F(1, 8))
+    assert [beat.position for beat in beats(score)][:2] == [F(1, 8), F(3, 8)]
+
+
+def test_a_change_of_metre_changes_the_beats_and_a_short_last_bar_keeps_what_fits():
+    score = simple_score("C4:1 D4:3/4 E4:1/4")
+    score = replace(
+        score, times=(TimeChange(F(0), TimeSignature(4, 4)), TimeChange(F(1), TimeSignature(6, 8)))
+    )
+    found = beat_list(replace(score, bars=_bars(score)))
+    assert found[4:] == [(F(1), 1, 1, True), (F(11, 8), 1, 2, False), (F(7, 4), 2, 1, True)]
+
+
+def _bars(score):
+    from euterpes.core.bars import build_bars
+
+    return build_bars(score.times, score.length)

@@ -1,191 +1,149 @@
-"""The metronome: click schedules, a stand-alone track and tap tempo."""
+"""Clicks for a score, the stand-alone pulse, and tap tempo."""
 
 from fractions import Fraction
-from itertools import islice
+from itertools import pairwise
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
-from euterpes.core.metronome import click_schedule, click_track, standalone, tap_tempo
-from euterpes.core.model import TempoMark, TimeChange, TimeSignature
+from euterpes.core.metronome import Click, Pulse, TapTempo, clicks
+from euterpes.core.model import Section
+from euterpes.core.timing import Timeline
 from tests.builders import simple_score
 
-FOUR_FOUR = (TimeChange(Fraction(0), TimeSignature(4, 4)),)
-QPM60 = (TempoMark(Fraction(0), Fraction(1, 4), 60.0),)
+F = Fraction
 
 
-def times(clicks):
-    """The times of a click list."""
-    return [click.time for click in clicks]
+def clicks_of(built, count_in_bars=0):
+    return clicks(built, Timeline(built), count_in_bars)
 
 
-def accents(clicks):
-    """The accent flags of a click list."""
-    return [click.accent for click in clicks]
-
-
-def test_four_four_at_60_crotchets():
-    # 4/4, one bar, crotchet = 1 s: clicks at 0, 1, 2, 3 seconds.
-    clicks = click_track(FOUR_FOUR, Fraction(1), tempos=QPM60)
-    assert times(clicks) == [0.0, 1.0, 2.0, 3.0]
-    assert accents(clicks) == [True, False, False, False]
-
-
-def test_three_four_two_bars():
-    # 3/4 at 120 crotchets a minute: crotchet = 0.5 s. Two bars.
-    three_four = (TimeChange(Fraction(0), TimeSignature(3, 4)),)
-    tempos = (TempoMark(Fraction(0), Fraction(1, 4), 120.0),)
-    clicks = click_track(three_four, Fraction(3, 2), tempos=tempos)
-    assert times(clicks) == [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]
-    assert accents(clicks) == [True, False, False, True, False, False]
-
-
-def test_six_eight_clicks_in_dotted_crotchets():
-    # 6/8 at dotted-crotchet = 90 a minute: beat = 2/3 s. Two bars.
-    six_eight = (TimeChange(Fraction(0), TimeSignature(6, 8)),)
-    tempos = (TempoMark(Fraction(0), Fraction(3, 8), 90.0),)
-    clicks = click_track(six_eight, Fraction(3, 2), tempos=tempos)
-    assert times(clicks) == [0.0, 2 / 3, 4 / 3, 2.0]
-    assert accents(clicks) == [True, False, True, False]
-    assert [click.position for click in clicks] == [
-        Fraction(0),
-        Fraction(3, 8),
-        Fraction(3, 4),
-        Fraction(9, 8),
-    ]
-
-
-def test_nine_eight_has_three_beats_per_bar():
-    nine_eight = (TimeChange(Fraction(0), TimeSignature(9, 8)),)
-    tempos = (TempoMark(Fraction(0), Fraction(3, 8), 60.0),)
-    clicks = click_track(nine_eight, Fraction(9, 8), tempos=tempos)
-    assert [click.position for click in clicks] == [
-        Fraction(0),
-        Fraction(3, 8),
-        Fraction(6, 8),
-    ]
-    assert accents(clicks) == [True, False, False]
-
-
-def test_asymmetric_three_plus_two_over_eight():
-    # (3+2)/8: one click per group, the bar's first accented. At bpm 60 the beat unit is
-    # the first group, a dotted crotchet: 1 s per group of 3, 2/3 s per group of 2.
-    clicks = list(islice(standalone(((3, 2), 8), bpm=60.0), 4))
-    assert [click.position for click in clicks] == [
-        Fraction(0),
-        Fraction(3, 8),
-        Fraction(5, 8),
-        Fraction(1, 1),
-    ]
-    assert times(clicks) == pytest.approx([0.0, 1.0, 1.0 + 2 / 3, 2.0 + 2 / 3])
-    assert accents(clicks) == [True, False, True, False]
-
-
-def test_standalone_four_four_qpm():
-    clicks = list(islice(standalone(TimeSignature(4, 4), qpm=120.0), 6))
-    assert times(clicks) == [0.0, 0.5, 1.0, 1.5, 2.0, 2.5]
-    assert accents(clicks) == [True, False, False, False, True, False]
-
-
-def test_standalone_needs_exactly_one_tempo():
-    with pytest.raises(ValueError):
-        list(standalone(TimeSignature(4, 4)))
-    with pytest.raises(ValueError):
-        list(standalone(TimeSignature(4, 4), qpm=60.0, bpm=60.0))
-
-
-def test_time_signature_change_is_followed():
-    times_ = (*FOUR_FOUR, TimeChange(Fraction(1), TimeSignature(3, 4)))
-    clicks = click_track(times_, Fraction(7, 4), tempos=QPM60)
-    # 60 crotchets a minute throughout: one click a second, positions 0 to 3/2.
-    assert times(clicks) == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
-    assert accents(clicks) == [True, False, False, False, True, False, False]
-    assert [click.position for click in clicks] == [Fraction(i, 4) for i in range(7)]
-
-
-def test_pickup_bar_sounds_only_its_last_beats():
-    clicks = click_track(FOUR_FOUR, Fraction(9, 4), partial=Fraction(1, 4), tempos=QPM60)
-    # Pickup of one crotchet: one unaccented click at 0, then two full bars from 1/4.
-    assert [click.position for click in clicks] == [
-        Fraction(0),
-        Fraction(1, 4),
-        Fraction(1, 2),
-        Fraction(3, 4),
-        Fraction(1),
-        Fraction(5, 4),
-        Fraction(3, 2),
-        Fraction(7, 4),
-        Fraction(2),
-    ]
-    assert times(clicks) == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    assert accents(clicks) == [False, True, False, False, False, True, False, False, False]
-
-
-def test_pickup_of_half_a_bar_in_six_eight():
-    six_eight = (TimeChange(Fraction(0), TimeSignature(6, 8)),)
-    tempos = (TempoMark(Fraction(0), Fraction(3, 8), 60.0),)
-    clicks = click_track(six_eight, Fraction(3, 2), partial=Fraction(3, 8), tempos=tempos)
-    # The pickup holds the bar's second dotted crotchet: click at 0, unaccented.
-    assert [click.position for click in clicks] == [
-        Fraction(0),
-        Fraction(3, 8),
-        Fraction(3, 4),
-        Fraction(9, 8),
-    ]
-    assert accents(clicks) == [False, True, False, True]
-    assert times(clicks) == [0.0, 1.0, 2.0, 3.0]
-
-
-def test_count_in_clicks_are_negative_and_run_into_the_music():
-    clicks = click_track(FOUR_FOUR, Fraction(1), tempos=QPM60, count_in=4)
-    assert times(clicks) == [-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0]
-    assert accents(clicks) == [True, False, False, False, True, False, False, False]
-    assert [click.position for click in clicks] == [
-        Fraction(-1),
-        Fraction(-3, 4),
-        Fraction(-1, 2),
-        Fraction(-1, 4),
-        Fraction(0),
-        Fraction(1, 4),
-        Fraction(1, 2),
-        Fraction(3, 4),
-    ]
-
-
-def test_count_in_fewer_clicks_than_a_bar():
-    clicks = click_track(FOUR_FOUR, Fraction(1), tempos=QPM60, count_in=2)
-    assert times(clicks) == [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0]
-
-
-def test_click_schedule_from_a_score():
-    score = simple_score("C4:1/4 D4:1/4 E4:1/4 F4:1/4", time=(4, 4), tempo=60)
-    clicks = click_schedule(score)
-    assert times(clicks) == [0.0, 1.0, 2.0, 3.0]
-
-
-def test_click_schedule_from_a_score_with_pickup_and_count_in():
-    score = simple_score(
-        "C4:1/4 D4:1/4 E4:1/4 F4:1/4", time=(3, 4), tempo=120, partial=Fraction(1, 4)
+def test_every_beat_clicks_with_the_first_of_each_bar_accented():
+    found = clicks_of(simple_score("C4:3/4 D4:3/4", time=(3, 4), tempo=120))
+    assert found == (
+        Click(0.0, True, 0, 1),
+        Click(0.5, False, 0, 2),
+        Click(1.0, False, 0, 3),
+        Click(1.5, True, 1, 1),
+        Click(2.0, False, 1, 2),
+        Click(2.5, False, 1, 3),
     )
-    clicks = click_schedule(score, count_in=3)
-    # A pickup crotchet then full 3/4 bars, crotchet = 0.5 s. The count-in bars run
-    # back from the pickup's end, so the middle click lands on a downbeat; the last
-    # one runs into the pickup click at 0 and bar 1 at 0.5.
-    assert times(clicks) == [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]
-    assert accents(clicks) == [False, True, False, False, True, False, False]
 
 
-def test_tap_tempo_is_the_median_interval():
-    # Taps 0.5 s apart: 120 bpm.
-    taps = [0.0, 0.5, 1.0, 1.5, 2.0]
-    assert tap_tempo(taps) == pytest.approx(120.0)
+def test_compound_metres_click_dotted_beats():
+    found = clicks_of(simple_score("C4:3/4", time=(6, 8)))
+    assert [(click.time, click.beat) for click in found] == [(0.0, 1), (1.5, 2)]
 
 
-def test_tap_tempo_ignores_one_wild_tap():
-    # Mostly 0.5 s apart, but one wild 5 s gap; the median interval stays 0.5.
-    taps = [0.0, 0.5, 1.0, 1.5, 6.5, 7.0]
-    assert tap_tempo(taps) == pytest.approx(120.0)
+def test_a_repeat_clicks_again():
+    built = simple_score("C4:1/2", time=(2, 4), play_order=(Section(F(0), F(1, 2)),) * 2)
+    assert [click.time for click in clicks_of(built)] == [0.0, 1.0, 2.0, 3.0]
 
 
-def test_tap_tempo_needs_two_taps():
+def test_a_count_in_adds_whole_bars_before_the_music():
+    found = clicks_of(simple_score("C4:3/4", time=(3, 4)), count_in_bars=2)
+    count_in = [click for click in found if click.time < 0]
+    assert count_in == [
+        Click(-6.0, True, -2, 1),
+        Click(-5.0, False, -2, 2),
+        Click(-4.0, False, -2, 3),
+        Click(-3.0, True, -1, 1),
+        Click(-2.0, False, -1, 2),
+        Click(-1.0, False, -1, 3),
+    ]
+    assert found[len(count_in)] == Click(0.0, True, 0, 1)
+
+
+def test_a_count_in_leaves_out_the_beats_of_a_pickup():
+    built = simple_score("G3:1/4 C4:1", partial=F(1, 4))
+    found = clicks_of(built, count_in_bars=1)
+    assert [(click.time, click.beat, click.bar) for click in found[:5]] == [
+        (-3.0, 1, -1),
+        (-2.0, 2, -1),
+        (-1.0, 3, -1),
+        (0.0, 4, 0),  # the pickup itself
+        (1.0, 1, 1),
+    ]
+
+
+def test_a_count_in_follows_the_tempo_and_metre_of_the_first_bar():
+    found = clicks_of(simple_score("C4:3/4", time=(6, 8), tempo=120), count_in_bars=1)
+    assert [click.time for click in found if click.time < 0] == [-1.5, -0.75]
+
+
+def test_a_negative_count_in_is_refused():
+    with pytest.raises(ValueError, match="negative"):
+        clicks_of(simple_score("C4:1"), count_in_bars=-1)
+
+
+def test_a_score_of_nothing_but_a_pickup_has_no_count_in():
+    built = simple_score("C4:1/4", partial=F(1, 4))
+    assert clicks_of(built, count_in_bars=2) == (Click(0.0, False, 0, 4),)
+
+
+def test_the_pulse_clicks_regularly_with_accents_on_each_bar():
+    pulse = Pulse(per_minute=120, beats_per_bar=3)
+    assert pulse.period == 0.5
+    assert pulse.clicks_between(0.0, 2.0) == (
+        Click(0.0, True, 0, 1),
+        Click(0.5, False, 0, 2),
+        Click(1.0, False, 0, 3),
+        Click(1.5, True, 1, 1),
+    )
+    assert pulse.clicks_between(0.25, 0.5) == ()
+
+
+@given(
+    st.floats(min_value=20, max_value=300),
+    st.integers(min_value=1, max_value=12),
+    st.lists(st.floats(min_value=0, max_value=30), min_size=2, max_size=12),
+)
+def test_windows_that_follow_each_other_neither_lose_nor_double_a_click(per_minute, beats, borders):
+    pulse = Pulse(per_minute, beats)
+    borders = sorted(borders)
+    pieces = [
+        click for start, end in pairwise(borders) for click in pulse.clicks_between(start, end)
+    ]
+    assert pieces == list(pulse.clicks_between(borders[0], borders[-1]))
+
+
+@pytest.mark.parametrize(("per_minute", "beats"), [(0, 4), (-60, 4), (60, 0)])
+def test_a_pulse_needs_a_tempo_and_a_beat(per_minute, beats):
     with pytest.raises(ValueError):
-        tap_tempo([1.0])
+        Pulse(per_minute, beats)
+
+
+def test_tap_tempo_finds_the_tempo_of_steady_taps():
+    taps = TapTempo()
+    assert taps.tap(10.0) is None
+    assert taps.tap(10.5) == pytest.approx(120.0)
+    assert taps.tap(11.0) == pytest.approx(120.0)
+
+
+def test_tap_tempo_ignores_one_stray_tap():
+    taps = TapTempo()
+    results = [taps.tap(at) for at in (0.0, 0.5, 1.0, 1.2, 2.0, 2.5)]
+    assert results[-1] == pytest.approx(120.0)
+
+
+def test_tap_tempo_starts_again_after_a_pause_or_a_step_back_in_time():
+    taps = TapTempo(pause=2.0)
+    taps.tap(0.0)
+    taps.tap(1.0)
+    assert taps.tap(5.0) is None
+    assert taps.tap(5.25) == pytest.approx(240.0)
+    assert taps.tap(4.0) is None
+
+
+def test_tap_tempo_remembers_only_its_recent_taps():
+    taps = TapTempo(memory=3)
+    for at in (0.0, 1.0, 2.0):
+        taps.tap(at)
+    taps.tap(2.5)
+    assert taps.tap(3.0) == pytest.approx(120.0)
+
+
+def test_tap_tempo_needs_room_for_two_taps():
+    with pytest.raises(ValueError):
+        TapTempo(memory=1)

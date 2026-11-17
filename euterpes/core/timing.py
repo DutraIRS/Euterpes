@@ -1,270 +1,282 @@
-"""Timing: tempo, play order and the grid of bars and beats.
+"""Written time, performance time, and the beats of the bars.
 
-Written time is the time of the page, where a repeated passage appears once, and
-every position is an exact :class:`~fractions.Fraction` of a whole note. Three
-things live here:
+A score is *written* once: a repeated passage appears on the page one time, and positions are
+exact fractions of a whole note. A *performance* plays the sections of
+:attr:`~euterpes.core.model.Score.play_order` one after the other, at the tempo of the marks, so
+its time is seconds from the start of playing. :class:`Timeline` maps one to the other.
 
-- :class:`TempoMap` converts written positions to seconds and back, exactly,
-  honouring the score's tempo marks.
-- :class:`PlayOrder` maps between written time and performance written time,
-  the time of the piece played out, repeats included.
-- :func:`beat_times` and :func:`bar_starts` give the metronome and the cursor
-  the grid they click and draw on, and :func:`metronome` puts it in seconds.
+The tempo follows the rule LilyPond's MIDI output uses: playing walks the sections in order with
+a running tempo, and a numeric tempo mark takes effect when the walk reaches it, also after a
+jump back for a repeat. Seconds are computed exactly and become floats only at the edge.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from bisect import bisect_right
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from itertools import pairwise
 
-from euterpes.core.model import (
-    DEFAULT_TEMPO,
-    Bar,
-    Score,
-    Section,
-    TempoMark,
-    TimeSignature,
-)
+from euterpes.core.model import DEFAULT_TEMPO, Bar, Score, Section, TempoMark, TimeSignature
 
-WHOLE = Fraction(1)
-SECONDS_PER_MINUTE = Fraction(60)
+_SECONDS_PER_MINUTE = 60
 
 
 @dataclass(frozen=True, slots=True)
-class _TempoSegment:
-    """One stretch of written time at a constant rate.
+class Location:
+    """A moment of the performance, as a place on the page.
 
     Attributes:
-        position: The written position where the segment starts.
-        rate: Seconds per whole note.
-        seconds: The seconds value at ``position``, accumulated from the start.
+        position: The written position heard at that moment.
+        section: The index into the play order of the section being played.
     """
 
     position: Fraction
-    rate: Fraction
-    seconds: Fraction
-
-
-class TempoMap:
-    r"""Written positions in whole notes, mapped to seconds and back.
-
-    The map honours the numeric marks of ``score.tempos``: each mark fixes the
-    length of its beat and how many beats fit in a minute, which gives a rate
-    of seconds per whole note that holds until the next mark. A piece without
-    a tempo plays at :data:`DEFAULT_TEMPO`. Seconds are exact
-    :class:`~fractions.Fraction`\ s, so both directions are exact inverses;
-    callers that need floats convert at the edge.
-    """
-
-    def __init__(self, score: Score) -> None:
-        """Build the map from a score's tempo marks.
-
-        Word-only marks (``per_minute`` is None) change nothing. The default
-        tempo covers everything before the first numeric mark.
-        """
-        marks = [m for m in score.tempos if m.per_minute is not None]
-        if not marks or marks[0].position > 0:
-            marks.insert(0, DEFAULT_TEMPO)
-        self._segments = _build_segments(marks)
-
-    @property
-    def end(self) -> Fraction:
-        """The written position of the last tempo mark."""
-        return self._segments[-1].position
-
-    def written_to_seconds(self, position: Fraction | int) -> Fraction:
-        """The seconds value of a written position.
-
-        Positions before the first mark extrapolate backwards, which gives the
-        count-in its times.
-        """
-        p = Fraction(position)
-        segment = _segment_at(self._segments, p)
-        return segment.seconds + (p - segment.position) * segment.rate
-
-    def seconds_to_written(self, seconds: Fraction | float | int) -> Fraction:
-        """The written position of a seconds value.
-
-        The exact inverse of :meth:`written_to_seconds`.
-        """
-        s = Fraction(seconds)
-        segment = self._segments[0]
-        for candidate in self._segments:
-            if candidate.seconds <= s:
-                segment = candidate
-            else:
-                break
-        return segment.position + (s - segment.seconds) / segment.rate
-
-
-def _build_segments(marks: Sequence[TempoMark]) -> tuple[_TempoSegment, ...]:
-    """Turn sorted tempo marks into segments with accumulated seconds."""
-    segments: list[_TempoSegment] = []
-    seconds = Fraction(0)
-    for mark in marks:
-        if segments:
-            previous = segments[-1]
-            seconds = previous.seconds + (mark.position - previous.position) * previous.rate
-        segments.append(_TempoSegment(mark.position, _rate(mark), seconds))
-    return tuple(segments)
-
-
-def _rate(mark: TempoMark) -> Fraction:
-    """Seconds per whole note for a mark: a beat lasts ``60 / per_minute``."""
-    if mark.per_minute is None:
-        return _rate(DEFAULT_TEMPO)
-    return SECONDS_PER_MINUTE / (Fraction(mark.per_minute) * mark.beat)
-
-
-def _segment_at(segments: Sequence[_TempoSegment], position: Fraction) -> _TempoSegment:
-    """The segment that governs a written position."""
-    segment = segments[0]
-    for candidate in segments:
-        if candidate.position <= position:
-            segment = candidate
-        else:
-            break
-    return segment
+    section: int
 
 
 @dataclass(frozen=True, slots=True)
-class _PlaySpan:
-    """One section as played: performance time maps linearly onto the page.
+class Beat:
+    """One metronome beat of the written music.
 
     Attributes:
-        performance: Where the section starts in performance written time.
-        page: Where it starts on the page.
-        length: How long it runs, in whole notes.
+        position: Where it falls, in whole notes from the start of the piece.
+        bar: The index of its bar in :attr:`Score.bars`.
+        beat: Its number within the bar, from 1.
+        accent: Whether it is the first beat of a full bar.
     """
 
-    performance: Fraction
-    page: Fraction
-    length: Fraction
+    position: Fraction
+    bar: int
+    beat: int
+    accent: bool
 
 
-class PlayOrder:
-    """The map between page written time and performance written time.
+@dataclass(frozen=True, slots=True)
+class _Pass:
+    """A stretch of one section, played at one tempo.
 
-    A section ``(start, end)`` of the page is played from ``start`` to ``end``
-    without a jump; the sections of ``Score.play_order`` in order make the
-    performance. A repeat is simply the same section twice, so the page
-    position of a moment in the second pass is the same as in the first.
+    Attributes:
+        section: The index of the section in the play order.
+        start: The written position where the stretch begins.
+        end: The written position where it stops.
+        seconds: The performance time at ``start``.
+        rate: Seconds per whole note.
     """
 
-    def __init__(self, sections: Iterable[Section] = ()) -> None:
-        """Build the map from the sections of a play order."""
-        spans: list[_PlaySpan] = []
-        performance = Fraction(0)
-        for section in sections:
-            length = section.end - section.start
-            if length < 0:
-                raise ValueError(f"section ends before it starts: {section}")
-            spans.append(_PlaySpan(performance, section.start, length))
-            performance += length
-        self._spans = tuple(spans)
+    section: int
+    start: Fraction
+    end: Fraction
+    seconds: Fraction
+    rate: Fraction
 
     @property
-    def total_length(self) -> Fraction:
-        """The written length of the performance: every pass added up."""
-        return self._spans[-1].performance + self._spans[-1].length if self._spans else Fraction(0)
+    def end_seconds(self) -> Fraction:
+        """The performance time at ``end``."""
+        return self.seconds + (self.end - self.start) * self.rate
 
-    def performance_to_written(self, position: Fraction | int) -> Fraction:
-        """The page position heard at a moment of the performance."""
-        p = Fraction(position)
-        if not self._spans:
-            return p
-        span = self._spans[0]
-        for candidate in self._spans:
-            if candidate.performance <= p:
-                span = candidate
-            else:
-                break
-        return span.page + (p - span.performance)
-
-    def passages(
-        self,
-    ) -> Iterator[tuple[Fraction, Fraction, Fraction]]:
-        """Yield ``(performance_start, page_start, page_end)`` for each pass.
-
-        Every section of the play order in turn, repeats included, so a
-        consumer can walk the page once per pass without mapping each moment
-        back by hand.
-        """
-        for span in self._spans:
-            yield span.performance, span.page, span.page + span.length
-
-    def written_to_performance(self, position: Fraction | int) -> Fraction:
-        """The first performance time at which a page position is heard.
-
-        A repeated position is heard more than once; this returns the first
-        pass, which is what the cursor jumps back from.
-        """
-        w = Fraction(position)
-        for span in self._spans:
-            if span.page <= w < span.page + span.length:
-                return span.performance + (w - span.page)
-        if not self._spans:
-            return w
-        last = self._spans[-1]
-        if w >= last.page + last.length:
-            return last.performance + last.length
-        return self._spans[0].performance
+    def at(self, position: Fraction) -> Fraction:
+        """The performance time of a written position, extended beyond the stretch if need be."""
+        return self.seconds + (position - self.start) * self.rate
 
 
-def beat_length(time: TimeSignature) -> Fraction:
-    """The length of one metronome beat under a time signature, in whole notes.
+class Timeline:
+    """The map between written positions and seconds of a performance at the written tempo.
 
-    Compound metres (6/8, 9/8, 12/8 and the like, whose upper number is a
-    multiple of 3 above 3) beat on the dotted unit: 6/8 clicks dotted crotchets.
+    A slower or faster practice tempo is not part of it: the transport applies that as a rate.
     """
-    if time.numerator % 3 == 0 and time.numerator > 3:
+
+    def __init__(self, score: Score) -> None:
+        sections = score.play_order
+        if not sections and score.length:
+            sections = (Section(Fraction(0), score.length),)
+        self._sections = sections
+        passes, starts = _walk(sections, _tempo_changes(score.tempos))
+        self._passes = passes
+        self._pass_seconds = [item.seconds for item in passes]
+        self._section_seconds = starts
+        self._total = passes[-1].end_seconds if passes else Fraction(0)
+        self._written = _WrittenClock(passes)
+
+    @property
+    def duration(self) -> float:
+        """The length of the whole performance, in seconds."""
+        return float(self._total)
+
+    def sections_playing(self, position: Fraction) -> tuple[int, ...]:
+        """The indices of the sections that play a written position, in play order.
+
+        A position at the border of two sections belongs to the section that starts there.
+        """
+        return tuple(
+            index
+            for index, section in enumerate(self._sections)
+            if section.start <= position < section.end
+        )
+
+    def seconds_in(self, section: int, position: Fraction) -> float:
+        """The performance time of a written position while a given section plays.
+
+        Positions outside the section are extended at its tempo, so a note tied beyond the end
+        of a section still gets an end time.
+
+        Raises:
+            IndexError: If there is no such section.
+        """
+        return float(self._exact_seconds_in(section, position))
+
+    def seconds(self, position: Fraction, occurrence: int = 0) -> float:
+        """The performance time of a written position the n-th time it is played.
+
+        The very end of the piece is the end of the last section.
+
+        Raises:
+            ValueError: If the position is never played, or not that many times.
+        """
+        times = self.occurrences(position)
+        if not 0 <= occurrence < len(times):
+            raise ValueError(f"position {position} is not played {occurrence + 1} time(s)")
+        return times[occurrence]
+
+    def occurrences(self, position: Fraction) -> tuple[float, ...]:
+        """Every performance time of a written position, in order. Empty if never played."""
+        times = [
+            self._exact_seconds_in(index, position) for index in self.sections_playing(position)
+        ]
+        if self._sections and position == self._sections[-1].end:
+            times.append(self._total)
+        return tuple(float(time) for time in times)
+
+    def locate(self, seconds: float) -> Location:
+        """The place on the page heard at a moment of the performance.
+
+        Moments before the start or after the end are taken as the start or the end.
+        """
+        if not self._passes:
+            return Location(Fraction(0), 0)
+        moment = min(max(Fraction(seconds), Fraction(0)), self._total)
+        stretch = self._passes[max(bisect_right(self._pass_seconds, moment) - 1, 0)]
+        if moment >= stretch.end_seconds:
+            return Location(stretch.end, stretch.section)
+        return Location(stretch.start + (moment - stretch.seconds) / stretch.rate, stretch.section)
+
+    def written_seconds(self, position: Fraction) -> float:
+        """How long the page takes to play from its start to a position, each passage once.
+
+        Every written stretch counts at the tempo it has the first time it is played, so the
+        value grows steadily along the page, which is what a layout at constant speed needs.
+        Stretches that are never played take the tempo before them. Positions before the start
+        are extended at the first tempo, which gives a count-in its times.
+        """
+        return float(self._written.at(position))
+
+    def _exact_seconds_in(self, section: int, position: Fraction) -> Fraction:
+        """:meth:`seconds_in`, as an exact fraction."""
+        stretches = [item for item in self._passes if item.section == section]
+        if not stretches:
+            return self._section_seconds[section]
+        for stretch in stretches:
+            if position < stretch.end:
+                return stretch.at(position)
+        return stretches[-1].at(position)
+
+
+class _WrittenClock:
+    """Seconds along the page, every written stretch once, at its first tempo."""
+
+    def __init__(self, passes: Sequence[_Pass]) -> None:
+        points = sorted({item.start for item in passes} | {item.end for item in passes})
+        rates = [_first_rate(passes, start, end) for start, end in pairwise(points)]
+        known = [rate for rate in rates if rate is not None]
+        fallback = known[0] if known else _rate(DEFAULT_TEMPO)
+        filled: list[Fraction] = []
+        for rate in rates:
+            filled.append(rate if rate is not None else (filled[-1] if filled else fallback))
+        self._points = points or [Fraction(0)]
+        self._rates = filled or [fallback]
+        self._seconds = [self._points[0] * self._rates[0]]
+        for (start, end), rate in zip(pairwise(self._points), self._rates, strict=False):
+            self._seconds.append(self._seconds[-1] + (end - start) * rate)
+
+    def at(self, position: Fraction) -> Fraction:
+        """The seconds value of a written position."""
+        index = bisect_right(self._points, position) - 1
+        if index < 0:
+            return self._seconds[0] - (self._points[0] - position) * self._rates[0]
+        rate = self._rates[min(index, len(self._rates) - 1)]
+        return self._seconds[index] + (position - self._points[index]) * rate
+
+
+def _first_rate(passes: Sequence[_Pass], start: Fraction, end: Fraction) -> Fraction | None:
+    """The tempo of the first stretch, in play order, that covers ``start`` to ``end``."""
+    return next((item.rate for item in passes if item.start <= start and end <= item.end), None)
+
+
+def _rate(mark: TempoMark) -> Fraction:
+    """Seconds per whole note under a numeric tempo mark."""
+    assert mark.per_minute is not None
+    return Fraction(_SECONDS_PER_MINUTE) / (Fraction(mark.per_minute) * mark.beat)
+
+
+def _tempo_changes(tempos: Sequence[TempoMark]) -> dict[Fraction, Fraction]:
+    """The rate set by the numeric marks, by position. The last mark at a position wins."""
+    return {mark.position: _rate(mark) for mark in tempos if mark.per_minute is not None}
+
+
+def _walk(
+    sections: Sequence[Section], changes: Mapping[Fraction, Fraction]
+) -> tuple[tuple[_Pass, ...], tuple[Fraction, ...]]:
+    """Play the sections in order and cut them where the tempo changes.
+
+    Returns the stretches in play order and the performance time at the start of each section.
+    """
+    rate = changes.get(Fraction(0), _rate(DEFAULT_TEMPO))
+    seconds = Fraction(0)
+    passes: list[_Pass] = []
+    starts: list[Fraction] = []
+    for index, section in enumerate(sections):
+        starts.append(seconds)
+        position = section.start
+        cuts = sorted(point for point in changes if section.start <= point < section.end)
+        for cut in [*cuts, section.end]:
+            if cut > position:
+                passes.append(_Pass(index, position, cut, seconds, rate))
+                seconds += (cut - position) * rate
+                position = cut
+            if cut < section.end:
+                rate = changes[cut]
+    return tuple(passes), tuple(starts)
+
+
+def beat_unit(time: TimeSignature) -> Fraction:
+    """The length of one metronome beat in a metre, in whole notes.
+
+    Compound metres, whose upper number is a multiple of three above three (6/8, 9/8, 12/8,
+    6/4), beat in dotted notes: 6/8 has two beats of three quavers. Other metres beat in the
+    note of the lower number: 3/4 has three crotchet beats, 5/8 five quaver beats.
+    """
+    if time.numerator > 3 and time.numerator % 3 == 0:
         return Fraction(3, time.denominator)
     return Fraction(1, time.denominator)
 
 
-def bar_starts(score: Score) -> tuple[Fraction, ...]:
-    """The written position of every bar start, in order."""
-    return tuple(bar.start for bar in score.bars)
+def beats(score: Score) -> tuple[Beat, ...]:
+    """Every metronome beat of the written music, bar by bar.
 
-
-def beat_times(score: Score) -> Iterator[tuple[Fraction, bool]]:
-    """Yield ``(position, accent)`` for every metronome beat of the page.
-
-    The first beat of each bar carries the accent. Each bar beats from its own
-    start with the beat length of the time signature in effect there, so
-    signature changes take effect at the next bar line.
+    A pickup bar holds the last beats of a bar, so its beats line up with its end. A bar cut
+    short holds the beats that fit. Only the first beat of a full bar is accented.
     """
-    for bar in score.bars:
-        yield from _bar_beats(score, bar)
+    return tuple(beat for bar in score.bars for beat in _bar_beats(score, bar))
 
 
-def _bar_beats(score: Score, bar: Bar) -> Iterator[tuple[Fraction, bool]]:
-    """The beats of one bar, the first accented."""
-    step = beat_length(score.time_at(bar.start))
-    position = bar.start
-    accent = True
-    while position < bar.end:
-        yield position, accent
-        position += step
-        accent = False
-
-
-def metronome(
-    score: Score, tempos: TempoMap | None = None, order: PlayOrder | None = None
-) -> Iterator[tuple[Fraction, bool]]:
-    """Yield ``(seconds, accent)`` for every click of a whole performance.
-
-    Repeats click again, in performance order, at the written tempo.
-    """
-    tempo_map = tempos if tempos is not None else TempoMap(score)
-    play_order = order if order is not None else PlayOrder(score.play_order)
-    for performance_start, page_start, page_end in play_order.passages():
-        for bar in score.bars:
-            if bar.start < page_start or bar.start >= page_end:
-                continue
-            for position, accent in _bar_beats(score, bar):
-                yield (
-                    tempo_map.written_to_seconds(performance_start + position - page_start),
-                    accent,
-                )
+def _bar_beats(score: Score, bar: Bar) -> Iterator[Beat]:
+    """The beats of one bar."""
+    time = score.time_at(bar.start)
+    unit = beat_unit(time)
+    pickup = bar.number == 0
+    lead = time.bar_length - bar.length if pickup else Fraction(0)
+    for index in range(int(time.bar_length / unit)):
+        offset = index * unit - lead
+        if 0 <= offset < bar.length:
+            yield Beat(bar.start + offset, bar.index, index + 1, index == 0 and not pickup)

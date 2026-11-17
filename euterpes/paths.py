@@ -1,7 +1,12 @@
-"""Where the program keeps its files: data and logs, per platform.
+"""Where the program keeps its files, on each platform.
 
-Everything the program writes goes under one place given by the operating system, so a user
-never finds stray folders. The directories are made on demand and never at import time.
+- Scores are the user's documents. They default to a folder inside Documents, which on
+  Windows may be redirected to OneDrive, so it is asked of the system and not guessed.
+- Logs and caches are local to the machine: ``%LOCALAPPDATA%`` on Windows, the XDG data
+  folder elsewhere.
+- Preferences are not files of ours: :mod:`euterpes.settings` gives them to QSettings.
+
+Nothing is created at import time. Callers use :func:`ensure_dir` when they need a folder.
 """
 
 from __future__ import annotations
@@ -13,25 +18,75 @@ from pathlib import Path
 from euterpes import APP_NAME
 
 
-def _base_dir() -> Path:
-    """The per-user application-data directory the platform recommends."""
+def _windows_documents() -> Path | None:
+    """The Documents known folder on Windows, or None elsewhere or on failure."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = (
+            ("Data1", wintypes.DWORD),
+            ("Data2", wintypes.WORD),
+            ("Data3", wintypes.WORD),
+            ("Data4", ctypes.c_ubyte * 8),
+        )
+
+    # FOLDERID_Documents {FDD39AD0-238F-46AF-ADB4-6C85480369C7}
+    folder_id = GUID(
+        0xFDD39AD0,
+        0x238F,
+        0x46AF,
+        (ctypes.c_ubyte * 8)(0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7),
+    )
+    found = ctypes.c_wchar_p()
+    try:
+        result = ctypes.windll.shell32.SHGetKnownFolderPath(
+            ctypes.byref(folder_id), 0, None, ctypes.byref(found)
+        )
+        return Path(found.value) if result == 0 and found.value else None
+    except OSError:
+        return None
+    finally:
+        if found:
+            ctypes.windll.ole32.CoTaskMemFree(found)
+
+
+def documents_dir() -> Path:
+    """The user's Documents folder."""
+    return _windows_documents() or Path.home() / "Documents"
+
+
+def default_scores_dir() -> Path:
+    """Where the file dialogs start the first time: a folder of ours inside Documents."""
+    return documents_dir() / APP_NAME
+
+
+def local_data_dir() -> Path:
+    """The folder for files that belong to this machine: logs and caches."""
     if sys.platform == "win32":
-        local = os.environ.get("LOCALAPPDATA")
-        if local:
-            return Path(local)
-        return Path.home() / "AppData" / "Local"
-    return Path.home() / ".local" / "share"
+        base = os.environ.get("LOCALAPPDATA")
+        root = Path(base) if base else Path.home() / "AppData" / "Local"
+    else:
+        base = os.environ.get("XDG_DATA_HOME")
+        root = Path(base) if base else Path.home() / ".local" / "share"
+    return root / APP_NAME
 
 
-def data_dir() -> Path:
-    """The directory for the program's data, created on first use."""
-    directory = _base_dir() / APP_NAME
-    directory.mkdir(parents=True, exist_ok=True)
-    return directory
+def logs_dir() -> Path:
+    """The folder of the log files."""
+    return local_data_dir() / "Logs"
 
 
-def log_dir() -> Path:
-    """The directory for log files, created on first use."""
-    directory = data_dir() / "logs"
-    directory.mkdir(parents=True, exist_ok=True)
-    return directory
+def ensure_dir(path: Path) -> Path:
+    """Create ``path`` and its parents if they are missing, and return it."""
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def resource_path(*parts: str) -> Path:
+    """The path of a bundled resource, from source and in a PyInstaller build alike."""
+    bundle = getattr(sys, "_MEIPASS", None)
+    root = Path(bundle) / "euterpes" if bundle else Path(__file__).resolve().parent
+    return root.joinpath("resources", *parts)
