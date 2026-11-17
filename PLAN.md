@@ -708,15 +708,22 @@ ships the console script.
   Instrument staves added from a picker (name, clef, transposition, written range), automatic
   transposing display versus concert pitch, range warnings, and part extraction (one staff, or
   one line of a shared staff, as its own score).
-- A bundled, high-quality soundfont (or a small set of them, by instrument family) with sampled,
-  not purely synthetic, sounds for the main orchestral and concert-band instruments, used by the
-  synthesiser port behind the existing `Synth` protocol so the rest of the program does not
-  change. Chosen for an open, free licence compatible with Windows, Linux, Android and iOS.
+- Sampled instrument sound, not bundled in the base install: a `SoundfontSynth` adapter behind
+  the existing `Synth` protocol, so the rest of the program does not change whether it is in
+  use. The Windows installer offers it as an optional step, with no soundfont as the default:
+  - A standard tier (about 150 MB), covering every General MIDI instrument at a usable quality,
+    close to what notation programs such as MuseScore ship.
+  - A high-quality tier (over a gigabyte), a fuller orchestral sample library for a closer
+    sound, for whoever has the bandwidth and disk space to want it.
+  - Whichever is chosen downloads after install, into `local_data_dir()`, and is checked by its
+    hash; the program runs with the built-in synthesiser alone if neither is present or the
+    download is skipped. Linux, Android and iOS get the same choice from wherever they install
+    or first run, since none of this is bundled.
 - Mixing basics per instrument: level, pan, mute and solo, enough to hear a sketch of the piece.
 
 Done when a sixteen-stave orchestral sketch transposes and plays correctly for every supported
-instrument, part extraction round-trips through the existing score model, and the bundled
-soundfont's licence and size are suitable for every packaged platform.
+instrument, part extraction round-trips through the existing score model, the program works
+fully with neither tier installed, and both tiers' licences allow this redistribution.
 
 ### M13 Tuner, in depth
 
