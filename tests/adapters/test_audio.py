@@ -1,17 +1,20 @@
-"""Tests for the PortAudio adapter with a scripted fake sounddevice."""
+"""The PortAudio output, driven by a fake ``sounddevice`` module, and the silent stand-in."""
 
 from __future__ import annotations
 
 import sys
 import types
 
+import numpy as np
 import pytest
 
-from euterpes.adapters.audio import PortAudioOutput
+from euterpes.adapters import audio
+from euterpes.adapters.audio import PortAudioOutput, SilentOutput
+from euterpes.adapters.clock import StreamClock, SystemClock
 
 
 class FakeStream:
-    """A stand-in for ``sounddevice.OutputStream`` that calls its callback on demand."""
+    """Stands in for ``sounddevice.OutputStream``: calls its callback when told to."""
 
     def __init__(self, callback) -> None:
         self.callback = callback
@@ -24,56 +27,106 @@ class FakeStream:
     def close(self) -> None:
         self.closed = True
 
-    def pull(self, frames: int) -> None:
-        import numpy as np
-
+    def pull(self, frames: int) -> np.ndarray:
         outdata = np.zeros((frames, 1), dtype=np.float32)
         self.callback(outdata, frames, None, None)
+        return outdata
 
 
-@pytest.fixture()
-def fake_sounddevice(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
-    """Put a fake ``sounddevice`` module into ``sys.modules`` and return it."""
+@pytest.fixture
+def fake_sounddevice(monkeypatch):
     module = types.ModuleType("sounddevice")
-
-    def make_stream(**kwargs) -> FakeStream:
-        return FakeStream(kwargs["callback"])
-
-    module.OutputStream = make_stream
+    module.OutputStream = lambda **options: FakeStream(options["callback"])
     monkeypatch.setitem(sys.modules, "sounddevice", module)
     return module
 
 
-def test_start_calls_render_and_counts_frames(fake_sounddevice: types.ModuleType) -> None:
-    output = PortAudioOutput(sample_rate=1000)
-    output.start(lambda frames: __import__("numpy").zeros(frames, dtype="float32"))
-    stream = output._stream
-    stream.pull(100)
-    stream.pull(50)
+@pytest.fixture
+def frozen_time(monkeypatch):
+    """A monotonic clock the test moves by hand."""
+    now = [100.0]
+    monkeypatch.setattr(audio.time, "monotonic", lambda: now[0])
+    return now
+
+
+def tone(frames: int) -> np.ndarray:
+    return np.full(frames, 0.25, dtype=np.float32)
+
+
+def test_the_stream_pulls_sound_from_the_render_callback(fake_sounddevice, frozen_time):
+    output = PortAudioOutput(sample_rate=1000, block=100)
+    output.start(tone)
+    assert output._stream.started
+    assert np.all(output._stream.pull(100) == 0.25)
+
+
+def test_stream_time_counts_delivered_frames(fake_sounddevice, frozen_time):
+    output = PortAudioOutput(sample_rate=1000, block=100)
+    assert output.stream_time() == 0.0
+    output.start(tone)
+    output._stream.pull(100)
+    output._stream.pull(50)
     assert output.stream_time() == pytest.approx(0.15)
 
 
-def test_start_and_stop_are_idempotent(fake_sounddevice: types.ModuleType) -> None:
+def test_stream_time_moves_on_between_callbacks_by_one_block_at_most(fake_sounddevice, frozen_time):
+    output = PortAudioOutput(sample_rate=1000, block=100)
+    output.start(tone)
+    output._stream.pull(100)
+    frozen_time[0] += 0.04
+    assert output.stream_time() == pytest.approx(0.14)
+    frozen_time[0] += 5.0
+    assert output.stream_time() == pytest.approx(0.2)  # never further than one block ahead
+    output._stream.pull(100)
+    assert output.stream_time() == pytest.approx(0.2)  # and never back
+
+
+def test_a_failing_render_gives_silence_and_is_remembered(fake_sounddevice, frozen_time):
+    def broken(frames: int) -> np.ndarray:
+        raise ValueError("boom")
+
+    output = PortAudioOutput(sample_rate=1000)
+    output.start(broken)
+    assert not np.any(output._stream.pull(64))
+    assert "boom" in output.last_problem
+
+
+def test_start_and_stop_twice_are_harmless(fake_sounddevice):
     output = PortAudioOutput()
-    output.start(lambda frames: __import__("numpy").zeros(frames, dtype="float32"))
-    first = output._stream
-    output.start(lambda frames: __import__("numpy").zeros(frames, dtype="float32"))
-    assert output._stream is first
+    output.start(tone)
+    stream = output._stream
+    output.start(tone)
+    assert output._stream is stream
     output.stop()
     output.stop()
-    assert first.closed
+    assert stream.closed
 
 
-def test_missing_device_raises_runtime_error(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_missing_device_is_reported(monkeypatch):
     module = types.ModuleType("sounddevice")
 
-    def broken(**kwargs) -> FakeStream:
+    def no_device(**options):
         raise OSError("no device")
 
-    module.OutputStream = broken
+    module.OutputStream = no_device
     monkeypatch.setitem(sys.modules, "sounddevice", module)
-    output = PortAudioOutput()
-    with pytest.raises(RuntimeError, match="unavailable"):
-        output.start(lambda frames: None)
+    with pytest.raises(RuntimeError, match="no sound output"):
+        PortAudioOutput().start(tone)
+
+
+def test_the_silent_output_keeps_time_without_a_device(frozen_time):
+    output = SilentOutput()
+    output.start(tone)
+    frozen_time[0] += 2.5
+    assert output.stream_time() == pytest.approx(2.5)
+    output.stop()
+
+
+def test_the_stream_clock_reads_the_output():
+    class Output:
+        def stream_time(self) -> float:
+            return 4.25
+
+    assert StreamClock(Output()).now() == 4.25
+    first = SystemClock().now()
+    assert SystemClock().now() >= first

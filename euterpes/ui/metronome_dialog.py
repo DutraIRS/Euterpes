@@ -1,81 +1,77 @@
-"""The stand-alone metronome dialog: a tempo, a metre, start and stop."""
+"""The stand-alone metronome: a tempo, beats per bar, start and stop, and tap tempo."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import time
 
 from PySide6.QtWidgets import (
-    QComboBox,
     QDialog,
-    QDoubleSpinBox,
-    QHBoxLayout,
+    QGridLayout,
     QLabel,
     QPushButton,
-    QVBoxLayout,
+    QSpinBox,
+    QWidget,
 )
 
-if TYPE_CHECKING:
-    from euterpes.app import Player
-
-METRES = (("4/4", (4, 4)), ("3/4", (3, 4)), ("2/4", (2, 4)), ("6/8", (6, 8)))
-"""The metres offered, in display order."""
+from euterpes import settings
+from euterpes.core.metronome import TapTempo
+from euterpes.i18n import _
+from euterpes.services.player import Player
 
 
 class MetronomeDialog(QDialog):
-    """A small dialog that runs the endless metronome through the app's Player."""
+    """Runs the player's stand-alone metronome."""
 
-    def __init__(self, player: Player, parent=None) -> None:
+    def __init__(self, player: Player, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setWindowTitle(_("Metronome"))
         self._player = player
-        self.setWindowTitle("Metronome")
-        self._bpm = QDoubleSpinBox()
-        self._metre = QComboBox()
-        self._start = QPushButton("Start")
-        self._stop = QPushButton("Stop")
+        self._taps = TapTempo()
+        self._tempo = QSpinBox()
+        self._beats = QSpinBox()
+        self._start = QPushButton(_("Start"))
+        self._tap = QPushButton(_("Tap"))
         self._build()
-        self._connect()
 
     def _build(self) -> None:
-        """Lay out tempo, metre and the two buttons."""
-        self._bpm.setRange(20.0, 300.0)
-        self._bpm.setValue(90.0)
-        self._bpm.setDecimals(0)
-        self._bpm.setSuffix(" bpm")
-        for label, _value in METRES:
-            self._metre.addItem(label)
-        self._stop.setEnabled(False)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Tempo"))
-        row.addWidget(self._bpm)
-        row.addWidget(QLabel("Metre"))
-        row.addWidget(self._metre)
-        buttons = QHBoxLayout()
-        buttons.addWidget(self._start)
-        buttons.addWidget(self._stop)
-        column = QVBoxLayout(self)
-        column.addLayout(row)
-        column.addLayout(buttons)
+        self._tempo.setRange(20, 320)
+        self._tempo.setValue(settings.get(settings.PULSE_PER_MINUTE))
+        self._tempo.setSuffix(_(" beats a minute"))
+        self._beats.setRange(1, 12)
+        self._beats.setValue(settings.get(settings.PULSE_BEATS))
+        self._tap.setToolTip(_("Tap at the tempo you want"))
+        grid = QGridLayout(self)
+        grid.addWidget(QLabel(_("Tempo")), 0, 0)
+        grid.addWidget(self._tempo, 0, 1)
+        grid.addWidget(QLabel(_("Beats per bar")), 1, 0)
+        grid.addWidget(self._beats, 1, 1)
+        grid.addWidget(self._tap, 2, 0)
+        grid.addWidget(self._start, 2, 1)
+        self._start.clicked.connect(self._toggle)
+        self._tap.clicked.connect(self._on_tap)
+        self._tempo.valueChanged.connect(self._restart)
+        self._beats.valueChanged.connect(self._restart)
 
-    def _connect(self) -> None:
-        """Wire the buttons to the Player's standalone metronome."""
-        self._start.clicked.connect(self._on_start)
-        self._stop.clicked.connect(self._on_stop)
+    def _toggle(self) -> None:
+        if self._player.pulse_running:
+            self._player.stop_pulse()
+        else:
+            self._player.start_pulse(self._tempo.value(), self._beats.value())
+            settings.put(settings.PULSE_PER_MINUTE, self._tempo.value())
+            settings.put(settings.PULSE_BEATS, self._beats.value())
+        self._start.setText(_("Stop") if self._player.pulse_running else _("Start"))
 
-    def _on_start(self) -> None:
-        """Start the endless click track at the chosen tempo and metre."""
-        index = self._metre.currentIndex()
-        metre = METRES[index if index >= 0 else 0][1]
-        self._player.start_standalone_metronome(metre, float(self._bpm.value()))
-        self._start.setEnabled(False)
-        self._stop.setEnabled(True)
+    def _restart(self) -> None:
+        if self._player.pulse_running:
+            self._player.start_pulse(self._tempo.value(), self._beats.value())
 
-    def _on_stop(self) -> None:
-        """Stop the click track."""
-        self._player.stop_standalone_metronome()
-        self._start.setEnabled(True)
-        self._stop.setEnabled(False)
+    def _on_tap(self) -> None:
+        tempo = self._taps.tap(time.monotonic())
+        if tempo is not None:
+            self._tempo.setValue(round(tempo))
 
-    def reject(self) -> None:
+    def done(self, result: int) -> None:
         """Closing the dialog stops the metronome."""
-        self._on_stop()
-        super().reject()
+        self._player.stop_pulse()
+        self._start.setText(_("Start"))
+        super().done(result)

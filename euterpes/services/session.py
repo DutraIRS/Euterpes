@@ -1,0 +1,79 @@
+"""The open score: its text, the file it lives in, and what was read from it."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from euterpes.core.lilypond import Document, parse
+
+UNTITLED = "Untitled"
+
+
+class Session:
+    """One open score. Its text is the truth; the document is read from it."""
+
+    def __init__(self, text: str = "", path: Path | None = None) -> None:
+        self._document = parse(text)
+        self._saved = text
+        self.path = path
+
+    @property
+    def document(self) -> Document:
+        """What was read from the current text."""
+        return self._document
+
+    @property
+    def text(self) -> str:
+        """The current text."""
+        return self._document.text
+
+    @property
+    def dirty(self) -> bool:
+        """Whether the text differs from what was last opened or saved."""
+        return self.text != self._saved
+
+    @property
+    def name(self) -> str:
+        """The file name, or "Untitled" for a score never saved."""
+        return self.path.name if self.path else UNTITLED
+
+    def set_text(self, text: str) -> Document:
+        """Change the text and read it again. Returns the new document."""
+        if text != self.text:
+            self._document = parse(text)
+        return self._document
+
+    def new(self, text: str = "") -> Document:
+        """Start a new, unsaved score."""
+        self.path = None
+        self._saved = text
+        self._document = parse(text)
+        return self._document
+
+    def open(self, path: Path) -> Document:
+        """Open a score file.
+
+        Raises:
+            OSError: If the file cannot be read.
+            UnicodeDecodeError: If it is not UTF-8 text.
+        """
+        text = path.read_text(encoding="utf-8")
+        self.path = path
+        self._saved = text
+        self._document = parse(text)
+        return self._document
+
+    def save(self, path: Path | None = None) -> Path:
+        """Save the text, to ``path`` or to the file it came from. Returns where it went.
+
+        Raises:
+            ValueError: If no path is given and the score was never saved.
+            OSError: If the file cannot be written.
+        """
+        target = path or self.path
+        if target is None:
+            raise ValueError("a new score needs a file name to be saved")
+        target.write_text(self.text, encoding="utf-8", newline="")
+        self.path = target
+        self._saved = self.text
+        return target
