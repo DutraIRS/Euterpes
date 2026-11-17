@@ -50,6 +50,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Euterpes")
+        self._set_window_icon()
         self._path: str | None = None
         self._transport = transport_actions() if transport_actions else None
         self._editor = QPlainTextEdit()
@@ -63,6 +64,19 @@ class MainWindow(QMainWindow):
         self._load_text(DEMO_LY)
 
     # --- construction ----------------------------------------------------------
+
+    def _set_window_icon(self) -> None:
+        """Load and set the application icon."""
+        try:
+            from pathlib import Path
+
+            icon_path = Path(__file__).parent.parent / "resources" / "icon.ico"
+            if icon_path.exists():
+                from PySide6.QtGui import QIcon
+
+                self.setWindowIcon(QIcon(str(icon_path)))
+        except Exception:
+            pass  # gracefully continue without icon
 
     def _build(self) -> None:
         """Build the layout: editor left, score right, transport bar below."""
@@ -112,16 +126,52 @@ class MainWindow(QMainWindow):
         self._add_file_actions()
 
     def _add_file_actions(self) -> None:
-        """Ctrl+O opens a .ly file, Ctrl+S saves it."""
-        open_action = QAction("Open…", self)
-        open_action.setShortcut(QKeySequence("Ctrl+O"))
+        """Add File, View and Help menus with keyboard shortcuts."""
+        # File menu
+        file_menu = self.menuBar().addMenu("&File")
+        
+        new_action = QAction("&New", self)
+        new_action.setShortcut(QKeySequence.New)
+        new_action.triggered.connect(self.new_file)
+        file_menu.addAction(new_action)
+        
+        open_action = QAction("&Open…", self)
+        open_action.setShortcut(QKeySequence.Open)
         open_action.triggered.connect(self.open_file)
-        save_action = QAction("Save", self)
-        save_action.setShortcut(QKeySequence("Ctrl+S"))
+        file_menu.addAction(open_action)
+        
+        file_menu.addSeparator()
+        
+        save_action = QAction("&Save", self)
+        save_action.setShortcut(QKeySequence.Save)
         save_action.triggered.connect(self.save_file)
-        self.menuBar().addMenu("File").addActions([open_action, save_action])
-        self.addAction(open_action)
-        self.addAction(save_action)
+        file_menu.addAction(save_action)
+        
+        save_as_action = QAction("Save &As…", self)
+        save_as_action.setShortcut(QKeySequence.SaveAs)
+        save_as_action.triggered.connect(self.save_file_as)
+        file_menu.addAction(save_as_action)
+        
+        file_menu.addSeparator()
+        
+        exit_action = QAction("E&xit", self)
+        exit_action.setShortcut(QKeySequence.Quit)
+        exit_action.triggered.connect(self.close)
+        file_menu.addAction(exit_action)
+        
+        # View menu
+        view_menu = self.menuBar().addMenu("&View")
+        
+        self._metronome_action = QAction("&Metronome", self, checkable=True)
+        self._metronome_action.triggered.connect(self._show_metronome)
+        view_menu.addAction(self._metronome_action)
+        
+        # Help menu
+        help_menu = self.menuBar().addMenu("&Help")
+        
+        about_action = QAction("&About Euterpes", self)
+        about_action.triggered.connect(self._show_about)
+        help_menu.addAction(about_action)
 
     # --- text and parsing ------------------------------------------------------
 
@@ -189,6 +239,25 @@ class MainWindow(QMainWindow):
 
     # --- files -----------------------------------------------------------------
 
+    def new_file(self) -> None:
+        """Start a new score with a simple template."""
+        self._path = None
+        template = r"""\version "2.24.0"
+
+\score {
+  \new Staff {
+    \clef treble
+    \time 4/4
+    c' d' e' f' |
+    g' a' b' c'' |
+  }
+  \layout { }
+  \midi { }
+}
+"""
+        self._load_text(template)
+        self.setWindowTitle("Euterpes — Untitled")
+
     def open_file(self) -> None:
         """Ask for a .ly file and load it into the editor."""
         path, _selected = QFileDialog.getOpenFileName(
@@ -198,27 +267,56 @@ class MainWindow(QMainWindow):
             try:
                 with open(path, encoding="utf-8") as handle:
                     self._load_text(handle.read())
-            except OSError:
-                QMessageBox.warning(self, "Open", f"Could not read {path}.")
+            except OSError as e:
+                QMessageBox.warning(self, "Open", f"Could not read {path}: {e}")
                 return
             self._path = path
             self.setWindowTitle(f"Euterpes — {path}")
 
     def save_file(self) -> None:
         """Save the editor's text, asking for a path the first time."""
-        path = self._path
-        if path is None:
-            chosen, _selected = QFileDialog.getSaveFileName(
-                self, "Save the score", "", "LilyPond files (*.ly)"
-            )
-            if not chosen:
-                return
-            path = chosen
+        if self._path is None:
+            self.save_file_as()
+        else:
+            self._do_save(self._path)
+
+    def save_file_as(self) -> None:
+        """Save with a new filename."""
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "Save the score as", "", "LilyPond files (*.ly);;All files (*)"
+        )
+        if path:
+            self._do_save(path)
+            self._path = path
+            self.setWindowTitle(f"Euterpes — {path}")
+
+    def _do_save(self, path: str) -> None:
+        """Write the editor text to a file."""
         try:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(self._editor.toPlainText())
-        except OSError:
-            QMessageBox.warning(self, "Save", f"Could not write {path}.")
-            return
-        self._path = path
-        self.setWindowTitle(f"Euterpes — {path}")
+        except OSError as e:
+            QMessageBox.warning(self, "Save", f"Could not write {path}: {e}")
+
+    def _show_metronome(self) -> None:
+        """Show or hide the metronome dialog."""
+        if self._metronome_dialog is None:
+            self._metronome_dialog = MetronomeDialog(self)
+            if self._transport is not None:
+                self._metronome_dialog.tempo_changed.connect(
+                    self._transport.set_metronome_tempo
+                )
+        self._metronome_dialog.show()
+        self._metronome_dialog.raise_()
+
+    def _show_about(self) -> None:
+        """Show the About dialog."""
+        QMessageBox.about(
+            self,
+            "About Euterpes",
+            "Euterpes 0.1.0\n\n"
+            "A free, open-source music notation editor.\n"
+            "Write, hear and practise music.\n\n"
+            "Dedicated to the public domain via the Unlicense.\n"
+            "https://github.com/DutraIRS/euterpes",
+        )
