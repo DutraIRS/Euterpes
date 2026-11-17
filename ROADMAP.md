@@ -51,6 +51,12 @@ themes, the error window, the update notice and the first version of the adventu
   expected delay in a test.
 - [ ] **B6 Loop.** Choose bars on the score to repeat, optionally starting slower and speeding
   up each time.
+- [ ] **B7 Where it is hard, and what to practise.** Practice notices patterns in what goes
+  wrong across sessions: particular bars, a hand, leaps, accidentals and keys, dotted or
+  syncopated rhythms, fast passages, notes on ledger lines. It suggests what to practise
+  next ("the left hand of bars 9 to 12, slowly", "dotted rhythms", "scales in E flat"), with
+  one click to loop those bars. Only counts are kept, on this computer. *Done when* recorded
+  sessions with known weak spots give the expected suggestions in tests.
 
 ## C. Sound
 
@@ -91,7 +97,7 @@ themes, the error window, the update notice and the first version of the adventu
 
 ## G. Interface
 
-- [ ] **G1 Colours with a meaning.** Play is green, Donate pink, recording red, the microphone
+- [x] **G1 Colours with a meaning.** Play is green, Donate pink, recording red, the microphone
   in the accent colour while it listens, in all five themes. *Done when* a test checks the
   contrast of each against its background in every theme.
 - [ ] **G2 Empty staves hidden.** Staves with nothing to play in a line are left out of it,
