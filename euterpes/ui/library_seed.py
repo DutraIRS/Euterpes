@@ -64,3 +64,21 @@ def seed_default_library(library: Library) -> list[LibraryPiece]:
         added.append(piece)
     return added
 
+
+AUDIO_VERSION = 2
+"""The renderer that made the library's audio. Version 1 kept only the last notes of a piece and
+misread several of the seed scores; a library made with it has its audio rendered again."""
+
+
+def render_audio(library: Library) -> int:
+    """Render the audio of every piece from its LilyPond text again. Returns how many."""
+    count = 0
+    for _parts, piece in library.entries():
+        source = library.path_of(piece.slug, "ly")
+        folder = library.find(piece.slug)
+        if source is None or folder is None:
+            continue
+        document = parse(source.read_text(encoding="utf-8"))
+        write_wav(folder / f"{piece.slug}.wav", render_score(document.score))
+        count += 1
+    return count

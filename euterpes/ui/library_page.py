@@ -55,6 +55,10 @@ class LibraryPage(QWidget):
         self._choose_button = QPushButton(_("Choose a library…"))
         self._choose_button.clicked.connect(lambda: self.setup_requested.emit())
         self._empty = QLabel(_("No library yet. Choose a folder to keep your pieces in."))
+        self._busy = QLabel()
+        self._busy.setWordWrap(True)
+        self._busy.setProperty("role", "secondary")
+        self._busy.hide()
         self._empty.setWordWrap(True)
         self._build()
 
@@ -63,6 +67,7 @@ class LibraryPage(QWidget):
         row.addWidget(self._tree, 2)
         side = QVBoxLayout()
         side.addWidget(self._empty)
+        side.addWidget(self._busy)
         side.addWidget(self._choose_button)
         side.addWidget(self._title)
         side.addWidget(self._details)
@@ -84,6 +89,12 @@ class LibraryPage(QWidget):
             self._fill(self._tree.invisibleRootItem(), group_tree(library.entries()))
             self._tree.expandAll()
         self._show_details(None)
+
+    def set_busy(self, text: str) -> None:
+        """Say what the library is doing, such as rendering audio, or nothing for an empty text."""
+        self._busy.setText(text)
+        self._busy.setVisible(bool(text))
+        self._choose_button.setEnabled(not text)
 
     def _fill(self, parent: QTreeWidgetItem, node: LibraryNode) -> None:
         for folder in node.folders:

@@ -1,0 +1,129 @@
+"""The piece library as the window uses it: where it lives, filling it, adding to it.
+
+Rendering a piece's audio and engraving takes seconds, so seeding the library, adding a piece
+and refreshing old audio all run in the background while the library page says what it is
+doing. Nothing here touches the score open in the editor.
+"""
+
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QDialog, QMessageBox, QWidget
+
+from euterpes import APP_NAME, settings
+from euterpes.core.library import LibraryPiece
+from euterpes.i18n import _
+from euterpes.paths import ensure_dir
+from euterpes.services.library import Library
+from euterpes.ui import library_seed
+from euterpes.ui.background import run_in_background
+from euterpes.ui.library_add import guess_piece, render_piece_files, unique_slug
+from euterpes.ui.library_add_dialog import LibraryPieceDialog
+from euterpes.ui.library_page import LibraryPage
+from euterpes.ui.library_setup_dialog import LibrarySetupDialog
+
+
+class LibraryController(QObject):
+    """Chooses, fills and adds to the library shown on the library page."""
+
+    opened = Signal(str, str)
+    """A piece to open as a new score: its LilyPond text and a name."""
+    message = Signal(str)
+    """Something to tell in the bottom bar."""
+
+    def __init__(self, window: QWidget, page: LibraryPage, music_font: str) -> None:
+        super().__init__(window)
+        self._window = window
+        self.page = page
+        self._music_font = music_font
+        page.open_requested.connect(self.opened)
+        page.setup_requested.connect(self.choose_location)
+
+    @property
+    def library(self) -> Library | None:
+        """The library chosen in the settings, or None before one is chosen."""
+        chosen = settings.get(settings.LIBRARY_PATH)
+        return Library(Path(chosen)) if chosen else None
+
+    def load(self) -> None:
+        """Show the library chosen before, and refresh audio an older version rendered."""
+        library = self.library
+        self.page.set_library(library)
+        if (
+            library is not None
+            and settings.get(settings.LIBRARY_AUDIO) < library_seed.AUDIO_VERSION
+        ):
+            self._work(
+                _("Rendering the audio of your pieces again…"),
+                lambda: library_seed.render_audio(library),
+                lambda _result: settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION),
+            )
+
+    def offer_setup(self) -> None:
+        """Ask where the library lives, the first time only."""
+        if self.library is None:
+            self.choose_location()
+
+    def choose_location(self) -> None:
+        """Ask where the library lives, then fill it with the pieces Euterpes ships."""
+        dialog = LibrarySetupDialog(self._window)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        chosen = dialog.chosen_path()
+        ensure_dir(chosen)
+        settings.put(settings.LIBRARY_PATH, str(chosen))
+        settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)
+        library = Library(chosen)
+        self.page.set_library(library)
+        self._work(
+            _("Adding the pieces Euterpes comes with…"),
+            lambda: library_seed.seed_default_library(library),
+            lambda _result: self.message.emit(_("The library is ready")),
+        )
+
+    def add(self, text: str, suggested_name: str) -> None:
+        """Ask for a piece's details, then add it to the library in the background."""
+        if self.library is None:
+            self.choose_location()
+        library = self.library
+        if library is None:
+            return
+        dialog = LibraryPieceDialog(guess_piece(text, suggested_name), self._window)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        piece = dialog.piece().with_formats(frozenset())
+        piece = piece.with_slug(unique_slug(library, piece.slug))
+        folder = dialog.folder()
+        self._work(
+            _("Adding {name}…").format(name=piece.title),
+            lambda: self._store(library, piece, text, folder),
+            lambda _result: self.message.emit(
+                _("Added {name} to the library").format(name=piece.title)
+            ),
+        )
+
+    def _store(self, library: Library, piece: LibraryPiece, text: str, folder: str) -> None:
+        with tempfile.TemporaryDirectory(prefix="euterpes-library-") as scratch:
+            files = render_piece_files(piece, text, self._music_font, Path(scratch))
+            library.add_piece(piece, files, under=folder)
+
+    def _work(self, doing: str, work, done) -> None:  # type: ignore[no-untyped-def]
+        """Run library work in the background, saying so on the page, then show the result."""
+        self.page.set_busy(doing)
+
+        def finished(result: object) -> None:
+            self.page.set_busy("")
+            self.page.set_library(self.library)
+            if isinstance(result, Exception):
+                QMessageBox.warning(
+                    self._window,
+                    APP_NAME,
+                    _("The library could not be changed: {error}").format(error=result),
+                )
+                return
+            done(result)
+
+        run_in_background(work, finished)
