@@ -23,15 +23,13 @@ def test_set_score_of_none_clears_the_staff_list(qt):
     assert not page._extract_button.isEnabled()
 
 
-def test_insert_clicked_emits_a_snippet_with_the_instrument_clef(qt):
+def test_insert_clicked_asks_for_a_staff_for_the_chosen_instrument(qt):
     page = CompositionPage()
     page._add_instrument.setCurrentText("Cello")
     received = []
     page.insert_requested.connect(received.append)
     page._insert_clicked()
-    assert len(received) == 1
-    assert "Cello" in received[0]
-    assert "\\clef bass" in received[0]
+    assert received == ["Cello"]
 
 
 def test_check_clicked_lists_notes_outside_the_chosen_instruments_range(qt):

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QToolTip, QWidget
 
 from euterpes import settings
 from euterpes.core.lilypond import Diagnostic, Severity, Token, TokenKind, tokenize
+from euterpes.core.lilypond.editing import TextEdit
 from euterpes.i18n import _
 from euterpes.ui import theme
 
@@ -113,12 +114,43 @@ class LilyPondEditor(QPlainTextEdit):
         """Colour the text in the current theme."""
         self._highlighter.refresh_colours()
 
+    def position(self, offset: int) -> int:
+        """The editor's position of a text offset.
+
+        Python counts characters; Qt counts UTF-16 units, two for a character beyond U+FFFF,
+        such as an emoji or a musical symbol in a comment.
+        """
+        text = self.toPlainText()
+        return offset + sum(1 for character in text[:offset] if ord(character) > 0xFFFF)
+
+    def offset(self, position: int) -> int:
+        """The text offset of an editor position: the opposite of :meth:`position`."""
+        text, units, offset = self.toPlainText(), 0, 0
+        while offset < len(text) and units < position:
+            units += 2 if ord(text[offset]) > 0xFFFF else 1
+            offset += 1
+        return offset
+
     def select_span(self, start: int, end: int) -> None:
-        """Select a stretch of the text and scroll to it."""
+        """Select a stretch of the text, given as offsets, and scroll to it."""
         cursor = self.textCursor()
-        cursor.setPosition(start)
-        cursor.setPosition(end, QTextCursor.MoveMode.KeepAnchor)
+        cursor.setPosition(self.position(start))
+        cursor.setPosition(self.position(end), QTextCursor.MoveMode.KeepAnchor)
         self.setTextCursor(cursor)
+        self.ensureCursorVisible()
+
+    def apply_edit(self, edit: TextEdit) -> None:
+        """Make an edit as one step that Undo takes back, and put the cursor at its focus."""
+        cursor = QTextCursor(self.document())
+        cursor.beginEditBlock()
+        cursor.setPosition(self.position(edit.start))
+        cursor.setPosition(self.position(edit.end), QTextCursor.MoveMode.KeepAnchor)
+        cursor.insertText(edit.text)
+        cursor.endEditBlock()
+        if edit.focus is not None:
+            focus = self.textCursor()
+            focus.setPosition(self.position(edit.focus))
+            self.setTextCursor(focus)
         self.ensureCursorVisible()
 
     def mark(self, diagnostics: Iterable[Diagnostic]) -> None:
