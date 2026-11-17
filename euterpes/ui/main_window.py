@@ -28,6 +28,7 @@ from PySide6.QtGui import (
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -51,7 +52,7 @@ from euterpes.core.ports import MidiInput
 from euterpes.core.transport import TransportState
 from euterpes.dsp.volume import MasterVolume
 from euterpes.i18n import N_, _
-from euterpes.paths import default_scores_dir, resource_path
+from euterpes.paths import default_scores_dir, ensure_dir, resource_path
 from euterpes.services.importing import (
     FileKind,
     Imported,
@@ -60,14 +61,16 @@ from euterpes.services.importing import (
     NoEngineError,
     kind_of,
 )
+from euterpes.services.library import Library
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice
 from euterpes.services.session import Session
-from euterpes.ui import icons
+from euterpes.ui import icons, library_seed
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
 from euterpes.ui.keyboard import PianoKeyboard
+from euterpes.ui.library_setup_dialog import LibrarySetupDialog
 from euterpes.ui.metronome_page import MetronomePage
 from euterpes.ui.nav_rail import METRONOME, PRACTISE, TUNER, WRITE, NavRail
 from euterpes.ui.practice_controller import PracticeController
@@ -212,6 +215,23 @@ class MainWindow(QMainWindow):
         self._reread_now()
         self.show_page(WRITE)
         self._ticker.start(TICK_MS)
+
+    # The piece library --------------------------------------------------------------------
+
+    def offer_library_setup(self) -> None:
+        """Ask where the piece library lives, the first time, then seed it.
+
+        Called by the application at start-up, after the window is shown, never from here:
+        tests that build a window directly never trigger this blocking dialog.
+        """
+        if settings.get(settings.LIBRARY_PATH):
+            return
+        dialog = LibrarySetupDialog(self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            chosen = dialog.chosen_path()
+            ensure_dir(chosen)
+            settings.put(settings.LIBRARY_PATH, str(chosen))
+            library_seed.seed_default_library(Library(chosen))
 
     # Building ---------------------------------------------------------------------------------
 

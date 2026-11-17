@@ -126,6 +126,7 @@ def main(argv: list[str] | None = None) -> int:
         window.open_path(Path(path))
     window.show()
     window.tutorial.start_up()
+    window.offer_library_setup()
     QTimer.singleShot(4000, window.check_for_updates)
     code = app.exec()
     listener.stop()

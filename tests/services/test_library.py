@@ -1,0 +1,97 @@
+"""The piece library on disk: pieces kept together, under any folders the user likes."""
+
+from euterpes.core.library import LibraryPiece
+from euterpes.services.library import Library
+
+
+def _piece(slug="chopin-nocturne", title="Nocturne", composer="Chopin", **fields):
+    return LibraryPiece(slug=slug, title=title, composer=composer, **fields)
+
+
+def test_a_new_library_holds_no_pieces(tmp_path):
+    library = Library(tmp_path)
+    assert library.list_pieces() == []
+    assert not library.has_piece("chopin-nocturne")
+    assert library.find("chopin-nocturne") is None
+
+
+def test_adding_a_piece_copies_every_format_and_writes_metadata(tmp_path):
+    ly = tmp_path / "source.ly"
+    mid = tmp_path / "source.mid"
+    ly.write_text("{ c'4 }", encoding="utf-8")
+    mid.write_bytes(b"MThd")
+    library = Library(tmp_path / "library")
+
+    stored = library.add_piece(_piece(), {"ly": ly, "mid": mid})
+
+    assert stored.formats == frozenset({"ly", "mid"})
+    piece_dir = library.find("chopin-nocturne")
+    assert piece_dir == library.root / "chopin-nocturne"
+    assert (piece_dir / "chopin-nocturne.ly").read_text(encoding="utf-8") == "{ c'4 }"
+    assert (piece_dir / "chopin-nocturne.mid").read_bytes() == b"MThd"
+    assert (piece_dir / "metadata.json").is_file()
+    assert library.has_piece("chopin-nocturne")
+
+
+def test_a_piece_can_be_placed_under_arbitrary_nested_folders(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {}, under="Romantic/Chopin")
+    assert library.find("chopin-nocturne") == tmp_path / "Romantic" / "Chopin" / "chopin-nocturne"
+    assert library.has_piece("chopin-nocturne")
+
+
+def test_pieces_are_found_at_any_depth_and_in_any_mix_of_depths(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece("flat-piece"), {})
+    library.add_piece(_piece("one-deep", title="One"), {}, under="Composers")
+    library.add_piece(_piece("three-deep", title="Three"), {}, under="A/B/C")
+
+    slugs = {piece.slug for piece in library.list_pieces()}
+
+    assert slugs == {"flat-piece", "one-deep", "three-deep"}
+
+
+def test_added_pieces_are_listed_sorted_by_composer_then_title(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece("b-piece", title="Z", composer="B"), {})
+    library.add_piece(_piece("a-piece", title="A", composer="A"), {}, under="Nested/Deeper")
+
+    pieces = library.list_pieces()
+
+    assert [piece.composer for piece in pieces] == ["A", "B"]
+
+
+def test_path_of_is_none_for_a_format_the_library_does_not_have(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {})
+    assert library.path_of("chopin-nocturne", "wav") is None
+
+
+def test_path_of_finds_a_copied_format_however_deeply_nested(tmp_path):
+    ly = tmp_path / "source.ly"
+    ly.write_text("{ c'4 }", encoding="utf-8")
+    library = Library(tmp_path / "library")
+    library.add_piece(_piece(), {"ly": ly}, under="Era/Composer")
+    assert library.path_of("chopin-nocturne", "ly") == (
+        library.root / "Era" / "Composer" / "chopin-nocturne" / "chopin-nocturne.ly"
+    )
+
+
+def test_removing_a_piece_deletes_its_folder_wherever_nested(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {}, under="Romantic/Chopin")
+    assert library.has_piece("chopin-nocturne")
+    library.remove_piece("chopin-nocturne")
+    assert not library.has_piece("chopin-nocturne")
+
+
+def test_removing_a_piece_that_is_not_there_is_harmless(tmp_path):
+    Library(tmp_path).remove_piece("nothing-here")
+
+
+def test_a_folder_with_bad_metadata_is_skipped(tmp_path):
+    library = Library(tmp_path)
+    bad = library.root / "Some" / "Category" / "broken"
+    bad.mkdir(parents=True)
+    (bad / "metadata.json").write_text("not json", encoding="utf-8")
+    assert library.list_pieces() == []

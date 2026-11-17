@@ -28,6 +28,10 @@ def test_scores_default_to_a_folder_of_ours_in_documents():
     assert paths.documents_dir().is_absolute()
 
 
+def test_the_library_defaults_to_a_folder_of_ours_in_documents():
+    assert paths.default_library_dir() == paths.documents_dir() / APP_NAME / "Library"
+
+
 def test_documents_falls_back_to_the_home_folder_when_the_system_gives_none(monkeypatch):
     monkeypatch.setattr(paths, "_windows_documents", lambda: None)
     assert paths.documents_dir() == Path.home() / "Documents"

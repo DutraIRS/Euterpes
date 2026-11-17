@@ -571,6 +571,8 @@ Root documents: `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `ROADM
 | M8 | Follow me, chords by microphone | Adaptive tempo, chord checking | 0.6 |
 | M9 | Linux | Paths, packages, CI builds | |
 | M10 | Android and iOS | Touch interface in Qt Quick, platform adapters | |
+| M11 | Command-line interface | A scriptable `euterpes` CLI: import, export, convert and render scores without the GUI, for automation and batch pipelines | |
+| M12 | Composition | A Composition tab: orchestration tooling (instrument staves, transposition, ranges) and a built-in soundfont with high-quality samples of the main orchestral and band instruments | |
 
 Every milestone is done only when: tests pass on Windows and Ubuntu, the coverage gate holds, ruff
 and mypy are clean, the feature has its docs page and changelog entry, and the packaged program
@@ -681,6 +683,39 @@ from start to finish.
   from M0, so this is packaging work.
 - **M10** adds a Qt Quick interface over the same services, and the platform adapters. iOS needs a
   Mac to build.
+
+### M11 Command-line interface
+
+- A `euterpes` console-script entry point with subcommands: `import` (any supported format,
+  including scans through an OMR engine), `export` (PDF, PNG, SVG, MIDI), `render` (render a
+  score's audio with the built-in synthesiser), and `check` (parse a score and report its
+  problems, exiting non-zero on any).
+- Every subcommand is a thin wrapper over the existing `services` and `core` functions; no new
+  logic lives in the CLI module itself, only argument parsing and formatting.
+- Machine-readable output (`--json`) for scripting, human-readable output by default.
+- Documented as the way to batch-process scores outside the GUI: for example, synthesising a
+  library of pieces or converting a folder of scans in bulk, as used by the `manim_videos/`
+  tooling.
+
+Done when every subcommand has unit tests that run without Qt, the architecture test still
+passes (the CLI module imports only `core` and `services`, never `ui`), and the packaged program
+ships the console script.
+
+### M12 Composition
+
+- A Composition tab: a score meant to be written for an ensemble rather than only played back.
+  Instrument staves added from a picker (name, clef, transposition, written range), automatic
+  transposing display versus concert pitch, range warnings, and part extraction (one staff, or
+  one line of a shared staff, as its own score).
+- A bundled, high-quality soundfont (or a small set of them, by instrument family) with sampled,
+  not purely synthetic, sounds for the main orchestral and concert-band instruments, used by the
+  synthesiser port behind the existing `Synth` protocol so the rest of the program does not
+  change. Chosen for an open, free licence compatible with Windows, Linux, Android and iOS.
+- Mixing basics per instrument: level, pan, mute and solo, enough to hear a sketch of the piece.
+
+Done when a sixteen-stave orchestral sketch transposes and plays correctly for every supported
+instrument, part extraction round-trips through the existing score model, and the bundled
+soundfont's licence and size are suitable for every packaged platform.
 
 ## 8. Quality
 

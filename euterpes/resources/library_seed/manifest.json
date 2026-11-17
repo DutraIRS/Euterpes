@@ -1,0 +1,68 @@
+[
+  {
+    "slug": "chopin-nocturne-op-9-no-2",
+    "title": "Nocturne",
+    "composer": "Frédéric Chopin",
+    "catalogue": "Op. 9, No. 2",
+    "year": "1833",
+    "era": "Romantic",
+    "character": ["Romantic", "contemplative", "elegant"],
+    "source": "Mutopia Project, after G. Schirmer, New York, 1881",
+    "licence": "Creative Commons Attribution-ShareAlike 3.0"
+  },
+  {
+    "slug": "debussy-clair-de-lune",
+    "title": "Suite bergamasque: Clair de lune",
+    "composer": "Claude Debussy",
+    "catalogue": "L. 75",
+    "year": "1905",
+    "era": "Modern",
+    "character": ["Impressionistic", "dreamy", "peaceful"],
+    "source": "Mutopia Project, after E. Fromont, 1905",
+    "licence": "Public domain"
+  },
+  {
+    "slug": "bach-polonaise-in-f-major",
+    "title": "Polonaise in F major",
+    "composer": "Johann Sebastian Bach",
+    "catalogue": "BWV Anh. 117a",
+    "year": "",
+    "era": "Baroque",
+    "character": ["Baroque", "stately", "concise"],
+    "source": "Mutopia Project, after the Bach-Gesellschaft Ausgabe, 1894",
+    "licence": "Public domain"
+  },
+  {
+    "slug": "beethoven-piano-sonata-no-1-i-allegro",
+    "title": "Piano Sonata No. 1 in F minor: I. Allegro",
+    "composer": "Ludwig van Beethoven",
+    "catalogue": "Op. 2, No. 1",
+    "year": "1794/95",
+    "era": "Classical",
+    "character": ["Classical", "dramatic", "spirited"],
+    "source": "Mutopia Project, after Breitkopf & Härtel, 1862-1865",
+    "licence": "Public domain"
+  },
+  {
+    "slug": "mozart-menuet-kv-2",
+    "title": "Menuet",
+    "composer": "Wolfgang Amadeus Mozart",
+    "catalogue": "KV 2",
+    "year": "1762",
+    "era": "Classical",
+    "character": ["Classical", "charming", "youthful"],
+    "source": "Mutopia Project, after Breitkopf & Härtel, 1877-1910",
+    "licence": "Public domain"
+  },
+  {
+    "slug": "rachmaninoff-prelude-op-3-no-2",
+    "title": "Prelude in C-sharp minor",
+    "composer": "Sergei Rachmaninoff",
+    "catalogue": "Op. 3, No. 2",
+    "year": "1892",
+    "era": "Romantic",
+    "character": ["Romantic", "dramatic", "intense"],
+    "source": "Mutopia Project, after Bosworth & Co., 1896",
+    "licence": "Creative Commons Attribution-ShareAlike 4.0"
+  }
+]

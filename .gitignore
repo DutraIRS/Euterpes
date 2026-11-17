@@ -37,3 +37,12 @@ venv/
 
 # Claude Code (local settings, worktrees)
 .claude/
+
+# Third-party tools and large assets downloaded for video/library tooling, never redistributed
+manim_videos/tools/
+manim_videos/music/fluidsynth-win64/
+manim_videos/music/fluidsynth-win64.zip
+manim_videos/music/soundfonts/
+manim_videos/music/midi/*.wav
+manim_videos/output/
+manim_videos/music/output/
