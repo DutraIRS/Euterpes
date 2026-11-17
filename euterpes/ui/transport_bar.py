@@ -212,6 +212,21 @@ class TransportBar(QWidget):
         """The tempo, in per cent of the written tempo."""
         return self._tempo.value()
 
+    @property
+    def play_button(self) -> QWidget:
+        """The Play button, for the adventure to point at."""
+        return self._play
+
+    @property
+    def metronome_button(self) -> QWidget:
+        """The metronome's Click button, for the adventure to point at."""
+        return self._metronome
+
+    @property
+    def tempo_box(self) -> QWidget:
+        """The tempo box, for the adventure to point at."""
+        return self._tempo
+
     def set_swing(self, swing: Swing | None, visible: bool) -> None:
         """Swing the small pendulum, or hide it."""
         if self.pendulum.isVisible() != visible:
