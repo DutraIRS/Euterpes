@@ -1,0 +1,155 @@
+"""Writing the score as PDF, SVG or PNG files, engraved by the program itself.
+
+Files are always black on white, whatever the theme. PDF pages are A4 with the title on the
+first; lines of music never split across pages, and later pages carry their number. SVG and PNG
+hold the whole score as one tall picture.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from fractions import Fraction
+from pathlib import Path
+
+from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QFont, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter
+from PySide6.QtSvg import QSvgGenerator
+
+from euterpes import APP_NAME
+from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
+from euterpes.core.model import Score
+from euterpes.ui.score_painter import PRINT, TEXT_FAMILY, ScorePainter, page_breaks
+
+STAFF_SPACE_MM = 1.75
+"""The distance between two staff lines on paper: a staff 7 mm high, a usual size."""
+
+PDF_DPI = 300
+MARGIN_MM = 15.0
+PICTURE_WIDTH = 120.0
+"""The width of a line of music in SVG and PNG pictures, in staff spaces."""
+
+SVG_ZOOM = 10.0
+"""Units per staff space in an SVG picture."""
+
+
+def _layout(
+    score: Score,
+    width: float,
+    constant_speed: bool,
+    seconds_at: Callable[[Fraction], float] | None,
+) -> Layout:
+    spacing = Spacing.CONSTANT_SPEED if constant_speed else Spacing.ENGRAVED
+    return layout_score(score, LayoutOptions(width=width, spacing=spacing), seconds_at)
+
+
+def export_pdf(
+    path: Path,
+    score: Score,
+    music_font: str,
+    constant_speed: bool = False,
+    seconds_at: Callable[[Fraction], float] | None = None,
+) -> int:
+    """Write the score as an A4 PDF. Returns the number of pages.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    writer = QPdfWriter(str(path))
+    writer.setResolution(PDF_DPI)
+    writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+    writer.setPageMargins(QMarginsF(*[MARGIN_MM] * 4), QPageLayout.Unit.Millimeter)
+    writer.setTitle(score.title or path.stem)
+    writer.setCreator(APP_NAME)
+    area = writer.pageLayout().paintRectPixels(PDF_DPI)
+    zoom = STAFF_SPACE_MM / 25.4 * PDF_DPI
+    layout = _layout(score, area.width() / zoom - 6.0, constant_speed, seconds_at)
+    zoom = min(zoom, area.width() / layout.width)
+    page_height = area.height() / zoom - 4.0
+    pages = page_breaks(layout, page_height)
+    painter = QPainter()
+    if not painter.begin(writer):
+        raise OSError(f"cannot write {path}")
+    music = ScorePainter(music_font)
+    for number, systems in enumerate(pages, start=1):
+        if number > 1:
+            writer.newPage()
+        top = 0.0 if number == 1 else systems[0].top - 1.0
+        painter.save()
+        painter.translate(0, -top * zoom)
+        music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
+        painter.restore()
+        if number > 1:
+            _page_number(painter, number, area.width(), area.height())
+    painter.end()
+    return len(pages)
+
+
+def _page_number(painter: QPainter, number: int, width: float, height: float) -> None:
+    font = QFont(TEXT_FAMILY)
+    font.setPixelSize(round(PDF_DPI * 9 / 72))
+    painter.setFont(font)
+    painter.setPen(PRINT.ink)
+    painter.drawText(
+        QRectF(0, height - font.pixelSize() * 1.5, width, font.pixelSize() * 1.5),
+        Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
+        str(number),
+    )
+
+
+def export_svg(
+    path: Path,
+    score: Score,
+    music_font: str,
+    constant_speed: bool = False,
+    seconds_at: Callable[[Fraction], float] | None = None,
+) -> None:
+    """Write the whole score as one SVG picture.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    layout = _layout(score, PICTURE_WIDTH, constant_speed, seconds_at)
+    size = QSize(round(layout.width * SVG_ZOOM), round(layout.height * SVG_ZOOM))
+    generator = QSvgGenerator()
+    generator.setFileName(str(path))
+    generator.setSize(size)
+    generator.setViewBox(QRect(0, 0, size.width(), size.height()))
+    generator.setTitle(score.title or path.stem)
+    generator.setDescription(f"Engraved by {APP_NAME}")
+    painter = QPainter()
+    if not painter.begin(generator):
+        raise OSError(f"cannot write {path}")
+    painter.fillRect(QRectF(0, 0, size.width(), size.height()), PRINT.paper)
+    ScorePainter(music_font).paint(painter, layout, SVG_ZOOM, PRINT)
+    painter.end()
+
+
+def export_png(
+    path: Path,
+    score: Score,
+    music_font: str,
+    zoom: float = 20.0,
+    constant_speed: bool = False,
+    seconds_at: Callable[[Fraction], float] | None = None,
+) -> QSize:
+    """Write the whole score as one PNG picture, ``zoom`` pixels per staff space.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    layout = _layout(score, PICTURE_WIDTH, constant_speed, seconds_at)
+    image = QImage(
+        max(round(layout.width * zoom), 1),
+        max(round(layout.height * zoom), 1),
+        QImage.Format.Format_RGB32,
+    )
+    image.fill(PRINT.paper)
+    painter = QPainter(image)
+    ScorePainter(music_font).paint(painter, layout, zoom, PRINT)
+    painter.end()
+    if not image.save(str(path), "PNG"):
+        raise OSError(f"cannot write {path}")
+    return image.size()
+
+
+__all__ = ["export_pdf", "export_png", "export_svg"]

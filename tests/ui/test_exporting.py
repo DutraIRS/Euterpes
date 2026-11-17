@@ -1,0 +1,70 @@
+"""Exporting the engraved score as PDF, SVG and PNG."""
+
+import re
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QApplication
+
+from euterpes.core.lilypond import parse
+from euterpes.core.timing import Timeline
+from euterpes.ui.exporting import export_pdf, export_png, export_svg
+from euterpes.ui.main_window import welcome_text
+from euterpes.ui.score_view import load_music_font
+
+
+@pytest.fixture(scope="module")
+def font():
+    QApplication.instance() or QApplication(["test"])
+    return load_music_font()
+
+
+@pytest.fixture(scope="module")
+def minuet():
+    return parse(welcome_text()).score
+
+
+def pages(data: bytes) -> int:
+    return len(re.findall(rb"/Type\s*/Page[^s]", data))
+
+
+def test_a_pdf_has_a_page_for_a_short_piece(tmp_path, font, minuet):
+    target = tmp_path / "minuet.pdf"
+    assert export_pdf(target, minuet, font) == 1
+    data = target.read_bytes()
+    assert data.startswith(b"%PDF") and pages(data) == 1
+
+
+def test_a_long_piece_runs_over_several_pages(tmp_path, font):
+    long_piece = parse(r"\relative c' { " + "c8 d e f g a b c " * 80 + "}").score
+    target = tmp_path / "long.pdf"
+    count = export_pdf(target, long_piece, font)
+    assert count > 1
+    assert pages(target.read_bytes()) == count
+
+
+def test_constant_speed_needs_and_uses_the_timeline(tmp_path, font, minuet):
+    target = tmp_path / "even.pdf"
+    seconds_at = Timeline(minuet).written_seconds
+    assert export_pdf(target, minuet, font, constant_speed=True, seconds_at=seconds_at) >= 1
+
+
+def test_an_svg_is_one_picture_with_the_title(tmp_path, font, minuet):
+    target = tmp_path / "minuet.svg"
+    export_svg(target, minuet, font)
+    text = target.read_text(encoding="utf-8")
+    assert "<svg" in text and "Minuet" in text
+
+
+def test_a_png_is_a_picture_at_the_zoom_asked_for(tmp_path, font, minuet):
+    target = tmp_path / "minuet.png"
+    size = export_png(target, minuet, font, zoom=10.0)
+    assert target.read_bytes().startswith(b"\x89PNG")
+    assert size.width() > 1000 and size.height() > 100
+
+
+def test_a_file_that_cannot_be_written_is_reported(tmp_path, font, minuet):
+    with pytest.raises(OSError):
+        export_png(tmp_path / "missing" / "minuet.png", minuet, font)

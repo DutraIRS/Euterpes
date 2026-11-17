@@ -1,58 +1,474 @@
-"""The colours of the program: one dark palette, one light, dark by default."""
+"""The look of the program: five themes in the spirit of Windows 11, as in ZettelApp.
+
+A :class:`Theme` holds every colour the interface uses: the window and its surfaces, text,
+the accent, the paper and ink of the score, the marks of practice and the colours of the
+LilyPond text. :func:`apply_theme` puts one on the application as a palette and a stylesheet,
+and :func:`current` tells widgets which one is in use, so they paint with it.
+"""
 
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QPalette
+from dataclasses import dataclass, field, fields, replace
+from pathlib import Path
+
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QGuiApplication,
+    QImage,
+    QPainter,
+    QPainterPath,
+    QPalette,
+    QPen,
+)
 from PySide6.QtWidgets import QApplication
 
-_DARK = {
-    QPalette.ColorRole.Window: "#1e1f22",
-    QPalette.ColorRole.WindowText: "#e8e8e8",
-    QPalette.ColorRole.Base: "#25262a",
-    QPalette.ColorRole.AlternateBase: "#2c2d31",
-    QPalette.ColorRole.Text: "#e8e8e8",
-    QPalette.ColorRole.Button: "#2c2d31",
-    QPalette.ColorRole.ButtonText: "#e8e8e8",
-    QPalette.ColorRole.ToolTipBase: "#3a3b40",
-    QPalette.ColorRole.ToolTipText: "#e8e8e8",
-    QPalette.ColorRole.BrightText: "#ffffff",
-    QPalette.ColorRole.Highlight: "#3d5a80",
-    QPalette.ColorRole.HighlightedText: "#ffffff",
-    QPalette.ColorRole.Link: "#8ab4f8",
-    QPalette.ColorRole.PlaceholderText: "#888a8f",
+from euterpes.i18n import N_
+
+THEMES: dict[str, str] = {
+    "system": N_("Follow Windows"),
+    "light": N_("Light"),
+    "dark": N_("Dark"),
+    "sepia": N_("Sepia"),
+    "midnight": N_("Midnight"),
+    "contrast": N_("High contrast"),
+}
+"""The themes by setting value, with their names for the interface (translate on display)."""
+
+UI_FONTS = ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "Arial"]
+
+LIGHT_SYNTAX = {
+    "comment": "#6e7781",
+    "string": "#1a7f37",
+    "command": "#5b3fa0",
+    "scheme": "#9a3a8c",
+    "number": "#b35900",
+    "error": "#cf222e",
+    "brace": "#8a6d3b",
+}
+DARK_SYNTAX = {
+    "comment": "#8b949e",
+    "string": "#7ee2a8",
+    "command": "#c4b1f2",
+    "scheme": "#f0a6d8",
+    "number": "#ffb86b",
+    "error": "#ff7b72",
+    "brace": "#d8b67a",
 }
 
-_LIGHT = {
-    QPalette.ColorRole.Window: "#f4f4f4",
-    QPalette.ColorRole.WindowText: "#1a1a1a",
-    QPalette.ColorRole.Base: "#ffffff",
-    QPalette.ColorRole.AlternateBase: "#ececec",
-    QPalette.ColorRole.Text: "#1a1a1a",
-    QPalette.ColorRole.Button: "#e4e4e4",
-    QPalette.ColorRole.ButtonText: "#1a1a1a",
-    QPalette.ColorRole.ToolTipBase: "#ffffff",
-    QPalette.ColorRole.ToolTipText: "#1a1a1a",
-    QPalette.ColorRole.BrightText: "#000000",
-    QPalette.ColorRole.Highlight: "#3d5a80",
-    QPalette.ColorRole.HighlightedText: "#ffffff",
-    QPalette.ColorRole.Link: "#1a5fb4",
-    QPalette.ColorRole.PlaceholderText: "#7a7a7a",
-}
 
-DISABLED_MULTIPLIER = 0.55
+@dataclass(frozen=True, slots=True)
+class Theme:
+    """Every colour of one theme, as ``#rrggbb`` or ``#aarrggbb`` text."""
+
+    name: str
+    dark: bool
+    window: str
+    surface: str
+    surface_alt: str
+    sidebar: str
+    hover: str
+    pressed: str
+    border: str
+    border_strong: str
+    text: str
+    text_secondary: str
+    text_muted: str
+    accent: str
+    accent_hover: str
+    on_accent: str
+    accent_subtle: str
+    success: str
+    warning: str
+    danger: str
+    missed: str
+    paper: str
+    ink: str
+    cursor: str
+    heart: str
+    syntax: dict[str, str] = field(default_factory=dict)
+
+    def q(self, name: str) -> QColor:
+        """A colour of the theme by attribute name, as a ``QColor``."""
+        return QColor(getattr(self, name))
 
 
-def palette(name: str) -> QPalette:
-    """A whole palette for ``"dark"`` or ``"light"``; dark when the name is unknown."""
-    colours = _LIGHT if name == "light" else _DARK
-    pal = QPalette()
-    for role, hex_colour in colours.items():
-        colour = QColor(hex_colour)
-        pal.setColor(role, colour)
-        pal.setColor(QPalette.ColorGroup.Disabled, role, colour.darker(160))
-    return pal
+_LIGHT = Theme(
+    name="light",
+    dark=False,
+    window="#f3f3f3",
+    surface="#ffffff",
+    surface_alt="#fafafa",
+    sidebar="#ebebeb",
+    hover="#0f000000",
+    pressed="#08000000",
+    border="#e5e5e5",
+    border_strong="#cfcfcf",
+    text="#1b1b1b",
+    text_secondary="#5d5d5d",
+    text_muted="#8a8a8a",
+    accent="#6b4fa0",
+    accent_hover="#7d62b3",
+    on_accent="#ffffff",
+    accent_subtle="#246b4fa0",
+    success="#1a7f37",
+    warning="#b35900",
+    danger="#c42b1c",
+    missed="#8250df",
+    paper="#fbfaf6",
+    ink="#1b1b1f",
+    cursor="#d04a4a",
+    heart="#e0457b",
+    syntax=LIGHT_SYNTAX,
+)
+
+_DARK = Theme(
+    name="dark",
+    dark=True,
+    window="#202020",
+    surface="#2b2b2b",
+    surface_alt="#272727",
+    sidebar="#1c1c1c",
+    hover="#14ffffff",
+    pressed="#0cffffff",
+    border="#3a3a3a",
+    border_strong="#4d4d4d",
+    text="#f3f3f3",
+    text_secondary="#c5c5c5",
+    text_muted="#9a9a9a",
+    accent="#b9a2e0",
+    accent_hover="#cbb8ec",
+    on_accent="#1b1430",
+    accent_subtle="#33b9a2e0",
+    success="#6ccb5f",
+    warning="#f0b35a",
+    danger="#ff99a4",
+    missed="#c297ff",
+    paper="#26262b",
+    ink="#e9e7e2",
+    cursor="#ff6b6b",
+    heart="#ff7aa8",
+    syntax=DARK_SYNTAX,
+)
+
+_SEPIA = replace(
+    _LIGHT,
+    name="sepia",
+    window="#ece3d0",
+    surface="#f7f0e1",
+    surface_alt="#f2e9d6",
+    sidebar="#e3d8c1",
+    hover="#14563c1f",
+    pressed="#0c563c1f",
+    border="#dccfb4",
+    border_strong="#c7b796",
+    text="#3b2f22",
+    text_secondary="#6b5a45",
+    text_muted="#93806a",
+    accent="#9c4f2e",
+    accent_hover="#b0603c",
+    accent_subtle="#249c4f2e",
+    paper="#f6edd8",
+    ink="#33281c",
+    cursor="#b8452f",
+    syntax={**LIGHT_SYNTAX, "command": "#8a3f22", "string": "#4f7a28", "brace": "#7a5a2e"},
+)
+
+_MIDNIGHT = replace(
+    _DARK,
+    name="midnight",
+    window="#0f1724",
+    surface="#162133",
+    surface_alt="#131d2d",
+    sidebar="#0b121d",
+    hover="#18a8c7fa",
+    pressed="#10a8c7fa",
+    border="#22314a",
+    border_strong="#31446a",
+    text="#e3eaf5",
+    text_secondary="#aebbd0",
+    text_muted="#7d8ba3",
+    accent="#7aa2f7",
+    accent_hover="#94b6fa",
+    on_accent="#0b1220",
+    accent_subtle="#337aa2f7",
+    paper="#121c2b",
+    ink="#dde6f3",
+    cursor="#ff7a90",
+)
+
+_CONTRAST = replace(
+    _DARK,
+    name="contrast",
+    window="#000000",
+    surface="#000000",
+    surface_alt="#0a0a0a",
+    sidebar="#000000",
+    hover="#33ffffff",
+    pressed="#22ffffff",
+    border="#ffffff",
+    border_strong="#ffffff",
+    text="#ffffff",
+    text_secondary="#ffffff",
+    text_muted="#d0d0d0",
+    accent="#ffd400",
+    accent_hover="#ffe14d",
+    on_accent="#000000",
+    accent_subtle="#55ffd400",
+    success="#3ff23f",
+    warning="#ffb000",
+    danger="#ff4d4d",
+    missed="#ff66ff",
+    paper="#000000",
+    ink="#ffffff",
+    cursor="#00e5ff",
+    heart="#ff66a3",
+    syntax={
+        "comment": "#c0c0c0",
+        "string": "#3ff23f",
+        "command": "#ffd400",
+        "scheme": "#ff66ff",
+        "number": "#00e5ff",
+        "error": "#ff4d4d",
+        "brace": "#ffffff",
+    },
+)
+
+_BY_NAME = {theme.name: theme for theme in (_LIGHT, _DARK, _SEPIA, _MIDNIGHT, _CONTRAST)}
+
+_current: Theme = _LIGHT
 
 
-def apply_theme(app: QApplication, name: str = "dark") -> None:
-    """Apply the named palette to ``app``. Dark is the default of the program."""
-    app.setPalette(palette(name))
+def current() -> Theme:
+    """The theme in use."""
+    return _current
+
+
+def system_prefers_dark() -> bool:
+    """Whether the operating system is set to a dark appearance."""
+    return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+
+
+def build_theme(name: str) -> Theme:
+    """The theme for a setting value; ``system`` follows the operating system's appearance."""
+    if name == "system" or name not in _BY_NAME:
+        return _DARK if system_prefers_dark() else _LIGHT
+    return _BY_NAME[name]
+
+
+def ui_font(point_size: float = 10.0, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
+    """The interface font at a size."""
+    font = QFont()
+    font.setFamilies(UI_FONTS)
+    font.setPointSizeF(point_size)
+    font.setWeight(weight)
+    return font
+
+
+def _draw_indicator(name: str, colour: str, path: Path) -> None:
+    """Paint a check mark or a chevron into a small PNG that the stylesheet can show."""
+    image = QImage(32, 32, QImage.Format.Format_ARGB32)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    points = {
+        "check": [(8, 17), (13.5, 22.5), (24, 10.5)],
+        "down": [(8, 12), (16, 20), (24, 12)],
+        "up": [(8, 20), (16, 12), (24, 20)],
+    }[name]
+    shape = QPainterPath(QPointF(*points[0]))
+    for point in points[1:]:
+        shape.lineTo(QPointF(*point))
+    width = 3.4 if name == "check" else 2.6
+    pen = QPen(QColor(colour), width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    painter.drawPath(shape)
+    painter.end()
+    image.save(str(path), "PNG")
+
+
+def _indicator_folder(theme: Theme) -> str:
+    """The folder of the theme's check mark and chevrons, drawn once into the local cache."""
+    from euterpes.paths import local_data_dir
+
+    folder = local_data_dir() / "Cache" / f"theme-{theme.name}"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, colour in (
+        ("check", theme.on_accent),
+        ("down", theme.text_secondary),
+        ("up", theme.text_secondary),
+    ):
+        path = folder / f"{name}.png"
+        if not path.exists():
+            _draw_indicator(name, colour, path)
+    return folder.as_posix()
+
+
+def _css(colour: str) -> str:
+    """A colour for the stylesheet: translucent ones become ``rgba()``."""
+    value = QColor(colour)
+    if value.alpha() < 255:
+        return f"rgba({value.red()}, {value.green()}, {value.blue()}, {value.alpha()})"
+    return value.name()
+
+
+def _css_values(theme: Theme) -> dict[str, str]:
+    return {
+        item.name: _css(getattr(theme, item.name))
+        for item in fields(theme)
+        if isinstance(getattr(theme, item.name), str) and item.name != "name"
+    }
+
+
+_QSS = """
+QMainWindow, QDialog {{ background: {window}; }}
+QWidget {{ color: {text}; }}
+QWidget#Page {{ background: {window}; }}
+QWidget#NavRail {{ background: {sidebar}; }}
+QWidget#Toolbar, QWidget#TransportBar {{ background: {window}; }}
+QWidget#TransportBar {{ border-top: 1px solid {border}; }}
+QWidget#Toolbar {{ border-bottom: 1px solid {border}; }}
+QFrame#Card, QWidget#Card {{ background: {surface}; border: 1px solid {border};
+    border-radius: 8px; }}
+QLabel {{ background: transparent; }}
+QLabel[role="title"] {{ font-size: 18pt; font-weight: 600; }}
+QLabel[role="heading"] {{ font-size: 12pt; font-weight: 600; }}
+QLabel[role="section"] {{ font-weight: 600; color: {text_secondary}; }}
+QLabel[role="secondary"] {{ color: {text_secondary}; }}
+QLabel[role="caption"] {{ color: {text_muted}; font-size: 8.5pt; }}
+QLabel[role="hero"] {{ font-size: 40pt; font-weight: 600; }}
+QLabel[role="danger"] {{ color: {danger}; }}
+QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
+    background: {surface}; border: 1px solid {border}; border-bottom-color: {border_strong};
+    border-radius: 4px; padding: 4px 8px; selection-background-color: {accent};
+    selection-color: {on_accent}; }}
+QPlainTextEdit#Editor {{ border: none; border-radius: 0; padding: 6px; }}
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
+    border-bottom: 2px solid {accent}; padding-bottom: 3px; }}
+QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox::down-arrow {{ image: url({images}/down.png); width: 10px; height: 10px; }}
+QComboBox QAbstractItemView {{ background: {surface}; border: 1px solid {border};
+    selection-background-color: {hover}; selection-color: {text}; outline: 0; }}
+QSpinBox, QDoubleSpinBox {{ padding-right: 22px; }}
+QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button,
+QDoubleSpinBox::down-button {{ border: none; background: transparent; width: 20px; }}
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({images}/up.png); width: 9px;
+    height: 9px; }}
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({images}/down.png); width: 9px;
+    height: 9px; }}
+QPushButton {{ background: {surface}; border: 1px solid {border};
+    border-bottom-color: {border_strong}; border-radius: 4px; padding: 5px 14px;
+    min-height: 20px; }}
+QPushButton:hover {{ background: {surface_alt}; }}
+QPushButton:pressed {{ background: {window}; color: {text_secondary}; }}
+QPushButton:disabled {{ color: {text_muted}; }}
+QPushButton[accent="true"] {{ background: {accent}; color: {on_accent}; border: 1px solid {accent};
+    font-weight: 600; }}
+QPushButton[accent="true"]:hover {{ background: {accent_hover}; border-color: {accent_hover}; }}
+QToolButton {{ background: transparent; border: none; border-radius: 4px; padding: 4px; }}
+QToolButton:hover {{ background: {hover}; }}
+QToolButton:pressed {{ background: {pressed}; }}
+QToolButton:checked {{ background: {accent_subtle}; }}
+QToolButton::menu-indicator {{ image: url({images}/down.png); width: 8px; height: 8px;
+    subcontrol-origin: padding; subcontrol-position: right center; }}
+QToolButton[popupMode="2"] {{ padding-right: 16px; }}
+QToolButton#NavButton {{ border-radius: 6px; padding: 6px 2px; font-size: 8pt;
+    color: {text_secondary}; }}
+QToolButton#NavButton:checked {{ background: {surface}; color: {text}; }}
+QToolButton#StatusButton {{ padding: 2px; }}
+QCheckBox, QRadioButton {{ spacing: 8px; background: transparent; }}
+QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid {border_strong};
+    border-radius: 4px; background: {surface}; }}
+QCheckBox::indicator:checked {{ background: {accent}; border-color: {accent};
+    image: url({images}/check.png); }}
+QRadioButton::indicator {{ width: 16px; height: 16px; border: 1px solid {border_strong};
+    border-radius: 9px; background: {surface}; }}
+QRadioButton::indicator:checked {{ width: 8px; height: 8px; border: 5px solid {accent};
+    background: {on_accent}; }}
+QListWidget {{ background: {surface}; border: none; outline: 0; }}
+QListWidget::item {{ padding: 4px 6px; border-radius: 4px; }}
+QListWidget::item:hover {{ background: {hover}; }}
+QListWidget::item:selected {{ background: {accent_subtle}; color: {text}; }}
+QScrollArea {{ border: none; background: {paper}; }}
+QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 2px; }}
+QScrollBar::handle {{ background: {border_strong}; border-radius: 3px; min-height: 28px;
+    min-width: 28px; }}
+QScrollBar::handle:hover {{ background: {text_muted}; }}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
+    width: 0; height: 0; background: none; }}
+QMenuBar {{ background: {window}; padding: 2px 4px; }}
+QMenuBar::item {{ padding: 4px 10px; border-radius: 4px; background: transparent; }}
+QMenuBar::item:selected {{ background: {hover}; }}
+QMenu {{ background: {surface}; border: 1px solid {border}; border-radius: 8px; padding: 4px; }}
+QMenu::item {{ padding: 6px 28px 6px 12px; border-radius: 4px; }}
+QMenu::item:selected {{ background: {hover}; color: {text}; }}
+QMenu::item:disabled {{ color: {text_muted}; }}
+QMenu::separator {{ height: 1px; background: {border}; margin: 4px 8px; }}
+QMenu::indicator {{ width: 14px; height: 14px; margin-left: 6px; }}
+QSlider::groove:horizontal {{ height: 4px; background: {border_strong}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {accent}; border-radius: 2px; }}
+QSlider::handle:horizontal {{ background: {surface}; border: 4px solid {accent}; width: 10px;
+    height: 10px; margin: -7px 0; border-radius: 9px; }}
+QSplitter::handle {{ background: {border}; }}
+QToolTip {{ background: {surface}; color: {text}; border: 1px solid {border}; padding: 6px 8px; }}
+QDockWidget {{ titlebar-close-icon: none; }}
+QDockWidget::title {{ background: {window}; padding: 6px; }}
+QTabBar::tab {{ background: transparent; border: none; padding: 7px 14px;
+    color: {text_secondary}; }}
+QTabBar::tab:selected {{ color: {text}; border-bottom: 2px solid {accent}; font-weight: 600; }}
+"""
+
+
+def stylesheet(theme: Theme) -> str:
+    """The stylesheet of a theme."""
+    return _QSS.format(images=_indicator_folder(theme), **_css_values(theme))
+
+
+def palette(theme: Theme) -> QPalette:
+    """The Qt palette of a theme, for widgets the stylesheet does not reach."""
+    roles = {
+        QPalette.ColorRole.Window: theme.window,
+        QPalette.ColorRole.WindowText: theme.text,
+        QPalette.ColorRole.Base: theme.surface,
+        QPalette.ColorRole.AlternateBase: theme.surface_alt,
+        QPalette.ColorRole.Text: theme.text,
+        QPalette.ColorRole.Button: theme.surface,
+        QPalette.ColorRole.ButtonText: theme.text,
+        QPalette.ColorRole.Highlight: theme.accent,
+        QPalette.ColorRole.HighlightedText: theme.on_accent,
+        QPalette.ColorRole.ToolTipBase: theme.surface,
+        QPalette.ColorRole.ToolTipText: theme.text,
+        QPalette.ColorRole.PlaceholderText: theme.text_muted,
+        QPalette.ColorRole.Link: theme.accent,
+        QPalette.ColorRole.Mid: theme.border_strong,
+        QPalette.ColorRole.Midlight: theme.border,
+        QPalette.ColorRole.Light: theme.surface,
+        QPalette.ColorRole.Dark: theme.border_strong,
+        QPalette.ColorRole.BrightText: theme.text,
+        QPalette.ColorRole.Accent: theme.accent,
+    }
+    result = QPalette()
+    for role, colour in roles.items():
+        result.setColor(role, QColor(colour))
+    for role in (
+        QPalette.ColorRole.Text,
+        QPalette.ColorRole.ButtonText,
+        QPalette.ColorRole.WindowText,
+    ):
+        result.setColor(QPalette.ColorGroup.Disabled, role, QColor(theme.text_muted))
+    return result
+
+
+def apply_theme(app: QApplication, name: str = "system", font_size: float = 10.0) -> Theme:
+    """Put a theme on the application and make it the current one. Returns it."""
+    global _current
+    theme = build_theme(name)
+    _current = theme
+    app.setStyle("Fusion")
+    app.setPalette(palette(theme))
+    app.setFont(ui_font(font_size))
+    app.setStyleSheet(stylesheet(theme))
+    return theme

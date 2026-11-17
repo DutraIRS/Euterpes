@@ -1,26 +1,54 @@
-"""The transport bar: play, stop, tempo, metronome, count-in and constant-speed layout.
+"""The bar under every page: playback controls, and the microphone and sound switches.
 
-Only widgets and signals: the bar knows nothing about the player it drives.
+Only widgets and signals: the bar knows nothing about the player, the microphone or the sound
+card it drives. The microphone button shows at a glance whether the program is listening.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from enum import Enum
+
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QSizePolicy,
     QSpinBox,
+    QToolButton,
     QWidget,
 )
 
+from euterpes.core.metronome import Swing
 from euterpes.i18n import _
+from euterpes.ui import icons, theme
+from euterpes.ui.pendulum import PendulumView
+
+
+class MicState(Enum):
+    """What the microphone is doing, as the bar shows it."""
+
+    OFF = "off"
+    """Closed: nothing asks to listen."""
+    LISTENING = "listening"
+    """Open: the tuner or practice is listening."""
+    MUTED = "muted"
+    """Closed by the global mute, whatever asks to listen."""
+
+
+def _tool(name: str, tip: str, checkable: bool = False) -> QToolButton:
+    button = QToolButton()
+    button.setIcon(icons.icon(name))
+    button.setIconSize(QSize(18, 18))
+    button.setToolTip(tip)
+    button.setAccessibleName(tip)
+    button.setCheckable(checkable)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    return button
 
 
 class TransportBar(QWidget):
-    """The row of playback controls under the score."""
+    """The row of controls at the bottom of the window."""
 
     play_pause = Signal()
     stop = Signal()
@@ -29,39 +57,67 @@ class TransportBar(QWidget):
     metronome_toggled = Signal(bool)
     count_in_changed = Signal(int)
     constant_speed_toggled = Signal(bool)
+    mic_clicked = Signal()
+    """The microphone button was clicked: switch the global microphone mute."""
+    sound_toggled = Signal(bool)
+    """Whether all sound should be muted."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._play = QPushButton(_("Play"))
-        self._stop = QPushButton(_("Stop"))
+        self.setObjectName("TransportBar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._play = _tool("play", _("Play or pause (Ctrl+Space)"))
+        self._stop = _tool("stop", _("Stop and go back to the start (Ctrl+.)"))
         self._tempo = QSpinBox()
-        self._metronome = QCheckBox(_("Metronome"))
+        self._metronome = _tool("metronome", _("Click along with the music"), checkable=True)
         self._count_in = QSpinBox()
         self._constant = QCheckBox(_("Constant speed"))
+        self.pendulum = PendulumView(compact=True)
         self._where = QLabel()
+        self._message = QLabel()
+        self._message_timer = QTimer(self)
+        self._mic = _tool("mic", "")
+        self._mic.setObjectName("StatusButton")
+        self._sound = _tool("speaker", "", checkable=True)
+        self._sound.setObjectName("StatusButton")
+        self._mic_state = MicState.OFF
         self._build()
         self._connect()
+        self.show_mic(MicState.OFF)
+        self.show_sound(False)
 
     def _build(self) -> None:
-        self._play.setToolTip(_("Play or pause (Ctrl+Space)"))
-        self._stop.setToolTip(_("Stop and go back to the start (Ctrl+.)"))
         self._tempo.setRange(25, 200)
         self._tempo.setSingleStep(5)
         self._tempo.setValue(100)
         self._tempo.setSuffix(" %")
         self._tempo.setToolTip(_("Tempo, in per cent of the written tempo"))
         self._count_in.setRange(0, 4)
-        self._count_in.setSuffix(_(" bar(s) count-in"))
+        self._count_in.setPrefix(_("Count-in "))
+        self._count_in.setToolTip(_("Bars of clicks before the music starts"))
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
+        self._metronome.setText(_("Click"))
+        self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.pendulum.setVisible(False)
         row = QHBoxLayout(self)
-        row.setContentsMargins(8, 4, 8, 4)
+        row.setContentsMargins(8, 3, 8, 3)
+        row.setSpacing(6)
         for widget in (self._play, self._stop, QLabel(_("Tempo")), self._tempo):
             row.addWidget(widget)
-        row.addSpacing(12)
-        for widget in (self._metronome, self._count_in, self._constant):
+        row.addSpacing(10)
+        for widget in (self._metronome, self.pendulum, self._count_in, self._constant):
             row.addWidget(widget)
         row.addStretch(1)
+        self._message.setProperty("role", "secondary")
+        self._message.hide()
+        self._message_timer.setSingleShot(True)
+        self._message_timer.timeout.connect(self._message.hide)
+        row.addWidget(self._message)
+        row.addSpacing(10)
         row.addWidget(self._where)
+        row.addSpacing(10)
+        row.addWidget(self._mic)
+        row.addWidget(self._sound)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
     def _connect(self) -> None:
@@ -71,11 +127,73 @@ class TransportBar(QWidget):
         self._metronome.toggled.connect(self.metronome_toggled)
         self._count_in.valueChanged.connect(self.count_in_changed)
         self._constant.toggled.connect(self.constant_speed_toggled)
+        self._mic.clicked.connect(self.mic_clicked)
+        self._sound.toggled.connect(self._sound_switched)
+
+    def _sound_switched(self, muted: bool) -> None:
+        self.show_sound(muted)
+        self.sound_toggled.emit(muted)
+
+    # Showing state -----------------------------------------------------------------------
 
     def show_state(self, playing: bool, where: str) -> None:
-        """Label the play button for the state, and show where playback is."""
-        self._play.setText(_("Pause") if playing else _("Play"))
+        """Show Play or Pause for the state, and where playback is."""
+        name = "pause" if playing else "play"
+        if self._play.property("glyph") != name:
+            self._play.setProperty("glyph", name)
+            self._play.setIcon(icons.icon(name))
         self._where.setText(where)
+
+    def flash(self, text: str, milliseconds: int = 5000) -> None:
+        """Show a short message for a few seconds, such as where a file was saved."""
+        self._message.setText(text)
+        self._message.show()
+        self._message_timer.start(milliseconds)
+
+    @property
+    def message(self) -> str:
+        """The message shown now, or empty."""
+        return "" if self._message.isHidden() else self._message.text()
+
+    def show_mic(self, state: MicState) -> None:
+        """Show whether the microphone listens, is off or is muted."""
+        self._mic_state = state
+        current = theme.current()
+        if state is MicState.MUTED:
+            self._mic.setIcon(icons.icon("mic_off", current.danger))
+            tip = _("Microphone muted: click to allow listening")
+        elif state is MicState.LISTENING:
+            self._mic.setIcon(icons.icon("mic", current.accent))
+            tip = _("Listening: click to mute the microphone")
+        else:
+            self._mic.setIcon(icons.icon("mic", current.text_muted))
+            tip = _("Microphone off: click to keep it muted")
+        self._mic.setToolTip(tip)
+        self._mic.setAccessibleName(tip)
+
+    @property
+    def mic_state(self) -> MicState:
+        """What the microphone button shows."""
+        return self._mic_state
+
+    def show_sound(self, muted: bool) -> None:
+        """Show the speaker on or off, without emitting a signal."""
+        self._sound.blockSignals(True)
+        self._sound.setChecked(muted)
+        self._sound.blockSignals(False)
+        name = "speaker_off" if muted else "speaker"
+        colour = theme.current().danger if muted else None
+        self._sound.setIcon(icons.icon(name, colour))
+        tip = _("Sound muted: click to hear it again") if muted else _("Sound on: click to mute")
+        self._sound.setToolTip(tip)
+        self._sound.setAccessibleName(tip)
+
+    def set_swing(self, swing: Swing | None, visible: bool) -> None:
+        """Swing the small pendulum, or hide it."""
+        if self.pendulum.isVisible() != visible:
+            self.pendulum.setVisible(visible)
+        if visible:
+            self.pendulum.set_swing(swing)
 
     def set_options(self, metronome: bool, count_in: int, constant: bool) -> None:
         """Show stored options without emitting signals for them."""
@@ -86,3 +204,11 @@ class TransportBar(QWidget):
         self._count_in.blockSignals(True)
         self._count_in.setValue(count_in)
         self._count_in.blockSignals(False)
+
+    def refresh_icons(self) -> None:
+        """Draw the icons again in the colours of a new theme."""
+        self._play.setProperty("glyph", None)
+        self._stop.setIcon(icons.icon("stop"))
+        self._metronome.setIcon(icons.icon("metronome"))
+        self.show_mic(self._mic_state)
+        self.show_sound(self._sound.isChecked())

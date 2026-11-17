@@ -1,0 +1,129 @@
+"""Importing files of every kind as LilyPond text."""
+
+import io
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from euterpes.core.lilypond import parse
+from euterpes.core.midifile import write_midi
+from euterpes.core.playback import PlayedNote
+from euterpes.services.importing import (
+    FileKind,
+    Importer,
+    ImportFailedError,
+    NoEngineError,
+    kind_of,
+)
+
+FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "musicxml" / "minuet.musicxml"
+
+
+def notes_of(text):
+    return [note.pitch.midi for event in parse(text).score.events() for note in event.notes]
+
+
+def test_files_are_known_by_their_suffix():
+    assert kind_of(Path("a.MXL")) is FileKind.MUSICXML
+    assert kind_of(Path("a.mid")) is FileKind.MIDI
+    assert kind_of(Path("a.lytex")) is FileKind.TEX
+    assert kind_of(Path("a.jpeg")) is FileKind.SCAN
+    assert kind_of(Path("a.doc")) is None
+
+
+def test_musicxml_becomes_lilypond(tmp_path):
+    imported = Importer().read(FIXTURE)
+    assert imported.name == "minuet"
+    (text,) = imported.texts
+    assert "\\score" in text and notes_of(text)
+
+
+def test_midi_becomes_lilypond(tmp_path):
+    target = tmp_path / "tune.mid"
+    buffer = io.BytesIO()
+    write_midi(
+        [PlayedNote(0.0, 0.5, 60, 80, 0, 0, 0), PlayedNote(0.5, 1.0, 64, 80, 0, 0, 1)], buffer
+    )
+    target.write_bytes(buffer.getvalue())
+    (text,) = Importer().read(target).texts
+    assert notes_of(text) == [60, 64]
+
+
+def test_every_fragment_of_a_latex_document_is_offered(tmp_path):
+    target = tmp_path / "book.tex"
+    target.write_text(
+        r"""\begin{lilypond}
+{ c'4 d' }
+\end{lilypond}
+text \lilypond{ e'2 }""",
+        encoding="utf-8",
+    )
+    texts = Importer().read(target).texts
+    assert len(texts) == 2
+    assert all(text.startswith('\\version "2.26.0"') for text in texts)
+    assert notes_of(texts[1]) == [64]
+
+
+def test_a_latex_document_without_music_is_refused(tmp_path):
+    target = tmp_path / "plain.tex"
+    target.write_text("no music", encoding="utf-8")
+    with pytest.raises(ImportFailedError, match="no LilyPond"):
+        Importer().read(target)
+
+
+def test_broken_files_and_unknown_kinds_are_refused(tmp_path):
+    broken = tmp_path / "broken.mid"
+    broken.write_bytes(b"nonsense")
+    with pytest.raises(ImportFailedError):
+        Importer().read(broken)
+    with pytest.raises(ImportFailedError, match="not a file that can be imported"):
+        Importer().read(tmp_path / "notes.doc")
+
+
+class FakeEngine:
+    name = "Fake"
+
+    def __init__(self, installed=True, fail=False):
+        self.installed, self.fail, self.folders = installed, fail, []
+
+    def available(self):
+        return self.installed
+
+    def recognise(self, page, out_dir):
+        self.folders.append(out_dir)
+        if self.fail:
+            raise RuntimeError("smudged")
+        target = out_dir / "page.mxl"
+        with zipfile.ZipFile(target, "w") as archive:
+            archive.writestr(
+                "META-INF/container.xml",
+                '<container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>',
+            )
+            archive.write(FIXTURE, "score.xml")
+        return target
+
+
+def test_a_scanned_page_is_read_by_the_engine_and_its_files_are_removed(tmp_path):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"\x89PNG")
+    engine = FakeEngine()
+    imported = Importer(engine).read(page)
+    assert notes_of(imported.texts[0])
+    assert engine.folders and not engine.folders[0].exists()
+
+
+def test_a_scan_needs_an_installed_engine(tmp_path):
+    page = tmp_path / "page.pdf"
+    page.write_bytes(b"%PDF")
+    with pytest.raises(NoEngineError):
+        Importer().read(page)
+    with pytest.raises(NoEngineError):
+        Importer(FakeEngine(installed=False)).read(page)
+
+
+def test_an_engine_failure_is_reported(tmp_path):
+    page = tmp_path / "page.png"
+    page.write_bytes(b"\x89PNG")
+    with pytest.raises(ImportFailedError, match=r"Fake could not read page\.png: smudged"):
+        Importer(FakeEngine(fail=True)).read(page)

@@ -18,7 +18,7 @@ from PySide6.QtCore import QSettings
 from euterpes import APP_NAME, ORG_NAME
 
 # Keys -----------------------------------------------------------------------
-THEME = "ui/theme"  # system | light | dark
+THEME = "ui/theme"  # system | light | dark | sepia | midnight | contrast
 UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
 RECENT_FILES = "files/recent"
@@ -29,6 +29,18 @@ METRONOME_ON = "playback/metronome"  # click along with the score
 COUNT_IN_BARS = "playback/countInBars"
 PULSE_PER_MINUTE = "metronome/perMinute"  # the stand-alone metronome
 PULSE_BEATS = "metronome/beatsPerBar"
+SHOW_PENDULUM = "playback/showPendulum"  # swing a small pendulum while the score plays
+SOUND_MUTED = "sound/muted"  # the whole program is silent
+MIC_MUTED = "sound/microphoneMuted"  # the microphone stays closed, whatever asks for it
+PRACTICE_MODE = "practice/mode"  # wait | tempo
+PRACTICE_INPUT = "practice/input"  # keyboard | microphone | midi:<port name>
+PRACTICE_HEAR_PART = "practice/hearPart"
+PRACTICE_ECHO = "practice/soundMyNotes"
+PRACTICE_OCTAVE_FREE = "practice/anyOctave"
+PRACTICE_DELAY_MS = "practice/inputDelayMs"
+TUNER_REFERENCE = "tuner/referenceHz"  # the frequency of A4
+UPDATE_CHECK = "updates/check"
+UPDATE_NOTIFIED = "updates/notifiedVersion"
 
 DEFAULTS: dict[str, Any] = {
     THEME: "system",
@@ -41,6 +53,18 @@ DEFAULTS: dict[str, Any] = {
     COUNT_IN_BARS: 0,
     PULSE_PER_MINUTE: 90,
     PULSE_BEATS: 4,
+    SHOW_PENDULUM: True,
+    SOUND_MUTED: False,
+    MIC_MUTED: False,
+    PRACTICE_MODE: "wait",
+    PRACTICE_INPUT: "keyboard",
+    PRACTICE_HEAR_PART: False,
+    PRACTICE_ECHO: True,
+    PRACTICE_OCTAVE_FREE: False,
+    PRACTICE_DELAY_MS: 0,
+    TUNER_REFERENCE: 440.0,
+    UPDATE_CHECK: True,
+    UPDATE_NOTIFIED: "",
 }
 
 SETTINGS_FILE_VARIABLE = "EUTERPES_SETTINGS_FILE"

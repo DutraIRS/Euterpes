@@ -8,6 +8,20 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Practice: choose your part (a hand or a staff), and play it on a MIDI keyboard, the on-screen
+  piano (also from the computer keys) or a microphone, one voice at a time. "Wait for me" holds
+  the music at each note until you play it; "Keep tempo" lets it run and marks each note right,
+  early, late, wrong or missed on the score, with a summary.
+- A tuner with a needle, the note and its cents, and an adjustable A4.
+- A metronome page with a swinging pendulum, tempo names and tap tempo; a small pendulum swings
+  in the bottom bar while the music clicks.
+- Export as PDF, PNG or SVG, engraved by the program itself, or as MIDI, from an Export button.
+- Import of MusicXML (also compressed), MIDI files, the LilyPond in a LaTeX document, and
+  scanned pages through Audiveris when it is installed.
+- Five themes (light, dark, sepia, midnight, high contrast), a navigation rail and a Donate
+  button, in the manner of ZettelApp, and a lyre for the icon.
+- A microphone switch and a sound switch in the bottom bar. The microphone opens only while the
+  tuner or practice listens, and its sound is never stored.
 - A first window to try: the LilyPond text on the left, the engraved score on the right, playback
   controls below. The score follows the text as you type, clicking a note selects its text, and
   moving the text cursor highlights its note.

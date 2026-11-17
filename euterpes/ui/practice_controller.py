@@ -1,0 +1,201 @@
+"""Runs practice from its panel: notes in from every input, marks out on the score.
+
+MIDI notes arrive on the MIDI thread. They go straight to the practice service, which is safe
+for that, and into a small bounded queue that the interface empties on each tick to show the
+keys held. The MIDI port and the microphone are open only while the Practise page needs them.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+
+from PySide6.QtCore import QObject, Signal
+
+from euterpes import settings
+from euterpes.core.model import Score
+from euterpes.core.ports import MidiInput
+from euterpes.core.practice import HeardNote
+from euterpes.i18n import _
+from euterpes.services.listening import Listener
+from euterpes.services.player import Player
+from euterpes.services.practice import Practice
+from euterpes.ui.keyboard import PianoKeyboard
+from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX, PracticePanel
+from euterpes.ui.score_view import ScoreView
+
+LIVE_LIMIT = 256
+"""The most key presses kept for display between two ticks."""
+
+HEARD_VELOCITY = 80
+"""The loudness given to notes heard through the microphone."""
+
+
+class PracticeController(QObject):
+    """Connects the practice panel, the on-screen keyboard and the inputs to the service."""
+
+    problem = Signal(str)
+    """Something the user should know, such as a MIDI keyboard that cannot be opened."""
+
+    def __init__(
+        self,
+        practice: Practice,
+        player: Player,
+        panel: PracticePanel,
+        keyboard: PianoKeyboard,
+        view: ScoreView,
+        midi: MidiInput | None = None,
+        listener: Listener | None = None,
+    ) -> None:
+        super().__init__(panel)
+        self._practice = practice
+        self._player = player
+        self._panel = panel
+        self._keyboard = keyboard
+        self._view = view
+        self._midi = midi
+        self._listener = listener
+        self._live: deque[tuple[int, int]] = deque(maxlen=LIVE_LIMIT)
+        self._held: set[int] = set()
+        self._midi_open = ""
+        self._was_running = False
+        panel.start_clicked.connect(self.start)
+        panel.stop_clicked.connect(self.stop)
+        panel.input_chosen.connect(lambda _choice: self.open_input())
+        panel.refresh_clicked.connect(self.refresh_ports)
+        keyboard.note.connect(self._key)
+        panel.show_summary(practice.summary())
+
+    @property
+    def running(self) -> bool:
+        """Whether a run is going on."""
+        return self._practice.active
+
+    # The page --------------------------------------------------------------------------------
+
+    def activate(self) -> None:
+        """The Practise page is shown: look for MIDI keyboards and open the chosen input."""
+        self.refresh_ports()
+        self._keyboard.setFocus()
+
+    def deactivate(self) -> None:
+        """The Practise page is left: stop the run and close the inputs."""
+        self.stop()
+        self._close_midi()
+        self._keyboard.release_all()
+
+    def set_score(self, score: Score) -> None:
+        """A new reading of the text: offer its staves, and drop marks that no longer fit."""
+        self._panel.set_score(score)
+        if not self.running:
+            self._view.set_marks({})
+
+    def refresh_ports(self) -> None:
+        """List the MIDI keyboards connected now, and open the chosen input."""
+        names = self._midi.port_names() if self._midi is not None else []
+        self._panel.set_midi_ports(names)
+        self.open_input()
+
+    def open_input(self) -> None:
+        """Open the MIDI keyboard chosen in the panel, or close the one that is open."""
+        choice = self._panel.input()
+        name = choice.removeprefix(MIDI_PREFIX) if choice.startswith(MIDI_PREFIX) else ""
+        if name == self._midi_open:
+            return
+        self._close_midi()
+        if name and self._midi is not None:
+            try:
+                self._midi.open(name, self._midi_note)
+            except RuntimeError as error:
+                self.problem.emit(
+                    _("Could not open {name}: {error}").format(name=name, error=error)
+                )
+                return
+            self._midi_open = name
+
+    def _close_midi(self) -> None:
+        if self._midi is not None and self._midi_open:
+            self._midi.close()
+        self._midi_open = ""
+
+    # Running ---------------------------------------------------------------------------------
+
+    def start(self) -> None:
+        """Start a run with the panel's choices."""
+        options = self._panel.options(settings.get(settings.PRACTICE_DELAY_MS) / 1000)
+        if not options.staves:
+            self.problem.emit(_("Tick at least one staff as your part."))
+            return
+        if self._panel.input() == MICROPHONE:
+            if self._listener is None:
+                self.problem.emit(_("There is no microphone to listen with."))
+                return
+            try:
+                self._listener.start()
+            except RuntimeError as error:
+                self.problem.emit(
+                    _("The microphone could not be opened: {error}").format(error=error)
+                )
+                return
+        self._view.set_marks({})
+        self._practice.start(options)
+        self._panel.set_running(True)
+        self._was_running = True
+        self._keyboard.setFocus()
+
+    def stop(self) -> None:
+        """Stop the run where it is."""
+        if self._practice.active:
+            self._practice.stop()
+        self._finished()
+
+    def _finished(self) -> None:
+        if self._listener is not None and self._panel.input() == MICROPHONE:
+            self._listener.stop()
+        self._panel.set_running(False)
+        self._view.set_awaited(())
+        self._keyboard.set_hints(())
+        self._panel.show_summary(self._practice.summary())
+        self._was_running = False
+
+    # Notes in ----------------------------------------------------------------------------------
+
+    def _key(self, pitch: int, velocity: int) -> None:
+        """A key of the on-screen keyboard, on the interface thread."""
+        self._practice.note(pitch, velocity)
+        if self._panel.echo:
+            self._player.sound(pitch, velocity)
+
+    def _midi_note(self, pitch: int, velocity: int) -> None:
+        """A key of a MIDI keyboard, on the MIDI thread: no widgets are touched here."""
+        self._practice.note(pitch, velocity)
+        if self._panel.echo:
+            self._player.sound(pitch, velocity)
+        self._live.append((pitch, velocity))
+
+    def heard(self, notes: list[HeardNote]) -> None:
+        """Notes the microphone heard, during a run that listens to it."""
+        if self.running and self._panel.input() == MICROPHONE:
+            for note in notes:
+                self._practice.note(note.pitch, HEARD_VELOCITY, note.time)
+
+    # Marks out ----------------------------------------------------------------------------------
+
+    def tick(self) -> None:
+        """Judge what was played, and show it on the score, the keyboard and the panel."""
+        while self._live:
+            pitch, velocity = self._live.popleft()
+            if velocity:
+                self._held.add(pitch)
+            else:
+                self._held.discard(pitch)
+        self._keyboard.set_shown(self._held)
+        judgements = self._practice.tick()
+        if judgements:
+            self._view.set_marks(self._practice.marks)
+            self._panel.show_summary(self._practice.summary())
+            self._panel.show_last(judgements[-1])
+        if self._practice.active:
+            self._view.set_awaited(self._practice.awaited)
+            self._keyboard.set_hints(self._practice.hints)
+        elif self._was_running:
+            self._finished()

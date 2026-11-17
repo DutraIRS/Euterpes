@@ -1,0 +1,135 @@
+"""A metronome on screen: a stick that swings from side to side, reaching an end on each beat.
+
+It is drawn like the familiar clockwork metronome: a tapering body, a stick pivoting near the
+bottom and a sliding weight, which sits higher for slower tempos, as on the real thing.
+"""
+
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen
+from PySide6.QtWidgets import QSizePolicy, QWidget
+
+from euterpes.core.metronome import Swing
+from euterpes.ui import theme
+
+SWING_DEGREES = 28.0
+"""How far the stick leans at each end of its swing."""
+
+SLOWEST, FASTEST = 40.0, 208.0
+"""The tempos at the top and the bottom of the weight's travel, as on a clockwork metronome."""
+
+
+class PendulumView(QWidget):
+    """Draws the pendulum where a :class:`~euterpes.core.metronome.Swing` puts it."""
+
+    def __init__(self, compact: bool = False, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._compact = compact
+        self._swing: Swing | None = None
+        self._per_minute = 90.0
+        if compact:
+            self.setFixedSize(26, 30)
+        else:
+            self.setMinimumSize(180, 240)
+            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    def set_swing(self, swing: Swing | None, per_minute: float | None = None) -> None:
+        """Move the stick, or rest it upright with None. ``per_minute`` places the weight."""
+        if per_minute is not None:
+            self._per_minute = per_minute
+        if swing != self._swing:
+            self._swing = swing
+            self.update()
+
+    def angle(self) -> float:
+        """How far the stick leans now, in degrees: positive to the right."""
+        if self._swing is None:
+            return 0.0
+        return SWING_DEGREES * math.cos(math.pi * self._swing.beats)
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
+        """Paint the body, the stick, its weight and the beat."""
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        side = min(self.width() / 0.8, self.height() * 1.0)
+        width, height = side * 0.8, side
+        left = (self.width() - width) / 2
+        top = (self.height() - height) / 2
+        self._body(painter, QRectF(left, top, width, height))
+        pivot = QPointF(left + width / 2, top + height * 0.8)
+        length = height * 0.72
+        self._stick(painter, pivot, length)
+        if not self._compact:
+            self._beat_label(painter, QRectF(left, top + height * 0.82, width, height * 0.16))
+        painter.end()
+
+    def _body(self, painter: QPainter, box: QRectF) -> None:
+        current = theme.current()
+        body = QPainterPath(QPointF(box.left() + box.width() * 0.36, box.top()))
+        body.lineTo(QPointF(box.left() + box.width() * 0.64, box.top()))
+        body.lineTo(QPointF(box.right(), box.bottom()))
+        body.lineTo(QPointF(box.left(), box.bottom()))
+        body.closeSubpath()
+        fill = current.q("surface_alt") if not self._compact else QColor(0, 0, 0, 0)
+        painter.setPen(QPen(current.q("border_strong"), max(1.0, box.width() / 90)))
+        painter.setBrush(fill)
+        painter.drawPath(body)
+        if self._compact:
+            return
+        painter.setPen(QPen(current.q("text_muted"), 1))
+        centre = box.left() + box.width() / 2
+        for step in range(9):
+            y = box.top() + box.height() * (0.14 + step * 0.06)
+            painter.drawLine(QPointF(centre - 4, y), QPointF(centre + 4, y))
+
+    def _stick(self, painter: QPainter, pivot: QPointF, length: float) -> None:
+        current = theme.current()
+        radians = math.radians(self.angle())
+        tip = QPointF(
+            pivot.x() + length * math.sin(radians), pivot.y() - length * math.cos(radians)
+        )
+        thick = max(1.6, length / 55)
+        painter.setPen(
+            QPen(current.q("text"), thick, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+        )
+        painter.drawLine(pivot, tip)
+        share = (self._per_minute - SLOWEST) / (FASTEST - SLOWEST)
+        along = length * (0.85 - 0.6 * min(max(share, 0.0), 1.0))
+        weight = QPointF(
+            pivot.x() + along * math.sin(radians), pivot.y() - along * math.cos(radians)
+        )
+        accent = self._swing is not None and self._swing.accent and self._near_click()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(current.q("accent") if accent else current.q("text_secondary"))
+        size = max(3.0, length / 9)
+        painter.save()
+        painter.translate(weight)
+        painter.rotate(self.angle())
+        painter.drawRoundedRect(QRectF(-size * 0.7, -size * 0.5, size * 1.4, size), 2, 2)
+        painter.restore()
+        painter.setBrush(current.q("text"))
+        painter.drawEllipse(pivot, thick * 1.4, thick * 1.4)
+
+    def _near_click(self) -> bool:
+        """Whether the last click sounded a moment ago, for flashing it."""
+        if self._swing is None:
+            return False
+        return self._swing.beats - math.floor(self._swing.beats) < 0.25
+
+    def _beat_label(self, painter: QPainter, box: QRectF) -> None:
+        if self._swing is None:
+            return
+        current = theme.current()
+        font = QFont()
+        font.setPixelSize(max(10, int(box.height() * 0.55)))
+        font.setBold(True)
+        painter.setFont(font)
+        fresh = self._near_click()
+        colour = current.q("accent") if self._swing.accent and fresh else current.q("text")
+        if not fresh:
+            colour = current.q("text_secondary")
+        painter.setPen(colour)
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, str(self._swing.beat))

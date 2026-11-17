@@ -1,0 +1,277 @@
+"""The practice panel: choose your part, how the music behaves and what you play on.
+
+It only gathers choices and shows results; the window runs the practice service with them.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QCheckBox,
+    QComboBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QRadioButton,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from euterpes import settings
+from euterpes.core.model import Clef, GroupKind, Score
+from euterpes.core.practice import Judgement, Summary, Verdict
+from euterpes.i18n import N_, _
+from euterpes.services.practice import PracticeMode, PracticeOptions
+from euterpes.ui import icons, theme
+
+KEYBOARD = "keyboard"
+MICROPHONE = "microphone"
+MIDI_PREFIX = "midi:"
+
+_CLEF_NAMES = {
+    Clef.TREBLE: N_("treble clef"),
+    Clef.BASS: N_("bass clef"),
+    Clef.ALTO: N_("alto clef"),
+    Clef.TENOR: N_("tenor clef"),
+    Clef.TREBLE_8VB: N_("tenor voice"),
+}
+
+
+def staff_labels(score: Score) -> list[str]:
+    """A name for each staff: its own name, the hand of a piano staff, or its number and clef."""
+    hands: dict[int, str] = {}
+    for group in score.groups:
+        if group.kind is GroupKind.BRACE and len(group.staves) == 2:
+            hands[group.staves[0]] = _("Right hand")
+            hands[group.staves[1]] = _("Left hand")
+    labels = []
+    for staff in score.staves:
+        clef = _(_CLEF_NAMES.get(staff.clefs[0].clef, N_("staff")))
+        default = _("Staff {number} ({clef})").format(number=staff.number + 1, clef=clef)
+        labels.append(staff.name or hands.get(staff.number) or default)
+    return labels
+
+
+def _caption(text: str) -> QLabel:
+    label = QLabel(text)
+    label.setProperty("role", "caption")
+    label.setWordWrap(True)
+    return label
+
+
+def _section(text: str) -> QLabel:
+    label = QLabel(text)
+    label.setProperty("role", "section")
+    return label
+
+
+class PracticePanel(QWidget):
+    """Choices for a practice run, and its results."""
+
+    start_clicked = Signal()
+    stop_clicked = Signal()
+    input_chosen = Signal(str)
+    """The input picked: :data:`KEYBOARD`, :data:`MICROPHONE` or a MIDI port with its prefix."""
+    refresh_clicked = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setMinimumWidth(250)
+        self.setMaximumWidth(340)
+        self._parts = QVBoxLayout()
+        self._boxes: list[QCheckBox] = []
+        self._wait = QRadioButton(_("Wait for me"))
+        self._tempo = QRadioButton(_("Keep tempo"))
+        self._input = QComboBox()
+        self._refresh = QToolButton()
+        self._hear = QCheckBox(_("Hear my part too"))
+        self._echo = QCheckBox(_("Sound the notes I play"))
+        self._octave = QCheckBox(_("Any octave counts"))
+        self._start = QPushButton(_("Start practising"))
+        self._score = QLabel("–")
+        self._detail = QLabel()
+        self._counts = QLabel()
+        self._last = QLabel()
+        self._build()
+        self._restore()
+        self._connect()
+
+    def _build(self) -> None:
+        column = QVBoxLayout(self)
+        column.setContentsMargins(12, 12, 12, 12)
+        column.setSpacing(8)
+        title = QLabel(_("Practise"))
+        title.setProperty("role", "heading")
+        column.addWidget(title)
+        column.addWidget(_section(_("Your part")))
+        column.addLayout(self._parts)
+        column.addWidget(_section(_("The music")))
+        modes = QButtonGroup(self)
+        for button in (self._wait, self._tempo):
+            modes.addButton(button)
+            column.addWidget(button)
+        column.addWidget(_caption(_("Wait for me stops at each note until you play it.")))
+        column.addWidget(_section(_("You play on")))
+        row = QHBoxLayout()
+        row.addWidget(self._input, 1)
+        self._refresh.setIcon(icons.icon("refresh"))
+        self._refresh.setToolTip(_("Look for MIDI keyboards again"))
+        row.addWidget(self._refresh)
+        column.addLayout(row)
+        for box in (self._hear, self._echo, self._octave):
+            column.addWidget(box)
+        self._octave.setToolTip(_("Useful with the microphone, or for a voice an octave away"))
+        self._start.setProperty("accent", True)
+        column.addWidget(self._start)
+        column.addWidget(self._results())
+        column.addStretch(1)
+
+    def _results(self) -> QFrame:
+        card = QFrame()
+        card.setObjectName("Card")
+        grid = QGridLayout(card)
+        grid.setContentsMargins(12, 10, 12, 10)
+        self._score.setProperty("role", "hero")
+        self._score.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        grid.addWidget(_section(_("How it went")), 0, 0)
+        grid.addWidget(self._score, 1, 0)
+        for row, label in enumerate((self._detail, self._counts, self._last), start=2):
+            label.setWordWrap(True)
+            label.setTextFormat(Qt.TextFormat.RichText)
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            grid.addWidget(label, row, 0)
+        return card
+
+    def _restore(self) -> None:
+        tempo = settings.get(settings.PRACTICE_MODE) == PracticeMode.TEMPO.value
+        (self._tempo if tempo else self._wait).setChecked(True)
+        self._hear.setChecked(settings.get(settings.PRACTICE_HEAR_PART))
+        self._echo.setChecked(settings.get(settings.PRACTICE_ECHO))
+        self._octave.setChecked(settings.get(settings.PRACTICE_OCTAVE_FREE))
+        self.set_midi_ports([])
+
+    def _connect(self) -> None:
+        self._start.clicked.connect(self._start_or_stop)
+        self._refresh.clicked.connect(self.refresh_clicked)
+        self._input.activated.connect(lambda _index: self._choose_input())
+        self._tempo.toggled.connect(
+            lambda on: settings.put(
+                settings.PRACTICE_MODE, (PracticeMode.TEMPO if on else PracticeMode.WAIT).value
+            )
+        )
+        self._hear.toggled.connect(lambda on: settings.put(settings.PRACTICE_HEAR_PART, on))
+        self._echo.toggled.connect(lambda on: settings.put(settings.PRACTICE_ECHO, on))
+        self._octave.toggled.connect(lambda on: settings.put(settings.PRACTICE_OCTAVE_FREE, on))
+
+    def _start_or_stop(self) -> None:
+        if self._start.property("running"):
+            self.stop_clicked.emit()
+        else:
+            self.start_clicked.emit()
+
+    def _choose_input(self) -> None:
+        settings.put(settings.PRACTICE_INPUT, self.input())
+        self.input_chosen.emit(self.input())
+
+    # Choices -----------------------------------------------------------------------------
+
+    def set_score(self, score: Score) -> None:
+        """Offer the staves of a score as parts to play, keeping the choice when it still fits."""
+        labels = staff_labels(score)
+        before = [box.text() for box in self._boxes]
+        if labels == before:
+            return
+        chosen = self.chosen_staves() if len(before) == len(labels) else frozenset({0})
+        for box in self._boxes:
+            box.deleteLater()
+        self._boxes = []
+        for number, label in enumerate(labels):
+            box = QCheckBox(label)
+            box.setChecked(number in chosen)
+            self._parts.addWidget(box)
+            self._boxes.append(box)
+
+    def chosen_staves(self) -> frozenset[int]:
+        """The staves ticked as your part."""
+        return frozenset(number for number, box in enumerate(self._boxes) if box.isChecked())
+
+    def set_midi_ports(self, names: list[str]) -> None:
+        """Offer the on-screen keyboard, these MIDI keyboards and the microphone as inputs."""
+        wanted = settings.get(settings.PRACTICE_INPUT)
+        self._input.clear()
+        self._input.addItem(_("On-screen and computer keys"), KEYBOARD)
+        for name in names:
+            self._input.addItem(_("MIDI: {name}").format(name=name), MIDI_PREFIX + name)
+        self._input.addItem(_("Microphone (one voice)"), MICROPHONE)
+        index = self._input.findData(wanted)
+        self._input.setCurrentIndex(max(index, 0))
+
+    def input(self) -> str:
+        """The chosen input."""
+        return str(self._input.currentData() or KEYBOARD)
+
+    @property
+    def echo(self) -> bool:
+        """Whether the notes you play should sound."""
+        return self._echo.isChecked()
+
+    def options(self, delay: float) -> PracticeOptions:
+        """The choices as options for a run, with the input delay in seconds."""
+        mode = PracticeMode.TEMPO if self._tempo.isChecked() else PracticeMode.WAIT
+        return PracticeOptions(
+            self.chosen_staves(),
+            mode,
+            hear_part=self._hear.isChecked(),
+            octave_free=self._octave.isChecked(),
+            delay=delay,
+        )
+
+    # Results -----------------------------------------------------------------------------
+
+    def set_running(self, running: bool) -> None:
+        """Show the button as Start or Stop."""
+        self._start.setProperty("running", running)
+        self._start.setText(_("Stop") if running else _("Start practising"))
+
+    def show_summary(self, summary: Summary) -> None:
+        """Show the figures of the current or last run."""
+        if not summary.expected:
+            self._score.setText("–")
+            self._detail.setText(_("Choose your part and press Start."))
+            self._counts.setText("")
+            return
+        self._score.setText(f"{round(summary.accuracy * 100)} %")
+        self._detail.setText(
+            _("{found} of {expected} notes · on time {on_time} %").format(
+                found=summary.found, expected=summary.expected, on_time=round(summary.on_time * 100)
+            )
+        )
+        current = theme.current()
+        parts = [
+            (current.success, _("right"), summary.correct),
+            (current.warning, _("early"), summary.early),
+            (current.warning, _("late"), summary.late),
+            (current.danger, _("wrong"), summary.wrong),
+            (current.missed, _("missed"), summary.missed),
+        ]
+        self._counts.setText(
+            " &nbsp; ".join(
+                f'<span style="color:{colour}">●</span> {count} {name}'
+                for colour, name, count in parts
+            )
+        )
+
+    def show_last(self, judgement: Judgement) -> None:
+        """Say how the last note went."""
+        text = {
+            Verdict.CORRECT: _("Right"),
+            Verdict.EARLY: _("Early by {ms} ms"),
+            Verdict.LATE: _("Late by {ms} ms"),
+            Verdict.WRONG: _("Not that note"),
+            Verdict.MISSED: _("Missed a note"),
+        }[judgement.verdict]
+        self._last.setText(text.format(ms=round(abs(judgement.offset) * 1000)))

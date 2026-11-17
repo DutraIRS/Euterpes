@@ -80,3 +80,62 @@ def test_stopping_closes_the_microphone_and_forgets_the_last_frame():
 def test_nothing_arrives_while_nothing_is_said():
     listener = Listener(FakeMicrophone(), ScriptedTracker([]), FakeClock())
     assert listener.tick() == ([], [])
+
+
+def test_the_global_mute_closes_the_microphone_and_reopens_it_when_wanted():
+    microphone = FakeMicrophone()
+    listener = Listener(microphone, ScriptedTracker([]), FakeClock())
+    listener.set_muted(True)
+    listener.start()
+    assert listener.wanted and listener.muted and not listener.listening
+    assert microphone.deliver is None, "a muted microphone is never opened"
+    listener.set_muted(False)
+    assert listener.listening
+    listener.set_muted(True)
+    assert microphone.stopped and not listener.listening
+
+
+def test_unmuting_without_a_wish_to_listen_keeps_the_microphone_closed():
+    microphone = FakeMicrophone()
+    listener = Listener(microphone, ScriptedTracker([]), FakeClock())
+    listener.set_muted(True)
+    listener.set_muted(False)
+    assert not listener.listening and microphone.deliver is None
+
+
+def test_sound_waiting_when_the_microphone_closes_is_dropped():
+    microphone = FakeMicrophone()
+    listener = Listener(microphone, ScriptedTracker([PitchFrame(0.0, 440.0, 0.2)]), FakeClock())
+    listener.start()
+    microphone.deliver(np.zeros(16, dtype=np.float32), 0.0)
+    listener.stop()
+    assert listener.tick() == ([], [])
+
+
+def test_at_most_a_second_of_sound_waits_between_ticks():
+    from euterpes.services.listening import BLOCK_LIMIT
+
+    microphone = FakeMicrophone()
+    tracker = ScriptedTracker([])
+    fed = []
+    tracker.feed = lambda block, time: fed.append(time) or []
+    listener = Listener(microphone, tracker, FakeClock())
+    listener.start()
+    for index in range(BLOCK_LIMIT * 3):
+        microphone.deliver(np.zeros(4, dtype=np.float32), float(index))
+    listener.tick()
+    assert len(fed) == BLOCK_LIMIT and fed[0] == BLOCK_LIMIT * 2
+
+
+class FailingMicrophone(FakeMicrophone):
+    def start(self, on_block):
+        raise RuntimeError("no sound input")
+
+
+def test_a_missing_microphone_leaves_nothing_wanted():
+    import pytest
+
+    listener = Listener(FailingMicrophone(), ScriptedTracker([]), FakeClock())
+    with pytest.raises(RuntimeError):
+        listener.start()
+    assert not listener.wanted and not listener.listening

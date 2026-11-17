@@ -1,39 +1,84 @@
-"""The main window: the LilyPond text beside the score, playback controls below.
+"""The main window: pages to write, practise, tune and keep time, in the manner of ZettelApp.
 
-Typing pauses for a moment and the text is read again; the score, the playback and the problems
-list follow. Clicking a note selects its text, and moving the text cursor highlights its note.
+The Write page holds the LilyPond text beside the score. Typing pauses for a moment and the
+text is read again; the score, the playback and the problems list follow. Clicking a note
+selects its text, and moving the text cursor highlights its note. The Practise page shows the
+score with the practice panel and a piano keyboard. A rail on the left switches pages, and the
+bar at the bottom holds playback and the switches of the microphone and the sound.
 """
 
 from __future__ import annotations
 
+import logging
+import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
+from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QCloseEvent,
+    QDesktopServices,
+    QImage,
+    QKeySequence,
+    QPainter,
+)
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
+    QApplication,
     QDockWidget,
     QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QInputDialog,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QMessageBox,
+    QProgressDialog,
     QScrollArea,
     QSplitter,
+    QStackedWidget,
+    QToolButton,
+    QVBoxLayout,
     QWidget,
 )
 
-from euterpes import APP_NAME, __version__, settings
+from euterpes import APP_NAME, AUDIVERIS_URL, DOCS_URL, SPONSOR_URL, __version__, settings
 from euterpes.core.lilypond import Document
 from euterpes.core.midifile import write_midi
+from euterpes.core.ports import MidiInput
 from euterpes.core.transport import TransportState
-from euterpes.i18n import _
+from euterpes.dsp.volume import MasterVolume
+from euterpes.i18n import N_, _
 from euterpes.paths import default_scores_dir, resource_path
+from euterpes.services.importing import (
+    FileKind,
+    Imported,
+    Importer,
+    ImportFailedError,
+    NoEngineError,
+    kind_of,
+)
+from euterpes.services.listening import Listener
 from euterpes.services.player import Player
+from euterpes.services.practice import Practice
 from euterpes.services.session import Session
+from euterpes.ui import icons
 from euterpes.ui.editor import LilyPondEditor
-from euterpes.ui.metronome_dialog import MetronomeDialog
+from euterpes.ui.exporting import export_pdf, export_png, export_svg
+from euterpes.ui.keyboard import PianoKeyboard
+from euterpes.ui.metronome_page import MetronomePage
+from euterpes.ui.nav_rail import METRONOME, PRACTISE, TUNER, WRITE, NavRail
+from euterpes.ui.practice_controller import PracticeController
+from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.score_view import ScoreView
-from euterpes.ui.transport_bar import TransportBar
+from euterpes.ui.settings_dialog import OptionsDialog
+from euterpes.ui.theme import THEMES, apply_theme
+from euterpes.ui.transport_bar import MicState, TransportBar
+from euterpes.ui.tuner import TunerPage
 
 REREAD_DELAY_MS = 300
 """How long after the last keystroke the text is read again."""
@@ -42,6 +87,64 @@ TICK_MS = 16
 """How often playback is fed and the cursor moved: about sixty times a second."""
 
 SCORE_FILTER = "LilyPond (*.ly *.ily);;All files (*)"
+IMPORT_FILTER = (
+    "Music (*.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg *.jpeg "
+    "*.tif *.tiff *.svg);;All files (*)"
+)
+EXPORTS = {
+    "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
+    "png": (N_("Export as a PNG picture"), "PNG (*.png)", ".png"),
+    "svg": (N_("Export as an SVG picture"), "SVG (*.svg)", ".svg"),
+    "midi": (N_("Export as MIDI"), "MIDI (*.mid)", ".mid"),
+    "ly": (N_("Save a copy as LilyPond"), "LilyPond (*.ly)", ".ly"),
+}
+"""Each export by key: its menu text, file filter and suffix."""
+
+_STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2}
+log = logging.getLogger(__name__)
+
+
+class _UpdateSignals(QObject):
+    finished = Signal(object)
+
+
+class _UpdateWorker(QRunnable):
+    """Run the injected update check without blocking the interface."""
+
+    def __init__(self, check: Callable[[], str | None]) -> None:
+        super().__init__()
+        self.check = check
+        self.signals = _UpdateSignals()
+
+    def run(self) -> None:
+        try:
+            version = self.check()
+        except Exception:
+            log.info("Update check skipped after an unexpected failure", exc_info=True)
+            version = None
+        self.signals.finished.emit(version)
+
+
+class _ImportSignals(QObject):
+    finished = Signal(object)
+
+
+class _ImportWorker(QRunnable):
+    """Reads a scanned page in the background: recognition takes a while."""
+
+    def __init__(self, importer: Importer, path: Path) -> None:
+        super().__init__()
+        self.importer = importer
+        self.path = path
+        self.signals = _ImportSignals()
+
+    def run(self) -> None:
+        """Import, and hand over the result or the error."""
+        try:
+            result: object = self.importer.read(self.path)
+        except Exception as error:  # every failure goes back to the interface thread
+            result = error
+        self.signals.finished.emit(result)
 
 
 def welcome_text() -> str:
@@ -52,53 +155,154 @@ def welcome_text() -> str:
 class MainWindow(QMainWindow):
     """The one window of the program."""
 
-    def __init__(self, session: Session, player: Player, music_font: str) -> None:
+    def __init__(
+        self,
+        session: Session,
+        player: Player,
+        music_font: str,
+        update_check: Callable[[], str | None] | None = None,
+        *,
+        listener: Listener | None = None,
+        midi: MidiInput | None = None,
+        volume: MasterVolume | None = None,
+        importer: Importer | None = None,
+    ) -> None:
         super().__init__()
         self._session = session
         self._player = player
+        self._music_font = music_font
+        self._update_check = update_check
+        self._update_worker: _UpdateWorker | None = None
+        self._update_notice: QWidget | None = None
+        self._update_check_action: QAction | None = None
+        self._listener = listener
+        self._volume = volume
+        self._importer = importer or Importer()
+        self._import_worker: _ImportWorker | None = None
         self._document: Document = session.document
         self._editor = LilyPondEditor()
         self._view = ScoreView(music_font)
         self._scroll = QScrollArea()
         self._bar = TransportBar()
         self._problems = QListWidget()
+        self._nav = NavRail()
+        self._stack = QStackedWidget()
+        self._panel = PracticePanel()
+        self._keyboard = PianoKeyboard()
+        self._tuner = TunerPage()
+        self._metronome = MetronomePage(player)
+        self._practice = PracticeController(
+            Practice(player), player, self._panel, self._keyboard, self._view, midi, listener
+        )
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
-        self._metronome: MetronomeDialog | None = None
+        self._export_menu = QMenu(_("Export"), self)
+        self._tool_buttons: list[tuple[QToolButton, str]] = []
+        self._page = WRITE
+        self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self._metronome_on = settings.get(settings.METRONOME_ON)
         self._build()
         self._menus()
         self._connect()
         self._restore_options()
         self._editor.setPlainText(session.text)
         self._reread_now()
+        self.show_page(WRITE)
         self._ticker.start(TICK_MS)
 
     # Building ---------------------------------------------------------------------------------
 
     def _build(self) -> None:
-        self._scroll.setWidget(self._view)
-        self._scroll.setWidgetResizable(True)
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self._editor)
-        splitter.addWidget(self._scroll)
-        splitter.setStretchFactor(0, 2)
-        splitter.setStretchFactor(1, 5)
-        splitter.setSizes([380, 900])
-        central = QWidget()
-        from PySide6.QtWidgets import QVBoxLayout
-
-        column = QVBoxLayout(central)
+        for kind, (title, _pattern, _suffix) in EXPORTS.items():
+            action = self._export_menu.addAction(_(title) + "…")
+            action.triggered.connect(lambda _checked=False, kind=kind: self.export(kind))
+        score_page = QWidget()
+        score_page.setObjectName("Page")
+        column = QVBoxLayout(score_page)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
-        column.addWidget(splitter, 1)
-        column.addWidget(self._bar)
+        column.addWidget(self._toolbar())
+        self._scroll.setWidget(self._view)
+        self._scroll.setWidgetResizable(True)
+        self._splitter = QSplitter(Qt.Orientation.Horizontal)
+        for widget in (self._editor, self._scroll, self._panel):
+            self._splitter.addWidget(widget)
+        self._splitter.setStretchFactor(0, 2)
+        self._splitter.setStretchFactor(1, 5)
+        self._splitter.setSizes([380, 900, 290])
+        column.addWidget(self._splitter, 1)
+        column.addWidget(self._keyboard)
+        for page in (score_page, self._tuner, self._metronome):
+            self._stack.addWidget(page)
+        right = QWidget()
+        right_column = QVBoxLayout(right)
+        right_column.setContentsMargins(0, 0, 0, 0)
+        right_column.setSpacing(0)
+        right_column.addWidget(self._stack, 1)
+        right_column.addWidget(self._bar)
+        central = QWidget()
+        row = QHBoxLayout(central)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        row.addWidget(self._nav)
+        row.addWidget(right, 1)
         self.setCentralWidget(central)
         dock = QDockWidget(_("Problems"), self)
         dock.setObjectName("problems")
         dock.setWidget(self._problems)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
         self._problems_dock = dock
-        self.resize(1320, 820)
+        self.resize(1360, 860)
+
+    def _toolbar(self) -> QWidget:
+        bar = QWidget()
+        bar.setObjectName("Toolbar")
+        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(8, 4, 8, 4)
+        row.setSpacing(2)
+        tools = [
+            ("new", _("New"), self.new_file, _("Start a new score (Ctrl+N)")),
+            ("open", _("Open"), self.open_dialog, _("Open a score (Ctrl+O)")),
+            ("save", _("Save"), self.save, _("Save the score (Ctrl+S)")),
+            None,
+            ("import", _("Import"), self.import_dialog, _("Bring in MusicXML, MIDI or a scan")),
+            ("export", _("Export"), None, _("Save as PDF, a picture, MIDI or LilyPond")),
+            None,
+            ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
+            ("redo", "", self._editor.redo, _("Redo (Ctrl+Y)")),
+            None,
+            ("zoom_out", "", lambda: self._zoom(1 / 1.15), _("Smaller (Ctrl+-)")),
+            ("zoom_in", "", lambda: self._zoom(1.15), _("Larger (Ctrl++)")),
+        ]
+        for tool in tools:
+            if tool is None:
+                line = QFrame()
+                line.setFrameShape(QFrame.Shape.VLine)
+                row.addWidget(line)
+                continue
+            row.addWidget(self._tool(*tool))
+        row.addStretch(1)
+        return bar
+
+    def _tool(
+        self, glyph: str, text: str, slot: Callable[[], object] | None, tip: str
+    ) -> QToolButton:
+        button = QToolButton()
+        button.setIcon(icons.icon(glyph))
+        button.setIconSize(QSize(18, 18))
+        button.setToolTip(tip)
+        button.setAccessibleName(text or tip)
+        if text:
+            button.setText(text)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        if slot is None:
+            button.setMenu(self._export_menu)
+            button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        else:
+            button.clicked.connect(slot)
+        self._tool_buttons.append((button, glyph))
+        return button
 
     def _action(self, menu, text: str, slot, shortcut: str | QKeySequence | None = None) -> QAction:  # type: ignore[no-untyped-def]
         action = QAction(text, self)
@@ -117,20 +321,50 @@ class MainWindow(QMainWindow):
         self._action(files, _("&Save"), self.save, QKeySequence.StandardKey.Save)
         self._action(files, _("Save &As…"), self.save_as, QKeySequence.StandardKey.SaveAs)
         files.addSeparator()
-        self._action(files, _("Export &MIDI…"), self.export_midi)
+        self._action(files, _("&Import…"), self.import_dialog, "Ctrl+I")
+        files.addMenu(self._export_menu)
         files.addSeparator()
         self._action(files, _("&Quit"), self.close, QKeySequence.StandardKey.Quit)
-        playback = bar.addMenu(_("&Playback"))
-        self._action(playback, _("&Play or pause"), self._player_toggle, "Ctrl+Space")
-        self._action(playback, _("&Stop"), self._player_stop, "Ctrl+.")
+        edit = bar.addMenu(_("&Edit"))
+        self._action(edit, _("&Undo"), self._editor.undo)
+        self._action(edit, _("&Redo"), self._editor.redo)
         view = bar.addMenu(_("&View"))
+        for index, page in ((WRITE, _("&Write")), (PRACTISE, _("&Practise")), (TUNER, _("&Tuner"))):
+            self._action(
+                view, page, lambda _c=False, i=index: self.show_page(i), f"Ctrl+{index + 1}"
+            )
+        self._action(view, _("&Metronome"), lambda: self.show_page(METRONOME), "Ctrl+4")
+        view.addSeparator()
         self._action(view, _("Zoom &in"), lambda: self._zoom(1.15), QKeySequence.StandardKey.ZoomIn)
         self._action(
             view, _("Zoom &out"), lambda: self._zoom(1 / 1.15), QKeySequence.StandardKey.ZoomOut
         )
-        tools = bar.addMenu(_("&Tools"))
-        self._action(tools, _("&Metronome…"), self.show_metronome, "Ctrl+M")
+        themes = view.addMenu(_("&Theme"))
+        group = QActionGroup(self)
+        for value, name in THEMES.items():
+            action = QAction(_(name), self, checkable=True)
+            action.setChecked(value == settings.get(settings.THEME))
+            action.triggered.connect(lambda _c=False, v=value: self.set_theme(v))
+            group.addAction(action)
+            themes.addAction(action)
+        playback = bar.addMenu(_("&Playback"))
+        self._action(playback, _("&Play or pause"), self._player_toggle, "Ctrl+Space")
+        self._action(playback, _("&Stop"), self._player_stop, "Ctrl+.")
+        playback.addSeparator()
+        self._action(
+            playback, _("Mute or unmute the &sound"), self._bar_sound_toggle, "Ctrl+Shift+M"
+        )
+        self._action(playback, _("Mute or unmute the &microphone"), self._mic_clicked)
         about = bar.addMenu(_("&Help"))
+        self._action(about, _("&Documentation"), lambda: self._open_url(DOCS_URL), "F1")
+        self._update_check_action = QAction(_("Check for updates at startup"), self)
+        self._update_check_action.setCheckable(True)
+        self._update_check_action.setChecked(settings.get(settings.UPDATE_CHECK))
+        self._update_check_action.toggled.connect(self.set_update_checks)
+        about.addAction(self._update_check_action)
+        about.addSeparator()
+        self._action(about, _("Donate on &Ko-fi…"), self.donate)
+        self._action(about, _("&Options…"), self.show_options, "Ctrl+,")
         self._action(about, _("&About {name}").format(name=APP_NAME), self.show_about)
 
     def _connect(self) -> None:
@@ -148,6 +382,14 @@ class MainWindow(QMainWindow):
         self._bar.metronome_toggled.connect(self._set_metronome)
         self._bar.count_in_changed.connect(self._set_count_in)
         self._bar.constant_speed_toggled.connect(self._set_constant_speed)
+        self._bar.mic_clicked.connect(self._mic_clicked)
+        self._bar.sound_toggled.connect(self._set_sound_muted)
+        self._nav.page_chosen.connect(self.show_page)
+        self._nav.donate_clicked.connect(self.donate)
+        self._nav.options_clicked.connect(self.show_options)
+        self._tuner.listen_toggled.connect(self._tuner_listen)
+        self._tuner.reference_changed.connect(self._set_reference)
+        self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
 
     def _restore_options(self) -> None:
         metronome = settings.get(settings.METRONOME_ON)
@@ -158,6 +400,89 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        sound_muted = settings.get(settings.SOUND_MUTED)
+        if self._volume is not None:
+            self._volume.muted = sound_muted
+        self._bar.show_sound(sound_muted)
+        if self._listener is not None:
+            self._listener.set_muted(settings.get(settings.MIC_MUTED))
+            self._listener.set_reference(self._tuner.reference)
+
+    def set_theme(self, name: str) -> None:
+        """Change the theme of the whole program at once."""
+        settings.put(settings.THEME, name)
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            apply_theme(app, name)
+        icons.clear_cache()
+        self._nav.refresh_icons()
+        self._bar.refresh_icons()
+        for button, glyph in self._tool_buttons:
+            button.setIcon(icons.icon(glyph))
+        self._editor.refresh_colours()
+        for widget in (self._view, self._keyboard, self._tuner, self._metronome):
+            widget.update()
+
+    # Updates ------------------------------------------------------------------------------------
+
+    def set_update_checks(self, enabled: bool) -> None:
+        """Save the startup update-check preference."""
+        settings.put(settings.UPDATE_CHECK, enabled)
+        if self._update_check_action is not None:
+            self._update_check_action.setChecked(enabled)
+        if enabled:
+            self.check_for_updates()
+
+    def check_for_updates(self) -> None:
+        """Check in the background, if a check function was provided and is enabled."""
+        if (
+            self._update_check is None
+            or not settings.get(settings.UPDATE_CHECK)
+            or self._update_worker is not None
+        ):
+            return
+        worker = _UpdateWorker(self._update_check)
+        worker.signals.finished.connect(self._show_update_notice)
+        self._update_worker = worker
+        QThreadPool.globalInstance().start(worker)
+
+    def _show_update_notice(self, version: object) -> None:
+        self._update_worker = None
+        if (
+            not isinstance(version, str)
+            or not settings.get(settings.UPDATE_CHECK)
+            or version == settings.get(settings.UPDATE_NOTIFIED)
+        ):
+            return
+        settings.put(settings.UPDATE_NOTIFIED, version)
+        from euterpes.ui.update_notice import UpdateNotice
+
+        self._update_notice = UpdateNotice(self, version)
+        self._update_notice.show()
+
+    # Pages ----------------------------------------------------------------------------------------
+
+    @property
+    def page(self) -> int:
+        """The page shown: WRITE, PRACTISE, TUNER or METRONOME."""
+        return self._page
+
+    def show_page(self, index: int) -> None:
+        """Show a page; leaving one closes what it opened, such as the microphone."""
+        if self._page == TUNER and index != TUNER:
+            self._stop_tuner()
+        if self._page == PRACTISE and index != PRACTISE:
+            self._practice.deactivate()
+        self._page = index
+        self._nav.select(index)
+        self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
+        practising = index == PRACTISE
+        self._editor.setVisible(not practising)
+        self._panel.setVisible(practising)
+        self._keyboard.setVisible(practising)
+        self._problems_dock.setVisible(index == WRITE)
+        if practising:
+            self._practice.activate()
 
     # Reading the text ---------------------------------------------------------------------------
 
@@ -168,6 +493,7 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
+        self._practice.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
         self._show_problems()
         self._update_title()
@@ -186,6 +512,7 @@ class MainWindow(QMainWindow):
 
     def _problem_chosen(self, item: QListWidgetItem) -> None:
         start, end = item.data(Qt.ItemDataRole.UserRole)
+        self.show_page(WRITE)
         self._editor.select_span(start, end)
         self._editor.setFocus()
 
@@ -220,6 +547,7 @@ class MainWindow(QMainWindow):
 
     def _set_metronome(self, enabled: bool) -> None:
         self._player.set_metronome(enabled)
+        self._metronome_on = enabled
         settings.put(settings.METRONOME_ON, enabled)
 
     def _set_count_in(self, bars: int) -> None:
@@ -236,6 +564,14 @@ class MainWindow(QMainWindow):
 
     def _tick(self) -> None:
         self._player.tick()
+        self._listen()
+        self._practice.tick()
+        if self._page == METRONOME:
+            self._metronome.refresh()
+        self._follow_playback()
+        self._show_mic()
+
+    def _follow_playback(self) -> None:
         position = self._player.written_position()
         self._view.set_cursor(position)
         playing = self._player.state is TransportState.PLAYING
@@ -251,8 +587,94 @@ class MainWindow(QMainWindow):
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )
         self._bar.show_state(playing, where)
+        swinging = playing and self._show_pendulum and self._metronome_on
+        self._bar.set_swing(self._player.swing() if swinging else None, swinging)
+
+    # The microphone and the sound ---------------------------------------------------------------
+
+    def _listen(self) -> None:
+        """Analyse what the microphone heard: for the tuner, and for practice."""
+        if self._listener is None or not self._listener.listening:
+            return
+        frames, heard = self._listener.tick()
+        if self._page == TUNER and frames:
+            self._tuner.show_frame(frames[-1])
+        self._practice.heard(heard)
+
+    def _show_mic(self) -> None:
+        state = MicState.OFF
+        if self._listener is not None and self._listener.muted:
+            state = MicState.MUTED
+        elif self._listener is not None and self._listener.listening:
+            state = MicState.LISTENING
+        if state is not self._bar.mic_state:
+            self._bar.show_mic(state)
+
+    def _mic_clicked(self) -> None:
+        """Switch the global microphone mute."""
+        if self._listener is None:
+            self._bar.flash(_("There is no microphone to mute."))
+            return
+        muted = not self._listener.muted
+        settings.put(settings.MIC_MUTED, muted)
+        try:
+            self._listener.set_muted(muted)
+        except RuntimeError as error:
+            QMessageBox.warning(
+                self, APP_NAME, _("The microphone could not be opened: {error}").format(error=error)
+            )
+        if muted:
+            self._tuner.show_frame(None)
+        self._bar.flash(_("Microphone muted") if muted else _("Microphone allowed"))
+        self._show_mic()
+
+    def _set_sound_muted(self, muted: bool) -> None:
+        if self._volume is not None:
+            self._volume.muted = muted
+        settings.put(settings.SOUND_MUTED, muted)
+        self._bar.show_sound(muted)
+
+    def _bar_sound_toggle(self) -> None:
+        self._set_sound_muted(not settings.get(settings.SOUND_MUTED))
+
+    @property
+    def sound_muted(self) -> bool:
+        """Whether all sound is muted."""
+        return bool(settings.get(settings.SOUND_MUTED))
+
+    def _tuner_listen(self, on: bool) -> None:
+        if self._listener is None:
+            self._tuner.set_listening(False)
+            QMessageBox.information(self, APP_NAME, _("There is no microphone to listen with."))
+            return
+        if not on:
+            self._listener.stop()
+            return
+        try:
+            self._listener.start()
+        except RuntimeError as error:
+            self._tuner.set_listening(False)
+            QMessageBox.warning(
+                self, APP_NAME, _("The microphone could not be opened: {error}").format(error=error)
+            )
+            return
+        if self._listener.muted:
+            self._bar.flash(_("The microphone is muted: click its icon below to listen."))
+
+    def _stop_tuner(self) -> None:
+        if self._listener is not None and self._listener.wanted:
+            self._listener.stop()
+        self._tuner.set_listening(False)
+        self._tuner.show_frame(None)
+
+    def _set_reference(self, hertz: float) -> None:
+        if self._listener is not None:
+            self._listener.set_reference(hertz)
 
     # Files ----------------------------------------------------------------------------------------
+
+    def _folder(self) -> str:
+        return settings.get(settings.LAST_FOLDER) or str(default_scores_dir())
 
     def _confirm_discard(self) -> bool:
         """Ask to save unsaved changes. Returns whether it is safe to go on."""
@@ -270,20 +692,25 @@ class MainWindow(QMainWindow):
             return self.save()
         return answer == QMessageBox.StandardButton.Discard
 
+    def _show_text(self, text: str) -> None:
+        self._player.stop()
+        self._editor.setPlainText(text)
+        self._reread_now()
+        self.show_page(WRITE)
+
     def new_file(self) -> None:
         """Start an empty score."""
         if self._confirm_discard():
-            self._player.stop()
             self._session.new('\\version "2.26.0"\n\n\\relative c\' {\n  c4 d e f | g1\n}\n')
-            self._editor.setPlainText(self._session.text)
-            self._reread_now()
+            self._show_text(self._session.text)
 
     def open_dialog(self) -> None:
         """Choose a score file and open it."""
         if not self._confirm_discard():
             return
-        folder = settings.get(settings.LAST_FOLDER) or str(default_scores_dir())
-        name, _filter = QFileDialog.getOpenFileName(self, _("Open a score"), folder, SCORE_FILTER)
+        name, _filter = QFileDialog.getOpenFileName(
+            self, _("Open a score"), self._folder(), SCORE_FILTER
+        )
         if name:
             self.open_path(Path(name))
 
@@ -299,9 +726,7 @@ class MainWindow(QMainWindow):
             )
             return
         settings.put(settings.LAST_FOLDER, str(path.parent))
-        self._player.stop()
-        self._editor.setPlainText(self._session.text)
-        self._reread_now()
+        self._show_text(self._session.text)
 
     def save(self) -> bool:
         """Save to the score's file, asking for a name the first time. Returns whether it saved."""
@@ -311,8 +736,9 @@ class MainWindow(QMainWindow):
 
     def save_as(self) -> bool:
         """Save under a new name. Returns whether it saved."""
-        folder = settings.get(settings.LAST_FOLDER) or str(default_scores_dir())
-        name, _filter = QFileDialog.getSaveFileName(self, _("Save the score"), folder, SCORE_FILTER)
+        name, _filter = QFileDialog.getSaveFileName(
+            self, _("Save the score"), self._folder(), SCORE_FILTER
+        )
         if not name:
             return False
         path = Path(name) if Path(name).suffix else Path(name).with_suffix(".ly")
@@ -333,48 +759,214 @@ class MainWindow(QMainWindow):
         self._update_title()
         return True
 
-    def export_midi(self) -> None:
-        """Write the playback as a MIDI file."""
-        folder = settings.get(settings.LAST_FOLDER) or str(default_scores_dir())
-        suggestion = str(Path(folder) / Path(self._session.name).with_suffix(".mid").name)
-        name, _filter = QFileDialog.getSaveFileName(
-            self, _("Export MIDI"), suggestion, "MIDI (*.mid)"
-        )
+    # Export -------------------------------------------------------------------------------------
+
+    def export(self, kind: str) -> None:
+        """Ask where, then write the score as PDF, PNG, SVG, MIDI or a copy of the text."""
+        title, pattern, suffix = EXPORTS[kind]
+        if self._reread.isActive():
+            self._reread_now()
+        stem = Path(self._session.name).stem if self._session.path else "score"
+        suggestion = str(Path(self._folder()) / (stem + suffix))
+        name, _filter = QFileDialog.getSaveFileName(self, _(title), suggestion, pattern)
         if not name:
             return
+        path = Path(name) if Path(name).suffix else Path(name).with_suffix(suffix)
         try:
-            with Path(name).open("wb") as target:
-                write_midi(self._player.notes, target)
+            self.write_export(kind, path)
         except OSError as error:
             QMessageBox.warning(
-                self, APP_NAME, _("Could not write {name}: {error}").format(name=name, error=error)
+                self,
+                APP_NAME,
+                _("Could not write {name}: {error}").format(name=path.name, error=error),
             )
+            return
+        settings.put(settings.LAST_FOLDER, str(path.parent))
+        self._bar.flash(_("Saved {name}").format(name=path.name))
+
+    def write_export(self, kind: str, path: Path) -> None:
+        """Write one export to a path, without asking anything.
+
+        Raises:
+            OSError: If the file cannot be written.
+        """
+        score = self._document.score
+        if kind == "pdf":
+            export_pdf(path, score, self._music_font)
+        elif kind == "png":
+            export_png(path, score, self._music_font)
+        elif kind == "svg":
+            export_svg(path, score, self._music_font)
+        elif kind == "midi":
+            with path.open("wb") as target:
+                write_midi(self._player.notes, target)
+        else:
+            path.write_text(self._editor.toPlainText(), encoding="utf-8", newline="")
+
+    # Import -------------------------------------------------------------------------------------
+
+    def import_dialog(self) -> None:
+        """Choose a file of music to bring in as a new score."""
+        if not self._confirm_discard():
+            return
+        name, _filter = QFileDialog.getOpenFileName(
+            self, _("Import music"), self._folder(), IMPORT_FILTER
+        )
+        if name:
+            self.import_path(Path(name))
+
+    def import_path(self, path: Path) -> None:
+        """Import a file: scans in the background, everything else at once."""
+        settings.put(settings.LAST_FOLDER, str(path.parent))
+        if path.suffix.lower() == ".svg":
+            self._import_picture(path)
+        elif kind_of(path) is FileKind.SCAN:
+            self._import_scan(path, None)
+        else:
+            self._imported(self._read(path))
+
+    def _read(self, path: Path) -> object:
+        try:
+            return self._importer.read(path)
+        except (ImportFailedError, OSError) as error:
+            return error
+
+    def _import_picture(self, path: Path) -> None:
+        """An SVG page is drawn as a picture first, which recognition engines can read."""
+        renderer = QSvgRenderer(str(path))
+        if not renderer.isValid():
+            self._imported(ImportFailedError(f"{path.name} is not a picture that can be read"))
+            return
+        size = renderer.defaultSize()
+        scale = max(2480 / max(size.width(), 1), 1.0)
+        image = QImage(
+            int(size.width() * scale), int(size.height() * scale), QImage.Format.Format_RGB32
+        )
+        image.fill(Qt.GlobalColor.white)
+        painter = QPainter(image)
+        renderer.render(painter)
+        painter.end()
+        folder = tempfile.TemporaryDirectory(prefix="euterpes-svg-")
+        page = Path(folder.name) / (path.stem + ".png")
+        image.save(str(page), "PNG")
+        self._import_scan(page, folder)
+
+    def _import_scan(self, path: Path, folder: tempfile.TemporaryDirectory[str] | None) -> None:
+        engine = self._importer.engine
+        if engine is None or not engine.available():
+            if folder is not None:
+                folder.cleanup()
+            self._imported(NoEngineError("no recognition engine is installed"))
+            return
+        busy = QProgressDialog(
+            _("Reading the music on {name}…").format(name=path.name), "", 0, 0, self
+        )
+        busy.setCancelButton(None)
+        busy.setWindowModality(Qt.WindowModality.WindowModal)
+        busy.show()
+        worker = _ImportWorker(self._importer, path)
+
+        def done(result: object) -> None:
+            busy.close()
+            if folder is not None:
+                folder.cleanup()
+            self._import_worker = None
+            self._imported(result)
+
+        worker.signals.finished.connect(done)
+        self._import_worker = worker
+        QThreadPool.globalInstance().start(worker)
+
+    def _imported(self, result: object) -> None:
+        """Open what an import found, or say what went wrong."""
+        if isinstance(result, NoEngineError):
+            self._no_engine()
+            return
+        if not isinstance(result, Imported):
+            QMessageBox.warning(
+                self, APP_NAME, _("Could not import the music: {error}").format(error=result)
+            )
+            return
+        text = result.texts[0]
+        if len(result.texts) > 1:
+            labels = [_("Piece {number}").format(number=n + 1) for n in range(len(result.texts))]
+            choice, chosen = QInputDialog.getItem(
+                self,
+                APP_NAME,
+                _("This file holds {count} pieces of music. Which one?").format(count=len(labels)),
+                labels,
+                0,
+                False,
+            )
+            if not chosen:
+                return
+            text = result.texts[labels.index(choice)]
+        self._session.new("")
+        self._session.set_text(text)
+        self._show_text(text)
+        self._bar.flash(_("Imported {name}: save it to keep it").format(name=result.name))
+
+    def _no_engine(self) -> None:
+        box = QMessageBox(self)
+        box.setWindowTitle(APP_NAME)
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setText(_("Reading printed music needs Audiveris"))
+        box.setInformativeText(
+            _("Audiveris is a free program that reads scanned music on this computer.")
+            + " "
+            + _("Install it, then import the page again.")
+        )
+        get = box.addButton(_("Get Audiveris"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        if box.clickedButton() is get:
+            self._open_url(AUDIVERIS_URL)
 
     # Dialogs and closing ------------------------------------------------------------------------
 
-    def show_metronome(self) -> None:
-        """Open the stand-alone metronome."""
-        if self._metronome is None:
-            self._metronome = MetronomeDialog(self._player, self)
-        self._metronome.show()
-        self._metronome.raise_()
+    def _open_url(self, url: str) -> None:
+        QDesktopServices.openUrl(QUrl(url))
+
+    def donate(self) -> None:
+        """Open the Ko-fi page in the browser."""
+        self._open_url(SPONSOR_URL)
+
+    def show_options(self) -> None:
+        """Open the options."""
+        dialog = OptionsDialog(self)
+        dialog.theme_changed.connect(self.set_theme)
+        dialog.font_size_changed.connect(self._editor.set_font_size)
+        dialog.exec()
+        self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        if self._update_check_action is not None:
+            self._update_check_action.setChecked(settings.get(settings.UPDATE_CHECK))
 
     def show_about(self) -> None:
-        """Say what the program is."""
-        QMessageBox.about(
-            self,
-            _("About {name}").format(name=APP_NAME),
-            _(
-                "{name} {version}\nWrite, hear and practise music.\nPublic domain (Unlicense)."
-            ).format(name=APP_NAME, version=__version__),
+        """Say what the program is, with a way to support it."""
+        box = QMessageBox(self)
+        box.setWindowTitle(_("About {name}").format(name=APP_NAME))
+        box.setIconPixmap(QApplication.windowIcon().pixmap(64, 64))
+        box.setText(f"<b>{APP_NAME} {__version__}</b>")
+        box.setInformativeText(
+            _("Write, hear and practise music.")
+            + "\n"
+            + _("Free and public domain (Unlicense). Your music stays on this computer.")
         )
+        donate = box.addButton(_("Donate on Ko-fi"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        if box.clickedButton() is donate:
+            self.donate()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
-        """Offer to save, then stop playback."""
+        """Offer to save, then stop playback and close every device."""
         if not self._confirm_discard():
             event.ignore()
             return
         self._ticker.stop()
+        self._practice.deactivate()
+        if self._listener is not None:
+            self._listener.stop()
         self._player.stop()
         self._player.stop_pulse()
         event.accept()

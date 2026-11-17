@@ -9,10 +9,10 @@ notes missed in tempo mode. The marks and the summary stay after a run, until th
 from __future__ import annotations
 
 import math
+from collections import Counter, deque
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
-from queue import Empty, SimpleQueue
 
 from euterpes.core.practice import (
     Attempt,
@@ -24,11 +24,13 @@ from euterpes.core.practice import (
     WaitFollower,
     chords,
     expected_notes,
-    summarise,
     worse,
 )
 from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
+
+INBOX_LIMIT = 256
+"""The most played notes kept between two ticks; older ones are dropped, so memory stays flat."""
 
 
 class PracticeMode(Enum):
@@ -64,11 +66,11 @@ class Practice:
 
     def __init__(self, player: Player) -> None:
         self._player = player
-        self._inbox: SimpleQueue[tuple[int, float]] = SimpleQueue()
+        self._inbox: deque[tuple[int, float]] = deque(maxlen=INBOX_LIMIT)
         self._options = PracticeOptions(frozenset())
         self._follower: Follower | None = None
         self._gate: float | None = None
-        self._judgements: list[Judgement] = []
+        self._counts: Counter[Verdict] = Counter()
         self._marks: dict[int, Verdict] = {}
         self._expected = 0
 
@@ -94,7 +96,7 @@ class Practice:
         else:
             follower = TempoFollower(expected, octave_free=options.octave_free)
         self._options, self._follower, self._expected = options, follower, len(expected)
-        self._judgements, self._marks = [], {}
+        self._counts, self._marks = Counter(), {}
         self._take_inbox()
         self._player.stop()
         self._player.set_muted_staves(() if options.hear_part else options.staves)
@@ -115,7 +117,7 @@ class Practice:
             at: When it happened on the player's clock; now if None.
         """
         if velocity > 0:
-            self._inbox.put((pitch, self._player.now() if at is None else at))
+            self._inbox.append((pitch, self._player.now() if at is None else at))
 
     def tick(self) -> list[Judgement]:
         """Judge what was played since the last tick and move the music on. Call it often."""
@@ -154,14 +156,13 @@ class Practice:
 
     def _take_inbox(self) -> list[tuple[int, float]]:
         taken = []
-        while True:
-            try:
-                taken.append(self._inbox.get_nowait())
-            except Empty:
-                return taken
+        while self._inbox:
+            taken.append(self._inbox.popleft())
+        return taken
 
     def _record(self, judgements: list[Judgement]) -> None:
-        self._judgements += judgements
+        """Count the verdicts and keep the worst of each event: memory never grows with time."""
+        self._counts.update(judgement.verdict for judgement in judgements)
         for judgement in judgements:
             if judgement.event_id is not None:
                 before = self._marks.get(judgement.event_id)
@@ -190,4 +191,12 @@ class Practice:
 
     def summary(self) -> Summary:
         """The figures of the current or last run."""
-        return summarise(self._judgements, self._expected)
+        counts = self._counts
+        return Summary(
+            correct=counts[Verdict.CORRECT],
+            early=counts[Verdict.EARLY],
+            late=counts[Verdict.LATE],
+            wrong=counts[Verdict.WRONG],
+            missed=counts[Verdict.MISSED],
+            expected=self._expected,
+        )

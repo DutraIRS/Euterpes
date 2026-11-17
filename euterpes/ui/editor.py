@@ -17,20 +17,23 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
 
+from euterpes import settings
 from euterpes.core.lilypond import Diagnostic, Severity, Token, TokenKind, tokenize
+from euterpes.ui import theme
 
-_COLOURS = {
-    TokenKind.COMMENT: ("#7a7f87", False, True),
-    TokenKind.STRING: ("#2e8b57", False, False),
-    TokenKind.COMMAND: ("#2f6fd0", True, False),
-    TokenKind.SCHEME: ("#9b51c0", False, False),
-    TokenKind.NUMBER: ("#c06a12", False, False),
-    TokenKind.ERROR: ("#d03030", True, False),
-    TokenKind.OPEN_BRACE: ("#8a6d3b", True, False),
-    TokenKind.CLOSE_BRACE: ("#8a6d3b", True, False),
-    TokenKind.OPEN_SIMULTANEOUS: ("#8a6d3b", True, False),
-    TokenKind.CLOSE_SIMULTANEOUS: ("#8a6d3b", True, False),
+_STYLES = {
+    TokenKind.COMMENT: ("comment", False, True),
+    TokenKind.STRING: ("string", False, False),
+    TokenKind.COMMAND: ("command", True, False),
+    TokenKind.SCHEME: ("scheme", False, False),
+    TokenKind.NUMBER: ("number", False, False),
+    TokenKind.ERROR: ("error", True, False),
+    TokenKind.OPEN_BRACE: ("brace", True, False),
+    TokenKind.CLOSE_BRACE: ("brace", True, False),
+    TokenKind.OPEN_SIMULTANEOUS: ("brace", True, False),
+    TokenKind.CLOSE_SIMULTANEOUS: ("brace", True, False),
 }
+"""How each kind of token looks: a colour of the theme's syntax, bold, italic."""
 
 
 def _format(colour: str, bold: bool, italic: bool) -> QTextCharFormat:
@@ -47,10 +50,20 @@ class LilyPondHighlighter(QSyntaxHighlighter):
 
     def __init__(self, document: QTextDocument) -> None:
         super().__init__(document)
-        self._formats = {kind: _format(*style) for kind, style in _COLOURS.items()}
+        self._formats: dict[TokenKind, QTextCharFormat] = {}
         self._revision = -1
         self._tokens: tuple[Token, ...] = ()
         self._starts: list[int] = []
+        self.refresh_colours()
+
+    def refresh_colours(self) -> None:
+        """Take the colours of the current theme and colour the text again."""
+        syntax = theme.current().syntax
+        self._formats = {
+            kind: _format(syntax.get(name, theme.current().text), bold, italic)
+            for kind, (name, bold, italic) in _STYLES.items()
+        }
+        self.rehighlight()
 
     def highlightBlock(self, text: str) -> None:  # noqa: N802 - Qt's name
         """Colour one line from the tokens that overlap it."""
@@ -76,12 +89,21 @@ class LilyPondEditor(QPlainTextEdit):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
-        font.setPointSize(11)
-        self.setFont(font)
-        self.setTabStopDistance(self.fontMetrics().horizontalAdvance(" ") * 2)
+        self.setObjectName("Editor")
+        self.set_font_size(settings.get(settings.EDITOR_FONT_SIZE))
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self._highlighter = LilyPondHighlighter(self.document())
+
+    def set_font_size(self, points: int) -> None:
+        """Show the text at another size."""
+        font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        font.setPointSize(points)
+        self.setFont(font)
+        self.setTabStopDistance(self.fontMetrics().horizontalAdvance(" ") * 2)
+
+    def refresh_colours(self) -> None:
+        """Colour the text in the current theme."""
+        self._highlighter.refresh_colours()
 
     def select_span(self, start: int, end: int) -> None:
         """Select a stretch of the text and scroll to it."""
@@ -99,7 +121,8 @@ class LilyPondEditor(QPlainTextEdit):
                 continue
             selection = QTextEdit.ExtraSelection()
             selection.format.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
-            colour = "#d03030" if diagnostic.severity is Severity.ERROR else "#d08a10"
+            current = theme.current()
+            colour = current.danger if diagnostic.severity is Severity.ERROR else current.warning
             selection.format.setUnderlineColor(QColor(colour))
             cursor = QTextCursor(self.document())
             cursor.setPosition(diagnostic.span.start)
