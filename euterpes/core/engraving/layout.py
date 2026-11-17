@@ -95,6 +95,23 @@ class Hit:
 
 
 @dataclass(frozen=True, slots=True)
+class Place:
+    """A point on the music: a staff, a moment, and a line or space of the staff.
+
+    Attributes:
+        system: The line of music.
+        staff: The staff's number in the score.
+        position: The written position of the moment drawn nearest the point.
+        step: The staff position, in half spaces above the middle line.
+    """
+
+    system: int
+    staff: int
+    position: Fraction
+    step: int
+
+
+@dataclass(frozen=True, slots=True)
 class Layout:
     """A laid-out score: everything to draw, and where things are."""
 
@@ -149,6 +166,23 @@ class Layout:
                 if best is None or distance < best[0]:
                     best = (distance, Hit(event_id, note))
         return best[1] if best else None
+
+    def place_at(self, x: float, y: float) -> Place | None:
+        """The staff, moment and staff position under a point, or None off the music."""
+        system = min(
+            (s for s in self.systems if s.staff_tops),
+            key=lambda s: 0.0 if s.top <= y <= s.bottom else min(abs(y - s.top), abs(y - s.bottom)),
+            default=None,
+        )
+        if system is None or not system.stops or not system.left <= x <= system.right + 2:
+            return None
+        staff = min(
+            range(len(system.staff_tops)), key=lambda index: abs(system.staff_tops[index] + 2 - y)
+        )
+        step = round((system.staff_tops[staff] + 2 - y) * 2)
+        moments = system.stops[:-1] or system.stops  # the last stop is the end of the line
+        stop = min(moments, key=lambda item: abs(item.x - x))
+        return Place(system.index, staff, stop.position, step)
 
     def box_of(self, event_id: int) -> Box | None:
         """The box around the heads or the rest of an event, or None if it is not drawn."""

@@ -73,6 +73,12 @@ def staff_position(pitch: Pitch, clef: Clef) -> int:
     return pitch.diatonic - _MIDDLE_LINE[clef]
 
 
+def pitch_at(position: int, clef: Clef, key: Key) -> Pitch:
+    """The pitch on a staff position in a clef, with the accidental of the key signature."""
+    diatonic = _MIDDLE_LINE[clef] + position
+    return Pitch.from_diatonic(diatonic, key.alteration(diatonic % 7))
+
+
 def y_of(position: float, staff_top: float) -> float:
     """The y of a staff position on a staff whose top line is at ``staff_top``."""
     return staff_top + 2 - position / 2

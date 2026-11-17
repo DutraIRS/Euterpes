@@ -7,17 +7,24 @@ chord the music waits for, and turns clicks into the events under the mouse.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from fractions import Fraction
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
+    QDragEnterEvent,
+    QDragLeaveEvent,
+    QDragMoveEvent,
+    QDropEvent,
     QFontDatabase,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
     QResizeEvent,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
@@ -27,6 +34,9 @@ from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
 from euterpes.ui import theme
 from euterpes.ui.score_painter import Colours, ScorePainter
+
+SYMBOL_MIME = "application/x-euterpes-symbol"
+"""The kind of data a palette symbol is dragged as."""
 
 _VERDICT_COLOURS = {
     Verdict.CORRECT: "success",
@@ -49,6 +59,20 @@ class ScoreView(QWidget):
 
     note_clicked = Signal(int)
     """The id of the event under a click."""
+    note_pressed = Signal(int, int)
+    """The event under a press, and which of its notes (-1 for a rest)."""
+    drag_moved = Signal(int, int, int)
+    """A held note dragged by some steps, not yet let go: event, note, steps."""
+    note_dragged = Signal(int, int, int)
+    """A note let go after a drag: event, note, steps up (negative for down)."""
+    place_clicked = Signal(object)
+    """A click on the staff away from any note, as a :class:`Place`."""
+    symbol_dropped = Signal(str, int, int, object)
+    """A palette symbol dropped: the symbol, the event and note under it (or -1), the place."""
+    command = Signal(str)
+    """An editing key: "up", "octave down", "rest", "value 2", "add c" and so on."""
+    zoom_requested = Signal(float)
+    """Ctrl and the wheel: a factor to zoom by."""
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -62,8 +86,11 @@ class ScoreView(QWidget):
         self._selected: frozenset[int] = frozenset()
         self._awaited: frozenset[int] = frozenset()
         self._marks: Mapping[int, Verdict] = {}
+        self._drag: _Drag | None = None
+        self._hover: frozenset[int] = frozenset()
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setAcceptDrops(True)
         self.setMinimumWidth(320)
 
     # What to show ----------------------------------------------------------------------------
@@ -159,7 +186,7 @@ class ScoreView(QWidget):
             event: current.q(_VERDICT_COLOURS[verdict]) for event, verdict in self._marks.items()
         }
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
-        events.update(dict.fromkeys(self._selected, current.q("accent")))
+        events.update(dict.fromkeys(self._selected | self._hover, current.q("accent")))
         return Colours(current.q("paper"), current.q("ink"), events)
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
@@ -177,7 +204,38 @@ class ScoreView(QWidget):
             ]
             self._painter.paint(painter, self._layout, z, colours, systems)
             self._paint_cursor(painter)
+            self._paint_ghost(painter)
         painter.end()
+
+    def _paint_ghost(self, painter: QPainter) -> None:
+        """The head of a dragged note where it would land, and the lines it would need."""
+        drag = self._drag
+        if drag is None or not drag.steps or self._layout is None:
+            return
+        box = next(
+            (
+                b
+                for b, event_id, note in self._layout.targets
+                if (event_id, note) == (drag.event_id, drag.note)
+            ),
+            None,
+        )
+        if box is None:
+            return
+        z = self._zoom
+        shift = -drag.steps * 0.5
+        colour = QColor(theme.current().accent)
+        colour.setAlpha(150)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(colour)
+        painter.drawEllipse(
+            QRectF(
+                box.left * z,
+                (box.top + shift) * z,
+                (box.right - box.left) * z,
+                (box.bottom - box.top) * z,
+            )
+        )
 
     def _paint_cursor(self, painter: QPainter) -> None:
         rect = self.cursor_rect()
@@ -189,14 +247,138 @@ class ScoreView(QWidget):
         x = rect.center().x()
         painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
 
-    # The mouse ----------------------------------------------------------------------------------
+    # The mouse, drops and keys -----------------------------------------------------------
+
+    def _point(self, event: QMouseEvent | QDropEvent | QDragMoveEvent) -> tuple[float, float]:
+        position = event.position()
+        return position.x() / self._zoom, position.y() / self._zoom
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Tell which note or rest was clicked."""
+        """Select the note or rest under the mouse, ready to drag it; or report the place."""
         super().mousePressEvent(event)
-        if self._layout is None:
+        if self._layout is None or event.button() is not Qt.MouseButton.LeftButton:
             return
-        position = event.position()
-        hit = self._layout.event_at(position.x() / self._zoom, position.y() / self._zoom)
+        x, y = self._point(event)
+        hit = self._layout.event_at(x, y)
+        self._drag = None
         if hit is not None:
             self.note_clicked.emit(hit.event_id)
+            self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
+            if hit.note is not None:
+                self._drag = _Drag(hit.event_id, hit.note, event.position().y())
+            return
+        place = self._layout.place_at(x, y)
+        if place is not None:
+            self.place_clicked.emit(place)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """While a note is held, move its ghost up or down the staff, a step at a time."""
+        drag = self._drag
+        if drag is None or not event.buttons() & Qt.MouseButton.LeftButton:
+            return
+        steps = round((drag.start_y - event.position().y()) / (self._zoom / 2))
+        if steps != drag.steps:
+            drag.steps = steps
+            self.setCursor(Qt.CursorShape.SizeVerCursor)
+            self.drag_moved.emit(drag.event_id, drag.note, steps)
+            self.update()
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Let go of a dragged note: move it by the steps it was dragged."""
+        drag, self._drag = self._drag, None
+        self.unsetCursor()
+        if drag is not None and drag.steps:
+            self.update()
+            self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
+
+    def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 - Qt's name
+        """Ctrl and the wheel zoom the score; the wheel alone scrolls."""
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            self.zoom_requested.emit(1.15 if event.angleDelta().y() > 0 else 1 / 1.15)
+            event.accept()
+            return
+        super().wheelEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
+        """Keys that edit the selected note, as commands for the staff editor."""
+        command = key_command(event.key(), event.modifiers(), event.text())
+        if command is None:
+            super().keyPressEvent(event)
+            return
+        self.command.emit(command)
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 - Qt's name
+        """Accept symbols dragged from the palette."""
+        if event.mimeData().hasFormat(SYMBOL_MIME):
+            event.acceptProposedAction()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 - Qt's name
+        """Light up the note a symbol would land on."""
+        if self._layout is None:
+            return
+        hit = self._layout.event_at(*self._point(event))
+        hover = frozenset({hit.event_id}) if hit is not None else frozenset()
+        if hover != self._hover:
+            self._hover = hover
+            self.update()
+        event.acceptProposedAction()
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:  # noqa: N802 - Qt's name
+        """Stop lighting up a note."""
+        self._hover = frozenset()
+        self.update()
+
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - Qt's name
+        """Hand over a dropped symbol with the note or the place it landed on."""
+        self._hover = frozenset()
+        self.update()
+        if self._layout is None:
+            return
+        x, y = self._point(event)
+        symbol = bytes(event.mimeData().data(SYMBOL_MIME).data()).decode("utf-8")
+        hit = self._layout.event_at(x, y)
+        place = self._layout.place_at(x, y)
+        event_id = hit.event_id if hit is not None else -1
+        note = hit.note if hit is not None and hit.note is not None else -1
+        self.symbol_dropped.emit(symbol, event_id, note, place)
+        event.acceptProposedAction()
+
+
+@dataclass
+class _Drag:
+    """A note held by the mouse, and how many steps it has been dragged."""
+
+    event_id: int
+    note: int
+    start_y: float
+    steps: int = 0
+
+
+_KEYS = {
+    Qt.Key.Key_Up: "up",
+    Qt.Key.Key_Down: "down",
+    Qt.Key.Key_Left: "previous",
+    Qt.Key.Key_Right: "next",
+    Qt.Key.Key_Delete: "rest",
+    Qt.Key.Key_Backspace: "rest",
+    Qt.Key.Key_Period: "dot",
+    Qt.Key.Key_Plus: "sharp",
+    Qt.Key.Key_Minus: "flat",
+    Qt.Key.Key_Equal: "natural",
+}
+
+
+def key_command(key: int, modifiers: Qt.KeyboardModifier, text: str) -> str | None:
+    """The editing command of a key, or None for a key that does not edit."""
+    control = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
+    if key in (Qt.Key.Key_Up, Qt.Key.Key_Down) and control:
+        return "octave up" if key == Qt.Key.Key_Up else "octave down"
+    if control:
+        return None
+    if key in _KEYS:
+        return _KEYS[Qt.Key(key)]
+    if text and text in "123456":
+        return f"value {int(text) - 1}"
+    if text and text.lower() in "abcdefg":
+        return f"add {text.lower()}"
+    return None
