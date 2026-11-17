@@ -17,17 +17,17 @@ from euterpes.core.model import Clef, EventKind, Score
 from euterpes.core.timing import TempoMap
 
 # Layout constants
-LINE_GAP = 11.0
+LINE_GAP = 13.0
 """Half the distance between staff lines, in pixels."""
-STAFF_SPACING = 60.0
+STAFF_SPACING = 70.0
 """Pixels between the last line of one staff and the first line of the next."""
-MARGIN_X = 60.0
-MARGIN_TOP = 50.0
-MARGIN_BOTTOM = 30.0
-HEAD_WIDTH = 13.0
-HEAD_HEIGHT = 10.0
-STEM_LENGTH = 40.0
-BAR_LEFT = 28.0
+MARGIN_X = 70.0
+MARGIN_TOP = 60.0
+MARGIN_BOTTOM = 40.0
+HEAD_WIDTH = 15.0
+HEAD_HEIGHT = 11.0
+STEM_LENGTH = 45.0
+BAR_LEFT = 32.0
 """Space for clef and time signature."""
 
 

@@ -166,6 +166,17 @@ class MainWindow(QMainWindow):
         self._metronome_action.triggered.connect(self._show_metronome)
         view_menu.addAction(self._metronome_action)
         
+        # Playback shortcuts
+        play_action = QAction("&Play / Pause", self)
+        play_action.setShortcut(Qt.Key.Key_Space)
+        play_action.triggered.connect(self._toggle_playback)
+        self.addAction(play_action)
+        
+        stop_action = QAction("&Stop", self)
+        stop_action.setShortcut(Qt.Key.Key_Escape)
+        stop_action.triggered.connect(self._transport_bar.stop_requested)
+        self.addAction(stop_action)
+        
         # Help menu
         help_menu = self.menuBar().addMenu("&Help")
         
@@ -330,3 +341,13 @@ class MainWindow(QMainWindow):
         cursor.setPosition(event.span.start)
         cursor.setPosition(event.span.end, cursor.KeepAnchor)
         self._editor.setTextCursor(cursor)
+
+    def _toggle_playback(self) -> None:
+        """Toggle play/pause on spacebar."""
+        if self._transport is None:
+            return
+        state = self._transport.state_name()
+        if state == "PLAYING":
+            self._transport_bar.pause_requested.emit()
+        else:
+            self._transport_bar.play_requested.emit()
