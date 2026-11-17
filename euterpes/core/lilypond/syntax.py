@@ -14,7 +14,7 @@ from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TimeSignature
-from euterpes.core.pitch import Pitch
+from euterpes.core.pitch import Interval, Pitch
 
 
 class Severity(Enum):
@@ -120,6 +120,7 @@ class NoteNode(Node):
         rest: Whether it is a pitched rest (``c4\rest``).
         repeat: Whether it is ``q``, which repeats the pitches of the last chord.
         language: The note-name language it was written in.
+        duration_at: Where its duration is written, or would be if it were.
     """
 
     pitches: tuple[PitchSyntax, ...]
@@ -131,6 +132,7 @@ class NoteNode(Node):
     rest: bool = False
     repeat: bool = False
     language: str = "nederlands"
+    duration_at: int = -1
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,12 +144,16 @@ class RestNode(Node):
         duration: Its duration, written or inherited.
         duration_span: Where its duration is written, or None if it is inherited.
         marks: What is written after it.
+        language: The note-name language in force where it is written.
+        duration_at: Where its duration is written, or would be if it were.
     """
 
     kind: EventKind
     duration: Duration
     duration_span: Span | None
     marks: Marks = field(default_factory=Marks)
+    language: str = "nederlands"
+    duration_at: int = -1
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,6 +314,21 @@ class BarCheckNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class OctaveCheckNode(Node):
+    r"""``\octaveCheck c'``: in relative mode, the next note is measured from this pitch."""
+
+    pitch: PitchSyntax
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeNode(Node):
+    r"""``\change Staff = "name"``: the voice goes on, written on another staff."""
+
+    kind: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class VoiceNumberNode(Node):
     r"""``\voiceOne`` to ``\voiceFour``, or ``\oneVoice`` (number 0)."""
 
@@ -329,6 +350,9 @@ class NoteSyntax:
         chord: Whether it is written as a chord.
         next_event: The id of the next event of the same voice, which an edit of this one could
             disturb through its relative octave or its inherited duration. None at the end.
+        duration_at: Where its duration is written, or would be if it were.
+        fixed_octave: In fixed mode, the octave of a name without marks.
+        transpositions: The transpositions applied to it, outermost first.
     """
 
     span: Span
@@ -340,3 +364,6 @@ class NoteSyntax:
     language: str
     chord: bool
     next_event: int | None = None
+    duration_at: int = -1
+    fixed_octave: int = 3
+    transpositions: tuple[Interval, ...] = ()
