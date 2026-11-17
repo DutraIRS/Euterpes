@@ -13,6 +13,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Protocol
 
+from euterpes.core.frames import PitchFrame
+
 type Samples = Any
 """A block of mono sound: a float32 numpy array of shape ``(frames,)`` with values in -1 to 1.
 
@@ -75,4 +77,52 @@ class Synth(Protocol):
 
     def silence(self) -> None:
         """Stop every sounding and scheduled note at once."""
+        ...
+
+
+class AudioInput(Protocol):
+    """A microphone, or anything that produces sound to listen to."""
+
+    sample_rate: int
+    """Samples per second."""
+
+    def start(self, on_block: Callable[[Samples, float], None]) -> None:
+        """Begin delivering sound to ``on_block(samples, time)``, on the audio thread.
+
+        ``time`` is the stream time of the block's first sample, in seconds.
+        """
+        ...
+
+    def stop(self) -> None:
+        """Stop delivering sound. Does nothing if already stopped."""
+        ...
+
+
+class MidiInput(Protocol):
+    """A MIDI keyboard, or anything that sends notes."""
+
+    def port_names(self) -> list[str]:
+        """The names of the MIDI inputs that can be opened now."""
+        ...
+
+    def open(self, name: str, on_note: Callable[[int, int], None]) -> None:
+        """Open an input; ``on_note(pitch, velocity)`` is called for each key pressed.
+
+        A key released calls it with velocity 0. The callback runs on the MIDI thread.
+
+        Raises:
+            RuntimeError: If the input cannot be opened.
+        """
+        ...
+
+    def close(self) -> None:
+        """Close the open input. Does nothing if none is open."""
+        ...
+
+
+class PitchTracker(Protocol):
+    """Finds the pitch in blocks of sound."""
+
+    def feed(self, block: Samples, time: float) -> list[PitchFrame]:
+        """Take a block of mono samples starting at ``time`` and return the frames it completes."""
         ...

@@ -1,0 +1,68 @@
+"""The notes the player is expected to play, taken from the performance of a score."""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
+
+from euterpes.core.playback import PlayedNote
+
+CHORD_SPREAD = 0.03
+"""Notes due within this many seconds of the first note of a chord belong to that chord."""
+
+
+@dataclass(frozen=True, slots=True)
+class Expected:
+    """One note the player should play.
+
+    Attributes:
+        start: When it is due, in performance seconds at the written tempo.
+        pitch: Its MIDI number.
+        event_id: The written event it comes from.
+    """
+
+    start: float
+    pitch: int
+    event_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class Chord:
+    """Expected notes that are due together: a single note, or a chord across voices and staves.
+
+    Attributes:
+        start: When the chord is due.
+        notes: Its notes, at least one.
+    """
+
+    start: float
+    notes: tuple[Expected, ...]
+
+    @property
+    def pitches(self) -> frozenset[int]:
+        """The MIDI numbers to play."""
+        return frozenset(note.pitch for note in self.notes)
+
+    @property
+    def event_ids(self) -> frozenset[int]:
+        """The written events the chord comes from."""
+        return frozenset(note.event_id for note in self.notes)
+
+
+def expected_notes(notes: Sequence[PlayedNote], staves: Collection[int]) -> tuple[Expected, ...]:
+    """The notes of the chosen staves, in the order they are due, lowest first."""
+    chosen = (
+        Expected(note.start, note.pitch, note.event_id) for note in notes if note.staff in staves
+    )
+    return tuple(sorted(chosen, key=lambda note: (note.start, note.pitch)))
+
+
+def chords(expected: Sequence[Expected], spread: float = CHORD_SPREAD) -> tuple[Chord, ...]:
+    """Expected notes grouped into what is due together, in order."""
+    groups: list[list[Expected]] = []
+    for note in sorted(expected, key=lambda item: (item.start, item.pitch)):
+        if groups and note.start - groups[-1][0].start <= spread:
+            groups[-1].append(note)
+        else:
+            groups.append([note])
+    return tuple(Chord(group[0].start, tuple(group)) for group in groups)

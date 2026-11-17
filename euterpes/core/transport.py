@@ -215,6 +215,15 @@ class Transport:
         self._settle()
         return float(self._place(self.now())[0])
 
+    def position_at(self, clock: float) -> float:
+        """Where playback was at a clock time since the last change, such as a key press.
+
+        Times before the last change of motion (a play, seek, pause or gate) are taken as that
+        moment. Times after now are where playback will be if nothing changes.
+        """
+        self._settle()
+        return float(self._place(Fraction(clock))[0])
+
     def upcoming(self, horizon: float, since: Fraction | None = None) -> tuple[Stretch, ...]:
         """The stretches that will be played up to ``horizon`` seconds of clock time from now.
 

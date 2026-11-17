@@ -130,3 +130,51 @@ def test_the_stream_clock_reads_the_output():
     assert StreamClock(Output()).now() == 4.25
     first = SystemClock().now()
     assert SystemClock().now() >= first
+
+
+class FakeInputStream:
+    def __init__(self, callback):
+        self.callback = callback
+        self.closed = False
+
+    def start(self):
+        pass
+
+    def close(self):
+        self.closed = True
+
+
+def test_the_microphone_delivers_mono_blocks_with_their_stream_times(monkeypatch):
+    from euterpes.adapters.audio import PortAudioInput
+
+    streams = []
+    module = types.ModuleType("sounddevice")
+    module.InputStream = lambda **options: (
+        streams.append(FakeInputStream(options["callback"])) or (streams[-1])
+    )
+    monkeypatch.setitem(sys.modules, "sounddevice", module)
+    heard = []
+    microphone = PortAudioInput(sample_rate=1000, block=4)
+    microphone.start(lambda block, time: heard.append((block.tolist(), time)))
+    microphone.start(lambda block, time: None)
+    for value in (1.0, 2.0):
+        streams[0].callback(np.full((4, 1), value, dtype=np.float32), 4, None, None)
+    assert heard == [([1.0] * 4, 0.0), ([2.0] * 4, 0.004)]
+    assert len(streams) == 1
+    microphone.stop()
+    microphone.stop()
+    assert streams[0].closed
+
+
+def test_a_missing_microphone_is_reported(monkeypatch):
+    from euterpes.adapters.audio import PortAudioInput
+
+    module = types.ModuleType("sounddevice")
+
+    def refuse(**_options):
+        raise ValueError("no device")
+
+    module.InputStream = refuse
+    monkeypatch.setitem(sys.modules, "sounddevice", module)
+    with pytest.raises(RuntimeError, match="no sound input"):
+        PortAudioInput().start(lambda *_: None)

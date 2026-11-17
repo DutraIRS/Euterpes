@@ -327,3 +327,20 @@ def test_a_new_duration_keeps_the_position_inside_the_piece(transport, clock):
     transport.duration = 5.0
     assert transport.duration == 5.0
     assert transport.position() == 5.0
+
+
+def test_the_position_at_a_recent_clock_time_is_where_playback_was(transport, clock):
+    transport.play()
+    clock.advance(2.0)
+    assert transport.position_at(clock.now() - 0.5) == pytest.approx(1.5)
+    assert transport.position_at(clock.now() + 1.0) == pytest.approx(3.0)
+
+
+def test_the_position_at_a_time_before_the_last_change_is_where_that_change_left_it(
+    transport, clock
+):
+    transport.play()
+    clock.advance(1.0)
+    transport.seek(5.0)
+    clock.advance(1.0)
+    assert transport.position_at(clock.now() - 1.5) == pytest.approx(5.0)
