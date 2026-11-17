@@ -28,9 +28,11 @@ New-Item -ItemType Directory -Force -Path "build" | Out-Null
 & $venvPython -m PyInstaller --noconfirm --clean packaging\euterpes.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
-# The packaged program must prove itself.
-& (Join-Path $root "dist\Euterpes\Euterpes.exe") --self-test
-if ($LASTEXITCODE -ne 0) { throw "packaged self-test failed" }
+# The packaged program must prove itself. It is a windowed program, so PowerShell would not
+# wait for it with "&": wait for it explicitly, and read its real exit code.
+$selfTest = Start-Process (Join-Path $root "dist\Euterpes\Euterpes.exe") -ArgumentList "--self-test" `
+    -Wait -PassThru -NoNewWindow
+if ($selfTest.ExitCode -ne 0) { throw "packaged self-test failed ($($selfTest.ExitCode))" }
 
 if (-not $SkipZip) {
     Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force

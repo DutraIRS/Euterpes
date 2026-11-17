@@ -24,6 +24,9 @@ All notable changes to Euterpes are documented here. The format follows
 - Problems are underlined in the text and explained when the mouse rests on them; a sign in
   the bottom bar counts them and goes to the next.
 - `tools/screenshots.py` renders every page of the real program, light and dark.
+- The uninstaller asks whether to delete your library and all of Euterpes' data (settings,
+  logs, caches); it keeps everything unless you say yes. `packaging/test_installer.ps1` tests
+  installing and uninstalling, keeping or deleting data, without touching your own.
 
 ### Fixed
 
@@ -35,6 +38,9 @@ All notable changes to Euterpes are documented here. The format follows
   before is rendered again once, in the background.
 - Setting up the library no longer freezes the window.
 - The piano's range is A0 to C8; the minuet's title reads "für das Pianoforte".
+- The installer refused to run on any computer but the one that built it (it asked for the
+  build's version variable at install time); the check is now made when it is built.
+- The build waits for the packaged program's self-test and reads its real exit code.
 - Composition above Library in the rail, each button opening its own page.
 
 ### Added before
