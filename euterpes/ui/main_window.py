@@ -70,9 +70,10 @@ from euterpes.ui import icons, library_seed
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
 from euterpes.ui.keyboard import PianoKeyboard
+from euterpes.ui.library_page import LibraryPage
 from euterpes.ui.library_setup_dialog import LibrarySetupDialog
 from euterpes.ui.metronome_page import MetronomePage
-from euterpes.ui.nav_rail import METRONOME, PRACTISE, TUNER, WRITE, NavRail
+from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTISE, TUNER, WRITE, NavRail
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.score_view import ScoreView
@@ -102,7 +103,7 @@ EXPORTS = {
 }
 """Each export by key: its menu text, file filter and suffix."""
 
-_STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2}
+_STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 log = logging.getLogger(__name__)
 
 
@@ -192,6 +193,7 @@ class MainWindow(QMainWindow):
         self._keyboard = PianoKeyboard()
         self._tuner = TunerPage()
         self._metronome = MetronomePage(player)
+        self._library_page = LibraryPage()
         self._practice = PracticeController(
             Practice(player), player, self._panel, self._keyboard, self._view, midi, listener
         )
@@ -215,8 +217,15 @@ class MainWindow(QMainWindow):
         self._reread_now()
         self.show_page(WRITE)
         self._ticker.start(TICK_MS)
+        self._load_existing_library()
 
     # The piece library --------------------------------------------------------------------
+
+    def _load_existing_library(self) -> None:
+        """Show the library's pieces at start-up, if one was already chosen."""
+        existing = settings.get(settings.LIBRARY_PATH)
+        if existing:
+            self._library_page.set_library(Library(Path(existing)))
 
     def offer_library_setup(self) -> None:
         """Ask where the piece library lives, the first time, then seed it.
@@ -224,14 +233,27 @@ class MainWindow(QMainWindow):
         Called by the application at start-up, after the window is shown, never from here:
         tests that build a window directly never trigger this blocking dialog.
         """
-        if settings.get(settings.LIBRARY_PATH):
-            return
+        if not settings.get(settings.LIBRARY_PATH):
+            self.choose_library_location()
+
+    def choose_library_location(self) -> None:
+        """Ask where the piece library lives, whether or not one was already chosen."""
         dialog = LibrarySetupDialog(self)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             chosen = dialog.chosen_path()
             ensure_dir(chosen)
             settings.put(settings.LIBRARY_PATH, str(chosen))
-            library_seed.seed_default_library(Library(chosen))
+            library = Library(chosen)
+            library_seed.seed_default_library(library)
+            self._library_page.set_library(library)
+
+    def _open_from_library(self, text: str, name: str) -> None:
+        """Open a library piece's text as a new, unsaved score, without touching the library."""
+        self._session.new("")
+        self._session.set_text(text)
+        self._show_text(text)
+        self._bar.flash(_("Opened {name}: save it to keep your changes").format(name=name))
+        self.show_page(WRITE)
 
     # Building ---------------------------------------------------------------------------------
 
@@ -255,7 +277,7 @@ class MainWindow(QMainWindow):
         self._splitter.setSizes([380, 900, 290])
         column.addWidget(self._splitter, 1)
         column.addWidget(self._keyboard)
-        for page in (score_page, self._tuner, self._metronome):
+        for page in (score_page, self._tuner, self._metronome, self._library_page):
             self._stack.addWidget(page)
         right = QWidget()
         right_column = QVBoxLayout(right)
@@ -410,6 +432,8 @@ class MainWindow(QMainWindow):
         self._tuner.listen_toggled.connect(self._tuner_listen)
         self._tuner.reference_changed.connect(self._set_reference)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
+        self._library_page.open_requested.connect(self._open_from_library)
+        self._library_page.setup_requested.connect(self.choose_library_location)
 
     def _restore_options(self) -> None:
         metronome = settings.get(settings.METRONOME_ON)
@@ -484,7 +508,7 @@ class MainWindow(QMainWindow):
 
     @property
     def page(self) -> int:
-        """The page shown: WRITE, PRACTISE, TUNER or METRONOME."""
+        """The page shown: WRITE, PRACTISE, TUNER, METRONOME or LIBRARY."""
         return self._page
 
     def show_page(self, index: int) -> None:

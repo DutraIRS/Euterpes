@@ -80,7 +80,7 @@ def test_the_tone_fades_in_and_out():
     fade_in = render(tone, FADE_SECONDS * 1.1)
     tone.stop()
     fade_out = render(tone, FADE_SECONDS * 1.1)
-    
+
     # Fade in: starts quiet, ends loud
     assert loudness(fade_in[:1000]) < loudness(fade_in[-1000:])
     # Fade out: starts loud, ends quiet
@@ -110,14 +110,14 @@ def test_a_mixer_adds_several_renders():
     tone2 = ReferenceTone(RATE)
     tone1.play(440.0)
     tone2.play(880.0)
-    
+
     mixed = mix(tone1.render, tone2.render)
     samples = np.concatenate([mixed(512) for _ in range(86)])  # ~1 second
-    
+
     spectrum = np.abs(np.fft.rfft(samples * np.hanning(len(samples))))
     freqs = np.fft.rfftfreq(len(samples), 1.0 / RATE)
     peaks = freqs[spectrum > np.max(spectrum) * 0.1]
-    
+
     assert any(pytest.approx(440.0, abs=2.0) == f for f in peaks)
     assert any(pytest.approx(880.0, abs=2.0) == f for f in peaks)
 
@@ -125,7 +125,7 @@ def test_a_mixer_adds_several_renders():
 def test_the_mixer_clips_the_sum_to_avoid_clipping():
     def loud_render(frames: int) -> np.ndarray:
         return np.ones(frames, dtype=np.float32) * 0.6
-    
+
     mixed = mix(loud_render, loud_render)
     samples = mixed(100)
     assert np.all(samples <= 1.0)

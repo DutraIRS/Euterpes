@@ -1,6 +1,6 @@
-"""The piece library model: slugs and the piece record."""
+"""The piece library model: slugs, the piece record, and the folder tree."""
 
-from euterpes.core.library import LibraryPiece, slug_for, slugify
+from euterpes.core.library import LibraryPiece, group_tree, slug_for, slugify
 
 
 def test_slugify_keeps_only_letters_and_digits_lower_case():
@@ -44,3 +44,50 @@ def test_with_formats_replaces_only_the_formats():
     updated = piece.with_formats(frozenset({"wav"}))
     assert updated.formats == frozenset({"wav"})
     assert updated.slug == piece.slug and updated.title == piece.title
+
+
+def _piece(slug, title="T", composer="C"):
+    return LibraryPiece(slug=slug, title=title, composer=composer)
+
+
+def test_group_tree_of_no_entries_is_an_empty_root():
+    root = group_tree([])
+    assert root == group_tree([])
+    assert root.name == ""
+    assert root.folders == ()
+    assert root.pieces == ()
+
+
+def test_pieces_directly_in_the_root_have_no_folders():
+    root = group_tree([((), _piece("a"))])
+    assert root.folders == ()
+    assert [piece.slug for piece in root.pieces] == ["a"]
+
+
+def test_pieces_are_grouped_under_their_folders_at_any_depth():
+    root = group_tree(
+        [
+            (("Baroque",), _piece("bach", composer="Bach")),
+            (("Romantic", "Chopin"), _piece("nocturne", composer="Chopin")),
+        ]
+    )
+    assert [folder.name for folder in root.folders] == ["Baroque", "Romantic"]
+    baroque, romantic = root.folders
+    assert [piece.slug for piece in baroque.pieces] == ["bach"]
+    assert baroque.folders == ()
+    assert romantic.pieces == ()
+    assert [folder.name for folder in romantic.folders] == ["Chopin"]
+    assert [piece.slug for piece in romantic.folders[0].pieces] == ["nocturne"]
+
+
+def test_folders_are_sorted_by_name_and_pieces_by_composer_then_title():
+    root = group_tree(
+        [
+            (("Z",), _piece("z")),
+            (("A",), _piece("a")),
+            ((), _piece("later", composer="B", title="X")),
+            ((), _piece("earlier", composer="A", title="Y")),
+        ]
+    )
+    assert [folder.name for folder in root.folders] == ["A", "Z"]
+    assert [piece.slug for piece in root.pieces] == ["earlier", "later"]

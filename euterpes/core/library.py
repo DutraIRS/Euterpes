@@ -4,11 +4,16 @@ A piece is identified by its slug, a filesystem-safe name made from its composer
 folder holds every format the library has of it: the LilyPond source, MIDI, rendered audio and
 an engraved PDF, each named after the slug with its own suffix, alongside the piece's metadata
 as JSON.
+
+Above a piece's own folder, the user is free to nest any folders of their own, for instance by
+era, composer or collection; :class:`LibraryNode` and :func:`group_tree` turn a flat list of
+pieces and their folders into that tree, for the library's navigation to draw.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -83,3 +88,40 @@ class LibraryPiece:
             licence=str(data.get("licence", "")),
             formats=frozenset(data.get("formats", ())),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class LibraryNode:
+    """One folder of the library tree: its name, the folders inside it, and the pieces in it.
+
+    The root node's own ``name`` is empty. Folders and pieces are already sorted: folders by
+    name, pieces by composer then title.
+    """
+
+    name: str = ""
+    folders: tuple[LibraryNode, ...] = ()
+    pieces: tuple[LibraryPiece, ...] = ()
+
+
+def group_tree(
+    entries: Sequence[tuple[tuple[str, ...], LibraryPiece]], name: str = ""
+) -> LibraryNode:
+    """The pieces of a library, from (folder parts, piece) pairs, as one tree from the root.
+
+    ``entries`` pairs a piece with the folders that hold it, outermost first, relative to the
+    library root and not including the piece's own folder. An empty tuple of parts means the
+    piece sits directly in this folder.
+    """
+    here: list[LibraryPiece] = []
+    by_first: dict[str, list[tuple[tuple[str, ...], LibraryPiece]]] = {}
+    for parts, piece in entries:
+        if parts:
+            by_first.setdefault(parts[0], []).append((parts[1:], piece))
+        else:
+            here.append(piece)
+    folders = tuple(
+        group_tree(rest, folder_name) for folder_name, rest in sorted(by_first.items())
+    )
+    pieces = tuple(sorted(here, key=lambda piece: (piece.composer, piece.title)))
+    return LibraryNode(name=name, folders=folders, pieces=pieces)
+

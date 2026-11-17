@@ -573,6 +573,7 @@ Root documents: `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `ROADM
 | M10 | Android and iOS | Touch interface in Qt Quick, platform adapters | |
 | M11 | Command-line interface | A scriptable `euterpes` CLI: import, export, convert and render scores without the GUI, for automation and batch pipelines | |
 | M12 | Composition | A Composition tab: orchestration tooling (instrument staves, transposition, ranges) and a built-in soundfont with high-quality samples of the main orchestral and band instruments | |
+| M13 | Tuner, in depth | Play the reference frequency, on any instrument's sound; a history chart of tuning accuracy over a session, over time | |
 
 Every milestone is done only when: tests pass on Windows and Ubuntu, the coverage gate holds, ruff
 and mypy are clean, the feature has its docs page and changelog entry, and the packaged program
@@ -716,6 +717,22 @@ ships the console script.
 Done when a sixteen-stave orchestral sketch transposes and plays correctly for every supported
 instrument, part extraction round-trips through the existing score model, and the bundled
 soundfont's licence and size are suitable for every packaged platform.
+
+### M13 Tuner, in depth
+
+- Play the note the tuner is listening for: the reference tone already in `dsp/tone.py`, wired
+  to a play button in the tuner page and into the mixed output alongside whatever else sounds.
+- Play it with the sound of a chosen instrument, not only the reference tone's own sound, using
+  the soundfont M12 brings; a picker next to the existing `TUNER_INSTRUMENT` setting.
+- Automatic note detection stays the default (whatever is played is matched to its nearest
+  note, as now), alongside a fixed mode that keeps comparing to one chosen note or string, for
+  tuning by ear against a held reference.
+- A history chart of tuning accuracy: cents off plotted over a practising session, and session
+  summaries over time, so for instance a flautist can see whether their pitch tends to flatten
+  as a session goes on.
+
+Done when the reference tone plays on demand in every mode, the chart draws from recorded
+readings with a fake clock in a test, and a real practice session shows a believable trend.
 
 ## 8. Quality
 

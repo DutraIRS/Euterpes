@@ -76,19 +76,28 @@ class Library:
         return candidate if candidate.is_file() else None
 
     def list_pieces(self) -> list[LibraryPiece]:
-        """Every piece the library holds, at any depth, sorted by composer then title.
+        """Every piece the library holds, at any depth, sorted by composer then title."""
+        pieces = [piece for _parts, piece in self.entries()]
+        return sorted(pieces, key=lambda piece: (piece.composer, piece.title))
 
-        A folder whose metadata cannot be read is skipped.
+    def entries(self) -> list[tuple[tuple[str, ...], LibraryPiece]]:
+        """Every piece with the folders that hold it, relative to the root, outermost first.
+
+        The piece's own folder is not included in the parts: a piece kept directly under
+        ``Baroque/bach-polonaise-in-f-major`` pairs with ``("Baroque",)``. A folder whose
+        metadata cannot be read is skipped. Used to draw the library as a tree.
         """
-        pieces = []
+        found = []
         if self.root.is_dir():
-            for metadata in sorted(self.root.rglob(METADATA_FILE)):
+            for metadata in self.root.rglob(METADATA_FILE):
                 try:
                     data = json.loads(metadata.read_text(encoding="utf-8"))
-                    pieces.append(LibraryPiece.from_mapping(data))
+                    piece = LibraryPiece.from_mapping(data)
                 except (ValueError, KeyError, OSError):
                     continue
-        return sorted(pieces, key=lambda piece: (piece.composer, piece.title))
+                parts = metadata.parent.relative_to(self.root).parts[:-1]
+                found.append((parts, piece))
+        return sorted(found, key=lambda pair: (pair[0], pair[1].composer, pair[1].title))
 
     def remove_piece(self, slug: str) -> None:
         """Delete a piece's folder and everything in it. Harmless if it is not there."""
