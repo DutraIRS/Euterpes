@@ -65,10 +65,8 @@ INSTRUMENTS: tuple[Instrument, ...] = (
     Instrument("Violin", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("G3"), Pitch.parse("E7")),
     Instrument("Viola", Clef.ALTO, NO_TRANSPOSITION, Pitch.parse("C3"), Pitch.parse("E6")),
     Instrument("Cello", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("C2"), Pitch.parse("C6")),
-    Instrument(
-        "Double Bass", Clef.BASS, Interval(-7, -12), Pitch.parse("E2"), Pitch.parse("G5")
-    ),
-    Instrument("Piano", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("A-1"), Pitch.parse("C7")),
+    Instrument("Double Bass", Clef.BASS, Interval(-7, -12), Pitch.parse("E2"), Pitch.parse("G5")),
+    Instrument("Piano", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("A0"), Pitch.parse("C8")),
 )
 """The instruments offered to add a staff for, in the order they are picked from."""
 

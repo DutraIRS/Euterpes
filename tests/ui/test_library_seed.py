@@ -38,6 +38,7 @@ def _fake_seed(monkeypatch, seed_root: Path, piece: LibraryPiece, era: str = "")
     (folder / f"{piece.slug}.pdf").write_bytes(b"%PDF-1.4")
     entry = {**piece.to_mapping(), "era": era}
     monkeypatch.setattr(library_seed, "_manifest_entries", lambda: [entry])
+
     def fake_resource_path(*parts: str) -> Path | None:
         return seed_root.joinpath(*parts[1:]) if parts[0] == library_seed.SEED_DIR else None
 
