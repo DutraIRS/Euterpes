@@ -128,7 +128,8 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
     window.grab().save(str(out / f"tuner-{mode}.png"))
     tuner.set_listening(False)
 
-    for page, name in ((METRONOME, "metronome"), (LIBRARY, "library"), (COMPOSITION, "composition")):
+    pages = ((METRONOME, "metronome"), (COMPOSITION, "composition"), (LIBRARY, "library"))
+    for page, name in pages:
         window.show_page(page)
         settle(app)
         window.grab().save(str(out / f"{name}-{mode}.png"))

@@ -8,6 +8,37 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Editing on the staff, beside the text: drag a note up or down; a palette of note values,
+  rests, dots, ties, accidentals, articulations, dynamics, clefs and metres to click or drag
+  onto a note; keys (arrows, letters A to G, 1 to 6, `.`, `+`, `-`, Delete); with a note value
+  chosen, a click on the staff writes a note. Every edit is one step for Undo, and no other
+  note changes.
+- The text of the score slides away to the left and back (the toolbar's first button, or
+  Ctrl+T), and stays as you left it.
+- The tuner sounds the note to tune to, for any note or each string of six instruments, can
+  compare with that note instead of the nearest, and charts each session and past ones.
+- Composition: Insert staff adds the instrument beside the others, with the key and rests.
+- The adventure's card, in the manner of ZettelApp: a banner, progress dots, the task in its
+  own box, and a spotlight on the control each chapter is about.
+- An error window with the full traceback; reporting copies it, without your folders' names.
+- Problems are underlined in the text and explained when the mouse rests on them; a sign in
+  the bottom bar counts them and goes to the next.
+- `tools/screenshots.py` renders every page of the real program, light and dark.
+
+### Fixed
+
+- The reader now reads real editions: every note-name language (also chosen with
+  `\include "english.ly"`), the ornaments and marks they use, `\parallelMusic`,
+  `\change Staff`, and more. The six pieces the library ships read with no errors; before,
+  Chopin's nocturne played a garble of its notes.
+- Audio rendered for the library kept only the last 48 notes of a piece; a library made
+  before is rendered again once, in the background.
+- Setting up the library no longer freezes the window.
+- The piano's range is A0 to C8; the minuet's title reads "für das Pianoforte".
+- Composition above Library in the rail, each button opening its own page.
+
+### Added before
+
 - Practice: choose your part (a hand or a staff), and play it on a MIDI keyboard, the on-screen
   piano (also from the computer keys) or a microphone, one voice at a time. "Wait for me" holds
   the music at each note until you play it; "Keep tempo" lets it run and marks each note right,

@@ -9,7 +9,7 @@ from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow, welcome_text
-from euterpes.ui.nav_rail import WRITE
+from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, PAGES, WRITE
 from euterpes.ui.score_view import load_music_font
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -40,6 +40,29 @@ def test_typing_changes_the_score(window, qt):
     shown._reread_now()
     assert len(shown._document.score.staves) == 1
     assert "*" in shown.windowTitle()
+
+
+def test_the_text_slides_away_and_comes_back_and_is_remembered(window, qt):
+    shown, _clock, _synth = window
+    assert shown._editor.isVisible()
+    shown.show_text_panel(None)
+    qt.processEvents()
+    assert not shown._editor.isVisible()
+    assert settings.get(settings.TEXT_PANEL) is False
+    shown.show_text_panel(True)
+    qt.processEvents()
+    assert shown._editor.isVisible()
+    assert shown._splitter.sizes()[0] >= 80
+
+
+def test_each_rail_button_opens_its_own_page_composition_above_library(window):
+    shown, _clock, _synth = window
+    names = [name for name, _glyph, _tip in PAGES]
+    assert names.index("Composition") < names.index("Library")
+    shown._nav.button_for(COMPOSITION).click()
+    assert shown.page == COMPOSITION
+    shown._nav.button_for(LIBRARY).click()
+    assert shown.page == LIBRARY
 
 
 def test_the_composition_page_sees_the_score_as_it_is_reread(window):
