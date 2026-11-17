@@ -17,17 +17,17 @@ from euterpes.core.model import Clef, EventKind, Score
 from euterpes.core.timing import TempoMap
 
 # Layout constants
-LINE_GAP = 9.0
+LINE_GAP = 11.0
 """Half the distance between staff lines, in pixels."""
-STAFF_SPACING = 48.0
+STAFF_SPACING = 60.0
 """Pixels between the last line of one staff and the first line of the next."""
-MARGIN_X = 40.0
-MARGIN_TOP = 40.0
-MARGIN_BOTTOM = 20.0
-HEAD_WIDTH = 11.0
-HEAD_HEIGHT = 8.0
-STEM_LENGTH = 32.0
-BAR_LEFT = 20.0
+MARGIN_X = 60.0
+MARGIN_TOP = 50.0
+MARGIN_BOTTOM = 30.0
+HEAD_WIDTH = 13.0
+HEAD_HEIGHT = 10.0
+STEM_LENGTH = 40.0
+BAR_LEFT = 28.0
 """Space for clef and time signature."""
 
 
@@ -167,7 +167,7 @@ class ScoreView(QWidget):
     def _paint_clefs_and_time(self, painter: QPainter, layout: _Layout) -> None:
         """Draw clef and time signature at the start of each staff."""
         font = QFont("Segoe UI Symbol")
-        font.setPixelSize(int(LINE_GAP * 3.5))
+        font.setPixelSize(int(LINE_GAP * 5.5))
         painter.setFont(font)
         painter.setPen(self._ink)
 
@@ -179,25 +179,25 @@ class ScoreView(QWidget):
             clef = staff.clef_at(Fraction(0))
             if clef == Clef.BASS:
                 glyph = "𝄢"
-                y_offset = 0.5 * LINE_GAP
+                y_offset = 1.0 * LINE_GAP
             elif clef == Clef.ALTO:
                 glyph = "𝄡"
-                y_offset = 0.0
+                y_offset = 0.5 * LINE_GAP
             else:  # TREBLE and variants
                 glyph = "𝄞"
-                y_offset = -0.5 * LINE_GAP
+                y_offset = -1.0 * LINE_GAP
 
-            painter.drawText(QPointF(MARGIN_X + 2, middle + y_offset), glyph)
+            painter.drawText(QPointF(MARGIN_X + 4, middle + y_offset), glyph)
 
             # Time signature
             time_sig = self._score.time_at(Fraction(0))
             ts_font = QFont(self.font().family())
-            ts_font.setPixelSize(int(LINE_GAP * 1.6))
+            ts_font.setPixelSize(int(LINE_GAP * 2.0))
             ts_font.setBold(True)
             painter.setFont(ts_font)
-            ts_x = MARGIN_X + 32
-            painter.drawText(QPointF(ts_x, middle - LINE_GAP), str(time_sig.numerator))
-            painter.drawText(QPointF(ts_x, middle + LINE_GAP * 1.2), str(time_sig.denominator))
+            ts_x = MARGIN_X + 50
+            painter.drawText(QPointF(ts_x, middle - LINE_GAP * 1.2), str(time_sig.numerator))
+            painter.drawText(QPointF(ts_x, middle + LINE_GAP * 1.5), str(time_sig.denominator))
 
     def _paint_notes(self, painter: QPainter, layout: _Layout) -> None:
         """Draw notes as ellipse heads with stems."""

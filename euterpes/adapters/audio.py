@@ -50,11 +50,26 @@ class PortAudioOutput:
         return self._frames_delivered / self.sample_rate
 
     def _make_callback(self, render: RenderCallback) -> Any:
-        """Build the sounddevice callback that pulls from ``render``."""
-
-        def callback(_indata: Any, outdata: Any, frames: int, _time: Any, _status: Any) -> None:
-            block = render(frames)
-            self._frames_delivered += frames
-            outdata[:] = block.reshape(-1, 1)
+        """Build the sounddevice callback that pulls from ``render``.
+        
+        OutputStream callbacks receive only 4 arguments:
+        (outdata, frames, time, status). There is no indata for output-only streams.
+        """
+        def callback(outdata, frames, time, status):
+            if status:
+                import sys
+                print(f"Audio underrun/overflow: {status}", file=sys.stderr)
+            try:
+                block = render(frames)
+                self._frames_delivered += frames
+                # sounddevice expects shape (frames, channels) for stereo or just frames for mono
+                if block.ndim == 1:
+                    outdata[:, 0] = block
+                else:
+                    outdata[:] = block
+            except Exception as e:
+                import sys
+                print(f"Render error: {e}", file=sys.stderr)
+                outdata.fill(0)
 
         return callback

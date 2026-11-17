@@ -28,7 +28,7 @@ class FakeStream:
         import numpy as np
 
         outdata = np.zeros((frames, 1), dtype=np.float32)
-        self.callback(None, outdata, frames, None, None)
+        self.callback(outdata, frames, None, None)
 
 
 @pytest.fixture()
