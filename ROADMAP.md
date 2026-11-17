@@ -1,18 +1,144 @@
 # Roadmap
 
-The full plan, with the reasoning behind every choice, is [PLAN.md](PLAN.md). This page lists
-what ships when.
+The plan, with the reasoning behind every choice, is [PLAN.md](PLAN.md). This page is the list
+of work: each task says what it is and when it counts as done. A task is finished only when its
+tests pass, ruff and mypy are clean, it has a CHANGELOG entry, and its docs page says how to use
+it. Dates are not promised.
 
-| Version | Milestones | What you get |
-|---|---|---|
-| 0.1 | M2, M3 | Write in text or on the staff, hear it, follow it with the cursor, metronome, constant-speed layout, LilyPond preview and PDF export, Windows packages |
-| 0.2 | M4 | Full note entry and editing with mouse and keyboard |
-| 0.3 | M5 | Practice with a MIDI keyboard: wait for me, keep tempo, feedback on the score, accompaniment |
-| 0.4 | M6 | Practice with the microphone: one voice, tuner, delay calibration |
-| 0.5 | M7 | Scanning: recognition engines, MusicXML import, correction view |
-| 0.6 | M8 | Adaptive tempo, chord checking by microphone |
-| later | M9 | Linux packages |
-| later | M10 | Android and iOS |
+## Where things stand
 
-Dates are not promised. Each milestone is done when its tests, coverage, docs and packaging
-all pass; see section 7 of the plan.
+Done and working: the LilyPond reader (it reads real editions, including the six pieces the
+library ships, with no errors), the live engraver, playback with the built-in synthesiser and a
+metronome, practice with a MIDI keyboard, the on-screen piano or a microphone, the tuner (with
+its tone, fixed mode and session history), import of MusicXML, MIDI, LaTeX and scans through
+Audiveris, export as PDF, PNG, SVG, MIDI and LilyPond, the library, the Composition tab, five
+themes, the error window, the update notice and the first version of the adventure.
+
+## A. Writing on the staff (M4)
+
+- [ ] **A1 Point-and-click editing.** Word-processor-like editing next to the text: click a
+  note to select it; drag it up or down to change its pitch; a palette of note values, rests,
+  dots, ties, accidentals, articulations, dynamics, clefs, keys and time signatures whose items
+  apply to the selection when clicked, or when dropped on a note; with a note value chosen, a
+  click on the staff writes a note there (into a rest, or after the last note).
+  *Done when* every command is a pure text edit with unit tests, a property test shows that an
+  edit never changes the pitch or length of a note it did not touch, a UI test drives each
+  command, and each is undone by one Undo.
+- [ ] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
+  letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
+  and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
+  the keyboard alone in a UI test.
+- [ ] **A3 Selections and transposition.** Select several notes with a rectangle or with
+  Shift-click; move them up or down, delete, duplicate, copy, cut and paste them (as LilyPond
+  text); transpose the selection or the whole score by an interval or to a key. *Done when*
+  each works on a two-staff score in tests and the result reads back as expected.
+- [ ] **A4 Marks in the live view.** Slurs, ties, articulations and dynamics are drawn on the
+  staff, not only kept in the text. *Done when* golden display lists show them.
+
+## B. Practice (M5, M6)
+
+- [ ] **B1 What you played, as a shadow.** The notes you play are drawn faintly under each
+  staff, at the time you played them, so early, late and wrong notes can be seen.
+- [ ] **B2 The current note throbs.** When the cursor reaches a note, its head grows and
+  shrinks back once.
+- [ ] **B3 Duration bars.** A bar after each note head whose length is the note's length, as
+  in a piano roll.
+- [ ] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
+  remembered between sessions, in both Wait for me and Keep tempo. *Done when* each has a UI
+  test with a fake clock and the drawing is checked on a screenshot.
+- [ ] **B5 Delay calibration.** Tap along with clicks to measure the delay of a keyboard or a
+  microphone; the measured delay is subtracted. *Done when* a recorded tap sequence gives the
+  expected delay in a test.
+- [ ] **B6 Loop.** Choose bars on the score to repeat, optionally starting slower and speeding
+  up each time.
+
+## C. Sound
+
+- [ ] **C1 Your own soundfonts.** Options ▸ Sound adds an SF2 file from disk, lists its
+  instruments, chooses one for playback and one for the tuner's tone, and removes it. A
+  `SoundfontSynth` behind the existing `Synth` port plays it; the built-in synthesiser stays
+  the fallback. *Done when* a small SF2 file in the tests plays the right sample for each
+  pitch and velocity, and the program works fully with no soundfont.
+- [ ] **C2 Export audio.** Export ▸ WAV renders the performance with the chosen sound.
+
+## D. Import and export
+
+- [ ] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
+  notes for the corpus.
+- [ ] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
+  new score, quantised as the MIDI importer does.
+- [ ] **D3 LilyPond engraving, when installed.** Export ▸ PDF engraved by LilyPond, and a
+  preview, through `adapters/lilypond.py` (M3). *Done when* tests pass against a fake
+  LilyPond program and the menu item appears only when LilyPond is found.
+
+## E. Command line (M11)
+
+- [ ] **E1 `euterpes-cli`.** Subcommands `check`, `convert` (MusicXML, MIDI, LaTeX to
+  LilyPond), `export` (PDF, PNG, SVG, MIDI, MusicXML, WAV) and `render`; `--json` output; exit
+  codes. *Done when* every subcommand has tests that run without a window, the packaged
+  program ships `euterpes-cli.exe`, and the docs have a page for it.
+
+## F. Installing and uninstalling
+
+- [ ] **F1 Test the installer and the uninstaller.** A script installs silently into a temp
+  folder, runs `--self-test`, checks the shortcuts and the file association, uninstalls, and
+  checks that nothing is left but what the user chose to keep. *Done when* it passes on this
+  machine and its log is kept with the release.
+- [ ] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
+  and all data (settings, logs, caches); the default keeps them. *Done when* F1 tests both
+  answers.
+- [ ] **F3 The Store package (MSIX).**
+
+## G. Interface
+
+- [ ] **G1 Colours with a meaning.** Play is green, Donate pink, recording red, the microphone
+  in the accent colour while it listens, in all five themes. *Done when* a test checks the
+  contrast of each against its background in every theme.
+- [ ] **G2 Empty staves hidden.** Staves with nothing to play in a line are left out of it,
+  as LilyPond's `\RemoveEmptyStaves` asks.
+- [ ] **G3 Translations.** Every string in the ten other languages. *Done when* a test finds
+  no untranslated string.
+
+## H. The adventure (tutorial)
+
+- [ ] **H1 The card, as in ZettelApp.** An illustration across the top, painted progress dots,
+  hint, skip and close; the text never clipped; the card keeps clear of what it points at and
+  follows the theme. *Done when* screenshots at 100 % and 150 % scaling, light and dark, show
+  nothing clipped.
+- [ ] **H2 A spotlight.** A soft pulse around the control a chapter is about.
+- [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with
+  a page of prompts to draw better ones.
+
+## I. Website, docs, screenshots and videos
+
+- [ ] **I1 The website on Rational Web,** in the manner of ZettelApp's: landing page with
+  screenshots, download and privacy; docs with a sidebar and a language menu; the Rational
+  Web footer; shared assets; eleven languages. *Done when* `tools/build_site.py` builds with
+  no warnings and a test finds no broken link.
+- [ ] **I2 The docs.** A tutorial for the first thirty minutes with screenshots; getting
+  started; writing in text and on the staff; playback and metronome; practice; tuner;
+  library; composition; import and export; command line; privacy; keyboard shortcuts; FAQ;
+  architecture and development. *Done when* English is complete and the overview, tutorial,
+  getting started and FAQ are in every language.
+- [ ] **I3 Screenshots** of every page, light and dark, rendered from the real program by one
+  command (`tools/screenshots.py`).
+- [ ] **I4 Videos.** Short clips of real use (the cursor following the music, dragging a
+  note, practice marks, the tuner), rendered from the program, with narration made by speech
+  synthesis. *Needs a decision:* Windows' own voices (offline, nothing to install, robotic)
+  or a local neural voice such as Piper in `.venv` (natural, needs a voice model downloaded),
+  and whether the installed `ffmpeg` may encode the clips.
+
+## J. Quality
+
+- [ ] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
+  than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
+- [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
+
+## Later
+
+| Milestone | What |
+|---|---|
+| M8 | Follow me (adaptive tempo) and chord checking by microphone |
+| M9 | Linux packages |
+| M10 | Android and iOS |
+| M12 | A bundled orchestral soundfont, offered by the installer (C1 comes first) |
