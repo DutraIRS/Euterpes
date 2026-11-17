@@ -11,32 +11,25 @@ bottom holds playback and the switches of the microphone and the sound.
 from __future__ import annotations
 
 import logging
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QCloseEvent,
     QDesktopServices,
-    QImage,
     QKeySequence,
-    QPainter,
 )
-from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
     QFileDialog,
     QFrame,
     QHBoxLayout,
-    QInputDialog,
     QMainWindow,
     QMenu,
     QMessageBox,
-    QProgressDialog,
     QScrollArea,
     QSplitter,
     QStackedWidget,
@@ -45,45 +38,44 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from euterpes import APP_NAME, AUDIVERIS_URL, DOCS_URL, SPONSOR_URL, __version__, settings
+from euterpes import APP_NAME, DOCS_URL, SPONSOR_URL, __version__, settings
 from euterpes.core.importers.writing import write_score
+from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.editing import insert_staff, staff_text
 from euterpes.core.midifile import write_midi
 from euterpes.core.parts import extract_part
 from euterpes.core.ports import MidiInput
 from euterpes.core.transport import TransportState
+from euterpes.dsp.tone import ReferenceTone
 from euterpes.dsp.volume import MasterVolume
 from euterpes.i18n import N_, _
-from euterpes.paths import default_scores_dir, ensure_dir, resource_path
+from euterpes.paths import default_scores_dir, resource_path
 from euterpes.services.importing import (
-    FileKind,
-    Imported,
     Importer,
-    ImportFailedError,
-    NoEngineError,
-    kind_of,
 )
-from euterpes.services.library import Library
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice
 from euterpes.services.session import Session
-from euterpes.ui import icons, library_seed
+from euterpes.ui import icons
+from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
+from euterpes.ui.imports import Imports
 from euterpes.ui.keyboard import PianoKeyboard
-from euterpes.ui.library_add import guess_piece, render_piece_files, unique_slug
-from euterpes.ui.library_add_dialog import LibraryPieceDialog
+from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
-from euterpes.ui.library_setup_dialog import LibrarySetupDialog
 from euterpes.ui.metronome_page import MetronomePage
 from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTISE, TUNER, WRITE, NavRail
+from euterpes.ui.palette import Palette
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
+from euterpes.ui.staff_editor import StaffEditor
 from euterpes.ui.theme import THEMES, apply_theme
 from euterpes.ui.transport_bar import MicState, TransportBar
 from euterpes.ui.tuner import TunerPage
@@ -96,10 +88,6 @@ TICK_MS = 16
 """How often playback is fed and the cursor moved: about sixty times a second."""
 
 SCORE_FILTER = "LilyPond (*.ly *.ily);;All files (*)"
-IMPORT_FILTER = (
-    "Music (*.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg *.jpeg "
-    "*.tif *.tiff *.svg);;All files (*)"
-)
 EXPORTS = {
     "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
     "png": (N_("Export as a PNG picture"), "PNG (*.png)", ".png"),
@@ -111,49 +99,6 @@ EXPORTS = {
 
 _STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
 log = logging.getLogger(__name__)
-
-
-class _UpdateSignals(QObject):
-    finished = Signal(object)
-
-
-class _UpdateWorker(QRunnable):
-    """Run the injected update check without blocking the interface."""
-
-    def __init__(self, check: Callable[[], str | None]) -> None:
-        super().__init__()
-        self.check = check
-        self.signals = _UpdateSignals()
-
-    def run(self) -> None:
-        try:
-            version = self.check()
-        except Exception:
-            log.info("Update check skipped after an unexpected failure", exc_info=True)
-            version = None
-        self.signals.finished.emit(version)
-
-
-class _ImportSignals(QObject):
-    finished = Signal(object)
-
-
-class _ImportWorker(QRunnable):
-    """Reads a scanned page in the background: recognition takes a while."""
-
-    def __init__(self, importer: Importer, path: Path) -> None:
-        super().__init__()
-        self.importer = importer
-        self.path = path
-        self.signals = _ImportSignals()
-
-    def run(self) -> None:
-        """Import, and hand over the result or the error."""
-        try:
-            result: object = self.importer.read(self.path)
-        except Exception as error:  # every failure goes back to the interface thread
-            result = error
-        self.signals.finished.emit(result)
 
 
 def welcome_text() -> str:
@@ -175,21 +120,18 @@ class MainWindow(QMainWindow):
         midi: MidiInput | None = None,
         volume: MasterVolume | None = None,
         importer: Importer | None = None,
+        tone: ReferenceTone | None = None,
     ) -> None:
         super().__init__()
         self._session = session
         self._player = player
         self._music_font = music_font
         self._update_check = update_check
-        self._update_worker: _UpdateWorker | None = None
+        self._checking = False
         self._update_notice: QWidget | None = None
         self._update_check_action: QAction | None = None
         self._listener = listener
         self._volume = volume
-        self._importer = importer or Importer()
-        self._import_worker: _ImportWorker | None = None
-        self._import_destination = "open"
-        """Where an import goes once it is read: "open" or "library"."""
         self._document: Document = session.document
         self._editor = LilyPondEditor()
         self._view = ScoreView(music_font)
@@ -199,9 +141,21 @@ class MainWindow(QMainWindow):
         self._stack = QStackedWidget()
         self._panel = PracticePanel()
         self._keyboard = PianoKeyboard()
-        self._tuner = TunerPage()
+        self._palette = Palette(music_font)
+        self._staff_editor = StaffEditor(
+            self._view,
+            self._palette,
+            self._editor,
+            lambda: self._document,
+            self._reread_now,
+            self.flash,
+            player.sound,
+        )
+        self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
         self._library_page = LibraryPage()
+        self._library = LibraryController(self, self._library_page, music_font)
+        self._imports = Imports(self, importer or Importer())
         self._composition = CompositionPage()
         self._practice = PracticeController(
             Practice(player), player, self._panel, self._keyboard, self._view, midi, listener
@@ -217,6 +171,8 @@ class MainWindow(QMainWindow):
         """Notes clicked in the score, which the tutorial watches for."""
         self.save_count = 0
         """Scores saved, which the tutorial watches for."""
+        self.staff_edit_count = 0
+        """Edits made on the staff, which the tutorial watches for."""
         self._build()
         self.tutorial = Tutorial(self)
         self._menus()
@@ -226,35 +182,17 @@ class MainWindow(QMainWindow):
         self._reread_now()
         self.show_page(WRITE)
         self._ticker.start(TICK_MS)
-        self._load_existing_library()
+        self._library.load()
 
     # The piece library --------------------------------------------------------------------
 
-    def _load_existing_library(self) -> None:
-        """Show the library's pieces at start-up, if one was already chosen."""
-        existing = settings.get(settings.LIBRARY_PATH)
-        if existing:
-            self._library_page.set_library(Library(Path(existing)))
-
     def offer_library_setup(self) -> None:
-        """Ask where the piece library lives, the first time, then seed it.
+        """Ask where the piece library lives, the first time.
 
         Called by the application at start-up, after the window is shown, never from here:
         tests that build a window directly never trigger this blocking dialog.
         """
-        if not settings.get(settings.LIBRARY_PATH):
-            self.choose_library_location()
-
-    def choose_library_location(self) -> None:
-        """Ask where the piece library lives, whether or not one was already chosen."""
-        dialog = LibrarySetupDialog(self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            chosen = dialog.chosen_path()
-            ensure_dir(chosen)
-            settings.put(settings.LIBRARY_PATH, str(chosen))
-            library = Library(chosen)
-            library_seed.seed_default_library(library)
-            self._library_page.set_library(library)
+        self._library.offer_setup()
 
     def _open_from_library(self, text: str, name: str) -> None:
         """Open a library piece's text as a new, unsaved score, without touching the library."""
@@ -276,6 +214,7 @@ class MainWindow(QMainWindow):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         column.addWidget(self._toolbar())
+        column.addWidget(self._palette)
         self._scroll.setWidget(self._view)
         self._scroll.setWidgetResizable(True)
         self._splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -334,6 +273,10 @@ class MainWindow(QMainWindow):
             row.addWidget(self._tool(*tool))
         row.addStretch(1)
         return bar
+
+    def tool_button(self, glyph: str) -> QToolButton | None:
+        """The toolbar button with this icon, for the adventure to point at."""
+        return next((button for button, name in self._tool_buttons if name == glyph), None)
 
     def _tool(
         self, glyph: str, text: str, slot: Callable[[], object] | None, tip: str
@@ -430,6 +373,8 @@ class MainWindow(QMainWindow):
         self._editor.cursorPositionChanged.connect(self._follow_text_cursor)
         self._ticker.timeout.connect(self._tick)
         self._view.note_clicked.connect(self._note_clicked)
+        self._view.zoom_requested.connect(self._zoom)
+        self._staff_editor.edited.connect(self._staff_edited)
         self._bar.problems_clicked.connect(self.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
         self._bar.stop.connect(self._player_stop)
@@ -444,10 +389,13 @@ class MainWindow(QMainWindow):
         self._nav.options_clicked.connect(self.show_options)
         self._tuner.listen_toggled.connect(self._tuner_listen)
         self._tuner.reference_changed.connect(self._set_reference)
+        self._tuner.tone_toggled.connect(self._tone_toggled)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
-        self._library_page.open_requested.connect(self._open_from_library)
-        self._library_page.setup_requested.connect(self.choose_library_location)
-        self._composition.insert_requested.connect(self._insert_snippet)
+        self._library.opened.connect(self._open_from_library)
+        self._library.message.connect(self._bar.flash)
+        self._imports.opened.connect(self._open_imported)
+        self._imports.for_library.connect(self._library.add)
+        self._composition.insert_requested.connect(self._insert_staff)
         self._composition.extract_requested.connect(self._extract_part)
         self._composition.event_clicked.connect(self._composition_event_clicked)
 
@@ -480,6 +428,7 @@ class MainWindow(QMainWindow):
         for button, glyph in self._tool_buttons:
             button.setIcon(icons.icon(glyph))
         self._editor.refresh_colours()
+        self._palette.refresh_icons()
         for widget in (self._view, self._keyboard, self._tuner, self._metronome):
             widget.update()
 
@@ -495,19 +444,13 @@ class MainWindow(QMainWindow):
 
     def check_for_updates(self) -> None:
         """Check in the background, if a check function was provided and is enabled."""
-        if (
-            self._update_check is None
-            or not settings.get(settings.UPDATE_CHECK)
-            or self._update_worker is not None
-        ):
+        if self._update_check is None or not settings.get(settings.UPDATE_CHECK) or self._checking:
             return
-        worker = _UpdateWorker(self._update_check)
-        worker.signals.finished.connect(self._show_update_notice)
-        self._update_worker = worker
-        QThreadPool.globalInstance().start(worker)
+        self._checking = True
+        run_in_background(self._update_check, self._show_update_notice)
 
     def _show_update_notice(self, version: object) -> None:
-        self._update_worker = None
+        self._checking = False
         if (
             not isinstance(version, str)
             or not settings.get(settings.UPDATE_CHECK)
@@ -540,6 +483,7 @@ class MainWindow(QMainWindow):
         self._editor.setVisible(not practising)
         self._panel.setVisible(practising)
         self._keyboard.setVisible(practising)
+        self._palette.setVisible(not practising)
         if practising:
             self._practice.activate()
 
@@ -580,6 +524,10 @@ class MainWindow(QMainWindow):
 
     # Text and score together ----------------------------------------------------------------------
 
+    def _staff_edited(self) -> None:
+        self.staff_edit_count += 1
+        self._update_title()
+
     def _note_clicked(self, event_id: int) -> None:
         self.note_click_count += 1
         event = next((item for item in self._document.score.events() if item.id == event_id), None)
@@ -591,7 +539,7 @@ class MainWindow(QMainWindow):
             self._player.seek(event.onset)
 
     def _follow_text_cursor(self) -> None:
-        event = self._document.event_at(self._editor.textCursor().position())
+        event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))
         self._view.select([event.id] if event else [])
 
     # Playback ---------------------------------------------------------------------------------
@@ -725,6 +673,11 @@ class MainWindow(QMainWindow):
             self._listener.stop()
         self._tuner.set_listening(False)
         self._tuner.show_frame(None)
+        self._tuner.stop_tone()
+
+    def _tone_toggled(self, on: bool) -> None:
+        if on and self.sound_muted:
+            self._bar.flash(_("The sound is muted: click the speaker below to hear the tone."))
 
     def _set_reference(self, hertz: float) -> None:
         if self._listener is not None:
@@ -867,166 +820,37 @@ class MainWindow(QMainWindow):
 
     def import_dialog(self) -> None:
         """Choose a file of music to bring in as a new score."""
-        if not self._confirm_discard():
-            return
-        name, _filter = QFileDialog.getOpenFileName(
-            self, _("Import music"), self._folder(), IMPORT_FILTER
-        )
-        if name:
-            self.import_path(Path(name))
+        if self._confirm_discard():
+            self._imports.ask(self._folder())
 
     def import_path(self, path: Path) -> None:
-        """Import a file: scans in the background, everything else at once."""
-        self._import_destination = "open"
-        self._start_import(path)
+        """Import a file as a new score: scans in the background, everything else at once."""
+        self._imports.read(path)
 
     def add_to_library_dialog(self) -> None:
-        """Choose a file of music to add to the library, under its own title and composer.
-
-        The score open in the editor is never touched: this only ever writes to the library.
-        """
-        name, _filter = QFileDialog.getOpenFileName(
-            self, _("Add to library"), self._folder(), IMPORT_FILTER
-        )
-        if name:
-            self.add_to_library_path(Path(name))
+        """Choose a file of music to add to the library; the open score is never touched."""
+        self._imports.ask(self._folder(), to_library=True)
 
     def add_to_library_path(self, path: Path) -> None:
         """Import a file and, once read, offer to add it to the library."""
-        self._import_destination = "library"
-        self._start_import(path)
+        self._imports.read(path, to_library=True)
 
-    def _start_import(self, path: Path) -> None:
-        settings.put(settings.LAST_FOLDER, str(path.parent))
-        if path.suffix.lower() == ".svg":
-            self._import_picture(path)
-        elif kind_of(path) is FileKind.SCAN:
-            self._import_scan(path, None)
-        else:
-            self._imported(self._read(path))
-
-    def _read(self, path: Path) -> object:
-        try:
-            return self._importer.read(path)
-        except (ImportFailedError, OSError) as error:
-            return error
-
-    def _import_picture(self, path: Path) -> None:
-        """An SVG page is drawn as a picture first, which recognition engines can read."""
-        renderer = QSvgRenderer(str(path))
-        if not renderer.isValid():
-            self._imported(ImportFailedError(f"{path.name} is not a picture that can be read"))
-            return
-        size = renderer.defaultSize()
-        scale = max(2480 / max(size.width(), 1), 1.0)
-        image = QImage(
-            int(size.width() * scale), int(size.height() * scale), QImage.Format.Format_RGB32
-        )
-        image.fill(Qt.GlobalColor.white)
-        painter = QPainter(image)
-        renderer.render(painter)
-        painter.end()
-        folder = tempfile.TemporaryDirectory(prefix="euterpes-svg-")
-        page = Path(folder.name) / (path.stem + ".png")
-        image.save(str(page), "PNG")
-        self._import_scan(page, folder)
-
-    def _import_scan(self, path: Path, folder: tempfile.TemporaryDirectory[str] | None) -> None:
-        engine = self._importer.engine
-        if engine is None or not engine.available():
-            if folder is not None:
-                folder.cleanup()
-            self._imported(NoEngineError("no recognition engine is installed"))
-            return
-        busy = QProgressDialog(
-            _("Reading the music on {name}…").format(name=path.name), "", 0, 0, self
-        )
-        busy.setCancelButton(None)
-        busy.setWindowModality(Qt.WindowModality.WindowModal)
-        busy.show()
-        worker = _ImportWorker(self._importer, path)
-
-        def done(result: object) -> None:
-            busy.close()
-            if folder is not None:
-                folder.cleanup()
-            self._import_worker = None
-            self._imported(result)
-
-        worker.signals.finished.connect(done)
-        self._import_worker = worker
-        QThreadPool.globalInstance().start(worker)
-
-    def _imported(self, result: object) -> None:
-        """Open what an import found, or say what went wrong."""
-        if isinstance(result, NoEngineError):
-            self._no_engine()
-            return
-        if not isinstance(result, Imported):
-            QMessageBox.warning(
-                self, APP_NAME, _("Could not import the music: {error}").format(error=result)
-            )
-            return
-        text = result.texts[0]
-        if len(result.texts) > 1:
-            labels = [_("Piece {number}").format(number=n + 1) for n in range(len(result.texts))]
-            choice, chosen = QInputDialog.getItem(
-                self,
-                APP_NAME,
-                _("This file holds {count} pieces of music. Which one?").format(count=len(labels)),
-                labels,
-                0,
-                False,
-            )
-            if not chosen:
-                return
-            text = result.texts[labels.index(choice)]
-        if self._import_destination == "library":
-            self._offer_add_to_library(text, result.name)
-            return
+    def _open_imported(self, text: str, name: str) -> None:
         self._session.new("")
         self._session.set_text(text)
         self._show_text(text)
-        self._bar.flash(_("Imported {name}: save it to keep it").format(name=result.name))
-
-    def _offer_add_to_library(self, text: str, suggested_name: str) -> None:
-        """Ask for a piece's details, then write it to the library. The open score is untouched."""
-        existing = settings.get(settings.LIBRARY_PATH)
-        if not existing:
-            self.choose_library_location()
-            existing = settings.get(settings.LIBRARY_PATH)
-            if not existing:
-                return
-        library = Library(Path(existing))
-        dialog = LibraryPieceDialog(guess_piece(text, suggested_name), self)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        piece = dialog.piece().with_formats(frozenset())
-        slug = unique_slug(library, piece.slug)
-        if slug != piece.slug:
-            piece = piece.with_slug(slug)
-        try:
-            with tempfile.TemporaryDirectory(prefix="euterpes-library-") as scratch:
-                files = render_piece_files(piece, text, self._music_font, Path(scratch))
-                library.add_piece(piece, files, under=dialog.folder())
-        except OSError as error:
-            QMessageBox.warning(
-                self, APP_NAME, _("Could not add {name} to the library: {error}").format(
-                    name=piece.title, error=error
-                )
-            )
-            return
-        self._library_page.set_library(library)
-        self._bar.flash(_("Added {name} to the library").format(name=piece.title))
+        self._bar.flash(_("Imported {name}: save it to keep it").format(name=name))
 
     # Composition ----------------------------------------------------------------------------
 
-    def _insert_snippet(self, snippet: str) -> None:
-        """Insert a new staff's text at the cursor, or at the end if there is none."""
+    def _insert_staff(self, name: str) -> None:
+        """Add a staff for an instrument to the score's text, beside the staves it has."""
+        instrument = by_name(name)
+        text = staff_text(instrument.name, instrument.clef, self._document.score)
         self.show_page(WRITE)
-        cursor = self._editor.textCursor()
-        cursor.insertText(snippet)
-        self._editor.setTextCursor(cursor)
+        self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
+        self._reread_now()
+        self._bar.flash(_("Added a staff for {name}").format(name=_(instrument.name)))
 
     def _extract_part(self, staff_number: int) -> None:
         """Save one staff as a score of its own, as plain LilyPond text."""
@@ -1046,9 +870,9 @@ class MainWindow(QMainWindow):
             path.write_text(write_score(part), encoding="utf-8", newline="")
         except OSError as error:
             QMessageBox.warning(
-                self, APP_NAME, _("Could not write {name}: {error}").format(
-                    name=path.name, error=error
-                )
+                self,
+                APP_NAME,
+                _("Could not write {name}: {error}").format(name=path.name, error=error),
             )
             return
         self._bar.flash(_("Saved {name}").format(name=path.name))
@@ -1057,22 +881,6 @@ class MainWindow(QMainWindow):
         """An out-of-range note was chosen: show it on the Write page."""
         self.show_page(WRITE)
         self._note_clicked(event_id)
-
-    def _no_engine(self) -> None:
-        box = QMessageBox(self)
-        box.setWindowTitle(APP_NAME)
-        box.setIcon(QMessageBox.Icon.Information)
-        box.setText(_("Reading printed music needs Audiveris"))
-        box.setInformativeText(
-            _("Audiveris is a free program that reads scanned music on this computer.")
-            + " "
-            + _("Install it, then import the page again.")
-        )
-        get = box.addButton(_("Get Audiveris"), QMessageBox.ButtonRole.ActionRole)
-        box.addButton(QMessageBox.StandardButton.Close)
-        box.exec()
-        if box.clickedButton() is get:
-            self._open_url(AUDIVERIS_URL)
 
     # Dialogs and closing ------------------------------------------------------------------------
 
@@ -1121,4 +929,5 @@ class MainWindow(QMainWindow):
             self._listener.stop()
         self._player.stop()
         self._player.stop_pulse()
+        wait_for_background()  # never leave a library file half written
         event.accept()

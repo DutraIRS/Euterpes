@@ -38,21 +38,26 @@ def _configure_logging() -> None:
 
 
 def _sound():  # type: ignore[no-untyped-def]
-    """The sound card, the synthesiser, the master volume and the clock; silence without a card."""
+    """The sound card, the synthesiser, the master volume, the clock and the tuner's tone.
+
+    Without a sound card, everything plays silently.
+    """
     from euterpes.adapters.audio import PortAudioOutput, SilentOutput
     from euterpes.adapters.clock import StreamClock
     from euterpes.dsp.synth import AdditiveSynth
+    from euterpes.dsp.tone import ReferenceTone, mix
     from euterpes.dsp.volume import MasterVolume
 
     output = PortAudioOutput()
     synth = AdditiveSynth(output.sample_rate)
-    volume = MasterVolume(synth.render)
+    tone = ReferenceTone(output.sample_rate)
+    volume = MasterVolume(mix(synth.render, tone.render))
     try:
         output.start(volume.render)
     except (RuntimeError, OSError, ImportError):
         log.warning("No sound output; playing silently", exc_info=True)
         output = SilentOutput()
-    return output, synth, volume, StreamClock(output)
+    return output, synth, volume, StreamClock(output), tone
 
 
 def _devices(clock):  # type: ignore[no-untyped-def]
@@ -102,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
-    output, synth, volume, clock = _sound()
+    output, synth, volume, clock, tone = _sound()
     listener, midi, importer = _devices(clock)
     window = MainWindow(
         Session(welcome_text()),
@@ -112,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
         listener=listener,
         midi=midi,
         volume=volume,
+        tone=tone,
         importer=importer,
     )
     reporter = ErrorReporter(window)

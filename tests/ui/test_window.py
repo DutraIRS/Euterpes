@@ -47,15 +47,16 @@ def test_the_composition_page_sees_the_score_as_it_is_reread(window):
     assert shown._composition._staff.count() == len(shown._document.score.staves)
 
 
-def test_inserting_a_composition_snippet_adds_it_at_the_cursor(window):
+def test_adding_an_instrument_adds_a_staff_beside_the_piano(window):
     shown, _clock, _synth = window
-    cursor = shown._editor.textCursor()
-    cursor.movePosition(cursor.MoveOperation.End)
-    shown._editor.setTextCursor(cursor)
-    before = shown._editor.toPlainText()
-    shown._insert_snippet("\\new Staff { c4 }")
-    assert shown._editor.toPlainText() == before + "\\new Staff { c4 }"
+    shown._insert_staff("Cello")
+    score = shown._document.score
+    assert len(score.staves) == 3
+    assert [group.staves for group in score.groups] == [(0, 1)]
     assert shown.page == WRITE
+    shown._editor.undo()
+    shown._reread_now()
+    assert len(shown._document.score.staves) == 2  # one step, taken back by Undo
 
 
 def test_clicking_a_composition_result_selects_its_note_on_the_write_page(window):
