@@ -336,13 +336,24 @@ class Player:
 
 def _resolve_adapters() -> tuple[Clock, AudioOutput, Synth]:
     """The best available clock, output and synth for this machine."""
-    clock: Clock = SystemClock()
     audio: AudioOutput = _NullOutput()
     if PortAudioOutput is not None:
         try:
             audio = PortAudioOutput()
         except Exception:
             log.warning("PortAudio unavailable; using the null output", exc_info=True)
+    
+    # Wrap the audio's stream_time as a Clock, so transport and audio stay in sync
+    class AudioClock:
+        """Bridge audio stream time to the Clock protocol."""
+        def __init__(self, audio_output: AudioOutput) -> None:
+            self._audio = audio_output
+        
+        def now(self) -> float:
+            """Return the audio stream time."""
+            return self._audio.stream_time()
+    
+    clock: Clock = AudioClock(audio)
     synth: Synth = _NullSynth()
     if AdditiveSynth is not None:
         synth = AdditiveSynth(audio.sample_rate)
