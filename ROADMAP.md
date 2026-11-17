@@ -16,7 +16,7 @@ themes, the error window, the update notice and the first version of the adventu
 
 ## A. Writing on the staff (M4)
 
-- [ ] **A1 Point-and-click editing.** Word-processor-like editing next to the text: click a
+- [x] **A1 Point-and-click editing.** Word-processor-like editing next to the text: click a
   note to select it; drag it up or down to change its pitch; a palette of note values, rests,
   dots, ties, accidentals, articulations, dynamics, clefs, keys and time signatures whose items
   apply to the selection when clicked, or when dropped on a note; with a note value chosen, a
@@ -98,14 +98,16 @@ themes, the error window, the update notice and the first version of the adventu
   as LilyPond's `\RemoveEmptyStaves` asks.
 - [ ] **G3 Translations.** Every string in the ten other languages. *Done when* a test finds
   no untranslated string.
+- [x] **G4 The text slides away.** The LilyPond text hides to the left (toolbar, Ctrl+T, or
+  the splitter) and comes back at its width; Composition sits above Library in the rail.
 
 ## H. The adventure (tutorial)
 
-- [ ] **H1 The card, as in ZettelApp.** An illustration across the top, painted progress dots,
+- [x] **H1 The card, as in ZettelApp.** An illustration across the top, painted progress dots,
   hint, skip and close; the text never clipped; the card keeps clear of what it points at and
   follows the theme. *Done when* screenshots at 100 % and 150 % scaling, light and dark, show
   nothing clipped.
-- [ ] **H2 A spotlight.** A soft pulse around the control a chapter is about.
+- [x] **H2 A spotlight.** A soft pulse around the control a chapter is about.
 - [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with
   a page of prompts to draw better ones.
 
