@@ -1,0 +1,98 @@
+"""The real main window, offscreen: reading the text, clicking notes, playing, files."""
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QApplication
+
+from euterpes import app as application
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.score_view import load_music_font
+from tests.fakes import FakeClock, RecordingSynth
+
+
+@pytest.fixture(scope="module")
+def qt():
+    return QApplication.instance() or QApplication(["test"])
+
+
+@pytest.fixture
+def window(qt):
+    clock = FakeClock(10.0)
+    synth = RecordingSynth()
+    shown = MainWindow(Session(welcome_text()), Player(clock, synth), load_music_font())
+    shown.resize(1200, 800)
+    shown.show()
+    qt.processEvents()
+    yield shown, clock, synth
+    shown._session.set_text(shown._session._saved)  # nothing unsaved: close without asking
+    shown.close()
+
+
+def test_the_welcome_score_is_read_and_laid_out(window):
+    shown, _clock, _synth = window
+    assert len(shown._document.score.staves) == 2
+    assert shown._view.layout is not None
+    assert shown._view.layout.systems
+
+
+def test_typing_changes_the_score(window, qt):
+    shown, _clock, _synth = window
+    shown._editor.setPlainText(r"\relative c'' { c4 d e f g1 }")
+    shown._reread_now()
+    assert len(shown._document.score.staves) == 1
+    assert "*" in shown.windowTitle()
+
+
+def test_clicking_a_note_selects_its_text(window):
+    shown, _clock, _synth = window
+    first = next(shown._document.score.events())
+    shown._note_clicked(first.id)
+    selected = shown._editor.textCursor()
+    assert selected.selectionStart() == first.span.start
+    assert selected.selectionEnd() == first.span.end
+
+
+def test_moving_the_text_cursor_highlights_the_note(window):
+    shown, _clock, _synth = window
+    first = next(shown._document.score.events())
+    cursor = shown._editor.textCursor()
+    cursor.setPosition(first.span.start)
+    shown._editor.setTextCursor(cursor)
+    assert shown._view._selected == {first.id}
+
+
+def test_play_sends_notes_and_moves_the_cursor(window):
+    shown, clock, synth = window
+    shown._player_toggle()
+    for _ in range(30):
+        shown._tick()
+        clock.advance(1 / 60)
+    assert synth.of("on")
+    assert shown._view._cursor is not None and shown._view._cursor > 0
+    shown._player_stop()
+
+
+def test_problems_are_listed(window):
+    shown, _clock, _synth = window
+    shown._editor.setPlainText("{ c4 x d }")
+    shown._reread_now()
+    assert shown._problems.count() == 1
+    assert "x is not a note name" in shown._problems.item(0).text()
+
+
+def test_saving_and_opening(window, tmp_path):
+    shown, _clock, _synth = window
+    target = tmp_path / "piece.ly"
+    assert shown._write(target)
+    assert target.read_text(encoding="utf-8") == shown._editor.toPlainText()
+    target.write_text(r"\relative { a'4 b c2 }", encoding="utf-8")
+    shown.open_path(target)
+    assert shown._editor.toPlainText() == r"\relative { a'4 b c2 }"
+
+
+def test_the_self_test_passes(qt):
+    assert application.self_test() == 0

@@ -1,75 +1,99 @@
-"""PortAudio through ``sounddevice``: the real sound card behind ``AudioOutput``."""
+"""Sound output through PortAudio, and a silent stand-in for machines without a sound card.
+
+The count of samples delivered to the sound card is the master clock of the program. Between two
+callbacks the clock is moved on by the system clock, never by more than one block, so the cursor
+moves smoothly and the clock never goes back.
+"""
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from euterpes.core.ports import RenderCallback
 
+BLOCK_FRAMES = 256
+"""Samples per callback: about 6 ms at 44.1 kHz."""
+
 
 class PortAudioOutput:
-    """An ``AudioOutput`` that plays through a ``sounddevice.OutputStream``."""
+    """An ``AudioOutput`` that plays through ``sounddevice`` (PortAudio)."""
 
-    def __init__(self, sample_rate: int = 44100) -> None:
-        """Store the rate; nothing opens until :meth:`start`."""
+    def __init__(self, sample_rate: int = 44100, block: int = BLOCK_FRAMES) -> None:
         self.sample_rate = sample_rate
+        self._block = block
         self._stream: Any = None
-        self._frames_delivered = 0
+        self._progress: tuple[int, float | None] = (0, None)
+        self.last_problem = ""
+        """The last thing the sound card or the render callback reported, for the log."""
 
     def start(self, render: RenderCallback) -> None:
-        """Open the stream; does nothing if already started.
+        """Open the default output device and start pulling sound from ``render``.
 
         Raises:
-            RuntimeError: If the audio device or driver is unavailable.
+            RuntimeError: If no output device can be opened.
         """
         if self._stream is not None:
             return
-        import sounddevice  # Imported here so tests can inject a fake.
+        import sounddevice
 
         try:
-            self._stream = sounddevice.OutputStream(
+            stream = sounddevice.OutputStream(
                 samplerate=self.sample_rate,
                 channels=1,
                 dtype="float32",
-                callback=self._make_callback(render),
+                blocksize=self._block,
+                latency="low",
+                callback=self._callback(render),
             )
-            self._stream.start()
-        except Exception as error:  # sounddevice raises many device errors.
-            self._stream = None
-            raise RuntimeError(f"audio device unavailable: {error}") from error
+            stream.start()
+        except Exception as error:  # PortAudio reports device problems with many types
+            raise RuntimeError(f"no sound output: {error}") from error
+        self._stream = stream
 
     def stop(self) -> None:
-        """Close the stream; does nothing if already stopped."""
-        if self._stream is None:
-            return
-        self._stream.close()
-        self._stream = None
+        """Close the device. Does nothing if it is not open."""
+        stream, self._stream = self._stream, None
+        if stream is not None:
+            stream.close()
 
     def stream_time(self) -> float:
-        """Seconds of sound delivered since :meth:`start`."""
-        return self._frames_delivered / self.sample_rate
+        """Seconds of sound delivered since the stream started, moving on between callbacks."""
+        frames, stamp = self._progress
+        seconds = frames / self.sample_rate
+        if stamp is None:
+            return seconds
+        return seconds + min(time.monotonic() - stamp, self._block / self.sample_rate)
 
-    def _make_callback(self, render: RenderCallback) -> Any:
-        """Build the sounddevice callback that pulls from ``render``.
-        
-        OutputStream callbacks receive only 4 arguments:
-        (outdata, frames, time, status). There is no indata for output-only streams.
-        """
-        def callback(outdata, frames, time, status):
+    def _callback(self, render: RenderCallback) -> Any:
+        def fill(outdata: Any, frames: int, _time: Any, status: Any) -> None:
             if status:
-                import sys
-                print(f"Audio underrun/overflow: {status}", file=sys.stderr)
+                self.last_problem = str(status)
             try:
-                block = render(frames)
-                self._frames_delivered += frames
-                # sounddevice expects shape (frames, channels) for stereo or just frames for mono
-                if block.ndim == 1:
-                    outdata[:, 0] = block
-                else:
-                    outdata[:] = block
-            except Exception as e:
-                import sys
-                print(f"Render error: {e}", file=sys.stderr)
+                outdata[:, 0] = render(frames)
+            except Exception as error:  # a fault in the mix must not kill the audio thread
+                self.last_problem = f"render failed: {error}"
                 outdata.fill(0)
+            delivered, _stamp = self._progress
+            self._progress = (delivered + frames, time.monotonic())
 
-        return callback
+        return fill
+
+
+class SilentOutput:
+    """An ``AudioOutput`` for machines without a sound card: nothing is heard, time still runs."""
+
+    sample_rate = 44100
+
+    def __init__(self) -> None:
+        self._origin = time.monotonic()
+
+    def start(self, render: RenderCallback) -> None:
+        """Accept the render callback and never call it."""
+
+    def stop(self) -> None:
+        """Nothing to close."""
+
+    def stream_time(self) -> float:
+        """Seconds since this output was made."""
+        return time.monotonic() - self._origin
