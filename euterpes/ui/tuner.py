@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from euterpes import settings
 from euterpes.core.frames import PitchFrame
 from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, reading
+from euterpes.dsp.tone import ReferenceTone
 from euterpes.i18n import _
 from euterpes.ui import theme
 
@@ -147,6 +148,8 @@ class TunerPage(QWidget):
         self._reference = QDoubleSpinBox()
         self._note = QLabel()
         self._quiet = 0
+        self._listening = False
+        self.tone = ReferenceTone(44100)
         self._build()
 
     def _build(self) -> None:
@@ -185,11 +188,22 @@ class TunerPage(QWidget):
         """The frequency of A4, in hertz."""
         return self._reference.value()
 
+    @property
+    def listening(self) -> bool:
+        """Whether the tuner is listening for input."""
+        return self._listening
+
+    @property
+    def tone_playing(self) -> bool:
+        """Whether the reference tone is playing."""
+        return self.tone.playing
+
     def _reference_changed(self, hertz: float) -> None:
         settings.put(settings.TUNER_REFERENCE, hertz)
         self.reference_changed.emit(hertz)
 
     def _toggled(self, on: bool) -> None:
+        self._listening = on
         self._listen.setText(_("Stop listening") if on else _("Listen"))
         if not on:
             self.show_frame(None)
