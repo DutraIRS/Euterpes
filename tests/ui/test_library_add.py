@@ -10,7 +10,7 @@ A_NAMED_LY = """\\version "2.26.0"
 \\score { \\new Staff { c'4 d'4 e'4 f'4 } }
 """
 
-AN_UNNAMED_LY = '\\version "2.26.0"\n\\score { \\new Staff { c\'4 d\'4 e\'4 f\'4 } }\n'
+AN_UNNAMED_LY = "\\version \"2.26.0\"\n\\score { \\new Staff { c'4 d'4 e'4 f'4 } }\n"
 
 
 def test_guess_piece_reads_title_and_composer_from_the_header():

@@ -123,9 +123,6 @@ def group_tree(
             by_first.setdefault(parts[0], []).append((parts[1:], piece))
         else:
             here.append(piece)
-    folders = tuple(
-        group_tree(rest, folder_name) for folder_name, rest in sorted(by_first.items())
-    )
+    folders = tuple(group_tree(rest, folder_name) for folder_name, rest in sorted(by_first.items()))
     pieces = tuple(sorted(here, key=lambda piece: (piece.composer, piece.title)))
     return LibraryNode(name=name, folders=folders, pieces=pieces)
-

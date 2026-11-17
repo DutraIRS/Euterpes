@@ -67,3 +67,8 @@ def test_out_of_range_notes_is_empty_when_everything_fits():
     flute = by_name("Flute")
     score = simple_score("C5:1/4 D5:1/4")
     assert out_of_range_notes(score.staves[0], flute) == []
+
+
+def test_the_piano_spans_its_eighty_eight_keys():
+    piano = by_name("Piano")
+    assert (piano.lowest.midi, piano.highest.midi) == (21, 108)

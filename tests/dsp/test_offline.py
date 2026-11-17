@@ -27,6 +27,25 @@ def test_render_score_runs_for_the_performance_plus_a_tail():
     assert np.all(np.abs(samples) <= 1.0)
 
 
+def test_a_long_piece_sounds_from_its_first_note_to_its_last():
+    # The synthesiser holds 48 voices; every note must still sound, not only the last 48.
+    melody = " ".join(f"{name}4:1/8" for name in "CDEFGABCDEFGABCDEFGAB" * 6)
+    score = simple_score(melody, tempo=240)
+    samples = render_score(score, sample_rate=RATE)
+    eighth = round(RATE * 0.125)
+    first, last = samples[:eighth], samples[-round(TAIL_SECONDS * RATE) - eighth :][:eighth]
+    assert np.sqrt(np.mean(first**2)) > 0.01
+    assert np.sqrt(np.mean(last**2)) > 0.01
+
+
+def test_a_repeated_note_is_struck_again():
+    score = simple_score("C4:1/4 C4:1/4", tempo=60)
+    samples = render_score(score, sample_rate=RATE)
+    second = samples[RATE : RATE + RATE // 50]  # the attack of the second note, at one second
+    before = samples[RATE - RATE // 50 : RATE]
+    assert np.abs(second).max() > np.abs(before).max()
+
+
 def test_render_score_of_silence_is_still_the_tail_long():
     score = simple_score("r:1", tempo=120)
     samples = render_score(score, sample_rate=RATE)
