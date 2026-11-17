@@ -1,34 +1,32 @@
-"""The metronome click as a sample buffer.
+"""The sound of the metronome: a short, bright tick.
 
-Kept separate from :class:`euterpes.dsp.synth.AdditiveSynth` only so the click sound can be
-built and inspected on its own; the synthesiser simply mixes these buffers into its output.
+A click is a sine burst that dies away in a few milliseconds. The accented click is higher and
+louder, so the first beat of a bar is heard without looking.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-CLICK_SECONDS = 0.002
-"""Length of the burst in seconds (2 ms)."""
+CLICK_SECONDS = 0.04
+"""The length of one click."""
 
-_BASE_GAIN = 0.5
-_ACCENT_GAIN = 1.0
+_DECAY_SECONDS = 0.006
+_ACCENT = (1568.0, 0.9)
+_PLAIN = (1046.5, 0.6)
 
 
 def make_click(sample_rate: int, accent: bool) -> np.ndarray:
-    """Return a short metronome click: noise plus a 1 kHz sine.
+    """One metronome click as samples.
 
     Args:
-        sample_rate: Samples per second of the stream the click will be mixed into.
-        accent: Whether this is a downbeat click, which is louder.
+        sample_rate: Samples per second of the stream the click is mixed into.
+        accent: Whether this is the first beat of a bar, which sounds higher and louder.
 
     Returns:
-        A float32 array of length ``CLICK_SECONDS * sample_rate`` with values in -1 to 1.
+        A float32 array of ``CLICK_SECONDS * sample_rate`` samples within -1 to 1.
     """
-    frames = int(CLICK_SECONDS * sample_rate)
-    t = np.arange(frames, dtype=np.float64) / sample_rate
-    noise = np.random.default_rng(seed=0).uniform(-1.0, 1.0, frames)
-    gain = _ACCENT_GAIN if accent else _BASE_GAIN
-    burst = 0.6 * noise + 0.4 * np.sin(2.0 * np.pi * 1000.0 * t)
-    envelope = np.exp(-t / (CLICK_SECONDS / 4.0))
-    return (gain * burst * envelope).astype(np.float32)
+    frequency, gain = _ACCENT if accent else _PLAIN
+    time = np.arange(int(CLICK_SECONDS * sample_rate), dtype=np.float64) / sample_rate
+    burst = np.sin(2.0 * np.pi * frequency * time) * np.exp(-time / _DECAY_SECONDS)
+    return (gain * burst).astype(np.float32)

@@ -1,855 +1,993 @@
-"""A tolerant recursive-descent parser for the LilyPond subset.
+"""A tolerant parser for the part of LilyPond the program understands.
 
-The result is an immutable tree of nodes. Anything the parser does not
-understand becomes a :class:`DiagnosticNode` that keeps the span of the input,
-and parsing continues after skipping one token: the parser never raises on any
-input. See PLAN.md 5.3 for the subset.
+It never raises. What it cannot make sense of becomes a diagnostic, and reading goes on after
+the token that confused it. What LilyPond fixes while reading is fixed here too: the note-name
+language, the duration a note inherits from the note before it, and the value of variables,
+which must be defined before they are used. The result is one tree of music: the first score
+of the file.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
-from euterpes.core.lilypond.lexer import (
-    KIND_COMMAND,
-    KIND_NUMBER,
-    KIND_STRING,
-    KIND_WORD,
-    Token,
-    significant,
-    tokenize,
+from euterpes.core.duration import Duration
+from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.names import DUTCH, LANGUAGES, note_name
+from euterpes.core.lilypond.syntax import (
+    BarCheckNode,
+    BarNode,
+    ClefNode,
+    ContextNode,
+    Diagnostic,
+    GraceNode,
+    KeyNode,
+    Marks,
+    ModeNode,
+    Node,
+    NoteNode,
+    PartialNode,
+    PitchMode,
+    PitchSyntax,
+    RepeatNode,
+    RestNode,
+    SequentialNode,
+    Severity,
+    SimultaneousNode,
+    TempoNode,
+    TimeNode,
+    TransposeNode,
+    TupletNode,
+    VoiceNumberNode,
 )
-from euterpes.core.model import Span
+from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TimeSignature
+from euterpes.core.text import N_
 
-NOTE_LETTERS = frozenset("cdefgabh")
-"""Letters that begin a LilyPond pitch, Dutch and German included."""
+STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
+GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
+MUSIC_CONTEXTS = STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice"}
 
-ALTERATIONS = {
-    "eeses": -2,
-    "eses": -2,
-    "isis": 2,
-    "is": 1,
-    "ees": -1,
-    "es": -1,
-    "sharp": 1,
-    "flat": -1,
+CLEFS = {
+    "treble": Clef.TREBLE,
+    "violin": Clef.TREBLE,
+    "G": Clef.TREBLE,
+    "bass": Clef.BASS,
+    "F": Clef.BASS,
+    "alto": Clef.ALTO,
+    "C": Clef.ALTO,
+    "tenor": Clef.TENOR,
+    "treble_8": Clef.TREBLE_8VB,
+    "G_8": Clef.TREBLE_8VB,
 }
-"""Accidental suffixes and their semitone change, matched longest first."""
-
-STRING_ARG_COMMANDS = frozenset({"version", "language", "bar"})
-MUSIC_ARG_COMMANDS = frozenset({"new", "context", "times", "transpose"})
-HEADER_FIELDS = frozenset(
-    {
-        "title",
-        "composer",
-        "subtitle",
-        "subsubtitle",
-        "instrument",
-        "opus",
-        "piece",
-        "poet",
-        "arranger",
-    }
+BARLINES = {
+    "|": Barline.NORMAL,
+    "||": Barline.DOUBLE,
+    "|.": Barline.FINAL,
+    ".|:": Barline.REPEAT_START,
+    ":|.": Barline.REPEAT_END,
+    ":|.|:": Barline.REPEAT_END_START,
+    ":..:": Barline.REPEAT_END_START,
+    ":|.:": Barline.REPEAT_END_START,
+    "": Barline.INVISIBLE,
+}
+DYNAMICS = frozenset(
+    {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
+    | {"fp", "sf", "sff", "sp", "spp", "sfz", "rfz", "fz", "sfp"}
 )
-LAYOUT_COMMANDS = frozenset({"layout", "midi", "paper"})
+ARTICULATIONS = frozenset(
+    {"staccato", "staccatissimo", "accent", "marcato", "tenuto", "portato", "fermata"}
+    | {"shortfermata", "longfermata", "verylongfermata", "trill", "prall", "mordent", "turn"}
+    | {"stopped", "open", "upbow", "downbow", "flageolet", "espressivo", "snappizzicato"}
+)
+SHORTHANDS = {
+    ".": "staccato",
+    ">": "accent",
+    "-": "tenuto",
+    "^": "marcato",
+    "_": "portato",
+    "!": "staccatissimo",
+    "+": "stopped",
+}
+HARMLESS_AFTER_NOTE = frozenset(
+    {"<", ">", "!", "[", "]", "glissando", "arpeggio", "laissezVibrer", "repeatTie"}
+    | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
+    | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan", "cresc"}
+    | {"decresc", "dim", "enddim", "endcresc", "harmonic"}
+)
+LAYOUT_ONLY = frozenset(
+    {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
+    | {"stemUp", "stemDown", "stemNeutral", "slurUp", "slurDown", "slurNeutral", "tieUp"}
+    | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
+    | {"tupletDown", "tupletNeutral", "phrasingSlurUp", "phrasingSlurDown", "slurDashed"}
+    | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn", "cadenzaOn", "cadenzaOff"}
+    | {"numericTimeSignature", "defaultTimeSignature", "fine", "segno", "coda", "default"}
+    | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures"}
+    | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
+    | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
+    | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}
+)
+KEPT_BLOCKS = frozenset(
+    {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
+    | {"figuremode", "figures", "notemode", "markuplist"}
+)
+PATH_COMMANDS = frozenset({"override", "revert", "set", "unset", "omit", "hide"})
+ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "include", "tag"})
+VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
+MODES = frozenset(
+    {"major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian"}
+    | {"locrian"}
+)
+GRACES = frozenset({"grace", "acciaccatura", "appoggiatura", "slashedGrace"})
+SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
+LONG_DURATIONS = {"breve": -1, "longa": -2, "maxima": -3}
+SHORTEST_VALUE = 128
 
 
-@dataclass(frozen=True, slots=True)
-class Node:
-    """The base of every syntax node.
-
-    Attributes:
-        span: Where the node is written in the source.
-    """
-
-    span: Span
-
-
-@dataclass(frozen=True, slots=True)
-class MusicSeq(Node):
-    """Music in sequence: ``{ ... }``."""
-
-    items: tuple[Node, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class MusicSim(Node):
-    """Simultaneous music: ``<< ... >>``."""
-
-    items: tuple[Node, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class PitchAtom(Node):
-    """One written pitch.
-
-    Attributes:
-        name: The letter, without alteration or octave marks.
-        alter: Semitones of the written accidental, 0 for none.
-        octave_marks: ``'`` up, ``,`` down.
-        forced: The ``!`` mark.
-        cautionary: The ``?`` mark.
-    """
-
-    name: str
-    alter: int = 0
-    octave_marks: int = 0
-    forced: bool = False
-    cautionary: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class DurationLit(Node):
-    """A written duration: value, dots and multiplier.
-
-    Attributes:
-        log2: The note value as a power of two (4 is a quarter), or None absent.
-        dots: The number of augmentation dots.
-        multiplier: The ``*n/m`` factor, None when absent.
-    """
-
-    log2: int | None
-    dots: int = 0
-    multiplier: Fraction | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class NoteNode(Node):
-    """A note or chord with its duration and tie.
+@dataclass
+class ParsedFile:
+    """What the parser found in a file.
 
     Attributes:
-        pitches: The written pitches; several make a chord.
-        duration: The written duration with dots and multiplier, or None when
-            inherited.
-        tie: Whether a tie follows.
+        music: The music of the first score, or None if there is none.
+        header: The header fields, the score's own overriding the file's.
+        diagnostics: What went wrong or was kept without being understood, in text order.
     """
 
-    pitches: tuple[PitchAtom, ...]
-    duration: DurationLit | None
-    tie: bool = False
+    music: Node | None = None
+    header: dict[str, str] = field(default_factory=dict)
+    diagnostics: list[Diagnostic] = field(default_factory=list)
 
 
-@dataclass(frozen=True, slots=True)
-class RestNode(Node):
-    """A rest ``r`` or full-bar rest ``R``.
-
-    Attributes:
-        full_bar: Whether this is the full-bar rest ``R``.
-        duration: The written duration, or None when inherited.
-    """
-
-    full_bar: bool
-    duration: DurationLit | None = None
+def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
+    """Parse the meaningful tokens of a file (no whitespace or comments)."""
+    parser = _Parser(tokens)
+    parser.parse_file()
+    return parser.result
 
 
-@dataclass(frozen=True, slots=True)
-class SkipNode(Node):
-    """An invisible skip ``s``.
-
-    Attributes:
-        duration: The written duration, or None when inherited.
-    """
-
-    duration: DurationLit | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class BarCheckNode(Node):
-    """A bar check ``|``."""
-
-
-@dataclass(frozen=True, slots=True)
-class CommandNode(Node):
-    r"""A command such as ``\\time 3/4``.
-
-    Attributes:
-        name: The command without the backslash.
-        args: The parsed arguments: tokens, strings and nested nodes.
-    """
-
-    name: str
-    args: tuple[Token | Node | str, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class AssignmentNode(Node):
-    """``name = music``: the binding of a variable.
-
-    Attributes:
-        name: The variable name.
-        value: The music it is bound to, or None when absent.
-    """
-
-    name: str
-    value: Node | None
-
-
-@dataclass(frozen=True, slots=True)
-class HeaderNode(Node):
-    r"""A ``\\header`` block with its fields."""
-
-    fields: tuple[tuple[str, str], ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class ScoreNode(Node):
-    r"""A ``\\score`` block: one body of music, layout blocks skipped."""
-
-    music: Node | None
-
-
-@dataclass(frozen=True, slots=True)
-class RepeatNode(Node):
-    r"""``\\repeat kind count body`` with optional ``\\alternative`` branches.
-
-    Attributes:
-        kind: ``unfold`` or ``volta``.
-        count: The repeat count.
-        body: The repeated music, or None.
-        alternatives: The ``\\alternative`` branches in order, if present.
-    """
-
-    kind: str
-    count: int
-    body: Node | None
-    alternatives: tuple[Node, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class VarRefNode(Node):
-    """A use of a variable: a bare word at music position.
-
-    Attributes:
-        name: The variable name.
-    """
-
-    name: str
-
-
-@dataclass(frozen=True, slots=True)
-class DiagnosticNode(Node):
-    """Input the parser did not understand, kept with its place.
-
-    Attributes:
-        message: The English message, marked for translation at the document.
-        args: The values the message formats with.
-        kind: ``error``, ``warning`` or ``info``.
-    """
-
-    message: str
-    args: tuple[object, ...] = ()
-    kind: str = "error"
-
-
-@dataclass(frozen=True, slots=True)
-class SourceFile(Node):
-    """A whole file: the top-level items in order."""
-
-    items: tuple[Node, ...]
-
-
-def parse(text: str) -> SourceFile:
-    """Parse LilyPond text into a tree that never omits input silently.
-
-    Never raises: input outside the subset becomes :class:`DiagnosticNode`.
-    """
-    return MusicParser(significant(tokenize(text))).parse_file()
-
-
-def parse_tokens(tokens: Sequence[Token]) -> SourceFile:
-    """Parse a token sequence; the fuzz-test entry point for random tokens."""
-    return MusicParser(tuple(tokens)).parse_file()
-
-
-class _Cursor:
-    """A cursor over the significant tokens."""
+class _Parser:
+    """The reader of one file. Its state is what LilyPond keeps while reading."""
 
     def __init__(self, tokens: Sequence[Token]) -> None:
-        self.tokens = tuple(tokens)
-        self.i = 0
+        self._tokens = tuple(tokens)
+        self._index = 0
+        self._language = DUTCH
+        self._inherited = Duration(2)
+        self._variables: dict[str, Node | None] = {}
+        self._score_header: dict[str, str] = {}
+        self.result = ParsedFile()
 
-    def peek(self, ahead: int = 0) -> Token | None:
-        """The token ``ahead`` positions from here, or None past the end."""
-        index = self.i + ahead
-        return self.tokens[index] if index < len(self.tokens) else None
+    # Reading tokens ------------------------------------------------------------------------
 
-    def advance(self) -> Token | None:
-        """Consume and return the current token, or None at the end."""
-        token = self.peek()
-        if token is not None:
-            self.i += 1
+    def _peek(self, ahead: int = 0) -> Token | None:
+        index = self._index + ahead
+        return self._tokens[index] if index < len(self._tokens) else None
+
+    def _take(self) -> Token:
+        token = self._tokens[self._index]
+        self._index += 1
         return token
 
-    def at_end(self) -> bool:
-        """Whether every token is consumed."""
-        return self.i >= len(self.tokens)
+    def _at(self, kind: TokenKind, text: str | None = None) -> bool:
+        token = self._peek()
+        return token is not None and token.kind is kind and (text is None or token.text == text)
 
-    def span_from(self, start: int) -> Span:
-        """The span from offset ``start`` to the last consumed token's end."""
-        end = self.tokens[self.i - 1].end if self.i else start
-        return Span(start, max(start, end))
+    def _at_command(self, *names: str) -> bool:
+        token = self._peek()
+        return token is not None and token.kind is TokenKind.COMMAND and token.text[1:] in names
 
-    def skip_one(self, message: str, kind: str = "error") -> DiagnosticNode:
-        """Report the current token and skip exactly it."""
-        token = self.peek()
-        if token is None:
-            return DiagnosticNode(Span(self.i, self.i), message, (), kind)
-        self.advance()
-        return DiagnosticNode(token.span, message, (token.text,), kind)
+    def _accept(self, kind: TokenKind, text: str | None = None) -> Token | None:
+        return self._take() if self._at(kind, text) else None
 
-
-class MusicParser(_Cursor):
-    """The parser: file structure and, inside braces, music tokens."""
-
-    def __init__(self, tokens: Sequence[Token]) -> None:
-        super().__init__(tokens)
-        self._extra: list[Node] = []
-
-    def parse_file(self) -> SourceFile:
-        """Read top-level items until the input ends."""
-        items = self.parse_items_until()
-        end = self.tokens[-1].end if self.tokens else 0
-        return SourceFile(Span(0, end), items)
-
-    def parse_items_until(self, *stoppers: str) -> tuple[Node, ...]:
-        """Read items until a stopper token or the end; the stopper stays."""
-        items: list[Node] = []
-        while not self.at_end():
-            token = self.peek()
+    def _attached(self, kind: TokenKind, text: str | None = None) -> Token | None:
+        """The next token, taken only if it touches the previous one and matches."""
+        if self._index and self._at(kind, text):
+            token = self._peek()
             assert token is not None
-            if stoppers and token.kind == "punct" and token.text in stoppers:
-                break
-            item = self.parse_item()
-            if item is not None:
-                items.append(item)
-            items.extend(self._extra)
-            self._extra.clear()
-        return tuple(items)
-
-    def parse_item(self) -> Node | None:
-        """Read one item: a command, a group, an assignment or a music token."""
-        token = self.peek()
-        if token is None:
-            return None
-        if token.kind == KIND_COMMAND:
-            return self.parse_command()
-        if token.kind == "punct":
-            return self.parse_punct()
-        if token.kind == KIND_WORD:
-            return self.parse_word()
-        if token.kind == KIND_STRING:
-            return self.skip_one("a string alone is not music here")
-        return self.skip_one("unexpected token")
-
-    def parse_punct(self) -> Node:
-        """Read one punctuation item: a group, a bar check or a chord."""
-        token = self.peek()
-        assert token is not None
-        start = token.start
-        if token.is_punct("{"):
-            self.advance()
-            items = self.parse_items_until("}")
-            self._close("}")
-            return MusicSeq(self.span_from(start), items)
-        if token.is_punct("<<"):
-            self.advance()
-            items = self.parse_items_until(">>")
-            self._close(">>")
-            return MusicSim(self.span_from(start), items)
-        if token.is_punct("|"):
-            self.advance()
-            return BarCheckNode(token.span)
-        if token.is_punct("<"):
-            return self.parse_chord()
-        if token.is_punct("~"):
-            return self.skip_one("a tie must follow a note")
-        return self.skip_one("unexpected punctuation")
-
-    def _close(self, closer: str) -> None:
-        """Consume the closing token when it is there, report otherwise."""
-        token = self.peek()
-        if token is not None and token.is_punct(closer):
-            self.advance()
-        elif token is not None:
-            self._extra.append(
-                DiagnosticNode(token.span, "group is missing its closing bar", (closer,))
-            )
-
-    def parse_word(self) -> Node:
-        """Read one word: an assignment, a pitch, a rest, a skip or a variable."""
-        token = self.peek()
-        assert token is not None
-        if self._is_assignment():
-            return self.parse_assignment()
-        first = token.text[0].lower()
-        if first in NOTE_LETTERS and self._is_pitch_word(token.text):
-            return self.parse_note()
-        if token.text in ("r", "R"):
-            return self.parse_rest()
-        if token.text == "s":
-            return self.parse_skip()
-        self.advance()
-        return VarRefNode(token.span, token.text)
-
-    def _is_assignment(self) -> bool:
-        """Whether the current word is directly followed by ``=``."""
-        nxt = self.peek(1)
-        return nxt is not None and nxt.is_punct("=")
-
-    def parse_assignment(self) -> Node:
-        """Read ``name = music``."""
-        token = self.advance()
-        assert token is not None
-        self.advance()  # '='
-        value = None if self.at_end() else self.parse_item()
-        return AssignmentNode(self.span_from(token.start), token.text, value)
-
-    def parse_note(self) -> Node:
-        """Read a note or chord with its duration, tie and post-events."""
-        start = self.peek().start
-        if self.peek() is not None and self.peek().is_punct("<"):
-            pitches = self._chord_pitches()
-        else:
-            pitch = self._read_pitch()
-            pitches = (pitch,) if pitch is not None else ()
-        duration = self._read_duration()
-        tie = False
-        if self.peek() is not None and self.peek().is_punct("~"):
-            self.advance()
-            tie = True
-        self._read_post_events()
-        return NoteNode(self.span_from(start), pitches, duration, tie)
-
-    def _chord_pitches(self) -> tuple[PitchAtom, ...]:
-        """Read ``< c e g >``: the pitches of one chord."""
-        start = self.peek().start
-        self.advance()  # '<'
-        pitches: list[PitchAtom] = []
-        while not self.at_end():
-            token = self.peek()
-            assert token is not None
-            if token.is_punct(">"):
-                self.advance()
-                break
-            pitch = self._read_pitch()
-            if pitch is None:
-                self.skip_one("unexpected token in a chord")
-            else:
-                pitches.append(pitch)
-        del start
-        return tuple(pitches)
-
-    def _read_pitch(self) -> PitchAtom | None:
-        """Read one written pitch with its marks, or None."""
-        token = self.peek()
-        if token is None or token.kind != KIND_WORD:
-            return None
-        if token.text[0].lower() not in NOTE_LETTERS or not self._is_pitch_word(token.text):
-            return None
-        self.advance()
-        letter = token.text[0].lower()
-        rest = token.text[1:]
-        return PitchAtom(
-            token.span,
-            letter,
-            _alteration_of(rest),
-            _octave_marks_of(rest),
-            "!" in rest,
-            "?" in rest,
-        )
-
-    @staticmethod
-    def _is_pitch_word(text: str) -> bool:
-        """Whether a word is a pitch: a note letter plus only pitch marks."""
-        rest = text[1:].lower()
-        return all(ch in "isescdefgabh'.,!?riszharpfltd" for ch in rest) and rest == _pitch_suffix(
-            rest
-        )
-
-    def parse_rest(self) -> Node:
-        """Read ``r`` or ``R`` with its duration."""
-        token = self.advance()
-        assert token is not None
-        duration = self._read_duration()
-        return RestNode(self.span_from(token.start), token.text == "R", duration)
-
-    def parse_skip(self) -> Node:
-        """Read an invisible skip ``s`` with its duration."""
-        token = self.advance()
-        assert token is not None
-        duration = self._read_duration()
-        return SkipNode(self.span_from(token.start), duration)
-
-    def _read_duration(self) -> DurationLit | None:
-        """Read an optional duration; None when nothing is written.
-
-        A number that is not a power of two is reported and skipped.
-        """
-        start = self.peek().start if self.peek() else 0
-        log2: int | None = None
-        token = self.peek()
-        if token is not None and token.kind == KIND_NUMBER and token.text.isdigit():
-            self.advance()
-            value = int(token.text)
-            if value > 0 and value & (value - 1) == 0:
-                log2 = value.bit_length() - 1
-            else:
-                self._extra.append(
-                    DiagnosticNode(
-                        token.span, "not a note value: {0}", (token.text,), "warning"
-                    )
-                )
-        dots = 0
-        while self.peek() is not None and self.peek().is_punct("."):
-            self.advance()
-            dots += 1
-        multiplier = self._read_multiplier()
-        if log2 is None and dots == 0 and multiplier is None:
-            return None
-        return DurationLit(self.span_from(start), log2, dots, multiplier)
-
-    def _read_multiplier(self) -> Fraction | None:
-        """Read ``*n``, ``*n/m`` or ``*0.5`` after a duration."""
-        if self.peek() is None or not self.peek().is_punct("*"):
-            return None
-        self.advance()
-        left = self.peek()
-        if left is None or left.kind != KIND_NUMBER:
-            return None
-        self.advance()
-        if self.peek() is not None and self.peek().is_punct("/"):
-            self.advance()
-            right = self.peek()
-            if right is not None and right.kind == KIND_NUMBER:
-                self.advance()
-                return _fraction(left.text, right.text)
-            return None
-        return _fraction(left.text, "1")
-
-    def _read_post_events(self) -> None:
-        """Consume post-events (slurs, fingerings, dynamics) after a note."""
-        ignored = 0
-        while self.peek() is not None:
-            token = self.peek()
-            if token.kind == "other" or token.is_punct("(") or token.is_punct(")"):
-                self.advance()
-                ignored += 1
-                continue
-            break
-        if ignored:
-            self._extra.append(
-                DiagnosticNode(
-                    self.tokens[self.i - 1].span if self.i else Span(0, 0),
-                    "post-events are kept as written but not shown",
-                    (),
-                    "info",
-                )
-            )
-
-    def parse_command(self) -> Node:
-        r"""Read one ``\\command`` with the arguments the subset knows."""
-        token = self.advance()
-        assert token is not None
-        name = token.text[1:]
-        start = token.start
-        handler = _COMMANDS.get(name)
-        if handler is not None:
-            return handler(self, start)
-        if name in STRING_ARG_COMMANDS:
-            return self._string_arg_command(name, start)
-        if name in MUSIC_ARG_COMMANDS:
-            return self._music_arg_command(name, start)
-        return self._bare_command(name, start)
-
-    def _bare_command(self, name: str, start: int) -> CommandNode:
-        """A command with no arguments that the interpreter may still know."""
-        return CommandNode(self.span_from(start), name, ())
-
-    def _string_arg_command(self, name: str, start: int) -> CommandNode:
-        """A command whose one argument is a quoted string."""
-        token = self.peek()
-        if token is not None and token.kind == KIND_STRING:
-            self.advance()
-            return CommandNode(self.span_from(start), name, (token,))
-        return CommandNode(self.span_from(start), name, ())
-
-    def _music_arg_command(self, name: str, start: int) -> CommandNode:
-        """A command with an optional word, an optional name and one body."""
-        args: list[Token | Node | str] = []
-        token = self.peek()
-        if token is not None and token.kind == KIND_WORD:
-            self.advance()
-            args.append(token.text)
-        token = self.peek()
-        if token is not None and token.kind == KIND_STRING:
-            self.advance()
-            args.append(token.text[1:-1])
-        body = None if self.at_end() else self.parse_item()
-        self._extra.extend(self._extra_pending(body))
-        if body is not None:
-            args.append(body)
-        return CommandNode(self.span_from(start), name, tuple(args))
-
-    def _cmd_version(self, start: int) -> CommandNode:
-        r"""``\\version "2.26.0"``."""
-        return self._string_arg_command("version", start)
-
-    def _cmd_header(self, start: int) -> Node:
-        r"""``\\header { title = "..." }``."""
-        fields: list[tuple[str, str]] = []
-        if self.peek() is not None and self.peek().is_punct("{"):
-            self.advance()
-            fields = self._header_fields()
-        return HeaderNode(self.span_from(start), tuple(fields))
-
-    def _header_fields(self) -> list[tuple[str, str]]:
-        """The ``name = "value"`` pairs until the closing brace."""
-        fields: list[tuple[str, str]] = []
-        while not self.at_end():
-            token = self.peek()
-            assert token is not None
-            if token.is_punct("}"):
-                self.advance()
-                break
-            field = self._header_field()
-            if field is not None:
-                fields.append(field)
-        return fields
-
-    def _header_field(self) -> tuple[str, str] | None:
-        """One header field, or None after reporting an unknown item."""
-        token = self.peek()
-        assert token is not None
-        if token.kind != KIND_WORD or token.text not in HEADER_FIELDS:
-            self.skip_one("unknown header field")
-            return None
-        name = self.advance()
-        assert name is not None
-        value = ""
-        if self.peek() is not None and self.peek().is_punct("="):
-            self.advance()
-            value_token = self.peek()
-            if value_token is not None and value_token.kind == KIND_STRING:
-                self.advance()
-                value = value_token.text[1:-1]
-        return name.text, value
-
-    def _cmd_score(self, start: int) -> Node:
-        r"""``\\score { music \\layout { } }``: keep the music alone."""
-        if self.peek() is None or not self.peek().is_punct("{"):
-            return ScoreNode(self.span_from(start), None)
-        self.advance()
-        items: list[Node] = []
-        while not self.at_end():
-            token = self.peek()
-            assert token is not None
-            if token.is_punct("}"):
-                self.advance()
-                break
-            if token.kind == KIND_COMMAND and token.text[1:] in LAYOUT_COMMANDS:
-                self._skip_command_block()
-                continue
-            item = self.parse_item()
-            if item is not None:
-                items.append(item)
-            items.extend(self._extra)
-            self._extra.clear()
-        music = items[0] if len(items) == 1 else MusicSeq(self.span_from(start), tuple(items))
-        return ScoreNode(self.span_from(start), music)
-
-    def _skip_command_block(self) -> None:
-        r"""Skip a ``\\layout`` or ``\\midi`` block without interpreting it."""
-        self.advance()
-        if self.peek() is not None and self.peek().is_punct("{"):
-            depth = 0
-            while not self.at_end():
-                token = self.advance()
-                assert token is not None
-                if token.is_punct("{"):
-                    depth += 1
-                elif token.is_punct("}"):
-                    depth -= 1
-                    if depth == 0:
-                        return
-
-    def _cmd_repeat(self, start: int) -> Node:
-        r"""``\\repeat kind count body`` with a direct ``\\alternative``."""
-        kind = self._read_word_arg() or "volta"
-        count = self._read_count_arg()
-        body = None if self.at_end() else self.parse_item()
-        self._extra.extend(self._extra_pending(body))
-        alternatives: tuple[Node, ...] = ()
-        token = self.peek()
-        if token is not None and token.kind == KIND_COMMAND and token.text == "\\alternative":
-            alternatives = self._cmd_alternative(self.advance().start)
-        return RepeatNode(self.span_from(start), kind, count, body, alternatives)
-
-    def _read_word_arg(self) -> str | None:
-        """The next word argument, when it is there."""
-        token = self.peek()
-        if token is not None and token.kind == KIND_WORD:
-            self.advance()
-            return token.text
+            if token.start == self._tokens[self._index - 1].end:
+                return self._take()
         return None
 
-    def _read_count_arg(self) -> int:
-        """The repeat count, or 2 when it is missing."""
-        token = self.peek()
-        if token is not None and token.kind == KIND_NUMBER:
-            self.advance()
-            try:
-                return max(1, int(token.text))
-            except ValueError:
-                return 2
-        return 2
+    def _end(self, start: int) -> Span:
+        """The span from ``start`` to the end of the last token taken."""
+        last = self._tokens[self._index - 1].end if self._index else start
+        return Span(start, max(start, last))
 
-    def _cmd_alternative(self, start: int) -> tuple[Node, ...]:
-        r"""``\\alternative { { } { } }``: the branches."""
-        if self.peek() is None or not self.peek().is_punct("{"):
-            return ()
-        self.advance()
-        items = self.parse_items_until("}")
-        self._close("}")
-        branches = tuple(items)
-        self._extra.append(
-            DiagnosticNode(self.span_from(start), "alternatives", (), "info")
-        )
-        self._extra.clear()
-        return branches
+    def _report(self, severity: Severity, message: str, span: Span, **values: str) -> None:
+        self.result.diagnostics.append(Diagnostic(severity, message, tuple(values.items()), span))
 
-    def _cmd_time(self, start: int) -> CommandNode:
-        r"""``\\time 3/4`` as number, slash and number tokens."""
-        args: list[Token] = []
-        for _ in range(3):
-            token = self.peek()
-            if token is not None and (token.kind == KIND_NUMBER or token.is_punct("/")):
-                args.append(self.advance())
+    def _unexpected(self) -> None:
+        token = self._take()
+        self._report(Severity.ERROR, N_("Unexpected {text}"), token.span, text=token.text)
+
+    # The file ------------------------------------------------------------------------------
+
+    def parse_file(self) -> None:
+        """Read the whole file: settings, variables and scores."""
+        while self._peek() is not None:
+            self._top_level_item()
+        self.result.header.update(self._score_header)
+
+    def _top_level_item(self) -> None:
+        token = self._peek()
+        assert token is not None
+        following = self._peek(1)
+        if token.kind is TokenKind.WORD and following is not None and following.text == "=":
+            self._assignment()
+        elif token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS:
+            _FILE_COMMANDS[token.text[1:]](self)
+        else:
+            start = token.start
+            music = self._music()
+            if music is not None:
+                self._offer_score(music, self._end(start))
+
+    def _offer_score(self, music: Node, span: Span) -> None:
+        if self.result.music is None:
+            self.result.music = music
+        else:
+            self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
+
+    def _assignment(self) -> None:
+        name = self._take()
+        self._take()  # '='
+        token = self._peek()
+        if token is None:
+            self._report(Severity.ERROR, N_("{name} is given no value"), name.span, name=name.text)
+            return
+        if token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
+            self._take()
+            self._variables[name.text] = None
+        elif self._at_command("markup"):
+            self._take()
+            self._skip_markup()
+            self._variables[name.text] = None
+        else:
+            self._variables[name.text] = self._music()
+
+    def _version(self) -> None:
+        self._take()
+        self._accept(TokenKind.STRING)
+
+    def _language_command(self) -> None:
+        command = self._take()
+        token = self._accept(TokenKind.STRING)
+        language = token.text.strip('"') if token else ""
+        if language in LANGUAGES:
+            self._language = language
+        else:
+            message = N_("Only Dutch and English note names are understood; reading Dutch names")
+            self._report(Severity.WARNING, message, self._end(command.start))
+            self._language = DUTCH
+
+    def _header(self, into: dict[str, str] | None = None) -> None:
+        self._take()
+        target = self.result.header if into is None else into
+        if not self._accept(TokenKind.OPEN_BRACE):
+            return
+        while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
+            self._header_field(target)
+
+    def _header_field(self, target: dict[str, str]) -> None:
+        name = self._accept(TokenKind.WORD)
+        if name is None or not self._accept(TokenKind.PUNCTUATION, "="):
+            self._unexpected()
+            return
+        value = self._accept(TokenKind.STRING)
+        if value is not None:
+            target[name.text] = value.text[1:-1]
+        elif self._at_command("markup"):
+            self._take()
+            self._skip_markup()
+        elif self._peek() is not None:
+            self._take()
+
+    def _silent_block(self) -> None:
+        self._take()
+        self._skip_block()
+
+    def _score(self) -> None:
+        start = self._take().start
+        if not self._accept(TokenKind.OPEN_BRACE):
+            self._report(Severity.ERROR, N_("A score needs braces"), self._end(start))
+            return
+        music: Node | None = None
+        while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
+            if self._at_command("header"):
+                self._header(self._score_header if self.result.music is None else {})
+            elif self._at_command(*SILENT_BLOCKS):
+                self._silent_block()
             else:
-                break
-        return CommandNode(self.span_from(start), "time", tuple(args))
+                found = self._music()
+                music = music or found
+        if music is not None:
+            self._offer_score(music, self._end(start))
 
-    def _cmd_partial(self, start: int) -> CommandNode:
-        r"""``\\partial 4``."""
-        duration = self._read_duration()
-        args = () if duration is None else (duration,)
-        return CommandNode(self.span_from(start), "partial", args)
+    def _book(self) -> None:
+        self._take()
+        if self._accept(TokenKind.OPEN_BRACE):
+            while self._peek() is not None and not self._accept(TokenKind.CLOSE_BRACE):
+                self._top_level_item()
 
-    def _cmd_tempo(self, start: int) -> CommandNode:
-        r"""``\\tempo 4 = 120`` or ``\\tempo "Andante"``."""
-        args: list[Token] = []
-        token = self.peek()
-        if token is not None and token.kind == KIND_STRING:
-            args.append(self.advance())
-        token = self.peek()
-        if token is not None and token.kind == KIND_NUMBER:
-            args.append(self.advance())
-            if self.peek() is not None and self.peek().is_punct("="):
-                args.append(self.advance())
-                token = self.peek()
-                if token is not None and token.kind == KIND_NUMBER:
-                    args.append(self.advance())
-        return CommandNode(self.span_from(start), "tempo", tuple(args))
+    def _kept_markup(self) -> None:
+        start = self._take().start
+        self._skip_markup()
+        self._kept("markup", start)
 
-    def _cmd_key(self, start: int) -> CommandNode:
-        r"""``\\key c \\major``."""
-        args: list[Token] = []
-        token = self.peek()
-        if token is not None and token.kind == KIND_WORD:
-            args.append(self.advance())
-        token = self.peek()
-        if token is not None and token.kind == KIND_COMMAND:
-            args.append(self.advance())
-        return CommandNode(self.span_from(start), "key", tuple(args))
+    # Music ---------------------------------------------------------------------------------
 
-    def _cmd_clef(self, start: int) -> CommandNode:
-        r"""``\\clef "treble"`` or ``\\clef treble``."""
-        token = self.peek()
-        if token is not None and (token.kind == KIND_STRING or token.kind == KIND_WORD):
-            self.advance()
-            return CommandNode(self.span_from(start), "clef", (token,))
-        return CommandNode(self.span_from(start), "clef", ())
+    def _music(self) -> Node | None:
+        """One music expression, or None after reporting or skipping what is not music.
 
-    def _cmd_bar(self, start: int) -> CommandNode:
-        r"""``\\bar "||"``."""
-        return self._string_arg_command("bar", start)
+        Always takes at least one token, so loops over it always end.
+        """
+        token = self._peek()
+        assert token is not None
+        handler = _MUSIC_BY_KIND.get(token.kind)
+        if handler is not None:
+            return handler(self)
+        if token.kind is TokenKind.SCHEME:
+            self._take()
+            self._kept("Scheme", token.start)
+            return None
+        self._unexpected()
+        return None
 
-    def _cmd_mode(self, start: int, name: str = "relative") -> CommandNode:
-        r"""``\\relative`` and ``\\fixed``: an optional pitch and a body."""
-        args: list[Token | Node] = []
-        pitch = self._read_pitch()
-        if pitch is not None:
-            args.append(pitch)
-        body = None if self.at_end() else self.parse_item()
-        if body is not None:
-            args.append(body)
-        return CommandNode(self.span_from(start), name, tuple(args))
+    def _sequential(self) -> Node:
+        start = self._take().start
+        items = self._items_until(TokenKind.CLOSE_BRACE)
+        if not self._accept(TokenKind.CLOSE_BRACE):
+            self._report(Severity.ERROR, N_("A brace is not closed"), Span(start, start + 1))
+        return SequentialNode(self._end(start), tuple(items))
 
-    def parse_chord(self) -> Node:
-        """Parse a chord ``<c e g>`` (not yet implemented)."""
-        # TODO: Implement chord parsing
-        return self.skip_one("chord parsing not yet implemented")
+    def _items_until(self, closer: TokenKind) -> list[Node]:
+        items: list[Node] = []
+        while self._peek() is not None and not self._at(closer):
+            item = self._music()
+            if item is not None:
+                items.append(item)
+        return items
 
-    def skip_one(self, reason: str) -> DiagnosticNode:
-        """Skip one token and return a diagnostic node."""
-        token = self.advance()
-        return DiagnosticNode(token.span if token else Span(0, 0), reason)
+    def _simultaneous(self) -> Node:
+        start = self._take().start
+        groups: list[list[Node]] = [[]]
+        while self._peek() is not None and not self._at(TokenKind.CLOSE_SIMULTANEOUS):
+            if self._at_command("\\"):
+                self._take()
+                groups.append([])
+                continue
+            item = self._music()
+            if item is not None:
+                groups[-1].append(item)
+        if not self._accept(TokenKind.CLOSE_SIMULTANEOUS):
+            self._report(Severity.ERROR, N_("A << is not closed"), Span(start, start + 2))
+        return SimultaneousNode(self._end(start), tuple(tuple(group) for group in groups))
 
-    def _extra_pending(self, body: Node | None) -> list[Node]:
-        """Extract extra events from a body node (not yet implemented)."""
-        # TODO: Implement extraction of extra events
-        return []
+    def _bar_check(self) -> Node:
+        return BarCheckNode(self._take().span)
+
+    def _word(self) -> Node | None:
+        token = self._peek()
+        assert token is not None
+        if token.text in ("r", "R", "s"):
+            return self._rest(_REST_KINDS[token.text])
+        if token.text == "q":
+            return self._chord_repeat()
+        if note_name(token.text, self._language) is not None:
+            return self._note()
+        self._take()
+        self._report(Severity.ERROR, N_("{word} is not a note name"), token.span, word=token.text)
+        return None
+
+    def _note(self) -> Node:
+        start = self._index
+        pitch = self._pitch()
+        assert pitch is not None
+        duration, written = self._duration_or_inherited()
+        marks, tie, rest = self._marks()
+        return NoteNode(
+            self._end(self._tokens[start].start),
+            (pitch,),
+            False,
+            duration,
+            written,
+            tie,
+            marks,
+            rest,
+            language=self._language,
+        )
+
+    def _chord(self) -> Node:
+        start = self._take().start
+        pitches: list[PitchSyntax] = []
+        while self._peek() is not None and not self._at(TokenKind.CLOSE_CHORD):
+            pitch = self._pitch()
+            if pitch is None:
+                self._unexpected()
+                continue
+            _marks, tie, _rest = self._marks()  # a chord note may carry a tie or an articulation
+            pitches.append(replace(pitch, tie=True) if tie else pitch)
+        if not self._accept(TokenKind.CLOSE_CHORD):
+            self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
+        duration, written = self._duration_or_inherited()
+        marks, tie, _rest = self._marks()
+        span = self._end(start)
+        return NoteNode(
+            span, tuple(pitches), True, duration, written, tie, marks, language=self._language
+        )
+
+    def _chord_repeat(self) -> Node:
+        start = self._take().start
+        duration, written = self._duration_or_inherited()
+        marks, tie, _rest = self._marks()
+        span = self._end(start)
+        return NoteNode(
+            span, (), True, duration, written, tie, marks, repeat=True, language=self._language
+        )
+
+    def _rest(self, kind: EventKind) -> Node:
+        start = self._take().start
+        duration, written = self._duration_or_inherited()
+        marks, _tie, _rest = self._marks()
+        return RestNode(self._end(start), kind, duration, written, marks)
+
+    def _pitch(self) -> PitchSyntax | None:
+        """A written pitch with its octave marks, accidental marks and octave check."""
+        token = self._peek()
+        if token is None or token.kind is not TokenKind.WORD:
+            return None
+        name = note_name(token.text, self._language)
+        if name is None:
+            return None
+        self._take()
+        before = self._index
+        marks = self._octave_marks()
+        marks_end = self._tokens[self._index - 1].end if self._index > before else token.end
+        marks_span = Span(token.end, marks_end)
+        forced = self._attached(TokenKind.PUNCTUATION, "!") is not None
+        cautionary = self._attached(TokenKind.PUNCTUATION, "?") is not None
+        check = self._octave_marks() if self._attached(TokenKind.PUNCTUATION, "=") else None
+        return PitchSyntax(
+            name[0], name[1], marks, token.span, marks_span, forced, cautionary, check=check
+        )
+
+    def _octave_marks(self) -> int:
+        count = 0
+        while True:
+            if self._attached(TokenKind.PUNCTUATION, "'"):
+                count += 1
+            elif self._attached(TokenKind.PUNCTUATION, ","):
+                count -= 1
+            else:
+                return count
+
+    def _duration(self) -> tuple[Duration, Span] | None:
+        """A written duration with its dots and multipliers, or None if none is written."""
+        token = self._peek()
+        if token is None:
+            return None
+        log2 = self._note_value(token)
+        if log2 is None:
+            return None
+        dots = 0
+        while self._attached(TokenKind.PUNCTUATION, "."):
+            dots += 1
+        multiplier = self._multiplier()
+        return Duration(log2, dots, multiplier), self._end(token.start)
+
+    def _note_value(self, token: Token) -> int | None:
+        """The power of two of a written note value, taking its token. None if there is none."""
+        if token.kind is TokenKind.COMMAND and token.text[1:] in LONG_DURATIONS:
+            self._take()
+            return LONG_DURATIONS[token.text[1:]]
+        if token.kind is not TokenKind.NUMBER:
+            return None
+        self._take()
+        value = int(token.text)
+        if 0 < value <= SHORTEST_VALUE and value & (value - 1) == 0:
+            return value.bit_length() - 1
+        self._report(
+            Severity.ERROR, N_("{value} is not a note value"), token.span, value=token.text
+        )
+        return self._inherited.log2
+
+    def _multiplier(self) -> Fraction:
+        factor = Fraction(1)
+        while star := self._accept(TokenKind.PUNCTUATION, "*"):
+            numerator = self._accept(TokenKind.NUMBER)
+            denominator = None
+            if numerator and self._accept(TokenKind.PUNCTUATION, "/"):
+                denominator = self._accept(TokenKind.NUMBER)
+            zero = denominator is not None and int(denominator.text) == 0
+            if numerator is None or int(numerator.text) == 0 or zero:
+                self._report(Severity.ERROR, N_("Not a duration multiplier"), self._end(star.start))
+                continue
+            factor *= Fraction(int(numerator.text), int(denominator.text) if denominator else 1)
+        return factor
+
+    def _duration_or_inherited(self) -> tuple[Duration, Span | None]:
+        written = self._duration()
+        if written is None:
+            return self._inherited, None
+        self._inherited = written[0]
+        return written
+
+    def _marks(self) -> tuple[Marks, bool, bool]:
+        """What is written after a note: articulations, slurs, beams, a dynamic, a tie."""
+        collected = _MarkCollector()
+        while self._peek() is not None and self._mark(collected):
+            pass
+        return collected.marks(), collected.tie, collected.rest
+
+    def _mark(self, collected: _MarkCollector) -> bool:
+        """Take one mark if the next token is one. Returns whether it was."""
+        token = self._peek()
+        assert token is not None
+        simple = _SIMPLE_MARKS.get(token.kind)
+        if simple is not None:
+            self._take()
+            simple(collected)
+            return True
+        if token.kind is TokenKind.DIRECTION:
+            self._take()
+            self._directed_mark(collected)
+            return True
+        if token.kind is TokenKind.COMMAND:
+            return self._command_mark(token.text[1:], collected)
+        return False
+
+    def _directed_mark(self, collected: _MarkCollector) -> None:
+        """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text."""
+        token = self._peek()
+        if token is None:
+            return
+        if token.text in SHORTHANDS:
+            self._take()
+            collected.articulations.append(SHORTHANDS[token.text])
+        elif token.kind in (TokenKind.NUMBER, TokenKind.STRING):
+            self._take()
+        elif token.kind is TokenKind.COMMAND:
+            if token.text[1:] == "markup":
+                self._take()
+                self._skip_markup()
+            else:
+                self._command_mark(token.text[1:], collected)
+
+    def _command_mark(self, name: str, collected: _MarkCollector) -> bool:
+        if name in DYNAMICS:
+            collected.dynamic = name
+        elif name in ARTICULATIONS:
+            collected.articulations.append(name)
+        elif name in ("(", ")"):
+            collected.slur(name)
+        elif name == "rest":
+            collected.rest = True
+        elif name == "tweak":
+            start = self._take().start
+            self._skip_tweak()
+            self._kept("tweak", start)
+            return True
+        elif name not in HARMLESS_AFTER_NOTE:
+            return False
+        self._take()
+        return True
+
+    # Commands ------------------------------------------------------------------------------
+
+    def _command(self) -> Node | None:
+        token = self._peek()
+        assert token is not None
+        name = token.text[1:]
+        handler = _MUSIC_COMMANDS.get(name)
+        if handler is not None:
+            return handler(self)
+        if name in self._variables:
+            self._take()
+            return self._variables[name]
+        if name in VOICE_NUMBERS:
+            return VoiceNumberNode(self._take().span, VOICE_NUMBERS[name])
+        if name in GRACES:
+            return self._grace()
+        self._other_command(name)
+        return None
+
+    def _other_command(self, name: str) -> None:
+        start = self._take().start
+        if name in LAYOUT_ONLY:
+            return
+        if name in KEPT_BLOCKS:
+            self._skip_block()
+        elif name == "lyricsto":
+            self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
+            self._skip_block()
+        elif name in PATH_COMMANDS:
+            self._skip_path_and_value(assigns=name in ("override", "set"))
+        elif name in ONE_ARGUMENT:
+            self._skip_argument()
+        elif name == "markup":
+            self._skip_markup()
+        elif name == "tweak":
+            self._skip_tweak()
+        elif name == "\\":
+            self._report(
+                Severity.ERROR, N_("\\\\ separates voices only inside << >>"), self._end(start)
+            )
+            return
+        else:
+            message = N_("Unknown command \\{name}, read as taking no arguments")
+            self._report(Severity.INFO, message, self._end(start), name=name)
+            return
+        self._kept(name, start)
+
+    def _relative(self) -> Node:
+        start = self._take().start
+        pitch = self._pitch()
+        body = self._body()
+        return ModeNode(self._end(start), PitchMode.RELATIVE, pitch, body)
+
+    def _fixed(self) -> Node:
+        start = self._take().start
+        pitch = self._pitch()
+        if pitch is None:
+            self._report(Severity.ERROR, N_("\\fixed needs a pitch"), self._end(start))
+        return ModeNode(self._end(start), PitchMode.FIXED, pitch, self._body())
+
+    def _absolute(self) -> Node:
+        start = self._take().start
+        return ModeNode(self._end(start), PitchMode.ABSOLUTE, None, self._body())
+
+    def _transpose(self) -> Node | None:
+        start = self._take().start
+        origin, target = self._pitch(), self._pitch()
+        body = self._body()
+        if origin is None or target is None:
+            self._report(Severity.ERROR, N_("\\transpose needs two pitches"), self._end(start))
+            return body
+        return TransposeNode(self._end(start), origin, target, body)
+
+    def _body(self) -> Node | None:
+        """The music a command applies to, or None at the end of the file."""
+        return self._music() if self._peek() is not None else None
+
+    def _context(self) -> Node | None:
+        start = self._take().start
+        kind = self._accept(TokenKind.WORD)
+        if kind is None:
+            self._report(Severity.ERROR, N_("A context type is missing"), self._end(start))
+            return None
+        name = self._context_name()
+        if kind.text in MUSIC_CONTEXTS:
+            return ContextNode(self._end(start), kind.text, name, self._body())
+        self._skip_foreign_body()
+        self._kept(kind.text, start)
+        return None
+
+    def _skip_foreign_body(self) -> None:
+        """Skip what a lyrics, chord-name or other context holds: a command and its block."""
+        if self._at(TokenKind.COMMAND):
+            self._take()
+            if not self._accept(TokenKind.STRING):
+                self._accept(TokenKind.WORD)
+        self._skip_block()
+
+    def _context_name(self) -> str:
+        r"""The optional ``= "name"`` and ``\with { }`` after a context type, in either order."""
+        name = ""
+        for _ in range(2):
+            if self._accept(TokenKind.PUNCTUATION, "="):
+                token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
+                name = token.text.strip('"') if token else ""
+            elif self._at_command("with"):
+                self._take()
+                self._skip_block()
+        return name
+
+    def _repeat(self) -> Node | None:
+        start = self._take().start
+        kind = self._accept(TokenKind.WORD)
+        count = self._accept(TokenKind.NUMBER)
+        body = self._body()
+        alternatives: list[Node] = []
+        if self._at_command("alternative"):
+            self._take()
+            if self._accept(TokenKind.OPEN_BRACE):
+                alternatives = self._items_until(TokenKind.CLOSE_BRACE)
+                self._accept(TokenKind.CLOSE_BRACE)
+        written = kind.text if kind else "volta"
+        if written in ("percent", "tremolo"):
+            self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
+        times = max(int(count.text), 1) if count else 2
+        return RepeatNode(self._end(start), written, times, body, tuple(alternatives))
+
+    def _alternative(self) -> Node | None:
+        start = self._take().start
+        self._skip_block()
+        self._report(Severity.ERROR, N_("\\alternative must follow a \\repeat"), self._end(start))
+        return None
+
+    def _tuplet(self) -> Node | None:
+        start = self._take().start
+        fraction = self._fraction()
+        if self._at(TokenKind.NUMBER):
+            self._duration()  # the length of each group: only for printing brackets
+        body = self._body()
+        if fraction is None or 0 in fraction:
+            self._report(
+                Severity.ERROR, N_("A tuplet needs a fraction such as 3/2"), self._end(start)
+            )
+            return body
+        return TupletNode(self._end(start), fraction[0], fraction[1], body)
+
+    def _times(self) -> Node | None:
+        start = self._take().start
+        fraction = self._fraction()
+        body = self._body()
+        if fraction is None or 0 in fraction:
+            self._report(
+                Severity.ERROR, N_("\\times needs a fraction such as 2/3"), self._end(start)
+            )
+            return body
+        return TupletNode(self._end(start), fraction[1], fraction[0], body)
+
+    def _fraction(self) -> tuple[int, int] | None:
+        numerator = self._accept(TokenKind.NUMBER)
+        if numerator is None or not self._accept(TokenKind.PUNCTUATION, "/"):
+            return None
+        denominator = self._accept(TokenKind.NUMBER)
+        return (int(numerator.text), int(denominator.text)) if denominator else None
+
+    def _grace(self) -> Node | None:
+        start = self._take().start
+        body = self._body()
+        return GraceNode(self._end(start), body) if body is not None else None
+
+    def _after_grace(self) -> Node | None:
+        start = self._take().start
+        main = self._body()
+        grace = self._body()
+        items = [item for item in (main, GraceNode(grace.span, grace) if grace else None) if item]
+        return SequentialNode(self._end(start), tuple(items))
+
+    def _time(self) -> Node | None:
+        start = self._take().start
+        while self._at(TokenKind.NUMBER) and (following := self._peek(1)) and following.text == ",":
+            self._take()
+            self._take()  # a beat structure such as 2,2,3 before 7/8
+        fraction = self._fraction()
+        if fraction is None or 0 in fraction:
+            self._report(
+                Severity.ERROR, N_("\\time needs a fraction such as 3/4"), self._end(start)
+            )
+            return None
+        return TimeNode(self._end(start), TimeSignature(*fraction))
+
+    def _key(self) -> Node | None:
+        start = self._take().start
+        tonic = self._pitch()
+        mode = self._peek()
+        if mode is not None and mode.kind is TokenKind.COMMAND and mode.text[1:] in MODES:
+            self._take()
+            name = mode.text[1:]
+        else:
+            name = "major"
+        if tonic is None:
+            self._report(Severity.ERROR, N_("\\key needs a pitch and a mode"), self._end(start))
+            return None
+        return KeyNode(self._end(start), tonic, name)
+
+    def _clef(self) -> Node | None:
+        start = self._take().start
+        token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
+        name = token.text.strip('"') if token else ""
+        if name not in CLEFS:
+            self._report(Severity.WARNING, N_("Unknown clef {name}"), self._end(start), name=name)
+            return None
+        return ClefNode(self._end(start), CLEFS[name])
+
+    def _tempo(self) -> Node:
+        start = self._take().start
+        text = ""
+        if self._at(TokenKind.STRING):
+            text = self._take().text[1:-1]
+        elif self._at_command("markup"):
+            self._take()
+            self._skip_markup()
+        beat, per_minute = self._metronome_mark()
+        return TempoNode(self._end(start), beat, per_minute, text)
+
+    def _metronome_mark(self) -> tuple[Fraction | None, float | None]:
+        """The ``4 = 120`` of a tempo mark; a range such as ``100-120`` counts as its start."""
+        written = self._duration() if self._at(TokenKind.NUMBER) else None
+        if written is None or not self._accept(TokenKind.PUNCTUATION, "="):
+            return None, None
+        number = self._accept(TokenKind.NUMBER)
+        if self._accept(TokenKind.DIRECTION, "-"):
+            self._accept(TokenKind.NUMBER)
+        if number is None or int(number.text) == 0:
+            return None, None
+        return written[0].length, float(number.text)
+
+    def _partial(self) -> Node | None:
+        start = self._take().start
+        written = self._duration()
+        if written is None:
+            self._report(Severity.ERROR, N_("\\partial needs a duration"), self._end(start))
+            return None
+        return PartialNode(self._end(start), written[0].length)
+
+    def _bar(self) -> Node | None:
+        start = self._take().start
+        token = self._accept(TokenKind.STRING)
+        kind = token.text[1:-1] if token else None
+        if kind not in BARLINES:
+            self._report(
+                Severity.INFO, N_("This bar line is shown as a plain one"), self._end(start)
+            )
+            return BarNode(self._end(start), Barline.NORMAL)
+        return BarNode(self._end(start), BARLINES[kind])
+
+    def _skip_command(self) -> Node | None:
+        start = self._take().start
+        written = self._duration()
+        if written is None:
+            self._report(Severity.ERROR, N_("\\skip needs a duration"), self._end(start))
+            return None
+        return RestNode(self._end(start), EventKind.SKIP, written[0], written[1])
+
+    # Skipping what is kept but not understood ----------------------------------------------
+
+    def _kept(self, what: str, start: int) -> None:
+        message = N_("Kept as written but not shown: {what}")
+        self._report(Severity.INFO, message, self._end(start), what=what)
+
+    def _skip_block(self) -> None:
+        """Skip a braced or double-angled block, or one token when there is no block."""
+        if not (self._at(TokenKind.OPEN_BRACE) or self._at(TokenKind.OPEN_SIMULTANEOUS)):
+            if self._peek() is not None:
+                self._take()
+            return
+        depth = 0
+        while self._peek() is not None:
+            kind = self._take().kind
+            if kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
+                depth += 1
+            elif kind in (TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS):
+                depth -= 1
+                if depth == 0:
+                    return
+
+    def _skip_markup(self) -> None:
+        """Skip markup: commands that shape it, then one text, word or block."""
+        while self._peek() is not None:
+            token = self._peek()
+            assert token is not None
+            if token.kind is TokenKind.COMMAND:
+                self._take()
+                continue
+            if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
+                self._skip_block()
+            elif token.kind in (
+                TokenKind.STRING,
+                TokenKind.WORD,
+                TokenKind.SCHEME,
+                TokenKind.NUMBER,
+            ):
+                self._take()
+            return
+
+    def _skip_argument(self) -> None:
+        if self._at_command("markup"):
+            self._take()
+            self._skip_markup()
+        elif self._at(TokenKind.OPEN_BRACE):
+            self._skip_block()
+        elif self._peek() is not None:
+            self._take()
+
+    def _skip_path_and_value(self, assigns: bool) -> None:
+        """Skip ``Staff.TimeSignature.stencil = ##f`` and the like."""
+        self._skip_path()
+        if self._at(TokenKind.SCHEME):
+            self._take()  # the old #'property spelling
+        if assigns and self._accept(TokenKind.PUNCTUATION, "="):
+            self._skip_argument()
+
+    def _skip_path(self) -> None:
+        if self._accept(TokenKind.WORD) or self._accept(TokenKind.SCHEME):
+            while self._attached(TokenKind.PUNCTUATION, ".") and self._attached(TokenKind.WORD):
+                pass
+
+    def _skip_tweak(self) -> None:
+        self._skip_path()
+        self._skip_argument()
 
 
-def _register_commands() -> dict[str, Callable[[MusicParser, int], Node]]:
-    """The command-name to handler table."""
-    return {
-        "version": MusicParser._cmd_version,
-        "header": MusicParser._cmd_header,
-        "score": MusicParser._cmd_score,
-        "repeat": MusicParser._cmd_repeat,
-        "time": MusicParser._cmd_time,
-        "partial": MusicParser._cmd_partial,
-        "tempo": MusicParser._cmd_tempo,
-        "key": MusicParser._cmd_key,
-        "clef": MusicParser._cmd_clef,
-        "bar": MusicParser._cmd_bar,
-        "relative": lambda self, start: self._cmd_mode(start, "relative"),
-        "fixed": lambda self, start: self._cmd_mode(start, "fixed"),
-        "alternative": lambda self, start: self._bare_command("alternative", start),
-    }
+@dataclass
+class _MarkCollector:
+    """The marks found after one note, as they are read."""
+
+    articulations: list[str] = field(default_factory=list)
+    dynamic: str = ""
+    slur_starts: int = 0
+    slur_ends: int = 0
+    beam: BeamMark = BeamMark.AUTO
+    tie: bool = False
+    rest: bool = False
+
+    def slur(self, symbol: str) -> None:
+        if symbol == "(":
+            self.slur_starts += 1
+        else:
+            self.slur_ends += 1
+
+    def marks(self) -> Marks:
+        return Marks(
+            tuple(self.articulations), self.dynamic, self.slur_starts, self.slur_ends, self.beam
+        )
 
 
-_COMMANDS: dict[str, Callable[[MusicParser, int], Node]] = _register_commands()
+def _set_tie(collected: _MarkCollector) -> None:
+    collected.tie = True
 
 
-def _alteration_of(rest: str) -> int:
-    """The semitone change written in the accidental suffix of a note word."""
-    lowered = rest.lower()
-    for suffix in sorted(ALTERATIONS, key=len, reverse=True):
-        if lowered.endswith(suffix):
-            return ALTERATIONS[suffix]
-    return 0
+def _set_beam(mark: BeamMark) -> Callable[[_MarkCollector], None]:
+    def apply(collected: _MarkCollector) -> None:
+        collected.beam = mark
+
+    return apply
 
 
-def _octave_marks_of(rest: str) -> int:
-    """The net octave marks: one per ``'`` up, one per ``,`` down."""
-    return rest.count("'") - rest.count(",")
+_SIMPLE_MARKS: dict[TokenKind, Callable[[_MarkCollector], None]] = {
+    TokenKind.TIE: _set_tie,
+    TokenKind.OPEN_PAREN: lambda collected: collected.slur("("),
+    TokenKind.CLOSE_PAREN: lambda collected: collected.slur(")"),
+    TokenKind.OPEN_BRACKET: _set_beam(BeamMark.START),
+    TokenKind.CLOSE_BRACKET: _set_beam(BeamMark.END),
+}
 
+_REST_KINDS = {"r": EventKind.REST, "R": EventKind.MEASURE_REST, "s": EventKind.SKIP}
 
-def _pitch_suffix(rest: str) -> str:
-    """The accidental suffix of a note word, or the empty string."""
-    lowered = rest.lower()
-    for suffix in sorted(ALTERATIONS, key=len, reverse=True):
-        if lowered.endswith(suffix):
-            return suffix
-    return ""
+_MUSIC_BY_KIND: dict[TokenKind, Callable[[_Parser], Node | None]] = {
+    TokenKind.OPEN_BRACE: _Parser._sequential,
+    TokenKind.OPEN_SIMULTANEOUS: _Parser._simultaneous,
+    TokenKind.OPEN_CHORD: _Parser._chord,
+    TokenKind.WORD: _Parser._word,
+    TokenKind.COMMAND: _Parser._command,
+    TokenKind.BAR_CHECK: _Parser._bar_check,
+}
 
+_MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
+    "relative": _Parser._relative,
+    "fixed": _Parser._fixed,
+    "absolute": _Parser._absolute,
+    "transpose": _Parser._transpose,
+    "new": _Parser._context,
+    "context": _Parser._context,
+    "repeat": _Parser._repeat,
+    "alternative": _Parser._alternative,
+    "tuplet": _Parser._tuplet,
+    "times": _Parser._times,
+    "afterGrace": _Parser._after_grace,
+    "time": _Parser._time,
+    "key": _Parser._key,
+    "clef": _Parser._clef,
+    "tempo": _Parser._tempo,
+    "partial": _Parser._partial,
+    "bar": _Parser._bar,
+    "skip": _Parser._skip_command,
+}
 
-def _fraction(left: str, right: str) -> Fraction:
-    """``n/m`` as an exact fraction, with junk refused to 1."""
-    try:
-        return Fraction(int(left), int(right))
-    except (ValueError, ZeroDivisionError):
-        return Fraction(1)
+_FILE_COMMANDS: dict[str, Callable[[_Parser], None]] = {
+    "version": _Parser._version,
+    "language": _Parser._language_command,
+    "header": lambda parser: parser._header(),
+    "score": _Parser._score,
+    "book": _Parser._book,
+    "bookpart": _Parser._book,
+    "markup": _Parser._kept_markup,
+    "layout": _Parser._silent_block,
+    "midi": _Parser._silent_block,
+    "paper": _Parser._silent_block,
+}

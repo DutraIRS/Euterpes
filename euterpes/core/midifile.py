@@ -1,144 +1,91 @@
-"""A minimal Standard MIDI File writer.
+"""Writing a performance as a Standard MIDI File.
 
-One format-1 header, one track chunk: a tempo meta event, a time-signature meta event,
-the note on/off pairs of the performance, and the end-of-track meta event. Stdlib only;
-the tests read the bytes back by hand and, with ``mido`` installed in the virtual
-environment, again through a real parser.
+The file has one tempo track at 120 crotchets a minute and one track of notes per staff. At that
+tempo a second is exactly two beats, so the times of the performance, where the tempo changes of
+the score are already applied, carry over without any tempo map.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import BinaryIO
 
-if TYPE_CHECKING:
-    from pathlib import Path
+from euterpes.core.playback import PlayedNote
 
-    from euterpes.core.playback import PlayedNote
+TICKS_PER_BEAT = 480
+"""The time resolution of the file: ticks per crotchet."""
 
-DEFAULT_TICKS_PER_QUARTER = 480
-"""Ticks per quarter note when the caller does not say."""
-
-_META_TEMPO = 0x51
-_META_TIME_SIGNATURE = 0x58
-_META_END_OF_TRACK = 0x2F
-
-
-def channel_for_staff(staff: int) -> int:
-    """The MIDI channel of a staff: staff number modulo 16, with channel 9 skipped."""
-    number = staff % 16
-    return (number + 1) % 16 if number >= 9 else number
-
-
-def midi_bytes(
-    notes: Sequence[PlayedNote],
-    *,
-    bpm: float,
-    time_signature: tuple[int, int] = (4, 4),
-    ticks_per_quarter: int = DEFAULT_TICKS_PER_QUARTER,
-) -> bytes:
-    """Render a performance as a format-1 Standard MIDI File in memory.
-
-    Args:
-        notes: The notes of the performance, in performance seconds.
-        bpm: Crotchets per minute of the performance.
-        time_signature: The metre, numerator over denominator.
-        ticks_per_quarter: The division of the file.
-
-    Returns:
-        The bytes of the whole file: one header chunk and one track chunk.
-    """
-    track = b"".join(
-        (
-            _tempo_event(bpm),
-            _time_signature_event(time_signature),
-            _note_events(notes, bpm, ticks_per_quarter),
-            _end_of_track(),
-        )
-    )
-    header = b"MThd" + (6).to_bytes(4, "big") + (1).to_bytes(2, "big")
-    header += (1).to_bytes(2, "big") + ticks_per_quarter.to_bytes(2, "big")
-    return header + b"MTrk" + len(track).to_bytes(4, "big") + track
+_MICROSECONDS_PER_BEAT = 500_000  # 120 beats a minute
+_BEATS_PER_SECOND = 2
+_PERCUSSION_CHANNEL = 9
+_MELODIC_CHANNELS = 15
+_END_OF_TRACK = b"\x00\xff\x2f\x00"
 
 
 def write_midi(
-    path: str | Path,
-    notes: Sequence[PlayedNote],
-    *,
-    bpm: float,
-    time_signature: tuple[int, int] = (4, 4),
-    ticks_per_quarter: int = DEFAULT_TICKS_PER_QUARTER,
+    notes: Sequence[PlayedNote], target: BinaryIO, ticks_per_beat: int = TICKS_PER_BEAT
 ) -> None:
-    """Write a performance to ``path`` as a Standard MIDI File."""
-    Path(path).write_bytes(
-        midi_bytes(
-            notes,
-            bpm=bpm,
-            time_signature=time_signature,
-            ticks_per_quarter=ticks_per_quarter,
-        )
-    )
+    """Write a performance to an open binary file as a format 1 Standard MIDI File.
+
+    Raises:
+        ValueError: If ``ticks_per_beat`` is not between 1 and 32767.
+    """
+    if not 0 < ticks_per_beat < 0x8000:
+        raise ValueError(f"ticks per beat must be 1 to 32767, got {ticks_per_beat}")
+    staves = sorted({note.staff for note in notes})
+    tracks = [_tempo_track()]
+    for index, staff in enumerate(staves):
+        staff_notes = [note for note in notes if note.staff == staff]
+        tracks.append(_note_track(staff_notes, channel_for(index), ticks_per_beat))
+    header = (1).to_bytes(2, "big") + len(tracks).to_bytes(2, "big")
+    target.write(_chunk(b"MThd", header + ticks_per_beat.to_bytes(2, "big")))
+    for track in tracks:
+        target.write(_chunk(b"MTrk", track))
 
 
-def _vlq(value: int) -> bytes:
-    """Encode a non-negative integer as a MIDI variable-length quantity."""
-    if value == 0:
-        return b"\x00"
-    parts = [value & 0x7F]
+def channel_for(index: int) -> int:
+    """The MIDI channel of the n-th staff, skipping the percussion channel."""
+    channel = index % _MELODIC_CHANNELS
+    return channel + 1 if channel >= _PERCUSSION_CHANNEL else channel
+
+
+def variable_length(value: int) -> bytes:
+    """A non-negative number as a MIDI variable-length quantity: seven bits per byte."""
+    groups = [value & 0x7F]
     value >>= 7
     while value:
-        parts.append((value & 0x7F) | 0x80)
+        groups.append((value & 0x7F) | 0x80)
         value >>= 7
-    return bytes(reversed(parts))
+    return bytes(reversed(groups))
 
 
-def _meta(kind: int, data: bytes) -> bytes:
-    """A meta event at tick 0 of the track, where the setup events live."""
-    return b"\x00\xff" + bytes([kind]) + _vlq(len(data)) + data
+def _chunk(kind: bytes, data: bytes) -> bytes:
+    return kind + len(data).to_bytes(4, "big") + data
 
 
-def _tempo_event(bpm: float) -> bytes:
-    """One tempo meta event: microseconds per quarter note, from crotchets per minute."""
-    if bpm <= 0.0:
-        raise ValueError(f"bpm must be positive, not {bpm}")
-    usec = round(60_000_000.0 / bpm)
-    return _meta(_META_TEMPO, usec.to_bytes(3, "big"))
+def _tempo_track() -> bytes:
+    tempo = b"\x00\xff\x51\x03" + _MICROSECONDS_PER_BEAT.to_bytes(3, "big")
+    return tempo + _END_OF_TRACK
 
 
-def _time_signature_event(time_signature: tuple[int, int]) -> bytes:
-    """One time-signature meta event with the usual MIDI metronome defaults."""
-    numerator, denominator = time_signature
-    data = bytes([numerator, denominator.bit_length() - 1, 24, 8])
-    return _meta(_META_TIME_SIGNATURE, data)
-
-
-def _end_of_track() -> bytes:
-    """The end-of-track meta event, after the last event."""
-    return _meta(_META_END_OF_TRACK, b"")
-
-
-def _tick(seconds: float, bpm: float, ticks_per_quarter: int) -> int:
-    """Performance seconds to ticks: a quarter note lasts ``60 / bpm`` seconds."""
-    return round(seconds * bpm / 60.0 * ticks_per_quarter)
-
-
-def _note_events(notes: Sequence[PlayedNote], bpm: float, ticks_per_quarter: int) -> bytes:
-    """Every note on and note off, with delta times, offs before ons at equal ticks."""
-    events: list[tuple[int, int, int, int, int]] = []
+def _note_track(notes: Sequence[PlayedNote], channel: int, ticks_per_beat: int) -> bytes:
+    """The note events of one staff, each with the time since the previous one."""
+    events: list[tuple[int, int, int, int]] = []  # tick, 1 for on and 0 for off, pitch, velocity
     for note in notes:
-        channel = channel_for_staff(note.staff)
-        pitch = min(127, max(0, note.pitch))
-        velocity = min(127, max(1, note.velocity))
-        start = _tick(note.start, bpm, ticks_per_quarter)
-        end = max(start, _tick(note.end, bpm, ticks_per_quarter))
-        events.append((end, 0, pitch, velocity, channel))  # off sorts first
-        events.append((start, 1, pitch, velocity, channel))
+        pitch = min(max(note.pitch, 0), 127)
+        start = _tick(note.start, ticks_per_beat)
+        end = max(_tick(note.end, ticks_per_beat), start + 1)  # released after it starts
+        events.append((start, 1, pitch, min(max(note.velocity, 1), 127)))
+        events.append((end, 0, pitch, 0))
     events.sort()
-    out = bytearray()
+    data = bytearray()
     previous = 0
-    for tick, is_on, pitch, velocity, channel in events:
-        status = 0x90 if is_on else 0x80
-        out += _vlq(tick - previous)
-        out += bytes([status | channel, pitch, velocity])
+    for tick, is_on, pitch, velocity in events:
+        status = (0x90 if is_on else 0x80) | channel
+        data += variable_length(tick - previous) + bytes((status, pitch, velocity))
         previous = tick
-    return bytes(out)
+    return bytes(data) + _END_OF_TRACK
+
+
+def _tick(seconds: float, ticks_per_beat: int) -> int:
+    return round(max(seconds, 0.0) * _BEATS_PER_SECOND * ticks_per_beat)

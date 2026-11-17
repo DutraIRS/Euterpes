@@ -1,0 +1,250 @@
+"""The rules of conventional notation the engraver follows, as small functions.
+
+Staff positions count half staff spaces above the middle line: 0 is the middle line, 1 the
+space above it, -2 the line below it. Lines are at even positions.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+from euterpes.core.duration import Duration
+from euterpes.core.model import BeamMark, Clef, Event, EventKind, Note, Score
+from euterpes.core.pitch import Key, Pitch
+from euterpes.core.timing import beat_unit
+
+STAFF_LINES = 5
+TOP_LINE = 4
+"""The staff position of the top line."""
+
+_MIDDLE_LINE = {
+    Clef.TREBLE: Pitch(6, 0, 4).diatonic,
+    Clef.TREBLE_8VB: Pitch(6, 0, 3).diatonic,
+    Clef.BASS: Pitch(1, 0, 3).diatonic,
+    Clef.ALTO: Pitch(0, 0, 4).diatonic,
+    Clef.TENOR: Pitch(5, 0, 3).diatonic,
+}
+
+CLEF_GLYPHS = {
+    Clef.TREBLE: ("gClef", "gClefChange", -2),
+    Clef.TREBLE_8VB: ("gClef8vb", "gClefChange", -2),
+    Clef.BASS: ("fClef", "fClefChange", 2),
+    Clef.ALTO: ("cClef", "cClefChange", 0),
+    Clef.TENOR: ("cClef", "cClefChange", 2),
+}
+"""For each clef: its glyph, its smaller glyph for a change, and the line its origin sits on."""
+
+_TREBLE_KEY = ((4, 1, 5, 2, -1, 3, 0), (0, 3, -1, 2, -2, 1, -3))
+_KEY_POSITIONS = {
+    Clef.TREBLE: _TREBLE_KEY,
+    Clef.TREBLE_8VB: _TREBLE_KEY,
+    Clef.BASS: tuple(tuple(position - 2 for position in row) for row in _TREBLE_KEY),
+    Clef.ALTO: tuple(tuple(position - 1 for position in row) for row in _TREBLE_KEY),
+    Clef.TENOR: ((-2, 2, -1, 3, 0, 4, 1), (1, 4, 0, 3, -1, 2, -2)),
+}
+
+ACCIDENTAL_GLYPHS = {
+    -2: "accidentalDoubleFlat",
+    -1: "accidentalFlat",
+    0: "accidentalNatural",
+    1: "accidentalSharp",
+    2: "accidentalDoubleSharp",
+}
+
+_REST_GLYPHS = {
+    -2: "restLonga",
+    -1: "restDoubleWhole",
+    0: "restWhole",
+    1: "restHalf",
+    2: "restQuarter",
+    3: "rest8th",
+    4: "rest16th",
+    5: "rest32nd",
+    6: "rest64th",
+    7: "rest128th",
+}
+_FLAG_NAMES = {3: "8th", 4: "16th", 5: "32nd", 6: "64th", 7: "128th"}
+
+
+def staff_position(pitch: Pitch, clef: Clef) -> int:
+    """Where a pitch sits on a staff in a clef, in half spaces above the middle line."""
+    return pitch.diatonic - _MIDDLE_LINE[clef]
+
+
+def y_of(position: float, staff_top: float) -> float:
+    """The y of a staff position on a staff whose top line is at ``staff_top``."""
+    return staff_top + 2 - position / 2
+
+
+def key_positions(key: Key, clef: Clef) -> tuple[int, ...]:
+    """The staff positions of the accidentals of a key signature, in the order they are written."""
+    row = _KEY_POSITIONS[clef][0 if key.fifths > 0 else 1]
+    return row[: min(abs(key.fifths), len(row))]
+
+
+def key_glyph(key: Key) -> str:
+    """The accidental a key signature is written with."""
+    return ACCIDENTAL_GLYPHS[1 if key.fifths > 0 else -1]
+
+
+def notehead(duration: Duration) -> str:
+    """The note head for a note value."""
+    if duration.log2 <= -1:
+        return "noteheadDoubleWhole"
+    return (
+        ("noteheadWhole", "noteheadHalf")[duration.log2] if duration.log2 < 2 else "noteheadBlack"
+    )
+
+
+def has_stem(duration: Duration) -> bool:
+    """Whether notes of this value have a stem."""
+    return duration.log2 >= 1
+
+
+def rest_glyph(duration: Duration) -> str:
+    """The rest for a note value."""
+    return _REST_GLYPHS[min(max(duration.log2, -2), 7)]
+
+
+def rest_position(duration: Duration) -> int:
+    """The staff position a rest's origin sits on: a whole rest hangs from the fourth line."""
+    return 2 if duration.log2 == 0 else 0
+
+
+def flag_glyph(duration: Duration, up: bool) -> str | None:
+    """The flag of an unbeamed note, or None for values without one."""
+    name = _FLAG_NAMES.get(duration.log2)
+    return None if name is None else f"flag{name}{'Up' if up else 'Down'}"
+
+
+def beam_count(duration: Duration) -> int:
+    """How many beams a note of this value takes: one for a quaver, two for a semiquaver."""
+    return max(duration.log2 - 2, 0)
+
+
+def ledger_positions(position: int) -> range:
+    """The ledger lines a note at this position needs, outward from the staff."""
+    if position > TOP_LINE + 1:
+        return range(TOP_LINE + 2, position + 1, 2)
+    if position < -TOP_LINE - 1:
+        return range(-TOP_LINE - 2, position - 1, -2)
+    return range(0)
+
+
+def stem_up(positions: Sequence[int], voice: int) -> bool:
+    """Whether stems point up, by the voice or by the note farthest from the middle line.
+
+    Upper voices of a passage in several voices point up and lower ones down. Otherwise the
+    note farthest from the middle line decides, and a tie means down.
+    """
+    if voice > 0:
+        return voice % 2 == 1
+    return max(positions) + min(positions) < 0
+
+
+def second_sides(positions: Sequence[int], up: bool) -> list[bool]:
+    """For the notes of a chord, whether each head sits on the far side of the stem.
+
+    Of two notes a second apart, one head goes to the other side, so the heads do not overlap.
+    The result follows the order of ``positions``.
+    """
+    order = sorted(range(len(positions)), key=lambda index: positions[index], reverse=not up)
+    far = [False] * len(positions)
+    previous: int | None = None
+    for index in order:
+        if (
+            previous is not None
+            and abs(positions[index] - positions[previous]) == 1
+            and not far[previous]
+        ):
+            far[index] = True
+        previous = index
+    return far
+
+
+def tied_over(events: Sequence[Event], index: int, note: Note) -> bool:
+    """Whether a note continues a tie from the event before it in its voice."""
+    if index == 0:
+        return False
+    before = events[index - 1]
+    return before.end == events[index].onset and any(
+        earlier.tie and earlier.pitch == note.pitch for earlier in before.notes
+    )
+
+
+@dataclass
+class Accidentals:
+    """Which accidentals to print on one staff, by the usual rule.
+
+    The key signature applies everywhere. An accidental holds for the rest of its bar on its
+    line or space and octave. A natural cancels. A note tied over from before prints none.
+    """
+
+    key: Key
+    _bar: dict[tuple[int, int], int] = field(default_factory=dict)
+
+    def new_bar(self) -> None:
+        """Forget the accidentals of the bar that ended."""
+        self._bar.clear()
+
+    def new_key(self, key: Key) -> None:
+        """Change the key signature, as a key change does."""
+        self.key = key
+        self._bar.clear()
+
+    def shown(self, note: Note, tied: bool = False) -> int | None:
+        """The alteration to print before a note, or None if it needs no accidental."""
+        if tied:
+            return None
+        place = (note.pitch.step, note.pitch.octave)
+        current = self._bar.get(place, self.key.alteration(note.pitch.step))
+        self._bar[place] = note.pitch.alter
+        if note.pitch.alter != current or note.forced_accidental or note.cautionary:
+            return note.pitch.alter
+        return None
+
+
+def beamable(event: Event) -> bool:
+    """Whether an event can be under a beam: a main note shorter than a crotchet."""
+    return event.kind is EventKind.NOTE and not event.grace and event.duration.log2 >= 3
+
+
+def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
+    """The groups of notes of one voice that are joined by beams.
+
+    Beams written by hand win. Otherwise notes are beamed within one beat of the metre (a
+    crotchet in simple time, a dotted crotchet in compound time), never across a rest or a bar
+    line. A group of one note takes a flag instead and is left out.
+    """
+    groups: list[list[Event]] = []
+    current: list[Event] = []
+    by_hand = False
+    for event in events:
+        if not beamable(event):
+            groups.append(current)
+            current, by_hand = [], False
+            continue
+        if event.beam is BeamMark.START:
+            groups.append(current)
+            current, by_hand = [], True
+        elif current and not by_hand and _beat_of(current[-1], score) != _beat_of(event, score):
+            groups.append(current)
+            current = []
+        current.append(event)
+        if event.beam is BeamMark.END:
+            groups.append(current)
+            current, by_hand = [], False
+    groups.append(current)
+    return [group for group in groups if len(group) > 1]
+
+
+def _beat_of(event: Event, score: Score) -> tuple[int, int]:
+    """The bar and the beat within it where an event starts."""
+    bar = score.bar_at(event.onset)
+    if bar is None:
+        return (-1, -1)
+    unit = beat_unit(score.time_at(bar.start))
+    lead = score.time_at(bar.start).bar_length - bar.length if bar.number == 0 else Fraction(0)
+    return bar.index, int((event.onset - bar.start + lead) // unit)

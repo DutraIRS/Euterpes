@@ -1,0 +1,342 @@
+r"""The syntax tree of a LilyPond file, and the diagnostics of reading it.
+
+The parser resolves what LilyPond itself fixes while reading the text: the note-name language,
+the duration a note inherits from the one before it, and the chord that ``q`` repeats. What
+depends on the music around an expression, such as a pitch in ``\relative`` mode, is left to
+the interpreter.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from fractions import Fraction
+
+from euterpes.core.duration import Duration
+from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TimeSignature
+from euterpes.core.pitch import Pitch
+
+
+class Severity(Enum):
+    """How serious a diagnostic is."""
+
+    INFO = "info"
+    """Something kept as written but not understood, such as lyrics or a Scheme expression."""
+    WARNING = "warning"
+    """Something probably wrong that the reader worked around, such as a failed bar check."""
+    ERROR = "error"
+    """Something the reader could not make sense of, such as an unknown note name."""
+
+
+@dataclass(frozen=True, slots=True)
+class Diagnostic:
+    """A message about a place in the text.
+
+    Attributes:
+        severity: How serious it is.
+        message: The English template, marked for translation, with ``{name}`` placeholders.
+        arguments: The values of the placeholders.
+        span: Where in the text it applies.
+    """
+
+    severity: Severity
+    message: str
+    arguments: tuple[tuple[str, str], ...]
+    span: Span
+
+    def text(self) -> str:
+        """The message in English with its values filled in."""
+        return self.message.format(**dict(self.arguments))
+
+
+class PitchMode(Enum):
+    """How a written pitch is turned into a sounding one."""
+
+    ABSOLUTE = "absolute"
+    RELATIVE = "relative"
+    FIXED = "fixed"
+
+
+@dataclass(frozen=True, slots=True)
+class PitchSyntax:
+    """One written pitch.
+
+    Attributes:
+        step: 0 to 6 for C to B.
+        alter: The alteration in semitones.
+        marks: The octave marks: one up for each ``'``, one down for each ``,``.
+        name_span: Where the name with its accidental suffix is written.
+        marks_span: Where the octave marks are written. Empty, right after the name, if none.
+        forced: The ``!`` after the pitch: print the accidental anyway.
+        cautionary: The ``?`` after the pitch: print the accidental in brackets.
+        tie: A tie after this pitch inside a chord.
+        check: An octave check (``='``): the octave the note must have, in marks.
+    """
+
+    step: int
+    alter: int
+    marks: int
+    name_span: Span
+    marks_span: Span
+    forced: bool = False
+    cautionary: bool = False
+    tie: bool = False
+    check: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Marks:
+    """What is written after a note or a rest: articulations, slurs, beams and a dynamic."""
+
+    articulations: tuple[str, ...] = ()
+    dynamic: str = ""
+    slur_starts: int = 0
+    slur_ends: int = 0
+    beam: BeamMark = BeamMark.AUTO
+
+
+@dataclass(frozen=True, slots=True)
+class Node:
+    """A piece of music in the tree.
+
+    Attributes:
+        span: Where it is written.
+    """
+
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class NoteNode(Node):
+    r"""A note, a chord or a pitched rest.
+
+    Attributes:
+        pitches: The written pitches.
+        chord: Whether it was written as a chord (``<c e g>``), even with one pitch.
+        duration: Its duration, written or inherited.
+        duration_span: Where its duration is written, or None if it is inherited.
+        tie: A tie after the whole note or chord.
+        marks: What is written after it.
+        rest: Whether it is a pitched rest (``c4\rest``).
+        repeat: Whether it is ``q``, which repeats the pitches of the last chord.
+        language: The note-name language it was written in.
+    """
+
+    pitches: tuple[PitchSyntax, ...]
+    chord: bool
+    duration: Duration
+    duration_span: Span | None
+    tie: bool = False
+    marks: Marks = field(default_factory=Marks)
+    rest: bool = False
+    repeat: bool = False
+    language: str = "nederlands"
+
+
+@dataclass(frozen=True, slots=True)
+class RestNode(Node):
+    """A rest, a skip or a bar rest.
+
+    Attributes:
+        kind: Which of the three.
+        duration: Its duration, written or inherited.
+        duration_span: Where its duration is written, or None if it is inherited.
+        marks: What is written after it.
+    """
+
+    kind: EventKind
+    duration: Duration
+    duration_span: Span | None
+    marks: Marks = field(default_factory=Marks)
+
+
+@dataclass(frozen=True, slots=True)
+class SequentialNode(Node):
+    """Music in braces: one item after the other."""
+
+    items: tuple[Node, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class SimultaneousNode(Node):
+    r"""Music in double angle brackets: things at the same time.
+
+    Attributes:
+        groups: The items, in groups separated by ``\\``. One group means no separator.
+    """
+
+    groups: tuple[tuple[Node, ...], ...]
+
+    @property
+    def voices(self) -> bool:
+        r"""Whether ``\\`` separates the items into voices."""
+        return len(self.groups) > 1
+
+
+@dataclass(frozen=True, slots=True)
+class ContextNode(Node):
+    r"""``\new Staff { ... }`` and the like.
+
+    Attributes:
+        kind: The context type, such as ``Staff`` or ``PianoStaff``.
+        name: The name given with ``= "name"``, or empty.
+        body: The music inside.
+    """
+
+    kind: str
+    name: str
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class ModeNode(Node):
+    r"""``\relative``, ``\fixed`` or ``\absolute`` and the music it applies to.
+
+    Attributes:
+        mode: Which of the three.
+        start: The pitch it starts from, if one is written.
+        body: The music inside.
+    """
+
+    mode: PitchMode
+    start: PitchSyntax | None
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class TransposeNode(Node):
+    r"""``\transpose from to { ... }``."""
+
+    origin: PitchSyntax
+    target: PitchSyntax
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class RepeatNode(Node):
+    r"""``\repeat kind count { ... }`` with its ``\alternative`` endings.
+
+    Attributes:
+        kind: ``volta``, ``unfold``, ``percent``, ``tremolo`` or ``segno``.
+        count: How many times the body is played.
+        body: The repeated music.
+        alternatives: The alternative endings, in order.
+    """
+
+    kind: str
+    count: int
+    body: Node | None
+    alternatives: tuple[Node, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TupletNode(Node):
+    r"""``\tuplet 3/2 { ... }`` or ``\times 2/3 { ... }``.
+
+    Attributes:
+        numerator: The number printed: 3 for a triplet.
+        denominator: How many notes of the same value the group replaces: 2 for a triplet.
+        body: The music inside.
+    """
+
+    numerator: int
+    denominator: int
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class GraceNode(Node):
+    r"""``\grace``, ``\acciaccatura`` or ``\appoggiatura`` and its notes."""
+
+    body: Node | None
+
+
+@dataclass(frozen=True, slots=True)
+class TimeNode(Node):
+    r"""``\time 3/4``."""
+
+    time: TimeSignature
+
+
+@dataclass(frozen=True, slots=True)
+class KeyNode(Node):
+    r"""``\key d \major``."""
+
+    tonic: PitchSyntax
+    mode: str
+
+
+@dataclass(frozen=True, slots=True)
+class ClefNode(Node):
+    r"""``\clef bass``."""
+
+    clef: Clef
+
+
+@dataclass(frozen=True, slots=True)
+class TempoNode(Node):
+    r"""``\tempo "Allegro" 4 = 120``.
+
+    Attributes:
+        beat: The length of the beat it counts, or None for a word alone.
+        per_minute: Beats per minute, or None for a word alone.
+        text: The word, or empty.
+    """
+
+    beat: Fraction | None
+    per_minute: float | None
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class PartialNode(Node):
+    r"""``\partial 4``: the pickup bar."""
+
+    length: Fraction
+
+
+@dataclass(frozen=True, slots=True)
+class BarNode(Node):
+    r"""``\bar "|."``."""
+
+    barline: Barline
+
+
+@dataclass(frozen=True, slots=True)
+class BarCheckNode(Node):
+    """``|``: the composer says a bar ends here."""
+
+
+@dataclass(frozen=True, slots=True)
+class VoiceNumberNode(Node):
+    r"""``\voiceOne`` to ``\voiceFour``, or ``\oneVoice`` (number 0)."""
+
+    number: int
+
+
+@dataclass(frozen=True, slots=True)
+class NoteSyntax:
+    """Where and how one note, chord or rest is written, for edits that change it exactly.
+
+    Attributes:
+        span: Where the whole expression is written.
+        pitches: Its written pitches. Empty for a rest.
+        duration_span: Where its duration is written, or None if it is inherited.
+        duration: The duration in force.
+        mode: The pitch mode in force.
+        reference: In relative mode, the pitch its first note was measured from.
+        language: The note-name language in force.
+        chord: Whether it is written as a chord.
+        next_event: The id of the next event of the same voice, which an edit of this one could
+            disturb through its relative octave or its inherited duration. None at the end.
+    """
+
+    span: Span
+    pitches: tuple[PitchSyntax, ...]
+    duration_span: Span | None
+    duration: Duration
+    mode: PitchMode
+    reference: Pitch | None
+    language: str
+    chord: bool
+    next_event: int | None = None

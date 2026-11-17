@@ -1,25 +1,35 @@
 """From a score to the notes that sound.
 
-The score is written time: a repeat appears once, a tied note is two events. Playback needs
+The score is written time: a repeat appears once, and a tied note is two events. Playback needs
 performance time: every note with the second it starts and the second it stops, repeats played
 out and ties joined. :func:`performance` makes that list. The synthesiser plays it, the practice
 tools take their expected notes from it, and the MIDI export writes it to a file.
-
-:func:`timeline` gives the transport the same performance as a sorted stream of
-:class:`ScheduleEvent` items, ready for scheduling ahead of the play head.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from bisect import bisect_right
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
-from euterpes.core.model import Event, EventKind, Note, Score, Voice
-from euterpes.core.timing import PlayOrder, TempoMap
+from euterpes.core.model import Event, EventKind, Score, Staff, Voice
+from euterpes.core.timing import Timeline
 
-DEFAULT_VELOCITY = 90
-"""Loudness of a note the composer did not mark."""
+VELOCITIES = {"ppp": 20, "pp": 33, "p": 49, "mp": 64, "mf": 80, "f": 96, "ff": 112, "fff": 127}
+"""The loudness of each dynamic, as a MIDI velocity."""
+
+ACCENTS = {"sf": 115, "sfz": 115, "fp": 100}
+"""Dynamics that accent their own note only, and leave the level of what follows."""
+
+DEFAULT_VELOCITY = VELOCITIES["mf"]
+"""The loudness of music before its first dynamic."""
+
+LENGTH_FACTORS = {"staccato": 0.5, "staccatissimo": 0.25}
+"""How much of its written length a detached note sounds."""
+
+GRACE_SECONDS = 0.07
+"""How long a grace note sounds. Grace notes are played just before their main note."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,156 +59,130 @@ class PlayedNote:
 
 
 @dataclass(frozen=True, slots=True)
-class ScheduleEvent:
-    """One moment of the performance the transport must act on.
+class _Sound:
+    """One pitch of the written music as it sounds, before it is placed in time.
 
     Attributes:
-        time: When it happens, in seconds from the start of the performance.
-        kind: ``"note_on"`` or ``"note_off"``.
-        note: The sounding note it belongs to.
-    """
-
-    time: float
-    kind: str
-    note: PlayedNote
-
-
-@dataclass(frozen=True, slots=True)
-class _Chain:
-    """One sounding note inside its voice: a pitch tied across events.
-
-    Attributes:
-        event: The first event of the tie chain. Its id becomes the played note's ``event_id``.
-        pitch: The MIDI number of the tied pitch.
-        onset: The written position where the chain starts.
-        length: The tied total length, in whole notes.
+        event: The event it starts in.
+        pitch: The MIDI number.
+        length: The written length with its ties joined. Zero for a grace note.
+        grace_rank: For a grace note, 1 if it comes right before the main note, 2 before that.
     """
 
     event: Event
     pitch: int
-    onset: Fraction
     length: Fraction
+    grace_rank: int = 0
 
 
-def performance(score: Score) -> tuple[PlayedNote, ...]:
-    """Every note that sounds in a plain reading of the score.
-
-    Every voice of every staff, repeats played out following ``score.play_order``, ties joined
-    (a chain of tied notes of the same pitch in a voice becomes one note whose ``event_id`` is
-    the first event), grace notes skipped, rests and skips silent. Times are floats of seconds
-    at the written tempo, the velocity is :data:`DEFAULT_VELOCITY`, and the notes are sorted by
-    start time.
-    """
-    return tuple(_play_notes(score))
-
-
-def timeline(score: Score) -> Iterator[ScheduleEvent]:
-    """Walk the performance positions in time order, for the transport.
-
-    Yields one ``note_on`` and one ``note_off`` per played note, sorted by time, so a scheduler
-    can hand each to the synthesiser as the play head approaches. A release at the very moment
-    another note of the same pitch starts comes first, so the new note is not cut off.
-    """
-    notes = list(_play_notes(score))
-    events = [ScheduleEvent(note.start, "note_on", note) for note in notes] + [
-        ScheduleEvent(note.end, "note_off", note) for note in notes
-    ]
-    events.sort(key=lambda item: (item.time, item.kind != "note_off"))
-    yield from events
-
-
-def _play_notes(score: Score) -> Iterator[PlayedNote]:
-    """The sounding notes of every voice, in every pass of the play order."""
-    tempos = TempoMap(score)
-    order = PlayOrder(score.play_order)
-    notes = [
-        played
-        for staff in score.staves
-        for voice in staff.voices
-        for chain in _chains(voice)
-        for played in _chain_per_passes(chain, tempos, order, staff.number, voice.number)
-    ]
+def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
+    """Every note that sounds, in every pass of the play order, sorted by start then pitch."""
+    notes = [note for staff in score.staves for note in _staff_notes(staff, timeline)]
     notes.sort(key=lambda note: (note.start, note.pitch, note.staff, note.voice))
-    yield from notes
+    return tuple(notes)
 
 
-def _chains(voice: Voice) -> Iterator[_Chain]:
-    """The sounding notes of one voice: a chain per pitch, ties joined.
+def _staff_notes(staff: Staff, timeline: Timeline) -> Iterator[PlayedNote]:
+    """The notes of one staff, placed in performance time."""
+    loudness = _Loudness(staff)
+    for voice in staff.voices:
+        for sound in _sounds(voice):
+            velocity = loudness.at(sound.event)
+            for section in timeline.sections_playing(sound.event.onset):
+                start, end = _times(sound, section, timeline)
+                yield PlayedNote(
+                    start, end, sound.pitch, velocity, staff.number, voice.number, sound.event.id
+                )
 
-    Events that do not sound (rests, skips, grace notes) are dropped. A tie continues while a
-    note is tied and the next event of the voice starts exactly where this one ends and repeats
-    the pitch; the notes a chain consumes are not yielded again, so a tied note never sounds
-    twice. Chords tie per pitch.
-    """
+
+def _times(sound: _Sound, section: int, timeline: Timeline) -> tuple[float, float]:
+    """When a sound starts and stops while a section plays."""
+    onset = timeline.seconds_in(section, sound.event.onset)
+    if sound.grace_rank:
+        start = max(0.0, onset - sound.grace_rank * GRACE_SECONDS)
+        return start, start + GRACE_SECONDS
+    end = timeline.seconds_in(section, sound.event.onset + sound.length)
+    factor = min((LENGTH_FACTORS.get(name, 1.0) for name in sound.event.articulations), default=1.0)
+    return onset, onset + (end - onset) * factor
+
+
+def _sounds(voice: Voice) -> Iterator[_Sound]:
+    """The sounds of one voice: one per pitch, ties joined, rests and skips silent."""
     events = voice.events
-    pending = {
-        (index, note_index)
-        for index, event in enumerate(events)
-        if event.kind is EventKind.NOTE and not event.grace
-        for note_index in range(len(event.notes))
-    }
-    for start in sorted(pending):
-        if start not in pending:
-            continue  # already consumed by an earlier chain
-        chain, consumed = _tie_chain(events, start)
-        pending -= consumed
-        yield chain
-
-
-def _tie_chain(
-    events: tuple[Event, ...], start: tuple[int, int]
-) -> tuple[_Chain, set[tuple[int, int]]]:
-    """Follow one pitch through its ties from the event and note at ``start``.
-
-    Returns the chain and the ``(event, note)`` places it consumed beyond its first note.
-    """
-    cursor = start
-    event_index, note_index = cursor
-    event = events[event_index]
-    note = event.notes[note_index]
-    length = event.length
     consumed: set[tuple[int, int]] = set()
-    while note.tie and event_index + 1 < len(events):
-        nxt = events[event_index + 1]
-        follower = _tie_follower_index(nxt, event, note)
+    for index, event in enumerate(events):
+        if event.kind is not EventKind.NOTE:
+            continue
+        if event.grace:
+            rank = _grace_rank(events, index)
+            yield from (_Sound(event, note.pitch.midi, Fraction(0), rank) for note in event.notes)
+            continue
+        for note_index, note in enumerate(event.notes):
+            if (index, note_index) not in consumed:
+                length = _tied_length(events, (index, note_index), consumed)
+                yield _Sound(event, note.pitch.midi, length)
+
+
+def _grace_rank(events: Sequence[Event], index: int) -> int:
+    """1 for the grace note right before a main note, 2 for the one before it, and so on."""
+    rank = 1
+    for later in events[index + 1 :]:
+        if not later.grace:
+            break
+        rank += 1
+    return rank
+
+
+def _tied_length(
+    events: Sequence[Event], place: tuple[int, int], consumed: set[tuple[int, int]]
+) -> Fraction:
+    """The length of a note and the notes it is tied to. Marks the tied notes as consumed."""
+    index, note_index = place
+    length = events[index].length
+    while events[index].notes[note_index].tie:
+        follower = _tie_follower(events, index, note_index)
         if follower is None:
             break
-        length += nxt.length
-        cursor = (event_index + 1, follower)
-        consumed.add(cursor)
-        event_index, note_index = cursor
-        event, note = nxt, nxt.notes[follower]
-    return _Chain(events[start[0]], note.pitch.midi, events[start[0]].onset, length), consumed
+        consumed.add(follower)
+        index, note_index = follower
+        length += events[index].length
+    return length
 
 
-def _tie_follower_index(nxt: Event, current: Event, note: Note) -> int | None:
-    """The index in ``nxt`` of the note that continues ``note``, or None if none does.
-
-    A tie only joins notes that touch: the next event must begin exactly where the current one
-    ends, must sound (a grace note does not receive a tie) and must hold the same pitch.
-    """
-    if nxt.kind is not EventKind.NOTE or nxt.grace or nxt.onset != current.end:
-        return None
-    return next(
-        (index for index, candidate in enumerate(nxt.notes) if candidate.pitch == note.pitch),
-        None,
+def _tie_follower(events: Sequence[Event], index: int, note_index: int) -> tuple[int, int] | None:
+    """Where a tie from a note lands: the same pitch in the next main event, if it touches."""
+    current = events[index]
+    pitch = current.notes[note_index].pitch.midi
+    following = next(
+        (later for later in range(index + 1, len(events)) if not events[later].grace), None
     )
+    if following is None:
+        return None
+    candidate = events[following]
+    if candidate.kind is not EventKind.NOTE or candidate.onset != current.end:
+        return None
+    for later_index, note in enumerate(candidate.notes):
+        if note.pitch.midi == pitch:
+            return following, later_index
+    return None
 
 
-def _chain_per_passes(
-    chain: _Chain, tempos: TempoMap, order: PlayOrder, staff: int, voice: int
-) -> Iterator[PlayedNote]:
-    """One played note for every pass of the play order that reaches the chain."""
-    for performance_start, page_start, page_end in order.passages():
-        if not page_start <= chain.onset < page_end:
-            continue
-        written = performance_start + (chain.onset - page_start)
-        yield PlayedNote(
-            start=float(tempos.written_to_seconds(written)),
-            end=float(tempos.written_to_seconds(written + chain.length)),
-            pitch=chain.pitch,
-            velocity=DEFAULT_VELOCITY,
-            staff=staff,
-            voice=voice,
-            event_id=chain.event.id,
+class _Loudness:
+    """The velocity of each event of a staff, from the dynamics written on it."""
+
+    def __init__(self, staff: Staff) -> None:
+        marks = sorted(
+            (event.onset, VELOCITIES[event.dynamic])
+            for voice in staff.voices
+            for event in voice.events
+            if event.dynamic in VELOCITIES
         )
+        self._positions = [position for position, _ in marks]
+        self._levels = [level for _, level in marks]
+
+    def at(self, event: Event) -> int:
+        """The velocity of an event: its own accent, or the last dynamic at or before it."""
+        if event.dynamic in ACCENTS:
+            return ACCENTS[event.dynamic]
+        index = bisect_right(self._positions, event.onset) - 1
+        return self._levels[index] if index >= 0 else DEFAULT_VELOCITY

@@ -1,124 +1,331 @@
-"""Layout engine: positions staves and measures on a page."""
+"""Laying out a whole score: lines stacked down a page, ties and the title.
+
+It also gives the maps the interface needs: from time to the playback cursor, and from the
+mouse to the notes.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from bisect import bisect_right
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from fractions import Fraction
-from typing import NamedTuple
 
-__all__ = [
-    "StaffLayout",
-    "SystemLayout",
-    "PageLayout",
-    "layout_score",
-]
+from euterpes.core.engraving import metrics
+from euterpes.core.engraving.analysis import Analysis, analyse
+from euterpes.core.engraving.drawing import Drawn, Head, SystemDrawer
+from euterpes.core.engraving.metrics import Box
+from euterpes.core.engraving.options import LayoutOptions, Spacing
+from euterpes.core.engraving.planning import Planner
+from euterpes.core.engraving.primitives import (
+    Anchor,
+    Curve,
+    Glyph,
+    Line,
+    Polygon,
+    Primitive,
+    Text,
+    TextStyle,
+)
+from euterpes.core.model import Event, EventKind, Score
 
-STAFF_LINE_SPACING = 4.0
-"""Distance between staff lines (line to line), in pixels."""
-STAFF_HEIGHT = STAFF_LINE_SPACING * 4
-"""Height from top line to bottom line of a staff."""
-INTER_STAFF_SPACING = 20.0
-"""Space between the last line of one staff and the first line of the next."""
-MARGIN_LEFT = 20.0
-MARGIN_RIGHT = 20.0
-MARGIN_TOP = 30.0
-MARGIN_BOTTOM = 30.0
-MEASURE_MIN_WIDTH = 40.0
-"""Minimum width of a measure, in pixels."""
-MEASURE_MAX_WIDTH = 200.0
-"""Maximum width of a measure, in pixels."""
-
-
-class StaffLayout(NamedTuple):
-    """Where a single staff is drawn."""
-
-    y_top: float
-    """Y position of the top line."""
-    height: float
-    """Total height from top to bottom line."""
-    clef: str
-    """Clef type: 'treble', 'bass', etc."""
-
-
-class SystemLayout(NamedTuple):
-    """Where staves are positioned in a system."""
-
-    staves: list[StaffLayout]
-    y_top: float
-    total_height: float
-    measures: list[MeasureLayout]
-
-
-class MeasureLayout(NamedTuple):
-    """Where a measure is positioned."""
-
-    x: float
-    width: float
-    start: Fraction
-    duration: Fraction
+TOP_MARGIN = 1.5
+LEFT_MARGIN = 1.0
+GROUP_MARGIN = 2.2
+"""The left margin when braces or brackets stand before the lines."""
+HIT_TOLERANCE = 0.4
+_TIE = metrics.default("tieMidpointThickness")
 
 
 @dataclass(frozen=True, slots=True)
-class PageLayout:
-    """Full page layout with systems and measures."""
+class TimeStop:
+    """A moment of a line and the x where it is drawn."""
+
+    position: Fraction
+    x: float
+
+
+@dataclass(frozen=True, slots=True)
+class System:
+    """One line of music.
+
+    Attributes:
+        index: Its place on the page, from 0.
+        top: The top of everything drawn in it.
+        bottom: The bottom of everything drawn in it.
+        left: Its left edge.
+        right: Where its staff lines end.
+        start: The written position where it begins.
+        end: The written position where it ends.
+        bars: The indices of its bars.
+        staff_tops: The y of the top line of each staff.
+        stops: Its moments and their x, in order, ending with the end of the line.
+        items: What to draw.
+    """
+
+    index: int
+    top: float
+    bottom: float
+    left: float
+    right: float
+    start: Fraction
+    end: Fraction
+    bars: tuple[int, ...]
+    staff_tops: tuple[float, ...]
+    stops: tuple[TimeStop, ...]
+    items: tuple[Primitive, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CursorPlace:
+    """Where to draw the playback cursor."""
+
+    system: int
+    x: float
+    top: float
+    bottom: float
+
+
+@dataclass(frozen=True, slots=True)
+class Hit:
+    """What the mouse is over: an event and, for a note head, which note of it."""
+
+    event_id: int
+    note: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class Layout:
+    """A laid-out score: everything to draw, and where things are."""
 
     width: float
     height: float
-    systems: list[SystemLayout]
-    measures: list[MeasureLayout]
-    content_end: Fraction
-    """The latest written position in the score."""
+    systems: tuple[System, ...]
+    header: tuple[Primitive, ...] = ()
+    targets: tuple[tuple[Box, int, int | None], ...] = field(default=(), repr=False)
+    boxes: Mapping[int, Box] = field(default_factory=dict, repr=False)
+
+    def system_of(self, position: Fraction) -> int | None:
+        """The line that shows a written position; the end of the piece is on the last line."""
+        for system in self.systems:
+            if system.start <= position < system.end:
+                return system.index
+        if self.systems and position == self.systems[-1].end:
+            return self.systems[-1].index
+        return None
+
+    def cursor(self, position: Fraction) -> CursorPlace | None:
+        """Where the playback cursor is for a written position, or None outside the piece."""
+        index = self.system_of(position)
+        if index is None:
+            return None
+        system = self.systems[index]
+        stops = system.stops
+        at = max(bisect_right([stop.position for stop in stops], position) - 1, 0)
+        before = stops[at]
+        after = stops[min(at + 1, len(stops) - 1)]
+        span = after.position - before.position
+        x = (
+            before.x
+            if span == 0
+            else before.x + (after.x - before.x) * float((position - before.position) / span)
+        )
+        return CursorPlace(index, x, system.staff_tops[0] - 1.5, system.staff_tops[-1] + 5.5)
+
+    def event_at(self, x: float, y: float) -> Hit | None:
+        """The note head or rest under a point, the nearest one if several are close."""
+        best: tuple[float, Hit] | None = None
+        for box, event_id, note in self.targets:
+            grown = Box(
+                box.left - HIT_TOLERANCE,
+                box.top - HIT_TOLERANCE,
+                box.right + HIT_TOLERANCE,
+                box.bottom + HIT_TOLERANCE,
+            )
+            if grown.contains(x, y):
+                distance = (x - (box.left + box.right) / 2) ** 2 + (
+                    y - (box.top + box.bottom) / 2
+                ) ** 2
+                if best is None or distance < best[0]:
+                    best = (distance, Hit(event_id, note))
+        return best[1] if best else None
+
+    def box_of(self, event_id: int) -> Box | None:
+        """The box around the heads or the rest of an event, or None if it is not drawn."""
+        return self.boxes.get(event_id)
 
 
 def layout_score(
-    score,
-    width: float = 1000,
-    height: float = 600,
-    constant_speed: bool = False,
-    speed_scale: float = 1.0,
-) -> PageLayout:
-    """Calculate the layout of a score on a page.
+    score: Score, options: LayoutOptions, seconds_at: Callable[[Fraction], float] | None = None
+) -> Layout:
+    """Lay a score out in lines of music down a page.
 
     Args:
-        score: The Score to lay out.
-        width: Available width in pixels.
-        height: Available height in pixels.
-        constant_speed: If True, measure width is proportional to duration.
-        speed_scale: If constant_speed, pixels per second (default 1.0).
+        score: The music.
+        options: The width, the spacing and the few distances a caller may choose.
+        seconds_at: Seconds at each written position, needed for constant-speed spacing. Pass
+            :meth:`~euterpes.core.timing.Timeline.written_seconds`.
 
-    Returns:
-        PageLayout with positions of all staves and measures.
-
-    Layout invariants:
-        - All staves are within page bounds.
-        - Measures do not overlap.
-        - Within a system, x increases monotonically.
-        - If constant_speed, measure width is proportional to duration.
+    Raises:
+        ValueError: If constant-speed spacing is asked for without ``seconds_at``.
     """
-    # Placeholder: returns minimal layout for now
-    # Phase 1 task: implement full layout calculation
+    if options.spacing is Spacing.CONSTANT_SPEED and seconds_at is None:
+        raise ValueError("constant-speed spacing needs the seconds of each position")
+    header = _header(score, options) if options.title else []
+    margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
+    if not score.bars or not score.staves:
+        height = _extent(header)[1] + TOP_MARGIN if header else 0.0
+        return Layout(options.width + 2 * margin, height, (), tuple(header))
+    analysis = analyse(score)
+    plans = Planner(analysis, options, seconds_at).plans()
+    drawn = [
+        SystemDrawer(analysis, plan, options, number == 0).draw()
+        for number, plan in enumerate(plans)
+    ]
+    _ties(analysis, drawn)
+    y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     systems = []
-    if score.events:
-        staves = [
-            StaffLayout(
-                y_top=MARGIN_TOP,
-                height=STAFF_HEIGHT,
-                clef="treble",
-            )
-        ]
-        systems = [
-            SystemLayout(
-                staves=staves,
-                y_top=MARGIN_TOP,
-                total_height=STAFF_HEIGHT + INTER_STAFF_SPACING,
-                measures=[],
-            )
-        ]
-
-    return PageLayout(
-        width=width,
-        height=height,
-        systems=systems,
-        measures=[],
-        content_end=Fraction(0),
+    targets: list[tuple[Box, int, int | None]] = []
+    boxes: dict[int, Box] = {}
+    for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
+        top, bottom = _extent(lines.items)
+        dy = y - top
+        systems.append(_system(number, plan.bars, lines, analysis, margin, dy, plan.right))
+        targets.extend(
+            (box.moved(margin, dy), event_id, note) for box, event_id, note in lines.targets
+        )
+        boxes.update({event_id: box.moved(margin, dy) for event_id, box in lines.boxes.items()})
+        y = bottom + dy + options.system_distance
+    return Layout(
+        width=options.width + 2 * margin,
+        height=y,
+        systems=tuple(systems),
+        header=tuple(header),
+        targets=tuple(targets),
+        boxes=boxes,
     )
+
+
+def _system(
+    number: int,
+    bars: list[int],
+    lines: Drawn,
+    analysis: Analysis,
+    dx: float,
+    dy: float,
+    right: float,
+) -> System:
+    score = analysis.score
+    items = tuple(item.moved(dx, dy) for item in lines.items)
+    top, bottom = _extent(items)
+    return System(
+        index=number,
+        top=top,
+        bottom=bottom,
+        left=dx,
+        right=right + dx,
+        start=score.bars[bars[0]].start,
+        end=score.bars[bars[-1]].end,
+        bars=tuple(bars),
+        staff_tops=tuple(top_line + dy for top_line in lines.staff_tops),
+        stops=tuple(TimeStop(position, x + dx) for position, x in lines.stops),
+        items=items,
+    )
+
+
+def _header(score: Score, options: LayoutOptions) -> list[Primitive]:
+    """The title in the middle and the composer on the right."""
+    middle = options.width / 2 + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
+    items: list[Primitive] = []
+    if score.title:
+        items.append(Text(middle, 3.5, score.title, 3.0, Anchor.CENTRE, TextStyle.BOLD))
+    subtitle = score.header_field("subtitle")
+    if subtitle:
+        items.append(Text(middle, 5.5, subtitle, 1.8, Anchor.CENTRE))
+    composer = score.header_field("composer")
+    if composer:
+        right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
+        items.append(Text(right, 7.0 if subtitle else 6.0, composer, 1.6, Anchor.RIGHT))
+    return items
+
+
+def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:
+    """Draw every tie: within a line, or as two halves across a line break."""
+    where: dict[tuple[int, int], tuple[int, Head]] = {}
+    for number, lines in enumerate(drawn):
+        for key, head in lines.heads.items():
+            where[key] = (number, head)
+    for item in analysis.placed:
+        event = item.event
+        if event.kind is not EventKind.NOTE or event.grace:
+            continue
+        for index, note in enumerate(event.notes):
+            target = (
+                _tie_target(item.voice.events, item.index, note.pitch.midi) if note.tie else None
+            )
+            source = where.get((event.id, index))
+            landing = where.get(target) if target else None
+            if source and landing:
+                _tie(drawn, source, landing, event.id)
+
+
+def _tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:
+    """Where a tie from a note lands: the same pitch in the next main event, if it touches."""
+    current = events[index]
+    following = next((later for later in events[index + 1 :] if not later.grace), None)
+    if following is None or following.kind is not EventKind.NOTE or following.onset != current.end:
+        return None
+    for number, note in enumerate(following.notes):
+        if note.pitch.midi == midi:
+            return following.id, number
+    return None
+
+
+def _tie(
+    drawn: list[Drawn], source: tuple[int, Head], landing: tuple[int, Head], event_id: int
+) -> None:
+    (first_line, start), (last_line, end) = source, landing
+    if first_line == last_line:
+        drawn[first_line].items.append(
+            _curve(start.right + 0.1, end.left - 0.1, start.y, start.below, event_id)
+        )
+        return
+    stops = drawn[first_line].stops
+    edge = stops[-1][1] + 0.6 if stops else start.right + 2.0
+    drawn[first_line].items.append(_curve(start.right + 0.1, edge, start.y, start.below, event_id))
+    drawn[last_line].items.append(
+        _curve(end.left - 2.2, end.left - 0.1, end.y, start.below, event_id)
+    )
+
+
+def _curve(left: float, right: float, y: float, below: bool, event_id: int) -> Curve:
+    side = 1.0 if below else -1.0
+    base = y + side * 0.45
+    height = min(1.0, 0.25 + 0.12 * max(right - left, 0.0))
+    third = (right - left) / 3
+    lift = base + side * height
+    return Curve(
+        (left, base), (left + third, lift), (right - third, lift), (right, base), _TIE, event_id
+    )
+
+
+def _extent(items: Iterable[Primitive]) -> tuple[float, float]:
+    """The top and the bottom of what a list of primitives draws."""
+    top, bottom = float("inf"), float("-inf")
+    for item in items:
+        for y in _ys(item):
+            top, bottom = min(top, y), max(bottom, y)
+    return (top, bottom) if top <= bottom else (0.0, 0.0)
+
+
+def _ys(item: Primitive) -> tuple[float, ...]:
+    if isinstance(item, Glyph):
+        box = metrics.box(item.name)
+        return (item.y + box.top * item.scale, item.y + box.bottom * item.scale)
+    if isinstance(item, Line):
+        return (item.y1, item.y2)
+    if isinstance(item, Polygon):
+        return tuple(y for _, y in item.points)
+    if isinstance(item, Curve):
+        return (item.start[1], item.control1[1], item.end[1])
+    return (item.y - item.size * 0.8, item.y + item.size * 0.25)

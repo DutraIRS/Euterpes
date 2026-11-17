@@ -1,45 +1,86 @@
-"""Lossless lexing of LilyPond source text.
+"""Lossless lexing of LilyPond text.
 
-The lexer never loses a character: joining the ``text`` of every token gives back
-the input exactly, so an editor can highlight a whole file from the token stream
-alone. Whitespace and comments are tokens like any other; nothing is dropped and
-every token knows where it came from.
+Joining the text of every token gives back the input exactly, character for character, so the
+editor can highlight a whole file from the tokens and edits can be placed precisely. Whitespace
+and comments are tokens like any other. The scanner always advances, so it never stops on any
+input.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from enum import Enum
 
 from euterpes.core.model import Span
 
-PUNCTUATION = frozenset("{}<>~|()=.,!*#/")
-"""The characters that are punctuation on their own."""
 
-KIND_SPACE = "space"
-KIND_COMMENT = "comment"
-KIND_STRING = "string"
-KIND_COMMAND = "command"
-KIND_WORD = "word"
-KIND_NUMBER = "number"
-KIND_PUNCT = "punct"
-KIND_OTHER = "other"
+class TokenKind(Enum):
+    """What a piece of LilyPond text is."""
 
-_SKIPPED = (KIND_SPACE, KIND_COMMENT)
+    SPACE = "space"
+    COMMENT = "comment"
+    STRING = "string"
+    COMMAND = "command"
+    """A backslash and a name, or ``\\\\ \\< \\> \\! \\( \\) \\[ \\]``."""
+    SCHEME = "scheme"
+    """``#`` or ``$`` and one Scheme expression."""
+    OPEN_BRACE = "{"
+    CLOSE_BRACE = "}"
+    OPEN_SIMULTANEOUS = "<<"
+    CLOSE_SIMULTANEOUS = ">>"
+    OPEN_CHORD = "<"
+    CLOSE_CHORD = ">"
+    BAR_CHECK = "|"
+    TIE = "~"
+    OPEN_PAREN = "("
+    CLOSE_PAREN = ")"
+    OPEN_BRACKET = "["
+    CLOSE_BRACKET = "]"
+    DIRECTION = "direction"
+    """``-``, ``^`` or ``_`` before an articulation, a fingering or a text."""
+    NUMBER = "number"
+    WORD = "word"
+    """Letters: a note name, a rest, a variable or a context name."""
+    PUNCTUATION = "punctuation"
+    """One of ``= . * / ' , ! ? : ; +``."""
+    ERROR = "error"
+
+
+SKIPPED = frozenset({TokenKind.SPACE, TokenKind.COMMENT})
+"""The kinds that carry no meaning."""
+
+_SINGLE = {
+    "{": TokenKind.OPEN_BRACE,
+    "}": TokenKind.CLOSE_BRACE,
+    "|": TokenKind.BAR_CHECK,
+    "~": TokenKind.TIE,
+    "(": TokenKind.OPEN_PAREN,
+    ")": TokenKind.CLOSE_PAREN,
+    "[": TokenKind.OPEN_BRACKET,
+    "]": TokenKind.CLOSE_BRACKET,
+    "-": TokenKind.DIRECTION,
+    "^": TokenKind.DIRECTION,
+    "_": TokenKind.DIRECTION,
+}
+_PUNCTUATION = frozenset("=.*/',!?:;+")
+_COMMAND_SYMBOLS = frozenset("\\<>!()[]")
+_ENGLISH_SUFFIXES = ("-sharpsharp", "-flatflat", "-sharp", "-flat")
+_BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
 
 @dataclass(frozen=True, slots=True)
 class Token:
-    """One piece of the source text.
+    """One piece of the text.
 
     Attributes:
-        kind: One of ``space``, ``comment``, ``string``, ``command``, ``word``,
-            ``number``, ``punct`` or ``other``.
-        text: The exact characters of the token.
+        kind: What it is.
+        text: Its exact characters.
         start: The offset of its first character.
-        end: The offset one past its last character.
+        end: The offset after its last character.
     """
 
-    kind: str
+    kind: TokenKind
     text: str
     start: int
     end: int
@@ -49,73 +90,155 @@ class Token:
         """Where the token is written."""
         return Span(self.start, self.end)
 
-    def is_punct(self, text: str) -> bool:
-        """Whether this is the punctuation token ``text``."""
-        return self.kind == KIND_PUNCT and self.text == text
-
 
 def tokenize(text: str) -> tuple[Token, ...]:
-    """Split ``text`` into tokens whose concatenation is ``text`` exactly.
-
-    The scanner always advances by at least one character, so no character is
-    ever lost and the tokens tile the input with no gaps or overlaps.
-    """
+    """Split ``text`` into tokens whose texts join to ``text`` exactly."""
     tokens: list[Token] = []
-    i = 0
-    length = len(text)
-    while i < length:
-        start = i
-        kind, i = _scan(text, i)
-        tokens.append(Token(kind, text[start:i], start, i))
+    offset = 0
+    while offset < len(text):
+        kind, end = _scan(text, offset)
+        tokens.append(Token(kind, text[offset:end], offset, end))
+        offset = end
     return tuple(tokens)
 
 
-def significant(tokens: tuple[Token, ...]) -> tuple[Token, ...]:
-    """The tokens that carry meaning: everything but whitespace and comments."""
-    return tuple(t for t in tokens if t.kind not in _SKIPPED)
+def significant(tokens: Sequence[Token]) -> tuple[Token, ...]:
+    """The tokens that carry meaning: all but whitespace and comments."""
+    return tuple(token for token in tokens if token.kind not in SKIPPED)
 
 
-def _scan(text: str, i: int) -> tuple[str, int]:
-    """Read one token from ``i`` and return its kind and its end offset."""
-    ch = text[i]
-    if ch.isspace():
-        return KIND_SPACE, _advance_while(text, i + 1, str.isspace)
-    if ch == "%":
-        return KIND_COMMENT, _comment_end(text, i)
-    if ch == '"':
-        return KIND_STRING, _string_end(text, i)
-    if ch == "\\" and i + 1 < len(text) and text[i + 1].isalpha():
-        return KIND_COMMAND, _advance_while(text, i + 1, str.isalpha)
-    if ch.isalpha():
-        return KIND_WORD, _advance_while(text, i + 1, str.isalpha)
-    if ch.isdigit():
-        return KIND_NUMBER, _advance_while(text, i + 1, str.isdigit)
-    if ch in PUNCTUATION:
-        return KIND_PUNCT, i + 1
-    return KIND_OTHER, i + 1
+def _scan(text: str, offset: int) -> tuple[TokenKind, int]:
+    """The kind and the end of the token that starts at ``offset``."""
+    char = text[offset]
+    for test, scanner in _SCANNERS:
+        if test(text, offset, char):
+            return scanner(text, offset)
+    if char in _SINGLE:
+        return _SINGLE[char], offset + 1
+    if char in _PUNCTUATION:
+        return TokenKind.PUNCTUATION, offset + 1
+    return TokenKind.ERROR, offset + 1
 
 
-def _advance_while(text: str, i: int, predicate) -> int:  # type: ignore[no-untyped-def]
-    """The first offset at or after ``i`` where ``predicate`` fails."""
-    while i < len(text) and predicate(text[i]):
-        i += 1
-    return i
+def _while(text: str, offset: int, keep: Callable[[str], bool]) -> int:
+    """The first offset from ``offset`` whose character fails ``keep``."""
+    while offset < len(text) and keep(text[offset]):
+        offset += 1
+    return offset
 
 
-def _comment_end(text: str, i: int) -> int:
-    """The end of a comment starting at ``i``: ``%{...%}`` or to end of line."""
-    if text.startswith("%{", i):
-        close = text.find("%}", i + 2)
-        return len(text) if close < 0 else close + 2
-    newline = text.find("\n", i + 1)
-    return len(text) if newline < 0 else newline
+def _space(text: str, offset: int) -> tuple[TokenKind, int]:
+    return TokenKind.SPACE, _while(text, offset, str.isspace)
 
 
-def _string_end(text: str, i: int) -> int:
-    """The end of a string starting at the quote at ``i``, escapes included."""
-    j = i + 1
-    while j < len(text):
-        if text[j] == '"':
-            return j + 1
-        j += 2 if text[j] == "\\" else 1
+def _comment(text: str, offset: int) -> tuple[TokenKind, int]:
+    if text.startswith("%{", offset):
+        close = text.find("%}", offset + 2)
+        return TokenKind.COMMENT, len(text) if close < 0 else close + 2
+    newline = text.find("\n", offset)
+    return TokenKind.COMMENT, len(text) if newline < 0 else newline
+
+
+def _string(text: str, offset: int) -> tuple[TokenKind, int]:
+    return TokenKind.STRING, _string_end(text, offset)
+
+
+def _string_end(text: str, offset: int) -> int:
+    """The end of the string whose opening quote is at ``offset``, escapes included."""
+    position = offset + 1
+    while position < len(text):
+        if text[position] == '"':
+            return position + 1
+        position += 2 if text[position] == "\\" else 1
     return len(text)
+
+
+def _command(text: str, offset: int) -> tuple[TokenKind, int]:
+    if offset + 1 < len(text) and text[offset + 1].isalpha():
+        return TokenKind.COMMAND, _while(text, offset + 1, str.isalpha)
+    if offset + 1 < len(text) and text[offset + 1] in _COMMAND_SYMBOLS:
+        return TokenKind.COMMAND, offset + 2
+    return TokenKind.ERROR, offset + 1
+
+
+def _scheme(text: str, offset: int) -> tuple[TokenKind, int]:
+    return TokenKind.SCHEME, _datum_end(text, offset + 1)
+
+
+def _datum_end(text: str, offset: int) -> int:
+    """The end of one Scheme datum starting at ``offset``."""
+    if offset >= len(text):
+        return offset
+    char = text[offset]
+    if char in "'`,":
+        return _datum_end(text, offset + 1)
+    if char == '"':
+        return _string_end(text, offset)
+    if char == "{" and offset > 0 and text[offset - 1] == "#":
+        close = text.find("#}", offset + 1)
+        return len(text) if close < 0 else close + 2
+    if char in _BRACKETS:
+        return _balanced_end(text, offset)
+    return _while(text, offset, lambda c: not c.isspace() and c not in '(){}[]"')
+
+
+def _balanced_end(text: str, offset: int) -> int:
+    """The end of a bracketed Scheme datum, strings and nesting included."""
+    depth = 0
+    position = offset
+    while position < len(text):
+        char = text[position]
+        if char == '"':
+            position = _string_end(text, position)
+            continue
+        if char == ";":
+            newline = text.find("\n", position)
+            position = len(text) if newline < 0 else newline
+            continue
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth == 0:
+                return position + 1
+        position += 1
+    return len(text)
+
+
+def _simultaneous(text: str, offset: int) -> tuple[TokenKind, int]:
+    opening = text[offset] == "<"
+    return (TokenKind.OPEN_SIMULTANEOUS if opening else TokenKind.CLOSE_SIMULTANEOUS), offset + 2
+
+
+def _angle(text: str, offset: int) -> tuple[TokenKind, int]:
+    return (TokenKind.OPEN_CHORD if text[offset] == "<" else TokenKind.CLOSE_CHORD), offset + 1
+
+
+def _number(text: str, offset: int) -> tuple[TokenKind, int]:
+    return TokenKind.NUMBER, _while(text, offset, str.isdigit)
+
+
+def _word(text: str, offset: int) -> tuple[TokenKind, int]:
+    end = _while(text, offset, str.isalpha)
+    for suffix in _ENGLISH_SUFFIXES:
+        if (
+            text.startswith(suffix, end)
+            and not text[end + len(suffix) : end + len(suffix) + 1].isalpha()
+        ):
+            return TokenKind.WORD, end + len(suffix)
+    return TokenKind.WORD, end
+
+
+_SCANNERS: tuple[
+    tuple[Callable[[str, int, str], bool], Callable[[str, int], tuple[TokenKind, int]]], ...
+] = (
+    (lambda _t, _o, c: c.isspace(), _space),
+    (lambda _t, _o, c: c == "%", _comment),
+    (lambda _t, _o, c: c == '"', _string),
+    (lambda _t, _o, c: c == "\\", _command),
+    (lambda _t, _o, c: c in "#$", _scheme),
+    (lambda t, o, c: c in "<>" and t.startswith(c * 2, o), _simultaneous),
+    (lambda _t, _o, c: c in "<>", _angle),
+    (lambda _t, _o, c: c.isdigit(), _number),
+    (lambda _t, _o, c: c.isalpha(), _word),
+)

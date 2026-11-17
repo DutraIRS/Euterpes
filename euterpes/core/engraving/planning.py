@@ -1,0 +1,270 @@
+"""Cutting the bars into lines of music and placing every column along its line."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+from euterpes.core.engraving import metrics
+from euterpes.core.engraving.analysis import Analysis, Column
+from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
+from euterpes.core.engraving.options import LayoutOptions, Spacing
+from euterpes.core.model import Bar, Barline
+
+PREFIX_START = 0.8
+"""Where the clef begins, from the left edge of the line."""
+
+PREFIX_GAP = 0.8
+"""The room after the clef, the key signature and the time signature."""
+
+KEY_STEP = 1.0
+"""The room each accidental of a key signature takes."""
+
+BAR_PADDING = 1.0
+"""The room between a bar line and the first note head after it."""
+
+BARLINE_GAP = 0.9
+"""The least room between the last note of a bar and its bar line."""
+
+STRETCH_LIMIT = 0.6
+"""The last line is stretched to the full width only if it is fuller than this."""
+
+_THIN = 0.16
+_THICK = 0.5
+_SEPARATION = 0.4
+_DOTS = 0.4 + 0.16
+
+BARLINE_WIDTHS = {
+    Barline.NORMAL: _THIN,
+    Barline.DOUBLE: _THIN + _SEPARATION + _THIN,
+    Barline.FINAL: _THIN + _SEPARATION + _THICK,
+    Barline.REPEAT_START: _THICK + _SEPARATION + _THIN + _DOTS,
+    Barline.REPEAT_END: _DOTS + _THIN + _SEPARATION + _THICK,
+    Barline.REPEAT_END_START: _DOTS + _THIN + _SEPARATION + _THICK + _SEPARATION + _THIN + _DOTS,
+    Barline.INVISIBLE: 0.0,
+}
+
+
+@dataclass
+class Plan:
+    """One line of music, placed along x.
+
+    Attributes:
+        bars: The indices of its bars.
+        prefix: The width of its clef, key signature and time signature.
+        time_at_start: Whether it starts with a time signature.
+        centres: The x of each column's note-head centre line, by onset.
+        bar_starts: Where each bar begins, after the bar line before it, by bar index.
+        barlines: Where each bar line begins, by the index of the bar it ends.
+        right: Where the line ends.
+        final_x: Where the cursor is at the end of the line.
+    """
+
+    bars: list[int]
+    prefix: float
+    time_at_start: bool
+    centres: dict[Fraction, float] = field(default_factory=dict)
+    bar_starts: dict[int, float] = field(default_factory=dict)
+    barlines: dict[int, float] = field(default_factory=dict)
+    right: float = 0.0
+    final_x: float = 0.0
+
+
+class Planner:
+    """Lays bars out in lines, for one score and one set of options."""
+
+    def __init__(
+        self,
+        analysis: Analysis,
+        options: LayoutOptions,
+        seconds_at: Callable[[Fraction], float] | None,
+    ) -> None:
+        self._analysis = analysis
+        self._score = analysis.score
+        self._options = options
+        self._seconds_at = seconds_at
+        self._time_changes = {change.position for change in self._score.times}
+
+    def plans(self) -> list[Plan]:
+        """The lines of music, each with its columns placed."""
+        lines = self._break_lines()
+        plans = []
+        for number, bars in enumerate(lines):
+            plan = Plan(bars, self._prefix(bars[0]), self._time_starts(bars[0]))
+            if self._options.spacing is Spacing.CONSTANT_SPEED:
+                self._place_by_time(plan)
+            else:
+                self._place_engraved(plan, self._justify(plan, number == len(lines) - 1))
+            plans.append(plan)
+        return plans
+
+    # Line breaking ------------------------------------------------------------------------
+
+    def _break_lines(self) -> list[list[int]]:
+        """Fill lines with whole bars while they fit; a bar too wide stands alone."""
+        lines: list[list[int]] = []
+        current: list[int] = []
+        used = 0.0
+        for bar in self._score.bars:
+            first = not current
+            width = self._bar_width(bar, first=first)
+            start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
+            if current and used + width > self._options.width:
+                lines.append(current)
+                current, used = [], 0.0
+                width = self._bar_width(bar, first=True)
+                start = self._prefix(bar.index) + BAR_PADDING
+            current.append(bar.index)
+            used += start + width
+        if current:
+            lines.append(current)
+        return lines
+
+    def _bar_width(self, bar: Bar, first: bool) -> float:
+        """The natural width of a bar: what it needs at its natural spacing."""
+        columns = self._analysis.columns[bar.index]
+        if self._options.spacing is Spacing.CONSTANT_SPEED:
+            seconds = self._seconds(bar.end) - self._seconds(bar.start)
+            return self._options.speed * seconds + (columns[0].lead if first else 0.0)
+        changes = 0.0 if first else self._changes_width(bar)
+        lead = changes + (0.0 if first else BAR_PADDING) + columns[0].lead
+        return lead + _gaps(columns, 1.0) + BARLINE_WIDTHS[bar.barline]
+
+    # Widths of the signs at the start of a line or a bar ------------------------------------
+
+    def _prefix(self, bar_index: int) -> float:
+        """The width of the clefs, key signatures and time signature that start a line."""
+        bar = self._score.bars[bar_index]
+        clef = max(
+            (
+                metrics.advance(CLEF_GLYPHS[staff.clef_at(bar.start)][0])
+                for staff in self._score.staves
+            ),
+            default=0.0,
+        )
+        keys = max(
+            (
+                len(key_positions(staff.key_at(bar.start), staff.clef_at(bar.start)))
+                for staff in self._score.staves
+            ),
+            default=0,
+        )
+        width = PREFIX_START + clef + PREFIX_GAP + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
+        if self._time_starts(bar_index):
+            width += (
+                time_width(
+                    self._score.time_at(bar.start).numerator,
+                    self._score.time_at(bar.start).denominator,
+                )
+                + PREFIX_GAP
+            )
+        return width
+
+    def _time_starts(self, bar_index: int) -> bool:
+        return bar_index == 0 or self._score.bars[bar_index].start in self._time_changes
+
+    def _changes_width(self, bar: Bar) -> float:
+        """The width of the signs a bar starts with when it does not start a line."""
+        width = 0.0
+        if bar.start in self._time_changes and bar.index > 0:
+            time = self._score.time_at(bar.start)
+            width += time_width(time.numerator, time.denominator) + PREFIX_GAP
+        before = self._score.bars[bar.index - 1].start if bar.index > 0 else bar.start
+        for staff in self._score.staves:
+            if staff.key_at(bar.start) != staff.key_at(before):
+                old = len(key_positions(staff.key_at(before), staff.clef_at(bar.start)))
+                new = len(key_positions(staff.key_at(bar.start), staff.clef_at(bar.start)))
+                width = max(width, (old + new) * KEY_STEP + PREFIX_GAP)
+            if staff.clef_at(bar.start) != staff.clef_at(before):
+                width += metrics.advance(CLEF_GLYPHS[staff.clef_at(bar.start)][1]) + PREFIX_GAP
+        return width
+
+    # Placing columns ----------------------------------------------------------------------
+
+    def _justify(self, plan: Plan, last: bool) -> float:
+        """The factor that stretches a line's spacing to the full width."""
+        natural = self._engraved_width(plan, 1.0)
+        target = self._options.width
+        if natural >= target or (last and natural < STRETCH_LIMIT * target):
+            return 1.0
+        low, high = 1.0, 64.0
+        for _ in range(40):
+            middle = (low + high) / 2
+            if self._engraved_width(plan, middle) > target:
+                high = middle
+            else:
+                low = middle
+        return low
+
+    def _engraved_width(self, plan: Plan, factor: float) -> float:
+        width = plan.prefix + BAR_PADDING
+        for number, index in enumerate(plan.bars):
+            bar = self._score.bars[index]
+            columns = self._analysis.columns[index]
+            if number:
+                width += self._changes_width(bar) + BAR_PADDING
+            width += columns[0].lead + _gaps(columns, factor) + BARLINE_WIDTHS[bar.barline]
+        return width
+
+    def _place_engraved(self, plan: Plan, factor: float) -> None:
+        x = plan.prefix
+        for number, index in enumerate(plan.bars):
+            bar = self._score.bars[index]
+            columns = self._analysis.columns[index]
+            plan.bar_starts[index] = x
+            x += (self._changes_width(bar) if number else 0.0) + BAR_PADDING + columns[0].lead
+            for column, following in zip(columns, [*columns[1:], None], strict=True):
+                plan.centres[column.onset] = x
+                x += _gap(column, following, factor)
+            plan.barlines[index] = x
+            x += BARLINE_WIDTHS[bar.barline]
+        plan.right = x
+        plan.final_x = plan.barlines[plan.bars[-1]]
+
+    def _place_by_time(self, plan: Plan) -> None:
+        """Place columns so that x grows with seconds at one speed along the line."""
+        first = self._score.bars[plan.bars[0]]
+        origin = plan.prefix + BAR_PADDING + self._analysis.columns[first.index][0].lead
+        start_seconds = self._seconds(first.start)
+
+        def x_of(position: Fraction) -> float:
+            return origin + self._options.speed * (self._seconds(position) - start_seconds)
+
+        for index in plan.bars:
+            bar = self._score.bars[index]
+            plan.bar_starts[index] = (
+                x_of(bar.start) - BAR_PADDING - self._analysis.columns[index][0].lead
+            )
+            for column in self._analysis.columns[index]:
+                plan.centres[column.onset] = x_of(column.onset)
+            plan.barlines[index] = x_of(bar.end) - BARLINE_GAP
+        last = self._score.bars[plan.bars[-1]]
+        plan.final_x = x_of(last.end)
+        plan.right = max(plan.final_x, plan.barlines[last.index] + BARLINE_WIDTHS[last.barline])
+
+    def _seconds(self, position: Fraction) -> float:
+        assert self._seconds_at is not None
+        return self._seconds_at(position)
+
+
+def time_width(numerator: int, denominator: int) -> float:
+    """The width of a time signature: its wider number."""
+    return max(_digits_width(numerator), _digits_width(denominator))
+
+
+def _digits_width(number: int) -> float:
+    return sum(metrics.advance(f"timeSig{digit}") for digit in str(number))
+
+
+def _gap(column: Column, following: Column | None, factor: float) -> float:
+    """The distance from a column's centre line to the next one, or to the bar line."""
+    least = column.tail + (following.lead if following else BARLINE_GAP)
+    return max(column.room * factor, least)
+
+
+def _gaps(columns: Sequence[Column], factor: float) -> float:
+    return sum(
+        _gap(column, following, factor)
+        for column, following in zip(columns, [*columns[1:], None], strict=True)
+    )

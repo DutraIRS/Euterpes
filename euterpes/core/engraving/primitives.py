@@ -1,0 +1,117 @@
+"""What the engraver draws: glyphs, lines, beams, ties and text, in staff spaces, y downwards.
+
+Every primitive may name the event it belongs to, so the painter can colour a selected note or
+a practice mark, and a note head names which note of the event it is.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from enum import Enum
+
+
+class Anchor(Enum):
+    """Which part of a text sits at its x."""
+
+    LEFT = "left"
+    CENTRE = "centre"
+    RIGHT = "right"
+
+
+class TextStyle(Enum):
+    """How a text is set."""
+
+    REGULAR = "regular"
+    BOLD = "bold"
+    ITALIC = "italic"
+
+
+@dataclass(frozen=True, slots=True)
+class Glyph:
+    """A glyph of the music font, by its SMuFL name, with its origin at (x, y)."""
+
+    x: float
+    y: float
+    name: str
+    scale: float = 1.0
+    event_id: int | None = None
+    note: int | None = None
+
+    def moved(self, dx: float, dy: float) -> Glyph:
+        """The same glyph, moved."""
+        return replace(self, x=self.x + dx, y=self.y + dy)
+
+
+@dataclass(frozen=True, slots=True)
+class Line:
+    """A straight line of a given thickness."""
+
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    width: float
+    event_id: int | None = None
+
+    def moved(self, dx: float, dy: float) -> Line:
+        """The same line, moved."""
+        return replace(self, x1=self.x1 + dx, y1=self.y1 + dy, x2=self.x2 + dx, y2=self.y2 + dy)
+
+
+@dataclass(frozen=True, slots=True)
+class Polygon:
+    """A filled polygon: a beam."""
+
+    points: tuple[tuple[float, float], ...]
+    event_id: int | None = None
+
+    def moved(self, dx: float, dy: float) -> Polygon:
+        """The same polygon, moved."""
+        return replace(self, points=tuple((x + dx, y + dy) for x, y in self.points))
+
+
+@dataclass(frozen=True, slots=True)
+class Curve:
+    """A tie: a curve thicker in the middle, from ``start`` to ``end`` through two controls."""
+
+    start: tuple[float, float]
+    control1: tuple[float, float]
+    control2: tuple[float, float]
+    end: tuple[float, float]
+    thickness: float
+    event_id: int | None = None
+
+    def moved(self, dx: float, dy: float) -> Curve:
+        """The same curve, moved."""
+
+        def shift(point: tuple[float, float]) -> tuple[float, float]:
+            return point[0] + dx, point[1] + dy
+
+        return replace(
+            self,
+            start=shift(self.start),
+            control1=shift(self.control1),
+            control2=shift(self.control2),
+            end=shift(self.end),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Text:
+    """Words: a title, a bar number, a volta label. ``size`` is in staff spaces."""
+
+    x: float
+    y: float
+    text: str
+    size: float
+    anchor: Anchor = Anchor.LEFT
+    style: TextStyle = TextStyle.REGULAR
+    event_id: int | None = None
+
+    def moved(self, dx: float, dy: float) -> Text:
+        """The same text, moved."""
+        return replace(self, x=self.x + dx, y=self.y + dy)
+
+
+type Primitive = Glyph | Line | Polygon | Curve | Text
+"""Anything the engraver draws."""

@@ -1,177 +1,181 @@
-"""Playback: the score as sounding notes in seconds."""
+"""From a score to the notes that sound."""
 
+from dataclasses import replace
 from fractions import Fraction
 
-from euterpes.core.model import Section, TempoMark
-from euterpes.core.pitch import Pitch
-from euterpes.core.playback import DEFAULT_VELOCITY, PlayedNote, performance, timeline
-from tests.builders import simple_score
+import pytest
 
-Q = Fraction(1, 4)
-C4 = Pitch.parse("C4").midi
-D4 = Pitch.parse("D4").midi
-E4 = Pitch.parse("E4").midi
+from euterpes.core.model import Section, Voice
+from euterpes.core.playback import (
+    DEFAULT_VELOCITY,
+    GRACE_SECONDS,
+    VELOCITIES,
+    PlayedNote,
+    performance,
+)
+from euterpes.core.timing import Timeline
+from tests.builders import melody, score, simple_score, staff
+
+F = Fraction
 
 
-def played(score) -> tuple[PlayedNote, ...]:
-    return performance(score)
+def play(built):
+    return performance(built, Timeline(built))
 
 
-def test_a_single_line_gives_the_expected_seconds():
-    notes = played(simple_score("C4:1/4 D4:1/4 E4:1/2", tempo=60))
-    assert [(n.pitch, n.start, n.end) for n in notes] == [
-        (C4, 0.0, 1.0),
-        (D4, 1.0, 2.0),
-        (E4, 2.0, 4.0),
+def summary(notes):
+    """(start, end, pitch) of each note: what the ear hears."""
+    return [(note.start, note.end, note.pitch) for note in notes]
+
+
+def edit(voice: Voice, index: int, **changes) -> Voice:
+    """The voice with one event changed."""
+    events = list(voice.events)
+    events[index] = replace(events[index], **changes)
+    return replace(voice, events=tuple(events))
+
+
+def test_each_note_sounds_for_its_length_at_the_written_tempo():
+    notes = play(simple_score("C4:1/4 D4:1/4 E4:1/2", tempo=120))
+    assert summary(notes) == [(0.0, 0.5, 60), (0.5, 1.0, 62), (1.0, 2.0, 64)]
+    assert notes[0] == PlayedNote(0.0, 0.5, 60, DEFAULT_VELOCITY, 0, 0, 0)
+
+
+def test_rests_and_skips_are_silent():
+    assert summary(play(simple_score("C4:1/4 r:1/4 s:1/4 G4:1/4"))) == [
+        (0.0, 1.0, 60),
+        (3.0, 4.0, 67),
     ]
 
 
-def test_every_note_has_the_default_velocity():
-    notes = played(simple_score("C4:1/4 D4:1/4"))
-    assert all(n.velocity == DEFAULT_VELOCITY == 90 for n in notes)
+def test_a_chord_sounds_every_pitch_together():
+    assert summary(play(simple_score("C4+E4+G4:1/2"))) == [
+        (0.0, 2.0, 60),
+        (0.0, 2.0, 64),
+        (0.0, 2.0, 67),
+    ]
 
 
-def test_rests_and_skips_do_not_sound():
-    notes = played(simple_score("r:1/4 s:1/4 C4:1/4"))
-    assert [n.pitch for n in notes] == [C4]
-    assert notes[0].start == 2.0
+def test_a_tie_across_the_bar_line_makes_one_long_note_named_after_its_first_event():
+    notes = play(simple_score("C4:1/2 D4:1/2~ D4:1/2 E4:1/2"))
+    assert summary(notes) == [(0.0, 2.0, 60), (2.0, 6.0, 62), (6.0, 8.0, 64)]
+    assert notes[1].event_id == 1
 
 
-def test_grace_notes_are_skipped():
-    from dataclasses import replace
+def test_a_chain_of_ties_joins_every_note():
+    assert summary(play(simple_score("A4:1/4~ A4:1/4~ A4:1/2"))) == [(0.0, 4.0, 69)]
 
-    score = simple_score("C4:1/4 D4:1/4 E4:1/2", tempo=60)
-    events = score.staves[0].voices[0].events
-    assert not events[1].grace  # the builders cannot write grace notes; patch one in
-    graced = replace(events[1], grace=True, length=Fraction(0))
-    new_voice = replace(
-        score.staves[0].voices[0],
-        events=(events[0], graced, events[2]),
+
+def test_in_a_chord_only_the_tied_pitch_continues():
+    voice = melody("C4+E4:1/2 C4+G4:1/2")
+    voice = edit(
+        voice, 0, notes=(replace(voice.events[0].notes[0], tie=True), voice.events[0].notes[1])
     )
-    new_staff = replace(score.staves[0], voices=(new_voice,))
-    new_score = replace(score, staves=(new_staff,))
-    notes = played(new_score)
-    # D4 became a grace note: it does not sound. The graced event has length 0,
-    # so E4 still starts at its written position of half a whole note: 2 s.
-    assert [(n.pitch, n.start, n.end) for n in notes] == [
-        (C4, 0.0, 1.0),
-        (E4, 2.0, 4.0),
+    assert summary(play(score(staff(voice)))) == [
+        (0.0, 4.0, 60),
+        (0.0, 2.0, 64),
+        (2.0, 4.0, 67),
     ]
 
 
-def test_tied_notes_merge_into_one():
-    notes = played(simple_score("C4:1/4~ C4:1/4 D4:1/2", tempo=60))
-    assert [(n.pitch, n.start, n.end) for n in notes] == [
-        (C4, 0.0, 2.0),
-        (D4, 2.0, 4.0),
-    ]
-    # The event_id is that of the first event of the tie.
-    events = _events_of(simple_score("C4:1/4~ C4:1/4 D4:1/2"))
-    assert notes[0].event_id == events[0].id
-    assert notes[1].event_id == events[2].id
-
-
-def test_a_tie_to_a_different_pitch_does_not_join():
-    notes = played(simple_score("C4:1/4~ D4:1/4", tempo=60))
-    # C4 carries a tie mark but D4 does not repeat the pitch, so both sound.
-    assert [(n.pitch, n.start, n.end) for n in notes] == [
-        (C4, 0.0, 1.0),
-        (D4, 1.0, 2.0),
+def test_a_tie_with_nothing_to_land_on_is_just_a_note():
+    assert summary(play(simple_score("C4:1/4~ D4:1/4 C4:1/4~ r:1/4 C4:1/4~"))) == [
+        (0.0, 1.0, 60),
+        (1.0, 2.0, 62),
+        (2.0, 3.0, 60),
+        (4.0, 5.0, 60),
     ]
 
 
-def test_three_tied_notes_become_one():
-    notes = played(simple_score("C4:1/4~ C4:1/4~ C4:1/4 C4:1/4", tempo=60))
-    assert [(n.start, n.end) for n in notes] == [(0.0, 3.0), (3.0, 4.0)]
+def test_a_repeat_plays_its_notes_again():
+    built = simple_score("C4:1 D4:1", play_order=(Section(F(0), F(1)), Section(F(0), F(2))))
+    assert summary(play(built)) == [(0.0, 4.0, 60), (4.0, 8.0, 60), (8.0, 12.0, 62)]
 
 
-def test_repeats_double_the_notes_with_correct_times():
-    length = Fraction(1)  # one bar of 4/4
-    score = simple_score(
-        "C4:1/4 D4:1/4 E4:1/2",
-        tempo=60,
-        play_order=(
-            Section(Fraction(0), length),
-            Section(Fraction(0), length),
-        ),
-    )
-    notes = played(score)
-    assert [(n.pitch, n.start, n.end) for n in notes] == [
-        (C4, 0.0, 1.0),
-        (D4, 1.0, 2.0),
-        (E4, 2.0, 4.0),
-        (C4, 4.0, 5.0),
-        (D4, 5.0, 6.0),
-        (E4, 6.0, 8.0),
+def test_a_dynamic_sets_the_loudness_of_its_staff_from_there_on():
+    voice = edit(melody("C4:1/4 D4:1/4 E4:1/4 F4:1/4"), 1, dynamic="p")
+    voice = edit(voice, 3, dynamic="ff")
+    other = melody("C3:1")
+    notes = play(score(staff(voice), staff(other)))
+    by_pitch = {note.pitch: note.velocity for note in notes}
+    assert by_pitch == {
+        60: DEFAULT_VELOCITY,
+        62: VELOCITIES["p"],
+        64: VELOCITIES["p"],
+        65: VELOCITIES["ff"],
+        48: DEFAULT_VELOCITY,  # another staff is not affected
+    }
+
+
+def test_a_dynamic_in_one_voice_reaches_the_other_voices_of_its_staff():
+    upper = edit(melody("E4:1/2 F4:1/2", voice=1), 0, dynamic="f")
+    lower = melody("C4:1/2 D4:1/2", voice=2)
+    notes = play(score(staff(upper, lower)))
+    assert {note.velocity for note in notes} == {VELOCITIES["f"]}
+
+
+def test_a_sforzando_accents_its_own_note_and_leaves_the_level():
+    voice = edit(melody("C4:1/4 D4:1/4 E4:1/4", start=0), 0, dynamic="pp")
+    voice = edit(voice, 1, dynamic="sfz")
+    velocities = [note.velocity for note in play(score(staff(voice)))]
+    assert velocities == [VELOCITIES["pp"], 115, VELOCITIES["pp"]]
+
+
+@pytest.mark.parametrize(
+    ("name", "end"), [("staccato", 0.5), ("staccatissimo", 0.25), ("tenuto", 1.0)]
+)
+def test_detached_notes_sound_shorter(name, end):
+    voice = edit(melody("C4:1/4 D4:1/4"), 0, articulations=(name,))
+    assert summary(play(score(staff(voice))))[0] == (0.0, end, 60)
+
+
+def test_grace_notes_sound_just_before_their_main_note():
+    voice = melody("C4:1/4 D4:1/4 E4:1/4")
+    grace = [
+        replace(
+            voice.events[0],
+            id=10,
+            onset=F(1, 4),
+            length=F(0),
+            grace=True,
+            notes=(replace(voice.events[0].notes[0], pitch=voice.events[2].notes[0].pitch),),
+        )
+    ]
+    second = [
+        replace(
+            grace[0],
+            id=11,
+            notes=(replace(grace[0].notes[0], pitch=voice.events[0].notes[0].pitch),),
+        )
+    ]
+    events = (voice.events[0], grace[0], second[0], *voice.events[1:])
+    notes = play(score(staff(replace(voice, events=events))))
+    assert summary(notes) == [
+        (0.0, 1.0, 60),
+        (pytest.approx(1.0 - 2 * GRACE_SECONDS), pytest.approx(1.0 - GRACE_SECONDS), 64),
+        (pytest.approx(1.0 - GRACE_SECONDS), pytest.approx(1.0), 60),
+        (1.0, 2.0, 62),
+        (2.0, 3.0, 64),
     ]
 
 
-def test_a_section_outside_the_play_order_is_silent():
-    score = simple_score(
-        "C4:1/4 D4:1/4 E4:1/2",
-        tempo=60,
-        play_order=(Section(Fraction(0), Fraction(1, 2)),),
-    )
-    notes = played(score)
-    assert [(n.pitch, n.start, n.end) for n in notes] == [(C4, 0.0, 1.0), (D4, 1.0, 2.0)]
+def test_a_grace_note_at_the_very_start_never_sounds_before_time_zero():
+    voice = melody("C4:1/4")
+    grace = replace(voice.events[0], id=5, length=F(0), grace=True)
+    notes = play(score(staff(replace(voice, events=(grace, voice.events[0])))))
+    assert summary(notes)[0] == (0.0, GRACE_SECONDS, 60)
 
 
-def test_a_tempo_change_part_way_gives_exact_seconds():
-    from dataclasses import replace
-
-    score = simple_score("C4:1/4 D4:1/4 E4:1/2")
-    score = replace(
-        score,
-        tempos=(
-            TempoMark(Fraction(0), Q, 60.0),
-            TempoMark(Fraction(1, 2), Q, 120.0),
-        ),
-    )
-    notes = played(score)
-    # Crotchet 60 until the half bar (2 s), then crotchet 120.
-    assert [(n.start, n.end) for n in notes] == [
-        (0.0, 1.0),
-        (1.0, 2.0),
-        (2.0, 3.0),
+def test_notes_are_sorted_by_start_then_pitch_across_staves():
+    built = score(staff(melody("G4:1/2 A4:1/2")), staff(melody("C3:1/4 E3:1/4 G3:1/2")))
+    assert [(note.start, note.pitch, note.staff) for note in play(built)] == [
+        (0.0, 48, 1),
+        (0.0, 67, 0),
+        (1.0, 52, 1),
+        (2.0, 55, 1),
+        (2.0, 69, 0),
     ]
 
 
-def test_two_voices_keep_their_voice_numbers():
-    from tests.builders import melody, staff
-    from tests.builders import score as build
-
-    built = build(
-        staff(melody("C4:1/2", voice=0), number=0),
-        staff(melody("E4:1/2", voice=0), number=1),
-        tempo=60,
-    )
-    notes = played(built)
-    assert sorted((n.staff, n.pitch) for n in notes) == [(0, C4), (1, E4)]
-
-
-def test_the_timeline_is_sorted_and_pairs_on_and_off():
-    score = simple_score("C4:1/4 D4:1/4", tempo=60)
-    events = list(timeline(score))
-    assert [(e.time, e.kind) for e in events] == [
-        (0.0, "note_on"),
-        (1.0, "note_off"),
-        (1.0, "note_on"),
-        (2.0, "note_off"),
-    ]
-    # Each event carries its note.
-    assert all(isinstance(e.note, PlayedNote) for e in events)
-
-
-def test_a_repeat_makes_the_timeline_walk_the_piece_twice():
-    length = Fraction(1, 2)
-    score = simple_score(
-        "C4:1/4 D4:1/4",
-        tempo=60,
-        play_order=(Section(Fraction(0), length), Section(Fraction(0), length)),
-    )
-    on_times = [e.time for e in timeline(score) if e.kind == "note_on"]
-    assert on_times == [0.0, 1.0, 2.0, 3.0]
-
-
-def _events_of(score):
-    return score.staves[0].voices[0].events
+def test_an_empty_score_has_no_notes():
+    assert play(score(staff(melody("r:1")))) == ()
