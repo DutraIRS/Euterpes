@@ -364,6 +364,7 @@ QPushButton {{ background: {surface}; border: 1px solid {border};
 QPushButton:hover {{ background: {surface_alt}; }}
 QPushButton:pressed {{ background: {window}; color: {text_secondary}; }}
 QPushButton:disabled {{ color: {text_muted}; }}
+QPushButton:checked {{ background: {accent_subtle}; border-color: {accent}; color: {text}; }}
 QPushButton[accent="true"] {{ background: {accent}; color: {on_accent}; border: 1px solid {accent};
     font-weight: 600; }}
 QPushButton[accent="true"]:hover {{ background: {accent_hover}; border-color: {accent_hover}; }}
