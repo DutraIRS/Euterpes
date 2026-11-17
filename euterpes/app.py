@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import os
 import sys
+import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -90,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
     from euterpes.paths import resource_path
     from euterpes.services.player import Player
     from euterpes.services.session import Session
+    from euterpes.ui.error_dialog import ErrorReporter
     from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
 
@@ -112,10 +114,18 @@ def main(argv: list[str] | None = None) -> int:
         volume=volume,
         importer=importer,
     )
+    reporter = ErrorReporter(window)
+    sys.excepthook = reporter.hook
+    threading.excepthook = lambda failure: (
+        reporter.hook(failure.exc_type, failure.exc_value, failure.exc_traceback)
+        if failure.exc_value is not None
+        else None
+    )
     path = next((arg for arg in args if not arg.startswith("-")), None)
     if path:
         window.open_path(Path(path))
     window.show()
+    window.tutorial.start_up()
     QTimer.singleShot(4000, window.check_for_updates)
     code = app.exec()
     listener.stop()

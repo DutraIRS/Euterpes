@@ -5,7 +5,8 @@ Run with:  python tools/make_icon.py
 The SVG is the one drawing; every other icon file is made from it:
 
 - ``euterpes/resources/icon.ico``: the window, the executable and the installer, at the sizes
-  Windows asks for. Each size is a PNG inside the ICO, as Windows has read since Vista.
+  Windows asks for. The small sizes are plain 32-bit bitmaps and only the 256-pixel one is a
+  PNG: the layout every part of Windows (Explorer, the taskbar, installers) reads.
 - ``euterpes/resources/icon-256.png``: the window icon on other platforms.
 - ``website/assets/``: the SVG itself, a PNG favicon and a large PNG for link previews.
 """
@@ -48,12 +49,27 @@ def png_bytes(image: QImage) -> bytes:
     return bytes(data.data())
 
 
-def ico_bytes(images: list[tuple[int, bytes]]) -> bytes:
-    """An ICO file holding PNG images, given as ``(size, png)`` pairs."""
+def dib_bytes(image: QImage) -> bytes:
+    """A square image as an icon bitmap: 32-bit BGRA rows from the bottom, then an empty mask.
+
+    The height in the header is doubled, as icons count the mask that follows the colours.
+    """
+    size = image.width()
+    stride = image.bytesPerLine()
+    pixels = bytes(image.constBits())[: stride * size]
+    rows = [pixels[row * stride : row * stride + 4 * size] for row in range(size)]
+    mask_row = b"\0" * (((size + 31) // 32) * 4)
+    header = struct.pack("<IiiHHIIiiII", 40, size, 2 * size, 1, 32, 0, 0, 0, 0, 0, 0)
+    return header + b"".join(reversed(rows)) + mask_row * size
+
+
+def ico_bytes(images: list[tuple[int, QImage]]) -> bytes:
+    """An ICO file of square images given as ``(size, image)``: bitmaps, and a PNG at 256."""
     header = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
     entries, payload = b"", b""
-    for size, data in images:
+    for size, image in images:
+        data = png_bytes(image) if size >= 256 else dib_bytes(image)
         side = 0 if size >= 256 else size  # 0 means 256 in an ICO directory
         entries += struct.pack(
             "<BBBBHHII", side, side, 0, 0, 1, 32, len(data), offset + len(payload)
@@ -70,7 +86,7 @@ def main() -> None:
         raise SystemExit(f"cannot read {SOURCE}")
     RESOURCES.mkdir(parents=True, exist_ok=True)
     SITE.mkdir(parents=True, exist_ok=True)
-    images = [(size, png_bytes(draw(renderer, size))) for size in ICO_SIZES]
+    images = [(size, draw(renderer, size)) for size in ICO_SIZES]
     (RESOURCES / "icon.ico").write_bytes(ico_bytes(images))
     draw(renderer, 256).save(str(RESOURCES / "icon-256.png"))
     shutil.copyfile(SOURCE, SITE / "lyre.svg")

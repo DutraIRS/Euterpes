@@ -4,8 +4,6 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtWidgets import QApplication
-
 from euterpes import app as application
 from euterpes import settings
 from euterpes.services.player import Player
@@ -13,11 +11,6 @@ from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow, welcome_text
 from euterpes.ui.score_view import load_music_font
 from tests.fakes import FakeClock, RecordingSynth
-
-
-@pytest.fixture(scope="module")
-def qt():
-    return QApplication.instance() or QApplication(["test"])
 
 
 @pytest.fixture
@@ -77,12 +70,20 @@ def test_play_sends_notes_and_moves_the_cursor(window):
     shown._player_stop()
 
 
-def test_problems_are_listed(window):
+def test_problems_are_underlined_counted_and_visited(window):
     shown, _clock, _synth = window
     shown._editor.setPlainText("{ c4 x d }")
     shown._reread_now()
-    assert shown._problems.count() == 1
-    assert "x is not a note name" in shown._problems.item(0).text()
+    assert shown._bar.problems == 1
+    offset = shown._editor.toPlainText().index("x")
+    assert "x is not a note name" in shown._editor.problem_at(offset).text()
+    shown.next_problem()
+    cursor = shown._editor.textCursor()
+    assert (cursor.selectionStart(), cursor.selectionEnd()) == (offset, offset + 1)
+    assert "x is not a note name" in shown._bar.message
+    shown._editor.setPlainText("{ c4 d }")
+    shown._reread_now()
+    assert shown._bar.problems == 0
 
 
 def test_saving_and_opening(window, tmp_path):

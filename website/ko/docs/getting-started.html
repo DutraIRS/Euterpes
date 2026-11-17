@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>시작하기 — Euterpes</title><meta name="description" content="시작하기 프리알파 단계의 악보 편집기 Euterpes를 위한 페이지입니다."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">본문으로 건너뛰기</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="주 탐색 메뉴"><a href="../#features">기능</a><a href="../docs/">문서</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ 후원하기</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>언어</summary><ul class="locale-options"><li><a href="../../docs/getting-started.html">English</a></li><li><a href="../../ar/docs/getting-started.html">العربية</a></li><li><a href="../../de/docs/getting-started.html">Deutsch</a></li><li><a href="../../es/docs/getting-started.html">Español</a></li><li><a href="../../fr/docs/getting-started.html">Français</a></li><li><a href="../../it/docs/getting-started.html">Italiano</a></li><li><a href="../../ja/docs/getting-started.html">日本語</a></li><li><a href="../../ko/docs/getting-started.html">한국어</a></li><li><a href="../../pt_BR/docs/getting-started.html">Português (Brasil)</a></li><li><a href="../../ru/docs/getting-started.html">Русский</a></li><li><a href="../../zh_CN/docs/getting-started.html">简体中文</a></li></ul></details><label class="theme-picker">테마<select id="theme-selector" aria-label="테마 선택"><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">문서</p><h1>시작하기</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>이 페이지에서</h2><ul><li><a href="getting-started.html">시작하기</a></li><li><a href="score-text.html">악보 텍스트 및 편집</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html">아키텍처</a></li><li><a href="development.html">개발</a></li></ul></aside><article class="prose"><h1>시작하기</h1>
+<p>Euterpes는 초기 단계의 데스크톱 소프트웨어입니다. 현재 Python 환경에서 실행하며 안정적인 공개 설치 프로그램은 없습니다. 작업 내용을 자주 저장하고 악보 파일의 백업을 보관하세요.</p>
+<h2>요구 사항</h2>
+<ul>
+<li>Windows 10 이상, 64비트.</li>
+<li>Python 3.12 이상.</li>
+<li>재생을 위한 오디오 출력 장치.</li>
+<li>LilyPond 2.24 이상은 선택 사항이며 LilyPond 기보 렌더링/미리보기에만 필요합니다. 신뢰할 수 없는 출처의 악보 파일은 주의해서 다루세요. LilyPond 파일에는 실행 가능한 Scheme 표현식이 포함될 수 있습니다.</li>
+</ul>
+<h2>소스에서 실행</h2>
+<p>저장소를 체크아웃한 디렉터리에서 환경을 만들고 선언된 요구 사항을 설치합니다.</p>
+<pre><code class="language-powershell">py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
+.venv\Scripts\python -m euterpes
+</code></pre>
+<p>대신 테스트 스위트를 실행하려면 <code>.venv\Scripts\python -m pytest</code>를 사용하세요. 개발자용 린트, 포맷 및 타입 검사 명령은 <a href="development.html">개발 환경 설정</a>에 있습니다.</p>
+<h2>악보 열기 및 편집</h2>
+<p>애플리케이션의 열기 명령으로 <code>.ly</code> 파일을 열거나 내장된 시작 악보를 사용하세요. 텍스트 편집기의 내용이 기준이며 악보 뷰는 그 텍스트를 파싱한 결과입니다. 원본을 편집하세요. 지원하지 않는 LilyPond 구문은 라이브 뷰에 올바르게 나타나지 않을 수 있습니다. <a href="score-text.html">악보 텍스트</a>를 참고하세요.</p>
+<p>트랜스포트 바에서 재생, 일시 정지 및 악보 이동을 할 수 있습니다. 메트로놈 컨트롤로 템포를 설정하거나 탭하여 측정하세요. 오디오 백엔드는 시스템에서 사용 가능한 오디오 장치에 따라 달라집니다. 소리가 나지 않으면 먼저 선택된 Windows 출력 장치와 애플리케이션 음량을 확인하세요.</p>
+<h2>현재 제한 사항</h2>
+<p>Euterpes는 프리알파입니다. 호환성은 문서화된 파서 부분집합으로 제한됩니다. OCR/OMR 변환, 전체 LilyPond 언어 편집, 마이크 피치 인식, 안내형 연습 모드는 로드맵 작업이며 이 빌드에서 제공된다는 약속이 아닙니다. 라이브 악보 뷰는 LilyPond의 출판 품질 기보 렌더링을 대체하지 않습니다.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">소스 코드</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ 후원하기</a></div></footer></div></body></html>

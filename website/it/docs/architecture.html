@@ -1,0 +1,78 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Architettura — Euterpes</title><meta name="description" content="Architettura per Euterpes, un editor di spartiti in fase pre-alpha."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">Vai al contenuto</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="Navigazione principale"><a href="../#features">Funzionalità</a><a href="../docs/">Documentazione</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Fai una donazione</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>Lingua</summary><ul class="locale-options"><li><a href="../../docs/architecture.html">English</a></li><li><a href="../../ar/docs/architecture.html">العربية</a></li><li><a href="../../de/docs/architecture.html">Deutsch</a></li><li><a href="../../es/docs/architecture.html">Español</a></li><li><a href="../../fr/docs/architecture.html">Français</a></li><li><a href="../../it/docs/architecture.html">Italiano</a></li><li><a href="../../ja/docs/architecture.html">日本語</a></li><li><a href="../../ko/docs/architecture.html">한국어</a></li><li><a href="../../pt_BR/docs/architecture.html">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html">Русский</a></li><li><a href="../../zh_CN/docs/architecture.html">简体中文</a></li></ul></details><label class="theme-picker">Tema<select id="theme-selector" aria-label="Scegli il tema"><option value="system">Sistema</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">Documentazione</p><h1>Architettura</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>In questa pagina</h2><ul><li><a href="getting-started.html">Per iniziare</a></li><li><a href="score-text.html">Testo dello spartito e modifica</a></li><li><a href="playback.html">Riproduzione e metronomo</a></li><li><a href="faq.html">Domande frequenti</a></li><li><a href="architecture.html">Architettura</a></li><li><a href="development.html">Sviluppo</a></li></ul></aside><article class="prose"><h1>Architettura</h1>
+<p>Euterpes è composto da cinque livelli; un test (<code>tests/test_architecture.py</code>) fa fallire la build se un import viola una regola.</p>
+<pre><code class="language-text">ui/         Widget Qt. È l'unico pacchetto che importa i widget PySide6.
+services/   Casi d'uso senza Qt: documento aperto, riproduzione, esercizio, importazione.
+adapters/   Hardware e programmi esterni: scheda audio, porte MIDI, LilyPond, motori OMR.
+dsp/        Elaborazione del segnale con numpy: voci del sintetizzatore, clic, rilevamento dell'intonazione.
+core/       Dominio in Python puro, solo libreria standard: sottoinsieme LilyPond, modello
+            dello spartito, temporizzazione, impaginazione, logica di esercizio e porte.
+</code></pre>
+<ul>
+<li><code>core</code> importa solo la libreria standard.</li>
+<li><code>dsp</code> importa numpy e <code>core</code>.</li>
+<li><code>adapters</code> importano la rispettiva libreria di terze parti, <code>core</code> e <code>dsp</code>; mai Qt.</li>
+<li><code>services</code> importa solo <code>core</code>. Riceve gli adapter come argomenti del costruttore.</li>
+<li><code>ui</code> può importare tutto. Solo <code>app.py</code>, la radice di composizione, può importare <code>ui</code>.</li>
+</ul>
+<p>Ogni dipendenza esterna — orologio, scheda audio, porta MIDI, sintetizzatore, incisore per la stampa e motori di riconoscimento — è definita da un piccolo <code>Protocol</code> in <code>core/ports.py</code>, con un'implementazione fittizia nei test. In questo modo è possibile testare l'intero programma senza hardware e adattarlo riscrivendo solo <code>adapters/</code> e <code>ui/</code>.</p>
+<p>Le decisioni alla base di questa struttura sono documentate nei <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">decision records</a>: stack (ADR 1), livelli (ADR 2), testo come unica fonte autorevole (ADR 3), due incisori (ADR 4) e un solo orologio (ADR 5).</p>
+<h2>Moduli principali</h2>
+<table>
+<thead>
+<tr>
+<th>Modulo</th>
+<th>Funzione</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/pitch.py</code></td>
+<td>Note con grafia, intervalli, armature di chiave, numeri MIDI</td>
+</tr>
+<tr>
+<td><code>core/duration.py</code></td>
+<td>Durate notate come frazioni esatte di una semibreve</td>
+</tr>
+<tr>
+<td><code>core/model.py</code></td>
+<td>Modello dello spartito: eventi, voci, pentagrammi, battute, ritornelli</td>
+</tr>
+<tr>
+<td><code>core/bars.py</code></td>
+<td>Suddivisione del tempo scritto in battute</td>
+</tr>
+<tr>
+<td><code>core/timing.py</code></td>
+<td>Mappa del tempo, ordine di riproduzione, battute e movimenti</td>
+</tr>
+<tr>
+<td><code>core/playback.py</code></td>
+<td>Conversione dello spartito in note sonore temporizzate</td>
+</tr>
+<tr>
+<td><code>core/metronome.py</code></td>
+<td>Sequenze di clic, conteggio iniziale, tap tempo</td>
+</tr>
+<tr>
+<td><code>core/transport.py</code></td>
+<td>Riproduzione, pausa, spostamento, ciclo, scala del tempo, attesa</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>Scrittura minimale di file Standard MIDI</td>
+</tr>
+<tr>
+<td><code>core/lilypond/</code></td>
+<td>Analizzatore lessicale, parser, interprete, writer, modifiche, documento</td>
+</tr>
+<tr>
+<td><code>core/engraving/</code></td>
+<td>Impaginazione dell'incisore live</td>
+</tr>
+<tr>
+<td><code>core/practice/</code></td>
+<td>Note attese, follower, valutazione, segmentazione</td>
+</tr>
+</tbody>
+</table>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">Codice sorgente</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Fai una donazione</a></div></footer></div></body></html>

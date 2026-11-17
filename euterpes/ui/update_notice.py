@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from euterpes import APP_NAME, RELEASES_URL, settings
+from euterpes import APP_NAME, RELEASES_URL
 from euterpes.i18n import _
 
 MARGIN = 16
@@ -30,7 +30,9 @@ class UpdateNotice(QFrame):
         self.setObjectName("UpdateNotice")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.setAccessibleName(_("{name} {version} is available").format(name=APP_NAME, version=version))
+        self.setAccessibleName(
+            _("{name} {version} is available").format(name=APP_NAME, version=version)
+        )
         self._apply_style(window.palette())
 
         shadow = QGraphicsDropShadowEffect(self)
@@ -46,7 +48,9 @@ class UpdateNotice(QFrame):
         content.setSpacing(5)
         title = QLabel(_("Update available"))
         title.setObjectName("UpdateTitle")
-        message = QLabel(_("{name} {version} is ready to download.").format(name=APP_NAME, version=version))
+        message = QLabel(
+            _("{name} {version} is ready to download.").format(name=APP_NAME, version=version)
+        )
         message.setWordWrap(True)
         content.addWidget(title)
         content.addWidget(message)
@@ -114,6 +118,7 @@ class UpdateNotice(QFrame):
         self.raise_()
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's name
+        """Keep the notice in its corner while the window is resized."""
         if watched is self.window and event.type() == QEvent.Type.Resize:
             self.reposition()
         return False
@@ -131,6 +136,7 @@ class UpdateNotice(QFrame):
         self.close()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt's name
+        """Stop watching the window and free the card."""
         self.window.removeEventFilter(self)
         super().closeEvent(event)
         self.deleteLater()

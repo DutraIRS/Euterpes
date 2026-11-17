@@ -1,0 +1,21 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>نص النوتة وتحريرها — Euterpes</title><meta name="description" content="نص النوتة وتحريرها لـ Euterpes، محرر النوتة الموسيقية في مرحلة ما قبل ألفا."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">انتقل إلى المحتوى</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="التنقل الرئيسي"><a href="../#features">الميزات</a><a href="../docs/">التوثيق</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ تبرع</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>اللغة</summary><ul class="locale-options"><li><a href="../../docs/score-text.html">English</a></li><li><a href="../../ar/docs/score-text.html">العربية</a></li><li><a href="../../de/docs/score-text.html">Deutsch</a></li><li><a href="../../es/docs/score-text.html">Español</a></li><li><a href="../../fr/docs/score-text.html">Français</a></li><li><a href="../../it/docs/score-text.html">Italiano</a></li><li><a href="../../ja/docs/score-text.html">日本語</a></li><li><a href="../../ko/docs/score-text.html">한국어</a></li><li><a href="../../pt_BR/docs/score-text.html">Português (Brasil)</a></li><li><a href="../../ru/docs/score-text.html">Русский</a></li><li><a href="../../zh_CN/docs/score-text.html">简体中文</a></li></ul></details><label class="theme-picker">السمة<select id="theme-selector" aria-label="اختر السمة"><option value="system">النظام</option><option value="light">فاتح</option><option value="dark">داكن</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">التوثيق</p><h1>نص النوتة وتحريرها</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>في هذه الصفحة</h2><ul><li><a href="getting-started.html">البدء</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li></ul></aside><article class="prose"><h1>نص النوتة وتحريرها</h1>
+<p>النوتة ملف نصي بصيغة LilyPond ذات الامتداد <code>.ly</code>. يعتمد Euterpes هذا النص مستنداً أساسياً، ويحلل مجموعة فرعية مدعومة منه إلى نموذج النوتة الداخلي للعرض والتشغيل. وبذلك لا يحتاج إلى صيانة نموذج نوتة قابل للتحرير ومنفصل قد يتباعد عن الملف.</p>
+<h2>نموذج التحرير</h2>
+<p>افتح النوتة أو اكتبها في محرر النصوص. يعكس عرض النوتة الحي النص المحلل؛ وليس محرراً مستقلاً للتدوين الموسيقي. يحفظ التطبيق النص الذي كتبته بدلاً من إعادة إنشاء الملف من العرض المصيّر. إذا لم يفهم المحلل تركيباً ما، فقد يكون تمثيله في العرض الحي ناقصاً. احتفظ بنسخة احتياطية من المصدر قبل تحرير النوتات المهمة.</p>
+<p>مثال مبسط على بنية نوتة:</p>
+<pre><code class="language-lilypond">\version &quot;2.24.0&quot;
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+</code></pre>
+<p>يوضح هذا المثال تدوين LilyPond، ولا يضمن دعم المحلل الحالي لكل أمر أو تركيب. راجع المثال المضمّن في المشروع <code>euterpes/resources/scores/welcome.ly</code>.</p>
+<h2>التنضيد</h2>
+<p>توفر لوحة النوتة المدمجة عرضاً تفاعلياً فورياً. وعند تثبيت LilyPond، يستطيع التطبيق استخدامه لإنشاء معاينة منضّدة. هذان مصيّران منفصلان: تعطي اللوحة الحية الأولوية للاستجابة، بينما ينتج LilyPond النتيجة الملائمة للطباعة.</p>
+<h2>التوافق والسلامة</h2>
+<p>لا ينفذ Euterpes لغة LilyPond كاملة. قد لا يعرض المحلل الحي الشيفرة المعقدة بلغة Scheme، والمنضّدات المخصصة، والأوامر غير المدعومة. يمكن أن ينفّذ مصدر LilyPond شيفرة Scheme عند ترجمته؛ لذلك لا تترجم نوتة من مصدر غير موثوق ما لم تراجعها. لا تزال المستوردات الحالية والصيغ التي تدعمها قيد التطوير؛ راجع التطبيق واختبارات المستودع لمعرفة السلوك الدقيق لهذه النسخة.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">الشيفرة المصدرية</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ تبرع</a></div></footer></div></body></html>

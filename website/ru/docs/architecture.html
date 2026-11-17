@@ -1,0 +1,78 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Архитектура — Euterpes</title><meta name="description" content="Архитектура для Euterpes — редактора нот на стадии пре-альфа."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">Перейти к содержимому</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="Главная навигация"><a href="../#features">Возможности</a><a href="../docs/">Документация</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Поддержать</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>Язык</summary><ul class="locale-options"><li><a href="../../docs/architecture.html">English</a></li><li><a href="../../ar/docs/architecture.html">العربية</a></li><li><a href="../../de/docs/architecture.html">Deutsch</a></li><li><a href="../../es/docs/architecture.html">Español</a></li><li><a href="../../fr/docs/architecture.html">Français</a></li><li><a href="../../it/docs/architecture.html">Italiano</a></li><li><a href="../../ja/docs/architecture.html">日本語</a></li><li><a href="../../ko/docs/architecture.html">한국어</a></li><li><a href="../../pt_BR/docs/architecture.html">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html">Русский</a></li><li><a href="../../zh_CN/docs/architecture.html">简体中文</a></li></ul></details><label class="theme-picker">Тема<select id="theme-selector" aria-label="Выбрать тему"><option value="system">Система</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">Документация</p><h1>Архитектура</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>На этой странице</h2><ul><li><a href="getting-started.html">Начало работы</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="faq.html">Часто задаваемые вопросы</a></li><li><a href="architecture.html">Архитектура</a></li><li><a href="development.html">Разработка</a></li></ul></aside><article class="prose"><h1>Архитектура</h1>
+<p>Euterpes состоит из пяти слоёв; тест (<code>tests/test_architecture.py</code>) прерывает сборку, если импорт нарушает правила.</p>
+<pre><code class="language-text">ui/         Виджеты Qt. Единственный пакет, импортирующий виджеты PySide6.
+services/   Сценарии использования без Qt: открытый документ, воспроизведение, практика, импорт.
+adapters/   Оборудование и внешние программы: звуковая карта, MIDI-порты, LilyPond, механизмы OMR.
+dsp/        Обработка сигналов с numpy: голоса синтезатора, щелчки, отслеживание высоты.
+core/       Предметная область на чистом Python, только стандартная библиотека: подмножество
+            LilyPond, модель партитуры, время, раскладка гравировки, логика практики и порты.
+</code></pre>
+<ul>
+<li><code>core</code> импортирует только стандартную библиотеку.</li>
+<li><code>dsp</code> импортирует numpy и <code>core</code>.</li>
+<li><code>adapters</code> импортируют свою стороннюю библиотеку, <code>core</code> и <code>dsp</code>; никогда — Qt.</li>
+<li><code>services</code> импортируют только <code>core</code>. Адаптеры передаются аргументами конструктора.</li>
+<li><code>ui</code> может импортировать всё. <code>ui</code> импортирует только <code>app.py</code> — корень композиции.</li>
+</ul>
+<p>Каждая внешняя зависимость — часы, звуковая карта, MIDI-порт, синтезатор, гравёр для печати, механизмы распознавания — представлена небольшим <code>Protocol</code> в <code>core/ports.py</code>; в тестах ей соответствует подмена. Благодаря этому программу можно тестировать без оборудования и переносить на другие платформы, переписывая лишь <code>adapters/</code> и <code>ui/</code>.</p>
+<p>Решения, лежащие в основе этой структуры, описаны в <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">записях решений</a>: стек (ADR 1), слои (ADR 2), текст как единственный источник истины (ADR 3), два гравёра (ADR 4) и единые часы (ADR 5).</p>
+<h2>Модули core</h2>
+<table>
+<thead>
+<tr>
+<th>Модуль</th>
+<th>Назначение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/pitch.py</code></td>
+<td>Нотные написания, интервалы, ключевые знаки, номера MIDI</td>
+</tr>
+<tr>
+<td><code>core/duration.py</code></td>
+<td>Нотные длительности как точные доли целой ноты</td>
+</tr>
+<tr>
+<td><code>core/model.py</code></td>
+<td>Модель партитуры: события, голоса, нотоносцы, такты, повторы</td>
+</tr>
+<tr>
+<td><code>core/bars.py</code></td>
+<td>Разбиение письменного времени на такты</td>
+</tr>
+<tr>
+<td><code>core/timing.py</code></td>
+<td>Карта темпа, порядок воспроизведения, такты и доли</td>
+</tr>
+<tr>
+<td><code>core/playback.py</code></td>
+<td>Преобразование партитуры в ноты с временными отметками</td>
+</tr>
+<tr>
+<td><code>core/metronome.py</code></td>
+<td>Расписание щелчков, предварительный отсчёт, отбивание темпа</td>
+</tr>
+<tr>
+<td><code>core/transport.py</code></td>
+<td>Воспроизведение, пауза, переход, повтор, масштаб темпа, удержание</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>Минимальный модуль записи файлов Standard MIDI</td>
+</tr>
+<tr>
+<td><code>core/lilypond/</code></td>
+<td>Лексер, синтаксический анализатор, интерпретатор, запись, правки, документ</td>
+</tr>
+<tr>
+<td><code>core/engraving/</code></td>
+<td>Раскладка интерактивного гравёра</td>
+</tr>
+<tr>
+<td><code>core/practice/</code></td>
+<td>Ожидаемые ноты, отслеживание, оценка, сегментация</td>
+</tr>
+</tbody>
+</table>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">Исходный код</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Поддержать</a></div></footer></div></body></html>

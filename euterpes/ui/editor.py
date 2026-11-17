@@ -5,20 +5,22 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Iterable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
     QFontDatabase,
+    QHelpEvent,
     QSyntaxHighlighter,
     QTextCharFormat,
     QTextCursor,
     QTextDocument,
 )
-from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QWidget
+from PySide6.QtWidgets import QPlainTextEdit, QTextEdit, QToolTip, QWidget
 
 from euterpes import settings
 from euterpes.core.lilypond import Diagnostic, Severity, Token, TokenKind, tokenize
+from euterpes.i18n import _
 from euterpes.ui import theme
 
 _STYLES = {
@@ -84,6 +86,11 @@ class LilyPondHighlighter(QSyntaxHighlighter):
             index += 1
 
 
+def problem_text(diagnostic: Diagnostic) -> str:
+    """A diagnostic in the interface language, with its values filled in."""
+    return _(diagnostic.message).format(**dict(diagnostic.arguments))
+
+
 class LilyPondEditor(QPlainTextEdit):
     """A plain text editor for LilyPond, with highlighting and marked problems."""
 
@@ -93,6 +100,7 @@ class LilyPondEditor(QPlainTextEdit):
         self.set_font_size(settings.get(settings.EDITOR_FONT_SIZE))
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self._highlighter = LilyPondHighlighter(self.document())
+        self._diagnostics: tuple[Diagnostic, ...] = ()
 
     def set_font_size(self, points: int) -> None:
         """Show the text at another size."""
@@ -114,11 +122,12 @@ class LilyPondEditor(QPlainTextEdit):
         self.ensureCursorVisible()
 
     def mark(self, diagnostics: Iterable[Diagnostic]) -> None:
-        """Underline the places of errors and warnings."""
+        """Underline the places of errors and warnings, which then explain themselves."""
+        self._diagnostics = tuple(
+            item for item in diagnostics if item.severity is not Severity.INFO
+        )
         marks = []
-        for diagnostic in diagnostics:
-            if diagnostic.severity is Severity.INFO:
-                continue
+        for diagnostic in self._diagnostics:
             selection = QTextEdit.ExtraSelection()
             selection.format.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
             current = theme.current()
@@ -132,6 +141,34 @@ class LilyPondEditor(QPlainTextEdit):
             selection.cursor = cursor
             marks.append(selection)
         self.setExtraSelections(marks)
+
+    @property
+    def problems(self) -> tuple[Diagnostic, ...]:
+        """The errors and warnings marked in the text, in the order of the text."""
+        return self._diagnostics
+
+    def problem_at(self, offset: int) -> Diagnostic | None:
+        """The error or warning marked at a text offset, if any."""
+        return next(
+            (
+                item
+                for item in self._diagnostics
+                if item.span.start <= offset <= max(item.span.end, item.span.start + 1)
+            ),
+            None,
+        )
+
+    def event(self, event: QEvent) -> bool:
+        """Show what is wrong with marked text when the mouse rests on it."""
+        if event.type() == QEvent.Type.ToolTip and isinstance(event, QHelpEvent):
+            offset = self.cursorForPosition(self.viewport().mapFrom(self, event.pos())).position()
+            found = self.problem_at(offset)
+            if found is not None:
+                QToolTip.showText(event.globalPos(), problem_text(found), self)
+            else:
+                QToolTip.hideText()
+            return True
+        return super().event(event)
 
     def keyPressEvent(self, event) -> None:  # type: ignore[no-untyped-def]  # noqa: N802
         """Let Ctrl+Space reach the window's play shortcut instead of the editor."""

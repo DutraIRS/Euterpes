@@ -37,6 +37,7 @@ Run all of these before every commit; CI runs exactly the same set.
 Marks: `lilypond` tests run only where LilyPond is installed; `hardware` tests need a real
 device and run only when selected with `-m hardware`.
 
+The documentation source lives in `docs/` and the static Rational Web site is generated from those Markdown pages. Regenerate it with `.venv\Scripts\python -m tools.build_site`; commit the resulting `website/` tree with documentation or site changes. Do not edit generated HTML by hand. The Pages workflow deploys `website/` after rebuilding it. Contributions should keep claims limited to features verified in code and tests; the project plan is not a feature list.
 ## Layout
 
 See [architecture.md](architecture.md). The one rule that catches new contributors: `core/`

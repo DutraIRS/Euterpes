@@ -1,10 +1,11 @@
 """The main window: pages to write, practise, tune and keep time, in the manner of ZettelApp.
 
 The Write page holds the LilyPond text beside the score. Typing pauses for a moment and the
-text is read again; the score, the playback and the problems list follow. Clicking a note
-selects its text, and moving the text cursor highlights its note. The Practise page shows the
-score with the practice panel and a piano keyboard. A rail on the left switches pages, and the
-bar at the bottom holds playback and the switches of the microphone and the sound.
+text is read again; the score and the playback follow, and what cannot be read is underlined in
+the text. Clicking a note selects its text, moving the text cursor highlights its note, and
+notes can be dragged and dropped on the staff. The Practise page shows the score with the
+practice panel and a piano keyboard. A rail on the left switches pages, and the bar at the
+bottom holds playback and the switches of the microphone and the sound.
 """
 
 from __future__ import annotations
@@ -27,13 +28,10 @@ from PySide6.QtGui import (
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QApplication,
-    QDockWidget,
     QFileDialog,
     QFrame,
     QHBoxLayout,
     QInputDialog,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -67,7 +65,7 @@ from euterpes.services.player import Player
 from euterpes.services.practice import Practice
 from euterpes.services.session import Session
 from euterpes.ui import icons
-from euterpes.ui.editor import LilyPondEditor
+from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.metronome_page import MetronomePage
@@ -79,6 +77,7 @@ from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.theme import THEMES, apply_theme
 from euterpes.ui.transport_bar import MicState, TransportBar
 from euterpes.ui.tuner import TunerPage
+from euterpes.ui.tutorial import Tutorial
 
 REREAD_DELAY_MS = 300
 """How long after the last keystroke the text is read again."""
@@ -184,7 +183,6 @@ class MainWindow(QMainWindow):
         self._view = ScoreView(music_font)
         self._scroll = QScrollArea()
         self._bar = TransportBar()
-        self._problems = QListWidget()
         self._nav = NavRail()
         self._stack = QStackedWidget()
         self._panel = PracticePanel()
@@ -201,7 +199,12 @@ class MainWindow(QMainWindow):
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
         self._metronome_on = settings.get(settings.METRONOME_ON)
+        self.note_click_count = 0
+        """Notes clicked in the score, which the tutorial watches for."""
+        self.save_count = 0
+        """Scores saved, which the tutorial watches for."""
         self._build()
+        self.tutorial = Tutorial(self)
         self._menus()
         self._connect()
         self._restore_options()
@@ -247,11 +250,6 @@ class MainWindow(QMainWindow):
         row.addWidget(self._nav)
         row.addWidget(right, 1)
         self.setCentralWidget(central)
-        dock = QDockWidget(_("Problems"), self)
-        dock.setObjectName("problems")
-        dock.setWidget(self._problems)
-        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
-        self._problems_dock = dock
         self.resize(1360, 860)
 
     def _toolbar(self) -> QWidget:
@@ -356,6 +354,8 @@ class MainWindow(QMainWindow):
         )
         self._action(playback, _("Mute or unmute the &microphone"), self._mic_clicked)
         about = bar.addMenu(_("&Help"))
+        self.tutorial.add_menu_actions(about)
+        about.addSeparator()
         self._action(about, _("&Documentation"), lambda: self._open_url(DOCS_URL), "F1")
         self._update_check_action = QAction(_("Check for updates at startup"), self)
         self._update_check_action.setCheckable(True)
@@ -375,7 +375,7 @@ class MainWindow(QMainWindow):
         self._editor.cursorPositionChanged.connect(self._follow_text_cursor)
         self._ticker.timeout.connect(self._tick)
         self._view.note_clicked.connect(self._note_clicked)
-        self._problems.itemActivated.connect(self._problem_chosen)
+        self._bar.problems_clicked.connect(self.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
         self._bar.stop.connect(self._player_stop)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
@@ -480,7 +480,6 @@ class MainWindow(QMainWindow):
         self._editor.setVisible(not practising)
         self._panel.setVisible(practising)
         self._keyboard.setVisible(practising)
-        self._problems_dock.setVisible(index == WRITE)
         if practising:
             self._practice.activate()
 
@@ -495,26 +494,24 @@ class MainWindow(QMainWindow):
         self._view.set_score(self._document.score, timeline.written_seconds)
         self._practice.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
-        self._show_problems()
+        self._bar.show_problems(len(self._editor.problems))
         self._update_title()
 
-    def _show_problems(self) -> None:
-        self._problems.clear()
-        for diagnostic in self._document.diagnostics:
-            line, column = self._document.line_column(diagnostic.span.start)
-            text = f"{diagnostic.severity.value}  {line}:{column + 1}  {diagnostic.text()}"
-            item = QListWidgetItem(text)
-            item.setData(Qt.ItemDataRole.UserRole, (diagnostic.span.start, diagnostic.span.end))
-            self._problems.addItem(item)
-        self._problems_dock.setWindowTitle(
-            _("Problems ({count})").format(count=self._problems.count())
-        )
-
-    def _problem_chosen(self, item: QListWidgetItem) -> None:
-        start, end = item.data(Qt.ItemDataRole.UserRole)
+    def next_problem(self) -> None:
+        """Select the next problem after the text cursor, from the top after the last one."""
+        problems = self._editor.problems
+        if not problems:
+            return
+        here = self._editor.textCursor().selectionEnd()
+        found = next((item for item in problems if item.span.start >= here), problems[0])
         self.show_page(WRITE)
-        self._editor.select_span(start, end)
+        self._editor.select_span(found.span.start, max(found.span.end, found.span.start + 1))
         self._editor.setFocus()
+        self.flash(problem_text(found))
+
+    def flash(self, text: str) -> None:
+        """Show a short message in the bottom bar."""
+        self._bar.flash(text)
 
     def _update_title(self) -> None:
         mark = "*" if self._session.dirty else ""
@@ -523,6 +520,7 @@ class MainWindow(QMainWindow):
     # Text and score together ----------------------------------------------------------------------
 
     def _note_clicked(self, event_id: int) -> None:
+        self.note_click_count += 1
         event = next((item for item in self._document.score.events() if item.id == event_id), None)
         if event is None or event.span is None:
             return
@@ -756,6 +754,7 @@ class MainWindow(QMainWindow):
                 _("Could not save {name}: {error}").format(name=path.name, error=error),
             )
             return False
+        self.save_count += 1
         self._update_title()
         return True
 

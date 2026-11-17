@@ -41,6 +41,11 @@ PRACTICE_DELAY_MS = "practice/inputDelayMs"
 TUNER_REFERENCE = "tuner/referenceHz"  # the frequency of A4
 UPDATE_CHECK = "updates/check"
 UPDATE_NOTIFIED = "updates/notifiedVersion"
+TUNER_TONE = "tuner/toneMidi"  # the note the tuner sounds, as a MIDI number
+TUNER_INSTRUMENT = "tuner/instrument"  # whose strings the tuner offers
+TUTORIAL_STATE = "tutorial/state"  # "" | active | paused | declined | finished
+TUTORIAL_CHAPTER = "tutorial/chapter"
+TUTORIAL_CLUES = "tutorial/clues"  # the chapters solved
 
 DEFAULTS: dict[str, Any] = {
     THEME: "system",
@@ -65,6 +70,11 @@ DEFAULTS: dict[str, Any] = {
     TUNER_REFERENCE: 440.0,
     UPDATE_CHECK: True,
     UPDATE_NOTIFIED: "",
+    TUNER_TONE: 69,
+    TUNER_INSTRUMENT: "chromatic",
+    TUTORIAL_STATE: "",
+    TUTORIAL_CHAPTER: "",
+    TUTORIAL_CLUES: [],
 }
 
 SETTINGS_FILE_VARIABLE = "EUTERPES_SETTINGS_FILE"

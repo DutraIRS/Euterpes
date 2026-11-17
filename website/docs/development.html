@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Development — Euterpes</title><meta name="description" content="Development for Euterpes, a pre-alpha score editor."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">Skip to content</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="Main navigation"><a href="../#features">Features</a><a href="../docs/">Documentation</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Donate</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>Language</summary><ul class="locale-options"><li><a href="../docs/development.html">English</a></li><li><a href="../ar/docs/development.html">العربية</a></li><li><a href="../de/docs/development.html">Deutsch</a></li><li><a href="../es/docs/development.html">Español</a></li><li><a href="../fr/docs/development.html">Français</a></li><li><a href="../it/docs/development.html">Italiano</a></li><li><a href="../ja/docs/development.html">日本語</a></li><li><a href="../ko/docs/development.html">한국어</a></li><li><a href="../pt_BR/docs/development.html">Português (Brasil)</a></li><li><a href="../ru/docs/development.html">Русский</a></li><li><a href="../zh_CN/docs/development.html">简体中文</a></li></ul></details><label class="theme-picker">Theme<select id="theme-selector" aria-label="Choose theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">Documentation</p><h1>Development</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>On this page</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="score-text.html">Score text and editing</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="faq.html">Frequently asked questions</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li></ul></aside><article class="prose"><h1>Development</h1>
+<h2>Set up</h2>
+<pre><code>python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+</code></pre>
+<p>(On Linux and macOS: <code>.venv/bin/pip</code>.)</p>
+<p>Python 3.12 or later. Everything installs inside <code>.venv</code>; nothing goes into the system
+Python.</p>
+<h2>Run</h2>
+<pre><code>.venv\Scripts\python -m euterpes
+</code></pre>
+<h2>The checks</h2>
+<p>Run all of these before every commit; CI runs exactly the same set.</p>
+<pre><code>.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python -m mypy
+</code></pre>
+<ul>
+<li>pytest: unit, property (Hypothesis), golden, architecture and contract tests, with branch
+coverage (gate: 85% overall, 90% in <code>core</code>).</li>
+<li>ruff: linting with docstring rules and a complexity cap of 10 per function.</li>
+<li>mypy: strict, over <code>euterpes/core</code> and <code>euterpes/services</code>.</li>
+</ul>
+<p>Marks: <code>lilypond</code> tests run only where LilyPond is installed; <code>hardware</code> tests need a real
+device and run only when selected with <code>-m hardware</code>.</p>
+<p>The documentation source lives in <code>docs/</code> and the static Rational Web site is generated from those Markdown pages. Regenerate it with <code>.venv\Scripts\python -m tools.build_site</code>; commit the resulting <code>website/</code> tree with documentation or site changes. Do not edit generated HTML by hand. The Pages workflow deploys <code>website/</code> after rebuilding it. Contributions should keep claims limited to features verified in code and tests; the project plan is not a feature list.</p>
+<h2>Layout</h2>
+<p>See <a href="architecture.html">architecture.md</a>. The one rule that catches new contributors: <code>core/</code>
+is standard library only, and each layer may import only what
+<code>tests/test_architecture.py</code> allows.</p>
+<h2>A module walkthrough</h2>
+<p>Adding a feature usually touches, in order:</p>
+<ol>
+<li><code>core/</code> — the domain logic, with its unit and property tests.</li>
+<li><code>services/</code> — the use case that composes it, with fakes in the tests.</li>
+<li><code>adapters/</code> — the real hardware or external program, with contract tests against the
+fake.</li>
+<li><code>ui/</code> — the widgets, tested offscreen.</li>
+<li><code>docs/</code> and <code>CHANGELOG.md</code>.</li>
+</ol>
+<h2>Building the Windows packages</h2>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+</code></pre>
+<p>Produces the PyInstaller folder, the portable zip, the Inno Setup installer and the MSIX
+package, each checked by the packaged program's <code>--self-test</code>.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">Source code</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Donate</a></div></footer></div></body></html>
