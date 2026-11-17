@@ -1,0 +1,561 @@
+r"""Editing notes on the staff, as edits of the text that keep every other note as it was.
+
+Each edit says what it changes in the text: a pitch, a duration, a mark, a note added. Then it
+is settled: the new text is read, and any note the edit did not mean to touch is compared with
+what it was. In LilyPond a change can spread: in ``\relative`` mode the octave of a note
+depends on the note before it, and a note without a duration takes the one before it. Such a
+note gets its octave marks or its duration written out, and the text is read again, until
+every untouched note keeps its pitch and length. An edit that cannot be settled is refused.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from fractions import Fraction
+
+from euterpes.core.duration import Duration
+from euterpes.core.importers.notate import note_values, pieces
+from euterpes.core.lilypond.document import Document, parse
+from euterpes.core.lilypond.editing import TextEdit
+from euterpes.core.lilypond.interpreter import ABSOLUTE_OCTAVE, relative_pitch
+from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
+from euterpes.core.lilypond.words import duration_text, pitch_text
+from euterpes.core.model import Event, EventKind, Span
+from euterpes.core.pitch import Pitch
+from euterpes.core.text import N_
+
+REPAIRS = 8
+"""How many follow-up repairs an edit may need before it is refused."""
+
+ARTICULATION_FORMS = {
+    "staccato": ("-.", "^.", "_.", r"\staccato"),
+    "accent": ("->", "^>", "_>", r"\accent"),
+    "tenuto": ("--", "^-", "_-", r"\tenuto"),
+    "marcato": ("-^", "^^", "_^", r"\marcato"),
+    "staccatissimo": ("-!", "^!", "_!", r"\staccatissimo"),
+    "fermata": (r"\fermata", r"-\fermata", r"^\fermata", r"_\fermata"),
+    "trill": (r"\trill", r"-\trill", r"^\trill"),
+}
+"""How each articulation the staff offers may be written; the first form is the one added."""
+
+_Edit = tuple[int, int, str]
+
+
+class EditError(ValueError):
+    """An edit that cannot be made on the staff. The message is marked for translation."""
+
+
+def _apply(text: str, edits: list[_Edit]) -> str:
+    """The text with the edits made.
+
+    Edits at one place keep the order they were given in, except that octave marks go first:
+    a pitch's marks are written before its duration.
+    """
+
+    def place(item: tuple[int, _Edit]) -> tuple[int, int, int]:
+        index, (start, _end, new) = item
+        return start, 0 if new and set(new) <= {"'", ","} else 1, index
+
+    ordered = sorted(enumerate(edits), key=place, reverse=True)
+    for _index, (start, end, new) in ordered:
+        text = text[:start] + new + text[end:]
+    return text
+
+
+def _moved(offset: int, edits: list[_Edit], before: bool = True) -> int:
+    """Where an offset of the old text is in the new one.
+
+    Text inserted exactly at the offset lands before it, as it does before a note written
+    there; with ``before`` false it lands after, as for the start of text an edit adds.
+    """
+    return offset + sum(
+        len(new) - (end - start)
+        for start, end, new in edits
+        if end <= offset and (start < offset or (before and start == end == offset))
+    )
+
+
+def _touched(start: int, end: int, edits: list[_Edit]) -> bool:
+    return any((s < end and start < e) if s != e else start < s < end for s, e, _new in edits)
+
+
+def _one_edit(old: str, new: str, focus: int) -> TextEdit:
+    """The smallest single replacement that turns ``old`` into ``new``."""
+    start = 0
+    limit = min(len(old), len(new))
+    while start < limit and old[start] == new[start]:
+        start += 1
+    end_old, end_new = len(old), len(new)
+    while end_old > start and end_new > start and old[end_old - 1] == new[end_new - 1]:
+        end_old -= 1
+        end_new -= 1
+    return TextEdit(start, end_old, new[start:end_new], focus)
+
+
+def _settle(
+    document: Document, edits: list[_Edit], touched: set[int], focus: int, skip: int = 0
+) -> TextEdit:
+    """Make the edits, repairing every note they disturb; refuse what cannot be repaired.
+
+    ``focus`` is where the changed music starts in the old text, and ``skip`` how far past it
+    the music to select begins in the new text.
+    """
+    for _ in range(REPAIRS):
+        text = _apply(document.text, edits)
+        repair = _repair(document, parse(text), edits, touched)
+        if repair is None:
+            return _one_edit(document.text, text, _moved(focus, edits, before=False) + skip)
+        edits = [*edits, repair]
+    raise EditError(N_("This change would move other notes; make it in the text instead"))
+
+
+def _repair(old: Document, new: Document, edits: list[_Edit], touched: set[int]) -> _Edit | None:
+    """A repair for the first untouched note the edits disturbed, or None if there is none."""
+    by_start: dict[int, list[Event]] = defaultdict(list)
+    for event in new.score.events():
+        if event.span is not None:
+            by_start[event.span.start].append(event)
+    seen: dict[int, int] = defaultdict(int)
+    for event in sorted(old.score.events(), key=lambda item: item.id):
+        span = event.span
+        if span is None or event.id in touched or _touched(span.start, span.end, edits):
+            continue
+        index = seen[span.start]
+        seen[span.start] += 1
+        twins = by_start.get(_moved(span.start, edits), [])
+        if index >= len(twins):
+            raise EditError(N_("This change would move other notes; make it in the text instead"))
+        fix = _difference(old, event, twins[index])
+        if fix is not None:
+            return fix
+    return None
+
+
+def _difference(old: Document, before: Event, after: Event) -> _Edit | None:
+    syntax = old.syntax_of(before.id)
+    unfixable = EditError(N_("This change would move other notes; make it in the text instead"))
+    if before.kind is not after.kind:
+        raise unfixable
+    if before.duration != after.duration or before.length != after.length:
+        if syntax is None or syntax.duration_span is not None or syntax.duration_at < 0:
+            raise unfixable
+        return (syntax.duration_at, syntax.duration_at, duration_text(before.duration))
+    if syntax is None or not syntax.pitches:
+        return None  # a q repeats the chord before it, and follows it
+    for index, (was, now) in enumerate(zip(before.notes, after.notes, strict=False)):
+        if was.pitch == now.pitch:
+            continue
+        if (was.pitch.step, was.pitch.alter) != (now.pitch.step, now.pitch.alter):
+            raise unfixable
+        if index >= len(syntax.pitches):
+            raise unfixable
+        written = syntax.pitches[index]
+        marks = written.marks + was.pitch.octave - now.pitch.octave
+        return (written.marks_span.start, written.marks_span.end, _marks_text(marks))
+    return None
+
+
+def _marks_text(marks: int) -> str:
+    return "'" * marks if marks > 0 else "," * -marks
+
+
+# What an edit needs to know about a note ------------------------------------------------
+
+
+def _event(document: Document, event_id: int) -> tuple[Event, NoteSyntax, Span]:
+    event = next((item for item in document.score.events() if item.id == event_id), None)
+    syntax = document.syntax_of(event_id)
+    if event is None or syntax is None or event.span is None:
+        raise EditError(N_("This note is not written in the text on its own"))
+    return event, syntax, event.span
+
+
+def _written(pitch: Pitch, syntax: NoteSyntax) -> Pitch:
+    r"""The pitch to write for a sounding pitch, undoing any ``\transpose`` around it."""
+    try:
+        for interval in reversed(syntax.transpositions):
+            pitch = pitch.transposed(-interval)
+    except ValueError as error:
+        raise EditError(N_("This note cannot be spelled inside its transposition")) from error
+    return pitch
+
+
+def _marks(target: Pitch, syntax: NoteSyntax, reference: Pitch | None) -> int:
+    """The octave marks that make a written name mean ``target`` where it is written."""
+    if syntax.mode is PitchMode.ABSOLUTE:
+        return target.octave - ABSOLUTE_OCTAVE
+    if syntax.mode is PitchMode.FIXED:
+        return target.octave - syntax.fixed_octave
+    base = reference or Pitch(3, 0, 3)
+    return target.octave - relative_pitch(base, target.step, target.alter, 0).octave
+
+
+def _spelled(pitch: Pitch, syntax: NoteSyntax, reference: Pitch | None) -> str:
+    written = _written(pitch, syntax)
+    return pitch_text(written, _marks(written, syntax, reference), syntax.language or "nederlands")
+
+
+def _reference_after(event: Event, syntax: NoteSyntax) -> Pitch | None:
+    """The pitch the next note is measured from in relative mode."""
+    if event.kind is EventKind.NOTE and event.notes:
+        return _written(event.notes[0].pitch, syntax)
+    return syntax.reference
+
+
+def _duration_end(syntax: NoteSyntax) -> int:
+    return syntax.duration_span.end if syntax.duration_span is not None else syntax.duration_at
+
+
+def _rest_words(
+    word: str, onset: Fraction, length: Fraction, event: Event, document: Document
+) -> str:
+    """Rests that fill ``length`` from ``onset``: bar by bar outside a tuplet, plain inside one."""
+    if length <= 0:
+        return ""
+    if event.tuplet is not None:
+        values = note_values(length)
+    else:
+        lines = [bar.end for bar in document.score.bars]
+        values = [piece.duration for piece in pieces(onset, length, lines)]
+    return " ".join(word + duration_text(value) for value in values)
+
+
+# Pitches ----------------------------------------------------------------------------------
+
+
+def set_pitch(document: Document, event_id: int, note: int, pitch: Pitch) -> TextEdit:
+    """Change one note of a note or chord to another pitch.
+
+    Raises:
+        EditError: If the note is not written on its own, or the change cannot be settled.
+    """
+    event, syntax, _span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or not syntax.pitches or note >= len(syntax.pitches):
+        raise EditError(N_("Only a written note can be moved"))
+    written = syntax.pitches[note]
+    if written.check is not None:
+        raise EditError(N_("This note has an octave check; change it in the text"))
+    reference = syntax.reference if note == 0 else _written(event.notes[note - 1].pitch, syntax)
+    text = _spelled(pitch, syntax, reference)
+    edit = (written.name_span.start, written.marks_span.end, text)
+    return _settle(document, [edit], {event_id}, written.name_span.start)
+
+
+def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:
+    """Move a note up or down the staff by steps, taking the accidental of the key signature.
+
+    Seven steps move it an octave and keep its accidental.
+
+    Raises:
+        EditError: As :func:`set_pitch` does.
+    """
+    event, _syntax, _span = _event(document, event_id)
+    if not event.notes or note >= len(event.notes):
+        raise EditError(N_("Only a written note can be moved"))
+    current = event.notes[note].pitch
+    if steps % 7 == 0:
+        target = Pitch(current.step, current.alter, current.octave + steps // 7)
+    else:
+        staff = next(s for s in document.score.staves for v in s.voices if event in v.events)
+        diatonic = current.diatonic + steps
+        alter = staff.key_at(event.onset).alteration(diatonic % 7)
+        target = Pitch.from_diatonic(diatonic, alter)
+    return set_pitch(document, event_id, note, target)
+
+
+def set_alteration(document: Document, event_id: int, note: int, alter: int) -> TextEdit:
+    """Give a note a sharp (1), a flat (-1), a natural (0) or a double accidental.
+
+    Raises:
+        EditError: As :func:`set_pitch` does.
+    """
+    event, _syntax, _span = _event(document, event_id)
+    if not event.notes or note >= len(event.notes):
+        raise EditError(N_("Only a written note can be moved"))
+    current = event.notes[note].pitch
+    return set_pitch(document, event_id, note, Pitch(current.step, alter, current.octave))
+
+
+# Durations --------------------------------------------------------------------------------
+
+
+def set_duration(document: Document, event_id: int, duration: Duration) -> TextEdit:
+    """Give a note or rest another note value. A shorter one leaves rests to keep the bar full.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is EventKind.MEASURE_REST:
+        raise EditError(N_("A bar rest takes the whole bar; put a note into it instead"))
+    written = duration_text(duration)
+    start = syntax.duration_span.start if syntax.duration_span else syntax.duration_at
+    edits: list[_Edit] = [(start, _duration_end(syntax), written)]
+    left = event.duration.length - duration.length
+    if left > 0 and not event.grace:
+        word = "s" if event.kind is EventKind.SKIP else "r"
+        scale = event.length / event.duration.length if event.duration.length else Fraction(1)
+        onset = event.onset + duration.length * scale
+        rests = _rest_words(word, onset, left, event, document)
+        edits.append((span.end, span.end, " " + rests))
+    return _settle(document, edits, {event_id}, span.start)
+
+
+def toggle_dot(document: Document, event_id: int) -> TextEdit:
+    """Add a dot to a note value, or take it away.
+
+    Raises:
+        EditError: As :func:`set_duration` does.
+    """
+    event, _syntax, _span = _event(document, event_id)
+    current = event.duration
+    dots = 0 if current.dots else 1
+    return set_duration(document, event_id, Duration(current.log2, dots, current.multiplier))
+
+
+# Rests and new notes ----------------------------------------------------------------------
+
+
+def to_rest(document: Document, event_id: int) -> TextEdit:
+    """Turn a note into a rest of the same length; a rest is taken out altogether.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is EventKind.NOTE:
+        edit = (span.start, syntax.duration_at, "r")
+        return _settle(document, [edit], {event_id}, span.start)
+    twins = [e for e in document.score.events() if e.span == event.span]
+    if event.kind is EventKind.MEASURE_REST and len(twins) > 1:
+        each = event.duration
+        fewer = Duration(each.log2, each.dots, each.multiplier * (len(twins) - 1))
+        start = syntax.duration_span.start if syntax.duration_span else syntax.duration_at
+        edit = (start, _duration_end(syntax), duration_text(fewer))
+        return _settle(document, [edit], {e.id for e in twins}, span.start)
+    end = span.end
+    text = document.text
+    while end < len(text) and text[end] == " ":
+        end += 1
+    return _settle(document, [(span.start, end, "")], {event_id}, span.start)
+
+
+def fill_rest(
+    document: Document, event_id: int, pitch: Pitch, duration: Duration | None = None
+) -> TextEdit:
+    """Put a note where a rest was: the whole rest, or ``duration`` of it and rests after.
+
+    Raises:
+        EditError: If the rest is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is EventKind.NOTE:
+        raise EditError(N_("There is a note here already"))
+    if event.kind is EventKind.MEASURE_REST:
+        return _fill_bar(document, event, syntax, pitch, duration)
+    note = _spelled(pitch, syntax, syntax.reference)
+    if duration is None or duration.length >= event.duration.length:
+        edit = (span.start, syntax.duration_at, note)
+        return _settle(document, [edit], {event_id}, span.start)
+    word = "s" if event.kind is EventKind.SKIP else "r"
+    scale = event.length / event.duration.length if event.duration.length else Fraction(1)
+    rests = _rest_words(
+        word,
+        event.onset + duration.length * scale,
+        event.duration.length - duration.length,
+        event,
+        document,
+    )
+    edits: list[_Edit] = [
+        (span.start, _duration_end(syntax), note + duration_text(duration)),
+        (span.end, span.end, " " + rests),
+    ]
+    return _settle(document, edits, {event_id}, span.start)
+
+
+def _fill_bar(
+    document: Document, event: Event, syntax: NoteSyntax, pitch: Pitch, duration: Duration | None
+) -> TextEdit:
+    """A note in one bar of a bar rest, which may stand for several bars (``R1*4``)."""
+    span = event.span
+    assert span is not None
+    twins = sorted(
+        (e for e in document.score.events() if e.span == event.span), key=lambda e: e.onset
+    )
+    index = twins.index(event)
+    each = event.duration
+    bar_length = event.length
+    length = min(duration.length if duration else bar_length, bar_length)
+    value = Duration.from_length(length) or each
+    words = []
+    if index:
+        words.append("R" + duration_text(Duration(each.log2, each.dots, each.multiplier * index)))
+    focus_at = len(" ".join(words)) + (1 if words else 0)
+    words.append(_spelled(pitch, syntax, syntax.reference) + duration_text(value))
+    rests = _rest_words("r", event.onset + length, bar_length - length, event, document)
+    if rests:
+        words.append(rests)
+    after = len(twins) - index - 1
+    if after:
+        words.append("R" + duration_text(Duration(each.log2, each.dots, each.multiplier * after)))
+    edit = (span.start, _duration_end(syntax), " ".join(words))
+    return _settle(document, [edit], {e.id for e in twins}, span.start + focus_at)
+
+
+def insert_after(
+    document: Document, event_id: int, pitch: Pitch | None, duration: Duration
+) -> TextEdit:
+    """Write a note (or a rest, for no pitch) after a note or rest of the same voice.
+
+    Raises:
+        EditError: If the note is not written on its own, or the change cannot be settled.
+    """
+    event, syntax, span = _event(document, event_id)
+    word = "r" if pitch is None else _spelled(pitch, syntax, _reference_after(event, syntax))
+    edit = (span.end, span.end, " " + word + duration_text(duration))
+    return _settle(document, [edit], {event_id}, span.end, skip=1)
+
+
+def add_to_chord(document: Document, event_id: int, pitch: Pitch) -> TextEdit:
+    """Add a pitch to a note, making it a chord, or to a chord.
+
+    Raises:
+        EditError: If the note is not written on its own, or already has this pitch.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or not syntax.pitches:
+        raise EditError(N_("A pitch can only be added to a written note or chord"))
+    if any(note.pitch == pitch for note in event.notes):
+        raise EditError(N_("The chord has this note already"))
+    word = _spelled(pitch, syntax, _written(event.notes[-1].pitch, syntax))
+    text = document.text
+    if syntax.chord:
+        closing = syntax.duration_at - 1
+        return _settle(document, [(closing, closing, " " + word)], {event_id}, span.start)
+    written = text[span.start : syntax.duration_at]
+    edit = (span.start, syntax.duration_at, f"<{written} {word}>")
+    return _settle(document, [edit], {event_id}, span.start)
+
+
+# Marks ------------------------------------------------------------------------------------
+
+
+def _find(region: str, forms: tuple[str, ...]) -> tuple[int, str] | None:
+    """The first place one of ``forms`` is written in ``region``, longest forms first."""
+    found = []
+    for form in sorted(forms, key=len, reverse=True):
+        at = region.find(form)
+        while at >= 0:
+            after = region[at + len(form) : at + len(form) + 1]
+            if not (form[-1].isalpha() and after.isalpha()):  # \trill is not \trillSpan
+                found.append((at, form))
+                break
+            at = region.find(form, at + 1)
+    return min(found) if found else None
+
+
+def toggle_mark(document: Document, event_id: int, mark: str) -> TextEdit:
+    """Add an articulation (``staccato``, ``fermata``...) or a tie, or take it away.
+
+    Raises:
+        EditError: If the note is not written on its own, or a rest is to be tied.
+    """
+    event, syntax, span = _event(document, event_id)
+    if mark == "tie":
+        if event.kind is not EventKind.NOTE:
+            raise EditError(N_("Only a note can be tied"))
+        forms: tuple[str, ...] = ("~",)
+        present = all(note.tie for note in event.notes)
+    else:
+        forms = ARTICULATION_FORMS[mark]
+        present = mark in event.articulations
+    start = _duration_end(syntax)
+    if not present:
+        edit = (span.end, span.end, forms[0])
+        return _settle(document, [edit], {event_id}, span.start)
+    found = _find(document.text[start : span.end], forms)
+    if found is None:
+        raise EditError(N_("This mark is written somewhere the staff cannot change"))
+    at, form = found
+    edit = (start + at, start + at + len(form), "")
+    return _settle(document, [edit], {event_id}, span.start)
+
+
+def set_dynamic(document: Document, event_id: int, dynamic: str) -> TextEdit:
+    """Put a dynamic such as ``mf`` on a note, replace the one it has, or take the same away.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    start = _duration_end(syntax)
+    if not event.dynamic:
+        edit = (span.end, span.end, "\\" + dynamic)
+        return _settle(document, [edit], {event_id}, span.start)
+    found = _find(document.text[start : span.end], ("\\" + event.dynamic,))
+    if found is None:
+        raise EditError(N_("This mark is written somewhere the staff cannot change"))
+    at, form = found
+    new = "" if dynamic == event.dynamic else "\\" + dynamic
+    edit = (start + at, start + at + len(form), new)
+    return _settle(document, [edit], {event_id}, span.start)
+
+
+COMMAND_LENGTHS = {"clef": 2, "key": 3, "time": 2}
+r"""How many words each command the staff can place takes: ``\key g \major`` takes three."""
+
+
+def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
+    r"""Place ``\clef``, ``\key`` or ``\time`` before a note, replacing one of its kind there.
+
+    A time signature goes to the first note of the bar.
+
+    Raises:
+        EditError: If the note is not written on its own, or there is no note at the start
+            of the bar for a time signature.
+    """
+    event, _syntax, span = _event(document, event_id)
+    kind = command.split()[0].lstrip("\\")
+    if kind == "time":
+        event = _bar_start(document, event)
+        assert event.span is not None
+        span = event.span
+    before = _command_before(document, span.start, kind)
+    if before is not None:
+        edit = (before[0], before[1], command)
+    else:
+        edit = (span.start, span.start, command + " ")
+    return _settle(document, [edit], set(), span.start, skip=len(edit[2]))
+
+
+def _bar_start(document: Document, event: Event) -> Event:
+    bar = document.score.bar_at(event.onset)
+    if bar is None or bar.start == event.onset:
+        return event
+    voice = next(v for s in document.score.staves for v in s.voices if event in v.events)
+    first = next((e for e in voice.events if e.onset == bar.start and e.span), None)
+    if first is None:
+        raise EditError(N_("A time signature goes at the start of a bar"))
+    return first
+
+
+def _command_before(document: Document, offset: int, kind: str) -> tuple[int, int] | None:
+    r"""Where a command of this kind is written just before ``offset``, among such commands."""
+    tokens = [t for t in document.tokens if t.end <= offset and t.text.strip()]
+    tokens = [t for t in tokens if not t.text.startswith("%")]
+    index = len(tokens)
+    while index > 0:
+        for name, words in COMMAND_LENGTHS.items():
+            start = index - words
+            if start >= 0 and tokens[start].text == "\\" + name and _plain(tokens[start:index]):
+                if name == kind:
+                    return tokens[start].start, tokens[index - 1].end
+                index = start
+                break
+        else:
+            return None
+    return None
+
+
+def _plain(tokens: list) -> bool:  # type: ignore[type-arg]
+    return all(t.text != "{" and t.text != "}" for t in tokens)

@@ -6,7 +6,15 @@ maps from time to the playback cursor and from the mouse to the notes. A thin pa
 interface draws it with the Bravura font. LilyPond stays the reference for print.
 """
 
-from euterpes.core.engraving.layout import CursorPlace, Hit, Layout, System, TimeStop, layout_score
+from euterpes.core.engraving.layout import (
+    CursorPlace,
+    Hit,
+    Layout,
+    Place,
+    System,
+    TimeStop,
+    layout_score,
+)
 from euterpes.core.engraving.metrics import Box, codepoint
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.engraving.primitives import (
@@ -30,6 +38,7 @@ __all__ = [
     "Layout",
     "LayoutOptions",
     "Line",
+    "Place",
     "Polygon",
     "Primitive",
     "Spacing",

@@ -1,0 +1,78 @@
+"""The live engraver's layout: where notes go, and finding them again from a point."""
+
+from pathlib import Path
+
+import pytest
+
+from euterpes.core.engraving import LayoutOptions, layout_score
+from euterpes.core.engraving.notation import pitch_at, staff_position
+from euterpes.core.lilypond import parse
+from euterpes.paths import resource_path
+
+
+def _score(name):
+    if name == "welcome":
+        return parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8")).score
+    path = Path(resource_path("library_seed")) / name / f"{name}.ly"
+    return parse(path.read_text(encoding="utf-8")).score
+
+
+@pytest.fixture(
+    scope="module", params=["welcome", "mozart-menuet-kv-2", "chopin-nocturne-op-9-no-2"]
+)
+def laid_out(request):
+    score = _score(request.param)
+    return score, layout_score(score, LayoutOptions(width=90))
+
+
+def _heads(score, layout):
+    events = {event.id: event for event in score.events()}
+    for box, event_id, note in layout.targets:
+        if note is not None:
+            yield box, events[event_id], events[event_id].notes[note]
+
+
+def test_every_note_head_is_found_again_with_its_pitch_and_moment(laid_out):
+    score, layout = laid_out
+    checked = 0
+    for box, event, note in _heads(score, layout):
+        home = next(s for s in score.staves for v in s.voices if event in v.events)
+        clef = home.clef_at(event.onset)
+        if event.grace or abs(staff_position(note.pitch, clef)) > 6:
+            continue  # grace notes have no moment of their own; far ledger lines near another staff
+        place = layout.place_at((box.left + box.right) / 2, (box.top + box.bottom) / 2)
+        assert place.staff == home.number
+        found = pitch_at(place.step, clef, home.key_at(event.onset))
+        assert (found.step, found.octave) == (note.pitch.step, note.pitch.octave)
+        assert place.position == event.onset
+        checked += 1
+    assert checked > 20
+
+
+def test_a_higher_pitch_sits_higher_on_its_staff(laid_out):
+    score, layout = laid_out
+    for _box, event, _note in _heads(score, layout):
+        if event.grace or len(event.notes) < 2:
+            continue
+        boxes = [b for b, e, _n in _heads(score, layout) if e.id == event.id]
+        tops = [b.top for b in boxes]
+        heights = [n.pitch.diatonic for n in event.notes]
+        if len(tops) == len(heights) and len(set(heights)) == len(heights):
+            assert sorted(tops, reverse=True) == [
+                t for _, t in sorted(zip(heights, tops, strict=True))
+            ]
+
+
+def test_x_grows_with_time_within_a_line(laid_out):
+    _score, layout = laid_out
+    for system in layout.systems:
+        xs = [stop.x for stop in system.stops]
+        positions = [stop.position for stop in system.stops]
+        assert xs == sorted(xs)
+        assert positions == sorted(positions)
+        assert system.stops[-1].x <= system.right + 0.01
+
+
+def test_nothing_is_found_off_the_music(laid_out):
+    _score, layout = laid_out
+    assert layout.place_at(-50, -50) is None
