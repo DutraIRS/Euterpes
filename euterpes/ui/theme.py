@@ -172,6 +172,7 @@ _SEPIA = replace(
     paper="#f6edd8",
     ink="#33281c",
     cursor="#b8452f",
+    heart="#b02d62",
     syntax={**LIGHT_SYNTAX, "command": "#8a3f22", "string": "#4f7a28", "brace": "#7a5a2e"},
 )
 
@@ -368,7 +369,10 @@ QPushButton:checked {{ background: {accent_subtle}; border-color: {accent}; colo
 QPushButton[accent="true"] {{ background: {accent}; color: {on_accent}; border: 1px solid {accent};
     font-weight: 600; }}
 QPushButton[accent="true"]:hover {{ background: {accent_hover}; border-color: {accent_hover}; }}
+QPushButton[tone="go"], QPushButton[tone="go"]:checked {{ background: {success};
+    color: {on_success}; border: 1px solid {success}; font-weight: 600; }}
 QToolButton {{ background: transparent; border: none; border-radius: 4px; padding: 4px; }}
+QToolButton[tone="heart"] {{ color: {heart}; }}
 QToolButton:hover {{ background: {hover}; }}
 QToolButton:pressed {{ background: {pressed}; }}
 QToolButton:checked {{ background: {accent_subtle}; }}
@@ -425,7 +429,14 @@ QTabBar::tab:selected {{ color: {text}; border-bottom: 2px solid {accent}; font-
 
 def stylesheet(theme: Theme) -> str:
     """The stylesheet of a theme."""
-    return _QSS.format(images=_indicator_folder(theme), **_css_values(theme))
+    return _QSS.format(
+        images=_indicator_folder(theme), on_success=on_success(theme), **_css_values(theme)
+    )
+
+
+def on_success(theme: Theme) -> str:
+    """The text colour on a green button: white on a dark green, the window's dark on a light."""
+    return theme.window if theme.dark else "#ffffff"
 
 
 def palette(theme: Theme) -> QPalette:

@@ -145,11 +145,12 @@ class TransportBar(QWidget):
     # Showing state -----------------------------------------------------------------------
 
     def show_state(self, playing: bool, where: str) -> None:
-        """Show Play or Pause for the state, and where playback is."""
+        """Show Play (in green) or Pause for the state, and where playback is."""
         name = "pause" if playing else "play"
         if self._play.property("glyph") != name:
             self._play.setProperty("glyph", name)
-            self._play.setIcon(icons.icon(name))
+            colour = theme.current().success if name == "play" else None
+            self._play.setIcon(icons.icon(name, colour))
         self._where.setText(where)
 
     def flash(self, text: str, milliseconds: int = 5000) -> None:

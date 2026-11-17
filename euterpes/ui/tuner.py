@@ -286,6 +286,7 @@ class TunerPage(QWidget):
         row.addWidget(self._note)
         row.addWidget(self._octave)
         self._play.setCheckable(True)
+        self._play.setProperty("tone", "go")
         self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
         self._play.toggled.connect(self._play_toggled)
         row.addWidget(self._play)

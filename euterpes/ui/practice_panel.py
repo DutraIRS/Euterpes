@@ -42,7 +42,11 @@ _CLEF_NAMES = {
 
 
 def staff_labels(score: Score) -> list[str]:
-    """A name for each staff: its own name, the hand of a piano staff, or its number and clef."""
+    """A name for each staff: the hand of a piano staff, its own name, or its number and clef.
+
+    A hand comes first: the names a score gives its contexts are often internal ("up",
+    "OApartAG"), while "Right hand" is what a pianist chooses.
+    """
     hands: dict[int, str] = {}
     for group in score.groups:
         if group.kind is GroupKind.BRACE and len(group.staves) == 2:
@@ -52,7 +56,7 @@ def staff_labels(score: Score) -> list[str]:
     for staff in score.staves:
         clef = _(_CLEF_NAMES.get(staff.clefs[0].clef, N_("staff")))
         default = _("Staff {number} ({clef})").format(number=staff.number + 1, clef=clef)
-        labels.append(staff.name or hands.get(staff.number) or default)
+        labels.append(hands.get(staff.number) or staff.name or default)
     return labels
 
 
@@ -125,7 +129,7 @@ class PracticePanel(QWidget):
         for box in (self._hear, self._echo, self._octave):
             column.addWidget(box)
         self._octave.setToolTip(_("Useful with the microphone, or for a voice an octave away"))
-        self._start.setProperty("accent", True)
+        self._start.setProperty("tone", "go")
         column.addWidget(self._start)
         column.addWidget(self._results())
         column.addStretch(1)

@@ -49,6 +49,7 @@ class NavRail(QWidget):
         self._donate.setToolTip(
             _("{name} is free. Donate on Ko-fi to support it").format(name=APP_NAME)
         )
+        self._donate.setProperty("tone", "heart")
         self._donate.clicked.connect(self.donate_clicked)
         column.addWidget(self._donate)
         options = self._button("settings", _("Options"))
