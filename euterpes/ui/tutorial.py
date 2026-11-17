@@ -18,28 +18,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
-from PySide6.QtGui import QAction, QColor
-from PySide6.QtWidgets import (
-    QFrame,
-    QGraphicsDropShadowEffect,
-    QHBoxLayout,
-    QLabel,
-    QMainWindow,
-    QMenu,
-    QPushButton,
-    QToolButton,
-    QVBoxLayout,
-)
+from PySide6.QtCore import QEvent, QObject, QTimer
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QMainWindow, QMenu
 
 from euterpes import settings
 from euterpes.core.transport import TransportState
 from euterpes.i18n import N_, _, n_
-from euterpes.ui import theme
+from euterpes.ui.nav_rail import PRACTISE, TUNER
+from euterpes.ui.quest_card import CardContent, QuestCard, Spotlight, Target
 
 OFFER_DELAY_MS = 900
 POLL_MS = 400
-MARGIN = 16
 
 QUEST_TITLE = N_("Orpheus Prepares")
 
@@ -314,158 +304,26 @@ def _lines(pieces: tuple[str, ...]) -> str:
     return "\n".join(_(piece) for piece in pieces)
 
 
-class TutorialCard(QFrame):
-    """A lower-right card that never grabs focus or blocks the editor."""
-
-    def __init__(self, window: QMainWindow) -> None:
-        super().__init__(window)
-        self.setObjectName("TutorialCard")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.setFixedWidth(360)
-        self.apply_style()
-        shadow = QGraphicsDropShadowEffect(self)
-        shadow.setBlurRadius(26)
-        shadow.setOffset(0, 5)
-        shadow.setColor(QColor(0, 0, 0, 65))
-        self.setGraphicsEffect(shadow)
-
-        self._column = QVBoxLayout(self)
-        self._column.setContentsMargins(16, 14, 16, 14)
-        self._column.setSpacing(6)
-
-        self._kicker = QLabel()
-        self._kicker.setObjectName("TutorialKicker")
-        self._title = QLabel()
-        self._title.setObjectName("TutorialTitle")
-        self._story = QLabel()
-        self._story.setWordWrap(True)
-        self._task = QLabel()
-        self._task.setWordWrap(True)
-        self._task.setObjectName("TutorialTask")
-        self._task.hide()
-        self._hint = QPushButton()
-        self._hint.setObjectName("TutorialHint")
-        self._hint.setCheckable(True)
-        self._hint.clicked.connect(self._toggle_hint)
-        self._hint.hide()
-        self._hint_text = QLabel()
-        self._hint_text.setWordWrap(True)
-        self._hint_text.hide()
-        self._dots = QLabel()
-        self._buttons = QHBoxLayout()
-        self._buttons.setSpacing(8)
-
-        for widget in (
-            self._kicker,
-            self._title,
-            self._story,
-            self._task,
-            self._hint,
-            self._hint_text,
-            self._dots,
-        ):
-            self._column.addWidget(widget)
-        self._column.addLayout(self._buttons)
-
-        close = QToolButton()
-        close.setText("×")
-        close.setAccessibleName(_("Close"))
-        close.setToolTip(_("Close"))
-        close.setObjectName("TutorialClose")
-        close.clicked.connect(self._closed)
-        top = QHBoxLayout()
-        top.addWidget(self._title, 1)
-        top.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
-        self._column.removeWidget(self._title)
-        self._column.insertLayout(1, top)
-
-    def apply_style(self) -> None:
-        """Take the colours of the current theme."""
-        current = theme.current()
-        self.setStyleSheet(
-            "QFrame#TutorialCard {"
-            f"background: {current.surface}; color: {current.text};"
-            f"border: 1px solid {current.border}; border-radius: 8px;}}"
-            "QLabel {border: none; background: transparent;}"
-            f"QLabel#TutorialKicker {{color: {current.text_muted}; font-size: 11px;}}"
-            "QLabel#TutorialTitle {font-weight: 600; font-size: 15px;}"
-            "QLabel#TutorialTask {font-weight: 600;}"
-            "QPushButton#TutorialHint, QToolButton#TutorialClose {"
-            f"color: {current.text_muted}; background: transparent; border: none;"
-            "text-decoration: underline;}"
-            "QToolButton#TutorialClose {font-size: 18px; text-decoration: none; padding: 0 4px;}"
-            "QPushButton#TutorialPrimary {"
-            f"background: {current.accent}; color: {current.on_accent}; border: none;"
-            "padding: 6px 12px; border-radius: 4px;}"
-        )
-
-    def _toggle_hint(self) -> None:
-        self._hint_text.setVisible(self._hint.isChecked())
-
-    def _closed(self) -> None:
-        self.hide()
-        if self.on_close is not None:
-            self.on_close()
-
-    on_close: Callable[[], None] | None = None
-    primary_slot: Callable[[], None] | None = None
-
-    def set_content(
-        self,
-        kicker: str,
-        title: str,
-        story: str,
-        task: str | None = None,
-        hint: str | None = None,
-        hint_label: str | None = None,
-        dots: str | None = None,
-        primary: tuple[str, Callable[[], None]] | None = None,
-        secondary: tuple[str, Callable[[], None]] | None = None,
-        on_close: Callable[[], None] | None = None,
-    ) -> None:
-        """Fill the card and show it. Story may contain blank lines between paragraphs."""
-        self.on_close = on_close
-        self.apply_style()
-        self._kicker.setText(kicker)
-        self._title.setText(title)
-        self._story.setText(story)
-        self._task.setText(task or "")
-        self._task.setVisible(task is not None)
-        self._hint.setText(hint_label or "")
-        self._hint.setVisible(hint is not None)
-        self._hint.setChecked(False)
-        self._hint_text.setText(hint or "")
-        self._hint_text.setVisible(False)
-        self._dots.setText(dots or "")
-        self._dots.setVisible(dots is not None)
-        while self._buttons.count():
-            item = self._buttons.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-        buttons: list[tuple[str, object, str]] = [
-            *(((*primary, "primary"),) if primary else ()),
-            *(((*secondary, "secondary"),) if secondary else ()),
-        ]
-        for text, slot, kind in buttons:
-            button = QPushButton(text)
-            button.setObjectName("TutorialPrimary" if kind == "primary" else "")
-            button.clicked.connect(slot)
-            self._buttons.addWidget(button)
-        self._buttons.addStretch(1)
-        self.adjustSize()
-        self.show()
-        self.reposition()
-
-    def reposition(self) -> None:
-        """Keep the card at the lower-right of its owner."""
-        window = self.window()
-        self.adjustSize()
-        self.move(
-            window.width() - self.width() - MARGIN,
-            window.height() - self.height() - MARGIN,
-        )
-        self.raise_()
+def target(window: Any, key: str) -> Target | None:
+    """The control a chapter is about, for the spotlight to outline."""
+    finders: dict[str, Callable[[], Target | None]] = {
+        "silence": lambda: window._bar.play_button,
+        "feather": lambda: window._editor,
+        "eye": lambda: window._scroll,
+        "stones": lambda: window._scroll,
+        "crack": lambda: window._editor,
+        "pulse": lambda: window._bar.metronome_button,
+        "tempo": lambda: window._bar.tempo_box,
+        "chorus": lambda: window._nav.button_for(PRACTISE),
+        "fork": lambda: window._nav.button_for(TUNER),
+        "glass": lambda: window.tool_button("zoom_in"),
+        "keep": lambda: window.tool_button("save"),
+    }
+    finder = finders.get(key)
+    try:
+        return finder() if finder is not None else None
+    except (AttributeError, RuntimeError):
+        return None
 
 
 class Tutorial(QObject):
@@ -474,8 +332,11 @@ class Tutorial(QObject):
     def __init__(self, window: QMainWindow):
         super().__init__(window)
         self.window = window
-        self.card = TutorialCard(window)
+        self._on_close: Callable[[], None] = self.hide
+        self.card = QuestCard(window, lambda: self._on_close(), _("Close"))
         self.card.hide()
+        self.spotlight = Spotlight(window)
+        self.spotlight.moved = lambda rect: self.card.reposition(rect)
         self.chapter: Chapter | None = None
         self.baseline: Any = None
         self.peak: Any = None
@@ -504,12 +365,19 @@ class Tutorial(QObject):
         key = settings.get(settings.TUTORIAL_CHAPTER) or ""
         return CHAPTER_KEYS.index(key) if key in CHAPTER_KEYS else 0
 
-    def _dots(self, current: int) -> str:
+    def _dots(self, current: int) -> list[str]:
+        """Each chapter's state: found, current, skipped (passed unsolved), or to come."""
         found = set(self.clues())
-        return "  ".join(
-            "●" if key in found else "◐" if i == current else "○"
+        return [
+            "found"
+            if key in found
+            else "current"
+            if i == current
+            else "skipped"
+            if i < current
+            else ""
             for i, key in enumerate(CHAPTER_KEYS)
-        )
+        ]
 
     # --- entry points ------------------------------------------------------------------
 
@@ -523,14 +391,16 @@ class Tutorial(QObject):
     def offer(self) -> None:
         """The prologue, with Begin the adventure and Not now."""
         self._leave_chapter()
-        self._show(
+        content = CardContent(
+            image="prologue.png",
+            glyph="♪",
             kicker=_("An optional adventure · about 10 minutes"),
             title=_(QUEST_TITLE),
             story=_lines(PROLOGUE),
             primary=(_("Begin the adventure"), self.begin),
             secondary=(_("Not now"), self.decline),
-            on_close=self.decline,
         )
+        self._show(content, self.decline)
 
     def begin(self) -> None:
         """Start from the first chapter with a clean slate."""
@@ -579,6 +449,7 @@ class Tutorial(QObject):
         """Hide the card and stop watching the app."""
         self._leave_chapter()
         self.card.hide()
+        self.spotlight.stop()
 
     def is_visible(self) -> bool:
         """Whether the card is on screen."""
@@ -595,17 +466,20 @@ class Tutorial(QObject):
 
     def _show_chapter(self, index: int) -> None:
         chapter = CHAPTERS[index]
-        self._show(
+        content = CardContent(
+            image=f"{chapter.key}.png",
+            glyph=chapter.glyph,
             kicker=_("Chapter {n} of {total}").format(n=index + 1, total=len(CHAPTERS)),
             title=_(chapter.title),
             story=_lines(chapter.story),
             task=_(chapter.task),
             hint=_(chapter.hint),
             hint_label=_("Need a hint?"),
-            dots=self._dots(index),
+            progress=self._dots(index),
             secondary=(_("Skip this step"), self.skip),
-            on_close=self.pause,
         )
+        self._show(content, self.pause)
+        self.spotlight.point_at(lambda: target(self.window, chapter.key))
 
     def _leave_chapter(self) -> None:
         self.chapter = None
@@ -649,33 +523,42 @@ class Tutorial(QObject):
         if not solved:
             self._begin(nxt)
             return
-        self._show(
+        content = CardContent(
+            image=f"{chapter.key}.png",
+            glyph=chapter.glyph,
             kicker=_("Chapter {n} of {total}").format(n=index + 1, total=len(CHAPTERS)),
             title=_("Skill learned!"),
             story=_lines(chapter.clue),
-            dots=self._dots(index),
+            progress=self._dots(index + 1),
             primary=(_("Follow the clue"), lambda: self._begin(nxt)),
-            on_close=self.pause,
         )
+        self._show(content, self.pause)
 
     def _finale(self) -> None:
         found = len(self.clues())
-        self._show(
+        content = CardContent(
+            image="finale.png",
+            glyph="✦",
             kicker=n_(
                 "You learned {n} skill of {total}", "You learned {n} skills of {total}", found
             ).format(n=found, total=len(CHAPTERS)),
             title=_("Orpheus is ready!"),
             story=_lines(FINALE),
-            dots=self._dots(len(CHAPTERS)),
+            progress=self._dots(len(CHAPTERS)),
             primary=(_("The end"), self.hide),
-            on_close=self.hide,
         )
+        self._show(content, self.hide)
 
     # --- the card --------------------------------------------------------------------------
 
-    def _show(self, **content: Any) -> None:
-        self.card.set_content(**content)
-        self.card.reposition()
+    def _show(self, content: CardContent, on_close: Callable[[], None]) -> None:
+        """Show the card with new content; closing it calls ``on_close``."""
+        self._on_close = on_close
+        self.spotlight.stop()
+        self.card.avoid = None
+        self.card.set_content(content)
+        self.card.show()
+        self.card.raise_()
 
     def _status(self, text: str) -> None:
         self.window.flash(text.format(title=_(QUEST_TITLE)))
@@ -684,6 +567,7 @@ class Tutorial(QObject):
         """Keep the card in its corner while the window is resized."""
         if watched is self.window and event.type() == QEvent.Type.Resize and self.is_visible():
             self.card.reposition()
+            self.spotlight.setGeometry(self.window.rect())
         return False
 
     # --- menu ----------------------------------------------------------------------------------

@@ -70,6 +70,11 @@ class NavRail(QWidget):
         self._buttons.append((button, glyph))
         return button
 
+    def button_for(self, index: int) -> QToolButton | None:
+        """The button of a page, for the adventure to point at."""
+        button = self._group.button(index)
+        return button if isinstance(button, QToolButton) else None
+
     def select(self, index: int) -> None:
         """Show a page's button as the chosen one."""
         button = self._group.button(index)
