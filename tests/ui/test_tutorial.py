@@ -1,0 +1,107 @@
+"""The adventure: chapters, progress, the offer at the first start, and what it watches."""
+
+import pytest
+
+from euterpes import settings
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.score_view import load_music_font
+from euterpes.ui.tutorial import CHAPTER_KEYS, CHAPTERS, Tutorial
+from tests.fakes import FakeClock, RecordingSynth
+
+
+@pytest.fixture
+def quest(qt):
+    shown = MainWindow(
+        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1200, 800)
+    yield shown.tutorial, shown
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+def _chapter(key):
+    return CHAPTERS[CHAPTER_KEYS.index(key)]
+
+
+def test_chapters_have_their_own_keys_in_a_fixed_order():
+    assert CHAPTER_KEYS[0] == "silence" and CHAPTER_KEYS[-1] == "keep"
+    assert len(set(CHAPTER_KEYS)) == len(CHAPTERS)
+    assert {"stones", "chorus", "fork"} <= set(CHAPTER_KEYS)
+
+
+def test_progress_round_trip(quest):
+    adventure, _shown = quest
+    adventure.begin()
+    assert Tutorial.state() == "active"
+    assert adventure.current_index() == 0
+    settings.put(settings.TUTORIAL_CLUES, ["silence"])
+    assert adventure.clues() == ["silence"]
+    adventure.restart()
+    assert adventure.clues() == []
+
+
+def test_solving_a_chapter_shows_the_clue_then_advances(quest):
+    adventure, _shown = quest
+    adventure.begin()
+    adventure._advance(0, solved=True)
+    assert "silence" in adventure.clues()
+    assert settings.get(settings.TUTORIAL_CHAPTER) == CHAPTER_KEYS[1]
+    adventure._begin(1)
+    assert adventure.chapter is CHAPTERS[1]
+
+
+def test_the_last_chapter_ends_the_adventure(quest):
+    adventure, _shown = quest
+    adventure.begin()
+    adventure._advance(len(CHAPTERS) - 1, solved=True)
+    assert Tutorial.state() == "finished"
+
+
+def test_declining_then_resuming_from_the_menu(quest):
+    adventure, shown = quest
+    adventure.offer()
+    adventure.decline()
+    assert Tutorial.state() == "declined"
+    assert "Help" in shown._bar.message
+    adventure.play_from_menu()
+    adventure.begin()
+    assert Tutorial.state() == "active"
+
+
+def test_the_offer_appears_once(quest):
+    adventure, _shown = quest
+    settings.put(settings.TUTORIAL_STATE, "declined")
+    adventure.start_up()
+    assert not adventure.is_visible()
+
+
+def test_probes_read_the_window(quest):
+    _adventure, shown = quest
+    assert _chapter("silence").probe(shown) is False
+    shown.note_click_count = 3
+    assert _chapter("eye").probe(shown) == 3
+    shown.staff_edit_count = 2
+    assert _chapter("stones").probe(shown) == 2
+    shown.save_count = 1
+    assert _chapter("keep").probe(shown) == 1
+    assert _chapter("tempo").probe(shown) == 100
+    assert _chapter("fork").probe(shown) is False
+    assert _chapter("chorus").probe(shown) is False
+
+
+def test_a_broken_and_mended_text_solves_the_crack(quest):
+    adventure, shown = quest
+    chapter = _chapter("crack")
+    adventure._begin(CHAPTER_KEYS.index("crack"))
+    text = shown._editor.toPlainText()
+    shown._editor.setPlainText(text.replace(r"\relative", r"zz4 \relative", 1))
+    shown._reread_now()
+    adventure.check()
+    assert adventure.chapter is chapter  # broken, not yet mended
+    shown._editor.setPlainText(text)
+    shown._reread_now()
+    adventure.check()
+    assert "crack" in adventure.clues()

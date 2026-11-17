@@ -1,0 +1,78 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>البنية — Euterpes</title><meta name="description" content="البنية لـ Euterpes، محرر النوتة الموسيقية في مرحلة ما قبل ألفا."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">انتقل إلى المحتوى</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="التنقل الرئيسي"><a href="../#features">الميزات</a><a href="../docs/">التوثيق</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ تبرع</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>اللغة</summary><ul class="locale-options"><li><a href="../../docs/architecture.html">English</a></li><li><a href="../../ar/docs/architecture.html">العربية</a></li><li><a href="../../de/docs/architecture.html">Deutsch</a></li><li><a href="../../es/docs/architecture.html">Español</a></li><li><a href="../../fr/docs/architecture.html">Français</a></li><li><a href="../../it/docs/architecture.html">Italiano</a></li><li><a href="../../ja/docs/architecture.html">日本語</a></li><li><a href="../../ko/docs/architecture.html">한국어</a></li><li><a href="../../pt_BR/docs/architecture.html">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html">Русский</a></li><li><a href="../../zh_CN/docs/architecture.html">简体中文</a></li></ul></details><label class="theme-picker">السمة<select id="theme-selector" aria-label="اختر السمة"><option value="system">النظام</option><option value="light">فاتح</option><option value="dark">داكن</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">التوثيق</p><h1>البنية</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>في هذه الصفحة</h2><ul><li><a href="getting-started.html">البدء</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li></ul></aside><article class="prose"><h1>البنية</h1>
+<p>يتكوّن Euterpes من خمس طبقات، ويوجد اختبار (<code>tests/test_architecture.py</code>) يفشل عملية البناء إذا خالف استيرادٌ إحدى القواعد.</p>
+<pre><code class="language-text">ui/         Qt widgets. The only package that imports PySide6 widgets.
+services/   Use cases without Qt: the open document, playback, practice, importing.
+adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, OMR engines.
+dsp/        Signal processing with numpy: synthesiser voices, clicks, pitch tracking.
+core/       The domain in pure Python, standard library only: the LilyPond subset, the
+            score model, timing, engraving layout, practice logic, and the ports.
+</code></pre>
+<ul>
+<li>لا تستورد <code>core</code> إلا المكتبة القياسية.</li>
+<li>تستورد <code>dsp</code> مكتبة numpy و<code>core</code>.</li>
+<li>تستورد <code>adapters</code> مكتبتها الخارجية و<code>core</code> و<code>dsp</code>، ولا تستورد Qt مطلقاً.</li>
+<li>تستورد <code>services</code> حزمة <code>core</code> فقط، وتتلقى المحوّلات كوسائط إلى الباني.</li>
+<li>يجوز لـ<code>ui</code> استيراد كل شيء. ولا يستورد <code>ui</code> أي شيء سوى <code>app.py</code>، جذر تركيب التطبيق.</li>
+</ul>
+<p>كل اعتماد خارجي — الساعة، وبطاقة الصوت، ومنفذ MIDI، والمُركِّب، ومنضّد الطباعة، ومحركات التعرّف — ممثل ببروتوكول <code>Protocol</code> صغير في <code>core/ports.py</code>، وله بديل وهمي في الاختبارات. يتيح ذلك اختبار البرنامج كله دون أجهزة، ونقله عبر إعادة كتابة <code>adapters/</code> و<code>ui/</code> فقط.</p>
+<p>القرارات التي تقف وراء هذه البنية موثقة في <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">سجلات القرارات</a>: مجموعة التقنيات (ADR 1)، والطبقات (ADR 2)، والنص بوصفه المصدر الوحيد للحقيقة (ADR 3)، ومنضّدا التنضيد (ADR 4)، والساعة الواحدة (ADR 5).</p>
+<h2>وحدات النواة</h2>
+<table>
+<thead>
+<tr>
+<th>الوحدة</th>
+<th>المهمة</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/pitch.py</code></td>
+<td>طبقات صوتية ذات تهجئة، وفواصل، ومفاتيح موسيقية، وأرقام MIDI</td>
+</tr>
+<tr>
+<td><code>core/duration.py</code></td>
+<td>مدد مدونة بوصفها كسوراً دقيقة من النغمة الكاملة</td>
+</tr>
+<tr>
+<td><code>core/model.py</code></td>
+<td>نموذج النوتة: أحداث، وأصوات، ومدارج، وموازير، وإعادات</td>
+</tr>
+<tr>
+<td><code>core/bars.py</code></td>
+<td>تقسيم الزمن المدون إلى موازير</td>
+</tr>
+<tr>
+<td><code>core/timing.py</code></td>
+<td>خريطة السرعة، وترتيب العزف، والموازير والنبضات</td>
+</tr>
+<tr>
+<td><code>core/playback.py</code></td>
+<td>تحويل النوتة إلى نغمات مسموعة محددة التوقيت</td>
+</tr>
+<tr>
+<td><code>core/metronome.py</code></td>
+<td>جداول النقرات، والعدّ التمهيدي، وتحديد السرعة بالنقر</td>
+</tr>
+<tr>
+<td><code>core/transport.py</code></td>
+<td>تشغيل، وإيقاف مؤقت، وانتقال إلى موضع، وتكرار، ومضاعفة السرعة، وتعليق</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>كاتب مبسط لملفات Standard MIDI File</td>
+</tr>
+<tr>
+<td><code>core/lilypond/</code></td>
+<td>محلل رموز، ومحلل نحوي، ومفسر، وكاتب، وتعديلات، ومستند</td>
+</tr>
+<tr>
+<td><code>core/engraving/</code></td>
+<td>تخطيط المنضّد الحي</td>
+</tr>
+<tr>
+<td><code>core/practice/</code></td>
+<td>النغمات المتوقعة، والمتتبعات، والتقييم، والتقسيم</td>
+</tr>
+</tbody>
+</table>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">الشيفرة المصدرية</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ تبرع</a></div></footer></div></body></html>

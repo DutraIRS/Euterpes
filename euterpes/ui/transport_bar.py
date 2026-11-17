@@ -61,6 +61,8 @@ class TransportBar(QWidget):
     """The microphone button was clicked: switch the global microphone mute."""
     sound_toggled = Signal(bool)
     """Whether all sound should be muted."""
+    problems_clicked = Signal()
+    """The problems button was clicked: show the next thing that cannot be read."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -80,10 +82,14 @@ class TransportBar(QWidget):
         self._mic.setObjectName("StatusButton")
         self._sound = _tool("speaker", "", checkable=True)
         self._sound.setObjectName("StatusButton")
+        self._problems = _tool("warning", _("Show the next problem in the text"))
+        self._problems.setObjectName("StatusButton")
         self._mic_state = MicState.OFF
         self._build()
         self._connect()
         self.show_mic(MicState.OFF)
+        self.show_problems(0)
+        self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_sound(False)
 
     def _build(self) -> None:
@@ -116,6 +122,7 @@ class TransportBar(QWidget):
         row.addSpacing(10)
         row.addWidget(self._where)
         row.addSpacing(10)
+        row.addWidget(self._problems)
         row.addWidget(self._mic)
         row.addWidget(self._sound)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -128,6 +135,7 @@ class TransportBar(QWidget):
         self._count_in.valueChanged.connect(self.count_in_changed)
         self._constant.toggled.connect(self.constant_speed_toggled)
         self._mic.clicked.connect(self.mic_clicked)
+        self._problems.clicked.connect(self.problems_clicked)
         self._sound.toggled.connect(self._sound_switched)
 
     def _sound_switched(self, muted: bool) -> None:
@@ -188,6 +196,22 @@ class TransportBar(QWidget):
         self._sound.setToolTip(tip)
         self._sound.setAccessibleName(tip)
 
+    def show_problems(self, count: int) -> None:
+        """Show how many problems the text has; the button hides when there are none."""
+        self._problems.setVisible(count > 0)
+        self._problems.setText(str(count))
+        self._problems.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+
+    @property
+    def problems(self) -> int:
+        """How many problems the button counts; 0 when it is hidden."""
+        return int(self._problems.text() or 0) if self._problems.isVisibleTo(self) else 0
+
+    @property
+    def tempo(self) -> int:
+        """The tempo, in per cent of the written tempo."""
+        return self._tempo.value()
+
     def set_swing(self, swing: Swing | None, visible: bool) -> None:
         """Swing the small pendulum, or hide it."""
         if self.pendulum.isVisible() != visible:
@@ -210,5 +234,6 @@ class TransportBar(QWidget):
         self._play.setProperty("glyph", None)
         self._stop.setIcon(icons.icon("stop"))
         self._metronome.setIcon(icons.icon("metronome"))
+        self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_mic(self._mic_state)
         self.show_sound(self._sound.isChecked())

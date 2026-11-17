@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>التطوير — Euterpes</title><meta name="description" content="التطوير لـ Euterpes، محرر النوتة الموسيقية في مرحلة ما قبل ألفا."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">انتقل إلى المحتوى</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="التنقل الرئيسي"><a href="../#features">الميزات</a><a href="../docs/">التوثيق</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ تبرع</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>اللغة</summary><ul class="locale-options"><li><a href="../../docs/development.html">English</a></li><li><a href="../../ar/docs/development.html">العربية</a></li><li><a href="../../de/docs/development.html">Deutsch</a></li><li><a href="../../es/docs/development.html">Español</a></li><li><a href="../../fr/docs/development.html">Français</a></li><li><a href="../../it/docs/development.html">Italiano</a></li><li><a href="../../ja/docs/development.html">日本語</a></li><li><a href="../../ko/docs/development.html">한국어</a></li><li><a href="../../pt_BR/docs/development.html">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html">Русский</a></li><li><a href="../../zh_CN/docs/development.html">简体中文</a></li></ul></details><label class="theme-picker">السمة<select id="theme-selector" aria-label="اختر السمة"><option value="system">النظام</option><option value="light">فاتح</option><option value="dark">داكن</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">التوثيق</p><h1>التطوير</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>في هذه الصفحة</h2><ul><li><a href="getting-started.html">البدء</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li></ul></aside><article class="prose"><h1>التطوير</h1>
+<h2>الإعداد</h2>
+<pre><code>python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+</code></pre>
+<p>(على Linux وmacOS: <code>.venv/bin/pip</code>.)</p>
+<p>يلزم Python 3.12 أو أحدث. يُثبّت كل شيء داخل <code>.venv</code>، ولا يُثبّت شيء في Python الخاص بالنظام.</p>
+<h2>التشغيل</h2>
+<pre><code>.venv\Scripts\python -m euterpes
+</code></pre>
+<h2>الفحوصات</h2>
+<p>شغّل جميع هذه الفحوصات قبل كل إيداع؛ إذ يشغّل CI المجموعة نفسها تماماً.</p>
+<pre><code>.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python -m mypy
+</code></pre>
+<ul>
+<li>pytest: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85% إجمالاً، و90% في <code>core</code>).</li>
+<li>ruff: فحص الأسلوب، بما في ذلك قواعد سلاسل التوثيق وحد أقصى للتعقيد قدره 10 لكل دالة.</li>
+<li>mypy: فحص صارم على <code>euterpes/core</code> و<code>euterpes/services</code>.</li>
+</ul>
+<p>علامات الاختبار: لا تعمل اختبارات <code>lilypond</code> إلا حيث يكون LilyPond مثبتاً؛ أما اختبارات <code>hardware</code> فتحتاج جهازاً فعلياً ولا تعمل إلا عند اختيارها باستخدام <code>-m hardware</code>.</p>
+<p>مصدر التوثيق موجود في <code>docs/</code>، ويُنشأ موقع Rational Web الثابت انطلاقاً من صفحات Markdown هذه. أعد توليده بالأمر <code>.venv\Scripts\python -m tools.build_site</code>، وأودع شجرة <code>website/</code> الناتجة مع تغييرات التوثيق أو الموقع. لا تعدّل HTML المولّد يدوياً. ينشر سير عمل Pages محتويات <code>website/</code> بعد إعادة بنائها. ينبغي أن تقتصر مساهمات التوثيق على ادعاءات تؤكدها الشيفرة والاختبارات؛ فخطة المشروع ليست قائمة بالميزات.</p>
+<h2>التخطيط</h2>
+<p>راجع <a href="architecture.html">البنية</a>. القاعدة الأهم للمساهمين الجدد: يجب أن تعتمد <code>core/</code> على المكتبة القياسية فقط، ولا يجوز لكل طبقة استيراد إلا ما تسمح به <code>tests/test_architecture.py</code>.</p>
+<h2>جولة على الوحدات</h2>
+<p>عادةً ما يمر تنفيذ ميزة جديدة على الترتيب التالي:</p>
+<ol>
+<li><code>core/</code> — منطق المجال، مع اختبارات الوحدات والخصائص.</li>
+<li><code>services/</code> — حالة الاستخدام التي تجمع مكوناته، مع بدائل وهمية في الاختبارات.</li>
+<li><code>adapters/</code> — الجهاز الفعلي أو البرنامج الخارجي، مع اختبارات عقود مقابل البديل الوهمي.</li>
+<li><code>ui/</code> — عناصر الواجهة، مع اختبارها في وضع بلا شاشة.</li>
+<li><code>docs/</code> و<code>CHANGELOG.md</code>.</li>
+</ol>
+<h2>إنشاء حزم Windows</h2>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+</code></pre>
+<p>ينتج مجلد PyInstaller، وملف zip محمولاً، ومثبّت Inno Setup، وحزمة MSIX؛ ويُتحقق من كل منها بواسطة الخيار <code>--self-test</code> في البرنامج المعبأ.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">الشيفرة المصدرية</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ تبرع</a></div></footer></div></body></html>

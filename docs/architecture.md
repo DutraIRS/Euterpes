@@ -23,9 +23,7 @@ print engraver, the recognition engines — is a small `Protocol` in `core/ports
 fake in the tests. This is what lets the whole program be tested without hardware and ported
 by rewriting only `adapters/` and `ui/`.
 
-The decisions behind this structure are the [decision records](adr/): the stack (ADR 1), the
-layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4)
-and the one clock (ADR 5).
+The decisions behind this structure are the [decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): the stack (ADR 1), the layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4) and the one clock (ADR 5).
 
 ## The core modules
 

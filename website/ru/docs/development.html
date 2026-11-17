@@ -1,0 +1,40 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Разработка — Euterpes</title><meta name="description" content="Разработка для Euterpes — редактора нот на стадии пре-альфа."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">Перейти к содержимому</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="Главная навигация"><a href="../#features">Возможности</a><a href="../docs/">Документация</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Поддержать</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>Язык</summary><ul class="locale-options"><li><a href="../../docs/development.html">English</a></li><li><a href="../../ar/docs/development.html">العربية</a></li><li><a href="../../de/docs/development.html">Deutsch</a></li><li><a href="../../es/docs/development.html">Español</a></li><li><a href="../../fr/docs/development.html">Français</a></li><li><a href="../../it/docs/development.html">Italiano</a></li><li><a href="../../ja/docs/development.html">日本語</a></li><li><a href="../../ko/docs/development.html">한국어</a></li><li><a href="../../pt_BR/docs/development.html">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html">Русский</a></li><li><a href="../../zh_CN/docs/development.html">简体中文</a></li></ul></details><label class="theme-picker">Тема<select id="theme-selector" aria-label="Выбрать тему"><option value="system">Система</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">Документация</p><h1>Разработка</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>На этой странице</h2><ul><li><a href="getting-started.html">Начало работы</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="faq.html">Часто задаваемые вопросы</a></li><li><a href="architecture.html">Архитектура</a></li><li><a href="development.html">Разработка</a></li></ul></aside><article class="prose"><h1>Разработка</h1>
+<h2>Настройка</h2>
+<pre><code>python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+</code></pre>
+<p>(В Linux и macOS: <code>.venv/bin/pip</code>.)</p>
+<p>Требуется Python 3.12 или новее. Всё устанавливается в <code>.venv</code>; системный Python не затрагивается.</p>
+<h2>Запуск</h2>
+<pre><code>.venv\Scripts\python -m euterpes
+</code></pre>
+<h2>Проверки</h2>
+<p>Запускайте все эти проверки перед каждым коммитом; CI выполняет тот же набор.</p>
+<pre><code>.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python -m mypy
+</code></pre>
+<ul>
+<li>pytest: модульные, property-тесты (Hypothesis), golden-, архитектурные и контрактные тесты с покрытием ветвей (порог: 85% в целом, 90% в <code>core</code>).</li>
+<li>ruff: линтинг с правилами для docstring и ограничением сложности функции 10.</li>
+<li>mypy: строгая проверка <code>euterpes/core</code> и <code>euterpes/services</code>.</li>
+</ul>
+<p>Метки: тесты <code>lilypond</code> запускаются только там, где установлен LilyPond; для тестов <code>hardware</code> требуется реальное устройство, они запускаются только при выборе <code>-m hardware</code>.</p>
+<p>Исходники документации находятся в <code>docs/</code>, статический сайт Rational Web генерируется из этих страниц Markdown. Пересоберите его командой <code>.venv\Scripts\python -m tools.build_site</code>; добавляйте полученное дерево <code>website/</code> в коммит вместе с изменениями документации или сайта. Не редактируйте сгенерированный HTML вручную. Процесс Pages публикует <code>website/</code> после пересборки. Вклад должен описывать только функции, подтверждённые кодом и тестами; план проекта — не перечень функций.</p>
+<h2>Структура</h2>
+<p>См. <a href="architecture.html">architecture.md</a>. Главное правило для новых участников: <code>core/</code> использует только стандартную библиотеку, а каждый слой может импортировать лишь то, что разрешено в <code>tests/test_architecture.py</code>.</p>
+<h2>Пошаговый обзор модуля</h2>
+<p>Добавление функции обычно затрагивает по порядку:</p>
+<ol>
+<li><code>core/</code> — логику предметной области с модульными и property-тестами.</li>
+<li><code>services/</code> — сценарий использования, который её объединяет, с подменами в тестах.</li>
+<li><code>adapters/</code> — реальное оборудование или внешнюю программу с контрактными тестами относительно подмены.</li>
+<li><code>ui/</code> — виджеты, тестируемые в режиме offscreen.</li>
+<li><code>docs/</code> и <code>CHANGELOG.md</code>.</li>
+</ol>
+<h2>Сборка пакетов Windows</h2>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+</code></pre>
+<p>Создаёт каталог PyInstaller, переносимый ZIP, установщик Inno Setup и пакет MSIX; каждый проверяется параметром <code>--self-test</code> упакованной программы.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">Исходный код</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Поддержать</a></div></footer></div></body></html>

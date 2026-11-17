@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>개발 — Euterpes</title><meta name="description" content="개발 프리알파 단계의 악보 편집기 Euterpes를 위한 페이지입니다."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">본문으로 건너뛰기</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="주 탐색 메뉴"><a href="../#features">기능</a><a href="../docs/">문서</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ 후원하기</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>언어</summary><ul class="locale-options"><li><a href="../../docs/development.html">English</a></li><li><a href="../../ar/docs/development.html">العربية</a></li><li><a href="../../de/docs/development.html">Deutsch</a></li><li><a href="../../es/docs/development.html">Español</a></li><li><a href="../../fr/docs/development.html">Français</a></li><li><a href="../../it/docs/development.html">Italiano</a></li><li><a href="../../ja/docs/development.html">日本語</a></li><li><a href="../../ko/docs/development.html">한국어</a></li><li><a href="../../pt_BR/docs/development.html">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html">Русский</a></li><li><a href="../../zh_CN/docs/development.html">简体中文</a></li></ul></details><label class="theme-picker">테마<select id="theme-selector" aria-label="테마 선택"><option value="system">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">문서</p><h1>개발</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>이 페이지에서</h2><ul><li><a href="getting-started.html">시작하기</a></li><li><a href="score-text.html">악보 텍스트 및 편집</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html">아키텍처</a></li><li><a href="development.html">개발</a></li></ul></aside><article class="prose"><h1>개발</h1>
+<h2>설정</h2>
+<pre><code>python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+</code></pre>
+<p>(Linux 및 macOS에서는 <code>.venv/bin/pip</code>을 사용합니다.)</p>
+<p>Python 3.12 이상이 필요합니다. 모든 항목은 <code>.venv</code> 안에 설치하며 시스템 Python에는 설치하지 않습니다.</p>
+<h2>실행</h2>
+<pre><code>.venv\Scripts\python -m euterpes
+</code></pre>
+<h2>검사</h2>
+<p>커밋 전에 다음 항목을 모두 실행하세요. CI에서도 동일한 항목을 실행합니다.</p>
+<pre><code>.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python -m mypy
+</code></pre>
+<ul>
+<li>pytest: 단위, 속성(Hypothesis), 골든, 아키텍처 및 계약 테스트. 분기 커버리지 기준은 전체 85%, <code>core</code> 90%입니다.</li>
+<li>ruff: 독스트링 규칙과 함수별 복잡도 상한 10을 적용하는 린트.</li>
+<li>mypy: <code>euterpes/core</code>와 <code>euterpes/services</code>에 대한 엄격 검사.</li>
+</ul>
+<p><code>lilypond</code> 마크가 붙은 테스트는 LilyPond가 설치된 환경에서만 실행됩니다. <code>hardware</code> 테스트는 실제 장치가 필요하며 <code>-m hardware</code>로 선택한 경우에만 실행됩니다.</p>
+<p>문서 원본은 <code>docs/</code>에 있으며 정적 Rational Web 사이트는 해당 Markdown 페이지에서 생성됩니다. <code>.venv\Scripts\python -m tools.build_site</code>로 다시 생성하세요. 문서 또는 사이트를 변경할 때는 결과물인 <code>website/</code> 트리도 함께 커밋하세요. 생성된 HTML을 직접 편집하지 마세요. Pages 워크플로는 <code>website/</code>를 다시 빌드한 뒤 배포합니다. 기여 내용은 코드와 테스트로 확인된 기능만 설명해야 합니다. 프로젝트 계획은 기능 목록이 아닙니다.</p>
+<h2>구성</h2>
+<p><a href="architecture.html">architecture.md</a>를 참고하세요. 새 기여자가 기억해야 할 핵심 규칙은 <code>core/</code>가 표준 라이브러리만 사용하고, 각 계층은 <code>tests/test_architecture.py</code>에서 허용한 항목만 import할 수 있다는 것입니다.</p>
+<h2>모듈 살펴보기</h2>
+<p>기능 추가는 보통 다음 순서로 진행됩니다.</p>
+<ol>
+<li><code>core/</code> — 도메인 로직과 단위 및 속성 테스트.</li>
+<li><code>services/</code> — 로직을 조합하는 유스케이스와 테스트용 가짜 구현.</li>
+<li><code>adapters/</code> — 실제 하드웨어 또는 외부 프로그램과 가짜 구현에 대한 계약 테스트.</li>
+<li><code>ui/</code> — 오프스크린으로 테스트하는 위젯.</li>
+<li><code>docs/</code> 및 <code>CHANGELOG.md</code>.</li>
+</ol>
+<h2>Windows 패키지 빌드</h2>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+</code></pre>
+<p>PyInstaller 폴더, 포터블 zip, Inno Setup 설치 프로그램, MSIX 패키지를 생성하며, 각 항목은 패키징된 프로그램의 <code>--self-test</code>로 확인합니다.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">소스 코드</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ 후원하기</a></div></footer></div></body></html>

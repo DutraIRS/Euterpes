@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Architecture — Euterpes</title><meta name="description" content="Architecture for Euterpes, a pre-alpha score editor."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">Skip to content</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="Main navigation"><a href="../#features">Features</a><a href="../docs/">Documentation</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Donate</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>Language</summary><ul class="locale-options"><li><a href="../docs/architecture.html">English</a></li><li><a href="../ar/docs/architecture.html">العربية</a></li><li><a href="../de/docs/architecture.html">Deutsch</a></li><li><a href="../es/docs/architecture.html">Español</a></li><li><a href="../fr/docs/architecture.html">Français</a></li><li><a href="../it/docs/architecture.html">Italiano</a></li><li><a href="../ja/docs/architecture.html">日本語</a></li><li><a href="../ko/docs/architecture.html">한국어</a></li><li><a href="../pt_BR/docs/architecture.html">Português (Brasil)</a></li><li><a href="../ru/docs/architecture.html">Русский</a></li><li><a href="../zh_CN/docs/architecture.html">简体中文</a></li></ul></details><label class="theme-picker">Theme<select id="theme-selector" aria-label="Choose theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">Documentation</p><h1>Architecture</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>On this page</h2><ul><li><a href="getting-started.html">Getting started</a></li><li><a href="score-text.html">Score text and editing</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="faq.html">Frequently asked questions</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li></ul></aside><article class="prose"><h1>Architecture</h1>
+<p>Euterpes is five layers, and a test (<code>tests/test_architecture.py</code>) fails the build when an
+import breaks a rule.</p>
+<pre><code class="language-text">ui/         Qt widgets. The only package that imports PySide6 widgets.
+services/   Use cases without Qt: the open document, playback, practice, importing.
+adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, OMR engines.
+dsp/        Signal processing with numpy: synthesiser voices, clicks, pitch tracking.
+core/       The domain in pure Python, standard library only: the LilyPond subset, the
+            score model, timing, engraving layout, practice logic, and the ports.
+</code></pre>
+<ul>
+<li><code>core</code> imports only the standard library.</li>
+<li><code>dsp</code> imports numpy and <code>core</code>.</li>
+<li><code>adapters</code> import their third-party library, <code>core</code> and <code>dsp</code>; never Qt.</li>
+<li><code>services</code> import <code>core</code> only. They receive adapters as constructor arguments.</li>
+<li><code>ui</code> may import everything. Nothing imports <code>ui</code> except <code>app.py</code>, the composition root.</li>
+</ul>
+<p>Every outside dependency — the clock, the sound card, the MIDI port, the synthesiser, the
+print engraver, the recognition engines — is a small <code>Protocol</code> in <code>core/ports.py</code>, with a
+fake in the tests. This is what lets the whole program be tested without hardware and ported
+by rewriting only <code>adapters/</code> and <code>ui/</code>.</p>
+<p>The decisions behind this structure are the <a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">decision records</a>: the stack (ADR 1), the layers (ADR 2), the text as the single source of truth (ADR 3), the two engravers (ADR 4) and the one clock (ADR 5).</p>
+<h2>The core modules</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/pitch.py</code></td>
+<td>Spelled pitches, intervals, key signatures, MIDI numbers</td>
+</tr>
+<tr>
+<td><code>core/duration.py</code></td>
+<td>Notated durations as exact fractions of a whole note</td>
+</tr>
+<tr>
+<td><code>core/model.py</code></td>
+<td>The score model: events, voices, staves, bars, repeats</td>
+</tr>
+<tr>
+<td><code>core/bars.py</code></td>
+<td>Cutting written time into bars</td>
+</tr>
+<tr>
+<td><code>core/timing.py</code></td>
+<td>Tempo map, play order, bars and beats</td>
+</tr>
+<tr>
+<td><code>core/playback.py</code></td>
+<td>Score to timed sounding notes</td>
+</tr>
+<tr>
+<td><code>core/metronome.py</code></td>
+<td>Click schedules, count-in, tap tempo</td>
+</tr>
+<tr>
+<td><code>core/transport.py</code></td>
+<td>Play, pause, seek, loop, tempo scale, hold</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>A minimal Standard MIDI File writer</td>
+</tr>
+<tr>
+<td><code>core/lilypond/</code></td>
+<td>Lexer, parser, interpreter, writer, edits, document</td>
+</tr>
+<tr>
+<td><code>core/engraving/</code></td>
+<td>The live engraver's layout</td>
+</tr>
+<tr>
+<td><code>core/practice/</code></td>
+<td>Expected notes, followers, assessment, segmentation</td>
+</tr>
+</tbody>
+</table>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">Source code</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Donate</a></div></footer></div></body></html>

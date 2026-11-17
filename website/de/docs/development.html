@@ -1,0 +1,40 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Entwicklung — Euterpes</title><meta name="description" content="Entwicklung für Euterpes, ein Notensatzprogramm in der Pre-Alpha-Phase."><link rel="icon" href="data:,"><link rel="stylesheet" href="/_rational/theme.css?v=19b800f79c"><link rel="stylesheet" href="../style.css"><script src="../site.js" defer></script></head><body><div><a class="skip" href="#main">Zum Inhalt springen</a><header><div class="wrap header"><a class="brand" href="../"><img src="../assets/lyre.svg" alt="" width="32" height="32"> Euterpes</a><nav aria-label="Hauptnavigation"><a href="../#features">Funktionen</a><a href="../docs/">Dokumentation</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Spenden</a><a href="https://github.com/DutraIRS/Euterpes">GitHub</a><details class="locale-menu"><summary>Sprache</summary><ul class="locale-options"><li><a href="../../docs/development.html">English</a></li><li><a href="../../ar/docs/development.html">العربية</a></li><li><a href="../../de/docs/development.html">Deutsch</a></li><li><a href="../../es/docs/development.html">Español</a></li><li><a href="../../fr/docs/development.html">Français</a></li><li><a href="../../it/docs/development.html">Italiano</a></li><li><a href="../../ja/docs/development.html">日本語</a></li><li><a href="../../ko/docs/development.html">한국어</a></li><li><a href="../../pt_BR/docs/development.html">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html">Русский</a></li><li><a href="../../zh_CN/docs/development.html">简体中文</a></li></ul></details><label class="theme-picker">Darstellung<select id="theme-selector" aria-label="Darstellung wählen"><option value="system">System</option><option value="light">Hell</option><option value="dark">Dunkel</option></select></label></nav></div></header><main class="doc-page" id="main"><p class="eyebrow">Dokumentation</p><h1>Entwicklung</h1><div class="wrap doc-layout"><aside class="sidebar"><h2>Auf dieser Seite</h2><ul><li><a href="getting-started.html">Erste Schritte</a></li><li><a href="score-text.html">Notentext und Bearbeitung</a></li><li><a href="playback.html">Wiedergabe und Metronom</a></li><li><a href="faq.html">Häufig gestellte Fragen</a></li><li><a href="architecture.html">Architektur</a></li><li><a href="development.html">Entwicklung</a></li></ul></aside><article class="prose"><h1>Entwicklung</h1>
+<h2>Einrichtung</h2>
+<pre><code>python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+</code></pre>
+<p>(Unter Linux und macOS: <code>.venv/bin/pip</code>.)</p>
+<p>Python 3.12 oder neuer. Alle Pakete werden in <code>.venv</code> installiert; nichts wird in der System-Python-Installation abgelegt.</p>
+<h2>Starten</h2>
+<pre><code>.venv\Scripts\python -m euterpes
+</code></pre>
+<h2>Prüfungen</h2>
+<p>Führe vor jedem Commit alle folgenden Prüfungen aus; CI führt genau dieselben aus.</p>
+<pre><code>.venv\Scripts\python -m pytest
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python -m mypy
+</code></pre>
+<ul>
+<li>pytest: Unit-, Property- (Hypothesis-), Golden-, Architektur- und Vertragstests mit Branch-Coverage (Schwelle: insgesamt 85 %, in <code>core</code> 90 %).</li>
+<li>ruff: Linting mit Docstring-Regeln und einer Komplexitätsgrenze von 10 pro Funktion.</li>
+<li>mypy: strict, für <code>euterpes/core</code> und <code>euterpes/services</code>.</li>
+</ul>
+<p>Mit Markierungen versehene Tests: <code>lilypond</code>-Tests laufen nur, wenn LilyPond installiert ist; <code>hardware</code>-Tests benötigen ein echtes Gerät und werden nur bei Auswahl mit <code>-m hardware</code> ausgeführt.</p>
+<p>Der Dokumentationsquelltext liegt in <code>docs/</code>; die statische Rational-Webseite wird aus diesen Markdown-Seiten generiert. Erzeuge sie mit <code>.venv\Scripts\python -m tools.build_site</code> neu; committe den resultierenden <code>website/</code>-Baum zusammen mit Dokumentations- oder Website-Änderungen. Bearbeite generiertes HTML nicht von Hand. Der Pages-Workflow veröffentlicht <code>website/</code> nach dem erneuten Build. Beiträge sollten Aussagen auf Funktionen beschränken, die durch Code und Tests bestätigt sind; der Projektplan ist keine Funktionsliste.</p>
+<h2>Aufbau</h2>
+<p>Siehe <a href="architecture.html">architecture.md</a>. Die wichtigste Regel für neue Mitwirkende: <code>core/</code> verwendet ausschließlich die Standardbibliothek, und jede Schicht darf nur importieren, was <code>tests/test_architecture.py</code> erlaubt.</p>
+<h2>Ein Rundgang durch ein Modul</h2>
+<p>Eine Funktionserweiterung berührt üblicherweise der Reihe nach:</p>
+<ol>
+<li><code>core/</code> — die Domänenlogik mit ihren Unit- und Property-Tests.</li>
+<li><code>services/</code> — den Anwendungsfall, der sie zusammensetzt, mit Fakes in den Tests.</li>
+<li><code>adapters/</code> — die echte Hardware oder das externe Programm, mit Vertragstests gegen das Fake.</li>
+<li><code>ui/</code> — die Widgets, offscreen getestet.</li>
+<li><code>docs/</code> und <code>CHANGELOG.md</code>.</li>
+</ol>
+<h2>Windows-Pakete erstellen</h2>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+</code></pre>
+<p>Erstellt den PyInstaller-Ordner, das portable ZIP-Archiv, den Inno-Setup-Installer und das MSIX-Paket; jedes wird mit <code>--self-test</code> des gepackten Programms geprüft.</p>
+</article></div></main><footer><div class="wrap footer"><span>Euterpes · Unlicense</span><a href="https://github.com/DutraIRS/Euterpes">Quellcode</a><a class="nav-donate" href="https://ko-fi.com/dutrairs">♥ Spenden</a></div></footer></div></body></html>
