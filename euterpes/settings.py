@@ -24,6 +24,8 @@ LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
 RECENT_FILES = "files/recent"
 EDITOR_FONT_SIZE = "editor/fontSize"  # points
 SCORE_ZOOM = "score/zoom"  # pixels per staff space
+TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
+TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 CONSTANT_SPEED = "score/constantSpeed"  # lay the score out at one cursor speed
 METRONOME_ON = "playback/metronome"  # click along with the score
 COUNT_IN_BARS = "playback/countInBars"
@@ -57,6 +59,8 @@ DEFAULTS: dict[str, Any] = {
     LAST_FOLDER: "",
     EDITOR_FONT_SIZE: 11,
     SCORE_ZOOM: 10.0,
+    TEXT_PANEL: True,
+    TEXT_PANEL_WIDTH: 380,
     CONSTANT_SPEED: False,
     METRONOME_ON: False,
     COUNT_IN_BARS: 0,

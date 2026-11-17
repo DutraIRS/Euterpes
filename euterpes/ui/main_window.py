@@ -164,6 +164,7 @@ class MainWindow(QMainWindow):
         self._ticker = QTimer(self)
         self._export_menu = QMenu(_("Export"), self)
         self._tool_buttons: list[tuple[QToolButton, str]] = []
+        self._text_toggle = QToolButton()
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
         self._metronome_on = settings.get(settings.METRONOME_ON)
@@ -223,6 +224,9 @@ class MainWindow(QMainWindow):
         self._splitter.setStretchFactor(0, 2)
         self._splitter.setStretchFactor(1, 5)
         self._splitter.setSizes([380, 900, 290])
+        self._splitter.setCollapsible(0, True)
+        self._splitter.setCollapsible(1, False)
+        self._splitter.splitterMoved.connect(self._splitter_moved)
         column.addWidget(self._splitter, 1)
         column.addWidget(self._keyboard)
         pages = (score_page, self._tuner, self._metronome, self._library_page, self._composition)
@@ -250,6 +254,17 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout(bar)
         row.setContentsMargins(8, 4, 8, 4)
         row.setSpacing(2)
+        self._text_toggle.setIcon(icons.icon("panel"))
+        self._text_toggle.setIconSize(QSize(18, 18))
+        self._text_toggle.setCheckable(True)
+        self._text_toggle.setToolTip(_("Show or hide the text of the score (Ctrl+T)"))
+        self._text_toggle.setAccessibleName(_("Show the text"))
+        self._text_toggle.toggled.connect(self.show_text_panel)
+        self._tool_buttons.append((self._text_toggle, "panel"))
+        row.addWidget(self._text_toggle)
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.VLine)
+        row.addWidget(line)
         tools = [
             ("new", _("New"), self.new_file, _("Start a new score (Ctrl+N)")),
             ("open", _("Open"), self.open_dialog, _("Open a score (Ctrl+O)")),
@@ -328,9 +343,10 @@ class MainWindow(QMainWindow):
                 view, page, lambda _c=False, i=index: self.show_page(i), f"Ctrl+{index + 1}"
             )
         self._action(view, _("&Metronome"), lambda: self.show_page(METRONOME), "Ctrl+4")
-        self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+5")
-        self._action(view, _("&Composition"), lambda: self.show_page(COMPOSITION), "Ctrl+6")
+        self._action(view, _("&Composition"), lambda: self.show_page(COMPOSITION), "Ctrl+5")
+        self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+6")
         view.addSeparator()
+        self._action(view, _("Show the &text"), lambda: self.show_text_panel(None), "Ctrl+T")
         self._action(view, _("Zoom &in"), lambda: self._zoom(1.15), QKeySequence.StandardKey.ZoomIn)
         self._action(
             view, _("Zoom &out"), lambda: self._zoom(1 / 1.15), QKeySequence.StandardKey.ZoomOut
@@ -408,6 +424,9 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        text_visible = settings.get(settings.TEXT_PANEL)
+        self._text_toggle.setChecked(text_visible)
+        self.show_text_panel(text_visible)
         sound_muted = settings.get(settings.SOUND_MUTED)
         if self._volume is not None:
             self._volume.muted = sound_muted
@@ -480,12 +499,34 @@ class MainWindow(QMainWindow):
         self._nav.select(index)
         self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
         practising = index == PRACTISE
-        self._editor.setVisible(not practising)
+        self._editor.setVisible(not practising and self._text_toggle.isChecked())
         self._panel.setVisible(practising)
         self._keyboard.setVisible(practising)
         self._palette.setVisible(not practising)
         if practising:
             self._practice.activate()
+
+    def show_text_panel(self, visible: bool | None = None) -> None:
+        """Slide the text of the score away to the left, or bring it back; None switches."""
+        if visible is None:
+            visible = not self._text_toggle.isChecked()
+        if self._text_toggle.isChecked() != visible:
+            self._text_toggle.setChecked(visible)  # comes back here through its signal
+            return
+        settings.put(settings.TEXT_PANEL, visible)
+        self._editor.setVisible(visible and self._page != PRACTISE)
+        sizes = self._splitter.sizes()
+        if visible and sizes and sizes[0] < 80:
+            width = settings.get(settings.TEXT_PANEL_WIDTH)
+            self._splitter.setSizes([width, max(sum(sizes[:2]) - width, 200), *sizes[2:]])
+
+    def _splitter_moved(self, _position: int, _index: int) -> None:
+        """Dragging the handle to the left edge hides the text, as the button does."""
+        width = self._splitter.sizes()[0]
+        if width == 0 and self._text_toggle.isChecked():
+            self._text_toggle.setChecked(False)
+        elif width >= 80:
+            settings.put(settings.TEXT_PANEL_WIDTH, width)
 
     # Reading the text ---------------------------------------------------------------------------
 

@@ -40,6 +40,7 @@ GLYPHS = {
     "refresh": 0xE72C,
     "clear": 0xE894,
     "warning": 0xE7BA,
+    "panel": 0xE8A0,
     "library": 0xE8B7,
 }
 
