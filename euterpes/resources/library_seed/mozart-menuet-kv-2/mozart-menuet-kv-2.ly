@@ -6,10 +6,10 @@
 \version "2.24.0"
 
 \header {
-  title = "Menuett N°2 fûr das Pianoforte Kôch Verz N°2"
+  title = "Menuett N°2 für das Pianoforte, Köch. Verz. N°2"
   composer = "WA Mozart (1756-1791)"
 
-  mutopiatitle = "Menuett N°2 fûr das Pianoforte Kôch Verz N°2"
+  mutopiatitle = "Menuett N°2 für das Pianoforte, Köch. Verz. N°2"
   mutopiacomposer = "MozartWA"
   mutopiainstrument = "Pianoforte"
   mutopiaopus = "KV 2"
@@ -18,7 +18,7 @@
   style = "Classical"
   license = "Public Domain"
   maintainer = "Nicolas Morant"
-  moreInfo = "from http://imslp.org/wiki/Minuet,_K.2_%28Mozart,_Wolfgang_Amadeus%29   Menuett N°2 fûr das Pianoforte Kôch Verz N°2. Serie 22 N°2 Componirt im Januar 1762 in Salzburg. Wolfgang Amadeus Mozarts Werke, Serie XXII: Kleinere Stücke für das Pianoforte.
+  moreInfo = "from http://imslp.org/wiki/Minuet,_K.2_%28Mozart,_Wolfgang_Amadeus%29   Menuett N°2 für das Pianoforte, Köch. Verz. N°2. Serie 22 N°2 Componirt im Januar 1762 in Salzburg. Wolfgang Amadeus Mozarts Werke, Serie XXII: Kleinere Stücke für das Pianoforte.
 Leipzig: Breitkopf & Härtel, 1877-1910. Plate W.A.M. 2.4."
 
  footer = "Mutopia-2016/11/30-1770"
