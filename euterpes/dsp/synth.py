@@ -9,13 +9,14 @@ import numpy as np
 
 from euterpes.dsp.click import CLICK_SECONDS, make_click
 
-ATTACK_SECONDS = 0.005
+ATTACK_SECONDS = 0.015
 """Length of the attack ramp."""
 
-RELEASE_SECONDS = 0.3
+RELEASE_SECONDS = 0.15
 """Time a released note takes to fade to silence."""
 
-_PARTIAL_AMPS = (1.0, 0.4, 0.25, 0.12)
+_PARTIAL_AMPS = (1.0, 0.5, 0.3, 0.2, 0.1, 0.05)
+
 
 
 @dataclass(slots=True)
@@ -118,14 +119,21 @@ class AdditiveSynth:
         return note.end is not None and note.end + tail <= until
 
     def _envelope(self, t: np.ndarray, end: int | None, release_samples: int) -> np.ndarray:
-        """Attack ramp, flat sustain, exponential decay of ~0.3 s after ``end``."""
+        """Smooth attack, sustain, exponential decay after end.
+        
+        Uses a quadratic curve for attack to avoid clicks, exponential decay for release.
+        """
         env = np.ones_like(t)
         attack = max(1, int(ATTACK_SECONDS * self.sample_rate))
+        
+        # Smooth quadratic attack (0 to 1 over attack time)
         ramp = t < attack
-        env[ramp] = t[ramp] / attack
+        env[ramp] = (t[ramp] / attack) ** 2
+        
         if end is not None:
             released = t > end
-            env[released] = np.exp(-6.9 * (t[released] - end) / release_samples)
+            # Exponential decay with gentler curve
+            env[released] = np.exp(-4.6 * (t[released] - end) / release_samples)
         return env
 
     def _render_clicks(self, block: np.ndarray, until: int) -> None:
