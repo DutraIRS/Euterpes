@@ -150,8 +150,23 @@ class Player:
         self._timer = QTimer()
         self._timer.setInterval(int(1000 / 60))
         self._timer.timeout.connect(self.tick)
+        self._audio_started = False
+        self._start_audio()
 
     # -- wiring -----------------------------------------------------------------
+
+    def _start_audio(self) -> None:
+        """Start the audio stream if the synth has a render method."""
+        if self._audio_started:
+            return
+        try:
+            if hasattr(self._synth, 'render'):
+                self._audio.start(self._synth.render)
+                self._audio_started = True
+                log.info("Audio stream started")
+        except RuntimeError as e:
+            log.warning(f"Could not start audio: {e}")
+            self._audio_started = False
 
     def attach(self, transport) -> None:
         """Give the player a transport to follow."""
