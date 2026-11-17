@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 
-from PySide6.QtCore import QPointF, QSize, QTimer
+from PySide6.QtCore import QPointF, QSize, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
@@ -62,6 +62,9 @@ def _pitch_step(pitch) -> float:
 class ScoreView(QWidget):
     """Paints one Score with a playable cursor."""
 
+    note_clicked = Signal(object)
+    """Emitted when a note is clicked: (Event,)"""
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._score: Score | None = None
@@ -75,6 +78,7 @@ class ScoreView(QWidget):
         self._timer.timeout.connect(self.update)
         self.setMinimumHeight(300)
         self._gradient_palette()
+        self.setMouseTracking(True)
 
     def _gradient_palette(self) -> None:
         """Pick drawing colours from widget palette."""
@@ -288,3 +292,29 @@ class ScoreView(QWidget):
         if self._tempo is None:
             return Fraction(0)
         return self._tempo.seconds_to_written(seconds)
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802
+        """Click a note to highlight it in the editor."""
+        if self._score is None:
+            return
+        layout = self._layout()
+        width = float(self.width())
+        x = float(event.position().x())
+        y = float(event.position().y())
+
+        # Find which staff was clicked
+        for staff_idx, staff in enumerate(self._score.staves):
+            top = layout.top + staff_idx * (layout.staff_height + STAFF_SPACING)
+            if y < top or y > top + layout.staff_height:
+                continue
+
+            # Find which event was clicked (note-finding is approximate)
+            for voice in staff.voices:
+                for event in voice.events:
+                    if event.kind != EventKind.NOTE or event.span is None:
+                        continue
+                    event_x = layout.x_of_written(event.onset, width)
+                    # Loose hit box: ±30 pixels
+                    if abs(x - event_x) < 30:
+                        self.note_clicked.emit(event)
+                        return

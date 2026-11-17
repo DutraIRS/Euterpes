@@ -1,4 +1,4 @@
-"""An additive synthesiser: four partials per note, mixed on the fly per block."""
+"""An additive synthesiser: six partials per note with detune and modulation."""
 
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ RELEASE_SECONDS = 0.15
 """Time a released note takes to fade to silence."""
 
 _PARTIAL_AMPS = (1.0, 0.5, 0.3, 0.2, 0.1, 0.05)
-
+_PARTIAL_DETUNES = (0.0, 0.01, -0.01, 0.015, -0.015, 0.02)
+"""Slight detuning of each partial for richness: in semitones."""
 
 
 @dataclass(slots=True)
@@ -43,6 +44,8 @@ class AdditiveSynth:
 
     Notes are scheduled at exact sample positions and rendered block by block in
     :meth:`render`, which the audio output calls on its own thread.
+    
+    Uses six partials per note with slight detuning and slow LFO modulation for richness.
     """
 
     def __init__(self, sample_rate: int = 44100) -> None:
@@ -51,6 +54,7 @@ class AdditiveSynth:
         self._now = 0
         self._notes: deque[_Note] = deque()
         self._clicks: deque[_Click] = deque()
+        self._lfo_phase = 0.0  # Slow LFO for amplitude modulation
 
     def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
         """Schedule a note; a time in the past means now. Overlaps of any kind are safe."""
@@ -83,6 +87,7 @@ class AdditiveSynth:
         self._render_notes(block, until)
         self._render_clicks(block, until)
         self._now = until
+        self._lfo_phase = (self._lfo_phase + frames) % (self.sample_rate * 4)
         return np.tanh(block).astype(np.float32)
 
     def _render_notes(self, block: np.ndarray, until: int) -> None:
@@ -107,11 +112,20 @@ class AdditiveSynth:
         stop = min(until, note.end + tail if note.end is not None else until)
         if stop <= begin:
             return note.end is not None and note.end + tail <= until
+        
         local = np.arange(begin, stop, dtype=np.float64)
         wave = np.zeros(stop - begin)
-        for k, amp in enumerate(_PARTIAL_AMPS, start=1):
-            freq = 440.0 * 2.0 ** ((note.pitch - 69) / 12.0) * k
-            wave += amp * np.sin(2.0 * np.pi * freq * local / self.sample_rate)
+        
+        # Mix all partials with slight detuning
+        base_freq = 440.0 * 2.0 ** ((note.pitch - 69) / 12.0)
+        for k, (amp, detune) in enumerate(zip(_PARTIAL_AMPS, _PARTIAL_DETUNES), start=1):
+            # Detune each partial slightly
+            detune_factor = 2.0 ** (detune / 12.0)
+            freq = base_freq * k * detune_factor
+            # Add slow sine wave modulation to amplitude (0.5 Hz LFO)
+            lfo = 0.95 + 0.05 * np.sin(2.0 * np.pi * 0.5 * local / self.sample_rate)
+            wave += amp * lfo * np.sin(2.0 * np.pi * freq * local / self.sample_rate)
+        
         i0 = int(begin - self._now)
         block[i0 : i0 + (stop - begin)] += (
             note.velocity * wave * self._envelope(local - note.start, note.end, release_samples)
