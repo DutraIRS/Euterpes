@@ -42,6 +42,31 @@ def test_typing_changes_the_score(window, qt):
     assert "*" in shown.windowTitle()
 
 
+def test_the_composition_page_sees_the_score_as_it_is_reread(window):
+    shown, _clock, _synth = window
+    assert shown._composition._staff.count() == len(shown._document.score.staves)
+
+
+def test_inserting_a_composition_snippet_adds_it_at_the_cursor(window):
+    shown, _clock, _synth = window
+    cursor = shown._editor.textCursor()
+    cursor.movePosition(cursor.MoveOperation.End)
+    shown._editor.setTextCursor(cursor)
+    before = shown._editor.toPlainText()
+    shown._insert_snippet("\\new Staff { c4 }")
+    assert shown._editor.toPlainText() == before + "\\new Staff { c4 }"
+    assert shown.page == WRITE
+
+
+def test_clicking_a_composition_result_selects_its_note_on_the_write_page(window):
+    shown, _clock, _synth = window
+    first = next(shown._document.score.events())
+    shown._composition_event_clicked(first.id)
+    assert shown.page == WRITE
+    selected = shown._editor.textCursor()
+    assert selected.selectionStart() == first.span.start
+
+
 def test_opening_a_library_piece_loads_it_as_a_new_unsaved_score(window):
     shown, _clock, _synth = window
     shown._open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")

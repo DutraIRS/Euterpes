@@ -93,10 +93,22 @@ def _piano(painter: QPainter, size: int) -> None:
     painter.restore()
 
 
+def _composition(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawLine(QPointF(12.5 * s, 3 * s), QPointF(12.5 * s, 14.8 * s))
+    painter.drawLine(QPointF(12.5 * s, 3 * s), QPointF(16.5 * s, 4.5 * s))
+    painter.drawLine(QPointF(12.5 * s, 7 * s), QPointF(16.5 * s, 8.5 * s))
+    painter.save()
+    painter.setBrush(painter.pen().color())
+    painter.drawEllipse(QPointF(9.5 * s, 15.5 * s), 3.2 * s, 2.4 * s)
+    painter.restore()
+
+
 DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "metronome": _metronome,
     "fork": _fork,
     "piano": _piano,
+    "composition": _composition,
 }
 """Icons drawn as paths, by name, in a 20 by 20 box scaled to the size asked for."""
 
