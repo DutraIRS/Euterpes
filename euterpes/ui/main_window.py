@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
     QScrollArea,
     QSplitter,
     QStatusBar,
@@ -32,6 +31,7 @@ from euterpes.core.model import Score
 from euterpes.ui.demo import DEMO_LY, demo_score
 from euterpes.ui.metronome_dialog import MetronomeDialog
 from euterpes.ui.score_view import ScoreView
+from euterpes.ui.text_editor import LilyPondTextEditor
 from euterpes.ui.transport_bar import TransportBar
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ class MainWindow(QMainWindow):
         self._set_window_icon()
         self._path: str | None = None
         self._transport = transport_actions() if transport_actions else None
-        self._editor = QPlainTextEdit()
+        self._editor = LilyPondTextEditor()
         self._score_view = ScoreView()
         self._transport_bar = TransportBar()
         self._reparse_timer = QTimer(self)
@@ -80,7 +80,6 @@ class MainWindow(QMainWindow):
 
     def _build(self) -> None:
         """Build the layout: editor left, score right, transport bar below."""
-        self._editor.setPlaceholderText("LilyPond text")
         scroll = QScrollArea()
         scroll.setWidget(self._score_view)
         scroll.setWidgetResizable(True)
