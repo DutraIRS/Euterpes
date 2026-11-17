@@ -70,6 +70,8 @@ from euterpes.ui import icons, library_seed
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
 from euterpes.ui.keyboard import PianoKeyboard
+from euterpes.ui.library_add import guess_piece, render_piece_files, unique_slug
+from euterpes.ui.library_add_dialog import LibraryPieceDialog
 from euterpes.ui.library_page import LibraryPage
 from euterpes.ui.library_setup_dialog import LibrarySetupDialog
 from euterpes.ui.metronome_page import MetronomePage
@@ -182,6 +184,8 @@ class MainWindow(QMainWindow):
         self._volume = volume
         self._importer = importer or Importer()
         self._import_worker: _ImportWorker | None = None
+        self._import_destination = "open"
+        """Where an import goes once it is read: "open" or "library"."""
         self._document: Document = session.document
         self._editor = LilyPondEditor()
         self._view = ScoreView(music_font)
@@ -362,6 +366,7 @@ class MainWindow(QMainWindow):
         self._action(files, _("Save &As…"), self.save_as, QKeySequence.StandardKey.SaveAs)
         files.addSeparator()
         self._action(files, _("&Import…"), self.import_dialog, "Ctrl+I")
+        self._action(files, _("Add to &library…"), self.add_to_library_dialog, "Ctrl+Shift+I")
         files.addMenu(self._export_menu)
         files.addSeparator()
         self._action(files, _("&Quit"), self.close, QKeySequence.StandardKey.Quit)
@@ -374,6 +379,7 @@ class MainWindow(QMainWindow):
                 view, page, lambda _c=False, i=index: self.show_page(i), f"Ctrl+{index + 1}"
             )
         self._action(view, _("&Metronome"), lambda: self.show_page(METRONOME), "Ctrl+4")
+        self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+5")
         view.addSeparator()
         self._action(view, _("Zoom &in"), lambda: self._zoom(1.15), QKeySequence.StandardKey.ZoomIn)
         self._action(
@@ -860,6 +866,26 @@ class MainWindow(QMainWindow):
 
     def import_path(self, path: Path) -> None:
         """Import a file: scans in the background, everything else at once."""
+        self._import_destination = "open"
+        self._start_import(path)
+
+    def add_to_library_dialog(self) -> None:
+        """Choose a file of music to add to the library, under its own title and composer.
+
+        The score open in the editor is never touched: this only ever writes to the library.
+        """
+        name, _filter = QFileDialog.getOpenFileName(
+            self, _("Add to library"), self._folder(), IMPORT_FILTER
+        )
+        if name:
+            self.add_to_library_path(Path(name))
+
+    def add_to_library_path(self, path: Path) -> None:
+        """Import a file and, once read, offer to add it to the library."""
+        self._import_destination = "library"
+        self._start_import(path)
+
+    def _start_import(self, path: Path) -> None:
         settings.put(settings.LAST_FOLDER, str(path.parent))
         if path.suffix.lower() == ".svg":
             self._import_picture(path)
@@ -944,10 +970,43 @@ class MainWindow(QMainWindow):
             if not chosen:
                 return
             text = result.texts[labels.index(choice)]
+        if self._import_destination == "library":
+            self._offer_add_to_library(text, result.name)
+            return
         self._session.new("")
         self._session.set_text(text)
         self._show_text(text)
         self._bar.flash(_("Imported {name}: save it to keep it").format(name=result.name))
+
+    def _offer_add_to_library(self, text: str, suggested_name: str) -> None:
+        """Ask for a piece's details, then write it to the library. The open score is untouched."""
+        existing = settings.get(settings.LIBRARY_PATH)
+        if not existing:
+            self.choose_library_location()
+            existing = settings.get(settings.LIBRARY_PATH)
+            if not existing:
+                return
+        library = Library(Path(existing))
+        dialog = LibraryPieceDialog(guess_piece(text, suggested_name), self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        piece = dialog.piece().with_formats(frozenset())
+        slug = unique_slug(library, piece.slug)
+        if slug != piece.slug:
+            piece = piece.with_slug(slug)
+        try:
+            with tempfile.TemporaryDirectory(prefix="euterpes-library-") as scratch:
+                files = render_piece_files(piece, text, self._music_font, Path(scratch))
+                library.add_piece(piece, files, under=dialog.folder())
+        except OSError as error:
+            QMessageBox.warning(
+                self, APP_NAME, _("Could not add {name} to the library: {error}").format(
+                    name=piece.title, error=error
+                )
+            )
+            return
+        self._library_page.set_library(library)
+        self._bar.flash(_("Added {name} to the library").format(name=piece.title))
 
     def _no_engine(self) -> None:
         box = QMessageBox(self)

@@ -60,6 +60,10 @@ class LibraryPiece:
         """This piece, with its ``formats`` replaced."""
         return replace(self, formats=formats)
 
+    def with_slug(self, slug: str) -> LibraryPiece:
+        """This piece, with its ``slug`` replaced."""
+        return replace(self, slug=slug)
+
     def to_mapping(self) -> dict[str, Any]:
         """This piece as a plain mapping, ready for JSON."""
         return {
