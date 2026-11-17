@@ -17,6 +17,7 @@ def quest(qt):
         Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     shown.resize(1200, 800)
+    shown.show()
     yield shown.tutorial, shown
     shown._session.set_text(shown._session._saved)
     shown.close()
