@@ -1,21 +1,28 @@
 """Listening through a microphone: the pitch heard, for the tuner, and the notes played.
 
-The sound card delivers blocks of sound on its own thread; :class:`Listener` only queues them.
-The interface calls :meth:`Listener.tick` often, which analyses what arrived on the interface
+The microphone is open only while something asks to listen (:meth:`Listener.start`) and the
+global mute is off (:meth:`Listener.set_muted`). Muting closes the device itself, so nothing is
+heard at all, not merely ignored. Sound is analysed in memory and never stored: the queue
+between the audio thread and the interface holds under a second of sound, dropping the oldest.
+
+The interface calls :meth:`Listener.tick` often. It analyses what arrived on the interface
 thread and puts every frame on the player's clock, so practice can compare heard notes with the
 music.
 """
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import replace
-from queue import Empty, SimpleQueue
 from typing import Any
 
 from euterpes.core.frames import PitchFrame
 from euterpes.core.ports import AudioInput, Clock, PitchTracker
 from euterpes.core.practice import HeardNote, Segmenter
 from euterpes.core.tuning import DEFAULT_REFERENCE
+
+BLOCK_LIMIT = 64
+"""The most blocks of sound kept between two ticks: under a second with usual block sizes."""
 
 
 class Listener:
@@ -25,18 +32,30 @@ class Listener:
         self._source = source
         self._tracker = tracker
         self._clock = clock
-        self._inbox: SimpleQueue[tuple[Any, float, float]] = SimpleQueue()
-        self._listening = False
+        self._inbox: deque[tuple[Any, float, float]] = deque(maxlen=BLOCK_LIMIT)
+        self._wanted = False
+        self._muted = False
+        self._open = False
         self._offset: float | None = None
         self._reference = DEFAULT_REFERENCE
         self._segmenter = Segmenter(reference=self._reference)
         self.latest: PitchFrame | None = None
-        """The last frame analysed, for the tuner."""
+        """The last frame analysed, for the tuner. None while the microphone is closed."""
 
     @property
     def listening(self) -> bool:
-        """Whether the microphone is open."""
-        return self._listening
+        """Whether the microphone is open now."""
+        return self._open
+
+    @property
+    def wanted(self) -> bool:
+        """Whether something asked to listen, muted or not."""
+        return self._wanted
+
+    @property
+    def muted(self) -> bool:
+        """Whether the global mute keeps the microphone closed."""
+        return self._muted
 
     @property
     def reference(self) -> float:
@@ -49,25 +68,53 @@ class Listener:
         self._segmenter = Segmenter(reference=hertz)
 
     def start(self) -> None:
-        """Open the microphone. Does nothing if it is open.
+        """Ask to listen. The microphone opens unless the global mute is on.
 
         Raises:
             RuntimeError: If there is no microphone to open.
         """
-        if not self._listening:
-            self._source.start(self._receive)
-            self._listening = True
+        self._wanted = True
+        try:
+            self._apply()
+        except RuntimeError:
+            self._wanted = False
+            raise
 
     def stop(self) -> None:
-        """Close the microphone."""
-        if self._listening:
+        """Stop listening and close the microphone."""
+        self._wanted = False
+        self._apply()
+
+    def set_muted(self, muted: bool) -> None:
+        """Turn the global mute on, which closes the microphone, or off, which reopens it if asked.
+
+        Raises:
+            RuntimeError: If unmuting fails to open the microphone.
+        """
+        self._muted = muted
+        self._apply()
+
+    def _apply(self) -> None:
+        """Open or close the device to match what is wanted and the mute."""
+        should = self._wanted and not self._muted
+        if should and not self._open:
+            self._source.start(self._receive)
+            self._open = True
+        elif not should and self._open:
             self._source.stop()
-            self._listening = False
-            self.latest = None
+            self._open = False
+            self._forget()
+
+    def _forget(self) -> None:
+        """Drop every trace of the sound heard so far."""
+        self._inbox.clear()
+        self._offset = None
+        self._segmenter = Segmenter(reference=self._reference)
+        self.latest = None
 
     def _receive(self, samples: Any, time: float) -> None:
         """Keep a block with the moment it arrived. Runs on the audio thread."""
-        self._inbox.put((samples, time, self._clock.now()))
+        self._inbox.append((samples, time, self._clock.now()))
 
     def tick(self) -> tuple[list[PitchFrame], list[HeardNote]]:
         """Analyse the sound that arrived since the last tick.
@@ -76,15 +123,14 @@ class Listener:
             The pitch frames, and the notes that began in them, timed on the player's clock.
         """
         frames: list[PitchFrame] = []
-        while True:
-            try:
-                samples, time, arrived = self._inbox.get_nowait()
-            except Empty:
-                break
+        while self._inbox:
+            samples, time, arrived = self._inbox.popleft()
             end = time + len(samples) / self._source.sample_rate
             delay = arrived - end
             self._offset = delay if self._offset is None else min(self._offset, delay)
             frames += self._tracker.feed(samples, time)
+        if not self._open:
+            return [], []
         offset = self._offset or 0.0
         frames = [replace(frame, time=frame.time + offset) for frame in frames]
         if frames:

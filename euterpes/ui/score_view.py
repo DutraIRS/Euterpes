@@ -1,56 +1,40 @@
-"""The score view: paints the engraver's layout with the Bravura font, and the playback cursor.
+"""The score view: the engraver's layout in the theme's colours, with the playback cursor.
 
-The engraver works in staff spaces; this widget only scales them to pixels. It also turns
-clicks into the events under the mouse.
+It shows a selection, the marks of a practice run (right, early or late, wrong, missed) and the
+chord the music waits for, and turns clicks into the events under the mouse.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from fractions import Fraction
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
-    QBrush,
     QColor,
-    QFont,
     QFontDatabase,
     QMouseEvent,
     QPainter,
-    QPainterPath,
     QPaintEvent,
     QPen,
-    QPolygonF,
     QResizeEvent,
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from euterpes.core.engraving import (
-    Anchor,
-    Curve,
-    Glyph,
-    Layout,
-    LayoutOptions,
-    Line,
-    Polygon,
-    Primitive,
-    Spacing,
-    Text,
-    TextStyle,
-    codepoint,
-    layout_score,
-)
+from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
+from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
+from euterpes.ui import theme
+from euterpes.ui.score_painter import Colours, ScorePainter
 
-PAPER = QColor("#fbfaf6")
-INK = QColor("#1b1b1f")
-SELECTED = QColor("#1f63b5")
-CURSOR = QColor(224, 64, 64, 200)
-_FONT_PIXELS = 100
-"""The size the music font is drawn at before scaling; large, so glyphs keep their shape."""
-_EM = 4.0
-"""A SMuFL font's em is four staff spaces."""
+_VERDICT_COLOURS = {
+    Verdict.CORRECT: "success",
+    Verdict.EARLY: "warning",
+    Verdict.LATE: "warning",
+    Verdict.WRONG: "danger",
+    Verdict.MISSED: "missed",
+}
 
 
 def load_music_font() -> str:
@@ -61,15 +45,14 @@ def load_music_font() -> str:
 
 
 class ScoreView(QWidget):
-    """Shows a score as the engraver lays it out, at a zoom, with the cursor and a selection."""
+    """Shows a score as the engraver lays it out, at a zoom, with the cursor and marks."""
 
     note_clicked = Signal(int)
     """The id of the event under a click."""
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._font = QFont(music_font)
-        self._font.setPixelSize(_FONT_PIXELS)
+        self._painter = ScorePainter(music_font)
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
         self._layout: Layout | None = None
@@ -77,6 +60,8 @@ class ScoreView(QWidget):
         self._spacing = Spacing.ENGRAVED
         self._cursor: Fraction | None = None
         self._selected: frozenset[int] = frozenset()
+        self._awaited: frozenset[int] = frozenset()
+        self._marks: Mapping[int, Verdict] = {}
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.setMinimumWidth(320)
@@ -93,6 +78,11 @@ class ScoreView(QWidget):
         """Space notes by time, so the cursor moves at one speed, or engraved as usual."""
         self._spacing = Spacing.CONSTANT_SPEED if enabled else Spacing.ENGRAVED
         self._relayout()
+
+    @property
+    def constant_speed(self) -> bool:
+        """Whether notes are spaced by time."""
+        return self._spacing is Spacing.CONSTANT_SPEED
 
     @property
     def zoom(self) -> float:
@@ -116,6 +106,18 @@ class ScoreView(QWidget):
         if chosen != self._selected:
             self._selected = chosen
             self.update()
+
+    def set_awaited(self, event_ids: Iterable[int]) -> None:
+        """Show which notes the music waits for."""
+        awaited = frozenset(event_ids)
+        if awaited != self._awaited:
+            self._awaited = awaited
+            self.update()
+
+    def set_marks(self, marks: Mapping[int, Verdict]) -> None:
+        """Colour events by how they were played. An empty mapping clears the marks."""
+        self._marks = dict(marks)
+        self.update()
 
     def cursor_rect(self) -> QRectF | None:
         """Where the cursor is drawn, in pixels, for scrolling it into view."""
@@ -150,98 +152,40 @@ class ScoreView(QWidget):
         if event.size().width() != event.oldSize().width():
             self._relayout()
 
+    def colours(self) -> Colours:
+        """The colours of the current theme, with marks, the awaited chord and the selection."""
+        current = theme.current()
+        events = {
+            event: current.q(_VERDICT_COLOURS[verdict]) for event, verdict in self._marks.items()
+        }
+        events.update(dict.fromkeys(self._awaited, current.q("accent")))
+        events.update(dict.fromkeys(self._selected, current.q("accent")))
+        return Colours(current.q("paper"), current.q("ink"), events)
+
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
-        """Paint the paper, the music and the cursor."""
+        """Paint the paper, the music that shows, and the cursor."""
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        painter.fillRect(self.rect(), PAPER)
-        if self._layout is None:
-            painter.end()
-            return
-        visible = QRectF(event.rect())
-        for item in self._layout.header:
-            self._paint(painter, item)
-        for system in self._layout.systems:
-            if (
-                system.bottom * self._zoom < visible.top() - 40
-                or system.top * self._zoom > visible.bottom() + 40
-            ):
-                continue
-            for item in system.items:
-                self._paint(painter, item)
-        self._paint_cursor(painter)
-        painter.end()
-
-    def _ink(self, event_id: int | None) -> QColor:
-        return SELECTED if event_id is not None and event_id in self._selected else INK
-
-    def _paint(self, painter: QPainter, item: Primitive) -> None:
-        if isinstance(item, Glyph):
-            self._paint_glyph(painter, item)
-        elif isinstance(item, Line):
-            pen = QPen(self._ink(item.event_id), item.width * self._zoom)
-            pen.setCapStyle(Qt.PenCapStyle.FlatCap)
-            painter.setPen(pen)
+        colours = self.colours()
+        painter.fillRect(self.rect(), colours.paper)
+        if self._layout is not None:
+            top, bottom = event.rect().top() - 40, event.rect().bottom() + 40
             z = self._zoom
-            painter.drawLine(QPointF(item.x1 * z, item.y1 * z), QPointF(item.x2 * z, item.y2 * z))
-        elif isinstance(item, Polygon):
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QBrush(self._ink(item.event_id)))
-            painter.drawPolygon(
-                QPolygonF([QPointF(x * self._zoom, y * self._zoom) for x, y in item.points])
-            )
-        elif isinstance(item, Curve):
-            self._paint_curve(painter, item)
-        elif isinstance(item, Text):
-            self._paint_text(painter, item)
-
-    def _paint_glyph(self, painter: QPainter, glyph: Glyph) -> None:
-        painter.save()
-        painter.setPen(self._ink(glyph.event_id))
-        painter.setFont(self._font)
-        painter.translate(glyph.x * self._zoom, glyph.y * self._zoom)
-        scale = self._zoom * _EM * glyph.scale / _FONT_PIXELS
-        painter.scale(scale, scale)
-        painter.drawText(QPointF(0.0, 0.0), chr(codepoint(glyph.name)))
-        painter.restore()
-
-    def _paint_curve(self, painter: QPainter, curve: Curve) -> None:
-        z = self._zoom
-
-        def point(xy: tuple[float, float], lift: float = 0.0) -> QPointF:
-            return QPointF(xy[0] * z, (xy[1] + lift) * z)
-
-        bend = 1.0 if curve.control1[1] > curve.start[1] else -1.0
-        inner = -bend * curve.thickness
-        path = QPainterPath(point(curve.start))
-        path.cubicTo(point(curve.control1), point(curve.control2), point(curve.end))
-        path.cubicTo(point(curve.control2, inner), point(curve.control1, inner), point(curve.start))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QBrush(self._ink(curve.event_id)))
-        painter.drawPath(path)
-
-    def _paint_text(self, painter: QPainter, text: Text) -> None:
-        font = QFont("Georgia")
-        font.setPixelSize(max(int(text.size * self._zoom), 6))
-        font.setBold(text.style is TextStyle.BOLD)
-        font.setItalic(text.style is TextStyle.ITALIC)
-        painter.setFont(font)
-        painter.setPen(self._ink(text.event_id))
-        width = painter.fontMetrics().horizontalAdvance(text.text)
-        x = text.x * self._zoom
-        if text.anchor is Anchor.CENTRE:
-            x -= width / 2
-        elif text.anchor is Anchor.RIGHT:
-            x -= width
-        painter.drawText(QPointF(x, text.y * self._zoom), text.text)
+            systems = [
+                system
+                for system in self._layout.systems
+                if system.bottom * z >= top and system.top * z <= bottom
+            ]
+            self._painter.paint(painter, self._layout, z, colours, systems)
+            self._paint_cursor(painter)
+        painter.end()
 
     def _paint_cursor(self, painter: QPainter) -> None:
         rect = self.cursor_rect()
         if rect is None:
             return
-        pen = QPen(CURSOR, 2.5)
-        painter.setPen(pen)
+        colour = QColor(theme.current().cursor)
+        colour.setAlpha(210)
+        painter.setPen(QPen(colour, 2.5))
         x = rect.center().x()
         painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
 

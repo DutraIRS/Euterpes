@@ -7,6 +7,7 @@ pytest.importorskip("PySide6.QtWidgets")
 from PySide6.QtWidgets import QApplication
 
 from euterpes import app as application
+from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow, welcome_text
@@ -96,3 +97,20 @@ def test_saving_and_opening(window, tmp_path):
 
 def test_the_self_test_passes(qt):
     assert application.self_test() == 0
+
+
+def test_update_notice_is_shown_only_once_for_a_version(window, monkeypatch):
+    shown, _clock, _synth = window
+    values = {settings.UPDATE_CHECK: True, settings.UPDATE_NOTIFIED: ""}
+    monkeypatch.setattr(settings, "get", lambda key: values.get(key, False))
+    monkeypatch.setattr(settings, "put", lambda key, value: values.__setitem__(key, value))
+
+    shown._show_update_notice("0.1.1")
+    notice = shown._update_notice
+    assert notice is not None and notice.isVisible()
+    assert values[settings.UPDATE_NOTIFIED] == "0.1.1"
+
+    notice.hide()
+    shown._show_update_notice("0.1.1")
+    assert shown._update_notice is notice
+    assert not notice.isVisible()

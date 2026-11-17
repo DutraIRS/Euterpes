@@ -1,0 +1,161 @@
+"""Painting a laid-out score with QPainter: on screen, and into PDF, SVG and PNG files.
+
+The engraver works in staff spaces; the painter scales them by a zoom (device pixels per staff
+space). Glyphs come from the Bravura music font, drawn large and scaled down so they keep their
+shape at any size.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
+
+from euterpes.core.engraving import (
+    Anchor,
+    Curve,
+    Glyph,
+    Layout,
+    Line,
+    Polygon,
+    Primitive,
+    System,
+    Text,
+    TextStyle,
+    codepoint,
+)
+
+FONT_PIXELS = 100
+"""The size the music font is drawn at before scaling."""
+
+EM = 4.0
+"""A SMuFL font's em is four staff spaces."""
+
+TEXT_FAMILY = "Georgia"
+
+
+@dataclass(frozen=True)
+class Colours:
+    """What a score is painted with.
+
+    Attributes:
+        paper: The background.
+        ink: Notes, staves and text.
+        events: Colours for some events by id, over the ink: a selection, practice marks.
+    """
+
+    paper: QColor
+    ink: QColor
+    events: Mapping[int, QColor]
+
+
+PRINT = Colours(QColor("#ffffff"), QColor("#000000"), {})
+"""Black on white, for files and paper."""
+
+
+class ScorePainter:
+    """Paints the primitives of a layout."""
+
+    def __init__(self, music_font: str) -> None:
+        self._font = QFont(music_font)
+        self._font.setPixelSize(FONT_PIXELS)
+
+    def paint(
+        self,
+        painter: QPainter,
+        layout: Layout,
+        zoom: float,
+        colours: Colours,
+        systems: Iterable[System] | None = None,
+        header: bool = True,
+    ) -> None:
+        """Paint the header and the systems of a layout; all systems unless some are given."""
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        if header:
+            for item in layout.header:
+                self.primitive(painter, item, zoom, colours)
+        for system in layout.systems if systems is None else systems:
+            for item in system.items:
+                self.primitive(painter, item, zoom, colours)
+
+    def primitive(self, painter: QPainter, item: Primitive, zoom: float, colours: Colours) -> None:
+        """Paint one primitive."""
+        colour = colours.ink
+        if item.event_id is not None:
+            colour = colours.events.get(item.event_id, colours.ink)
+        if isinstance(item, Glyph):
+            self._glyph(painter, item, zoom, colour)
+        elif isinstance(item, Line):
+            pen = QPen(colour, item.width * zoom)
+            pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+            painter.setPen(pen)
+            painter.drawLine(
+                QPointF(item.x1 * zoom, item.y1 * zoom), QPointF(item.x2 * zoom, item.y2 * zoom)
+            )
+        elif isinstance(item, Polygon):
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QBrush(colour))
+            painter.drawPolygon(QPolygonF([QPointF(x * zoom, y * zoom) for x, y in item.points]))
+        elif isinstance(item, Curve):
+            self._curve(painter, item, zoom, colour)
+        elif isinstance(item, Text):
+            self._text(painter, item, zoom, colour)
+
+    def _glyph(self, painter: QPainter, glyph: Glyph, zoom: float, colour: QColor) -> None:
+        painter.save()
+        painter.setPen(colour)
+        painter.setFont(self._font)
+        painter.translate(glyph.x * zoom, glyph.y * zoom)
+        scale = zoom * EM * glyph.scale / FONT_PIXELS
+        painter.scale(scale, scale)
+        painter.drawText(QPointF(0.0, 0.0), chr(codepoint(glyph.name)))
+        painter.restore()
+
+    def _curve(self, painter: QPainter, curve: Curve, zoom: float, colour: QColor) -> None:
+        def point(xy: tuple[float, float], lift: float = 0.0) -> QPointF:
+            return QPointF(xy[0] * zoom, (xy[1] + lift) * zoom)
+
+        bend = 1.0 if curve.control1[1] > curve.start[1] else -1.0
+        inner = -bend * curve.thickness
+        path = QPainterPath(point(curve.start))
+        path.cubicTo(point(curve.control1), point(curve.control2), point(curve.end))
+        path.cubicTo(point(curve.control2, inner), point(curve.control1, inner), point(curve.start))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(colour))
+        painter.drawPath(path)
+
+    def _text(self, painter: QPainter, text: Text, zoom: float, colour: QColor) -> None:
+        font = QFont(TEXT_FAMILY)
+        font.setPixelSize(max(int(text.size * zoom), 6))
+        font.setBold(text.style is TextStyle.BOLD)
+        font.setItalic(text.style is TextStyle.ITALIC)
+        painter.setFont(font)
+        painter.setPen(colour)
+        width = painter.fontMetrics().horizontalAdvance(text.text)
+        x = text.x * zoom
+        if text.anchor is Anchor.CENTRE:
+            x -= width / 2
+        elif text.anchor is Anchor.RIGHT:
+            x -= width
+        painter.drawText(QPointF(x, text.y * zoom), text.text)
+
+
+def page_breaks(
+    layout: Layout, page_height: float, first_offset: float = 0.0
+) -> list[list[System]]:
+    """The systems of each page, for pages ``page_height`` staff spaces tall.
+
+    A system never splits; a page holds at least one. The first page starts at the top of the
+    layout, below the header; later pages start just above their first system.
+    """
+    pages: list[list[System]] = [[]]
+    top = first_offset
+    for system in layout.systems:
+        if pages[-1] and system.bottom - top > page_height:
+            pages.append([])
+            top = system.top - 1.0
+        pages[-1].append(system)
+    return pages

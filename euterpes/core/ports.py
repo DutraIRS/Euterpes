@@ -11,6 +11,7 @@ A port is added here together with its first user, not before.
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes.core.frames import PitchFrame
@@ -125,4 +126,23 @@ class PitchTracker(Protocol):
 
     def feed(self, block: Samples, time: float) -> list[PitchFrame]:
         """Take a block of mono samples starting at ``time`` and return the frames it completes."""
+        ...
+
+
+class OmrEngine(Protocol):
+    """A program on this computer that reads printed music from a picture and writes MusicXML."""
+
+    name: str
+    """The engine's name, for messages."""
+
+    def available(self) -> bool:
+        """Whether the engine is installed and can be run."""
+        ...
+
+    def recognise(self, page: Path, out_dir: Path) -> Path:
+        """Read a page (a picture or a PDF) and return the MusicXML file written in ``out_dir``.
+
+        Raises:
+            RuntimeError: If the engine fails or finds no music.
+        """
         ...

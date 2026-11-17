@@ -37,32 +37,42 @@ def _configure_logging() -> None:
 
 
 def _sound():  # type: ignore[no-untyped-def]
-    """The sound card, the synthesiser and the clock they share; silence if there is no card."""
+    """The sound card, the synthesiser, the master volume and the clock; silence without a card."""
     from euterpes.adapters.audio import PortAudioOutput, SilentOutput
     from euterpes.adapters.clock import StreamClock
     from euterpes.dsp.synth import AdditiveSynth
+    from euterpes.dsp.volume import MasterVolume
 
     output = PortAudioOutput()
     synth = AdditiveSynth(output.sample_rate)
+    volume = MasterVolume(synth.render)
     try:
-        output.start(synth.render)
+        output.start(volume.render)
     except (RuntimeError, OSError, ImportError):
         log.warning("No sound output; playing silently", exc_info=True)
         output = SilentOutput()
-    return output, synth, StreamClock(output)
+    return output, synth, volume, StreamClock(output)
+
+
+def _devices(clock):  # type: ignore[no-untyped-def]
+    """The microphone, the MIDI keyboards and the recognition engine, opened only when used."""
+    from euterpes.adapters.audio import PortAudioInput
+    from euterpes.adapters.midi import MidoInput
+    from euterpes.adapters.omr import AudiverisEngine
+    from euterpes.dsp.pitch import YinTracker
+    from euterpes.services.importing import Importer
+    from euterpes.services.listening import Listener
+
+    microphone = PortAudioInput()
+    listener = Listener(microphone, YinTracker(microphone.sample_rate), clock)
+    return listener, MidoInput(), Importer(AudiverisEngine())
 
 
 def _theme(app) -> None:  # type: ignore[no-untyped-def]
-    from PySide6.QtCore import Qt
-
     from euterpes import settings
     from euterpes.ui.theme import apply_theme
 
-    choice = settings.get(settings.THEME)
-    if choice == "system":
-        dark = app.styleHints().colorScheme() == Qt.ColorScheme.Dark
-        choice = "dark" if dark else "light"
-    apply_theme(app, choice)
+    apply_theme(app, settings.get(settings.THEME))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,10 +81,12 @@ def main(argv: list[str] | None = None) -> int:
     if "--self-test" in args:
         return self_test()
     _configure_logging()
+    from PySide6.QtCore import QTimer
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from euterpes import i18n, settings
+    from euterpes.adapters.updates import available_update
     from euterpes.paths import resource_path
     from euterpes.services.player import Player
     from euterpes.services.session import Session
@@ -88,13 +100,26 @@ def main(argv: list[str] | None = None) -> int:
     app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
-    output, synth, clock = _sound()
-    window = MainWindow(Session(welcome_text()), Player(clock, synth), load_music_font())
+    output, synth, volume, clock = _sound()
+    listener, midi, importer = _devices(clock)
+    window = MainWindow(
+        Session(welcome_text()),
+        Player(clock, synth),
+        load_music_font(),
+        update_check=available_update,
+        listener=listener,
+        midi=midi,
+        volume=volume,
+        importer=importer,
+    )
     path = next((arg for arg in args if not arg.startswith("-")), None)
     if path:
         window.open_path(Path(path))
     window.show()
+    QTimer.singleShot(4000, window.check_for_updates)
     code = app.exec()
+    listener.stop()
+    midi.close()
     output.stop()
     return code
 
