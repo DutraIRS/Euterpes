@@ -63,6 +63,11 @@ def default_scores_dir() -> Path:
     return documents_dir() / APP_NAME
 
 
+def default_library_dir() -> Path:
+    """Where the piece library goes the first time: a folder of ours inside Documents."""
+    return documents_dir() / APP_NAME / "Library"
+
+
 def local_data_dir() -> Path:
     """The folder for files that belong to this machine: logs and caches."""
     if sys.platform == "win32":

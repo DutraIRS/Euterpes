@@ -1,0 +1,79 @@
+"""Filling a freshly chosen library with the pieces Euterpes ships to try."""
+
+from pathlib import Path
+
+from euterpes.core.library import LibraryPiece
+from euterpes.services.library import Library
+from euterpes.ui import library_seed
+
+A_SHORT_LY = """\\version "2.24.0"
+\\score {
+  \\new Staff { c'4 d'4 e'4 f'4 }
+}
+"""
+
+
+def test_the_bundled_manifest_lists_the_pieces_euterpes_ships():
+    pieces = library_seed.seed_pieces()
+    assert len(pieces) == 6
+    composers = {piece.composer for piece in pieces}
+    assert "Frédéric Chopin" in composers
+    assert "Johann Sebastian Bach" in composers
+
+
+def test_every_bundled_piece_has_an_era_and_its_files_on_disk():
+    eras = {entry["slug"]: entry.get("era", "") for entry in library_seed._manifest_entries()}
+    for piece in library_seed.seed_pieces():
+        assert eras[piece.slug] in {"Baroque", "Classical", "Romantic", "Modern"}
+        folder = library_seed.resource_path(library_seed.SEED_DIR, piece.slug)
+        for suffix in ("ly", "mid", "pdf"):
+            assert (folder / f"{piece.slug}.{suffix}").is_file(), f"{piece.slug}.{suffix}"
+
+
+def _fake_seed(monkeypatch, seed_root: Path, piece: LibraryPiece, era: str = "") -> None:
+    folder = seed_root / piece.slug
+    folder.mkdir(parents=True)
+    (folder / f"{piece.slug}.ly").write_text(A_SHORT_LY, encoding="utf-8")
+    (folder / f"{piece.slug}.mid").write_bytes(b"MThd")
+    (folder / f"{piece.slug}.pdf").write_bytes(b"%PDF-1.4")
+    entry = {**piece.to_mapping(), "era": era}
+    monkeypatch.setattr(library_seed, "_manifest_entries", lambda: [entry])
+    def fake_resource_path(*parts: str) -> Path | None:
+        return seed_root.joinpath(*parts[1:]) if parts[0] == library_seed.SEED_DIR else None
+
+    monkeypatch.setattr(library_seed, "resource_path", fake_resource_path)
+
+
+def test_seeding_renders_audio_and_adds_every_bundled_format(tmp_path, monkeypatch):
+    piece = LibraryPiece(slug="a-tune", title="A Tune", composer="Nobody")
+    _fake_seed(monkeypatch, tmp_path / "seed", piece)
+    library = Library(tmp_path / "library")
+
+    added = library_seed.seed_default_library(library)
+
+    assert [p.slug for p in added] == ["a-tune"]
+    stored = library.list_pieces()[0]
+    assert stored.formats == frozenset({"ly", "mid", "pdf", "wav"})
+    assert (library.find("a-tune") / "a-tune.wav").stat().st_size > 0
+
+
+def test_seeding_places_each_piece_under_a_folder_of_its_era(tmp_path, monkeypatch):
+    piece = LibraryPiece(slug="a-tune", title="A Tune", composer="Nobody")
+    _fake_seed(monkeypatch, tmp_path / "seed", piece, era="Baroque")
+    library = Library(tmp_path / "library")
+
+    library_seed.seed_default_library(library)
+
+    assert library.find("a-tune") == library.root / "Baroque" / "a-tune"
+
+
+def test_seeding_again_does_not_duplicate_a_piece_already_there(tmp_path, monkeypatch):
+    piece = LibraryPiece(slug="a-tune", title="A Tune", composer="Nobody")
+    _fake_seed(monkeypatch, tmp_path / "seed", piece)
+    library = Library(tmp_path / "library")
+
+    library_seed.seed_default_library(library)
+    added_again = library_seed.seed_default_library(library)
+
+    assert added_again == []
+    assert len(library.list_pieces()) == 1

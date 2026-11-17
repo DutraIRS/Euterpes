@@ -46,6 +46,7 @@ TUNER_INSTRUMENT = "tuner/instrument"  # whose strings the tuner offers
 TUTORIAL_STATE = "tutorial/state"  # "" | active | paused | declined | finished
 TUTORIAL_CHAPTER = "tutorial/chapter"
 TUTORIAL_CLUES = "tutorial/clues"  # the chapters solved
+LIBRARY_PATH = "library/path"  # where the piece library lives; "" means not yet chosen
 
 DEFAULTS: dict[str, Any] = {
     THEME: "system",
@@ -75,6 +76,7 @@ DEFAULTS: dict[str, Any] = {
     TUTORIAL_STATE: "",
     TUTORIAL_CHAPTER: "",
     TUTORIAL_CLUES: [],
+    LIBRARY_PATH: "",
 }
 
 SETTINGS_FILE_VARIABLE = "EUTERPES_SETTINGS_FILE"
