@@ -110,6 +110,7 @@ class MainWindow(QMainWindow):
         self._reparse_timer.timeout.connect(self.reparse)
         self._cursor_timer.setInterval(16)
         self._cursor_timer.timeout.connect(self._follow_cursor)
+        self._score_view.note_clicked.connect(self._on_note_clicked)
         bar = self._transport_bar
         actions = self._transport
         if actions is not None:
@@ -319,3 +320,13 @@ class MainWindow(QMainWindow):
             "Dedicated to the public domain via the Unlicense.\n"
             "https://github.com/DutraIRS/euterpes",
         )
+
+    def _on_note_clicked(self, event) -> None:
+        """When a note is clicked, highlight it in the editor."""
+        if event.span is None:
+            return
+        # Select the text span of the event
+        cursor = self._editor.textCursor()
+        cursor.setPosition(event.span.start)
+        cursor.setPosition(event.span.end, cursor.KeepAnchor)
+        self._editor.setTextCursor(cursor)
