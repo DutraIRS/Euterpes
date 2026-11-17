@@ -71,9 +71,11 @@ def main(argv: list[str] | None = None) -> int:
     if "--self-test" in args:
         return self_test()
     _configure_logging()
+    from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
     from euterpes import i18n, settings
+    from euterpes.paths import resource_path
     from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.main_window import MainWindow, welcome_text
@@ -83,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORG_NAME)
     app.setApplicationVersion(__version__)
+    app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
     output, synth, clock = _sound()
