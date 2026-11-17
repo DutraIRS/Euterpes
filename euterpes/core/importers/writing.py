@@ -13,9 +13,16 @@ from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.importers.notate import pieces
+from euterpes.core.lilypond.names import spell
+from euterpes.core.lilypond.words import (
+    CLEF_WORDS,
+    as_duration,
+    duration_text,
+    key_text,
+    pitch_text,
+)
 from euterpes.core.model import (
     Barline,
-    Clef,
     Event,
     EventKind,
     GroupKind,
@@ -25,21 +32,12 @@ from euterpes.core.model import (
     TempoMark,
     Voice,
 )
-from euterpes.core.pitch import Key, Pitch
+from euterpes.core.pitch import Pitch
 
 FIXED_OCTAVE = 4
 """The octave of a note name without marks inside ``\\fixed c'``."""
 
-_STEP_NAMES = "cdefgab"
-_SUFFIXES = {-2: "eses", -1: "es", 0: "", 1: "is", 2: "isis"}
-_SHORT = {(2, -1): "es", (2, -2): "eses", (5, -1): "as", (5, -2): "ases"}
-CLEF_NAMES = {
-    Clef.TREBLE: "treble",
-    Clef.BASS: "bass",
-    Clef.ALTO: "alto",
-    Clef.TENOR: "tenor",
-    Clef.TREBLE_8VB: '"treble_8"',
-}
+CLEF_NAMES = CLEF_WORDS
 _BARS = {
     Barline.DOUBLE: "||",
     Barline.FINAL: "|.",
@@ -47,7 +45,6 @@ _BARS = {
     Barline.REPEAT_END: ":|.",
     Barline.REPEAT_END_START: ":|.|:",
 }
-_MODES = {0: "major", -3: "minor"}
 _ARTICULATIONS = {
     "staccato": "-.",
     "accent": "->",
@@ -60,45 +57,16 @@ _ARTICULATIONS = {
 
 def write_name(pitch: Pitch) -> str:
     """The Dutch name of a pitch without octave marks: ``cis``, ``es``, ``bes``."""
-    return _SHORT.get((pitch.step, pitch.alter)) or _STEP_NAMES[pitch.step] + _SUFFIXES[pitch.alter]
+    return spell(pitch.step, pitch.alter)
 
 
 def write_pitch(pitch: Pitch) -> str:
-    r"""A pitch with its octave marks inside ``\fixed c'``: ``c'`` is C5, ``c,`` C3."""
-    marks = pitch.octave - FIXED_OCTAVE
-    return write_name(pitch) + ("'" * marks if marks > 0 else "," * -marks)
+    r"""A pitch with its octave marks inside ``ixed c'``: ``c'`` is C5, ``c,`` C3."""
+    return pitch_text(pitch, pitch.octave - FIXED_OCTAVE)
 
 
-def write_duration(duration: Duration) -> str:
-    r"""A duration as LilyPond writes it: ``4``, ``8.``, ``\breve``, ``1*3/4``."""
-    base = {-1: "\\breve", -2: "\\longa", -3: "\\maxima"}.get(
-        duration.log2, str(2 ** max(duration.log2, 0))
-    )
-    text = base + "." * duration.dots
-    multiplier = duration.multiplier
-    if multiplier != 1:
-        text += f"*{multiplier.numerator}" + (
-            f"/{multiplier.denominator}" if multiplier.denominator > 1 else ""
-        )
-    return text
-
-
-def write_key(key: Key) -> str:
-    r"""A key signature: ``\key g \major``."""
-    mode = _MODES.get(_mode_offset(key.mode), "major")
-    tonic_fifths = key.fifths - (-3 if mode == "minor" else 0)
-    tonic = _tonic_of(tonic_fifths)
-    return f"\\key {write_name(tonic)} \\{mode}"
-
-
-def _mode_offset(mode: str) -> int:
-    return -3 if mode in ("minor", "aeolian") else 0
-
-
-def _tonic_of(fifths: int) -> Pitch:
-    """The major tonic with this many sharps (positive) or flats (negative)."""
-    step = (fifths * 4) % 7  # each fifth up is four steps up
-    return Pitch(step, Key(fifths).alteration(step), FIXED_OCTAVE)
+write_duration = duration_text
+write_key = key_text
 
 
 def write_score(score: Score) -> str:
@@ -186,9 +154,7 @@ class _VoiceWriter:
         """The text of the voice."""
         self._emit_marks(Fraction(0))
         if self.score.bars and self.score.bars[0].number == 0 and self.global_marks:
-            self._line.append(
-                f"\\partial {write_duration(_as_duration(self.score.bars[0].length))}"
-            )
+            self._line.append(f"\\partial {write_duration(as_duration(self.score.bars[0].length))}")
         events = list(self.voice.events)
         index = 0
         while index < len(events):
@@ -318,10 +284,4 @@ def _tempo(mark: TempoMark) -> str:
     words = f'"{_escape(mark.text)}" ' if mark.text else ""
     if mark.per_minute is None:
         return f"\\tempo {words}".rstrip()
-    return f"\\tempo {words}{write_duration(_as_duration(mark.beat))} = {round(mark.per_minute)}"
-
-
-def _as_duration(length: Fraction) -> Duration:
-    """A plain or dotted duration for a length, or a whole note with a multiplier."""
-    found = Duration.from_length(length)
-    return found if found is not None else Duration(0, 0, length)
+    return f"\\tempo {words}{write_duration(as_duration(mark.beat))} = {round(mark.per_minute)}"

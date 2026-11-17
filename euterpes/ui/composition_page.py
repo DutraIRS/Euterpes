@@ -1,7 +1,7 @@
 """The composition page: add an instrument's staff, check its written range, extract a part.
 
-Inserting a staff and extracting a part are both text edits: a snippet to add to the editor, or
-a new file written from one staff, never a silent change to the score model. Range checking
+Inserting a staff and extracting a part are both text edits: a staff added to the score's text,
+or a new file written from one staff, never a silent change to the score model. Range checking
 only reads the score; clicking a result selects its note, exactly as clicking it on the staff
 would.
 """
@@ -20,28 +20,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from euterpes.core.importers.writing import CLEF_NAMES
 from euterpes.core.instruments import INSTRUMENTS, by_name, out_of_range_notes
 from euterpes.core.model import Score
 from euterpes.i18n import _
 
 EVENT_ROLE = Qt.ItemDataRole.UserRole
 
-STAFF_SNIPPET = """\\new Staff \\with {{
-  instrumentName = "{name}"
-}} {{
-  \\clef {clef}
-  R1
-}}
-"""
-"""A new staff for an instrument: its usual clef, and one bar of rest to replace."""
-
 
 class CompositionPage(QWidget):
     """Add an instrument's staff, check a staff's written range, extract a part."""
 
     insert_requested = Signal(str)
-    """A LilyPond snippet for a new instrument staff, to insert into the editor."""
+    """The name of an instrument to add a staff for."""
 
     extract_requested = Signal(int)
     """A staff number to save as a score of its own."""
@@ -111,9 +101,7 @@ class CompositionPage(QWidget):
             widget.setEnabled(has_staves)
 
     def _insert_clicked(self) -> None:
-        instrument = by_name(self._add_instrument.currentText())
-        snippet = STAFF_SNIPPET.format(name=instrument.name, clef=CLEF_NAMES[instrument.clef])
-        self.insert_requested.emit(snippet)
+        self.insert_requested.emit(by_name(self._add_instrument.currentText()).name)
 
     def _chosen_staff_number(self) -> int | None:
         if self._staff.currentIndex() < 0:
