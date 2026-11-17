@@ -19,6 +19,7 @@ from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, Parsed
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
+    ChangeNode,
     ClefNode,
     ContextNode,
     Diagnostic,
@@ -28,6 +29,7 @@ from euterpes.core.lilypond.syntax import (
     Node,
     NoteNode,
     NoteSyntax,
+    OctaveCheckNode,
     PartialNode,
     PitchMode,
     PitchSyntax,
@@ -268,6 +270,7 @@ class _Interpreter:
         self._diagnostics = diagnostics
         self._staves: list[_Staff] = []
         self._implicit: _Staff | None = None
+        self._moved: dict[_Voice, _Voice] = {}
         self._groups: list[tuple[GroupKind, list[_Staff]]] = []
         self._times: dict[Fraction, TimeSignature] = {}
         self._tempos: list[TempoMark] = []
@@ -306,12 +309,38 @@ class _Interpreter:
             self._staves.append(self._implicit)
         return self._implicit
 
-    def _voice_for(self, where: _Where) -> _Voice:
+    def _home_voice(self, where: _Where) -> _Voice:
         return where.voice if where.voice is not None else self._staff_for(where).default
+
+    def _voice_for(self, where: _Where) -> _Voice:
+        """The voice music goes into: its own, or where a staff change has moved it."""
+        home = self._home_voice(where)
+        return self._moved.get(home, home)
 
     def _sequential(self, node: SequentialNode, where: _Where, position: Fraction) -> Fraction:
         for item in node.items:
             position = self._walk(item, where, position)
+        return position
+
+    def _octave_check(self, node: OctaveCheckNode, where: _Where, position: Fraction) -> Fraction:
+        if where.mode is PitchMode.RELATIVE:
+            self._reference = _absolute(node.pitch)
+        return position
+
+    def _change(self, node: ChangeNode, where: _Where, position: Fraction) -> Fraction:
+        r"""``\change Staff``: from here on the voice is written on the named staff.
+
+        Like LilyPond, the change belongs to the voice, not to the braces it is written in, so a
+        shortcut such as ``cu = { \change Staff = "upper" }`` works where it is used.
+        """
+        if node.kind not in STAFF_CONTEXTS:
+            return position
+        home = self._home_voice(where)
+        staff = self._staff_named(node.name, None)
+        if staff is self._staff_for(where):
+            self._moved.pop(home, None)
+        else:
+            self._moved[home] = staff.voice(home.name, home.number)
         return position
 
     def _simultaneous(self, node: SimultaneousNode, where: _Where, position: Fraction) -> Fraction:
@@ -352,8 +381,8 @@ class _Interpreter:
         if staff is None:
             staff = _Staff(name)
             self._staves.append(staff)
-            if group is not None:
-                group.append(staff)
+        if group is not None and staff not in group:
+            group.append(staff)  # also a staff a \change named before it was written
         return staff
 
     def _voice_number(self, node: VoiceNumberNode, where: _Where, position: Fraction) -> Fraction:
@@ -525,8 +554,11 @@ class _Interpreter:
             duration=node.duration,
             mode=where.mode,
             reference=reference if relative else None,
-            language=node.language if isinstance(node, NoteNode) else "",
+            language=node.language,
             chord=isinstance(node, NoteNode) and node.chord,
+            duration_at=node.duration_at,
+            fixed_octave=where.fixed_octave,
+            transpositions=where.transpositions,
         )
 
     def _pitches(self, node: NoteNode, where: _Where) -> tuple[Pitch, ...]:
@@ -715,6 +747,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     BarNode: _Interpreter._bar,
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,
+    ChangeNode: _Interpreter._change,
+    OctaveCheckNode: _Interpreter._octave_check,
     NoteNode: _Interpreter._note,
     RestNode: _Interpreter._rest,
 }

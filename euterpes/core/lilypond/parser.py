@@ -9,16 +9,18 @@ of the file.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.lilypond.lexer import Token, TokenKind
-from euterpes.core.lilypond.names import DUTCH, LANGUAGES, note_name
+from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
+    ChangeNode,
     ClefNode,
     ContextNode,
     Diagnostic,
@@ -28,6 +30,7 @@ from euterpes.core.lilypond.syntax import (
     ModeNode,
     Node,
     NoteNode,
+    OctaveCheckNode,
     PartialNode,
     PitchMode,
     PitchSyntax,
@@ -80,6 +83,10 @@ ARTICULATIONS = frozenset(
     {"staccato", "staccatissimo", "accent", "marcato", "tenuto", "portato", "fermata"}
     | {"shortfermata", "longfermata", "verylongfermata", "trill", "prall", "mordent", "turn"}
     | {"stopped", "open", "upbow", "downbow", "flageolet", "espressivo", "snappizzicato"}
+    | {"prallprall", "prallmordent", "upprall", "downprall", "upmordent", "downmordent"}
+    | {"pralldown", "prallup", "lineprall", "reverseturn", "slashturn", "haydnturn"}
+    | {"halfopen", "lheel", "rheel", "ltoe", "rtoe", "thumb", "veryshortfermata"}
+    | {"henzeshortfermata", "henzelongfermata", "signumcongruentiae", "accentus", "ictus"}
 )
 SHORTHANDS = {
     ".": "staccato",
@@ -94,7 +101,9 @@ HARMLESS_AFTER_NOTE = frozenset(
     {"<", ">", "!", "[", "]", "glissando", "arpeggio", "laissezVibrer", "repeatTie"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
     | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan", "cresc"}
-    | {"decresc", "dim", "enddim", "endcresc", "harmonic"}
+    | {"decresc", "dim", "enddim", "endcresc", "harmonic", "cr", "decr", "noBeam"}
+    | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
+    | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
 )
 LAYOUT_ONLY = frozenset(
     {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
@@ -107,13 +116,19 @@ LAYOUT_ONLY = frozenset(
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
     | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
     | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}
+    | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin", "newSpacingSection"}
+    | {"teeny", "tiny", "small", "normalsize", "large", "huge", "voiceNeutralStyle"}
+    | {"textLengthOn", "textLengthOff", "showStaffSwitch", "hideStaffSwitch", "markLengthOn"}
 )
 KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
 PATH_COMMANDS = frozenset({"override", "revert", "set", "unset", "omit", "hide"})
-ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "include", "tag"})
+ONE_ARGUMENT = frozenset(
+    {"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck", "ottava"}
+)
+PATH_ARGUMENT = frozenset({"accidentalStyle"})
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
 MODES = frozenset(
     {"major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian"}
@@ -156,6 +171,8 @@ class _Parser:
         self._language = DUTCH
         self._inherited = Duration(2)
         self._variables: dict[str, Node | None] = {}
+        self._mark_variables: dict[str, _MarkCollector] = {}
+        self._duration_at = 0
         self._score_header: dict[str, str] = {}
         self.result = ParsedFile()
 
@@ -237,7 +254,12 @@ class _Parser:
         if token is None:
             self._report(Severity.ERROR, N_("{name} is given no value"), name.span, name=name.text)
             return
-        if token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
+        if token.kind is TokenKind.DIRECTION:
+            collected = _MarkCollector()
+            while self._peek() is not None and self._mark(collected):
+                pass
+            self._mark_variables[name.text] = collected
+        elif token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
             self._take()
             self._variables[name.text] = None
         elif self._at_command("markup"):
@@ -254,13 +276,40 @@ class _Parser:
     def _language_command(self) -> None:
         command = self._take()
         token = self._accept(TokenKind.STRING)
-        language = token.text.strip('"') if token else ""
-        if language in LANGUAGES:
+        language = language_named(token.text.strip('"')) if token else None
+        if language is None:
+            message = N_("This note-name language is not understood; reading Dutch names")
+            self._report(Severity.WARNING, message, self._end(command.start))
+        self._language = language or DUTCH
+
+    def _parallel_music(self) -> None:
+        r"""``\parallelMusic #'(a b) { ... }``: bars dealt in turn to the named variables."""
+        start = self._take().start
+        token = self._accept(TokenKind.SCHEME)
+        names = re.findall(r"[A-Za-z]+", token.text[2:]) if token else []
+        music = self._music()
+        if not names or not isinstance(music, SequentialNode):
+            message = N_("\\parallelMusic needs a list of names and music in braces")
+            self._report(Severity.ERROR, message, self._end(start))
+            return
+        segments: list[list[Node]] = [[]]
+        for item in music.items:
+            segments[-1].append(item)
+            if isinstance(item, BarCheckNode):
+                segments.append([])
+        for index, name in enumerate(names):
+            dealt = [item for segment in segments[index :: len(names)] for item in segment]
+            self._variables[name] = SequentialNode(music.span, tuple(dealt))
+
+    def _include(self) -> None:
+        r"""``\include``: a note-name language such as ``"english.ly"``, or a file kept as is."""
+        start = self._take().start
+        token = self._accept(TokenKind.STRING)
+        language = language_of_include(token.text.strip('"')) if token else None
+        if language is not None:
             self._language = language
         else:
-            message = N_("Only Dutch and English note names are understood; reading Dutch names")
-            self._report(Severity.WARNING, message, self._end(command.start))
-            self._language = DUTCH
+            self._kept("include", start)
 
     def _header(self, into: dict[str, str] | None = None) -> None:
         self._take()
@@ -397,6 +446,7 @@ class _Parser:
             marks,
             rest,
             language=self._language,
+            duration_at=self._duration_at,
         )
 
     def _chord(self) -> Node:
@@ -415,7 +465,15 @@ class _Parser:
         marks, tie, _rest = self._marks()
         span = self._end(start)
         return NoteNode(
-            span, tuple(pitches), True, duration, written, tie, marks, language=self._language
+            span,
+            tuple(pitches),
+            True,
+            duration,
+            written,
+            tie,
+            marks,
+            language=self._language,
+            duration_at=self._duration_at,
         )
 
     def _chord_repeat(self) -> Node:
@@ -424,14 +482,25 @@ class _Parser:
         marks, tie, _rest = self._marks()
         span = self._end(start)
         return NoteNode(
-            span, (), True, duration, written, tie, marks, repeat=True, language=self._language
+            span,
+            (),
+            True,
+            duration,
+            written,
+            tie,
+            marks,
+            repeat=True,
+            language=self._language,
+            duration_at=self._duration_at,
         )
 
     def _rest(self, kind: EventKind) -> Node:
         start = self._take().start
         duration, written = self._duration_or_inherited()
         marks, _tie, _rest = self._marks()
-        return RestNode(self._end(start), kind, duration, written, marks)
+        return RestNode(
+            self._end(start), kind, duration, written, marks, self._language, self._duration_at
+        )
 
     def _pitch(self) -> PitchSyntax | None:
         """A written pitch with its octave marks, accidental marks and octave check."""
@@ -501,13 +570,14 @@ class _Parser:
             if numerator and self._accept(TokenKind.PUNCTUATION, "/"):
                 denominator = self._accept(TokenKind.NUMBER)
             zero = denominator is not None and int(denominator.text) == 0
-            if numerator is None or int(numerator.text) == 0 or zero:
+            if numerator is None or zero:
                 self._report(Severity.ERROR, N_("Not a duration multiplier"), self._end(star.start))
                 continue
             factor *= Fraction(int(numerator.text), int(denominator.text) if denominator else 1)
         return factor
 
     def _duration_or_inherited(self) -> tuple[Duration, Span | None]:
+        self._duration_at = self._tokens[self._index - 1].end if self._index else 0
         written = self._duration()
         if written is None:
             return self._inherited, None
@@ -549,14 +619,19 @@ class _Parser:
         elif token.kind in (TokenKind.NUMBER, TokenKind.STRING):
             self._take()
         elif token.kind is TokenKind.COMMAND:
-            if token.text[1:] == "markup":
+            name = token.text[1:]
+            if name == "markup":
                 self._take()
                 self._skip_markup()
+            elif name in self._variables:
+                self._take()  # a text kept in a variable, such as  ^\pedalMark
             else:
-                self._command_mark(token.text[1:], collected)
+                self._command_mark(name, collected)
 
     def _command_mark(self, name: str, collected: _MarkCollector) -> bool:
-        if name in DYNAMICS:
+        if name in self._mark_variables:
+            collected.merge(self._mark_variables[name])
+        elif name in DYNAMICS:
             collected.dynamic = name
         elif name in ARTICULATIONS:
             collected.articulations.append(name)
@@ -606,6 +681,8 @@ class _Parser:
             self._skip_path_and_value(assigns=name in ("override", "set"))
         elif name in ONE_ARGUMENT:
             self._skip_argument()
+        elif name in PATH_ARGUMENT:
+            self._skip_path()
         elif name == "markup":
             self._skip_markup()
         elif name == "tweak":
@@ -663,6 +740,24 @@ class _Parser:
         self._skip_foreign_body()
         self._kept(kind.text, start)
         return None
+
+    def _octave_check(self) -> Node | None:
+        start = self._take().start
+        pitch = self._pitch()
+        if pitch is None:
+            self._report(Severity.ERROR, N_("\\octaveCheck needs a pitch"), self._end(start))
+            return None
+        return OctaveCheckNode(self._end(start), pitch)
+
+    def _change(self) -> Node | None:
+        start = self._take().start
+        kind = self._accept(TokenKind.WORD)
+        name = self._context_name() if kind is not None else ""
+        if kind is None or not name:
+            message = N_("\\change needs a staff and its name")
+            self._report(Severity.ERROR, message, self._end(start))
+            return None
+        return ChangeNode(self._end(start), kind.text, name)
 
     def _skip_foreign_body(self) -> None:
         """Skip what a lyrics, chord-name or other context holds: a command and its block."""
@@ -895,9 +990,17 @@ class _Parser:
             self._skip_argument()
 
     def _skip_path(self) -> None:
+        """Skip ``Score.RehearsalMark.break-visibility``: names joined by dots and hyphens."""
         if self._accept(TokenKind.WORD) or self._accept(TokenKind.SCHEME):
-            while self._attached(TokenKind.PUNCTUATION, ".") and self._attached(TokenKind.WORD):
+            while self._joined() and self._attached(TokenKind.WORD):
                 pass
+
+    def _joined(self) -> bool:
+        """Take a dot or a hyphen that touches the name before it."""
+        joint = self._attached(TokenKind.PUNCTUATION, ".") or self._attached(
+            TokenKind.DIRECTION, "-"
+        )
+        return joint is not None
 
     def _skip_tweak(self) -> None:
         self._skip_path()
@@ -915,6 +1018,11 @@ class _MarkCollector:
     beam: BeamMark = BeamMark.AUTO
     tie: bool = False
     rest: bool = False
+
+    def merge(self, other: _MarkCollector) -> None:
+        """Add the articulations and the dynamic of marks kept in a variable."""
+        self.articulations.extend(other.articulations)
+        self.dynamic = other.dynamic or self.dynamic
 
     def slur(self, symbol: str) -> None:
         if symbol == "(":
@@ -977,11 +1085,17 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "partial": _Parser._partial,
     "bar": _Parser._bar,
     "skip": _Parser._skip_command,
+    "change": _Parser._change,
+    "octaveCheck": _Parser._octave_check,
+    "include": lambda parser: parser._include(),
+    "language": lambda parser: parser._language_command(),
 }
 
 _FILE_COMMANDS: dict[str, Callable[[_Parser], None]] = {
     "version": _Parser._version,
     "language": _Parser._language_command,
+    "include": _Parser._include,
+    "parallelMusic": _Parser._parallel_music,
     "header": lambda parser: parser._header(),
     "score": _Parser._score,
     "book": _Parser._book,

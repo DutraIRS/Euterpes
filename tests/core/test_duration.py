@@ -40,7 +40,8 @@ def test_impossible_durations_are_refused():
     with pytest.raises(ValueError, match="dots"):
         Duration(2, dots=-1)
     with pytest.raises(ValueError, match="multiplier"):
-        Duration(2, multiplier=Fraction(0))
+        Duration(2, multiplier=Fraction(-1))
+    assert Duration(0, multiplier=Fraction(0)).length == 0  # s1*0: a moment that takes no time
 
 
 @given(st.integers(-2, 7), st.integers(0, 3))

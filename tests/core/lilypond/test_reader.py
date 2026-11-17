@@ -1,0 +1,132 @@
+"""Reading LilyPond: pitches, durations, voices, staves and the commands real scores use."""
+
+from fractions import Fraction
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from euterpes.core.lilypond import Severity, parse, tokenize
+from euterpes.core.model import EventKind
+
+
+def _notes(text, staff=0):
+    score = parse(text).score
+    found = []
+    for voice in score.staves[staff].voices:
+        found += [(e.onset, "+".join(n.pitch.name() for n in e.notes)) for e in voice.events]
+    return [names for _onset, names in sorted(found) if names]
+
+
+def _problems(text):
+    return [d.text() for d in parse(text).diagnostics if d.severity is not Severity.INFO]
+
+
+def test_relative_pitches_stay_within_a_fourth_and_marks_move_octaves():
+    assert _notes(r"\relative c' { c4 e g c | b, d' }") == ["C4", "E4", "G4", "C5", "B3", "D5"]
+
+
+def test_a_chord_is_measured_note_by_note_and_the_next_note_from_its_first():
+    assert _notes(r"\relative c' { <c e g>4 f }") == ["C4+E4+G4", "F4"]
+
+
+def test_absolute_and_fixed_pitches():
+    assert _notes(r"{ c4 c' c'' c, }") == ["C3", "C4", "C5", "C2"]
+    assert _notes(r"\fixed c' { c4 e' g, }") == ["C4", "E5", "G3"]
+
+
+def test_a_note_inherits_the_duration_before_it():
+    score = parse(r"{ c'8 d' e'4 f' }").score
+    assert [e.length for e in score.events()] == [Fraction(1, 8)] * 2 + [Fraction(1, 4)] * 2
+
+
+def test_tuplets_ties_and_grace_notes():
+    score = parse(r"{ \tuplet 3/2 { c'8 d' e' } f'4~ f'4 \grace g'16 a'2 }").score
+    events = list(score.events())
+    assert [e.length for e in events[:3]] == [Fraction(1, 12)] * 3
+    assert events[3].notes[0].tie
+    grace = next(e for e in events if e.grace)
+    assert grace.length == 0
+
+
+def test_two_voices_on_one_staff_and_a_piano_staff():
+    text = r"""\new PianoStaff <<
+      \new Staff = "up" << { c''2 } \\ { e'2 } >>
+      \new Staff = "down" { \clef bass c2 }
+    >>"""
+    score = parse(text).score
+    assert [staff.name for staff in score.staves] == ["up", "down"]
+    assert len(score.staves[0].voices) == 2
+    assert len(score.groups) == 1
+
+
+def test_repeats_with_alternatives_are_played_in_order():
+    text = r"\relative c' { \repeat volta 2 { c4 d e f } \alternative { { g1 } { a1 } } }"
+    score = parse(text).score
+    # the body and the first ending, the body again, then the second ending
+    assert [(s.start, s.end) for s in score.play_order] == [(0, 2), (0, 1), (2, 3)]
+    assert [volta.label for volta in score.voltas] == ["1.", "2."]
+
+
+def test_include_english_switches_the_note_names():
+    text = r"""\include "english.ly" \relative c'' { bf4 cs ef }"""
+    assert _notes(text) == ["Bb4", "C#5", "Eb5"]
+    assert _problems(r'\language "deutsch" { b4 h }') == []
+    assert _notes(r'\language "deutsch" { b4 h }') == ["Bb3", "B3"]
+
+
+def test_settings_with_hyphenated_properties_are_kept_without_problems():
+    text = r"{ \override Score.RehearsalMark.break-visibility = #begin-of-line-invisible c'4 }"
+    assert _problems(text) == []
+    assert _problems(r"{ \accidentalStyle modern-cautionary c'4 }") == []
+
+
+def test_parallel_music_deals_bars_in_turn_to_each_variable():
+    text = r"""\parallelMusic #'(upper lower) {
+      c''4 d'' e'' f'' | c4 d e f |
+      g''1 | g1 |
+    }
+    \new PianoStaff << \new Staff \upper \new Staff \lower >>"""
+    assert _problems(text) == []
+    assert _notes(text, 0) == ["C5", "D5", "E5", "F5", "G5"]
+    assert _notes(text, 1) == ["C3", "D3", "E3", "F3", "G3"]
+
+
+def test_a_variable_of_marks_is_attached_to_a_note():
+    text = r"""ped = _\markup { Ped. }
+    quick = -.
+    { c'4\ped d'\quick }"""
+    assert _problems(text) == []
+    assert list(parse(text).score.events())[1].articulations == ("staccato",)
+
+
+def test_a_staff_change_holds_for_the_voice_even_from_a_shortcut_in_braces():
+    text = r"""cl = { \change Staff = "lower" }
+    \new PianoStaff <<
+      \new Staff = "upper" { c''4 \cl c4 c4 d4 }
+      \new Staff = "lower" { \clef bass s1 }
+    >>"""
+    assert _problems(text) == []
+    assert _notes(text, 0) == ["C5"]
+    assert _notes(text, 1) == ["C3", "C3", "D3"]
+
+
+def test_a_skip_multiplied_by_zero_takes_no_time():
+    score = parse(r"{ c'4 s1*0 d'4 }").score
+    assert [e.onset for e in score.events() if e.kind is EventKind.NOTE] == [0, Fraction(1, 4)]
+
+
+def test_an_octave_check_resets_the_relative_reference():
+    assert _notes(r"\relative c' { c4 \octaveCheck c'' d }") == ["C4", "D5"]
+
+
+def test_each_note_remembers_where_its_pitch_is_written():
+    text = r"{ cis''4 }"
+    note = next(parse(text).score.events()).notes[0]
+    assert text[note.span.start : note.span.end] == "cis''"
+
+
+@settings(max_examples=150, deadline=None)
+@given(st.text(alphabet=st.sampled_from(list("cdefgab',.~<>{}[]()|\\#\"=-^_ 0123456789rRsq"))))
+def test_reading_never_raises_and_tokens_give_back_the_text(text):
+    assert "".join(token.text for token in tokenize(text)) == text
+    parse(text)  # never raises, whatever the text

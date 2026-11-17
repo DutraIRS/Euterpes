@@ -22,7 +22,8 @@ class Duration:
         log2: The note value as a power of two: 0 is a whole note, 1 a half, 2 a quarter,
             3 an eighth. Negative values are longer: -1 is a breve, -2 a longa.
         dots: The number of augmentation dots.
-        multiplier: The factor LilyPond writes as ``*3/2``. It changes the length, not the look.
+        multiplier: The factor LilyPond writes as ``*3/2``. It changes the length, not the look;
+            ``*0`` makes a moment that takes no time, as in ``s1*0``.
     """
 
     log2: int
@@ -32,8 +33,8 @@ class Duration:
     def __post_init__(self) -> None:
         if self.dots < 0:
             raise ValueError(f"dots cannot be negative, got {self.dots}")
-        if self.multiplier <= 0:
-            raise ValueError(f"multiplier must be positive, got {self.multiplier}")
+        if self.multiplier < 0:
+            raise ValueError(f"multiplier cannot be negative, got {self.multiplier}")
 
     @property
     def base(self) -> Fraction:
