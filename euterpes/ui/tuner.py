@@ -1,30 +1,50 @@
 """The tuner: the note you play, how many cents it is off, and a needle to bring to the middle.
 
-Sound is analysed in memory, on this computer, while the tuner listens; nothing is stored.
+It can also sound the note to tune to, alone or for each string of an instrument, and compare
+with that one note instead of the nearest. A chart follows the session, and a summary of each
+session is kept (numbers only) to show how tuning goes over time. Sound is analysed in memory,
+on this computer, while the tuner listens; no sound is stored.
 """
 
 from __future__ import annotations
 
+import json
 import math
+from datetime import date
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QFont, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from euterpes import settings
 from euterpes.core.frames import PitchFrame
-from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, reading
+from euterpes.core.tuning import (
+    IN_TUNE_CENTS,
+    SHARP_NAMES,
+    STRINGS,
+    SessionSummary,
+    TunerReading,
+    TuningLog,
+    frequency_of,
+    note_name,
+    reading,
+    reading_against,
+)
 from euterpes.dsp.tone import ReferenceTone
-from euterpes.i18n import _
+from euterpes.i18n import N_, _
 from euterpes.ui import theme
+from euterpes.ui.tuner_charts import SessionChart, TuningChart, session_text
 
 SWEEP_DEGREES = 50.0
 """How far the needle leans at 50 cents."""
@@ -133,38 +153,106 @@ class TunerGauge(QWidget):
         )
 
 
+INSTRUMENTS = {
+    "chromatic": N_("Any note"),
+    "guitar": N_("Guitar"),
+    "bass": N_("Bass guitar"),
+    "ukulele": N_("Ukulele"),
+    "violin": N_("Violin"),
+    "viola": N_("Viola"),
+    "cello": N_("Cello"),
+}
+"""The instruments whose strings the tuner offers, by settings value."""
+
+SESSION_LIMIT = 100
+"""The most past sessions kept."""
+
+SESSION_READINGS = 20
+"""Readings a session needs to be kept: a moment of listening is not a session."""
+
+_CHART_EVERY = 4
+
+
 class TunerPage(QWidget):
-    """The gauge, a button to listen and the tuning of A4."""
+    """The gauge, listening, the tone to tune by, and how in tune each session was."""
 
     listen_toggled = Signal(bool)
     """Whether the tuner wants the microphone."""
     reference_changed = Signal(float)
+    tone_toggled = Signal(bool)
+    """Whether the tone sounds."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, tone: ReferenceTone | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Page")
+        self.tone = tone or ReferenceTone()
         self.gauge = TunerGauge()
+        self.chart = TuningChart()
+        self.sessions = SessionChart()
+        self.log = TuningLog()
         self._listen = QPushButton(_("Listen"))
+        self._fixed = QCheckBox(_("Compare with the chosen note"))
         self._reference = QDoubleSpinBox()
-        self._note = QLabel()
+        self._instrument = QComboBox()
+        self._strings = QWidget()
+        self._note = QComboBox()
+        self._octave = QSpinBox()
+        self._play = QPushButton(_("Play tone"))
+        self._summary = QLabel()
+        self._clear = QPushButton(_("Clear history"))
         self._quiet = 0
+        self._frames = 0
         self._listening = False
-        self.tone = ReferenceTone(44100)
+        self._target = int(settings.get(settings.TUNER_TONE))
         self._build()
+        self._show_strings()
+        self._show_sessions()
 
     def _build(self) -> None:
         column = QVBoxLayout(self)
-        column.setContentsMargins(24, 18, 24, 18)
+        column.setContentsMargins(24, 18, 24, 12)
         title = QLabel(_("Tuner"))
         title.setProperty("role", "title")
         column.addWidget(title)
-        column.addWidget(self.gauge, 1)
+        column.addWidget(self.gauge, 3)
+        column.addLayout(self._listen_row())
+        column.addLayout(self._tone_row())
+        heading = QLabel(_("This session"))
+        heading.setProperty("role", "subtitle")
+        column.addWidget(heading)
+        column.addWidget(self.chart, 2)
+        self._summary.setProperty("role", "secondary")
+        column.addWidget(self._summary)
+        past = QHBoxLayout()
+        heading = QLabel(_("In tune, session by session"))
+        heading.setProperty("role", "subtitle")
+        past.addWidget(heading, 1)
+        self._clear.clicked.connect(self._clear_history)
+        past.addWidget(self._clear)
+        column.addLayout(past)
+        column.addWidget(self.sessions, 1)
+        caption = QLabel(
+            _(
+                "Sound is analysed on this computer while the tuner listens, and never stored. "
+                "Only the numbers of each session are kept, here."
+            )
+        )
+        caption.setProperty("role", "caption")
+        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        column.addWidget(caption)
+
+    def _listen_row(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.addStretch(1)
         self._listen.setProperty("accent", True)
         self._listen.setCheckable(True)
         self._listen.toggled.connect(self._toggled)
         row.addWidget(self._listen)
+        row.addSpacing(12)
+        self._fixed.setToolTip(_("Measure against the note or string chosen below"))
+        self._fixed.setChecked(settings.get(settings.TUNER_FIXED))
+        self._fixed.toggled.connect(lambda on: settings.put(settings.TUNER_FIXED, on))
+        row.addWidget(self._fixed)
         row.addSpacing(18)
         row.addWidget(QLabel(_("A4 =")))
         self._reference.setRange(400.0, 480.0)
@@ -175,13 +263,36 @@ class TunerPage(QWidget):
         self._reference.valueChanged.connect(self._reference_changed)
         row.addWidget(self._reference)
         row.addStretch(1)
-        column.addLayout(row)
-        self._note.setText(
-            _("The sound is analysed on this computer while the tuner listens. Nothing is kept.")
-        )
-        self._note.setProperty("role", "caption")
-        self._note.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        column.addWidget(self._note)
+        return row
+
+    def _tone_row(self) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.addStretch(1)
+        row.addWidget(QLabel(_("Tone")))
+        for value, name in INSTRUMENTS.items():
+            self._instrument.addItem(_(name), value)
+        chosen = self._instrument.findData(settings.get(settings.TUNER_INSTRUMENT))
+        self._instrument.setCurrentIndex(max(chosen, 0))
+        self._instrument.currentIndexChanged.connect(self._instrument_changed)
+        row.addWidget(self._instrument)
+        QHBoxLayout(self._strings).setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self._strings)
+        self._note.addItems(list(SHARP_NAMES))
+        self._note.setCurrentIndex(self._target % 12)
+        self._octave.setRange(0, 8)
+        self._octave.setValue(self._target // 12 - 1)
+        self._note.currentIndexChanged.connect(self._picked)
+        self._octave.valueChanged.connect(self._picked)
+        row.addWidget(self._note)
+        row.addWidget(self._octave)
+        self._play.setCheckable(True)
+        self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
+        self._play.toggled.connect(self._play_toggled)
+        row.addWidget(self._play)
+        row.addStretch(1)
+        return row
+
+    # The tone ---------------------------------------------------------------------------
 
     @property
     def reference(self) -> float:
@@ -189,22 +300,88 @@ class TunerPage(QWidget):
         return self._reference.value()
 
     @property
-    def listening(self) -> bool:
-        """Whether the tuner is listening for input."""
-        return self._listening
+    def target(self) -> int:
+        """The chosen note, as a MIDI number: what the tone sounds and fixed mode compares to."""
+        return self._target
 
     @property
     def tone_playing(self) -> bool:
-        """Whether the reference tone is playing."""
+        """Whether the tone sounds."""
         return self.tone.playing
+
+    @property
+    def listening(self) -> bool:
+        """Whether the tuner is listening."""
+        return self._listening
+
+    def _instrument_changed(self) -> None:
+        settings.put(settings.TUNER_INSTRUMENT, self._instrument.currentData())
+        self._show_strings()
+
+    def _show_strings(self) -> None:
+        """A button for each string of the instrument, or note and octave for any note."""
+        strings = STRINGS.get(self._instrument.currentData() or "", ())
+        layout = self._strings.layout()
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for midi in strings:
+            name, octave = note_name(midi)
+            button = QPushButton(f"{name}{octave}")
+            button.setCheckable(True)
+            button.setChecked(midi == self._target)
+            button.clicked.connect(lambda _checked=False, midi=midi: self.choose(midi))
+            layout.addWidget(button)
+        self._strings.setVisible(bool(strings))
+        self._note.setVisible(not strings)
+        self._octave.setVisible(not strings)
+        if strings and self._target not in strings:
+            self.choose(strings[0])
+
+    def _picked(self) -> None:
+        self.choose(12 * (self._octave.value() + 1) + self._note.currentIndex())
+
+    def choose(self, midi: int) -> None:
+        """Choose the note to sound and to compare with."""
+        self._target = midi
+        settings.put(settings.TUNER_TONE, midi)
+        name, octave = note_name(midi)
+        for button in self._strings.findChildren(QPushButton):
+            button.setChecked(button.text() == f"{name}{octave}")
+        self._note.blockSignals(True)
+        self._octave.blockSignals(True)
+        self._note.setCurrentIndex(midi % 12)
+        self._octave.setValue(midi // 12 - 1)
+        self._note.blockSignals(False)
+        self._octave.blockSignals(False)
+        self._retune()
+
+    def _play_toggled(self, on: bool) -> None:
+        self._play.setText(_("Stop tone") if on else _("Play tone"))
+        if on:
+            self._retune()
+        else:
+            self.tone.stop()
+        self.tone_toggled.emit(on)
+
+    def stop_tone(self) -> None:
+        """Silence the tone, as when leaving the page."""
+        self._play.setChecked(False)
+
+    def _retune(self) -> None:
+        if self._play.isChecked():
+            self.tone.play(frequency_of(self._target, self.reference))
 
     def _reference_changed(self, hertz: float) -> None:
         settings.put(settings.TUNER_REFERENCE, hertz)
+        self._retune()
         self.reference_changed.emit(hertz)
 
+    # Listening --------------------------------------------------------------------------
+
     def _toggled(self, on: bool) -> None:
-        self._listening = on
-        self._listen.setText(_("Stop listening") if on else _("Listen"))
+        self._show_listening(on)
         if not on:
             self.show_frame(None)
         self.listen_toggled.emit(on)
@@ -213,8 +390,14 @@ class TunerPage(QWidget):
         """Show the button as listening or not, without asking for the microphone again."""
         self._listen.blockSignals(True)
         self._listen.setChecked(on)
-        self._listen.setText(_("Stop listening") if on else _("Listen"))
         self._listen.blockSignals(False)
+        self._show_listening(on)
+
+    def _show_listening(self, on: bool) -> None:
+        self._listen.setText(_("Stop listening") if on else _("Listen"))
+        if self._listening and not on:
+            self.end_session()
+        self._listening = on
 
     def show_frame(self, frame: PitchFrame | None) -> None:
         """Show the pitch of a frame; silence keeps the last note a moment, then clears it."""
@@ -224,12 +407,66 @@ class TunerPage(QWidget):
             if frame is None or self._quiet > HOLD_FRAMES:
                 gauge.reading = None
                 gauge.needle = 0.0
+            gauge.update()
+            return
+        self._quiet = 0
+        if self._fixed.isChecked():
+            found = reading_against(frame.frequency, self._target, self.reference)
         else:
-            self._quiet = 0
             found = reading(frame.frequency, self.reference)
-            if gauge.reading is None or found.midi != gauge.reading.midi:
-                gauge.needle = found.cents
-            else:
-                gauge.needle += (found.cents - gauge.needle) * EASING
-            gauge.reading = found
+        if gauge.reading is None or found.midi != gauge.reading.midi:
+            gauge.needle = found.cents
+        else:
+            gauge.needle += (found.cents - gauge.needle) * EASING
+        gauge.reading = found
         gauge.update()
+        self.log.add(frame.time, found.cents)
+        self._frames += 1
+        if self._frames % _CHART_EVERY == 0:
+            self._show_log()
+
+    def _show_log(self) -> None:
+        self.chart.set_readings(self.log.readings)
+        summary = self.log.summary()
+        self._summary.setText(session_text(_("This session"), summary) if summary else "")
+
+    # Sessions ---------------------------------------------------------------------------
+
+    def end_session(self) -> None:
+        """Keep the summary of the session that just ended, if it was long enough."""
+        summary = self.log.summary()
+        if summary is not None and summary.readings >= SESSION_READINGS:
+            kept = [*_stored_sessions(), (date.today().isoformat(), summary)][-SESSION_LIMIT:]
+            data = [{"date": day, **item.to_mapping()} for day, item in kept]
+            settings.put(settings.TUNER_SESSIONS, json.dumps(data))
+            self._summary.setText(session_text(_("Last session"), summary))
+        self.log.clear()
+        self.chart.set_readings(())
+        self._show_sessions()
+
+    def _show_sessions(self) -> None:
+        stored = _stored_sessions()
+        self.sessions.set_sessions(stored)
+        self._clear.setEnabled(bool(stored))
+        self.sessions.setAccessibleDescription(
+            "; ".join(session_text(day, item) for day, item in stored[-10:])
+        )
+
+    def _clear_history(self) -> None:
+        settings.put(settings.TUNER_SESSIONS, "[]")
+        self._show_sessions()
+
+
+def _stored_sessions() -> list[tuple[str, SessionSummary]]:
+    """The past sessions kept in the settings, oldest first; damaged entries are skipped."""
+    try:
+        data = json.loads(settings.get(settings.TUNER_SESSIONS) or "[]")
+    except ValueError:
+        return []
+    sessions = []
+    for item in data if isinstance(data, list) else []:
+        try:
+            sessions.append((str(item["date"]), SessionSummary.from_mapping(item)))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return sessions
