@@ -1,9 +1,7 @@
-"""The score view: a placeholder live engraver that paints the score in Qt.
+"""The score view: renders a Score with proper staff layout and cursor.
 
-This is deliberately simple: one system, staves stacked with 5 lines each, notes as
-filled ellipses with stems, bar lines as vertical lines, clefs and signatures as text.
-The real engraver (core/engraving plus a display list) replaces it later; until then
-this view must follow playback with a cursor and never crash on an empty score.
+One system per screen, staves with 5 lines, notes as filled note heads with stems,
+bar lines, clefs and time signatures. Placeholder until the core engraver is ready.
 """
 
 from __future__ import annotations
@@ -18,17 +16,19 @@ from PySide6.QtWidgets import QWidget
 from euterpes.core.model import Clef, EventKind, Score
 from euterpes.core.timing import TempoMap
 
+# Layout constants
 LINE_GAP = 9.0
 """Half the distance between staff lines, in pixels."""
 STAFF_SPACING = 48.0
 """Pixels between the last line of one staff and the first line of the next."""
-MARGIN_X = 16.0
-MARGIN_TOP = 28.0
+MARGIN_X = 40.0
+MARGIN_TOP = 40.0
+MARGIN_BOTTOM = 20.0
 HEAD_WIDTH = 11.0
 HEAD_HEIGHT = 8.0
-STEM_LENGTH = 30.0
-CLEF_OFFSET = {"treble": -1.5, "bass": 1.0}
-"""Staff steps (in half-line units, up positive) where the clef glyph sits."""
+STEM_LENGTH = 32.0
+BAR_LEFT = 20.0
+"""Space for clef and time signature."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,9 +44,9 @@ class _Layout:
     def x_of_written(self, position: Fraction, width: float) -> float:
         """The x of a written position, engraved spacing: proportional to onset."""
         if self.content_end <= 0:
-            return MARGIN_X
-        span = max(width - 2 * MARGIN_X, 1.0)
-        return MARGIN_X + float(position) / float(self.content_end) * span
+            return MARGIN_X + BAR_LEFT
+        span = max(width - 2 * MARGIN_X - BAR_LEFT, 1.0)
+        return MARGIN_X + BAR_LEFT + float(position) / float(self.content_end) * span
 
 
 def _step_y(step: float) -> float:
@@ -60,7 +60,7 @@ def _pitch_step(pitch) -> float:
 
 
 class ScoreView(QWidget):
-    """Paints one Score with a playback cursor; a placeholder for the real engraver."""
+    """Paints one Score with a playable cursor."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -73,17 +73,20 @@ class ScoreView(QWidget):
         self._timer = QTimer(self)
         self._timer.setInterval(16)  # about 60 Hz
         self._timer.timeout.connect(self.update)
-        self.setMinimumHeight(240)
+        self.setMinimumHeight(300)
         self._gradient_palette()
 
     def _gradient_palette(self) -> None:
-        """Pick drawing colours that follow the widget's palette."""
+        """Pick drawing colours from widget palette."""
+        from PySide6.QtCore import Qt
+
         self._ink = QColor(self.palette().color(self.palette().ColorRole.Text))
         self._staff_pen = QPen(self._ink, 1.0)
-        self._cursor_pen = QPen(QColor("#e05555"), 2.0)
+        self._cursor_pen = QPen(QColor("#e05555"), 2.5)
+        self._cursor_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
 
     def set_score(self, score: Score | None) -> None:
-        """Show ``score``; an empty or None score clears the view."""
+        """Display a score; None or empty clears the view."""
         self._score = score
         self._tempo = TempoMap(score) if score is not None else None
         self._cursor_written = Fraction(0)
@@ -91,7 +94,7 @@ class ScoreView(QWidget):
         self.update()
 
     def set_playing(self, playing: bool) -> None:
-        """Repaint at 60 Hz while the transport runs, otherwise only on change."""
+        """Enable 60 Hz repaint while playing."""
         self._playing = playing
         if playing:
             self._timer.start()
@@ -100,146 +103,188 @@ class ScoreView(QWidget):
             self.update()
 
     def set_constant_speed(self, enabled: bool) -> None:
-        """Switch the cursor between engraved spacing and time-linear placement."""
+        """Toggle between engraved and time-linear cursor."""
         self._constant_speed = enabled
         self.update()
 
     def move_cursor(self, seconds: float, written: Fraction) -> None:
-        """Place the cursor from transport performance time and its written position."""
+        """Update cursor from transport."""
         self._cursor_seconds = max(0.0, seconds)
         self._cursor_written = max(Fraction(0), written)
 
     def _layout(self) -> _Layout:
-        """Geometry of the painting: staff heights and content extent."""
+        """Calculate staff positions and content extent."""
         score = self._score
         if score is None:
             return _Layout(MARGIN_TOP, 0.0, MARGIN_TOP * 2, Fraction(0), 0.0)
         count = max(1, len(score.staves))
         staff_height = 4 * LINE_GAP
-        total = MARGIN_TOP + count * staff_height + max(0, count - 1) * STAFF_SPACING
+        total = MARGIN_TOP + count * staff_height + max(0, count - 1) * STAFF_SPACING + MARGIN_BOTTOM
         content_end = score.length
+        seconds = 0.0
         if self._tempo is not None and content_end > 0:
             seconds = float(self._tempo.written_to_seconds(content_end))
-        else:
-            seconds = 0.0
-        return _Layout(MARGIN_TOP, staff_height, total + MARGIN_TOP, content_end, seconds)
+        return _Layout(MARGIN_TOP, staff_height, total, content_end, seconds)
 
-    def sizeHint(self) -> QSize:  # noqa: N802 - Qt naming
-        """A modest default so layouts do not collapse the view."""
+    def sizeHint(self) -> QSize:  # noqa: N802
+        """Default size."""
         layout = self._layout()
-        return QSize(480, int(max(layout.total_height, 200.0)))
+        return QSize(800, int(max(layout.total_height, 300)))
 
-    # --- painting -------------------------------------------------------------
+    # --- painting ---
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt override
-        """Paint staves, notes, bar lines and the cursor."""
+    def paintEvent(self, event) -> None:  # noqa: N802
+        """Paint the score or a placeholder."""
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
             layout = self._layout()
             if self._score is None or not self._score.staves:
                 painter.setPen(self._ink)
+                font = QFont(self.font())
+                font.setPixelSize(14)
+                painter.setFont(font)
                 painter.drawText(
-                    int(MARGIN_X), int(MARGIN_TOP), "No score — type something on the left."
+                    int(MARGIN_X), int(MARGIN_TOP), "No score loaded. Type LilyPond on the left."
                 )
                 return
             self._paint_staves(painter, layout)
-            self._paint_signs(painter, layout)
+            self._paint_clefs_and_time(painter, layout)
             self._paint_notes(painter, layout)
             self._paint_bars(painter, layout)
             self._paint_cursor(painter, layout)
 
     def _paint_staves(self, painter: QPainter, layout: _Layout) -> None:
-        """Five lines per staff, evenly stacked."""
+        """Draw 5-line staves."""
         painter.setPen(self._staff_pen)
         width = float(self.width())
-        for index in range(len(self._score.staves)):
-            top = layout.top + index * (layout.staff_height + STAFF_SPACING)
-            for line in range(5):
-                y = top + line * LINE_GAP
+        for staff_idx in range(len(self._score.staves)):
+            top = layout.top + staff_idx * (layout.staff_height + STAFF_SPACING)
+            for line_idx in range(5):
+                y = top + line_idx * LINE_GAP
                 painter.drawLine(QPointF(MARGIN_X, y), QPointF(width - MARGIN_X, y))
 
-    def _paint_signs(self, painter: QPainter, layout: _Layout) -> None:
-        """Clef, key and time signature as text at the start of each staff."""
-        painter.setPen(self._ink)
+    def _paint_clefs_and_time(self, painter: QPainter, layout: _Layout) -> None:
+        """Draw clef and time signature at the start of each staff."""
         font = QFont("Segoe UI Symbol")
-        font.setPixelSize(int(LINE_GAP * 3.2))
+        font.setPixelSize(int(LINE_GAP * 3.5))
         painter.setFont(font)
-        for index, staff in enumerate(self._score.staves):
-            top = layout.top + index * (layout.staff_height + STAFF_SPACING)
+        painter.setPen(self._ink)
+
+        for staff_idx, staff in enumerate(self._score.staves):
+            top = layout.top + staff_idx * (layout.staff_height + STAFF_SPACING)
             middle = top + 2 * LINE_GAP
+
+            # Clef glyph at start
             clef = staff.clef_at(Fraction(0))
-            glyph = {"bass": "𝄢"}.get(clef.value, "𝄞")
-            offset = CLEF_OFFSET.get("bass" if clef is Clef.BASS else "treble", -1.5)
-            painter.drawText(QPointF(MARGIN_X + 6, middle + _step_y(offset * 2)), glyph)
-            time = self._score.time_at(Fraction(0))
-            painter.setFont(QFont(self.font().family(), weight=700))
-            x = MARGIN_X + 52
-            for digit in (time.numerator, time.denominator):
-                painter.drawText(QPointF(x, middle - LINE_GAP * 0.7), str(digit))
-                painter.drawText(QPointF(x, middle + LINE_GAP * 1.3), str(digit))
-                break  # both digits share x; drawn once, one above one below
-            painter.drawText(QPointF(x, middle + LINE_GAP * 1.3), str(time.denominator))
-            painter.setFont(font)
+            if clef == Clef.BASS:
+                glyph = "𝄢"
+                y_offset = 0.5 * LINE_GAP
+            elif clef == Clef.ALTO:
+                glyph = "𝄡"
+                y_offset = 0.0
+            else:  # TREBLE and variants
+                glyph = "𝄞"
+                y_offset = -0.5 * LINE_GAP
+
+            painter.drawText(QPointF(MARGIN_X + 2, middle + y_offset), glyph)
+
+            # Time signature
+            time_sig = self._score.time_at(Fraction(0))
+            ts_font = QFont(self.font().family())
+            ts_font.setPixelSize(int(LINE_GAP * 1.6))
+            ts_font.setBold(True)
+            painter.setFont(ts_font)
+            ts_x = MARGIN_X + 32
+            painter.drawText(QPointF(ts_x, middle - LINE_GAP), str(time_sig.numerator))
+            painter.drawText(QPointF(ts_x, middle + LINE_GAP * 1.2), str(time_sig.denominator))
 
     def _paint_notes(self, painter: QPainter, layout: _Layout) -> None:
-        """Every note event as an ellipse head with a stem."""
+        """Draw notes as ellipse heads with stems."""
         painter.setPen(self._staff_pen)
         painter.setBrush(self._ink)
         width = float(self.width())
-        for staff_index, staff in enumerate(self._score.staves):
-            top = layout.top + staff_index * (layout.staff_height + STAFF_SPACING)
+
+        for staff_idx, staff in enumerate(self._score.staves):
+            top = layout.top + staff_idx * (layout.staff_height + STAFF_SPACING)
             middle = top + 2 * LINE_GAP
+
             for voice in staff.voices:
                 for event in voice.events:
-                    if event.kind is not EventKind.NOTE:
+                    if event.kind != EventKind.NOTE:
                         continue
+
                     x = layout.x_of_written(event.onset, width)
-                    up = any(note.pitch.midi >= 71 for note in event.notes)
+                    # Determine stem direction
+                    if event.notes:
+                        avg_step = sum(_pitch_step(n.pitch) for n in event.notes) / len(
+                            event.notes
+                        )
+                        stem_up = avg_step < 0
+                    else:
+                        stem_up = True
+
                     for note in event.notes:
                         y = middle + _step_y(_pitch_step(note.pitch))
+                        # Draw note head
                         painter.drawEllipse(QPointF(x, y), HEAD_WIDTH / 2, HEAD_HEIGHT / 2)
-                        stem_x = x + HEAD_WIDTH / 2 if up else x - HEAD_WIDTH / 2
-                        direction = -1.0 if up else 1.0
-                        painter.drawLine(
-                            QPointF(stem_x, y),
-                            QPointF(stem_x, y + direction * STEM_LENGTH),
-                        )
+                        # Draw stem
+                        stem_x = x + (HEAD_WIDTH / 2 if stem_up else -(HEAD_WIDTH / 2))
+                        stem_y_end = y - (STEM_LENGTH if stem_up else STEM_LENGTH)
+                        painter.drawLine(QPointF(stem_x, y), QPointF(stem_x, stem_y_end))
 
     def _paint_bars(self, painter: QPainter, layout: _Layout) -> None:
-        """A vertical line through every staff where a bar ends."""
+        """Draw bar lines connecting all staves."""
         painter.setPen(self._staff_pen)
         width = float(self.width())
-        score = self._score
-        count = len(score.staves)
-        span = (count - 1) * (layout.staff_height + STAFF_SPACING)
-        for bar in score.bars:
-            x = layout.x_of_written(bar.end, width)
-            painter.drawLine(
-                QPointF(x, layout.top - LINE_GAP / 2),
-                QPointF(x, layout.top + span + layout.staff_height + LINE_GAP / 2),
-            )
+        staves = self._score.staves
+        staff_count = len(staves)
 
-    def _paint_cursor(self, painter: QPainter, layout: _Layout) -> None:
-        """The red play head: engraved spacing, or linear in seconds."""
-        if self._tempo is None or not self._score or not self._score.staves:
+        if staff_count == 0:
             return
-        width = float(self.width())
-        if self._constant_speed and layout.content_seconds > 0:
-            fraction = min(self._cursor_seconds / layout.content_seconds, 1.0)
-            x = MARGIN_X + fraction * (width - 2 * MARGIN_X)
-        else:
-            x = layout.x_of_written(self._cursor_written, width)
-        span = (len(self._score.staves) - 1) * (layout.staff_height + STAFF_SPACING)
-        painter.setPen(self._cursor_pen)
-        painter.drawLine(
-            QPointF(x, layout.top - LINE_GAP),
-            QPointF(x, layout.top + span + layout.staff_height + LINE_GAP),
+
+        top = layout.top - LINE_GAP / 2
+        bottom = (
+            layout.top
+            + (staff_count - 1) * (layout.staff_height + STAFF_SPACING)
+            + layout.staff_height
+            + LINE_GAP / 2
         )
 
-    # --- Qt plumbing -----------------------------------------------------------
+        for bar in self._score.bars:
+            x = layout.x_of_written(bar.end, width)
+            painter.drawLine(QPointF(x, top), QPointF(x, bottom))
+
+    def _paint_cursor(self, painter: QPainter, layout: _Layout) -> None:
+        """Draw the playback cursor."""
+        if self._tempo is None or not self._score or not self._score.staves:
+            return
+
+        width = float(self.width())
+        staves = self._score.staves
+        staff_count = len(staves)
+
+        if self._constant_speed and layout.content_seconds > 0:
+            fraction = min(self._cursor_seconds / layout.content_seconds, 1.0)
+            x = MARGIN_X + BAR_LEFT + fraction * (width - 2 * MARGIN_X - BAR_LEFT)
+        else:
+            x = layout.x_of_written(self._cursor_written, width)
+
+        top = layout.top - LINE_GAP
+        bottom = (
+            layout.top
+            + (staff_count - 1) * (layout.staff_height + STAFF_SPACING)
+            + layout.staff_height
+            + LINE_GAP
+        )
+
+        painter.setPen(self._cursor_pen)
+        painter.drawLine(QPointF(x, top), QPointF(x, bottom))
+
+    # --- helpers ---
 
     def written_at(self, seconds: float) -> Fraction:
-        """The written position of a performance moment, via the tempo map."""
+        """Convert performance time to written position."""
         if self._tempo is None:
             return Fraction(0)
         return self._tempo.seconds_to_written(seconds)
