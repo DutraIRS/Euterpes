@@ -558,6 +558,9 @@ Root documents: `README.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `ROADM
 
 ## 7. Milestones
 
+The work still to do is listed task by task, each with what makes it done, in
+[ROADMAP.md](ROADMAP.md). This section keeps the milestones and the reasoning.
+
 | # | Milestone | What you get | Release |
 |---|---|---|---|
 | M0 | Foundation | Repository skeleton, tooling, CI, ports, the architecture test | |
