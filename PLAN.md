@@ -680,6 +680,14 @@ from start to finish.
 
 - **M8** is research. It starts with a recorded evaluation set and target figures, and ends when
   the figures are met.
+  - An idea to explore, not yet a commitment: for acoustic polyphonic instruments (a real piano
+    or guitar, not a keyboard that already sends MIDI), chords are much harder to pick apart
+    than single notes. One approach worth trying is a short calibration step, asked of the user
+    once per instrument: play a few isolated notes, then a few chords, and learn from them the
+    parameters of a sound decomposition mapping (in the manner of non-negative matrix
+    factorisation, learning each note's spectral signature on *this* instrument, in *this*
+    room), rather than assuming one generic model fits every acoustic instrument. Needs its own
+    evaluation before it earns a place in M8's target figures.
 - **M9** adds Linux paths, a desktop entry, AppImage and Flatpak. The tests already run on Ubuntu
   from M0, so this is packaging work.
 - **M10** adds a Qt Quick interface over the same services, and the platform adapters. iOS needs a
