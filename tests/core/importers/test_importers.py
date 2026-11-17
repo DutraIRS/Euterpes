@@ -1,0 +1,338 @@
+"""Importing MusicXML, MIDI and LilyPond in TeX, and writing scores back as LilyPond."""
+
+import io
+import zipfile
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from euterpes.core.duration import Duration
+from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
+from euterpes.core.importers.midi import MidiError, parse_midi
+from euterpes.core.importers.musicxml import MusicXmlError
+from euterpes.core.importers.notate import note_values, pieces
+from euterpes.core.importers.writing import write_duration, write_key, write_pitch
+from euterpes.core.lilypond import parse
+from euterpes.core.midifile import write_midi
+from euterpes.core.model import Barline, EventKind, GroupKind
+from euterpes.core.pitch import Key, Pitch
+from euterpes.core.playback import PlayedNote
+from tests.builders import melody, score, simple_score, staff
+
+F = Fraction
+MINUET = Path(__file__).resolve().parents[2] / "fixtures" / "musicxml" / "minuet.musicxml"
+
+
+def sounding(text: str) -> list[tuple[Fraction, Fraction, list[str]]]:
+    """What a LilyPond text says, as (onset, length, pitches) per event."""
+    document = parse(text)
+    assert [d.text() for d in document.diagnostics] == []
+    return [(e.onset, e.length, [n.pitch.name() for n in e.notes]) for e in document.score.events()]
+
+
+# Notating lengths -----------------------------------------------------------------------------
+
+
+def test_lengths_become_plain_or_dotted_values_longest_first():
+    assert note_values(F(1)) == [Duration(0)]
+    assert note_values(F(3, 8)) == [Duration(2, 1)]
+    assert note_values(F(5, 8)) == [Duration(1), Duration(3)]
+    assert note_values(F(7, 16)) == [Duration(2, 2)]
+
+
+def test_a_length_crossing_a_bar_line_is_cut_there():
+    found = pieces(F(3, 4), F(1, 2), [F(1), F(2)])
+    assert [(p.onset, p.duration) for p in found] == [(F(3, 4), Duration(2)), (F(1), Duration(2))]
+
+
+@given(st.integers(1, 64), st.integers(0, 63))
+def test_pieces_add_up_and_never_cross_a_bar_line(sixteenths, start):
+    onset, length = F(start, 16), F(sixteenths, 16)
+    bar_lines = [F(n) for n in range(1, 10)]
+    found = pieces(onset, length, bar_lines)
+    assert sum((p.length for p in found), F(0)) == length
+    for piece in found:
+        assert not any(piece.onset < line < piece.onset + piece.length for line in bar_lines)
+
+
+# Writing --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("name", "written"),
+    [
+        ("C4", "c"),
+        ("C5", "c'"),
+        ("C3", "c,"),
+        ("F#4", "fis"),
+        ("Bb2", "bes,,"),
+        ("Eb4", "es"),
+        ("Ab4", "as"),
+        ("Ebb4", "eses"),
+        ("C##4", "cisis"),
+    ],
+)
+def test_pitches_are_written_in_dutch_inside_fixed_c(name, written):
+    assert write_pitch(Pitch.parse(name)) == written
+
+
+@pytest.mark.parametrize(
+    ("duration", "written"),
+    [
+        (Duration(2), "4"),
+        (Duration(3, 1), "8."),
+        (Duration(-1), "\\breve"),
+        (Duration(0, 0, F(3, 4)), "1*3/4"),
+        (Duration(0, 0, F(3)), "1*3"),
+    ],
+)
+def test_durations(duration, written):
+    assert write_duration(duration) == written
+
+
+@pytest.mark.parametrize(
+    ("key", "written"),
+    [
+        (Key(0), "\\key c \\major"),
+        (Key(1), "\\key g \\major"),
+        (Key(-3), "\\key es \\major"),
+        (Key(0, "minor"), "\\key a \\minor"),
+        (Key(-1, "minor"), "\\key d \\minor"),
+        (Key(6), "\\key fis \\major"),
+    ],
+)
+def test_keys(key, written):
+    assert write_key(key) == written
+
+
+def test_a_written_score_reads_back_the_same():
+    original = score(
+        staff(
+            melody("C4:1/4 D4:1/8 E4:1/8 r:1/4 G4+B4:1/4~ G4+B4:1/2 A4:1/12 B4:1/12 C5:1/12 D5:1/4")
+        ),
+        time=(3, 4),
+        tempo=90,
+        header=(("title", 'The "Test"'),),
+    )
+    text = write_score(original)
+    assert 'title = "The \\"Test\\""' in text
+    assert sounding(text) == [
+        (e.onset, e.length, [n.pitch.name() for n in e.notes])
+        for e in original.events()
+    ]
+
+
+def test_two_voices_on_a_staff_are_written_as_voices():
+    original = score(
+        staff(melody("E5:1/2 F5:1/2", voice=1), melody("C4:1/4 r:1/4 D4:1/2", voice=2))
+    )
+    text = write_score(original)
+    assert "\\voiceOne" in text and "\\voiceTwo" in text
+    document = parse(text)
+    assert sorted(v.number for v in document.score.staves[0].voices) == [1, 2]
+
+
+def test_a_pickup_bar_is_written_as_partial():
+    text = write_score(simple_score("G4:1/4 C5:3/4", time=(3, 4), partial=F(1, 4)))
+    assert "\\partial 4" in text
+    assert parse(text).score.bars[0].number == 0
+
+
+# MusicXML ---------------------------------------------------------------------------------------
+
+
+def test_the_minuet_fixture_reads_with_everything_in_place():
+    found = read_musicxml(MINUET.read_bytes())
+    assert found.title == "Little Minuet"
+    assert found.header_field("composer") == "Anon."
+    assert found.groups[0].kind is GroupKind.BRACE
+    assert [change.time.numerator for change in found.times] == [3]
+    assert found.tempos[0].per_minute == 100
+    assert found.bars[-1].barline is Barline.FINAL
+    upper = found.staves[0].voices[0].events
+    assert [n.pitch.name() for e in upper[:5] for n in e.notes] == ["D5", "G4", "A4", "B4", "C5"]
+    assert upper[0].dynamic == "mf"
+    assert upper[5].articulations == ("staccato",) and upper[5].notes[0].tie
+    assert [e.tuplet.numerator for e in upper[7:10]] == [3, 3, 3]
+    lower = found.staves[1].voices[0].events
+    assert [n.pitch.name() for n in lower[0].notes] == ["G3", "B3"]
+    assert lower[-1].kind is EventKind.MEASURE_REST
+    assert found.staves[1].keys[0].key == Key(1)
+
+
+def test_the_minuet_writes_and_reads_back():
+    text = write_score(read_musicxml(MINUET.read_bytes()))
+    events = sounding(text)
+    assert events[7] == (F(5, 4), F(1, 12), ["F#4"])
+    assert (F(0), F(1, 2), ["G3", "B3"]) in events
+
+
+def test_compressed_musicxml_is_read_through_its_container():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(
+            "META-INF/container.xml",
+            '<container><rootfiles><rootfile full-path="score.xml"/></rootfiles></container>',
+        )
+        archive.writestr("score.xml", MINUET.read_bytes())
+    assert read_musicxml(buffer.getvalue()).title == "Little Minuet"
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        (b"<score-timewise/>", "timewise"),
+        (b"<html/>", "not a MusicXML"),
+        (b"<score-partwise>", "well-formed"),
+        (b"PK\x03\x04broken", "compressed"),
+    ],
+)
+def test_unreadable_musicxml_is_refused_with_a_reason(data, message):
+    with pytest.raises(MusicXmlError, match=message):
+        read_musicxml(data)
+
+
+def test_entities_are_never_expanded():
+    hostile = b'<?xml version="1.0"?><!DOCTYPE s [<!ENTITY e SYSTEM "file:///c:/windows/win.ini">]><score-partwise>&e;</score-partwise>'
+    with pytest.raises(MusicXmlError):
+        read_musicxml(hostile)
+
+
+# MIDI ---------------------------------------------------------------------------------------------
+
+
+def midi_bytes(notes):
+    buffer = io.BytesIO()
+    write_midi(notes, buffer)
+    return buffer.getvalue()
+
+
+def played(start, end, pitch, staff_number=0):
+    return PlayedNote(start, end, pitch, 80, staff_number, 0, 0)
+
+
+def test_a_recording_is_placed_on_the_grid_and_in_bars():
+    notes = [
+        played(0.02, 0.48, 60),
+        played(0.51, 0.74, 62),
+        played(0.76, 1.01, 64),
+        played(1.0, 2.9, 65),
+    ]
+    found = read_midi(midi_bytes(notes))
+    events = [(e.onset, e.length, [n.pitch.name() for n in e.notes]) for e in found.events()]
+    assert events[:3] == [
+        (F(0), F(1, 4), ["C4"]),
+        (F(1, 4), F(1, 8), ["D4"]),
+        (F(3, 8), F(1, 8), ["E4"]),
+    ]
+    assert found.tempos[0].per_minute == 120
+
+
+def test_a_long_note_is_tied_across_the_bar_line():
+    found = read_midi(midi_bytes([played(1.5, 2.5, 67)]))
+    tied = [e for e in found.events() if e.notes]
+    assert [(e.onset, e.length, e.notes[0].tie) for e in tied] == [
+        (F(3, 4), F(1, 4), True),
+        (F(1), F(1, 4), False),
+    ]
+
+
+def test_both_hands_at_once_make_a_piano_staff():
+    notes = [played(i * 0.5, i * 0.5 + 0.45, 72 - i) for i in range(4)] + [played(0.0, 1.9, 48)]
+    found = read_midi(midi_bytes(notes))
+    assert len(found.staves) == 2 and found.groups[0].kind is GroupKind.BRACE
+    assert found.staves[1].clefs[0].clef.value == "bass"
+
+
+def test_one_line_crossing_middle_c_stays_on_one_staff():
+    notes = [played(i * 0.5, i * 0.5 + 0.4, pitch) for i, pitch in enumerate((64, 62, 59, 57))]
+    assert len(read_midi(midi_bytes(notes)).staves) == 1
+
+
+def test_a_flat_key_spells_with_flats():
+    data = bytearray(midi_bytes([played(0.0, 0.5, 70)]))
+    tempo_track_end = data.index(b"\x00\xff\x2f\x00")
+    data[tempo_track_end:tempo_track_end] = b"\x00\xff\x59\x02\xfe\x00"  # two flats, major
+    track_length = int.from_bytes(data[18:22], "big") + 6
+    data[18:22] = track_length.to_bytes(4, "big")
+    found = read_midi(bytes(data))
+    assert found.staves[0].keys[0].key == Key(-2)
+    assert next(found.events()).notes[0].pitch.name() == "Bb4"
+
+
+def test_a_recording_round_trips_through_lilypond():
+    notes = [
+        played(i * 0.25, i * 0.25 + 0.2, 60 + step)
+        for i, step in enumerate((0, 2, 4, 5, 7, 9, 11, 12))
+    ]
+    text = write_score(read_midi(midi_bytes(notes)))
+    assert [pitches for _, _, pitches in sounding(text) if pitches] == [
+        [n] for n in ("C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5")
+    ]
+
+
+@settings(max_examples=30, deadline=None)
+@given(
+    st.lists(
+        st.tuples(st.integers(0, 31), st.integers(1, 8), st.integers(48, 84)),
+        min_size=1,
+        max_size=20,
+    )
+)
+def test_any_recording_imports_into_something_the_reader_accepts(raw):
+    notes = [
+        played(start * 0.125, start * 0.125 + length * 0.125, pitch) for start, length, pitch in raw
+    ]
+    text = write_score(read_midi(midi_bytes(notes)))
+    assert parse(text).diagnostics == ()
+
+
+@pytest.mark.parametrize(
+    "data", [b"", b"RIFF....", b"MThd\x00\x00\x00\x06\x00\x01\x00\x01\xe7\x28"]
+)
+def test_unreadable_midi_is_refused(data):
+    with pytest.raises(MidiError):
+        parse_midi(data)
+
+
+def test_running_status_and_note_on_with_velocity_zero_end_notes():
+    track = (
+        b"\x00\x90\x3c\x40"
+        + b"\x60\x3c\x00"
+        + b"\x00\x3e\x40"
+        + b"\x60\x3e\x00"
+        + b"\x00\xff\x2f\x00"
+    )
+    data = (
+        b"MThd"
+        + (6).to_bytes(4, "big")
+        + (0).to_bytes(2, "big")
+        + (1).to_bytes(2, "big")
+        + (96).to_bytes(2, "big")
+    )
+    data += b"MTrk" + len(track).to_bytes(4, "big") + track
+    found = parse_midi(data)
+    assert [(n.start, n.end, n.pitch) for n in found.notes] == [(0, 96, 60), (96, 192, 62)]
+
+
+# TeX ----------------------------------------------------------------------------------------------
+
+
+def test_lilypond_fragments_are_found_in_tex_in_order():
+    tex = r"""
+    \documentclass{article}
+    Inline \lilypond[fragment]{ c'4 d' e' } here.
+    \begin{lilypond}[quote]
+    \relative { g'4 a b c }
+    \end{lilypond}
+    \lilypond{ { e f } }
+    \begin{lilypond}  \end{lilypond}
+    """
+    assert lilypond_fragments(tex) == ["c'4 d' e'", r"\relative { g'4 a b c }", "{ e f }"]
+
+
+def test_an_unclosed_inline_fragment_is_skipped():
+    assert lilypond_fragments(r"\lilypond{ c d e") == []
