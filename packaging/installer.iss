@@ -1,6 +1,9 @@
 ; Inno Setup script for Euterpes. Built by packaging/build.ps1.
 #define AppName "Euterpes"
 #define AppVersion GetEnv("EUTERPES_VERSION")
+#if AppVersion == ""
+  #error Build with packaging/build.ps1, which sets EUTERPES_VERSION.
+#endif
 #define AppPublisher "Euterpes contributors"
 #define AppURL "https://dutrairs.github.io/Euterpes/"
 #define AppExeName "Euterpes.exe"
@@ -52,13 +55,62 @@ Root: HKCU; Subkey: "Software\Classes\Euterpes.Score\shell\open\command"; ValueT
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-function InitializeSetup(): Boolean;
+const
+  SettingsKey = 'Software\Euterpes';
+  LibraryKey = 'Software\Euterpes\Euterpes\library';
+
+{ The library folder chosen in Euterpes, or an empty string. }
+function LibraryFolder(): String;
 begin
-  if GetEnv('EUTERPES_VERSION') = '' then
-    begin
-      MsgBox('Build with packaging/build.ps1, which sets EUTERPES_VERSION.', mbError, MB_OK);
-      Result := False;
-    end
-  else
-    Result := True;
+  if not RegQueryStringValue(HKCU, LibraryKey, 'path', Result) then
+    Result := '';
+end;
+
+{ Whether a silent uninstall was asked to delete the data too: /DELETEDATA. }
+function DeleteDataAsked(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/DELETEDATA') = 0 then
+      Result := True;
+end;
+
+{ The library, the settings, the logs and the caches. Scores saved elsewhere are kept. }
+procedure DeleteData(LibraryPath: String);
+begin
+  if (LibraryPath <> '') and DirExists(LibraryPath) then
+    DelTree(LibraryPath, True, True, True);
+  DelTree(ExpandConstant('{localappdata}\{#AppName}'), True, True, True);
+  RegDeleteKeyIncludingSubkeys(HKCU, SettingsKey);
+end;
+
+function AskToDeleteData(LibraryPath: String): Boolean;
+var
+  Question: String;
+begin
+  Question := 'Also delete your Euterpes library and all of Euterpes'' data?' + #13#10#13#10;
+  if LibraryPath <> '' then
+    Question := Question + 'The library, with every piece in it:' + #13#10 + LibraryPath
+      + #13#10#13#10;
+  Question := Question + 'The settings, logs and caches go too. Scores you saved anywhere else '
+    + 'are kept. Choose No to keep everything, for example to install Euterpes again.';
+  Result := MsgBox(Question, mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  LibraryPath: String;
+begin
+  if CurUninstallStep <> usPostUninstall then
+    Exit;
+  LibraryPath := LibraryFolder();
+  if UninstallSilent() then
+  begin
+    if DeleteDataAsked() then
+      DeleteData(LibraryPath);
+  end
+  else if AskToDeleteData(LibraryPath) then
+    DeleteData(LibraryPath);
 end;

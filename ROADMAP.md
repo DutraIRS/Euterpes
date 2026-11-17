@@ -86,11 +86,11 @@ themes, the error window, the update notice and the first version of the adventu
 
 ## F. Installing and uninstalling
 
-- [ ] **F1 Test the installer and the uninstaller.** A script installs silently into a temp
+- [x] **F1 Test the installer and the uninstaller.** A script installs silently into a temp
   folder, runs `--self-test`, checks the shortcuts and the file association, uninstalls, and
   checks that nothing is left but what the user chose to keep. *Done when* it passes on this
   machine and its log is kept with the release.
-- [ ] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
+- [x] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
   and all data (settings, logs, caches); the default keeps them. *Done when* F1 tests both
   answers.
 - [ ] **F3 The Store package (MSIX).**
