@@ -9,6 +9,7 @@ from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.nav_rail import WRITE
 from euterpes.ui.score_view import load_music_font
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -39,6 +40,15 @@ def test_typing_changes_the_score(window, qt):
     shown._reread_now()
     assert len(shown._document.score.staves) == 1
     assert "*" in shown.windowTitle()
+
+
+def test_opening_a_library_piece_loads_it_as_a_new_unsaved_score(window):
+    shown, _clock, _synth = window
+    shown._open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")
+    assert len(shown._document.score.staves) == 1
+    assert shown.page == WRITE
+    assert shown._session.path is None
+    assert shown._session.dirty
 
 
 def test_clicking_a_note_selects_its_text(window):

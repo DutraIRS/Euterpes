@@ -51,6 +51,16 @@ def test_pieces_are_found_at_any_depth_and_in_any_mix_of_depths(tmp_path):
     assert slugs == {"flat-piece", "one-deep", "three-deep"}
 
 
+def test_entries_pairs_each_piece_with_the_folders_that_hold_it(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece("flat-piece"), {})
+    library.add_piece(_piece("nested-piece"), {}, under="Era/Composer")
+
+    found = {piece.slug: parts for parts, piece in library.entries()}
+
+    assert found == {"flat-piece": (), "nested-piece": ("Era", "Composer")}
+
+
 def test_added_pieces_are_listed_sorted_by_composer_then_title(tmp_path):
     library = Library(tmp_path)
     library.add_piece(_piece("b-piece", title="Z", composer="B"), {})
