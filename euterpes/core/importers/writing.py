@@ -33,7 +33,7 @@ FIXED_OCTAVE = 4
 _STEP_NAMES = "cdefgab"
 _SUFFIXES = {-2: "eses", -1: "es", 0: "", 1: "is", 2: "isis"}
 _SHORT = {(2, -1): "es", (2, -2): "eses", (5, -1): "as", (5, -2): "ases"}
-_CLEFS = {
+CLEF_NAMES = {
     Clef.TREBLE: "treble",
     Clef.BASS: "bass",
     Clef.ALTO: "alto",
@@ -211,7 +211,8 @@ class _VoiceWriter:
         found: list[tuple[Fraction, int, str]] = []
         if self.directives:
             found += [
-                (change.position, 1, f"\\clef {_CLEFS[change.clef]}") for change in self.staff.clefs
+                (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
+                for change in self.staff.clefs
             ]
             found += [
                 (change.position, 2, write_key(change.key))

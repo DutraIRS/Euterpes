@@ -46,8 +46,11 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, AUDIVERIS_URL, DOCS_URL, SPONSOR_URL, __version__, settings
+from euterpes.core.importers.writing import write_score
+from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
 from euterpes.core.midifile import write_midi
+from euterpes.core.parts import extract_part
 from euterpes.core.ports import MidiInput
 from euterpes.core.transport import TransportState
 from euterpes.dsp.volume import MasterVolume
@@ -67,6 +70,7 @@ from euterpes.services.player import Player
 from euterpes.services.practice import Practice
 from euterpes.services.session import Session
 from euterpes.ui import icons, library_seed
+from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
 from euterpes.ui.keyboard import PianoKeyboard
@@ -75,7 +79,7 @@ from euterpes.ui.library_add_dialog import LibraryPieceDialog
 from euterpes.ui.library_page import LibraryPage
 from euterpes.ui.library_setup_dialog import LibrarySetupDialog
 from euterpes.ui.metronome_page import MetronomePage
-from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTISE, TUNER, WRITE, NavRail
+from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTISE, TUNER, WRITE, NavRail
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.score_view import ScoreView
@@ -105,7 +109,7 @@ EXPORTS = {
 }
 """Each export by key: its menu text, file filter and suffix."""
 
-_STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
+_STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
 log = logging.getLogger(__name__)
 
 
@@ -198,6 +202,7 @@ class MainWindow(QMainWindow):
         self._tuner = TunerPage()
         self._metronome = MetronomePage(player)
         self._library_page = LibraryPage()
+        self._composition = CompositionPage()
         self._practice = PracticeController(
             Practice(player), player, self._panel, self._keyboard, self._view, midi, listener
         )
@@ -281,7 +286,8 @@ class MainWindow(QMainWindow):
         self._splitter.setSizes([380, 900, 290])
         column.addWidget(self._splitter, 1)
         column.addWidget(self._keyboard)
-        for page in (score_page, self._tuner, self._metronome, self._library_page):
+        pages = (score_page, self._tuner, self._metronome, self._library_page, self._composition)
+        for page in pages:
             self._stack.addWidget(page)
         right = QWidget()
         right_column = QVBoxLayout(right)
@@ -380,6 +386,7 @@ class MainWindow(QMainWindow):
             )
         self._action(view, _("&Metronome"), lambda: self.show_page(METRONOME), "Ctrl+4")
         self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+5")
+        self._action(view, _("&Composition"), lambda: self.show_page(COMPOSITION), "Ctrl+6")
         view.addSeparator()
         self._action(view, _("Zoom &in"), lambda: self._zoom(1.15), QKeySequence.StandardKey.ZoomIn)
         self._action(
@@ -440,6 +447,9 @@ class MainWindow(QMainWindow):
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
         self._library_page.open_requested.connect(self._open_from_library)
         self._library_page.setup_requested.connect(self.choose_library_location)
+        self._composition.insert_requested.connect(self._insert_snippet)
+        self._composition.extract_requested.connect(self._extract_part)
+        self._composition.event_clicked.connect(self._composition_event_clicked)
 
     def _restore_options(self) -> None:
         metronome = settings.get(settings.METRONOME_ON)
@@ -543,6 +553,7 @@ class MainWindow(QMainWindow):
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
         self._practice.set_score(self._document.score)
+        self._composition.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
         self._bar.show_problems(len(self._editor.problems))
         self._update_title()
@@ -1007,6 +1018,45 @@ class MainWindow(QMainWindow):
             return
         self._library_page.set_library(library)
         self._bar.flash(_("Added {name} to the library").format(name=piece.title))
+
+    # Composition ----------------------------------------------------------------------------
+
+    def _insert_snippet(self, snippet: str) -> None:
+        """Insert a new staff's text at the cursor, or at the end if there is none."""
+        self.show_page(WRITE)
+        cursor = self._editor.textCursor()
+        cursor.insertText(snippet)
+        self._editor.setTextCursor(cursor)
+
+    def _extract_part(self, staff_number: int) -> None:
+        """Save one staff as a score of its own, as plain LilyPond text."""
+        try:
+            part = extract_part(self._document.score, staff_number)
+        except ValueError:
+            return
+        stem = part.staves[0].name or part.title or "part"
+        suggestion = str(Path(self._folder()) / (slugify(stem) + ".ly"))
+        name, _filter = QFileDialog.getSaveFileName(
+            self, _("Extract this part"), suggestion, SCORE_FILTER
+        )
+        if not name:
+            return
+        path = Path(name) if Path(name).suffix else Path(name).with_suffix(".ly")
+        try:
+            path.write_text(write_score(part), encoding="utf-8", newline="")
+        except OSError as error:
+            QMessageBox.warning(
+                self, APP_NAME, _("Could not write {name}: {error}").format(
+                    name=path.name, error=error
+                )
+            )
+            return
+        self._bar.flash(_("Saved {name}").format(name=path.name))
+
+    def _composition_event_clicked(self, event_id: int) -> None:
+        """An out-of-range note was chosen: show it on the Write page."""
+        self.show_page(WRITE)
+        self._note_clicked(event_id)
 
     def _no_engine(self) -> None:
         box = QMessageBox(self)
