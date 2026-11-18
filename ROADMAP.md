@@ -24,7 +24,7 @@ themes, the error window, the update notice and the first version of the adventu
   *Done when* every command is a pure text edit with unit tests, a property test shows that an
   edit never changes the pitch or length of a note it did not touch, a UI test drives each
   command, and each is undone by one Undo.
-- [] A1.a: we still have problems with the drag and drop: we can't see the sign midway being dragged. Also, we should be able to click the sign on the toolbar then click on the staff to apply it. The vertical bar that indicates the current position should be slideable or placed by clicking. We should have in the toolbar different mouse modes for selection, note entry and other actions. We still lack several common signs and marks for the partiture, like adding comments, dynamics, articulations, respiration etc. We need the viewer to be able to adapt so as not to become cluttered and overlapped. Also allow for emoji placement and free hand drawing on the staff.
+- [~] A1.a: drag-and-drop preview (drag pixmap has a hotspot, target note lights up, ghost note during pitch drag); click-on-toolbar then click-on-staff applies the symbol; cursor bar is placed by clicking the bare staff; Select and Write mouse modes in the palette; staccatissimo, mordent, prallprall, turn, respiration and segno marks added. Still open: text comments on the staff, emoji placement, freehand drawing, adaptive viewer de-cluttering.
 - [x] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
   letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
   and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
