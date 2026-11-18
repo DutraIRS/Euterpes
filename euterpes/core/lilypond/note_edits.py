@@ -864,3 +864,36 @@ def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
         return _settle(document, [edit], {event_id}, span.start)
     edit = (span.end, span.end, HAIRPIN_FORMS[kind][0])
     return _settle(document, [edit], {event_id}, span.start)
+
+
+_MARKUP_START = r"-\markup"
+
+
+def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
+    r"""Put a text annotation above a note, replace the one it has, or take it away.
+
+    The text is wrapped as ``-\markup { text }`` after the note. An empty string removes it.
+    Emoji and unicode are passed through to LilyPond as-is.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    _ev = _event(document, event_id)
+    syntax, span = _ev[1], _ev[2]
+    start = _duration_end(syntax)
+    existing = _find(document.text[start : span.end], (_MARKUP_START,))
+    if existing is not None:
+        at, _form = existing
+        brace_open = document.text.find("{", start + at)
+        if brace_open >= 0:
+            brace_close = document.text.find("}", brace_open)
+            if brace_close >= 0:
+                if not text:
+                    edit = (start + at, brace_close + 1, "")
+                    return _settle(document, [edit], {event_id}, span.start)
+                edit = (brace_open + 1, brace_close, f" {text} ")
+                return _settle(document, [edit], {event_id}, span.start)
+    if not text:
+        return _settle(document, [], {event_id}, span.start)
+    edit = (span.end, span.end, f"{_MARKUP_START} {{ {text} }}")
+    return _settle(document, [edit], {event_id}, span.start)

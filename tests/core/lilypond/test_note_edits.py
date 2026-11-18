@@ -129,6 +129,17 @@ def test_breath_mordent_turn_and_segno_can_be_added_and_taken_away():
     assert _edit(r"{ c'4\mordent d' }", toggle_mark, 0, "mordent") == r"{ c'4 d' }"
 
 
+def test_text_can_be_added_replaced_and_cleared():
+    from euterpes.core.lilypond.note_edits import set_text_mark
+
+    marked = _edit(r"{ c'4 d' }", set_text_mark, 0, "cresc.")
+    assert marked == r"{ c'4-\markup { cresc. } d' }"
+    replaced = _edit(marked, set_text_mark, 0, "dim.")
+    assert replaced == r"{ c'4-\markup { dim. } d' }"
+    cleared = _edit(replaced, set_text_mark, 0, "")
+    assert cleared == r"{ c'4 d' }"
+
+
 def test_a_dynamic_is_added_replaced_and_taken_away():
     loud = _edit(r"{ c'4 }", set_dynamic, 0, "f")
     assert loud == r"{ c'4\f }"

@@ -36,6 +36,7 @@ from euterpes.core.lilypond.note_edits import (
     set_alteration,
     set_duration,
     set_dynamic,
+    set_text_mark,
     to_rest,
     toggle_dot,
     toggle_hairpin,
@@ -229,6 +230,8 @@ class StaffEditor(QObject):
             self._apply(toggle_hairpin, argument)
         elif word == "dynamic":
             self._apply(set_dynamic, argument)
+        elif word == "text":
+            self._apply(set_text_mark, argument)
 
     def _apply(self, make: Callable[..., TextEdit], *arguments: object) -> None:
         """Make the same change to every selected note: one step for Undo."""
