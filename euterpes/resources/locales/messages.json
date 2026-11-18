@@ -465,7 +465,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:682"
+   "euterpes/core/lilypond/interpreter.py:679"
   ]
  },
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
