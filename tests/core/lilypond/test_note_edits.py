@@ -172,3 +172,75 @@ def test_an_edit_never_changes_a_note_it_did_not_touch(notes, data):
         (e.notes[0].pitch if e.notes else None, e.length) for i, e in enumerate(after) if i != index
     ]
     assert after_others == before_others
+
+
+# Several notes at once ---------------------------------------------------------------------
+
+from euterpes.core.lilypond.note_edits import (  # noqa: E402
+    clips_text,
+    copy_events,
+    delete_many,
+    key_interval,
+    move_many,
+    paste_after,
+    transpose,
+)
+from euterpes.core.pitch import Interval, Key  # noqa: E402
+
+
+def _ids(text, *indexes):
+    events = _events(text)
+    return [events[i].id for i in indexes]
+
+
+def test_a_selection_moves_together_and_the_rest_keeps_its_pitch():
+    text = r"\relative c' { c4 d e f g a }"
+    edit = move_many(parse(text), _ids(text, 1, 2, 3), 1)
+    assert _pitches(edit.apply(text)) == ["C4", "E4", "F4", "G4", "G4", "A4"]
+
+
+def test_deleting_a_selection_leaves_rests_and_the_other_octaves_alone():
+    text = r"\relative c' { c4 e g c }"
+    edit = delete_many(parse(text), _ids(text, 1, 2))
+    assert _pitches(edit.apply(text)) == ["C4", "r", "r", "C5"]
+
+
+def test_the_whole_score_transposes_with_its_key_signature():
+    text = r"\relative c' { \key g \major g4 a b d }"
+    major_second = Interval(1, 2)
+    edited = transpose(parse(text), major_second).apply(text)
+    assert r"\key a \major" in edited
+    assert _pitches(edited) == ["A3", "B3", "C#4", "E4"]
+
+
+def test_transposing_spells_by_the_interval_not_the_key():
+    text = r"{ bes'4 f'' }"
+    edited = transpose(parse(text), Interval(2, 4)).apply(text)  # up a major third
+    assert _pitches(edited) == ["D5", "A5"]
+
+
+def test_a_selection_transposes_down_an_octave_and_a_fifth():
+    text = r"\relative c'' { c4 e g c }"
+    edited = transpose(parse(text), Interval(-4, -7), _ids(text, 0, 1)).apply(text)
+    assert _pitches(edited)[:2] == ["F4", "A4"] and _pitches(edited)[2:] == ["G5", "C6"]
+
+
+def test_key_interval_takes_the_nearest_way():
+    assert key_interval(Key(0), Key(2)) == Interval(1, 2)  # C to D major: up a tone
+    assert key_interval(Key(0), Key(-1)) == Interval(3, 5)  # C to F: up a fourth
+
+
+def test_copy_paste_respells_for_where_the_notes_land():
+    text = r"\relative c' { c4 d e f | g a b c }"
+    clips = copy_events(parse(text), _ids(text, 0, 1, 2))
+    assert [c.pitches[0].name() for c in clips] == ["C4", "D4", "E4"]
+    last = _ids(text, 7)[0]
+    edited = paste_after(parse(text), last, clips).apply(text)
+    assert _pitches(edited)[-3:] == ["C4", "D4", "E4"]
+    assert clips_text(clips).startswith(r"\fixed c' {")
+
+
+def test_copying_from_two_staves_is_refused():
+    text = r"<< \new Staff { c'4 d' } \new Staff { e'4 f' } >>"
+    with pytest.raises(EditError):
+        copy_events(parse(text), _ids(text, 0, 2))
