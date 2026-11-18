@@ -11,7 +11,7 @@
 # script first backs up the settings and the local data, points the library setting at a
 # throwaway folder (and stops unless that took), and restores everything afterwards, even if
 # a check fails. Your own library is never touched. The log is kept in the temporary folder.
-param([switch]$DeleteData)
+param([switch]$DeleteData, [switch]$DownloadSoundfont)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $setup = Join-Path $root "dist\Euterpes-Setup.exe"
@@ -47,13 +47,15 @@ if ($hadSettings) { & reg export $settings $settingsBackup /y | Out-Null }
 $local = Join-Path $env:LOCALAPPDATA "Euterpes"
 $localBackup = Join-Path $work "local-backup"
 if (Test-Path $local) { Copy-Item $local $localBackup -Recurse }
-Note "Testing $setup in $work (delete data: $DeleteData)"
+Note "Testing $setup in $work (delete data: $DeleteData; soundfont: $DownloadSoundfont)"
 
 try {
-    $install = Start-Process $setup -Wait -PassThru -ArgumentList @(
+    $installArgs = @(
         "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=",
         "/DIR=`"$app`"", "/LOG=`"$(Join-Path $work 'install.log')`""
     )
+    if ($DownloadSoundfont) { $installArgs += "/DOWNLOADSOUNDFONT" }
+    $install = Start-Process $setup -Wait -PassThru -ArgumentList $installArgs
     Check ($install.ExitCode -eq 0) "the installer finished without an error"
     Check (Test-Path (Join-Path $app "Euterpes.exe")) "the program is installed in the chosen folder"
     $selfTest = Start-Process (Join-Path $app "Euterpes.exe") -ArgumentList "--self-test" -Wait -PassThru
@@ -63,6 +65,13 @@ try {
     Check (Test-Path $uninstallKey) "Windows lists Euterpes as installed"
 
     $library = Join-Path $work "library"
+    if ($DownloadSoundfont) {
+        $sf = Join-Path $local "Soundfonts\GeneralUser.sf2"
+        Check (WaitUntil { Test-Path $sf }) "the soundfont was downloaded into the program's folder"
+        Check ((Get-Item $sf).Length -gt 1000000) "the downloaded soundfont is a real SoundFont 2 file"
+        $sfPref = (Get-ItemProperty "$settingsPath\Euterpes")."sound\soundfont"
+        Check ($sfPref -eq $sf) "the soundfont setting points at the downloaded file"
+    }
     if ($DeleteData) {
         New-Item -ItemType Directory -Force -Path $library | Out-Null
         Set-Content -Path (Join-Path $library "piece.ly") -Value "{ c'4 }"
