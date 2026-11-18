@@ -177,3 +177,26 @@ def test_a_sixteen_bar_melody_is_entered_from_the_keyboard_alone(window):
     score = window._document.score
     assert len(score.bars) >= 15
     assert [e.notes[0].pitch.step for e in score.events() if e.notes][1:6] == [1, 2, 3, 4, 5]
+
+
+def test_select_mode_stops_a_click_on_the_staff_from_writing(window):
+    window._palette.chosen.emit("value 2")  # quarter notes armed
+    window._palette.mode_chosen.emit("select")
+    place = Place(system=0, staff=0, position=Fraction(0), step=0)
+    window._view.place_clicked.emit(place)
+    assert _names(window)[:4] == ["C4", "D4", "E4", "r"]  # nothing written
+
+
+def test_write_mode_lets_a_click_on_the_staff_write(window):
+    window._palette.chosen.emit("value 2")  # quarter notes armed
+    window._palette.mode_chosen.emit("write")
+    place = Place(system=0, staff=0, position=Fraction(0), step=2)
+    window._view.place_clicked.emit(place)
+    assert _names(window)[0] != "C4"  # a new note was written
+
+
+def test_a_click_on_the_bare_staff_without_a_value_moves_the_cursor(window):
+    window._palette.set_value(None)
+    place = Place(system=0, staff=0, position=Fraction(1, 4), step=0)
+    window._view.place_clicked.emit(place)
+    assert window._view._cursor == Fraction(1, 4)
