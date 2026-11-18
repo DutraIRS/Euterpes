@@ -32,6 +32,14 @@ def copies_dir() -> Path:
     return local_data_dir() / COPIES_FOLDER
 
 
+def installed_fonts() -> list[Path]:
+    """Every SoundFont 2 file copied into the program's own folder, sorted by name."""
+    folder = copies_dir()
+    if not folder.is_dir():
+        return []
+    return sorted(folder.glob("*.sf2"))
+
+
 def preset_key(preset: PresetInfo) -> str:
     """A preset as it is kept in the preferences: ``bank:program``."""
     return f"{preset.bank}:{preset.program}"
