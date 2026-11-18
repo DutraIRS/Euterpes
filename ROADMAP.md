@@ -24,6 +24,7 @@ themes, the error window, the update notice and the first version of the adventu
   *Done when* every command is a pure text edit with unit tests, a property test shows that an
   edit never changes the pitch or length of a note it did not touch, a UI test drives each
   command, and each is undone by one Undo.
+- [] A1.a: we still have problems with the drag and drop: we can't see the sign midway being dragged. Also, we should be able to click the sign on the toolbar then click on the staff to apply it. The vertical bar that indicates the current position should be slideable or placed by clicking. We should have in the toolbar different mouse modes for selection, note entry and other actions. We still lack several common signs and marks for the partiture, like adding comments, dynamics, articulations, respiration etc. We need the viewer to be able to adapt so as not to become cluttered and overlapped. Also allow for emoji placement and free hand drawing on the staff.
 - [x] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
   letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
   and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
@@ -41,8 +42,10 @@ themes, the error window, the update notice and the first version of the adventu
   staff, at the time you played them, so early, late and wrong notes can be seen.
 - [x] **B2 The current note throbs.** When the cursor reaches a note, its head grows and
   shrinks back once.
+- [] the throbbing so far is just the note head, maybe create a few other modes and allow for customization under options.
 - [x] **B3 Duration bars.** A bar after each note head whose length is the note's length, as
   in a piano roll.
+- [] Allow for sparks and other visual effects to indicate note events under options.
 - [x] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
   remembered between sessions, in both Wait for me and Keep tempo. *Done when* each has a UI
   test with a fake clock and the drawing is checked on a screenshot.
@@ -57,6 +60,9 @@ themes, the error window, the update notice and the first version of the adventu
   next ("the left hand of bars 9 to 12, slowly", "dotted rhythms", "scales in E flat"), with
   one click to loop those bars. Only counts are kept, on this computer. *Done when* recorded
   sessions with known weak spots give the expected suggestions in tests.
+- [] microphone calibration. ask the player to play a few notes and chords, make a model to
+decompose sound into notes and into partiture.
+- [] transcribe audio (mic/wav/mp3) into notation (only single instrument for now).
 
 ## C. Sound
 
@@ -73,6 +79,7 @@ themes, the error window, the update notice and the first version of the adventu
 
 - [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
   notes for the corpus.
+-[] musicxml import, pdf/png/jpg/svg ocr import/export.
 - [x] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
   new score, quantised as the MIDI importer does. (Triplet grids are not offered yet.)
 - [x] **D3 LilyPond engraving, when installed.** Export ▸ PDF engraved by LilyPond, and a
@@ -92,9 +99,11 @@ themes, the error window, the update notice and the first version of the adventu
   folder, runs `--self-test`, checks the shortcuts and the file association, uninstalls, and
   checks that nothing is left but what the user chose to keep. *Done when* it passes on this
   machine and its log is kept with the release.
-- [x] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
-  and all data (settings, logs, caches); the default keeps them. *Done when* F1 tests both
+- [] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
+  and all data (settings, logs, caches); the default keeps them. This must be a checkbox in the uninstaller. *Done when* F1 tests both
   answers.
+- [] installer asks whether to download high-quality soundfonts. This should be a checkbox in the installer.
+*Done when* the installer respects the user's choice.
 - [ ] **F3 The Store package (MSIX).**
 
 ## G. Interface
@@ -104,8 +113,13 @@ themes, the error window, the update notice and the first version of the adventu
   contrast of each against its background in every theme.
 - [x] **G2 Empty staves hidden.** Staves with nothing to play in a line are left out of it,
   as LilyPond's `\RemoveEmptyStaves` asks.
-- [ ] **G3 Translations.** Every string in the ten other languages. *Done when* a test finds
+- [x] **G3 Translations.** Every string in the ten other languages. *Done when* a test finds
   no untranslated string.
+- [x] tex panel has auto break line option
+- [x] double click on library items to open them.
+-[] the ribbon that hides the tex panel should be a rounded rectangle poping out of the side of the window. also the vertically stacked three dots showing the panel can be expanded or retracted must be clearly visible and interactive.
+-[] tuner should also be able to play using an instrument soundfont.
+-[] easily switch between installed soundfonts.
 - [x] **G4 The text slides away.** The LilyPond text hides to the left (toolbar, Ctrl+T, or
   the splitter) and comes back at its width; Composition sits above Library in the rail.
 
@@ -117,13 +131,14 @@ themes, the error window, the update notice and the first version of the adventu
   nothing clipped.
 - [x] **H2 A spotlight.** A soft pulse around the control a chapter is about.
 - [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with
-  a page of prompts to draw better ones.
+  a page of prompts to draw better ones. the images are in ./euterpes/resources/quest . convert them to png, rename and check if they are correct according to what was wanted content-wise.
 
 ## I. Website, docs, screenshots and videos
 
 - [ ] **I1 The website on Rational Web,** in the manner of ZettelApp's: landing page with
   screenshots, download and privacy; docs with a sidebar and a language menu; the Rational
-  Web footer; shared assets; eleven languages. *Done when* `tools/build_site.py` builds with
+  Web footer; shared assets; eleven languages. Footer says "Proudly developed with RationalWeb", RationalWeb being a link to its website.
+  *Done when* `tools/build_site.py` builds with
   no warnings and a test finds no broken link.
 - [ ] **I2 The docs.** A tutorial for the first thirty minutes with screenshots; getting
   started; writing in text and on the staff; playback and metronome; practice; tuner;
@@ -131,12 +146,10 @@ themes, the error window, the update notice and the first version of the adventu
   architecture and development. *Done when* English is complete and the overview, tutorial,
   getting started and FAQ are in every language.
 - [x] **I3 Screenshots** of every page, light and dark, rendered from the real program by one
-  command (`tools/screenshots.py`).
+  command (`tools/screenshots.py`). First, a full ui review and double check is necessary, make sure that every element and feature behaves as expected. redo screenshots in all languages. use varied themes.
 - [ ] **I4 Videos.** Short clips of real use (the cursor following the music, dragging a
   note, practice marks, the tuner), rendered from the program, with narration made by speech
-  synthesis. *Needs a decision:* Windows' own voices (offline, nothing to install, robotic)
-  or a local neural voice such as Piper in `.venv` (natural, needs a voice model downloaded),
-  and whether the installed `ffmpeg` may encode the clips.
+  synthesis. local neural voice such as Piper in `.venv` (natural, needs a voice model downloaded). `ffmpeg` is installed and may encode the clips. redo narrations in all languages.
 
 ## J. Quality
 
@@ -144,7 +157,7 @@ themes, the error window, the update notice and the first version of the adventu
   than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
 - [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
 
-## Later
+## Need to be better described:
 
 | Milestone | What |
 |---|---|

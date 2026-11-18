@@ -8,6 +8,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Double-click a piece in the Library to open it at once (roadmap G): the double-click
+  opens the piece as a new, unsaved score, exactly as the Open to practise button does.
+- An editor option, "Break long lines in the editor at the window's edge" (roadmap G):
+  off by default, so each bar keeps its own line; when on, long lines wrap at the panel's
+  width. The choice is remembered and applies at once.
+- The thirteen illustrations of the adventure, "Orpheus Prepares" (roadmap H3): one
+  picture per chapter, the prologue and the finale, in the quest-card style, packaged in
+  the program.
+- Engraver quality tests (roadmap J1): pitch order, time order, bar width against line
+  width, constant-speed linearity, and golden display lists for five pieces, so an
+  accidental change to the engraving is caught by a test.
+
 - Your own soundfonts (C1): Options > Sound adds a SoundFont 2 file from disk (left where it is,
   or copied into the program's folder), lists its presets, and chooses one for the music and
   one for the tuner's tone; Remove forgets it. A built-in reader and sampler (cubic
