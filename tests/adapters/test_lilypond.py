@@ -152,7 +152,8 @@ def _alive(pid: int) -> bool:
         shown = subprocess.run(
             ["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, check=False
         )
-        return str(pid) in shown.stdout
+        # tasklist prints nothing at all (stdout None) when the filter matches no task
+        return str(pid) in (shown.stdout or "")
     try:
         os.kill(pid, 0)
     except OSError:

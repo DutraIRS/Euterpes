@@ -1,0 +1,103 @@
+# Writing music
+
+A score in Euterpes is a LilyPond `.ly` text file. You write it in two ways, side by side on the **Write** page: in the text, and on the staff. Both change the same text, so you can switch whenever you like.
+
+![The Write page](../website/assets/screenshots/write-light.png)
+
+## The text is the truth
+
+Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.
+
+This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action.
+
+## Writing in the text
+
+Type LilyPond. A minimal score:
+
+```lilypond
+\version "2.24.0"
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+```
+
+Stop typing for a moment and the staff follows. The bottom bar plays the music you see.
+
+**Problems.** What Euterpes cannot read is underlined in the text. Rest the mouse on the underline to read why. A sign in the bottom bar counts the problems; click it to go to the next. A problem does not stop the rest of the score from showing and playing. Things the reader keeps but does not draw are not problems. [Score text](score-text.md) lists what is understood.
+
+**Text and staff together.** Click a note on the staff and its text is selected. Move the text cursor and its note is highlighted.
+
+**Hiding the text.** The button at the left of the toolbar, **Ctrl+T**, or the ribbon on the splitter slides the text away to the left and back, at the width you left it. *View ▸ Show the text* does the same. The text size is set in Options.
+
+## Writing on the staff
+
+### Select
+
+- Click a note or rest to select it. A click on a note also sounds it.
+- Drag a rectangle over the staff to select everything it touches.
+- **Shift** or **Ctrl** and click adds a note to the selection or takes it out.
+- **Ctrl+A** selects every note and rest (*Edit ▸ Select all notes*).
+- Click on bare staff, with no note value chosen in the palette, to deselect.
+
+### Move
+
+- Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
+- **Up** and **Down** move the selection a step. **Ctrl+Up** and **Ctrl+Down** move it an octave.
+
+### The palette
+
+The palette sits above the staff. Click a symbol to apply it to the selected notes, or drag it onto a note.
+
+| Group | Symbols |
+|---|---|
+| Note values | whole, half, quarter, eighth, sixteenth, thirty-second (keys 1 to 6) |
+| Rests, dots and ties | rest (Delete), dot (.), tie to the next note |
+| Accidentals | sharp (+), flat (-), natural (=) |
+| Articulations | staccato, accent, tenuto, marcato, fermata, trill |
+| Dynamics | pp, p, mp, mf, f, ff |
+| Clefs | treble, bass, alto |
+| Metres | 2/4, 3/4, 4/4, 6/8 |
+
+Choosing a note value changes the selected notes to it, and **new notes get that value**.
+
+### Write new notes
+
+- With a note value chosen, click an empty place on the staff: a note is written there, into a rest or after the last note.
+- Press **A** to **G** to add that note after the selection, at the value chosen.
+- Drop a note value from the palette onto the staff to write one where you drop it.
+
+### Edit several notes
+
+Select, then:
+
+| To | Do |
+|---|---|
+| Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. Notes paste after the note you have selected. |
+| Duplicate | **Ctrl+D** pastes a copy right after the selection. |
+| Delete | **Delete** or **Backspace** turns the notes into rests. |
+| Transpose | *Edit ▸ Transpose…* (**Ctrl+Shift+T**), by an interval, up or down, or *To a key*, for the selected notes or the whole score. |
+
+Each is one step for Undo, and no note outside the selection changes.
+
+All these are also in the *Edit* menu.
+
+## Keys, metres and clefs
+
+Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. Key signatures are written in the text, for example `\key d \major`. Add whole instrument staves on the [Composition](composition.md) page.
+
+## Playing as you write
+
+Play (**Ctrl+Space**) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.
+
+## Print-quality engraving
+
+The staff you edit is Euterpes' own quick engraving. If [LilyPond](https://lilypond.org/) is installed, *Export* also offers PDF, PNG and SVG engraved by LilyPond, and a print preview. LilyPond is found in the usual places; if not, say where it is in Options. When LilyPond cannot engrave a score, a window shows what it said, with a **Go to line** button. See [LilyPond engraving](lilypond.md).
+
+## Safety
+
+LilyPond files can contain programs (Scheme). Euterpes' own reader does not run them, but LilyPond does when it engraves. Do not engrave a score from someone you do not trust unless you have read it.

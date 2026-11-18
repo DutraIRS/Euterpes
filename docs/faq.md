@@ -1,33 +1,65 @@
 # Frequently asked questions
 
-## Is Euterpes ready for everyday score editing?
+### Is Euterpes free?
 
-No. It is pre-alpha software. Keep source backups and expect parser or interface limitations. There is no stable release yet.
+Yes. It is free and open source, released into the public domain under [the Unlicense](https://github.com/DutraIRS/Euterpes/blob/main/LICENSE). You can support it with **Donate** (Ko-fi) in the program or on the [website](https://dutrairs.github.io/Euterpes/).
 
-## Does it support every LilyPond file?
+### Is it ready for everyday use?
 
-No. Euterpes parses a documented, evolving subset. Unsupported syntax can be preserved in the text while missing or rendering differently in the live view. LilyPond remains the authority for full engraving.
+It is pre-alpha software. It works, and its tests are thorough, but there is no stable release yet. Keep a copy of scores you care about.
 
-## Do I need LilyPond installed?
+### Does it need the internet?
 
-No, not for the built-in interactive score view. LilyPond is optional and is used for its engraved preview/output integration. Avoid compiling untrusted `.ly` files because LilyPond supports executable Scheme.
+No. Everything works offline. The only request it makes of its own is a small update check at start-up, which you can turn off. See [Privacy](privacy.md).
 
-## Why is playback silent?
+### Does it support every LilyPond file?
 
-Check that Windows has an active output device and that Euterpes is not muted in the volume mixer. Audio hardware and drivers vary; playback should be tested on the target machine.
+No. Euterpes reads the common part of LilyPond. Anything else is kept in the text, never deleted, and shown as a problem. See [Score text](score-text.md).
 
-## Can I import a scan or a MIDI file?
+### Do I need LilyPond installed?
 
-Import work is in progress. Do not rely on a specific import workflow unless it is present and documented in the exact version you are using. The roadmap includes score recognition through external OMR engines and conversion paths; that is not the same as a shipped, stable OCR feature.
+No. Euterpes draws, plays, exports and edits scores without it. LilyPond is optional, for print-quality PDF, PNG and SVG and a print preview. See [LilyPond engraving](lilypond.md).
 
-## Can I practise with a microphone or MIDI keyboard?
+### Why is playback silent?
 
-These are planned directions, not currently supported end-user promises. See [the roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).
+Check that Windows has an active output device, that Euterpes is not muted in the volume mixer, and that the **sound** switch in the bottom bar is not on mute (**Ctrl+Shift+M** toggles it).
 
-## Does Euterpes check for updates online?
+### The score does not follow my typing
 
-By default, about four seconds after startup it requests the public `version.json` file from the project website. It sends no score contents, preferences or personal identifiers. The check fails silently when the network or website is unavailable. A newer version produces a small notice no more than once for that version. Disable or re-enable the check under **Tools → Check for updates at startup**.
+It follows a moment after you stop typing. If a line is underlined, there is a problem in the text; rest the mouse on it.
 
-## Where can I report a defect?
+### Can I import a scan, a MIDI file or MusicXML?
 
-Use the [GitHub issue tracker](https://github.com/DutraIRS/Euterpes/issues). Include the operating system, Python version, steps to reproduce, and a minimal score file when safe to share.
+Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) need the free program [Audiveris](https://audiveris.github.io/audiveris/), which Euterpes does not install. See [Import and export](import-export.md).
+
+### Can I play a piece in and get the score?
+
+Yes, with a MIDI keyboard, the on-screen keys or a microphone: *File ▸ Record from keyboard or microphone…*. See [Recording into notation](recording.md).
+
+### Can I practise with a microphone or a MIDI keyboard?
+
+Yes. On the Practise page choose *You play on* a MIDI keyboard or the microphone (one voice at a time). If notes you play on time count as late, measure the input delay. See [Practising](practice.md).
+
+### Can I use my own instrument sounds?
+
+Yes: *Options ▸ Sound* adds a SoundFont 2 (`.sf2`) file. See [Playback and metronome](playback.md#your-own-soundfont).
+
+### Is my microphone recorded?
+
+No. The microphone opens only while the tuner, practice or recording listens. The sound is analysed as it arrives and never stored or sent. See [Privacy](privacy.md#the-microphone).
+
+### Does Euterpes check for updates?
+
+Yes, once at start-up: one request for a small file on the project's website, with nothing about you or your scores. A newer version produces a notice, once. Turn the check off with *Help ▸ Check for updates at startup*.
+
+### How do I uninstall it, and what happens to my files?
+
+Use *Settings ▸ Apps*. The uninstaller asks whether to delete your library and all of Euterpes' data; the default is to keep them. Scores you saved elsewhere are always kept. See [Getting started](getting-started.md#uninstalling).
+
+### Which languages does it speak?
+
+The program's interface is English for now. This documentation is also available in Arabic, German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese (some pages fall back to English).
+
+### Where can I report a defect?
+
+Use the [GitHub issue tracker](https://github.com/DutraIRS/Euterpes/issues). If an error window appears, **Report on GitHub…** copies a report to paste into the issue. Include the steps to reproduce and, when you can share it, a small score.

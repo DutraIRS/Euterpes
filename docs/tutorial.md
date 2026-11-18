@@ -1,0 +1,118 @@
+# Tutorial: your first 30 minutes
+
+A hands-on tour. Each step says what to do and what you should see. Steps marked *optional* need a MIDI keyboard, a microphone or an instrument; skip them if you have none.
+
+Prefer a game? *Help ▸ Orpheus Prepares* teaches the same skills as a short adventure.
+
+## 1. Install and open the first score
+
+1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it.
+2. Start Euterpes.
+
+**You should see** the Write page with *Minuet in G* by Christian Petzold: LilyPond text on the left, the staff on the right. If a window asks where your library should live, accept the suggestion for now.
+
+![The Write page](../website/assets/screenshots/write-light.png)
+
+## 2. Play it
+
+Press **Ctrl+Space**, or the green Play button at the bottom left.
+
+**You should see** a cursor move across the staff as the music sounds. Press **Ctrl+Space** again to pause and **Ctrl+.** to stop and go back to the start.
+
+Try the **Tempo** box beside Play: 50 plays at half speed. The score is unchanged; only the playback is slower.
+
+## 3. Keep time
+
+Click the **Click** button in the bottom bar.
+
+**You should see** a small pendulum swing in the bar while the music plays, and hear a click on every beat. Set **Count-in** to 1 and press Play: one bar of clicks comes first.
+
+## 4. Change a note in the text
+
+1. In the text, find a note such as `d4` and change it to `e4`.
+2. Stop typing for a moment.
+
+**You should see** the note move on the staff. The score follows the text a moment after you pause.
+
+## 5. Break the text and mend it
+
+Type `zz4` somewhere among the notes.
+
+**You should see** the nonsense underlined in the text. Rest the mouse on it to read what is wrong. The bottom bar counts the problems; click its sign to jump to the next. Delete `zz4` and the line disappears. Everything else kept playing and drawing: Euterpes keeps what it cannot read, and tells you.
+
+## 6. Click a note
+
+Click a notehead on the staff.
+
+**You should see** the note highlighted and its text selected in the editor. It works the other way too: move the text cursor and the matching note lights up.
+
+## 7. Drag a note
+
+Press on a notehead and drag it up or down.
+
+**You should see** a ghost of the note step along the staff. Let go: the text changes (a different letter or octave), and **Ctrl+Z** puts it back in one step. No other note in the file changes.
+
+## 8. Use the palette
+
+Click a note, then a symbol in the palette above the staff: a different note value, a rest, a dot, a sharp, a staccato dot, *mf*. Or drag a symbol onto a note.
+
+With a note value chosen, click an empty place on the staff to write a note there.
+
+**You should see** the text change to match. Try the keyboard too: with a note selected, **Up** and **Down** move it a step, **Ctrl+Up** an octave, **3** makes it a quarter note, **.** adds a dot, **+** a sharp, **Delete** makes it a rest. The letters **A** to **G** add a note after it. See [Writing music](writing.md).
+
+## 9. Select, copy and transpose
+
+1. Drag a rectangle over several notes on the staff. (Shift or Ctrl and click adds or removes one; **Ctrl+A** selects all.)
+2. Press **Ctrl+C**, click a note further on and press **Ctrl+V**.
+3. Choose *Edit ▸ Transpose…*, pick *By an interval*, *Up*, *Major second*, and apply it to *The selected notes*.
+
+**You should see** the copy pasted after the note you clicked, and the selected notes a tone higher. Each action is one step for Undo.
+
+## 10. Hide the text
+
+Press **Ctrl+T**, or use the first button on the toolbar.
+
+**You should see** the text slide away to the left and the score take the whole page. Press **Ctrl+T** again to bring it back as you left it.
+
+## 11. Save and export
+
+Press **Ctrl+S** and give the score a name. Then click **Export** in the toolbar.
+
+**You should see** a menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML and a copy as LilyPond. Choose *Export as PDF* and open the file.
+
+## 12. Practise
+
+Open **Practise** (**Ctrl+2**). Choose your part, for example *Right hand*, leave the input on *On-screen and computer keys* and press **Start practising**.
+
+![The Practise page](../website/assets/screenshots/practise-light.png)
+
+Play the highlighted note on the on-screen keys (or the computer's A, S, D, F… row). In *Wait for me* the music holds until you play the right note.
+
+**You should see** the music stop at each note and go on when you play it. When you finish, a summary shows how many notes you found and how many were on time. With a MIDI keyboard, choose it under *You play on*.
+
+## 13. Loop a hard bar
+
+Hold **Alt** and drag across two or three bars of the score, then press the Loop button in the bottom bar. Tick *Start slower, then speed up* to begin at 60 per cent and gain 10 per cent each pass.
+
+**You should see** the bars shaded and the music return to their start each time. See [Practising](practice.md).
+
+## 14. Tune an instrument (optional)
+
+Open **Tuner** (**Ctrl+3**). Choose an instrument, for example *Violin*, and press **Play tone** for a string's note to tune to. Or press **Listen** and play a string.
+
+![The Tuner page](../website/assets/screenshots/tuner-light.png)
+
+**You should see** a needle that centres when the string is in tune, with the note's name and the cents above or below.
+
+## 15. Look around
+
+- **Metronome** (**Ctrl+4**): a stand-alone click with tap tempo.
+- **Composition** (**Ctrl+5**): add a staff for a flute, a cello and more.
+- **Library** (**Ctrl+6**): the pieces you keep. *Open to practise* opens one.
+- *View ▸ Theme*: try Dark or Sepia.
+
+## What next?
+
+- [Writing music](writing.md) for everything the staff editor can do.
+- [Import and export](import-export.md) to bring in a MusicXML or MIDI file.
+- [Keyboard shortcuts](keyboard-shortcuts.md).

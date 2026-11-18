@@ -1,0 +1,93 @@
+# Keyboard shortcuts
+
+Every menu also has access keys: press **Alt**, then the underlined letter. Hover a button to see its shortcut in the tip.
+
+## Files
+
+| Action | Shortcut |
+|---|---|
+| New score | Ctrl+N |
+| Open | Ctrl+O |
+| Save | Ctrl+S |
+| Save as | Ctrl+Shift+S |
+| Import | Ctrl+I |
+| Add to library | Ctrl+Shift+I |
+| Options | Ctrl+, |
+| Documentation | F1 |
+| Quit | Alt+F4 |
+
+## Pages
+
+| Page | Shortcut |
+|---|---|
+| Write | Ctrl+1 |
+| Practise | Ctrl+2 |
+| Tuner | Ctrl+3 |
+| Metronome | Ctrl+4 |
+| Composition | Ctrl+5 |
+| Library | Ctrl+6 |
+| Show or hide the text of the score | Ctrl+T |
+
+## Playback
+
+| Action | Shortcut |
+|---|---|
+| Play or pause | Ctrl+Space |
+| Stop and go back to the start | Ctrl+. |
+| Mute or unmute all sound | Ctrl+Shift+M |
+
+## The score
+
+| Action | Shortcut |
+|---|---|
+| Zoom in | Ctrl++ or Ctrl and the wheel up |
+| Zoom out | Ctrl+- or Ctrl and the wheel down |
+| Undo | Ctrl+Z |
+| Redo | Ctrl+Y |
+| Transpose | Ctrl+Shift+T |
+
+## Editing on the staff
+
+Click a note first. These keys work while the score has the focus.
+
+| Action | Key |
+|---|---|
+| Move a step up or down | Up, Down |
+| Move an octave | Ctrl+Up, Ctrl+Down |
+| Select the previous or next note | Left, Right |
+| Note value: whole, half, quarter, eighth, sixteenth, thirty-second | 1, 2, 3, 4, 5, 6 |
+| Add a note after the selection | A to G |
+| Dot | . |
+| Sharp, flat, natural | +, -, = |
+| Turn into a rest | Delete or Backspace |
+| Select all | Ctrl+A |
+| Copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V |
+| Duplicate | Ctrl+D |
+
+## The mouse on the score
+
+| Action | How |
+|---|---|
+| Select a note | Click |
+| Select several | Drag a rectangle |
+| Add to or remove from the selection | Shift+click or Ctrl+click |
+| Move a note | Drag it up or down |
+| Choose bars to loop | Alt and click or drag over the bars |
+| Zoom | Ctrl and the wheel |
+
+## The on-screen keyboard
+
+When you practise or record with *On-screen and computer keys*, the home row plays the notes of one octave.
+
+| Keys | Notes |
+|---|---|
+| A W S E D F T G Y H U J | C, C sharp, D, E flat, E, F, F sharp, G, G sharp, A, B flat, B |
+| K O L P ; ' | C, C sharp, D, E flat, E, F of the next octave |
+| Z, X | One octave down, one octave up |
+
+## Dialogs
+
+| Action | Key |
+|---|---|
+| Close the delay measurement | Escape |
+| Tap during the delay measurement | Any other key |

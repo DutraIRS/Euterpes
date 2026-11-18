@@ -1,17 +1,41 @@
 # Euterpes ドキュメント
 
-Euterpes はプレアルファ版です。このドキュメントでは現在のアプリケーションを説明し、動作する機能とロードマップ上の項目を区別します。リポジトリの [PLAN.md](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md) は提案であり、すべての機能が実装済みのユーザーマニュアルとして読まないでください。
+Euterpes は、音楽を書き、聴き、練習するための Windows 用の無料プログラムです。楽譜は単純な LilyPond テキストファイルです。テキストを編集することも、五線上でクリックやドラッグをすることもでき、どちらも同じテキストを変更します。
 
-## ユーザー向け
+Euterpes はプレアルファ版です。動作しますが粗い部分があります。大切な楽譜はコピーを取っておいてください。
 
-- [はじめに](getting-started.md)：アプリケーションの起動、楽譜を開く方法、現在の制限事項。
-- [楽譜テキスト](score-text.md)：`.ly` ソースのモデルと対応する編集手順。
-- [再生とメトロノーム](playback.md)：現在のトランスポート、タイミング、オーディオの動作。
-- [よくある質問](faq.md)：LilyPond、オーディオ、楽譜の互換性、計画中の機能。
+現時点ではプログラムのメニューやボタンは英語です。このドキュメントでは、画面に表示されるとおりに書きます（例: **Practise** は「練習」）。
 
-## 開発者向け
+![Write ページ: 楽譜のテキストと五線を並べて表示](../../../website/assets/screenshots/write-light.png)
 
-- [アーキテクチャ](architecture.md)：パッケージ境界と設計上の決定。
-- [開発環境のセットアップ](development.md)：環境、チェック、貢献手順。
-- [設計判断記録](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)：主要な設計判断の背景。
-- [ロードマップ](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)と[全体計画](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)。
+## はじめに
+
+- [チュートリアル: 最初の 30 分](tutorial.md): インストール、曲の再生、編集、練習、楽器のチューニング。
+- [はじめに](getting-started.md): インストール、初回起動、更新、アンインストール。
+- [キーボードショートカット](keyboard-shortcuts.md): すべてのキーをプログラムで確認済み。
+
+## Euterpes を使う
+
+- [音楽を書く](writing.md): テキストと五線上の編集。
+- [楽譜テキスト](score-text.md): Euterpes が理解する LilyPond の範囲。
+- [再生とメトロノーム](playback.md)
+- [LilyPond による浄書](lilypond.md)
+- [練習](practice.md)
+- [チューナー](tuner.md)
+- [ライブラリ](library.md)
+- [作曲](composition.md)
+- [インポートとエクスポート](import-export.md)
+- [演奏から楽譜へ](recording.md)
+- [コマンドライン](command-line.md)
+
+## 知っておくこと
+
+- [プライバシー](privacy.md): コンピューターに残るもの、何がどこに保存されるか。
+- [FAQ](faq.md)
+
+## 貢献者向け
+
+- [アーキテクチャ](architecture.md)
+- [開発](development.md)
+- [設計判断の記録](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
+- [ロードマップ](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)と[計画](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)

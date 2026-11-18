@@ -1,32 +1,66 @@
 # はじめに
 
-Euterpes は開発初期のデスクトップアプリケーションです。現在は Python 環境から実行します。安定した一般公開インストーラーはありません。こまめに保存し、楽譜ファイルのバックアップを保管してください。
+## 必要なもの
 
-## 必要条件
+- Windows 10 以降の 64 ビット版。
+- 音声出力デバイス。
+- 任意: [練習](practice.md)や[録音](recording.md)に使う MIDI キーボードまたはマイク。
+- 任意: 印刷品質の浄書用に [LilyPond](https://lilypond.org/) 2.24 以降。
+- 任意: スキャンした楽譜を読み取る [Audiveris](https://audiveris.github.io/audiveris/)。
 
-- Windows 10 以降、64 ビット。
-- Python 3.12 以降。
-- 再生用のオーディオ出力デバイス。
-- LilyPond 2.24 以降は任意です。LilyPond による浄書・プレビューにのみ必要です。信頼できないソースの楽譜ファイルは慎重に扱ってください。LilyPond ファイルには実行可能な Scheme 式を含められます。
+## インストール
+
+1. [最新リリース](https://github.com/DutraIRS/Euterpes/releases/latest)から **Euterpes-Setup.exe** をダウンロードして実行します。または **Euterpes-Portable.zip** を展開して `Euterpes.exe` を実行します。
+2. インストーラーでは、デスクトップアイコンの作成や、`.ly` ファイルを Euterpes に関連付けてダブルクリックで開けるようにすることもできます。
+
+Euterpes にアカウントもインターネットも必要ありません。
+
+## 初回起動
+
+**次のように表示されます。** *Minuet in G* が開いた Write ページ。左に LilyPond テキスト、右に五線、下に再生バーがあります。
+
+次の 2 つが一度だけ提案されることがあります。
+
+- **Choose your library.** [ライブラリ](library.md)のフォルダーを選びます。既定は *Documents\Euterpes\Library* です。試すための 6 曲がそこに置かれます。
+- **Orpheus Prepares.** プログラムの使い方をスキルごとに教える短い冒険です。*Begin the adventure* か *Not now* を選びます。いつでも **Help** メニューから始められます。
+
+## ウィンドウ
+
+左のレールでページを選びます。
+
+| ページ | ショートカット | 用途 |
+|---|---|---|
+| Write | Ctrl+1 | テキストと五線。 |
+| Practise | Ctrl+2 | 自分のパートを弾く。 |
+| Tuner | Ctrl+3 | 楽器のチューニング。 |
+| Metronome | Ctrl+4 | 振り子付きのクリック。 |
+| Composition | Ctrl+5 | 楽器の五線を追加。 |
+| Library | Ctrl+6 | あなたの曲。 |
+
+レールの下には **Donate**（Euterpes は無料です。Donate は Ko-fi を開きます）と **Options**（Ctrl+,）があります。
+
+下のバーには、Play、Stop、テンポ、クリック、カウントイン、マイクと音のスイッチ、テキストの問題の数があります。
+
+## 楽譜を開く
+
+**Ctrl+O** を押して `.ly` ファイルを選びます。ファイルを指定して起動することもできます: `Euterpes.exe piece.ly`。ほかの種類のファイルは[インポートとエクスポート](import-export.md)を参照してください。
+
+**Ctrl+S** で保存します。Euterpes は見えているテキストをそのまま保存します。
+
+## テーマ
+
+*View ▸ Theme*（または Options）で Follow Windows、Light、Dark、Sepia、Midnight、High contrast を選べます。選択は記憶されます。
+
+## 更新
+
+起動の約 4 秒後に、Euterpes は `https://dutrairs.github.io/Euterpes/version.json` へ HTTPS リクエストを 1 回だけ送ります。送るのはユーザーエージェントに含めたプログラムのバージョンだけです。新しいバージョンがあれば小さな通知で **Download**（リリースページを開く）が表示され、通知はバージョンごとに 1 回だけです。失敗しても何も表示されません。
+
+確認をやめるには、*Help ▸ Check for updates at startup* または Options の *Check for updates at startup* のチェックを外します。
+
+## アンインストール
+
+*設定 ▸ アプリ*、またはインストール先フォルダーのアンインストーラーを使います。**ライブラリと Euterpes のすべてのデータ**（設定、ログ、キャッシュ、サウンドフォントのコピー）を削除するか確認されます。既定ではすべて残るので、何も失わずに再インストールできます。何がどこにあるかは[プライバシー](privacy.md)を参照してください。
 
 ## ソースから実行
 
-リポジトリをチェックアウトした場所で、環境を作成して宣言済みの依存関係をインストールします。
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
-.venv\Scripts\python -m euterpes
-```
-
-テストスイートを実行するには、`.venv\Scripts\python -m pytest` を使います。開発者向け lint、フォーマット、型チェックのコマンドは[開発環境のセットアップ](development.md)にあります。
-
-## 楽譜を開いて編集する
-
-アプリケーションの「開く」コマンドで `.ly` ファイルを開くか、同梱のウェルカム楽譜から始めます。テキストエディターが正本であり、楽譜ビューはそのテキストを解析して表示します。ソースを編集してください。未対応の LilyPond 構文はライブビューに正しく表示されないことがあります。[楽譜テキスト](score-text.md)を参照してください。
-
-トランスポートバーで再生、一時停止、楽譜内の移動を行います。メトロノームのコントロールでテンポを設定したり、タップして計測したりできます。オーディオバックエンドはシステムで利用可能なオーディオデバイスに依存します。音が出ない場合は、まず Windows の出力デバイスとアプリケーションの音量を確認してください。
-
-## 現在の制限事項
-
-Euterpes はプレアルファ版です。互換性は文書化されたパーサーのサブセットに限られます。OCR/OMR 変換、LilyPond 言語全体の編集、マイクによる音高認識、ガイド付き練習モードはロードマップ上の作業であり、このビルドで利用できるという約束ではありません。ライブ楽譜ビューは LilyPond の出版品質の浄書に代わるものではありません。
+開発者は Python 3.12 の環境から Euterpes を実行できます。[開発](development.md)を参照してください。

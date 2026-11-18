@@ -1,32 +1,66 @@
 # Primeros pasos
 
-Euterpes es un programa de escritorio en fase inicial. Actualmente se ejecuta desde un entorno Python; no hay instalador público estable. Guarda el trabajo con frecuencia y conserva copias de seguridad.
-
 ## Requisitos
 
-- Windows 10 o posterior, 64 bits.
-- Python 3.12 o posterior.
-- Dispositivo de salida de audio para reproducir.
-- LilyPond 2.24 o posterior es opcional y solo se necesita para el grabado/vista previa con LilyPond. Trata con cautela partituras no confiables: los archivos LilyPond pueden contener expresiones Scheme ejecutables.
+- Windows 10 o posterior, de 64 bits.
+- Un dispositivo de salida de sonido.
+- Opcional: un teclado MIDI o un micrófono, para [practicar](practice.md) y [grabar](recording.md).
+- Opcional: [LilyPond](https://lilypond.org/) 2.24 o posterior, para un grabado de calidad de imprenta.
+- Opcional: [Audiveris](https://audiveris.github.io/audiveris/), para leer partituras escaneadas.
+
+## Instalar
+
+1. Descarga **Euterpes-Setup.exe** de la [última versión](https://github.com/DutraIRS/Euterpes/releases/latest) y ejecútalo. O descomprime **Euterpes-Portable.zip** y ejecuta `Euterpes.exe`.
+2. El instalador también puede crear un icono de escritorio y asociar los archivos `.ly` con Euterpes, para abrirlos con doble clic.
+
+Euterpes no necesita cuenta ni internet.
+
+## El primer arranque
+
+**Deberías ver** la página Write con *Minuet in G* abierto: el texto LilyPond a la izquierda, el pentagrama a la derecha y la barra de reproducción abajo.
+
+Una sola vez se pueden ofrecer dos cosas:
+
+- **Choose your library.** Elige una carpeta para tu [biblioteca](library.md). Por defecto es *Documents\Euterpes\Library*. Allí se ponen seis piezas para probar.
+- **Orpheus Prepares.** Una breve aventura que enseña el programa, habilidad a habilidad. Elige *Begin the adventure* o *Not now*. Queda en el menú **Help** cuando quieras.
+
+## La ventana
+
+Una barra a la izquierda elige la página:
+
+| Página | Atajo | Para |
+|---|---|---|
+| Write | Ctrl+1 | El texto y el pentagrama. |
+| Practise | Ctrl+2 | Tocar tu parte. |
+| Tuner | Ctrl+3 | Afinar un instrumento. |
+| Metronome | Ctrl+4 | Un clic con péndulo oscilante. |
+| Composition | Ctrl+5 | Añadir pentagramas de instrumentos. |
+| Library | Ctrl+6 | Tus piezas. |
+
+Debajo están **Donate** (Euterpes es gratuito; Donate abre Ko-fi) y **Options** (Ctrl+,).
+
+La barra inferior tiene Play, Stop, el tempo, el clic, la cuenta previa, los interruptores de micrófono y sonido, y un contador de problemas del texto.
+
+## Abrir una partitura
+
+Pulsa **Ctrl+O** y elige un archivo `.ly`. También puedes iniciar Euterpes con un archivo: `Euterpes.exe piece.ly`. Para otros tipos de archivo, mira [Importar y exportar](import-export.md).
+
+Pulsa **Ctrl+S** para guardar. Euterpes guarda exactamente el texto que ves.
+
+## Temas
+
+*View ▸ Theme* (u Options) ofrece Follow Windows, Light, Dark, Sepia, Midnight y High contrast. Se recuerda tu elección.
+
+## Actualizaciones
+
+Unos cuatro segundos después de arrancar, Euterpes hace una única petición HTTPS a `https://dutrairs.github.io/Euterpes/version.json`. Envía la versión del programa en el agente de usuario y nada más. Si hay una versión nueva, un aviso pequeño ofrece **Download** (abre la página de versiones); aparece una vez por versión. Los fallos son silenciosos.
+
+Para desactivarlo, desmarca *Help ▸ Check for updates at startup* o *Check for updates at startup* en Options.
+
+## Desinstalar
+
+Usa *Configuración ▸ Aplicaciones* o el desinstalador de la carpeta de instalación. Pregunta si quieres borrar **tu biblioteca y todos los datos de Euterpes** (ajustes, registros, cachés, copias de soundfonts). Por defecto se conserva todo, para poder reinstalar sin perder nada. Consulta [Privacidad](privacy.md) para saber qué hay dónde.
 
 ## Ejecutar desde el código fuente
 
-Desde una copia del repositorio, crea un entorno e instala los requisitos declarados:
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
-.venv\Scripts\python -m euterpes
-```
-
-Para ejecutar las pruebas en su lugar, usa `.venv\Scripts\python -m pytest`. Los comandos de lint, formato y tipos están en [configuración de desarrollo](development.md).
-
-## Abrir y editar una partitura
-
-Abre un archivo `.ly` con el comando Open de la aplicación o empieza con la partitura de bienvenida incluida. El editor de texto es la fuente autoritativa: la vista de partitura se obtiene al analizar ese texto. Edita el código fuente; las construcciones LilyPond no admitidas quizá no aparezcan correctamente en la vista en vivo. Consulta [Texto de partitura](score-text.md).
-
-Usa la barra de transporte para reproducir, pausar y desplazarte por la partitura. Los controles del metrónomo permiten fijar o marcar un tempo. El backend de audio depende del dispositivo disponible; si no se oye nada, comprueba primero la salida de Windows seleccionada y el volumen de la aplicación.
-
-## Limitaciones actuales
-
-Euterpes es prealfa. La compatibilidad se limita al subconjunto documentado del analizador. La conversión OCR/OMR, la edición completa del lenguaje LilyPond, el reconocimiento de alturas por micrófono y el modo de práctica guiada son trabajo previsto, no funciones prometidas en esta versión. La vista en vivo no sustituye al grabado de calidad editorial de LilyPond.
+Los desarrolladores pueden ejecutar Euterpes desde un entorno de Python 3.12; mira [Desarrollo](development.md).
