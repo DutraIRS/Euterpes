@@ -355,7 +355,7 @@ def choose_piece(stage: Stage, slug: str) -> None:
         (node for node in _items(tree) if node.data(0, Qt.ItemDataRole.UserRole) == slug),
         None,
     )
-    assert item is not None and not found or item is not None
+    assert (item is not None and not found) or item is not None
     rect = tree.visualItemRect(item)
     stage.move_to(stage.window_point(tree.viewport(), QPointF(rect.center())), 0.9)
     stage.pulse()
