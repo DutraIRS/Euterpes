@@ -8,6 +8,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- MusicXML export (D1): Export ▸ MusicXML and `euterpes-cli export score.ly -o score.musicxml`
+  write notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres,
+  tempo, dynamics, articulations, slurs and bar lines; reading the file back gives the same
+  notes.
+
+- Export audio (C2): Export as WAV and Export as MP3 render the performance with the built-in
+  synthesiser in the background, with a progress note, and write the file only where you
+  chose. MP3 is mono, 192 kbit/s, 44.1 kHz, encoded by LAME through `lameenc` (LGPL, see
+  THIRD_PARTY_NOTICES.md); if the encoder is missing the menu entry explains it. The command
+  line writes `.mp3` with `export` and `render` too.
+
 - Delay calibration for practice (B5): a metronome button beside the input list opens a
   short run of clicks; tap along on the on-screen keyboard, a MIDI keyboard or any key,
   and the median click-to-tap distance is measured and set as the input delay, so on-time
@@ -18,6 +29,10 @@ All notable changes to Euterpes are documented here. The format follows
   onto a note; keys (arrows, letters A to G, 1 to 6, `.`, `+`, `-`, Delete); with a note value
   chosen, a click on the staff writes a note. Every edit is one step for Undo, and no other
   note changes.
+- Select several notes (a rectangle, Shift or Ctrl and click, Ctrl+A) to move, delete, mark,
+  copy, cut, paste, duplicate or transpose them together (Edit ▸ Transpose…, by an interval
+  or to a key, for the selection or the whole score). Each is one step for Undo.
+- Slurs, articulations, fermatas, trills and dynamics are drawn on the staff.
 - The text of the score slides away to the left and back (the toolbar's first button, or
   Ctrl+T), and stays as you left it.
 - The tuner sounds the note to tune to, for any note or each string of six instruments, can

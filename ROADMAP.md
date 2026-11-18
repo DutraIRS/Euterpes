@@ -24,15 +24,15 @@ themes, the error window, the update notice and the first version of the adventu
   *Done when* every command is a pure text edit with unit tests, a property test shows that an
   edit never changes the pitch or length of a note it did not touch, a UI test drives each
   command, and each is undone by one Undo.
-- [ ] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
+- [x] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
   letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
   and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
   the keyboard alone in a UI test.
-- [ ] **A3 Selections and transposition.** Select several notes with a rectangle or with
+- [x] **A3 Selections and transposition.** Select several notes with a rectangle or with
   Shift-click; move them up or down, delete, duplicate, copy, cut and paste them (as LilyPond
   text); transpose the selection or the whole score by an interval or to a key. *Done when*
   each works on a two-staff score in tests and the result reads back as expected.
-- [ ] **A4 Marks in the live view.** Slurs, ties, articulations and dynamics are drawn on the
+- [x] **A4 Marks in the live view.** Slurs, ties, articulations and dynamics are drawn on the
   staff, not only kept in the text. *Done when* golden display lists show them.
 
 ## B. Practice (M5, M6)
@@ -65,11 +65,13 @@ themes, the error window, the update notice and the first version of the adventu
   `SoundfontSynth` behind the existing `Synth` port plays it; the built-in synthesiser stays
   the fallback. *Done when* a small SF2 file in the tests plays the right sample for each
   pitch and velocity, and the program works fully with no soundfont.
-- [ ] **C2 Export audio.** Export ▸ WAV renders the performance with the chosen sound.
+- [x] **C2 Export audio.** Export ▸ WAV and Export ▸ MP3 render the performance with the
+  built-in sound (the chosen soundfont, once C1 is done), in the background; MP3 through LAME
+  (`lameenc`, LGPL).
 
 ## D. Import and export
 
-- [ ] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
+- [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
   notes for the corpus.
 - [ ] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
   new score, quantised as the MIDI importer does.

@@ -92,6 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
     from euterpes import i18n, settings
+    from euterpes.adapters.mp3 import LameEncoder
     from euterpes.adapters.updates import available_update
     from euterpes.paths import resource_path
     from euterpes.services.player import Player
@@ -119,6 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         volume=volume,
         tone=tone,
         importer=importer,
+        mp3=LameEncoder(),
     )
     reporter = ErrorReporter(window)
     sys.excepthook = reporter.hook

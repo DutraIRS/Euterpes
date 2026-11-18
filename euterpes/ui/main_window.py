@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer, QUrl
@@ -24,6 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -39,15 +41,19 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, DOCS_URL, SPONSOR_URL, __version__, settings
+from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import insert_staff, staff_text
 from euterpes.core.midifile import write_midi
+from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
-from euterpes.core.ports import MidiInput
+from euterpes.core.pitch import Key
+from euterpes.core.ports import MidiInput, Mp3Encoder
 from euterpes.core.transport import TransportState
+from euterpes.dsp.offline import render_score, write_wav
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.dsp.volume import MasterVolume
 from euterpes.i18n import N_, _
@@ -79,6 +85,7 @@ from euterpes.ui.staff_editor import StaffEditor
 from euterpes.ui.text_ribbon import TextRibbon
 from euterpes.ui.theme import THEMES, apply_theme
 from euterpes.ui.transport_bar import MicState, TransportBar
+from euterpes.ui.transpose_dialog import TransposeDialog
 from euterpes.ui.tuner import TunerPage
 from euterpes.ui.tutorial import Tutorial
 
@@ -94,10 +101,43 @@ EXPORTS = {
     "png": (N_("Export as a PNG picture"), "PNG (*.png)", ".png"),
     "svg": (N_("Export as an SVG picture"), "SVG (*.svg)", ".svg"),
     "midi": (N_("Export as MIDI"), "MIDI (*.mid)", ".mid"),
+    "wav": (N_("Export as WAV"), "WAV (*.wav)", ".wav"),
+    "mp3": (N_("Export as MP3"), "MP3 (*.mp3)", ".mp3"),
+    "musicxml": (N_("Export as MusicXML"), "MusicXML (*.musicxml)", ".musicxml"),
     "ly": (N_("Save a copy as LilyPond"), "LilyPond (*.ly)", ".ly"),
 }
 """Each export by key: its menu text, file filter and suffix."""
 
+AUDIO_EXPORTS = ("wav", "mp3")
+"""The exports that render the performance, which takes seconds and runs in the background."""
+
+SAMPLE_RATE = 44100
+"""The rate audio is exported at."""
+
+
+def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None) -> None:
+    """Render a score's performance with the built-in synthesiser and write it as WAV or MP3.
+
+    The file is written only once the whole performance is ready.
+
+    Raises:
+        OSError: If the file cannot be written.
+        RuntimeError: If MP3 is asked for and no encoder is available.
+    """
+    if kind == "mp3" and (encoder is None or not encoder.available()):
+        raise RuntimeError(MP3_MISSING)
+    samples = render_score(score, SAMPLE_RATE)
+    if kind == "wav":
+        write_wav(path, samples, SAMPLE_RATE)
+    else:
+        assert encoder is not None
+        path.write_bytes(encoder.encode(samples, SAMPLE_RATE))
+
+
+MP3_MISSING = N_(
+    "Exporting MP3 needs an encoder, and none is installed here. "
+    "Export as WAV instead, or reinstall Euterpes."
+)
 _STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
 log = logging.getLogger(__name__)
 
@@ -122,8 +162,11 @@ class MainWindow(QMainWindow):
         volume: MasterVolume | None = None,
         importer: Importer | None = None,
         tone: ReferenceTone | None = None,
+        mp3: Mp3Encoder | None = None,
     ) -> None:
         super().__init__()
+        self._mp3 = mp3
+        self._rendering = False
         self._session = session
         self._player = player
         self._music_font = music_font
@@ -336,6 +379,16 @@ class MainWindow(QMainWindow):
         edit = bar.addMenu(_("&Edit"))
         self._action(edit, _("&Undo"), self._editor.undo)
         self._action(edit, _("&Redo"), self._editor.redo)
+        edit.addSeparator()
+        for text, command in (
+            (_("Select &all notes"), "select all"),
+            (_("&Copy notes"), "copy"),
+            (_("Cu&t notes"), "cut"),
+            (_("&Paste notes"), "paste"),
+            (_("D&uplicate notes"), "duplicate"),
+        ):
+            self._action(edit, text, lambda _c=False, c=command: self._staff_editor.command(c))
+        self._action(edit, _("&Transpose…"), self.transpose_dialog, "Ctrl+Shift+T")
         view = bar.addMenu(_("&View"))
         for index, page in ((WRITE, _("&Write")), (PRACTISE, _("&Practise")), (TUNER, _("&Tuner"))):
             self._action(
@@ -817,6 +870,9 @@ class MainWindow(QMainWindow):
     def export(self, kind: str) -> None:
         """Ask where, then write the score as PDF, PNG, SVG, MIDI or a copy of the text."""
         title, pattern, suffix = EXPORTS[kind]
+        if kind == "mp3" and not (self._mp3 and self._mp3.available()):
+            QMessageBox.information(self, APP_NAME, _(MP3_MISSING))
+            return
         if self._reread.isActive():
             self._reread_now()
         stem = Path(self._session.name).stem if self._session.path else "score"
@@ -825,6 +881,9 @@ class MainWindow(QMainWindow):
         if not name:
             return
         path = Path(name) if Path(name).suffix else Path(name).with_suffix(suffix)
+        if kind in AUDIO_EXPORTS:
+            self._export_audio(kind, path)
+            return
         try:
             self.write_export(kind, path)
         except OSError as error:
@@ -837,6 +896,29 @@ class MainWindow(QMainWindow):
         settings.put(settings.LAST_FOLDER, str(path.parent))
         self._bar.flash(_("Saved {name}").format(name=path.name))
 
+    def _export_audio(self, kind: str, path: Path) -> None:
+        """Render the performance on a worker thread and write it to ``path`` when ready."""
+        if self._rendering:
+            self._bar.flash(_("Still rendering the last export: please wait."))
+            return
+        self._rendering = True
+        score, encoder = self._document.score, self._mp3
+        self._bar.flash(_("Rendering {name}: this can take a few seconds…").format(name=path.name))
+
+        def done(result: object) -> None:
+            self._rendering = False
+            if isinstance(result, Exception):
+                QMessageBox.warning(
+                    self,
+                    APP_NAME,
+                    _("Could not write {name}: {error}").format(name=path.name, error=result),
+                )
+                return
+            settings.put(settings.LAST_FOLDER, str(path.parent))
+            self._bar.flash(_("Saved {name}").format(name=path.name))
+
+        run_in_background(lambda: render_audio(kind, score, path, encoder), done)
+
     def write_export(self, kind: str, path: Path) -> None:
         """Write one export to a path, without asking anything.
 
@@ -844,7 +926,9 @@ class MainWindow(QMainWindow):
             OSError: If the file cannot be written.
         """
         score = self._document.score
-        if kind == "pdf":
+        if kind in AUDIO_EXPORTS:
+            render_audio(kind, score, path, self._mp3)
+        elif kind == "pdf":
             export_pdf(path, score, self._music_font)
         elif kind == "png":
             export_png(path, score, self._music_font)
@@ -853,6 +937,8 @@ class MainWindow(QMainWindow):
         elif kind == "midi":
             with path.open("wb") as target:
                 write_midi(self._player.notes, target)
+        elif kind == "musicxml":
+            path.write_text(write_musicxml(score), encoding="utf-8", newline="")
         else:
             path.write_text(self._editor.toPlainText(), encoding="utf-8", newline="")
 
@@ -930,6 +1016,14 @@ class MainWindow(QMainWindow):
     def donate(self) -> None:
         """Open the Ko-fi page in the browser."""
         self._open_url(SPONSOR_URL)
+
+    def transpose_dialog(self) -> None:
+        """Ask how to transpose, then transpose the selected notes or the whole score."""
+        score = self._document.score
+        current = score.staves[0].key_at(Fraction(0)) if score.staves else Key(0)
+        dialog = TransposeDialog(current, bool(self._staff_editor.chosen), self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._staff_editor.transpose(dialog.interval(), dialog.whole_score())
 
     def show_options(self) -> None:
         """Open the options."""

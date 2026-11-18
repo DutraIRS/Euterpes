@@ -1,0 +1,92 @@
+"""Export as WAV and MP3 in the window: rendered in the background, written where chosen."""
+
+import wave
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QFileDialog, QMessageBox
+
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.background import wait_for_background
+from euterpes.ui.main_window import MainWindow
+from euterpes.ui.score_view import load_music_font
+from tests.fakes import FakeClock, RecordingSynth
+
+
+class FakeEncoder:
+    def __init__(self, present=True):
+        self.present = present
+        self.calls = []
+
+    def available(self):
+        return self.present
+
+    def encode(self, samples, sample_rate):
+        self.calls.append((len(samples), sample_rate))
+        return b"fake mp3"
+
+
+def make(qt, encoder):
+    text = r"\relative c' { c4 d e f }"
+    shown = MainWindow(
+        Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font(), mp3=encoder
+    )
+    shown.show()
+    qt.processEvents()
+    return shown
+
+
+def finish(qt, shown):
+    assert wait_for_background()
+    for _ in range(5):
+        qt.processEvents()
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+def choose(monkeypatch, path):
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(path), ""))
+
+
+def test_wav_is_rendered_in_the_background_and_written_to_the_chosen_path(
+    qt, tmp_path, monkeypatch
+):
+    shown = make(qt, FakeEncoder())
+    target = tmp_path / "piece.wav"
+    choose(monkeypatch, target)
+    shown.export("wav")
+    assert shown._rendering  # the window came back before the file was ready
+    assert wait_for_background()
+    qt.processEvents()
+    with wave.open(str(target), "rb") as reader:
+        assert reader.getframerate() == 44100 and reader.getnframes() > 44100
+    assert not shown._rendering
+    finish(qt, shown)
+
+
+def test_mp3_goes_through_the_encoder(qt, tmp_path, monkeypatch):
+    encoder = FakeEncoder()
+    shown = make(qt, encoder)
+    target = tmp_path / "piece.mp3"
+    choose(monkeypatch, target)
+    shown.export("mp3")
+    assert wait_for_background()
+    qt.processEvents()
+    assert target.read_bytes() == b"fake mp3"
+    assert encoder.calls and encoder.calls[0][1] == 44100
+    finish(qt, shown)
+
+
+def test_a_missing_encoder_is_explained_and_nothing_is_asked_or_written(qt, tmp_path, monkeypatch):
+    shown = make(qt, FakeEncoder(present=False))
+    told = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: told.append(a[2]))
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *a, **k: pytest.fail("asked for a file")
+    )
+    shown.export("mp3")
+    assert told and "encoder" in told[0]
+    finish(qt, shown)
