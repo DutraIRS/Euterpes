@@ -33,6 +33,7 @@ class SoundOptions(QGroupBox):
         self.add_button = QPushButton(_("Add a soundfont…"))
         self.remove_button = QPushButton(_("Remove"))
         self.copy = QCheckBox(_("Keep a copy in this program's own folder"))
+        self.installed = QComboBox()
         self.playback = QComboBox()
         self.tuner = QComboBox()
         self.presets = QListWidget()
@@ -48,6 +49,7 @@ class SoundOptions(QGroupBox):
         )
         self.add_button.clicked.connect(self._ask_for_file)
         self.remove_button.clicked.connect(self.remove)
+        self.installed.activated.connect(self._switch_font)
         self.playback.activated.connect(
             lambda: self._chosen(settings.SOUNDFONT_PLAYBACK, self.playback)
         )
@@ -62,6 +64,7 @@ class SoundOptions(QGroupBox):
         buttons.addWidget(self.remove_button)
         buttons.addStretch(1)
         form = QFormLayout()
+        form.addRow(_("Installed soundfonts"), self.installed)
         form.addRow(_("Sound of the music"), self.playback)
         form.addRow(_("Sound of the tuner's tone"), self.tuner)
         column = QVBoxLayout(self)
@@ -120,6 +123,21 @@ class SoundOptions(QGroupBox):
         settings.put(key, box.currentData())
         self._changed()
 
+    def _switch_font(self) -> None:
+        """Switch to a different installed soundfont without re-adding it."""
+        path = self.installed.currentData()
+        if not path:
+            return
+        try:
+            font = soundfonts.open_font(Path(path))
+        except SoundfontError as error:
+            self.status.setText(_("Could not use this file: {reason}").format(reason=error))
+            return
+        settings.put(settings.SOUNDFONT_PATH, str(path))
+        settings.put(settings.SOUNDFONT_PLAYBACK, soundfonts.preset_key(font.presets[0]))
+        settings.put(settings.SOUNDFONT_TUNER, "")
+        self._changed()
+
     def _changed(self) -> None:
         self.refresh()
         message = soundfonts.notify()
@@ -132,6 +150,7 @@ class SoundOptions(QGroupBox):
         """Show what the preferences name: the file, its presets and the choices."""
         path = settings.get(settings.SOUNDFONT_PATH)
         font, problem = self._read(path)
+        self._fill_installed(path)
         self.file_name.setText(
             path or _("No soundfont: the built-in sound is used. You can add one of your own.")
         )
@@ -167,6 +186,19 @@ class SoundOptions(QGroupBox):
             return soundfonts.open_font(Path(path)), ""
         except SoundfontError as error:
             return None, str(error)
+
+    def _fill_installed(self, current_path: str) -> None:
+        """List every soundfont copied into the program's folder, with the chosen one selected."""
+        self.installed.blockSignals(True)
+        self.installed.clear()
+        self.installed.addItem(_("None (built-in sound)"), "")
+        for font_path in soundfonts.installed_fonts():
+            self.installed.addItem(font_path.name, str(font_path))
+        if current_path:
+            index = self.installed.findData(current_path)
+            if index >= 0:
+                self.installed.setCurrentIndex(index)
+        self.installed.blockSignals(False)
 
     @staticmethod
     def _fill(box: QComboBox, font: SoundFont | None, plain: str, current: str) -> None:

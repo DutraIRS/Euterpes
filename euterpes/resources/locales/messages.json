@@ -344,7 +344,7 @@
  "Add a soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:80"
+   "euterpes/ui/sound_options.py:83"
   ]
  },
  "Add a soundfont…": {
@@ -556,7 +556,7 @@
  "Built-in sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:140"
+   "euterpes/ui/sound_options.py:159"
   ]
  },
  "By an interval": {
@@ -769,7 +769,7 @@
  "Could not copy this file: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:99"
+   "euterpes/ui/sound_options.py:102"
   ]
  },
  "Could not import the music: {error}": {
@@ -800,9 +800,10 @@
  "Could not use this file: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:127",
-   "euterpes/ui/sound_options.py:95",
-   "euterpes/ui/sound_options.py:159"
+   "euterpes/ui/sound_options.py:145",
+   "euterpes/ui/sound_options.py:98",
+   "euterpes/ui/sound_options.py:134",
+   "euterpes/ui/sound_options.py:178"
   ]
  },
  "Could not write {name}: {error}": {
@@ -1297,10 +1298,16 @@
    "euterpes/ui/imports.py:158"
   ]
  },
+ "Installed soundfonts": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/sound_options.py:67"
+  ]
+ },
  "Instruments in the soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:56"
+   "euterpes/ui/sound_options.py:58"
   ]
  },
  "Interval": {
@@ -1742,7 +1749,13 @@
  "No soundfont: the built-in sound is used. You can add one of your own.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:136"
+   "euterpes/ui/sound_options.py:155"
+  ]
+ },
+ "None (built-in sound)": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/sound_options.py:194"
   ]
  },
  "Not a duration multiplier": {
@@ -1914,7 +1927,7 @@
  "Otherwise the file stays where it is, and is read from there when it is needed.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:47"
+   "euterpes/ui/sound_options.py:48"
   ]
  },
  "Perfect fifth": {
@@ -2036,7 +2049,7 @@
  "Pure tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:141"
+   "euterpes/ui/sound_options.py:160"
   ]
  },
  "q has no chord before it to repeat": {
@@ -2421,13 +2434,13 @@
  "Sound of the music": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:65"
+   "euterpes/ui/sound_options.py:68"
   ]
  },
  "Sound of the tuner's tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:66"
+   "euterpes/ui/sound_options.py:69"
   ]
  },
  "Sound on: click to mute": {
@@ -2451,7 +2464,7 @@
  "SoundFont 2 files (*.sf2)": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:80"
+   "euterpes/ui/sound_options.py:83"
   ]
  },
  "Source": {
@@ -3383,7 +3396,7 @@
  "{name} (bank {bank}, program {program})": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:153"
+   "euterpes/ui/sound_options.py:172"
   ]
  },
  "{name} hit an error it does not know how to handle.": {
@@ -3443,7 +3456,7 @@
  "{presets} presets, {instruments} instruments.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:147"
+   "euterpes/ui/sound_options.py:166"
   ]
  },
  "{tempo} a minute": {
