@@ -23,6 +23,9 @@ All notable changes to Euterpes are documented here. The format follows
 - An error window with the full traceback; reporting copies it, without your folders' names.
 - Problems are underlined in the text and explained when the mouse rests on them; a sign in
   the bottom bar counts them and goes to the next.
+- `euterpes-cli`, a command line for scripts: `check`, `convert`, `export` (PDF, PNG, SVG,
+  MIDI, WAV, LilyPond) and `render`, with `--json` output and exit codes. It ships next to
+  `Euterpes.exe`.
 - `tools/screenshots.py` renders every page of the real program, light and dark.
 - The uninstaller asks whether to delete your library and all of Euterpes' data (settings,
   logs, caches); it keeps everything unless you say yes. `packaging/test_installer.ps1` tests

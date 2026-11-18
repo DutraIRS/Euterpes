@@ -8,7 +8,8 @@
 | services   | core                                                              |
 | ui         | anything                                                          |
 
-Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``. Any layer may import
+Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``, and ``euterpes.cli``,
+which paints pictures (PDF, PNG, SVG) with the engraver's painter, offscreen. Any layer may import
 the bare ``euterpes`` package, which holds only names and addresses.
 """
 
@@ -27,7 +28,7 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
     "adapters": ({"core", "dsp", "adapters"}, {"numpy", "sounddevice", "mido", "rtmidi"}),
     "services": ({"core", "services"}, set()),
 }
-MAY_IMPORT_UI = {"app", "__main__"}
+MAY_IMPORT_UI = {"app", "__main__", "cli"}
 
 
 def imported_modules(path: Path, package_root: Path) -> set[str]:

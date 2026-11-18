@@ -51,6 +51,9 @@ Funding = "https://ko-fi.com/dutrairs"
 [project.gui-scripts]
 euterpes = "euterpes.app:main"
 
+[project.scripts]
+euterpes-cli = "euterpes.cli:main"
+
 [tool.setuptools.dynamic]
 version = { attr = "euterpes.__version__" }
 
