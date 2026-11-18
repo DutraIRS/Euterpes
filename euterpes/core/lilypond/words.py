@@ -27,13 +27,19 @@ def pitch_text(pitch: Pitch, marks: int, language: str = DUTCH) -> str:
     return spell(pitch.step, pitch.alter, language) + ("'" * marks if marks > 0 else "," * -marks)
 
 
-def key_text(key: Key, language: str = DUTCH) -> str:
-    r"""A key signature as LilyPond writes it: ``\key g \major``."""
+def tonic_of(key: Key) -> Pitch:
+    """The tonic of a key, in the octave of middle C."""
     minor = key.mode in ("minor", "aeolian")
     fifths = key.fifths + (3 if minor else 0)
     step = (fifths * 4) % 7  # each fifth up is four steps up
-    tonic = spell(step, Key(fifths).alteration(step), language)
-    return f"\\key {tonic} \\{'minor' if minor else 'major'}"
+    return Pitch(step, Key(fifths).alteration(step), 4)
+
+
+def key_text(key: Key, language: str = DUTCH) -> str:
+    r"""A key signature as LilyPond writes it: ``\key g \major``."""
+    minor = key.mode in ("minor", "aeolian")
+    tonic = tonic_of(key)
+    return f"\\key {spell(tonic.step, tonic.alter, language)} \\{'minor' if minor else 'major'}"
 
 
 def duration_text(duration: Duration) -> str:

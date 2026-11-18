@@ -11,6 +11,8 @@ every untouched note keeps its pitch and length. An edit that cannot be settled 
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
@@ -18,10 +20,12 @@ from euterpes.core.importers.notate import note_values, pieces
 from euterpes.core.lilypond.document import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.interpreter import ABSOLUTE_OCTAVE, relative_pitch
+from euterpes.core.lilypond.lexer import TokenKind
+from euterpes.core.lilypond.names import DUTCH, note_name, spell
 from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
-from euterpes.core.lilypond.words import duration_text, pitch_text
-from euterpes.core.model import Event, EventKind, Span
-from euterpes.core.pitch import Pitch
+from euterpes.core.lilypond.words import duration_text, pitch_text, tonic_of
+from euterpes.core.model import Event, EventKind, Span, Staff
+from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
 REPAIRS = 8
@@ -559,3 +563,269 @@ def _command_before(document: Document, offset: int, kind: str) -> tuple[int, in
 
 def _plain(tokens: list) -> bool:  # type: ignore[type-arg]
     return all(t.text != "{" and t.text != "}" for t in tokens)
+
+
+# Several notes at once -----------------------------------------------------------------------
+
+Change = Callable[[Pitch, Staff, Event], Pitch]
+"""How a batch edit changes each pitch: the old pitch, its staff and event, the new pitch."""
+
+
+def _retarget_edits(document: Document, event_ids: Iterable[int], change: Change) -> list[_Edit]:
+    r"""The edits that give every note of the chosen events another pitch.
+
+    In ``\relative`` mode a note is written from the one before it, so each chosen note is
+    spelled from the *new* pitch of the chosen note before it; notes not chosen are repaired
+    by the settling afterwards.
+    """
+    chosen = set(event_ids)
+    edits: list[_Edit] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            reference: Pitch | None = None
+            for event in voice.events:
+                syntax = document.syntax_of(event.id)
+                if syntax is None or not syntax.pitches or event.kind is not EventKind.NOTE:
+                    continue
+                if event.id not in chosen:
+                    reference = None
+                    continue
+                reference = _retarget_event(event, syntax, staff, change, reference, edits)
+    return edits
+
+
+def _retarget_event(
+    event: Event,
+    syntax: NoteSyntax,
+    staff: Staff,
+    change: Change,
+    reference: Pitch | None,
+    edits: list[_Edit],
+) -> Pitch | None:
+    """Add the edits of one event; returns the reference its successor is written from."""
+    chain = reference if reference is not None else syntax.reference
+    first: Pitch | None = None
+    for note, written in zip(event.notes, syntax.pitches, strict=False):
+        if written.check is not None:
+            raise EditError(N_("A note with an octave check must be changed in the text"))
+        pitch = change(note.pitch, staff, event)
+        edits.append(
+            (written.name_span.start, written.marks_span.end, _spelled(pitch, syntax, chain))
+        )
+        chain = _written(pitch, syntax)
+        first = first or chain
+    return first
+
+
+def _first_span(document: Document, event_ids: Iterable[int]) -> int:
+    starts = [
+        event.span.start
+        for event in document.score.events()
+        if event.id in set(event_ids) and event.span is not None
+    ]
+    return min(starts, default=0)
+
+
+def _shifted(steps: int) -> Change:
+    def change(pitch: Pitch, staff: Staff, event: Event) -> Pitch:
+        if steps % 7 == 0:
+            return Pitch(pitch.step, pitch.alter, pitch.octave + steps // 7)
+        diatonic = pitch.diatonic + steps
+        return Pitch.from_diatonic(diatonic, staff.key_at(event.onset).alteration(diatonic % 7))
+
+    return change
+
+
+def _transposed(interval: Interval) -> Change:
+    def change(pitch: Pitch, _staff: Staff, _event: Event) -> Pitch:
+        try:
+            return pitch.transposed(interval)
+        except ValueError as error:
+            raise EditError(
+                N_("This needs more than a double sharp or flat; not transposed")
+            ) from error
+
+    return change
+
+
+def move_many(document: Document, event_ids: Iterable[int], steps: int) -> TextEdit:
+    """Move every note of the chosen events up or down the staff by steps (7 is an octave).
+
+    Raises:
+        EditError: If a note is not written on its own, or the change cannot be settled.
+    """
+    ids = set(event_ids)
+    edits = _retarget_edits(document, ids, _shifted(steps))
+    if not edits:
+        raise EditError(N_("Select some notes first"))
+    return _settle(document, edits, ids, _first_span(document, ids))
+
+
+def delete_many(document: Document, event_ids: Iterable[int]) -> TextEdit:
+    """Turn every chosen note into a rest of the same length.
+
+    Raises:
+        EditError: If nothing is selected, or the change cannot be settled.
+    """
+    ids = set(event_ids)
+    edits: list[_Edit] = []
+    for event in document.score.events():
+        syntax = document.syntax_of(event.id)
+        if event.id in ids and event.kind is EventKind.NOTE and syntax and event.span:
+            edits.append((event.span.start, syntax.duration_at, "r"))
+    if not edits:
+        raise EditError(N_("Select some notes first"))
+    return _settle(document, edits, ids, _first_span(document, ids))
+
+
+def transpose(
+    document: Document, interval: Interval, event_ids: Iterable[int] | None = None
+) -> TextEdit:
+    """Transpose the chosen events, or every note of the score, by an interval.
+
+    For the whole score the key signatures are transposed too. Spellings follow the interval:
+    a major third up from B flat is D.
+
+    Raises:
+        EditError: If a note cannot be spelled, or the change cannot be settled.
+    """
+    whole = event_ids is None
+    ids = {e.id for e in document.score.events()} if whole else set(event_ids or ())
+    edits = _retarget_edits(document, ids, _transposed(interval))
+    if whole:
+        edits += _key_edits(document, interval)
+    if not edits:
+        raise EditError(N_("Select some notes first"))
+    return _settle(document, edits, ids, _first_span(document, ids))
+
+
+def _key_edits(document: Document, interval: Interval) -> list[_Edit]:
+    r"""Edits that transpose the tonic of every ``\key`` in the text."""
+    tokens = [t for t in document.tokens if t.kind is not TokenKind.SPACE]
+    language = next(
+        (s.language for e in document.score.events() if (s := document.syntax_of(e.id))), DUTCH
+    )
+    edits: list[_Edit] = []
+    for index, token in enumerate(tokens[:-1]):
+        if token.text != "\\key":
+            continue
+        name = note_name(tokens[index + 1].text, language)
+        if name is None:
+            continue
+        try:
+            tonic = Pitch(name[0], name[1], 4).transposed(interval)
+        except ValueError as error:
+            raise EditError(
+                N_("This needs more than a double sharp or flat; not transposed")
+            ) from error
+        edits.append(
+            (
+                tokens[index + 1].start,
+                tokens[index + 1].end,
+                spell(tonic.step, tonic.alter, language),
+            )
+        )
+    return edits
+
+
+def key_interval(origin: Key, target: Key) -> Interval:
+    """The smallest interval, up or down, that takes one key's tonic to another's."""
+    start, end = tonic_of(origin), tonic_of(target)
+    interval = Interval.between(start, end)
+    if interval.semitones > 6:
+        interval = Interval(interval.steps - 7, interval.semitones - 12)
+    return interval
+
+
+# Copy and paste --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Clip:
+    """What copying keeps of an event: its pitches (none for a rest), length and marks."""
+
+    pitches: tuple[Pitch, ...]
+    duration: Duration
+    tie: bool = False
+    articulations: tuple[str, ...] = ()
+    dynamic: str = ""
+
+
+def copy_events(document: Document, event_ids: Iterable[int]) -> list[Clip]:
+    """What to paste for the chosen events of one voice, in the order they are played.
+
+    Raises:
+        EditError: If nothing is chosen, or the events are on more than one staff or voice.
+    """
+    ids = set(event_ids)
+    homes = {
+        (staff.number, voice.number, index)
+        for staff in document.score.staves
+        for voice in staff.voices
+        for index, event in enumerate(voice.events)
+        if event.id in ids
+    }
+    voices = {(staff, number) for staff, number, _index in homes}
+    if not homes:
+        raise EditError(N_("Select some notes first"))
+    if len(voices) > 1:
+        raise EditError(N_("Copy notes from one staff at a time"))
+    events = sorted(
+        (e for e in document.score.events() if e.id in ids and not e.grace),
+        key=lambda e: e.onset,
+    )
+    return [
+        Clip(
+            tuple(note.pitch for note in e.notes),
+            e.duration,
+            all(note.tie for note in e.notes) if e.notes else False,
+            e.articulations,
+            e.dynamic,
+        )
+        for e in events
+        if e.kind in (EventKind.NOTE, EventKind.REST)
+    ]
+
+
+def clips_text(clips: Sequence[Clip]) -> str:
+    r"""The clips as LilyPond text that stands alone: ``\fixed c' { c4 e g }``."""
+    words = []
+    for clip in clips:
+        pitches = [pitch_text(p, p.octave - 4) for p in clip.pitches]
+        body = "r" if not pitches else pitches[0] if len(pitches) == 1 else f"<{' '.join(pitches)}>"
+        words.append(body + duration_text(clip.duration) + ("~" if clip.tie else ""))
+    return "\\fixed c' { " + " ".join(words) + " }"
+
+
+def paste_after(document: Document, event_id: int, clips: Sequence[Clip]) -> TextEdit:
+    """Write copied notes after an event, spelled to fit where they land.
+
+    Raises:
+        EditError: If there is nothing to paste or the event is not written on its own.
+    """
+    if not clips:
+        raise EditError(N_("There is nothing copied to paste"))
+    event, syntax, span = _event(document, event_id)
+    reference = _reference_after(event, syntax)
+    words: list[str] = []
+    for clip in clips:
+        spelled = []
+        chain = reference
+        for pitch in clip.pitches:
+            spelled.append(_spelled(pitch, syntax, chain))
+            chain = _written(pitch, syntax)
+        if clip.pitches:
+            reference = _written(clip.pitches[0], syntax)
+        body = "r" if not spelled else spelled[0] if len(spelled) == 1 else f"<{' '.join(spelled)}>"
+        marks = "".join(
+            ARTICULATION_FORMS[a][0] for a in clip.articulations if a in ARTICULATION_FORMS
+        )
+        words.append(
+            body
+            + duration_text(clip.duration)
+            + ("~" if clip.tie else "")
+            + marks
+            + (f"\\{clip.dynamic}" if clip.dynamic else "")
+        )
+    edit = (span.end, span.end, " " + " ".join(words))
+    return _settle(document, [edit], {event_id}, span.end, skip=1)
