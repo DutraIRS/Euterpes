@@ -19,6 +19,23 @@ All notable changes to Euterpes are documented here. The format follows
 - Engraver quality tests (roadmap J1): pitch order, time order, bar width against line
   width, constant-speed linearity, and golden display lists for five pieces, so an
   accidental change to the engraving is caught by a test.
+- The score can have a theme of its own (roadmap G5): Options and the View menu offer a
+  theme for the paper, ink and cursor of the score independent of the program's theme.
+  "Match the program" follows the interface; any of the five themes can be chosen instead,
+  and the score keeps its look when the program's theme changes.
+- The installer can download a high-quality soundfont (roadmap F): a checkbox in the
+  installer (or `/DOWNLOADSOUNDFONT` on the command line) fetches GeneralUser GS and
+  points the program at it, so the music and the tuner sound like real instruments from
+  the first run.
+- The uninstaller asks about data with a checkbox form (roadmap F2): a custom dialog with
+  a tick box, checked by default to keep the library, settings, logs and caches.
+- The text ribbon is a tongue at the top of the divide with three stacked dots in the
+  middle (roadmap G): a rounded tab that sticks out and clicks the text away, and a
+  grab-affordance column of dots at the handle's vertical centre.
+- An auto-break checkbox at the bottom of the text panel (roadmap G): wraps long lines to
+  the panel's width at once, without going through Options.
+- Switch between installed soundfonts (roadmap G): a dropdown in Options > Sound lists
+  every soundfont copied into the program's folder and switches between them at once.
 
 - Your own soundfonts (C1): Options > Sound adds a SoundFont 2 file from disk (left where it is,
   or copied into the program's folder), lists its presets, and chooses one for the music and
