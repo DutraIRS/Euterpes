@@ -36,6 +36,17 @@ All notable changes to Euterpes are documented here. The format follows
   the panel's width at once, without going through Options.
 - Switch between installed soundfonts (roadmap G): a dropdown in Options > Sound lists
   every soundfont copied into the program's folder and switches between them at once.
+- Select and Write mouse modes in the palette (roadmap A1.a): two buttons at the left of
+  the palette switch between selecting notes and writing them on the staff, so a chosen
+  note value no longer forces writing on every click.
+- Clicking the bare staff moves the cursor (roadmap A1.a): without a note value chosen
+  (or in Select mode), a click on the staff places the playback cursor there instead of
+  doing nothing.
+- Six more marks in the palette (roadmap A1.a): staccatissimo, mordent, prall prall
+  trill, turn, respiration mark and segno, alongside the existing staccato, accent,
+  tenuto, marcato, fermata and trill.
+- The drag pixmap for palette symbols is centred on the cursor (roadmap A1.a): the
+  symbol follows the pointer at its middle, not its corner.
 
 - Your own soundfonts (C1): Options > Sound adds a SoundFont 2 file from disk (left where it is,
   or copied into the program's folder), lists its presets, and chooses one for the music and
