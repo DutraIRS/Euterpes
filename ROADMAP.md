@@ -136,12 +136,12 @@ decompose sound into notes and into partiture.
 
 ## I. Website, docs, screenshots and videos
 
-- [ ] **I1 The website on Rational Web,** in the manner of ZettelApp's: landing page with
+- [x] **I1 The website on Rational Web,** in the manner of ZettelApp's: landing page with
   screenshots, download and privacy; docs with a sidebar and a language menu; the Rational
   Web footer; shared assets; eleven languages. Footer says "Proudly developed with RationalWeb", RationalWeb being a link to its website.
   *Done when* `tools/build_site.py` builds with
   no warnings and a test finds no broken link.
-- [ ] **I2 The docs.** A tutorial for the first thirty minutes with screenshots; getting
+- [x] **I2 The docs.** A tutorial for the first thirty minutes with screenshots; getting
   started; writing in text and on the staff; playback and metronome; practice; tuner;
   library; composition; import and export; command line; privacy; keyboard shortcuts; FAQ;
   architecture and development. *Done when* English is complete and the overview, tutorial,
@@ -163,6 +163,6 @@ decompose sound into notes and into partiture.
 | Milestone | What |
 |---|---|
 | M8 | Follow me (adaptive tempo) and chord checking by microphone |
-| M9 | Linux packages |
+| M9 | Linux packages (.tar.gz, .deb, flatpak, snap) |
 | M10 | Android and iOS |
 | M12 | A bundled orchestral soundfont, offered by the installer (C1 comes first) |
