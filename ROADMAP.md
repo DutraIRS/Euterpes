@@ -42,10 +42,10 @@ themes, the error window, the update notice and the first version of the adventu
   staff, at the time you played them, so early, late and wrong notes can be seen.
 - [x] **B2 The current note throbs.** When the cursor reaches a note, its head grows and
   shrinks back once.
-- [] the throbbing so far is just the note head, maybe create a few other modes and allow for customization under options.
+- [x] the throbbing so far is just the note head, maybe create a few other modes and allow for customization under options.
 - [x] **B3 Duration bars.** A bar after each note head whose length is the note's length, as
   in a piano roll.
-- [] Allow for sparks and other visual effects to indicate note events under options.
+- [x] Allow for sparks and other visual effects to indicate note events under options.
 - [x] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
   remembered between sessions, in both Wait for me and Keep tempo. *Done when* each has a UI
   test with a fake clock and the drawing is checked on a screenshot.
