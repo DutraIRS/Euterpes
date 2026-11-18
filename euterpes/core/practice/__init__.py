@@ -12,6 +12,7 @@ Every :class:`Judgement` names the written event it concerns, so the score can c
 :func:`summarise` turns a run into figures.
 """
 
+from euterpes.core.practice.calibration import Calibration, Measurement, Tap
 from euterpes.core.practice.expected import Chord, Expected, chords, expected_notes
 from euterpes.core.practice.followers import Follower, TempoFollower, WaitFollower
 from euterpes.core.practice.judging import (
@@ -27,13 +28,16 @@ from euterpes.core.practice.segment import HeardNote, Segmenter
 
 __all__ = [
     "Attempt",
+    "Calibration",
     "Chord",
     "Expected",
     "Follower",
     "HeardNote",
     "Judgement",
+    "Measurement",
     "Segmenter",
     "Summary",
+    "Tap",
     "TempoFollower",
     "Verdict",
     "WaitFollower",

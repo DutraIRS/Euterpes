@@ -12,6 +12,20 @@ The current implementation has limits inherited from the score parser and playba
 
 The metronome can produce clicks from score timing or run independently at a chosen tempo. The timing engine handles metre-aware beats, grouped beats, pickups and count-in schedules. The controls exposed by the current application may be narrower than the core timing capabilities.
 
+## Practice
+
+Choose the staves that are your part, pick your input (the on-screen keyboard, a MIDI
+keyboard or the microphone) and press Start practising. In **Wait for me** the music holds
+at each note until you play it; in **Keep tempo** it runs on and each note is judged on
+time, early, late, wrong or missed, with the verdicts drawn on the score and summed up at
+the end.
+
+**Input delay.** Every note you play reaches the program a few milliseconds late; the
+delay differs between inputs. Press the metronome button beside the input list, tap any
+note in time with the clicks, and the median distance between click and tap is measured
+and set as the input delay, so timing judgements are fair. The delay can also be set by
+hand in Options.
+
 ## Not yet a practice platform
 
 MIDI input assessment, microphone pitch tracking and an accompaniment that waits for a performer are planned capabilities. They should not be assumed available in the current application. Follow [ROADMAP.md](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) for project direction and the release notes for implemented changes.

@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Delay calibration for practice (B5): a metronome button beside the input list opens a
+  short run of clicks; tap along on the on-screen keyboard, a MIDI keyboard or any key,
+  and the median click-to-tap distance is measured and set as the input delay, so on-time
+  judgements are fair for that input. The delay can still be set by hand in Options.
+
 - Editing on the staff, beside the text: drag a note up or down; a palette of note values,
   rests, dots, ties, accidentals, articulations, dynamics, clefs and metres to click or drag
   onto a note; keys (arrows, letters A to G, 1 to 6, `.`, `+`, `-`, Delete); with a note value
