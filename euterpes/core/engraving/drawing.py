@@ -63,6 +63,36 @@ REST_SHIFT = 4
 
 _THIN = metrics.default("thinBarlineThickness")
 _THICK = metrics.default("thickBarlineThickness")
+ARTICULATION_SIDES = {
+    side: {
+        name: f"artic{base}{side.capitalize()}"
+        for name, base in (
+            ("staccato", "Staccato"),
+            ("accent", "Accent"),
+            ("tenuto", "Tenuto"),
+            ("marcato", "Marcato"),
+            ("staccatissimo", "Staccatissimo"),
+        )
+    }
+    for side in ("above", "below")
+}
+"""The glyph of each articulation on the head side: below when the stem is up, above if down."""
+
+ABOVE_ALWAYS = frozenset({"fermata", "trill"})
+ARTICULATIONS = {"fermata": "fermataAbove", "trill": "ornamentTrill"}
+DYNAMICS = {
+    "ppp": "dynamicPPP",
+    "pp": "dynamicPP",
+    "p": "dynamicPiano",
+    "mp": "dynamicMP",
+    "mf": "dynamicMF",
+    "f": "dynamicForte",
+    "ff": "dynamicFF",
+    "fff": "dynamicFFF",
+    "sf": "dynamicSforzando1",
+    "sfz": "dynamicSforzato",
+    "fp": "dynamicFortePiano",
+}
 _STEM = metrics.default("stemThickness")
 _BEAM = metrics.default("beamThickness")
 _LEDGER = metrics.default("legerLineThickness")
@@ -331,6 +361,30 @@ class SystemDrawer:
         self._dots(event, places, max(rights), top)
         if has_stem(event.duration):
             self._stem(event, places, left, width, up, top)
+        self._marks(item, centre, up)
+
+    def _marks(self, item: Placed, centre: float, up: bool) -> None:
+        """Articulations on the head side, fermata and trill above, a dynamic below the staff."""
+        event, top = item.event, self._top(item.staff)
+        ys = [y_of(position, top) for position in positions(event, item.staff)]
+        side = ARTICULATION_SIDES["below" if up else "above"]
+        reach = max(ys) if up else min(ys)
+        reach = max(reach, top + 4.0) if up else min(reach, top)  # clear the staff itself
+        towards = 1.0 if up else -1.0
+        high = min(min(ys), top) - 1.2
+        for name in event.articulations:
+            if name in ABOVE_ALWAYS:
+                glyph = ARTICULATIONS[name]
+                self._add(Glyph(centre - metrics.box(glyph).width / 2, high, glyph, 1.0, event.id))
+                high -= 1.6
+            elif name in side:
+                reach += towards * 0.9
+                half = metrics.box(side[name]).width / 2
+                self._add(Glyph(centre - half, reach, side[name], 1.0, event.id))
+        glyph = DYNAMICS.get(event.dynamic)
+        if glyph is not None:
+            y = max(max(ys) + 1.0, top + 4.0) + 3.4
+            self._add(Glyph(centre - 0.6, y, glyph, 1.0, event.id))
 
     def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> None:
         """Accidentals left of the heads, in columns so that none overlap."""

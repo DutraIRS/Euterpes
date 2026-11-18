@@ -217,6 +217,7 @@ def layout_score(
         for number, plan in enumerate(plans)
     ]
     _ties(analysis, drawn)
+    _slurs(analysis, drawn)
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
@@ -301,6 +302,65 @@ def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:
             landing = where.get(target) if target else None
             if source and landing:
                 _tie(drawn, source, landing, event.id)
+
+
+def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
+    """Draw every slur, from the event that starts it to the one that ends it, in its voice.
+
+    A slur sits on the head side (opposite the stems), from the outermost head of each end;
+    across a line break it is drawn as two halves, like a tie.
+    """
+    where: dict[int, tuple[int, list[Head]]] = {}
+    for number, lines in enumerate(drawn):
+        for (event_id, _note), head in lines.heads.items():
+            where.setdefault(event_id, (number, []))[1].append(head)
+    voices: dict[int, list[Event]] = {}
+    for item in analysis.placed:
+        if not item.event.grace:
+            voices.setdefault(id(item.voice), []).append(item.event)
+    for events in voices.values():
+        open_slurs: list[Event] = []
+        for event in events:
+            for _ in range(event.slur_ends):
+                if open_slurs and event.id in where:
+                    start = open_slurs.pop()
+                    if start.id in where:
+                        _slur(drawn, where[start.id], where[event.id], start.id)
+            open_slurs.extend([event] * event.slur_starts)
+
+
+def _slur(
+    drawn: list[Drawn],
+    source: tuple[int, list[Head]],
+    landing: tuple[int, list[Head]],
+    event_id: int,
+) -> None:
+    (first_line, starts), (last_line, ends) = source, landing
+    below = starts[0].below
+    pick = max if below else min
+    start = pick(starts, key=lambda head: head.y)
+    end = pick(ends, key=lambda head: head.y)
+    centre_start, centre_end = (start.left + start.right) / 2, (end.left + end.right) / 2
+    y = pick(start.y, end.y)
+    if first_line == last_line:
+        drawn[first_line].items.append(_arc(centre_start, centre_end, y, below, event_id))
+        return
+    stops = drawn[first_line].stops
+    edge = stops[-1][1] + 0.6 if stops else centre_start + 3.0
+    drawn[first_line].items.append(_arc(centre_start, edge, start.y, below, event_id))
+    drawn[last_line].items.append(_arc(centre_end - 3.0, centre_end, end.y, below, event_id))
+
+
+def _arc(left: float, right: float, y: float, below: bool, event_id: int) -> Curve:
+    """A slur from ``left`` to ``right``: higher the longer it is, clear of the heads."""
+    side = 1.0 if below else -1.0
+    base = y + side * 0.9
+    height = min(0.7 + 0.08 * max(right - left, 0.0), 2.4)
+    third = (right - left) / 3
+    lift = base + side * height
+    return Curve(
+        (left, base), (left + third, lift), (right - third, lift), (right, base), _TIE, event_id
+    )
 
 
 def _tie_target(events: Sequence[Event], index: int, midi: int) -> tuple[int, int] | None:
