@@ -1,145 +1,288 @@
-"""Render Markdown documentation and export the Rational Web app to website/."""
+"""Build the website into website/ with Rational Web (see tools/website.py).
+
+Run with:  .venv/Scripts/python tools/build_site.py
+
+Exports the landing page and the documentation of every language, then writes the shared
+files once at the site root: style.css, site.js, assets/lang.js, assets/lyre.svg, sitemap.xml,
+robots.txt and version.json. Screenshots and icons already in website/assets are kept.
+Documentation is rendered from docs/*.md (English) and docs/locales/<code>/*.md, with
+markdown-it-py and raw HTML disabled, like the app.
+"""
 
 from __future__ import annotations
 
 import asyncio
+import html
 import json
+import posixpath
 import re
+import shutil
+import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 from markdown_it import MarkdownIt
 from rational.export import export_site
 
-from euterpes import APP_NAME, __version__
-from tools.website import PAGES, Doc, make_app
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from euterpes import APP_NAME, REPO_URL, __version__  # noqa: E402
+from tools.website import (  # noqa: E402
+    ENGLISH,
+    LANGS,
+    NOT_PAGES,
+    PAGES,
+    Doc,
+    absolute,
+    doc_file,
+    landing_dir,
+    make_app,
+)
+
 DOCS = ROOT / "docs"
 WEBSITE = ROOT / "website"
-LANGUAGES = {
-    "ar": "العربية",
-    "de": "Deutsch",
-    "es": "Español",
-    "fr": "Français",
-    "it": "Italiano",
-    "ja": "日本語",
-    "ko": "한국어",
-    "pt_BR": "Português (Brasil)",
-    "ru": "Русский",
-    "zh_CN": "简体中文",
-}
+TOOLS = ROOT / "tools"
+BLOB = f"{REPO_URL}/blob/main/"
+OLD_FOLDERS = ("pt_BR", "zh_CN")
+"""Language folders of earlier builds, removed so no stale pages stay behind."""
 
 
-def render_docs(locale: str = "") -> dict[str, Doc]:
-    """Read and render one complete documentation set."""
-    markdown = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
-    pages: dict[str, Doc] = {}
-    for stem, _label in PAGES:
-        source = DOCS / "locales" / locale / f"{stem}.md" if locale else DOCS / f"{stem}.md"
-        text = source.read_text(encoding="utf-8")
-        match = re.search(r"^#\s+(.+)$", text, re.MULTILINE)
-        title = match.group(1).strip() if match else stem.replace("-", " ").title()
-        body = markdown.render(text)
-        body = re.sub(r'href="(?!https?://)([^\"]+)\.md(#.*?)?"', r'href="\1.html\2"', body)
-        pages[stem] = Doc(stem, title, body)
-    return pages
+def slugify(text: str) -> str:
+    """GitHub-style heading anchors, so #links work on GitHub and on the site."""
+    text = unicodedata.normalize("NFKD", html.unescape(re.sub(r"<[^>]+>", "", text))).lower()
+    text = re.sub(r"[^\w\- ]", "", text)
+    return text.strip().replace(" ", "-")
 
 
-def _complete_locales() -> dict[str, str]:
-    """Return locales with complete documentation and website translations."""
-    expected_docs = {stem for stem, _label in PAGES}
-    expected_strings = set(
-        json.loads((ROOT / "tools" / "site_strings.json").read_text(encoding="utf-8"))
+def renderer() -> MarkdownIt:
+    """The Markdown renderer: CommonMark with tables and strikethrough, no raw HTML."""
+    return MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+
+
+def source_dir(folder: str) -> Path:
+    """Where the Markdown pages of a language live."""
+    return DOCS / "locales" / LANGS[folder][4] if folder else DOCS
+
+
+def stems_in(folder: str) -> set[str]:
+    """The documentation pages a language has."""
+    directory = source_dir(folder)
+    if not directory.is_dir():
+        return set()
+    return {p.stem for p in directory.glob("*.md") if p.stem not in NOT_PAGES}
+
+
+def first_heading(text: str, default: str) -> str:
+    """The page's own title."""
+    match = re.search(r"^#\s+(.+)$", text, re.MULTILINE)
+    return match.group(1).strip() if match else default
+
+
+class Linker:
+    """Maps the links and images of a Markdown page to their place on the site."""
+
+    def __init__(self, folder: str, pages: dict[str, set[str]]) -> None:
+        """Link for a page of language *folder*; *pages* is the stems each folder has."""
+        self.folder = folder
+        self.pages = pages
+        self.up = "../../" if folder else "../"
+
+    def page(self, folder: str, stem: str) -> str:
+        """The link to a documentation page of *folder* from a page of this language."""
+        if folder == self.folder:
+            return f"{stem}.html"
+        return self.up + doc_file(folder, stem)
+
+    def rewrite(self, href: str) -> str:
+        """Rewrite one href or src; links to files outside the site go to GitHub."""
+        path, _, fragment = href.partition("#")
+        if re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or not path or path.startswith("/"):
+            return href
+        tail = f"#{fragment}" if fragment else ""
+        base = f"docs/locales/{LANGS[self.folder][4]}" if self.folder else "docs"
+        target = posixpath.normpath(posixpath.join(base, path))
+        if target.endswith(".md"):
+            stem = posixpath.splitext(posixpath.basename(target))[0]
+            owner = {"docs": ""} | {f"docs/locales/{v[4]}": f for f, v in LANGS.items()}
+            folder = owner.get(posixpath.dirname(target))
+            if folder is not None and stem in self.pages.get(folder, ()):
+                return self.page(folder, stem) + tail
+            if folder is not None and stem in self.pages[""]:  # not translated yet
+                return self.page("", stem) + tail
+        elif target.startswith("website/"):
+            return self.up + target[len("website/") :] + tail
+        return BLOB + target + tail
+
+
+def postprocess(body: str, linker: Linker) -> str:
+    """Heading anchors, site links, scrollable tables and lazy images."""
+    used: dict[str, int] = {}
+
+    def heading(m: re.Match) -> str:
+        level, content = m.group(1), m.group(2)
+        slug = slugify(content) or "section"
+        n = used.get(slug, 0)
+        used[slug] = n + 1
+        return f'<h{level} id="{slug}{f"-{n}" if n else ""}">{content}</h{level}>'
+
+    body = re.sub(r"<h([1-6])>(.*?)</h\1>", heading, body, flags=re.S)
+    body = re.sub(
+        r'(href|src)="([^"]*)"',
+        lambda m: (
+            f'{m.group(1)}="{html.escape(linker.rewrite(html.unescape(m.group(2))), quote=True)}"'
+        ),
+        body,
     )
-    complete: dict[str, str] = {}
-    for code, label in LANGUAGES.items():
-        doc_dir = DOCS / "locales" / code
-        actual_docs = {path.stem for path in doc_dir.glob("*.md")}
-        if not actual_docs >= expected_docs:
+    body = body.replace("<table>", '<div class="table-wrap"><table>')
+    body = body.replace("</table>", "</table></div>")
+    return body.replace("<img ", '<img loading="lazy" ')
+
+
+def description(markdown: str) -> str:
+    """The first paragraph, as plain text."""
+    for block in markdown.split("\n\n"):
+        block = block.strip()
+        if block and not block.startswith(("#", "!", "|", "```", "-", "1.")):
+            text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", " ".join(block.split()))
+            return re.sub(r"[*_`]", "", text)[:180]
+    return f"{APP_NAME} documentation"
+
+
+def ordered(stems: set[str]) -> list[str]:
+    """Sidebar order: the pages listed in PAGES, then any others alphabetically."""
+    listed = [stem for stem, _label in PAGES if stem in stems]
+    return listed + sorted(stems - set(listed))
+
+
+def load_docs(md: MarkdownIt) -> dict[tuple[str, str], Doc]:
+    """Every documentation page, keyed by (language folder, stem); English is folder ""."""
+    english = stems_in("")
+    pages = {"": english} | {f: stems_in(f) for f in LANGS if stems_in(f)}
+    names = dict(PAGES)
+    english_titles = {}
+    for stem in english:
+        text = (DOCS / f"{stem}.md").read_text(encoding="utf-8")
+        english_titles[stem] = names.get(stem) or first_heading(text, stem)
+    docs: dict[tuple[str, str], Doc] = {}
+    for folder, have in pages.items():
+        texts = {s: (source_dir(folder) / f"{s}.md").read_text(encoding="utf-8") for s in have}
+        titles = {s: first_heading(texts[s], s) for s in have}
+        labels = {s: (english_titles[s] if not folder else titles[s]) for s in have}
+        menu = tuple(
+            (stem, labels.get(stem, english_titles[stem]), stem not in have)
+            for stem in ordered(english)
+        )
+        linker = Linker(folder, pages)
+        source = f"{BLOB}docs/{f'locales/{LANGS[folder][4]}/' if folder else ''}"
+        for stem in have:
+            docs[(folder, stem)] = Doc(
+                folder=folder,
+                stem=stem,
+                title=titles[stem],
+                label=labels[stem],
+                description=description(texts[stem]),
+                body=postprocess(md.render(texts[stem]), linker),
+                source_url=f"{source}{stem}.md",
+                menu=menu,
+            )
+    return docs
+
+
+def check_strings() -> None:
+    """Every language must translate exactly the English strings."""
+    problems = []
+    for _n, _h, _r, _p, code in LANGS.values():
+        path = TOOLS / "site_locales" / f"{code}.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        missing, extra = set(ENGLISH) - set(data), set(data) - set(ENGLISH)
+        if missing or extra:
+            problems.append(f"{path.name}: missing {sorted(missing)}, unknown {sorted(extra)}")
+    if problems:
+        raise SystemExit("Site translations out of step:\n" + "\n".join(problems))
+
+
+def clean() -> None:
+    """Remove what an earlier build wrote, keeping hand-made assets (screenshots, icons)."""
+    for name in (*LANGS, *OLD_FOLDERS, "docs"):
+        shutil.rmtree(WEBSITE / name, ignore_errors=True)
+    for name in ("index.html", "404.html", "style.css", "site.js", "sitemap.xml", "robots.txt"):
+        (WEBSITE / name).unlink(missing_ok=True)
+    (WEBSITE / "assets" / "score-preview.png").unlink(missing_ok=True)
+
+
+def write(path: Path, text: str) -> Path:
+    """Write a text file with Unix newlines."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
+
+
+def lang_script(docs: dict[tuple[str, str], Doc]) -> str:
+    """assets/lang.js: the browser-language redirect, configured for these pages."""
+    config = {
+        "prefixes": {"": ["en"], **{f: v[3] for f, v in LANGS.items()}},
+        "docs": {
+            folder: sorted(s for (f, s) in docs if f == folder) for folder in {f for f, _ in docs}
+        },
+    }
+    template = (TOOLS / "site_lang.js").read_text(encoding="utf-8")
+    return template.replace("/*CONFIG*/ null", json.dumps(config, ensure_ascii=False))
+
+
+def sitemap(files: list[str]) -> str:
+    """sitemap.xml for the pages (their public addresses)."""
+    urls = []
+    for file in files:
+        if file == "404.html":
             continue
-        translation_path = ROOT / "tools" / "site_locales" / f"{code}.json"
-        try:
-            translated_strings = set(json.loads(translation_path.read_text(encoding="utf-8")))
-        except (OSError, json.JSONDecodeError):
-            continue
-        if translated_strings == expected_strings:
-            complete[code] = label
-    return complete
-
-
-def _export(app, target: Path) -> list[Path]:
-    """Export one static app into a target directory."""
-    report = asyncio.run(export_site(app, target, not_found=False))
-    if report.skipped:
-        raise RuntimeError(f"Rational Web skipped routes: {report.skipped}")
-    return sorted(Path(target).rglob("*.html"))
-
-
-def _copy_assets(base: Path) -> list[Path]:
-    """Copy shared CSS, JavaScript and image assets into one site root."""
-    written: list[Path] = []
-    for source, relative in (
-        (ROOT / "tools" / "site.css", Path("style.css")),
-        (ROOT / "tools" / "site.js", Path("site.js")),
-        (ROOT / "tools" / "lyre.svg", Path("assets") / "lyre.svg"),
-        (ROOT / "tools" / "score-preview.png", Path("assets") / "score-preview.png"),
-    ):
-        target = base / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source.read_bytes())
-        written.append(target)
-    return written
-
-
-def build() -> list[Path]:
-    """Export English and every complete translated documentation set."""
-    written: list[Path] = []
-    locales = _complete_locales()
-    with tempfile.TemporaryDirectory(prefix="euterpes-site-") as temp:
-        temp_root = Path(temp)
-        targets = [("", "English", render_docs())]
-        for code, label in locales.items():
-            targets.append((code, label, render_docs(code)))
-        for code, _label, docs in targets:
-            output_root = temp_root / code if code else temp_root / "en"
-            locale_links = []
-            home_locale_links = []
-            for other_code, other_label, _other_docs in targets:
-                rel = "../../" if code else "../"
-                href = f"{rel}{other_code}/docs/" if other_code else f"{rel}docs/"
-                locale_links.append((other_label, href))
-                home_rel = "../" if code else "./"
-                home_href = f"{home_rel}{other_code}/docs/" if other_code else f"{home_rel}docs/"
-                home_locale_links.append((other_label, home_href))
-            app = make_app(docs, locale_links, home_locale_links, locale=code)
-            pages = _export(app, output_root)
-            destination = WEBSITE / code if code else WEBSITE
-            for page in pages:
-                relative = page.relative_to(output_root)
-                target = destination / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                html = page.read_text(encoding="utf-8")
-                lang = code.replace("_", "-") or "en"
-                direction = ' dir="rtl"' if code == "ar" else ""
-                html = html.replace('<html lang="en">', f'<html lang="{lang}"{direction}>', 1)
-                target.write_text(html, encoding="utf-8", newline="\n")
-                written.append(target)
-            written.extend(_copy_assets(destination))
-    version_file = WEBSITE / "version.json"
-    version_file.write_text(
-        json.dumps({"name": APP_NAME, "version": __version__}, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-        newline="\n",
+        loc = file[: -len("index.html")] if file.endswith("/index.html") else file
+        loc = "" if file == "index.html" else loc
+        urls.append(f"  <url><loc>{html.escape(absolute(loc))}</loc></url>")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
     )
-    written.append(version_file)
-    nojekyll = WEBSITE / ".nojekyll"
-    nojekyll.write_text("", encoding="utf-8")
-    written.append(nojekyll)
+
+
+def build(out: Path = WEBSITE) -> list[Path]:
+    """Export every page with Rational Web and write the shared files; return what was written."""
+    check_strings()
+    docs = load_docs(renderer())
+    app = make_app(docs)
+    written: list[Path] = []
+    pages: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="euterpes-site-") as tmp:
+        report = asyncio.run(export_site(app, tmp, not_found=False))
+        if report.skipped:
+            raise SystemExit(f"Pages not exported: {report.skipped}")
+        if out == WEBSITE:
+            clean()
+        for page in sorted(Path(tmp).rglob("*.html")):
+            relative = page.relative_to(tmp)
+            written.append(write(out / relative, page.read_text(encoding="utf-8")))
+            pages.append(relative.as_posix())
+    written.append(write(out / "style.css", (TOOLS / "site.css").read_text(encoding="utf-8")))
+    written.append(write(out / "site.js", (TOOLS / "site.js").read_text(encoding="utf-8")))
+    written.append(write(out / "assets" / "lang.js", lang_script(docs)))
+    lyre = out / "assets" / "lyre.svg"
+    lyre.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(TOOLS / "lyre.svg", lyre)
+    written.append(lyre)
+    written.append(write(out / "sitemap.xml", sitemap(pages)))
+    robots = f"User-agent: *\nAllow: /\n\nSitemap: {absolute('sitemap.xml')}\n"
+    written.append(write(out / "robots.txt", robots))
+    version = {"name": APP_NAME, "version": __version__}
+    written.append(write(out / "version.json", json.dumps(version, indent=2) + "\n"))
+    written.append(write(out / ".nojekyll", ""))
     return written
 
 
 if __name__ == "__main__":
-    outputs = build()
-    print(f"Wrote {len(outputs)} files under {WEBSITE}")
-    print(f"Complete locales: {', '.join(_complete_locales()) or 'none'}")
+    files = build()
+    print(f"Wrote {len(files)} files under {WEBSITE}")
+    for folder in ("", *LANGS):
+        print(f"  {folder or 'en'}: {landing_dir(folder)}")
