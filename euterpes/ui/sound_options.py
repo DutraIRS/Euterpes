@@ -1,0 +1,180 @@
+"""The Sound part of Options: add your own soundfont, see what is in it, choose what plays."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QListWidget,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from euterpes import settings
+from euterpes.dsp.sf2 import SoundFont, SoundfontError
+from euterpes.i18n import _
+from euterpes.ui import soundfonts
+
+
+class SoundOptions(QGroupBox):
+    """Adding, listing, choosing and removing a SoundFont 2 file. Changes apply at once."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(_("Sound"), parent)
+        self.file_name = QLabel()
+        self.add_button = QPushButton(_("Add a soundfont…"))
+        self.remove_button = QPushButton(_("Remove"))
+        self.copy = QCheckBox(_("Keep a copy in this program's own folder"))
+        self.playback = QComboBox()
+        self.tuner = QComboBox()
+        self.presets = QListWidget()
+        self.status = QLabel()
+        self._build()
+        self.refresh()
+
+    def _build(self) -> None:
+        self.copy.setChecked(settings.get(settings.SOUNDFONT_COPY))
+        self.copy.toggled.connect(lambda on: settings.put(settings.SOUNDFONT_COPY, on))
+        self.copy.setToolTip(
+            _("Otherwise the file stays where it is, and is read from there when it is needed.")
+        )
+        self.add_button.clicked.connect(self._ask_for_file)
+        self.remove_button.clicked.connect(self.remove)
+        self.playback.activated.connect(
+            lambda: self._chosen(settings.SOUNDFONT_PLAYBACK, self.playback)
+        )
+        self.tuner.activated.connect(lambda: self._chosen(settings.SOUNDFONT_TUNER, self.tuner))
+        self.presets.setMaximumHeight(110)
+        self.presets.setAccessibleName(_("Instruments in the soundfont"))
+        self.status.setWordWrap(True)
+        self.status.setProperty("role", "caption")
+        self.file_name.setWordWrap(True)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.add_button)
+        buttons.addWidget(self.remove_button)
+        buttons.addStretch(1)
+        form = QFormLayout()
+        form.addRow(_("Sound of the music"), self.playback)
+        form.addRow(_("Sound of the tuner's tone"), self.tuner)
+        column = QVBoxLayout(self)
+        column.addWidget(self.file_name)
+        column.addLayout(buttons)
+        column.addWidget(self.copy)
+        column.addWidget(self.presets)
+        column.addLayout(form)
+        column.addWidget(self.status)
+
+    # Actions ----------------------------------------------------------------------------
+
+    def _ask_for_file(self) -> None:
+        start = settings.get(settings.LAST_FOLDER)
+        name, _filter = QFileDialog.getOpenFileName(
+            self, _("Add a soundfont"), start, _("SoundFont 2 files (*.sf2)")
+        )
+        if name:
+            self.add_soundfont(Path(name))
+
+    def add_soundfont(self, path: Path) -> bool:
+        """Use a SoundFont 2 file. On failure the choice is left as it was and the reason shown.
+
+        Returns:
+            Whether the file was added.
+        """
+        try:
+            font = soundfonts.open_font(path)
+            kept = soundfonts.remember_copy(path) if self.copy.isChecked() else path
+        except SoundfontError as error:
+            self.status.setText(_("Could not use this file: {reason}").format(reason=error))
+            return False
+        except OSError as error:
+            reason = error.strerror or str(error)
+            self.status.setText(_("Could not copy this file: {reason}").format(reason=reason))
+            return False
+        old = settings.get(settings.SOUNDFONT_PATH)
+        if old and Path(old) != kept:
+            soundfonts.forget(Path(old))
+        settings.put(settings.SOUNDFONT_PATH, str(kept))
+        settings.put(settings.SOUNDFONT_PLAYBACK, soundfonts.preset_key(font.presets[0]))
+        settings.put(settings.SOUNDFONT_TUNER, "")
+        self._changed()
+        return True
+
+    def remove(self) -> None:
+        """Stop using the soundfont, and delete it if it is the program's own copy."""
+        old = settings.get(settings.SOUNDFONT_PATH)
+        for key in (settings.SOUNDFONT_PATH, settings.SOUNDFONT_PLAYBACK, settings.SOUNDFONT_TUNER):
+            settings.put(key, "")
+        if old:
+            soundfonts.forget(Path(old))
+        self._changed()
+
+    def _chosen(self, key: str, box: QComboBox) -> None:
+        settings.put(key, box.currentData())
+        self._changed()
+
+    def _changed(self) -> None:
+        self.refresh()
+        message = soundfonts.notify()
+        if message:
+            self.status.setText(_("Could not use this file: {reason}").format(reason=message))
+
+    # Showing ----------------------------------------------------------------------------
+
+    def refresh(self) -> None:
+        """Show what the preferences name: the file, its presets and the choices."""
+        path = settings.get(settings.SOUNDFONT_PATH)
+        font, problem = self._read(path)
+        self.file_name.setText(
+            path or _("No soundfont: the built-in sound is used. You can add one of your own.")
+        )
+        self.remove_button.setEnabled(bool(path))
+        for box, key, plain in (
+            (self.playback, settings.SOUNDFONT_PLAYBACK, _("Built-in sound")),
+            (self.tuner, settings.SOUNDFONT_TUNER, _("Pure tone")),
+        ):
+            self._fill(box, font, plain, settings.get(key))
+        self.presets.clear()
+        if font is not None:
+            self.status.setText(
+                _("{presets} presets, {instruments} instruments.").format(
+                    presets=len(font.presets), instruments=len(font.instruments)
+                )
+            )
+            for preset in font.presets:
+                self.presets.addItem(
+                    _("{name} (bank {bank}, program {program})").format(
+                        name=preset.name, bank=preset.bank, program=preset.program
+                    )
+                )
+        else:
+            self.status.setText(
+                _("Could not use this file: {reason}").format(reason=problem) if problem else ""
+            )
+
+    @staticmethod
+    def _read(path: str) -> tuple[SoundFont | None, str]:
+        if not path:
+            return None, ""
+        try:
+            return soundfonts.open_font(Path(path)), ""
+        except SoundfontError as error:
+            return None, str(error)
+
+    @staticmethod
+    def _fill(box: QComboBox, font: SoundFont | None, plain: str, current: str) -> None:
+        box.blockSignals(True)
+        box.clear()
+        box.addItem(plain, "")
+        for preset in font.presets if font else ():
+            box.addItem(preset.name, soundfonts.preset_key(preset))
+        box.setCurrentIndex(max(box.findData(current), 0))
+        box.setEnabled(font is not None)
+        box.blockSignals(False)

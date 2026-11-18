@@ -63,6 +63,26 @@ def test_render_writes_the_sound_of_the_score(score, tmp_path, capsys):
         assert reader.getnframes() > 44100 * 4
 
 
+def test_render_with_a_soundfont_uses_it_and_explains_a_bad_one(score, tmp_path, capsys):
+    from tests.dsp.sf2_builder import simple_font
+
+    font = simple_font(tmp_path / "mine.sf2")
+    plain, sampled = tmp_path / "plain.wav", tmp_path / "sampled.wav"
+    assert cli.main(["render", str(score), "-o", str(plain)]) == 0
+    command = ["render", str(score), "-o", str(sampled), "--soundfont", str(font)]
+    assert cli.main(command) == 0
+    assert cli.main([*command, "--preset", "0:19"]) == 0
+    assert sampled.read_bytes() != plain.read_bytes()
+    capsys.readouterr()
+
+    assert cli.main([*command, "--preset", "9:9"]) == 1
+    assert "no preset 9:9" in capsys.readouterr().err
+    bad = tmp_path / "bad.sf2"
+    bad.write_bytes(b"nothing")
+    assert cli.main(["render", str(score), "-o", str(sampled), "--soundfont", str(bad)]) == 1
+    assert "not a SoundFont" in capsys.readouterr().err
+
+
 def test_export_and_render_write_an_mp3(score, tmp_path, capsys):
     pytest.importorskip("lameenc")
     for command in (["export"], ["render"]):
@@ -95,3 +115,45 @@ def test_export_writes_musicxml_that_converts_back(score, tmp_path):
     back = tmp_path / "back.ly"
     assert cli.main(["convert", str(target), "-o", str(back)]) == 0
     assert r"\score" in back.read_text(encoding="utf-8")
+
+
+def hide_lilypond(monkeypatch, tmp_path):
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "none"))
+    for name in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"):
+        monkeypatch.setenv(name, str(tmp_path / "none"))
+
+
+def test_export_with_lilypond_uses_the_program_and_the_builtin_stays_the_default(
+    score, tmp_path, monkeypatch
+):
+    from tests.fake_lilypond import make_fake_lilypond, runs
+
+    hide_lilypond(monkeypatch, tmp_path)
+    program, log = make_fake_lilypond(tmp_path / "bin", monkeypatch)
+    output = tmp_path / "melody.pdf"
+    arguments = ["export", str(score), "-o", str(output), "--engraver", "lilypond"]
+    assert cli.main([*arguments, "--lilypond", str(program)]) == 0
+    assert output.read_bytes().startswith(b"%PDF-1.4\n% fake")
+    assert len(runs(log)) == 1
+    other = tmp_path / "plain.pdf"
+    assert cli.main(["export", str(score), "-o", str(other)]) == 0
+    assert len(runs(log)) == 1 and other.read_bytes()[:4] == b"%PDF"
+    assert b"% fake" not in other.read_bytes()
+
+
+def test_export_with_lilypond_explains_what_is_wrong(score, tmp_path, monkeypatch, capsys):
+    from tests.fake_lilypond import make_fake_lilypond
+
+    hide_lilypond(monkeypatch, tmp_path)
+    output = tmp_path / "melody.pdf"
+    arguments = ["export", str(score), "-o", str(output), "--engraver", "lilypond"]
+    assert cli.main(arguments) == 1
+    assert "not found" in capsys.readouterr().err
+    program, _ = make_fake_lilypond(tmp_path / "bin", monkeypatch)
+    score.write_text(MELODY + " FAIL", encoding="utf-8")
+    assert cli.main([*arguments, "--lilypond", str(program)]) == 1
+    assert "syntax error" in capsys.readouterr().err and not output.exists()
+    midi = ["export", str(score), "-o", str(tmp_path / "x.mid"), "--engraver", "lilypond"]
+    assert cli.main(midi) == 1
+    assert ".pdf, .png or .svg" in capsys.readouterr().err

@@ -10,13 +10,14 @@ from __future__ import annotations
 from collections.abc import Collection
 from fractions import Fraction
 
+from euterpes.core.looping import LoopRegion, Ramp, loop_seconds, ramp_rate
 from euterpes.core.metronome import Click, Pendulum, Pulse, Swing, clicks
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote, performance
 from euterpes.core.ports import Clock, Synth
 from euterpes.core.scheduler import Scheduler, cues
 from euterpes.core.timing import Timeline
-from euterpes.core.transport import Transport, TransportState
+from euterpes.core.transport import MIN_LOOP_SECONDS, Transport, TransportState
 
 LOOKAHEAD = 0.12
 """How far ahead of the play head notes are handed to the synthesiser, in seconds."""
@@ -45,6 +46,11 @@ class Player:
         self._pulse: Pulse | None = None
         self._pulse_origin = 0.0
         self._pulse_sent = 0.0
+        self._loop: LoopRegion | None = None
+        self._ramp: Ramp | None = None
+        self._lap_seen = 0
+        self._looping = False
+        self._base_rate = 1.0
 
     # The score ------------------------------------------------------------------------------
 
@@ -56,6 +62,7 @@ class Player:
         self._transport.duration = self._timeline.duration
         self._count_clicks()
         self._scheduler.set_cues(self._cues())
+        self._apply_loop()
 
     @property
     def timeline(self) -> Timeline | None:
@@ -115,8 +122,9 @@ class Player:
             self.play()
 
     def stop(self) -> None:
-        """Stop and go back to the start."""
+        """Stop and go back to the start, or to the start of the loop."""
         self._transport.stop()
+        self._restart_ramp()
 
     def seek(self, position: Fraction) -> None:
         """Move to a written position, the first time it is played."""
@@ -125,10 +133,66 @@ class Player:
         times = self._timeline.occurrences(position)
         if times:
             self._transport.seek(times[0])
+            self._restart_ramp()
 
     def set_rate(self, rate: float) -> None:
-        """Play faster or slower: 1.0 is the written tempo."""
+        """Play faster or slower: 1.0 is the written tempo. A loop's ramp takes over next pass."""
+        self._base_rate = rate
         self._transport.set_rate(rate)
+
+    # Looping ----------------------------------------------------------------------------------
+
+    @property
+    def loop(self) -> LoopRegion | None:
+        """The written region that repeats, or None."""
+        return self._loop
+
+    @property
+    def loop_seconds(self) -> tuple[float, float] | None:
+        """Where the loop starts and stops in performance seconds, or None without a loop."""
+        if self._loop is None or self._timeline is None:
+            return None
+        return loop_seconds(self._timeline, self._loop)
+
+    @property
+    def laps(self) -> int:
+        """How often playing has jumped back to the start of the loop."""
+        return self._transport.laps
+
+    def set_loop(self, region: LoopRegion | None, ramp: Ramp | None = None) -> None:
+        """Repeat a region, or stop repeating with None.
+
+        With a ramp, each pass is played faster than the one before, from the ramp's start
+        tempo up to the written tempo. Without one, playing keeps the tempo chosen with
+        :meth:`set_rate`.
+        """
+        self._loop, self._ramp = region, ramp
+        self._apply_loop()
+        self._restart_ramp()
+
+    def _apply_loop(self) -> None:
+        """Hand the loop to the transport, in seconds, or clear it."""
+        seconds = self.loop_seconds
+        self._looping = seconds is not None and seconds[1] - seconds[0] >= MIN_LOOP_SECONDS
+        if seconds is not None and self._looping:
+            self._transport.set_loop(*seconds)
+        else:
+            self._transport.clear_loop()
+
+    def _restart_ramp(self) -> None:
+        """Play the next pass from the start of the ramp, or at the chosen tempo without one."""
+        self._lap_seen = 0
+        slow = self._ramp is not None and self._looping
+        self._transport.set_rate(ramp_rate(self._ramp, 0) if slow else self._base_rate)
+
+    def _follow_ramp(self) -> None:
+        """Speed up when playing has begun another pass of the loop."""
+        if self._ramp is None or not self._looping:
+            return
+        lap = self._transport.laps
+        if lap != self._lap_seen:
+            self._lap_seen = lap
+            self._transport.set_rate(ramp_rate(self._ramp, lap))
 
     @property
     def rate(self) -> float:
@@ -198,6 +262,7 @@ class Player:
 
     def tick(self) -> None:
         """Hand the synthesiser what is due soon. Call this often, from one thread."""
+        self._follow_ramp()
         self._scheduler.tick()
         self._tick_pulse()
 
@@ -223,6 +288,11 @@ class Player:
     def pulse_running(self) -> bool:
         """Whether the stand-alone metronome is running."""
         return self._pulse is not None
+
+    @property
+    def pulse_origin(self) -> float:
+        """The clock time of the first click of the stand-alone metronome."""
+        return self._pulse_origin
 
     def _tick_pulse(self) -> None:
         if self._pulse is None:

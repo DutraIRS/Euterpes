@@ -13,6 +13,7 @@ from collections import Counter, deque
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
+from fractions import Fraction
 
 from euterpes.core.practice import (
     Attempt,
@@ -28,6 +29,9 @@ from euterpes.core.practice import (
 )
 from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
+
+PLAYED_LIMIT = 512
+"""The most played notes kept to draw as a shadow; the oldest are dropped."""
 
 INBOX_LIMIT = 256
 """The most played notes kept between two ticks; older ones are dropped, so memory stays flat."""
@@ -67,12 +71,15 @@ class Practice:
     def __init__(self, player: Player) -> None:
         self._player = player
         self._inbox: deque[tuple[int, float]] = deque(maxlen=INBOX_LIMIT)
+        self._played: deque[tuple[int, Fraction]] = deque(maxlen=PLAYED_LIMIT)
         self._options = PracticeOptions(frozenset())
         self._follower: Follower | None = None
         self._gate: float | None = None
         self._counts: Counter[Verdict] = Counter()
         self._marks: dict[int, Verdict] = {}
         self._expected = 0
+        self._pass_size = 0
+        self._lap = 0
 
     # Running ------------------------------------------------------------------------------
 
@@ -89,20 +96,51 @@ class Practice:
     def start(self, options: PracticeOptions) -> None:
         """Begin a run from the top. The music starts at once, after a count-in if one is set."""
         self._finish(judge_rest=False)
-        expected = expected_notes(self._player.notes, options.staves)
-        follower: Follower
-        if options.mode is PracticeMode.WAIT:
-            follower = WaitFollower(chords(expected), options.octave_free)
-        else:
-            follower = TempoFollower(expected, octave_free=options.octave_free)
-        self._options, self._follower, self._expected = options, follower, len(expected)
+        self._options = options
+        follower, self._pass_size = self._new_pass()
+        self._follower, self._expected = follower, self._pass_size
+        self._lap = 0
         self._counts, self._marks = Counter(), {}
+        self._played.clear()
         self._take_inbox()
         self._player.stop()
         self._player.set_muted_staves(() if options.hear_part else options.staves)
         self._gate = follower.gate()
         self._player.hold_at(self._gate)
         self._player.play()
+
+    def _new_pass(self) -> tuple[Follower, int]:
+        """A follower for one pass over the notes to play, and how many notes that is.
+
+        With a loop, only the notes inside it are expected.
+        """
+        options = self._options
+        expected = expected_notes(self._player.notes, options.staves)
+        span = self._player.loop_seconds
+        if span is not None:
+            expected = tuple(note for note in expected if span[0] <= note.start < span[1])
+        if options.mode is PracticeMode.WAIT:
+            return WaitFollower(chords(expected), options.octave_free), len(expected)
+        return TempoFollower(expected, octave_free=options.octave_free), len(expected)
+
+    def _pass_over(self, follower: Follower) -> bool:
+        """Whether a loop's pass is done and the next one should begin."""
+        if self._player.loop_seconds is None or not self._pass_size:
+            return False
+        if self._options.mode is PracticeMode.WAIT:
+            return follower.finished
+        return self._player.laps != self._lap
+
+    def _next_pass(self, follower: Follower) -> tuple[Follower, list[Judgement]]:
+        """Call the notes left in this pass missed, forget its marks, and begin the next one."""
+        rest = follower.reach(math.inf)
+        self._counts.update(judgement.verdict for judgement in rest)
+        self._marks = {}
+        self._lap = self._player.laps
+        fresh, self._pass_size = self._new_pass()
+        self._follower = fresh
+        self._expected += self._pass_size
+        return fresh, rest
 
     def stop(self) -> None:
         """End the run where it is. Notes not played yet are left unjudged."""
@@ -130,13 +168,18 @@ class Practice:
         found: list[Judgement] = []
         for pitch, at in self._take_inbox():
             position = self._player.position_at(at - self._options.delay)
+            self._remember(pitch, position)
             found += follower.play(Attempt(pitch, position))
+        rest: list[Judgement] = []
+        if self._pass_over(follower):
+            follower, rest = self._next_pass(follower)
         found += follower.reach(self._player.position())
         gate = follower.gate()
         if gate != self._gate:
             self._gate = gate
             self._player.hold_at(gate)
         self._record(found)
+        found += rest
         if self._player.state is TransportState.STOPPED:
             found += self._finish(judge_rest=True)
         return found
@@ -153,6 +196,17 @@ class Practice:
         self._player.set_muted_staves(())
         self._player.stop()
         return rest
+
+    def _remember(self, pitch: int, seconds: float) -> None:
+        """Keep a played note, with where on the page it was played, for the shadow."""
+        timeline = self._player.timeline
+        if timeline is not None:
+            self._played.append((pitch, timeline.locate(seconds).position))
+
+    @property
+    def played(self) -> tuple[tuple[int, Fraction], ...]:
+        """The notes played in this run (MIDI number, written position): the latest few."""
+        return tuple(self._played)
 
     def _take_inbox(self) -> list[tuple[int, float]]:
         taken = []

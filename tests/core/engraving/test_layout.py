@@ -97,3 +97,21 @@ def test_clicking_a_line_with_a_hidden_staff_names_the_score_staff():
     system = next(s for s in layout.systems if len(s.staff_numbers) == 1)
     place = layout.place_at(system.stops[0].x + 1, system.staff_tops[0] + 2)
     assert place.staff == 0
+
+
+def test_a_written_region_is_shaded_per_line_and_points_map_back_to_positions():
+    from fractions import Fraction
+
+    text = r"\relative c' { c1 d e f g a b c d e f g }"
+    score = parse(text).score
+    layout = layout_score(score, LayoutOptions(width=20, title=False))
+    assert len(layout.systems) > 1
+    first, second = layout.systems[0], layout.systems[1]
+    bands = layout.bands(first.start, second.end)
+    assert len(bands) == 2
+    assert bands[0][0] == first.left and bands[0][2] == first.right
+    assert layout.bands(Fraction(100), Fraction(101)) == ()
+    left, top, right, bottom = layout.bands(first.start, first.start + 1)[0]
+    middle = layout.position_at((left + right) / 2, (top + bottom) / 2)
+    assert first.start <= middle < first.start + 1
+    assert layout.position_at(-50.0, 0.0) is None

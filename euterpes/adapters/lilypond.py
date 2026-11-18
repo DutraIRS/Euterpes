@@ -1,123 +1,234 @@
-"""Run an optional LilyPond executable and return its engraved output."""
+"""Run LilyPond, if the user has it, to set a score in print-quality notation.
+
+LilyPond is optional and is never downloaded or run unless the user has installed it. It is run
+without a shell, with a time limit, in a temporary folder that is always removed, in its safe
+mode (``-dsafe``), and the score text goes in through a file in that folder. Nothing is written
+anywhere else: the caller gets the pages as bytes and decides what to do with them.
+"""
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
+from euterpes.core.engraved import (
+    MAX_OUTPUT_CHARS,
+    MAX_PAGE_BYTES,
+    MAX_PAGES,
+    EngravingError,
+    parse_problems,
+)
 
-class LilyPondError(RuntimeError):
-    """LilyPond is missing, timed out, or rejected the source."""
+EXECUTABLE = "lilypond.exe" if os.name == "nt" else "lilypond"
+"""The name of the program, as found in a folder."""
+
+SOURCE_NAME = "score.ly"
+"""What the score is called for LilyPond, so its messages point at a name the user can place."""
+
+FORMS = ("pdf", "svg", "png")
+PNG_DPI = 144
+ENVIRONMENT_VARIABLE = "EUTERPES_LILYPOND_PATH"
+"""A place to look when the options hold none; for scripts and tests."""
+
+_INSTALL_PATTERNS = (
+    "LilyPond*/bin/" + EXECUTABLE,
+    "LilyPond*/*/bin/" + EXECUTABLE,
+    "LilyPond*/usr/bin/" + EXECUTABLE,
+)
+_FOLDER_PATTERNS = (EXECUTABLE, "bin/" + EXECUTABLE, "usr/bin/" + EXECUTABLE)
+
+
+def _version(path: Path) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.findall(r"\d+", str(path)))
+
+
+def _in_folder(folder: Path) -> Path | None:
+    for pattern in _FOLDER_PATTERNS:
+        if (folder / pattern).is_file():
+            return folder / pattern
+    return None
+
+
+def _installed() -> Iterator[Path]:
+    """The newest LilyPond in each of the usual Windows install places."""
+    for name, tail in (
+        ("ProgramFiles", ""),
+        ("ProgramW6432", ""),
+        ("ProgramFiles(x86)", ""),
+        ("LOCALAPPDATA", "Programs"),
+    ):
+        root = os.environ.get(name)
+        if not root:
+            continue
+        place = Path(root) / tail
+        found = {p for pattern in _INSTALL_PATTERNS for p in place.glob(pattern) if p.is_file()}
+        if found:
+            yield max(found, key=_version)
+
+
+def find_lilypond(override: str = "") -> Path | None:
+    """Look for LilyPond: the chosen file or folder first, then PATH, then the usual places.
+
+    A chosen folder may hold the program itself, or a ``bin`` folder that does.
+    """
+    chosen = override.strip() or os.environ.get(ENVIRONMENT_VARIABLE, "").strip()
+    if chosen:
+        path = Path(chosen).expanduser()
+        if path.is_file():
+            return path
+        if path.is_dir() and (inside := _in_folder(path)):
+            return inside
+        if override.strip():
+            return None  # the user pointed somewhere: do not quietly use another program
+    on_path = shutil.which("lilypond")
+    if on_path:
+        return Path(on_path)
+    return next(_installed(), None)
+
+
+def _kill(process: subprocess.Popen[bytes]) -> None:
+    """Stop LilyPond and whatever it started (Ghostscript), so nothing keeps running."""
+    if sys.platform == "win32":
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                capture_output=True,
+                timeout=15,
+                check=False,
+            )
+    else:
+        with contextlib.suppress(OSError):
+            os.killpg(process.pid, signal.SIGKILL)
+    process.kill()
+
+
+def _page_order(path: Path) -> tuple[int, str]:
+    numbers = re.findall(r"\d+", path.stem)
+    return (int(numbers[-1]) if numbers else 0, path.name)
 
 
 class LilyPondAdapter:
-    """Discover LilyPond and invoke it in isolated temporary directories."""
+    """Find LilyPond and run it in temporary folders. Implements the ``Engraver`` port."""
 
-    def __init__(self, executable: str | Path | None = None, timeout: float = 60.0) -> None:
-        self._executable = Path(executable) if executable else self._discover()
+    def __init__(self, override: str = "", timeout: float = 120.0) -> None:
+        self._override = override
         self._timeout = timeout
-
-    @property
-    def available(self) -> bool:
-        """Whether the executable is installed and discoverable."""
-        return self._executable is not None and self._executable.is_file()
+        self._found = find_lilypond(override)
 
     @property
     def executable(self) -> Path | None:
-        """The executable selected during discovery, if present."""
-        return self._executable
+        """The program found, if any."""
+        return self._found
 
-    def render_svg(self, source: str) -> tuple[bytes, ...]:
-        """Render source text into one or more SVG page payloads."""
-        with tempfile.TemporaryDirectory(prefix="euterpes-lilypond-") as temporary:
-            directory = Path(temporary)
-            input_file = directory / "score.ly"
-            prefix = directory / "engraved"
-            input_file.write_text(source, encoding="utf-8")
-            self._run(input_file, prefix, "svg", directory)
-            pages = sorted(directory.glob("engraved*.svg"), key=_page_number)
-            if not pages:
-                raise LilyPondError("LilyPond produced no SVG pages.")
-            return tuple(page.read_bytes() for page in pages)
+    def configure(self, override: str) -> Path | None:
+        """Use a chosen file or folder (empty for none) and look again."""
+        self._override = override
+        return self.find_again()
 
-    def export_pdf(self, source: str, destination: str) -> None:
-        """Render source text as a PDF at the destination path."""
-        target = Path(destination)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="euterpes-lilypond-") as temporary:
-            directory = Path(temporary)
-            input_file = directory / "score.ly"
-            prefix = directory / "engraved"
-            input_file.write_text(source, encoding="utf-8")
-            self._run(input_file, prefix, "pdf", directory)
-            generated = prefix.with_suffix(".pdf")
-            if not generated.is_file():
-                raise LilyPondError("LilyPond produced no PDF file.")
-            shutil.copyfile(generated, target)
+    def find_again(self) -> Path | None:
+        """Look for the program again, after the user installed it or moved it."""
+        self._found = find_lilypond(self._override)
+        return self._found
 
-    def _run(self, source: Path, prefix: Path, output_format: str, cwd: Path) -> None:
-        """Run LilyPond and report its diagnostics on failure."""
-        if not self.available:
-            raise LilyPondError(
-                "LilyPond was not found. Add its bin folder to PATH and restart Euterpes."
+    def available(self) -> bool:
+        """Whether LilyPond is installed where it was found."""
+        return self._found is not None and self._found.is_file()
+
+    def engrave(self, text: str, form: str, links: bool = False) -> tuple[bytes, ...]:
+        """Set the score text as ``pdf`` (one file), or ``svg`` or ``png`` (one per page).
+
+        Raises:
+            EngravingError: If LilyPond is missing, runs over its time limit, fails, or makes
+                no output or output that is too large.
+        """
+        if form not in FORMS:
+            raise ValueError(f"cannot engrave as {form}")
+        if self._found is None or not self._found.is_file():
+            raise EngravingError(
+                "LilyPond was not found. Choose where it is in Options, or install it."
             )
+        with tempfile.TemporaryDirectory(
+            prefix="euterpes-lilypond-", ignore_cleanup_errors=True
+        ) as temporary:
+            folder = Path(temporary)
+            source = folder / SOURCE_NAME
+            source.write_text(text.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+            output = self._run(self._found, source, form, links)
+            return self._collect(folder, form, output)
+
+    def _run(self, program: Path, source: Path, form: str, links: bool) -> str:
+        """Run LilyPond on a file and return what it said, failing with it on a bad exit."""
         command = [
-            str(self._executable),
-            f"--format={output_format}",
-            "--output",
-            str(prefix),
-            str(source),
+            str(program),
+            "-dsafe",
+            "-dpoint-and-click" if links else "-dno-point-and-click",
+            f"--format={form}",
         ]
+        if form == "png":
+            command.append(f"-dresolution={PNG_DPI}")
+        command += ["--output", str(source.with_name("engraved")), str(source)]
+        extra: dict[str, object] = {}
+        if sys.platform == "win32":
+            extra["creationflags"] = subprocess.CREATE_NO_WINDOW
+        else:
+            extra["start_new_session"] = True
         try:
-            result = subprocess.run(
+            process = subprocess.Popen(
                 command,
-                cwd=cwd,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=self._timeout,
-                check=False,
+                cwd=source.parent,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                **extra,  # type: ignore[arg-type]
             )
-        except subprocess.TimeoutExpired as error:
-            raise LilyPondError(
-                f"LilyPond exceeded the {self._timeout:g}-second time limit."
-            ) from error
-        if result.returncode:
-            detail = (result.stderr or result.stdout).strip()
-            raise LilyPondError(detail or f"LilyPond exited with status {result.returncode}.")
+        except OSError as error:
+            raise EngravingError(f"LilyPond could not be started: {error}") from error
+        try:
+            raw, _ = process.communicate(timeout=self._timeout)
+        except subprocess.TimeoutExpired:
+            _kill(process)
+            process.communicate()
+            raise EngravingError(
+                f"LilyPond took longer than {self._timeout:g} seconds and was stopped."
+            ) from None
+        output = self._clean(raw.decode("utf-8", errors="replace"), source.parent)
+        if process.returncode:
+            raise EngravingError(
+                output or f"LilyPond stopped with status {process.returncode}.",
+                parse_problems(output, SOURCE_NAME),
+                output,
+            )
+        return output
 
     @staticmethod
-    def _discover() -> Path | None:
-        """Find PATH, explicit setting, or the conventional per-user Windows install."""
-        configured = os.environ.get("EUTERPES_LILYPOND_PATH")
-        if configured:
-            path = Path(configured)
-            if path.is_dir():
-                path /= "lilypond.exe" if os.name == "nt" else "lilypond"
-            return path
-        found = shutil.which("lilypond")
-        if found:
-            return Path(found)
-        local_app_data = os.environ.get("LOCALAPPDATA")
-        if local_app_data:
-            root = Path(local_app_data) / "Programs" / "LilyPond"
-            candidates = list(root.glob("*/bin/lilypond.exe"))
-            if candidates:
-                return max(
-                    candidates,
-                    key=lambda path: tuple(
-                        int(part) for part in path.parent.parent.name.split(".") if part.isdigit()
-                    ),
+    def _clean(output: str, folder: Path) -> str:
+        """The words of LilyPond without our temporary folder in them, and not too many."""
+        for form in (str(folder), folder.as_posix()):
+            output = output.replace(form + os.sep, "").replace(form + "/", "")
+        output = output.strip()
+        if len(output) > MAX_OUTPUT_CHARS:
+            output = output[:MAX_OUTPUT_CHARS] + "\n…"
+        return output
+
+    @staticmethod
+    def _collect(folder: Path, form: str, output: str) -> tuple[bytes, ...]:
+        """Read the pages LilyPond wrote, within limits."""
+        files = sorted(folder.glob(f"engraved*.{form}"), key=_page_order)
+        if not files:
+            raise EngravingError(f"LilyPond made no {form.upper()} output.\n{output}".strip())
+        if len(files) > MAX_PAGES:
+            raise EngravingError(f"LilyPond made {len(files)} pages, more than {MAX_PAGES}.")
+        for file in files:
+            if file.stat().st_size > MAX_PAGE_BYTES:
+                raise EngravingError(
+                    f"A page made by LilyPond is larger than {MAX_PAGE_BYTES} bytes."
                 )
-        return None
-
-
-def _page_number(path: Path) -> int:
-    """Sort numbered SVG pages in their intended order."""
-    match = re.search(r"-(\d+)\.svg$", path.name)
-    return int(match.group(1)) if match else 1
+        return tuple(file.read_bytes() for file in files)

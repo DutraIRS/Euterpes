@@ -187,6 +187,49 @@ class Layout:
         number = system.staff_numbers[staff] if system.staff_numbers else staff
         return Place(system.index, number, stop.position, step)
 
+    def position_at(self, x: float, y: float) -> Fraction | None:
+        """The written position under a point on a line of music, or None off the music.
+
+        Unlike :meth:`place_at` it does not snap to the nearest moment, so a point in the last
+        part of a bar is in that bar.
+        """
+        system = next((s for s in self.systems if s.top <= y <= s.bottom and s.stops), None)
+        if system is None or not system.left <= x <= system.right + 2:
+            return None
+        stops = system.stops
+        at = max(bisect_right([stop.x for stop in stops], x) - 1, 0)
+        before, after = stops[at], stops[min(at + 1, len(stops) - 1)]
+        if after.x <= before.x or x <= before.x:
+            found = before.position
+        else:
+            share = Fraction(min((x - before.x) / (after.x - before.x), 1.0))
+            found = before.position + (after.position - before.position) * share
+        return min(found, system.end - Fraction(1, 10**9))
+
+    def bands(
+        self, start: Fraction, end: Fraction
+    ) -> tuple[tuple[float, float, float, float], ...]:
+        """The rectangles (left, top, right, bottom) that cover a written region, per line."""
+        found = []
+        for system in self.systems:
+            if system.end <= start or system.start >= end or not system.staff_tops:
+                continue
+            left = system.left if start <= system.start else self._x_at(system, start)
+            right = system.right if end >= system.end else self._x_at(system, end)
+            found.append((left, system.staff_tops[0] - 1.5, right, system.staff_tops[-1] + 5.5))
+        return tuple(found)
+
+    @staticmethod
+    def _x_at(system: System, position: Fraction) -> float:
+        """The x of a written position inside a line."""
+        stops = system.stops
+        at = max(bisect_right([stop.position for stop in stops], position) - 1, 0)
+        before, after = stops[at], stops[min(at + 1, len(stops) - 1)]
+        span = after.position - before.position
+        if span == 0:
+            return before.x
+        return before.x + (after.x - before.x) * float((position - before.position) / span)
+
     def box_of(self, event_id: int) -> Box | None:
         """The box around the heads or the rest of an event, or None if it is not drawn."""
         return self.boxes.get(event_id)

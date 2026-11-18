@@ -16,7 +16,10 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, settings
+from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.i18n import _
+from euterpes.ui.lilypond_options import LilyPondOptions
+from euterpes.ui.sound_options import SoundOptions
 from euterpes.ui.theme import THEMES
 
 
@@ -26,8 +29,11 @@ class OptionsDialog(QDialog):
     theme_changed = Signal(str)
     font_size_changed = Signal(int)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, parent: QWidget | None = None, lilypond: LilyPondAdapter | None = None
+    ) -> None:
         super().__init__(parent)
+        self._lilypond = lilypond
         self.setWindowTitle(_("Options"))
         self.setMinimumWidth(420)
         self.theme = QComboBox()
@@ -72,6 +78,11 @@ class OptionsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         column = QVBoxLayout(self)
         column.addLayout(form)
+        self.sound = SoundOptions()
+        column.addWidget(self.sound)
+        if self._lilypond is not None:
+            self.lilypond = LilyPondOptions(self._lilypond)
+            column.addWidget(self.lilypond)
         column.addWidget(privacy)
         column.addWidget(buttons)
 

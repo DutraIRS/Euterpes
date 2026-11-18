@@ -16,6 +16,7 @@ from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.services.library import Library
+from euterpes.ui import soundfonts
 from euterpes.ui.exporting import export_pdf
 
 
@@ -59,5 +60,5 @@ def render_piece_files(
     with mid_path.open("wb") as target:
         write_midi(notes, target)
     wav_path = scratch / f"{piece.slug}.wav"
-    write_wav(wav_path, render_score(score))
+    write_wav(wav_path, render_score(score, synth_factory=soundfonts.render_factory()))
     return {"ly": ly_path, "pdf": pdf_path, "mid": mid_path, "wav": wav_path}

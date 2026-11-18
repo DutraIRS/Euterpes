@@ -145,6 +145,24 @@ class Mp3Encoder(Protocol):
         ...
 
 
+class Engraver(Protocol):
+    """An outside program that sets a score in print-quality notation (LilyPond)."""
+
+    def available(self) -> bool:
+        """Whether the program is installed and can be run."""
+        ...
+
+    def engrave(self, text: str, form: str, links: bool = False) -> tuple[bytes, ...]:
+        """Set the score text as ``pdf`` (one file), or ``svg`` or ``png`` (one per page).
+
+        With ``links`` the SVG pages carry point-and-click links into the text.
+
+        Raises:
+            EngravingError: If the program is missing, too slow or rejects the text.
+        """
+        ...
+
+
 class OmrEngine(Protocol):
     """A program on this computer that reads printed music from a picture and writes MusicXML."""
 

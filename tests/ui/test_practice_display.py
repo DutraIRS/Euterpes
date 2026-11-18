@@ -1,0 +1,115 @@
+"""The practice view: a shadow of what you played, a pulse on the current note, duration bars."""
+
+from fractions import Fraction
+
+import pytest
+
+from euterpes import settings
+from euterpes.core.engraving import Glyph
+from euterpes.core.lilypond import parse
+from euterpes.ui.practice_display import (
+    BREATH_GROWTH,
+    PULSE_GROWTH,
+    PULSE_SECONDS,
+    PracticeDisplay,
+    breath_scale,
+    nearest_staff,
+    pulse_scale,
+    spell_midi,
+)
+from euterpes.ui.score_painter import grown
+
+SCORE = parse(r"\relative c' { c4 d e f | g1 }").score
+
+
+def test_a_head_swells_once_and_comes_back():
+    assert pulse_scale(0.0) == 1.0
+    assert pulse_scale(PULSE_SECONDS / 2) == pytest.approx(1.0 + PULSE_GROWTH)
+    assert pulse_scale(PULSE_SECONDS) == 1.0
+    assert pulse_scale(-0.1) == 1.0
+    assert 0.0 < pulse_scale(PULSE_SECONDS / 4) - 1.0 < PULSE_GROWTH
+
+
+def test_the_awaited_chord_breathes_between_its_size_and_a_little_more():
+    assert breath_scale(0.0) == pytest.approx(1.0)
+    assert breath_scale(0.45) == pytest.approx(1.0 + BREATH_GROWTH)
+
+
+def test_the_note_at_the_cursor_pulses_only_when_the_switch_is_on():
+    display = PracticeDisplay(clock=lambda: 0.0)
+    display.set_score(SCORE, lambda position: float(position) * 2)  # two seconds a whole note
+    second = next(e for e in SCORE.events() if e.onset == Fraction(1, 4))
+    cursor = Fraction(1, 4) + Fraction(1, 16)  # a quarter of a second in: near the top
+    assert display.scales(cursor, frozenset()) == {}
+    display.pulse = True
+    scales = display.scales(cursor, frozenset())
+    assert set(scales) == {second.id} and scales[second.id] > 1.2
+    assert display.scales(Fraction(1, 4) + Fraction(1, 2), frozenset()) == {}  # long after
+
+
+def test_the_awaited_chord_breathes_while_it_waits():
+    display = PracticeDisplay(clock=lambda: 0.45)
+    display.set_score(SCORE, lambda position: float(position))
+    display.pulse = True
+    first = next(iter(SCORE.events()))
+    assert display.scales(None, frozenset({first.id}))[first.id] == pytest.approx(1.25)
+
+
+def test_played_pitches_are_placed_on_the_nearest_staff():
+    text = r"<< \new Staff { c''1 } \new Staff { \clef bass c1 } >>"
+    staves = parse(text).score.staves
+    assert nearest_staff(79, staves, Fraction(0)).number == 0  # G5 sits on the treble staff
+    assert nearest_staff(43, staves, Fraction(0)).number == 1  # G2 on the bass staff
+    assert (spell_midi(61).step, spell_midi(61).alter) == (0, 1)  # C sharp
+
+
+def test_a_grown_head_swells_about_its_centre():
+    head = Glyph(10.0, 5.0, "noteheadBlack", 1.0, 1, 0)
+    bigger = grown(head, 1.5)
+    assert bigger.scale == 1.5 and bigger.x < head.x and bigger.y == head.y
+
+
+def test_the_switches_are_remembered_and_apply_only_on_the_practise_page(qt):
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import PRACTISE, WRITE, MainWindow, welcome_text
+    from euterpes.ui.score_view import load_music_font
+    from tests.fakes import FakeClock, RecordingSynth
+
+    window = MainWindow(
+        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    window.show_page(WRITE)
+    assert not window._view.practice.active
+    window.show_page(PRACTISE)
+    assert (window._view.practice.shadow, window._view.practice.pulse) == (True, True)
+    assert window._view.practice.bars is False
+    window._panel._bars.setChecked(True)
+    assert window._view.practice.bars
+    assert settings.get(settings.PRACTICE_BARS) is True
+    window._panel._shadow.setChecked(False)
+    assert not window._view.practice.shadow
+    window.show_page(WRITE)
+    assert not window._view.practice.active
+    window._session.set_text(window._session._saved)
+    window.close()
+
+
+def test_painting_every_part_over_a_laid_out_score_draws_without_error(qt):
+    from PySide6.QtGui import QImage, QPainter
+
+    from euterpes.core.engraving import LayoutOptions, layout_score
+
+    layout = layout_score(SCORE, LayoutOptions(width=40, title=False))
+    display = PracticeDisplay()
+    display.set_score(SCORE, lambda position: float(position))
+    display.shadow = display.bars = True
+    display.set_played([(60, Fraction(0)), (72, Fraction(1, 4))], {0})
+    image = QImage(600, 300, QImage.Format.Format_ARGB32)
+    painter = QPainter(image)
+    display.paint(painter, layout, 9.0, {}, 0, 300)
+    painter.end()
+    drawn = sum(
+        image.pixelColor(x, y).alpha() > 0 for x in range(0, 600, 2) for y in range(0, 300, 2)
+    )
+    assert drawn > 20  # the shadow heads and the bars left marks

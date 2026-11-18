@@ -115,7 +115,7 @@ def read_midi(data: bytes, grid: Fraction = GRID) -> Score:
     Raises:
         MidiError: If it is not a MIDI file, or one timed in SMPTE frames.
     """
-    return _notate(parse_midi(data), grid)
+    return notate(parse_midi(data), grid)
 
 
 def parse_midi(data: bytes) -> MidiFile:
@@ -219,8 +219,11 @@ class _Track:
             into.name = data.decode("latin-1").strip()
 
 
-def _notate(midi: MidiFile, grid: Fraction) -> Score:
-    """Put the recorded notes on staves, in bars."""
+def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
+    """Put the recorded notes on staves, in bars.
+
+    Shared by the file reader and by recording live, so both notate alike.
+    """
     time = midi.time or TimeSignature(4, 4)
     key = Key(midi.fifths, "minor" if midi.minor else "major")
     hands = [

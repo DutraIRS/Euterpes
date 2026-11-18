@@ -1,7 +1,10 @@
 """The practice service over a real player, with a fake clock and a recording synthesiser."""
 
+from fractions import Fraction
+
 import pytest
 
+from euterpes.core.looping import LoopRegion, Ramp
 from euterpes.core.practice import Verdict
 from euterpes.services.player import LIVE_CHANNEL, Player
 from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
@@ -145,6 +148,60 @@ def test_notes_played_without_a_run_are_dropped(player, practice, clock):
     practice.start(right_hand())
     run(player, practice, clock, 0.2)
     assert practice.marks == {}
+
+
+def looped(clock, synth, mode, ramp=None):
+    """A player and practice over two bars of the right hand, looping the first bar."""
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody(RIGHT + " " + RIGHT)), tempo=120))
+    playing.set_loop(LoopRegion(Fraction(0), Fraction(1)), ramp)
+    return playing, Practice(playing), right_hand(mode)
+
+
+def test_wait_mode_starts_the_loop_again_when_its_last_note_is_played(clock, synth):
+    player, practice, options = looped(clock, synth, PracticeMode.WAIT)
+    practice.start(options)
+    for pitch in (60, 62, 64, 65):
+        run(player, practice, clock, 0.3)
+        practice.note(pitch, 90)
+    run(player, practice, clock, 3.0)
+    assert practice.hints == {60}, "the loop begins again and waits for its first note"
+    assert 0.0 <= player.position() < 2.0
+    assert player.laps >= 1
+    practice.note(60, 90)
+    run(player, practice, clock, 0.3)
+    assert practice.summary().expected == 8
+    assert practice.summary().correct == 5
+
+
+def test_tempo_mode_judges_every_pass_of_the_loop(clock, synth):
+    player, practice, options = looped(clock, synth, PracticeMode.TEMPO)
+    practice.start(options)
+    run(player, practice, clock, 4.3)
+    assert player.laps == 2
+    assert 0.0 <= player.position() < 2.0
+    summary = practice.summary()
+    assert summary.expected == 12
+    assert summary.missed >= 8
+    assert practice.marks == {}, "the marks show the pass in progress only"
+
+
+def test_a_loop_with_a_ramp_slows_the_music_for_practice(clock, synth):
+    player, practice, options = looped(clock, synth, PracticeMode.TEMPO, Ramp(50, 25))
+    practice.start(options)
+    run(player, practice, clock, 1.0)
+    assert player.rate == 0.5
+    assert player.position() == pytest.approx(0.5)
+    run(player, practice, clock, 3.5)
+    assert player.laps == 1
+    assert player.rate == 0.75
+
+
+def test_a_loop_without_notes_of_your_part_just_plays_round(clock, synth):
+    player, practice, _options = looped(clock, synth, PracticeMode.WAIT)
+    practice.start(PracticeOptions(frozenset({5})))
+    run(player, practice, clock, 5.0)
+    assert player.laps >= 2
 
 
 def test_a_live_note_sounds_at_once_on_its_own_channel(player, clock, synth):

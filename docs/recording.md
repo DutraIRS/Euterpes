@@ -1,0 +1,30 @@
+# Recording into notation
+
+Play a piece and Euterpes writes it down. Open **File ▸ Record from keyboard or
+microphone…** or press **Record** in the toolbar.
+
+1. **Play with**: the on-screen and computer keys (A S D F… for the white keys, Z and X to
+   move the octave), a MIDI keyboard (press *Look for keyboards* if yours is not listed), or
+   the microphone, which hears one note at a time.
+2. Choose the **tempo**, the **time signature**, whether the **metronome** clicks and how many
+   bars of **count-in** come first, and the note value to **round the rhythm to**.
+3. Press **Start**, play after the count-in, and press **Stop and make the score**.
+
+The result opens as a new score that is not saved yet: save it to keep it. It is notated the
+way a MIDI file is when you import one. Positions are rounded to the grid you chose, notes
+that start together become chords, a piece played with both hands goes on two staves, long
+notes are tied over bar lines, gaps become rests, and the key signature is guessed from the
+notes. The score is plain LilyPond text, so you can tidy anything by hand, or record again.
+
+Without the metronome there is no count-in: your first note starts the first bar, and the
+tempo you chose is still what the rhythm is measured against.
+
+## Privacy and limits
+
+The microphone is analysed as you play and never recorded. The notes you play are kept in
+memory only until you save the score. A take stops by itself after twenty minutes, and the
+score says so.
+
+## Not yet
+
+Triplets are not offered: they would be rounded to the nearest semiquaver.

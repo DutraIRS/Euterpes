@@ -39,7 +39,16 @@ PRACTICE_INPUT = "practice/input"  # keyboard | microphone | midi:<port name>
 PRACTICE_HEAR_PART = "practice/hearPart"
 PRACTICE_ECHO = "practice/soundMyNotes"
 PRACTICE_OCTAVE_FREE = "practice/anyOctave"
+PRACTICE_SHADOW = "practice/showShadow"  # draw the notes you played, faintly, on the staff
+PRACTICE_PULSE = "practice/pulseCurrentNote"  # the note at the cursor swells and shrinks
+PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
+LOOP_ON = "loop/on"  # repeat the chosen bars
+LOOP_FROM = "loop/fromBar"
+LOOP_TO = "loop/toBar"
+LOOP_SLOWER = "loop/startSlower"  # begin slowly and play each pass faster
+LOOP_START_PERCENT = "loop/startPercent"
+LOOP_STEP_PERCENT = "loop/stepPercent"
 TUNER_REFERENCE = "tuner/referenceHz"  # the frequency of A4
 UPDATE_CHECK = "updates/check"
 UPDATE_NOTIFIED = "updates/notifiedVersion"
@@ -52,6 +61,11 @@ TUTORIAL_CHAPTER = "tutorial/chapter"
 TUTORIAL_CLUES = "tutorial/clues"  # the chapters solved
 LIBRARY_PATH = "library/path"  # where the piece library lives; "" means not yet chosen
 LIBRARY_AUDIO = "library/audioVersion"  # the renderer that made the library's audio
+SOUNDFONT_PATH = "sound/soundfont"  # the SF2 file the user added; "" means none
+SOUNDFONT_PLAYBACK = "sound/playbackPreset"  # "bank:program" of the preset; "" means built-in
+SOUNDFONT_TUNER = "sound/tunerPreset"  # the same, for the tuner's tone; "" means a pure tone
+SOUNDFONT_COPY = "sound/copyIntoProgramFolder"  # keep a copy of an added file
+LILYPOND_PATH = "lilypond/path"  # LilyPond's file or folder; "" means look in the usual places
 
 DEFAULTS: dict[str, Any] = {
     THEME: "system",
@@ -74,7 +88,16 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_HEAR_PART: False,
     PRACTICE_ECHO: True,
     PRACTICE_OCTAVE_FREE: False,
+    PRACTICE_SHADOW: True,
+    PRACTICE_PULSE: True,
+    PRACTICE_BARS: False,
     PRACTICE_DELAY_MS: 0,
+    LOOP_ON: False,
+    LOOP_FROM: 1,
+    LOOP_TO: 4,
+    LOOP_SLOWER: False,
+    LOOP_START_PERCENT: 60,
+    LOOP_STEP_PERCENT: 10,
     TUNER_REFERENCE: 440.0,
     UPDATE_CHECK: True,
     UPDATE_NOTIFIED: "",
@@ -87,6 +110,11 @@ DEFAULTS: dict[str, Any] = {
     TUTORIAL_CLUES: [],
     LIBRARY_PATH: "",
     LIBRARY_AUDIO: 0,
+    SOUNDFONT_PATH: "",
+    SOUNDFONT_PLAYBACK: "",
+    SOUNDFONT_TUNER: "",
+    SOUNDFONT_COPY: False,
+    LILYPOND_PATH: "",
 }
 
 SETTINGS_FILE_VARIABLE = "EUTERPES_SETTINGS_FILE"

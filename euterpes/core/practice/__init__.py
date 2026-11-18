@@ -25,6 +25,8 @@ from euterpes.core.practice.judging import (
     worse,
 )
 from euterpes.core.practice.segment import HeardNote, Segmenter
+from euterpes.core.practice.suggest import Suggestion, suggest
+from euterpes.core.practice.weakness import Stats, analyse, piece_key
 
 __all__ = [
     "Attempt",
@@ -36,14 +38,19 @@ __all__ = [
     "Judgement",
     "Measurement",
     "Segmenter",
+    "Stats",
+    "Suggestion",
     "Summary",
     "Tap",
     "TempoFollower",
     "Verdict",
     "WaitFollower",
+    "analyse",
     "chords",
     "expected_notes",
     "marks",
+    "piece_key",
+    "suggest",
     "summarise",
     "worse",
 ]
