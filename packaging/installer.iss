@@ -86,17 +86,54 @@ begin
   RegDeleteKeyIncludingSubkeys(HKCU, SettingsKey);
 end;
 
-function AskToDeleteData(LibraryPath: String): Boolean;
 var
-  Question: String;
+  DataForm: TSetupForm;
+  DeleteDataCheck: TNewCheckbox;
+
+procedure CreateDataForm();
+var
+  Label1: TLabel;
+  Label2: TLabel;
+  Top: Integer;
 begin
-  Question := 'Also delete your Euterpes library and all of Euterpes'' data?' + #13#10#13#10;
-  if LibraryPath <> '' then
-    Question := Question + 'The library, with every piece in it:' + #13#10 + LibraryPath
-      + #13#10#13#10;
-  Question := Question + 'The settings, logs and caches go too. Scores you saved anywhere else '
-    + 'are kept. Choose No to keep everything, for example to install Euterpes again.';
-  Result := MsgBox(Question, mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+  DataForm := CreateCustomForm();
+  DataForm.Caption := 'Euterpes data';
+  DataForm.ClientWidth := ScaleX(420);
+  DataForm.ClientHeight := ScaleY(190);
+  DataForm.Position := poScreenCenter;
+  Label1 := TLabel.Create(DataForm);
+  Label1.Parent := DataForm;
+  Label1.Left := ScaleX(16);
+  Label1.Top := ScaleY(14);
+  Label1.Caption := 'Your Euterpes library and all of Euterpes'' data can be deleted too.';
+  Label1.Autosize := True;
+  Top := Label1.Top + Label1.Height + ScaleY(12);
+  if LibraryFolder() <> '' then
+  begin
+    Label2 := TLabel.Create(DataForm);
+    Label2.Parent := DataForm;
+    Label2.Left := Label1.Left;
+    Label2.Top := Top;
+    Label2.Caption := 'The library, with every piece in it: ' + LibraryFolder();
+    Label2.Autosize := True;
+    Top := Label2.Top + Label2.Height + ScaleY(10);
+  end;
+  DeleteDataCheck := TNewCheckbox.Create(DataForm);
+  DeleteDataCheck.Parent := DataForm;
+  DeleteDataCheck.Left := Label1.Left;
+  DeleteDataCheck.Top := Top;
+  DeleteDataCheck.Width := DataForm.ClientWidth - ScaleX(32);
+  DeleteDataCheck.Caption := 'Delete the library, the settings, the logs and the caches';
+  DeleteDataCheck.Checked := False;  { the default keeps everything }
+  Label2 := TLabel.Create(DataForm);
+  Label2.Parent := DataForm;
+  Label2.Left := Label1.Left;
+  Label2.Top := DeleteDataCheck.Top + ScaleY(28);
+  Label2.Width := DataForm.ClientWidth - ScaleX(32);
+  Label2.Wordwrap := True;
+  Label2.Caption := 'Scores you saved anywhere else are kept. Leave the box unticked to keep ' +
+    'everything, for example to install Euterpes again.';
+  Label2.Autosize := True;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -111,6 +148,13 @@ begin
     if DeleteDataAsked() then
       DeleteData(LibraryPath);
   end
-  else if AskToDeleteData(LibraryPath) then
-    DeleteData(LibraryPath);
+  else
+  begin
+    CreateDataForm();
+    DataForm.ActiveControl := DeleteDataCheck;
+    DataForm.ShowModal();
+    if DeleteDataCheck.Checked then
+      DeleteData(LibraryPath);
+    DataForm.Free();
+  end;
 end;
