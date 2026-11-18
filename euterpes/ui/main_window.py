@@ -68,7 +68,7 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons, soundfonts
+from euterpes.ui import icons, soundfonts, theme
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
@@ -89,7 +89,7 @@ from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.staff_editor import StaffEditor
 from euterpes.ui.text_ribbon import TextRibbon
-from euterpes.ui.theme import THEMES, apply_theme
+from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
 from euterpes.ui.transport_bar import MicState, TransportBar
 from euterpes.ui.transpose_dialog import TransposeDialog
 from euterpes.ui.tuner import TunerPage
@@ -440,6 +440,14 @@ class MainWindow(QMainWindow):
             action.triggered.connect(lambda _c=False, v=value: self.set_theme(v))
             group.addAction(action)
             themes.addAction(action)
+        score_themes = view.addMenu(_("Theme of the &score"))
+        score_group = QActionGroup(self)
+        for value, name in SCORE_THEMES.items():
+            action = QAction(_(name), self, checkable=True)
+            action.setChecked(value == settings.get(settings.SCORE_THEME))
+            action.triggered.connect(lambda _c=False, v=value: self.set_score_theme(v))
+            score_group.addAction(action)
+            score_themes.addAction(action)
         playback = bar.addMenu(_("&Playback"))
         self._action(playback, _("&Play or pause"), self._player_toggle, "Ctrl+Space")
         self._action(playback, _("&Stop"), self._player_stop, "Ctrl+.")
@@ -507,6 +515,7 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        theme.apply_score_theme(settings.get(settings.SCORE_THEME))
         text_visible = settings.get(settings.TEXT_PANEL)
         self._text_toggle.setChecked(text_visible)
         self.show_text_panel(text_visible)
@@ -533,6 +542,12 @@ class MainWindow(QMainWindow):
         self._palette.refresh_icons()
         for widget in (self._view, self._keyboard, self._tuner, self._metronome):
             widget.update()
+
+    def set_score_theme(self, name: str) -> None:
+        """Change the look of the score on its own, without the rest of the program."""
+        settings.put(settings.SCORE_THEME, name)
+        theme.apply_score_theme(name)
+        self._view.update()
 
     # Updates ------------------------------------------------------------------------------------
 
@@ -1081,6 +1096,7 @@ class MainWindow(QMainWindow):
             self, found if isinstance(found, LilyPondAdapter) else None, self._editor
         )
         dialog.theme_changed.connect(self.set_theme)
+        dialog.score_theme_changed.connect(self.set_score_theme)
         dialog.font_size_changed.connect(self._editor.set_font_size)
         dialog.exec()
         self._lilypond.refresh()

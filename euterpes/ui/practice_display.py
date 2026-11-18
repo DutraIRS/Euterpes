@@ -168,7 +168,7 @@ class PracticeDisplay:
         top: float,
         bottom: float,
     ) -> None:
-        current = theme.current()
+        current = theme.score_theme()
         painter.setPen(Qt.PenStyle.NoPen)
         for box, event_id, note in layout.targets:
             event = self._events.get(event_id)
@@ -205,7 +205,7 @@ class PracticeDisplay:
     def _paint_shadow(self, painter: QPainter, layout: Layout, zoom: float) -> None:
         if self._score is None:
             return
-        current = theme.current()
+        current = theme.score_theme()
         fill = QColor(current.q("text_muted"))
         fill.setAlpha(110)
         painter.setPen(QPen(QColor(current.q("text_secondary")), max(zoom * 0.08, 1.0)))

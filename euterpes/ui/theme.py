@@ -38,6 +38,16 @@ THEMES: dict[str, str] = {
 
 UI_FONTS = ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "Arial"]
 
+SCORE_THEMES: dict[str, str] = {
+    "match": N_("Match the program"),
+    "light": N_("Light"),
+    "dark": N_("Dark"),
+    "sepia": N_("Sepia"),
+    "midnight": N_("Midnight"),
+    "contrast": N_("High contrast"),
+}
+"""The themes the score can have of its own, by setting value, with their names."""
+
 LIGHT_SYNTAX = {
     "comment": "#6e7781",
     "string": "#1a7f37",
@@ -239,11 +249,23 @@ _CONTRAST = replace(
 _BY_NAME = {theme.name: theme for theme in (_LIGHT, _DARK, _SEPIA, _MIDNIGHT, _CONTRAST)}
 
 _current: Theme = _LIGHT
+_score_theme: Theme | None = None
 
 
 def current() -> Theme:
     """The theme in use."""
     return _current
+
+
+def score_theme() -> Theme:
+    """The theme of the score: its own when one is chosen, else the program's."""
+    return _score_theme or _current
+
+
+def apply_score_theme(name: str) -> None:
+    """Set the score's theme; ``match`` (or any unknown value) follows the program's."""
+    global _score_theme
+    _score_theme = None if name in ("match", "") or name not in _BY_NAME else _BY_NAME[name]
 
 
 def system_prefers_dark() -> bool:

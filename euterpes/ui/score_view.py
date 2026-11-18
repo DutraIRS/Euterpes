@@ -204,7 +204,7 @@ class ScoreView(QWidget):
 
     def colours(self) -> Colours:
         """The colours of the current theme, with marks, the awaited chord and the selection."""
-        current = theme.current()
+        current = theme.score_theme()
         events = {
             event: current.q(_VERDICT_COLOURS[verdict]) for event, verdict in self._marks.items()
         }
@@ -259,7 +259,7 @@ class ScoreView(QWidget):
         shown = self._shown_loop()
         if shown is None or self._layout is None:
             return
-        fill = QColor(theme.current().accent)
+        fill = QColor(theme.score_theme().accent)
         fill.setAlpha(40)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(fill)
@@ -298,9 +298,9 @@ class ScoreView(QWidget):
         if self._band is None:
             return
         rect = QRectF(self._band[0], self._band[1]).normalized()
-        fill = QColor(theme.current().accent)
+        fill = QColor(theme.score_theme().accent)
         fill.setAlpha(45)
-        painter.setPen(QPen(theme.current().q("accent"), 1.2))
+        painter.setPen(QPen(theme.score_theme().q("accent"), 1.2))
         painter.setBrush(fill)
         painter.drawRect(rect)
 
@@ -321,7 +321,7 @@ class ScoreView(QWidget):
             return
         z = self._zoom
         shift = -drag.steps * 0.5
-        colour = QColor(theme.current().accent)
+        colour = QColor(theme.score_theme().accent)
         colour.setAlpha(150)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(colour)
@@ -338,7 +338,7 @@ class ScoreView(QWidget):
         rect = self.cursor_rect()
         if rect is None:
             return
-        colour = QColor(theme.current().cursor)
+        colour = QColor(theme.score_theme().cursor)
         colour.setAlpha(210)
         painter.setPen(QPen(colour, 2.5))
         x = rect.center().x()

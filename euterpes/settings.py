@@ -25,6 +25,9 @@ RECENT_FILES = "files/recent"
 EDITOR_FONT_SIZE = "editor/fontSize"  # points
 EDITOR_WRAP = "editor/wrapLongLines"  # break long lines at the window's edge
 SCORE_ZOOM = "score/zoom"  # pixels per staff space
+SCORE_THEME = (
+    "score/theme"  # the score's own look: match | light | dark | sepia | midnight | contrast
+)
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 CONSTANT_SPEED = "score/constantSpeed"  # lay the score out at one cursor speed
@@ -75,6 +78,7 @@ DEFAULTS: dict[str, Any] = {
     EDITOR_FONT_SIZE: 11,
     EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,
+    SCORE_THEME: "match",
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,
     CONSTANT_SPEED: False,
