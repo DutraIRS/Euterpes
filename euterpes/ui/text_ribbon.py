@@ -1,27 +1,32 @@
 """The ribbon that shows and hides the text of the score.
 
-A tab on the splitter handle between the text and the score, centred on the height of the
-splitter: a chevron that points where the text will go. Clicking it slides the text away or
-brings it back; when the text is gone, the ribbon stays on the edge, so the way back is
-always in reach. The keyboard shortcut and dragging the handle to the edge work as before.
+A rounded-rectangle tab on the splitter handle between the text and the score, centred on
+the height of the splitter, with three stacked dots that make it clear the tab can be
+pulled out or pushed back. Clicking it slides the text away or brings it back; when the text
+is gone, the ribbon stays on the edge, so the way back is always in reach. The keyboard
+shortcut and dragging the handle to the edge work as before.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QSize, Qt
-from PySide6.QtGui import QColor, QPainter, QPolygonF
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import QPainter, QPalette, QPen
 from PySide6.QtWidgets import QSplitter, QToolButton, QWidget
 
 from euterpes.i18n import _
 
-WIDTH = 18
+WIDTH = 22
 """How wide the ribbon is, over the splitter handle."""
-HEIGHT = 120
+HEIGHT = 64
 """How tall the ribbon tab is: the handle stays draggable above and below it."""
 MARGIN = 1
 """How far the ribbon keeps from the top and the bottom of the splitter."""
-CHEVRON = 7
-"""How wide and tall the chevron is, in pixels."""
+RADIUS = 7
+"""The corner radius of the tab: a rounded rectangle that pops out of the side."""
+DOT = 3
+"""The diameter of each of the three dots."""
+DOT_GAP = 7
+"""The distance between the centres of two dots."""
 
 
 class TextRibbon(QToolButton):
@@ -48,7 +53,7 @@ class TextRibbon(QToolButton):
         super().showEvent(event)
 
     def set_text_shown(self, shown: bool) -> None:
-        """Point the chevron where the text goes: left when shown, right when hidden."""
+        """Set whether the text is shown; the dots stay, and the tooltip says what clicking does."""
         self._shown = shown
         self.setToolTip(
             _("Hide the text of the score (Ctrl+T)")
@@ -62,22 +67,22 @@ class TextRibbon(QToolButton):
         return QSize(WIDTH, 40)
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names, N803 - Qt's argument
-        """Draw a plain chevron in the colour of the text, whatever the theme."""
+        """Draw a rounded tab with three stacked dots, in the colours of the theme."""
         painter = QPainter(self)
-        colour = self.palette().buttonText().color()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(colour)
-        painter.setBrush(QColor(colour))
-        middle = QPointF(self.rect().center())
-        way = -1.0 if self._shown else 1.0
-        points = QPolygonF()
-        for x, y in (
-            (-way * CHEVRON / 2, -CHEVRON / 2),
-            (way * CHEVRON / 2, 0.0),
-            (-way * CHEVRON / 2, CHEVRON / 2),
-        ):
-            points.append(QPointF(middle.x() + x, middle.y() + y))
-        painter.drawPolygon(points)
+        palette = self.palette()
+        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setPen(QPen(palette.color(QPalette.ColorRole.Dark), 1.0))
+        painter.setBrush(palette.color(QPalette.ColorRole.Base))
+        painter.drawRoundedRect(rect, RADIUS, RADIUS)
+        # Three dots, stacked vertically, in the text colour; the tab can be pulled either way.
+        colour = palette.color(QPalette.ColorRole.ButtonText)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(colour)
+        centre_x = rect.center().x()
+        first = rect.center().y() - DOT_GAP
+        for offset in (0, DOT_GAP, 2 * DOT_GAP):
+            painter.drawEllipse(QPointF(centre_x, first + offset), DOT / 2, DOT / 2)
         painter.end()
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
