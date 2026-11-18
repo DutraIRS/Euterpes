@@ -17,6 +17,8 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
     QHBoxLayout,
+    QInputDialog,
+    QMessageBox,
     QToolButton,
     QWidget,
 )

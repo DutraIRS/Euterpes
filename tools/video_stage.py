@@ -25,21 +25,21 @@ from tools import screenshots as shots
 from tools import video_actions
 from tools.videos import CARD_SECONDS, FPS, INTRO_AT, PAUSE, RATE, SIZE, Script, start_encoder
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt  # isort: skip  # noqa: E402
-from PySide6.QtGui import QColor, QFont, QImage, QKeyEvent, QMouseEvent, QPainter, QPen  # noqa: E402
-from PySide6.QtSvg import QSvgRenderer  # noqa: E402
-from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt  # isort: skip
+from PySide6.QtGui import QColor, QFont, QImage, QKeyEvent, QMouseEvent, QPainter, QPen
+from PySide6.QtSvg import QSvgRenderer
+from PySide6.QtWidgets import QAbstractButton, QApplication, QWidget
 
-from euterpes import APP_NAME, settings  # noqa: E402
-from euterpes.dsp.pitch import YinTracker  # noqa: E402
-from euterpes.dsp.synth import AdditiveSynth  # noqa: E402
-from euterpes.dsp.tone import ReferenceTone  # noqa: E402
-from euterpes.paths import resource_path  # noqa: E402
-from euterpes.services.listening import Listener  # noqa: E402
-from euterpes.services.player import Player  # noqa: E402
-from euterpes.services.session import Session  # noqa: E402
-from euterpes.ui import theme  # noqa: E402
-from euterpes.ui.score_view import load_music_font  # noqa: E402
+from euterpes import APP_NAME, settings
+from euterpes.dsp.pitch import YinTracker
+from euterpes.dsp.synth import AdditiveSynth
+from euterpes.dsp.tone import ReferenceTone
+from euterpes.paths import resource_path
+from euterpes.services.listening import Listener
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui import theme
+from euterpes.ui.score_view import load_music_font
 
 atexit.register(shutil.rmtree, shots.TMP, True)
 
@@ -456,7 +456,7 @@ def render_music(stage: Stage, frames: int) -> np.ndarray:
     for index in range(frames):
         until = (index + 1) / FPS
         while upcoming < len(calls) and calls[upcoming][0] + shift < until:
-            at, kind, args = calls[upcoming]
+            _at, kind, args = calls[upcoming]
             upcoming += 1
             if kind == "silence":
                 synth.silence()

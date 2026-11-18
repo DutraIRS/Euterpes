@@ -1032,7 +1032,7 @@ class _MarkCollector:
         self.hairpin_end = self.hairpin_end or other.hairpin_end
 
     def hairpin(self, symbol: str) -> None:
-        """Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
+        r"""Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
         if symbol == "!":
             self.close_hairpin()
         elif self.hairpin_start:
@@ -1042,7 +1042,7 @@ class _MarkCollector:
             self.hairpin_start = "cresc" if symbol == "<" else "dim"
 
     def close_hairpin(self) -> None:
-        """A hairpin that has begun on this note ends where a dynamic or ``\\!`` stands."""
+        r"""A hairpin that has begun on this note ends where a dynamic or ``\\!`` stands."""
         if self.hairpin_start:
             self.hairpin_end = True
 

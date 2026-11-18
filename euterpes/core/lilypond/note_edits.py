@@ -840,7 +840,7 @@ def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
     Raises:
         EditError: If the note is not written on its own.
     """
-    event, syntax, span = _event(document, event_id)
+    event, _syntax, span = _event(document, event_id)
     if event.hairpin_start == kind:
         forms = HAIRPIN_FORMS[kind]
         found = _find(document.text[span.start : span.end], forms)
