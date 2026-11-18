@@ -37,6 +37,7 @@ from euterpes.core.lilypond.note_edits import (
     set_dynamic,
     to_rest,
     toggle_dot,
+    toggle_hairpin,
     toggle_mark,
 )
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
@@ -207,6 +208,8 @@ class StaffEditor(QObject):
             self._apply(toggle_mark, "tie")
         elif word == "mark":
             self._apply(toggle_mark, argument)
+        elif word == "hairpin":
+            self._apply(toggle_hairpin, argument)
         elif word == "dynamic":
             self._apply(set_dynamic, argument)
 

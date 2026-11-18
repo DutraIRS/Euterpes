@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QRadioButton,
+    QScrollArea,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -124,20 +125,30 @@ class PracticePanel(QWidget):
 
     def _build(self) -> None:
         column = QVBoxLayout(self)
-        column.setContentsMargins(12, 12, 12, 12)
-        column.setSpacing(8)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body = QWidget()
+        body.setMinimumWidth(250 - 2)
+        column.addWidget(scroll)
+        inner = QVBoxLayout(body)
+        inner.setContentsMargins(12, 12, 12, 12)
+        inner.setSpacing(8)
         title = QLabel(_("Practise"))
         title.setProperty("role", "heading")
-        column.addWidget(title)
-        column.addWidget(_section(_("Your part")))
-        column.addLayout(self._parts)
-        column.addWidget(_section(_("The music")))
+        inner.addWidget(title)
+        inner.addWidget(_section(_("Your part")))
+        inner.addLayout(self._parts)
+        inner.addWidget(_section(_("The music")))
         modes = QButtonGroup(self)
         for button in (self._wait, self._tempo):
             modes.addButton(button)
-            column.addWidget(button)
-        column.addWidget(_caption(_("Wait for me stops at each note until you play it.")))
-        column.addWidget(_section(_("You play on")))
+            inner.addWidget(button)
+        inner.addWidget(_caption(_("Wait for me stops at each note until you play it.")))
+        inner.addWidget(_section(_("You play on")))
         row = QHBoxLayout()
         row.addWidget(self._input, 1)
         self._refresh.setIcon(icons.icon("refresh"))
@@ -146,24 +157,25 @@ class PracticePanel(QWidget):
         self._calibrate.setIcon(icons.icon("metronome"))
         self._calibrate.setToolTip(_("Measure the input delay"))
         row.addWidget(self._calibrate)
-        column.addLayout(row)
+        inner.addLayout(row)
         for box in (self._hear, self._echo, self._octave):
-            column.addWidget(box)
+            inner.addWidget(box)
         self._octave.setToolTip(_("Useful with the microphone, or for a voice an octave away"))
-        column.addWidget(_section(_("On the score")))
+        inner.addWidget(_section(_("On the score")))
         for box in (self._shadow, self._pulse, self._bars):
-            column.addWidget(box)
+            inner.addWidget(box)
         self._shadow.setToolTip(
             _("Your notes are drawn faintly at the pitch and moment you played")
         )
         self._bars.setToolTip(_("Each note gets a bar as long as it lasts, as in a piano roll"))
-        column.addWidget(_section(_("Loop")))
-        column.addWidget(self.loop)
+        inner.addWidget(_section(_("Loop")))
+        inner.addWidget(self.loop)
         self._start.setProperty("tone", "go")
-        column.addWidget(self._start)
-        column.addWidget(self._results())
-        column.addWidget(self.suggestions)
-        column.addStretch(1)
+        inner.addWidget(self._start)
+        inner.addWidget(self._results())
+        inner.addWidget(self.suggestions)
+        inner.addStretch(1)
+        scroll.setWidget(body)
 
     def _results(self) -> QFrame:
         card = QFrame()

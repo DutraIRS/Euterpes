@@ -33,7 +33,7 @@ class PendulumView(QWidget):
         if compact:
             self.setFixedSize(26, 30)
         else:
-            self.setMinimumSize(180, 240)
+            self.setMinimumSize(180, 150)
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
     def set_swing(self, swing: Swing | None, per_minute: float | None = None) -> None:

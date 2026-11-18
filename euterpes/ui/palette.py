@@ -7,6 +7,7 @@ font, so they look as they will on the staff, in the theme's text colour.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from PySide6.QtCore import QByteArray, QMimeData, QPoint, QPointF, QRectF, QSize, Qt, Signal
@@ -77,6 +78,8 @@ GROUPS: tuple[tuple[Symbol, ...], ...] = (
         Symbol("dynamic mf", "", N_("Mezzo forte")),
         Symbol("dynamic f", "", N_("Forte")),
         Symbol("dynamic ff", "", N_("Fortissimo")),
+        Symbol("hairpin cresc", "", N_("Crescendo")),
+        Symbol("hairpin dim", "", N_("Decrescendo")),
     ),
     (
         Symbol("clef treble", "", N_("Treble clef")),
@@ -88,6 +91,9 @@ GROUPS: tuple[tuple[Symbol, ...], ...] = (
         Symbol("time 3/4", "3/4", N_("Three crotchets a bar")),
         Symbol("time 4/4", "4/4", N_("Four crotchets a bar")),
         Symbol("time 6/8", "6/8", N_("Six quavers a bar")),
+        Symbol("time 5/4", "5/4", N_("Five crotchets a bar")),
+        Symbol("time 7/8", "7/8", N_("Seven quavers a bar")),
+        Symbol("time other", "…", N_("Another metre…")),
     ),
 )
 """The palette's symbols, in groups shown side by side."""
@@ -211,7 +217,25 @@ class Palette(QWidget):
     def _clicked(self, command: str) -> None:
         if command.startswith("value "):
             self.set_value(int(command.split()[1]))
-        self.chosen.emit(command)
+        if command == "time other":
+            command = self._ask_time() or ""
+        if command:
+            self.chosen.emit(command)
+
+    def _ask_time(self) -> str | None:
+        """Ask for a metre such as 3/4 or 3+2/8, offered to the staff as ``time``."""
+        text, accepted = QInputDialog.getText(
+            self,
+            _("Metre"),
+            _("Two numbers, such as 3/4 or 3+2/8:"),
+        )
+        if not accepted:
+            return None
+        stripped = text.strip().replace(" ", "")
+        if not re.fullmatch(r"\d+(\+\d+)*/\d+", stripped):
+            QMessageBox.warning(self, _("Metre"), _("Write a metre such as 3/4 or 3+2/8."))
+            return None
+        return f"time {stripped}"
 
     @property
     def value(self) -> int | None:
