@@ -21,13 +21,14 @@ from euterpes.i18n import _
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
 from euterpes.ui.sound_options import SoundOptions
-from euterpes.ui.theme import THEMES
+from euterpes.ui.theme import SCORE_THEMES, THEMES
 
 
 class OptionsDialog(QDialog):
     """Changes take effect at once and are kept."""
 
     theme_changed = Signal(str)
+    score_theme_changed = Signal(str)
     font_size_changed = Signal(int)
 
     def __init__(
@@ -42,6 +43,7 @@ class OptionsDialog(QDialog):
         self.setWindowTitle(_("Options"))
         self.setMinimumWidth(420)
         self.theme = QComboBox()
+        self.score_theme = QComboBox()
         self.font_size = QSpinBox()
         self.delay = QSpinBox()
         self.pendulum = QCheckBox(_("Swing a pendulum while the music clicks"))
@@ -56,6 +58,12 @@ class OptionsDialog(QDialog):
             self.theme.addItem(_(name), value)
         self.theme.setCurrentIndex(max(self.theme.findData(settings.get(settings.THEME)), 0))
         self.theme.currentIndexChanged.connect(self._theme_chosen)
+        for value, name in SCORE_THEMES.items():
+            self.score_theme.addItem(_(name), value)
+        self.score_theme.setCurrentIndex(
+            max(self.score_theme.findData(settings.get(settings.SCORE_THEME)), 0)
+        )
+        self.score_theme.currentIndexChanged.connect(self._score_theme_chosen)
         self.font_size.setRange(8, 28)
         self.font_size.setSuffix(" pt")
         self.font_size.setValue(settings.get(settings.EDITOR_FONT_SIZE))
@@ -73,6 +81,7 @@ class OptionsDialog(QDialog):
         self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
         form = QFormLayout()
         form.addRow(_("Theme"), self.theme)
+        form.addRow(_("Theme of the score"), self.score_theme)
         form.addRow(_("Text size of the editor"), self.font_size)
         form.addRow(_("Input delay when practising"), self.delay)
         form.addRow("", self.pendulum)
@@ -101,6 +110,11 @@ class OptionsDialog(QDialog):
         value = str(self.theme.currentData())
         settings.put(settings.THEME, value)
         self.theme_changed.emit(value)
+
+    def _score_theme_chosen(self) -> None:
+        value = str(self.score_theme.currentData())
+        settings.put(settings.SCORE_THEME, value)
+        self.score_theme_changed.emit(value)
 
     def _font_size_chosen(self, size: int) -> None:
         settings.put(settings.EDITOR_FONT_SIZE, size)
