@@ -8,8 +8,8 @@ a library's audio.
 ```
 euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
 euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX or a scan, to LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .svg .mid .wav or .ly
-euterpes-cli render piece.ly -o piece.wav        # the sound, from the built-in synthesiser
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .svg .mid .wav .mp3 .musicxml or .ly
+euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3), from the built-in synthesiser
 euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 ```
 
@@ -20,9 +20,12 @@ euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
   output. `--piece N` chooses one fragment of a LaTeX file that holds several. Scans (PDF,
   PNG, JPG, TIFF) need [Audiveris](https://audiveris.github.io/audiveris/) installed.
-- **export** writes a picture, MIDI, audio or a copy of the text, by the suffix of `-o`.
+- **export** writes a picture, MIDI, audio, MusicXML (`.musicxml` or `.xml`) or a copy of the
+  text, by the suffix of `-o`.
   Pictures are painted by the program's own engraver.
-- **render** writes the performance as a 16-bit WAV file.
+- **render** writes the performance as a 16-bit WAV file, or as a mono 192 kbit/s MP3 at
+  44.1 kHz when `-o` ends in `.mp3`. MP3 needs the `lameenc` encoder, which ships with the
+  program; if it is missing the command says so and exits with 1.
 
 `--json` goes before the command. Every command answers with an object such as
 `{"ok": true, "written": "piece.pdf"}`, or `{"ok": false, "error": "..."}`; `check` answers

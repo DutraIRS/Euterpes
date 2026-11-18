@@ -129,6 +129,22 @@ class PitchTracker(Protocol):
         ...
 
 
+class Mp3Encoder(Protocol):
+    """Turns a recorded performance into the bytes of an MP3 file."""
+
+    def available(self) -> bool:
+        """Whether an encoder is installed and can be used."""
+        ...
+
+    def encode(self, samples: Samples, sample_rate: int) -> bytes:
+        """Encode mono samples (float32, -1 to 1) as an MP3 file.
+
+        Raises:
+            RuntimeError: If no encoder is available or encoding fails.
+        """
+        ...
+
+
 class OmrEngine(Protocol):
     """A program on this computer that reads printed music from a picture and writes MusicXML."""
 

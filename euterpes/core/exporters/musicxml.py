@@ -1,0 +1,610 @@
+"""Writing a score model as MusicXML (partwise, version 4.0).
+
+The reverse of :mod:`euterpes.core.importers.musicxml`: what the importer reads, the exporter
+writes, so a score that goes out and comes back keeps its notes, ties, staves, voices, tuplets,
+grace notes, keys, clefs, metres, tempo, dynamics, articulations and bar lines. Slurs, voltas
+and the names of instruments are written for other programs; the importer does not read them.
+
+Each staff is a part, except that staves joined by a brace share one part, as a piano does.
+``divisions`` is chosen so every position and length is a whole number of ticks. A bar is
+a measure; a note that runs past its bar line makes its measure longer rather than being cut,
+so the notes come back exactly as they went.
+"""
+
+from __future__ import annotations
+
+from bisect import bisect_right
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+from math import lcm
+from xml.etree.ElementTree import Element, SubElement, indent, tostring
+
+from euterpes.core.duration import Duration
+from euterpes.core.model import (
+    Barline,
+    Clef,
+    Event,
+    EventKind,
+    GroupKind,
+    Note,
+    Score,
+    Staff,
+    TempoMark,
+    TimeSignature,
+)
+from euterpes.core.pitch import Key, Pitch
+
+_PROLOG = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
+    '"http://www.musicxml.org/dtds/partwise.dtd">\n'
+)
+_TYPE_NAMES = {
+    -3: "maxima",
+    -2: "long",
+    -1: "breve",
+    0: "whole",
+    1: "half",
+    2: "quarter",
+    3: "eighth",
+    4: "16th",
+    5: "32nd",
+    6: "64th",
+    7: "128th",
+}
+_CLEFS = {
+    Clef.TREBLE: ("G", 2, None),
+    Clef.BASS: ("F", 4, None),
+    Clef.ALTO: ("C", 3, None),
+    Clef.TENOR: ("C", 4, None),
+    Clef.TREBLE_8VB: ("G", 2, "-1"),
+}
+_ARTICULATIONS = {
+    "staccato": "staccato",
+    "staccatissimo": "staccatissimo",
+    "accent": "accent",
+    "tenuto": "tenuto",
+    "marcato": "strong-accent",
+    "portato": "detached-legato",
+}
+_ORNAMENTS = {
+    "trill": "trill-mark",
+    "mordent": "mordent",
+    "prall": "inverted-mordent",
+    "turn": "turn",
+}
+_DYNAMICS = frozenset(
+    {"pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff"}
+    | {"sf", "sfp", "sfpp", "fp", "rf", "rfz", "sfz", "sffz", "fz", "n"}
+)
+_BAR_STYLES = {
+    Barline.DOUBLE: "light-light",
+    Barline.FINAL: "light-heavy",
+    Barline.INVISIBLE: "none",
+    Barline.REPEAT_END: "light-heavy",
+    Barline.REPEAT_END_START: "light-heavy",
+}
+_BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START)
+_FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
+_MOST_SLURS = 6
+
+
+def write_musicxml(score: Score) -> str:
+    """The score as the text of a MusicXML file.
+
+    Raises:
+        ValueError: If a length cannot be written exactly, which a valid score never has.
+    """
+    measures = _measures(score)
+    divisions = _divisions(score, measures)
+    root = Element("score-partwise", version="4.0")
+    _header(root, score)
+    parts = _parts(score)
+    listing = SubElement(root, "part-list")
+    for number, staves in enumerate(parts, 1):
+        entry = SubElement(listing, "score-part", id=f"P{number}")
+        _text(entry, "part-name", staves[0].name or f"Part {number}")
+    for number, staves in enumerate(parts, 1):
+        writer = _Part(score, staves, measures, divisions, number == 1)
+        root.append(writer.element(f"P{number}"))
+    indent(root, space="  ")
+    return _PROLOG + tostring(root, encoding="unicode") + "\n"
+
+
+def _text(parent: Element, tag: str, text: object = None, **attributes: str) -> Element:
+    child = SubElement(parent, tag, attributes)
+    if text is not None:
+        child.text = str(text)
+    return child
+
+
+def _header(root: Element, score: Score) -> None:
+    if score.title:
+        _text(SubElement(root, "work"), "work-title", score.title)
+    composer = score.header_field("composer")
+    if composer:
+        _text(SubElement(root, "identification"), "creator", composer, type="composer")
+
+
+def _parts(score: Score) -> list[list[Staff]]:
+    """The staves of each part: braced staves together, every other staff alone."""
+    by_number = {staff.number: staff for staff in score.staves}
+    together = {
+        number: group.staves
+        for group in score.groups
+        if group.kind is GroupKind.BRACE and len(group.staves) > 1
+        for number in group.staves
+        if all(member in by_number for member in group.staves)
+    }
+    parts: list[list[Staff]] = []
+    seen: set[int] = set()
+    for staff in score.staves:
+        if staff.number in seen:
+            continue
+        members = together.get(staff.number, (staff.number,))
+        seen.update(members)
+        parts.append([by_number[number] for number in members])
+    return parts
+
+
+@dataclass(frozen=True, slots=True)
+class _Measure:
+    """One measure: the bar it writes and what to draw at its two ends."""
+
+    start: Fraction
+    end: Fraction
+    number: int
+    pickup: bool = False
+    left_repeat: bool = False
+    right: Barline = Barline.NORMAL
+    ending_start: str = ""
+    ending_stop: str = ""
+
+
+def _measures(score: Score) -> list[_Measure]:
+    """Cut the score into measures at its bars. A long event stretches the measure it starts in."""
+    events = sorted(score.events(), key=lambda event: event.onset)
+    measures: list[_Measure] = []
+    cursor = Fraction(0)
+    taken = 0
+    for bar in score.bars:
+        if bar.end <= cursor:
+            continue
+        end = bar.end
+        while taken < len(events) and events[taken].onset < bar.end:
+            if events[taken].onset >= cursor:
+                end = max(end, events[taken].end)
+            taken += 1
+        previous = measures[-1].right if measures else Barline.NORMAL
+        measures.append(
+            _Measure(
+                cursor,
+                end,
+                bar.number,
+                pickup=not measures and bar.number == 0,
+                left_repeat=previous in _FORWARD,
+                right=bar.barline if bar.end == end else Barline.NORMAL,
+                ending_start=_ending(score, cursor, True),
+                ending_stop=_ending(score, end, False),
+            )
+        )
+        cursor = end
+    trailing = [event for event in events[taken:] if event.onset >= cursor]
+    if trailing or not measures:
+        number = measures[-1].number + 1 if measures else 1
+        end = max([cursor, *(event.end for event in trailing)])
+        measures.append(_Measure(cursor, end, number))
+    return measures
+
+
+def _ending(score: Score, position: Fraction, opening: bool) -> str:
+    """The number of the volta that opens or closes at ``position``, or an empty string."""
+    for volta in score.voltas:
+        if (volta.start if opening else volta.end) == position:
+            return volta.label.strip().rstrip(".").strip()
+    return ""
+
+
+def _divisions(score: Score, measures: Sequence[_Measure]) -> int:
+    """Ticks per crotchet: the smallest number that makes every time a whole number of ticks."""
+    values: set[Fraction] = set()
+    for event in score.events():
+        values.update((event.onset, event.length))
+    for measure in measures:
+        values.update((measure.start, measure.end))
+    values.update(mark.position for mark in score.tempos)
+    for staff in score.staves:
+        values.update(clef.position for clef in staff.clefs)
+        values.update(key.position for key in staff.keys)
+    values.update(change.position for change in score.times)
+    return lcm(*(Fraction(value * 4).denominator for value in values), 1)
+
+
+def _ticks(length: Fraction, divisions: int) -> int:
+    ticks = length * 4 * divisions
+    if ticks.denominator != 1:
+        raise ValueError(f"{length} of a whole note is not a whole number of ticks")
+    return ticks.numerator
+
+
+@dataclass
+class _Lane:
+    """One voice of one staff of a part, with what carries over from measure to measure."""
+
+    staff: int
+    voice: str
+    events: list[Event]
+    items: dict[int, list[tuple[Fraction, int, Event | Element]]] = field(default_factory=dict)
+    tied: frozenset[Pitch] = frozenset()
+    slurs: list[int] = field(default_factory=list)
+    roles: dict[int, tuple[bool, bool]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for index, event in enumerate(self.events):
+            if event.tuplet is None:
+                continue
+            before = self.events[index - 1].tuplet if index else None
+            after = self.events[index + 1].tuplet if index + 1 < len(self.events) else None
+            self.roles[event.id] = (
+                before is None or before.id != event.tuplet.id,
+                after is None or after.id != event.tuplet.id,
+            )
+
+    def add(self, measure: int, position: Fraction, order: int, item: Event | Element) -> None:
+        """Put an event (order 1) or a marker (order 0) in a measure's items."""
+        self.items.setdefault(measure, []).append((position, order, item))
+
+    def slur_marks(self, event: Event) -> list[tuple[str, int]]:
+        """The slurs that stop and start at an event, as (type, number)."""
+        marks: list[tuple[str, int]] = []
+        for _ in range(event.slur_ends):
+            if self.slurs:
+                marks.append(("stop", self.slurs.pop()))
+        for _ in range(event.slur_starts):
+            free = next((n for n in range(1, _MOST_SLURS + 1) if n not in self.slurs), None)
+            if free is not None:
+                self.slurs.append(free)
+                marks.append(("start", free))
+        return marks
+
+
+class _Part:
+    """Writes one part: its measures, with a lane for every voice."""
+
+    def __init__(
+        self,
+        score: Score,
+        staves: Sequence[Staff],
+        measures: Sequence[_Measure],
+        divisions: int,
+        lead: bool,
+    ) -> None:
+        self._staves = staves
+        self._measures = measures
+        self._divisions = divisions
+        self._multi = len(staves) > 1
+        self._starts = [measure.start for measure in measures]
+        self._times = {change.position: change.time for change in score.times}
+        self._changes: dict[int, list[tuple[int, str, Clef | Key]]] = {}
+        self._lanes = self._make_lanes()
+        for lane in self._lanes:
+            for event in lane.events:
+                lane.add(self._index(event.onset), event.onset, 1, event)
+        self._place_changes()
+        if lead:
+            self._place_tempos(score.tempos)
+
+    def _index(self, position: Fraction) -> int:
+        return max(bisect_right(self._starts, position) - 1, 0)
+
+    def _make_lanes(self) -> list[_Lane]:
+        lanes: list[_Lane] = []
+        for number, staff in enumerate(self._staves, 1):
+            for voice in staff.voices:
+                events = [event for event in voice.events if event.kind is not EventKind.SKIP]
+                if events:
+                    lanes.append(_Lane(number, str(len(lanes) + 1), events))
+        return lanes
+
+    def _lane_of(self, staff: int) -> _Lane | None:
+        return next((lane for lane in self._lanes if lane.staff == staff), None)
+
+    def _place_changes(self) -> None:
+        for number, staff in enumerate(self._staves, 1):
+            lane = self._lane_of(number)
+            changes: list[tuple[Fraction, str, Clef | Key]] = [
+                *((c.position, "clef", c.clef) for c in staff.clefs),
+                *((c.position, "key", c.key) for c in staff.keys),
+            ]
+            for position, kind, value in changes:
+                index = self._index(position)
+                if lane is None or position == self._starts[index]:
+                    self._changes.setdefault(index, []).append((number, kind, value))
+                else:
+                    attributes = Element("attributes")
+                    self._attribute(attributes, number, kind, value)
+                    lane.add(index, position, 0, attributes)
+
+    def _place_tempos(self, tempos: Sequence[TempoMark]) -> None:
+        if not self._lanes and tempos:
+            self._lanes.append(_Lane(1, "1", []))
+        for mark in tempos:
+            self._lanes[0].add(
+                self._index(mark.position), mark.position, 0, self._tempo(mark, self._lanes[0])
+            )
+
+    def element(self, identifier: str) -> Element:
+        """The ``part`` element."""
+        part = Element("part", id=identifier)
+        for index, measure in enumerate(self._measures):
+            part.append(self._measure(index, measure))
+        return part
+
+    def _measure(self, index: int, measure: _Measure) -> Element:
+        element = Element("measure", number=str(measure.number))
+        if measure.pickup:
+            element.set("implicit", "yes")
+        self._attributes(element, index, measure)
+        _left_barline(element, measure)
+        cursor = measure.start
+        for lane in self._lanes:
+            cursor = self._lane(element, lane, index, measure, cursor)
+        if cursor < measure.end:
+            self._move(element, cursor, measure.end, None)
+        _right_barline(element, measure)
+        return element
+
+    def _attributes(self, parent: Element, index: int, measure: _Measure) -> None:
+        attributes = Element("attributes")
+        changes = self._changes.get(index, [])
+        if index == 0:
+            _text(attributes, "divisions", self._divisions)
+        for number, kind, value in changes:
+            if kind == "key":
+                self._attribute(attributes, number, kind, value)
+        time = self._times.get(measure.start)
+        if time is not None:
+            _time(attributes, time)
+        if index == 0 and self._multi:
+            _text(attributes, "staves", len(self._staves))
+        for number, kind, value in changes:
+            if kind == "clef":
+                self._attribute(attributes, number, kind, value)
+        if len(attributes):
+            parent.append(attributes)
+
+    def _attribute(self, attributes: Element, staff: int, kind: str, value: Clef | Key) -> None:
+        number = str(staff) if self._multi else None
+        if isinstance(value, Key):
+            _key(attributes, value, number)
+        elif isinstance(value, Clef):
+            _clef(attributes, value, number)
+
+    def _lane(
+        self, element: Element, lane: _Lane, index: int, measure: _Measure, cursor: Fraction
+    ) -> Fraction:
+        cursor = self._move(element, cursor, measure.start, lane)
+        for position, _order, item in sorted(
+            lane.items.get(index, []), key=lambda entry: entry[:2]
+        ):
+            cursor = self._move(element, cursor, position, lane)
+            if isinstance(item, Event):
+                for note in self._notes(lane, item):
+                    element.append(note)
+                cursor += item.length
+            else:
+                element.append(item)
+        return cursor
+
+    def _move(
+        self, element: Element, cursor: Fraction, target: Fraction, lane: _Lane | None
+    ) -> Fraction:
+        """Write a ``backup`` or a ``forward`` from ``cursor`` to ``target``."""
+        if target == cursor:
+            return cursor
+        step = SubElement(element, "forward" if target > cursor else "backup")
+        _text(step, "duration", _ticks(abs(target - cursor), self._divisions))
+        if lane is not None and target > cursor:
+            _text(step, "voice", lane.voice)
+            if self._multi:
+                _text(step, "staff", lane.staff)
+        return target
+
+    def _tempo(self, mark: TempoMark, lane: _Lane) -> Element:
+        direction = Element("direction", placement="above")
+        if mark.text:
+            _text(SubElement(direction, "direction-type"), "words", mark.text)
+        sound = None
+        if mark.per_minute is not None:
+            sound = _metronome(direction, mark)
+        if self._multi:
+            _text(direction, "staff", lane.staff)
+        if sound is not None:
+            direction.append(sound)
+        return direction
+
+    def _notes(self, lane: _Lane, event: Event) -> list[Element]:
+        elements: list[Element] = []
+        if event.dynamic:
+            elements.append(self._dynamic(event.dynamic, lane))
+        marks = lane.slur_marks(event)
+        previous = lane.tied
+        for index, note in enumerate(event.notes or (None,)):
+            elements.append(self._note(lane, event, note, index, previous, marks))
+        lane.tied = frozenset(note.pitch for note in event.notes if note.tie)
+        return elements
+
+    def _dynamic(self, name: str, lane: _Lane) -> Element:
+        direction = Element("direction", placement="below")
+        dynamics = SubElement(SubElement(direction, "direction-type"), "dynamics")
+        if name in _DYNAMICS:
+            SubElement(dynamics, name)
+        else:
+            _text(dynamics, "other-dynamics", name)
+        if self._multi:
+            _text(direction, "staff", lane.staff)
+        return direction
+
+    def _note(
+        self,
+        lane: _Lane,
+        event: Event,
+        note: Note | None,
+        index: int,
+        previous: frozenset[Pitch],
+        marks: list[tuple[str, int]],
+    ) -> Element:
+        element = Element("note")
+        if event.grace:
+            SubElement(element, "grace")
+        if index:
+            SubElement(element, "chord")
+        _sounding(element, event, note)
+        if not event.grace:
+            _text(element, "duration", _ticks(event.length, self._divisions))
+        ties = _ties(note, previous)
+        for kind in ties:
+            SubElement(element, "tie", type=kind)
+        _text(element, "voice", lane.voice)
+        _shape(element, event)
+        if self._multi:
+            _text(element, "staff", lane.staff)
+        notations = Element("notations")
+        for kind in ties:
+            SubElement(notations, "tied", type=kind)
+        if index == 0:
+            _marks(notations, event, marks, lane.roles.get(event.id))
+        if len(notations):
+            element.append(notations)
+        return element
+
+
+def _ties(note: Note | None, previous: frozenset[Pitch]) -> list[str]:
+    """``stop`` if a tie arrives at this note and ``start`` if one leaves it."""
+    if note is None:
+        return []
+    return [kind for kind, on in (("stop", note.pitch in previous), ("start", note.tie)) if on]
+
+
+def _sounding(element: Element, event: Event, note: Note | None) -> None:
+    """The ``pitch`` of a note, or the ``rest``."""
+    if note is None:
+        rest = SubElement(element, "rest")
+        if event.kind is EventKind.MEASURE_REST:
+            rest.set("measure", "yes")
+        return
+    pitch = SubElement(element, "pitch")
+    _text(pitch, "step", "CDEFGAB"[note.pitch.step])
+    if note.pitch.alter:
+        _text(pitch, "alter", note.pitch.alter)
+    _text(pitch, "octave", note.pitch.octave)
+
+
+def _shape(element: Element, event: Event) -> None:
+    """The notated ``type``, the dots and the tuplet's ``time-modification``."""
+    duration: Duration = event.duration
+    if event.kind is not EventKind.MEASURE_REST:
+        _text(element, "type", _TYPE_NAMES.get(duration.log2, "quarter"))
+        for _ in range(duration.dots):
+            SubElement(element, "dot")
+    if event.tuplet is not None:
+        modification = SubElement(element, "time-modification")
+        _text(modification, "actual-notes", event.tuplet.numerator)
+        _text(modification, "normal-notes", event.tuplet.denominator)
+
+
+def _marks(
+    notations: Element,
+    event: Event,
+    slurs: list[tuple[str, int]],
+    role: tuple[bool, bool] | None,
+) -> None:
+    """Slurs, the tuplet bracket, articulations, ornaments and a fermata of an event."""
+    for kind, number in slurs:
+        SubElement(notations, "slur", type=kind, number=str(number))
+    if role is not None:
+        if role[0]:
+            SubElement(notations, "tuplet", type="start", bracket="yes")
+        if role[1]:
+            SubElement(notations, "tuplet", type="stop")
+    names = event.articulations
+    written = [_ARTICULATIONS[name] for name in names if name in _ARTICULATIONS]
+    if written:
+        articulations = SubElement(notations, "articulations")
+        for tag in written:
+            SubElement(articulations, tag)
+    ornaments = [_ORNAMENTS[name] for name in names if name in _ORNAMENTS]
+    if ornaments:
+        container = SubElement(notations, "ornaments")
+        for tag in ornaments:
+            SubElement(container, tag)
+    if "fermata" in names:
+        SubElement(notations, "fermata")
+
+
+def _time(attributes: Element, time: TimeSignature) -> None:
+    element = SubElement(attributes, "time")
+    _text(element, "beats", time.numerator)
+    _text(element, "beat-type", time.denominator)
+
+
+def _key(attributes: Element, key: Key, number: str | None) -> None:
+    element = SubElement(attributes, "key")
+    if number:
+        element.set("number", number)
+    _text(element, "fifths", key.fifths)
+    _text(element, "mode", key.mode)
+
+
+def _clef(attributes: Element, clef: Clef, number: str | None) -> None:
+    sign, line, octave = _CLEFS[clef]
+    element = SubElement(attributes, "clef")
+    if number:
+        element.set("number", number)
+    _text(element, "sign", sign)
+    _text(element, "line", line)
+    if octave:
+        _text(element, "clef-octave-change", octave)
+
+
+def _metronome(direction: Element, mark: TempoMark) -> Element:
+    """Add the metronome mark to a direction and return the ``sound`` that goes with it."""
+    unit = Duration.from_length(mark.beat) or Duration(2)
+    per_minute = float(mark.per_minute or 0)
+    if unit.length != mark.beat:
+        per_minute = per_minute * float(mark.beat) * 4
+    metronome = SubElement(SubElement(direction, "direction-type"), "metronome")
+    _text(metronome, "beat-unit", _TYPE_NAMES.get(unit.log2, "quarter"))
+    for _ in range(unit.dots):
+        SubElement(metronome, "beat-unit-dot")
+    _text(metronome, "per-minute", repr(per_minute))
+    crotchets = float(mark.per_minute or 0) * float(mark.beat) * 4
+    return Element("sound", tempo=f"{crotchets:g}")
+
+
+def _left_barline(measure: Element, spec: _Measure) -> None:
+    if not (spec.left_repeat or spec.ending_start):
+        return
+    barline = SubElement(measure, "barline", location="left")
+    if spec.left_repeat:
+        _text(barline, "bar-style", "heavy-light")
+    if spec.ending_start:
+        SubElement(barline, "ending", number=spec.ending_start, type="start")
+    if spec.left_repeat:
+        SubElement(barline, "repeat", direction="forward")
+
+
+def _right_barline(measure: Element, spec: _Measure) -> None:
+    style = _BAR_STYLES.get(spec.right)
+    if not (style or spec.ending_stop):
+        return
+    backward = spec.right in _BACKWARD
+    barline = SubElement(measure, "barline", location="right")
+    if style:
+        _text(barline, "bar-style", style)
+    if spec.ending_stop:
+        kind = "stop" if backward else "discontinue"
+        SubElement(barline, "ending", number=spec.ending_stop, type=kind)
+    if backward:
+        SubElement(barline, "repeat", direction="backward")

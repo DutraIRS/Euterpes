@@ -25,7 +25,10 @@ PACKAGE = Path(__file__).resolve().parents[1] / "euterpes"
 RULES: dict[str, tuple[set[str], set[str]]] = {
     "core": ({"core"}, set()),
     "dsp": ({"core", "dsp"}, {"numpy"}),
-    "adapters": ({"core", "dsp", "adapters"}, {"numpy", "sounddevice", "mido", "rtmidi"}),
+    "adapters": (
+        {"core", "dsp", "adapters"},
+        {"numpy", "sounddevice", "mido", "rtmidi", "lameenc"},
+    ),
     "services": ({"core", "services"}, set()),
 }
 MAY_IMPORT_UI = {"app", "__main__", "cli"}

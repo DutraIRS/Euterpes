@@ -2,7 +2,7 @@
 
     euterpes-cli check piece.ly                     # problems, exit code 1 if any
     euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MIDI, LaTeX or a scan
-    euterpes-cli export piece.ly -o piece.pdf       # pdf, png, svg, mid, wav or ly
+    euterpes-cli export piece.ly -o piece.pdf       # pdf, png, svg, mid, wav, mp3 or ly
     euterpes-cli render piece.ly -o piece.wav       # the built-in synthesiser
     euterpes-cli check *.ly --json                  # machine-readable output
 
@@ -25,7 +25,7 @@ from typing import Any
 from euterpes import APP_NAME, __version__
 from euterpes.core.lilypond import Document, Severity, parse
 
-EXPORTS = (".pdf", ".png", ".svg", ".mid", ".midi", ".wav", ".ly")
+EXPORTS = (".pdf", ".png", ".svg", ".mid", ".midi", ".wav", ".mp3", ".musicxml", ".xml", ".ly")
 """The suffixes ``export`` can write."""
 
 
@@ -99,8 +99,12 @@ def export(source: Path, output: Path, as_json: bool) -> int:
             _picture(document, output, suffix)
         elif suffix in (".mid", ".midi"):
             _midi(document, output)
-        elif suffix == ".wav":
+        elif suffix in (".wav", ".mp3"):
             return render(source, output, as_json)
+        elif suffix in (".musicxml", ".xml"):
+            from euterpes.core.exporters import write_musicxml
+
+            output.write_text(write_musicxml(document.score), encoding="utf-8", newline="")
         else:
             output.write_text(document.text, encoding="utf-8", newline="")
     except OSError as error:
@@ -109,12 +113,22 @@ def export(source: Path, output: Path, as_json: bool) -> int:
 
 
 def render(source: Path, output: Path, as_json: bool) -> int:
-    """Render a score's performance as a WAV file with the built-in synthesiser."""
+    """Render a score's performance as a WAV or MP3 file with the built-in synthesiser."""
     from euterpes.dsp.offline import render_score, write_wav
 
+    mp3 = output.suffix.lower() == ".mp3"
+    if mp3:
+        from euterpes.adapters.mp3 import MISSING, LameEncoder
+
+        encoder = LameEncoder()
+        if not encoder.available():
+            return _fail(f"cannot write MP3: {MISSING}", as_json)
     samples = render_score(_read(source).score)
     try:
-        write_wav(output, samples)
+        if mp3:
+            output.write_bytes(encoder.encode(samples, 44100))
+        else:
+            write_wav(output, samples)
     except OSError as error:
         return _fail(f"could not write {output}: {error}", as_json)
     return _done({"written": str(output), "seconds": round(len(samples) / 44100, 2)}, as_json)

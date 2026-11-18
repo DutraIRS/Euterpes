@@ -283,7 +283,7 @@ class _Reader:
                 tuplet=tuplet,
                 grace=grace,
                 articulations=_articulations(element),
-                dynamic=state.pending_dynamic.pop(staff, "") if pitch is not None else "",
+                dynamic=state.pending_dynamic.pop(staff, ""),
             )
         )
         self._next_id += 1
@@ -334,7 +334,8 @@ class _Reader:
             and repeat.get("direction") == "forward"
             and start > 0
         ):
-            self._barlines[start] = Barline.REPEAT_START
+            closing = self._barlines.get(start) in (Barline.REPEAT_END, Barline.REPEAT_END_START)
+            self._barlines[start] = Barline.REPEAT_END_START if closing else Barline.REPEAT_START
 
     @staticmethod
     def _measure_end_signs(measure: ElementTree.Element, end: Fraction) -> dict[Fraction, Barline]:

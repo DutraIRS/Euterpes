@@ -12,10 +12,14 @@ licence texts are in the repositories linked from each entry.
 | sounddevice and PortAudio | MIT (sounddevice); MIT (PortAudio) | Bundled |
 | python-rtmidi and RtMidi | MIT (python-rtmidi); RtMidi licence (MIT-compatible) | Bundled |
 | mido | MIT | Bundled |
+| lameenc and LAME | LGPL v2.1 or later (LAME and lameenc's bindings) | Bundled as a separate compiled module, loaded at run time, used only for MP3 export. Its source is at <https://github.com/chrisstaite/lameenc> and <https://lame.sourceforge.io/>; you may replace the module with your own build |
 | Bravura music font | SIL Open Font License 1.1 | Bundled as a font file |
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
 | Audiveris, homr, oemer | AGPL v3 (Audiveris, homr); MIT (oemer) | Never bundled. Run as separate programs the user installs |
 
-No component with a copyleft licence is linked into Euterpes' own code. If you redistribute a
+LAME is built into the `lameenc` module, which is itself LGPL. It stays a separate module
+(a `.pyd` file next to the program, replaceable) that Euterpes imports only when you export an
+MP3; Euterpes' own code is not combined with it. No component with a stronger copyleft licence is
+linked into Euterpes' own code. If you redistribute a
 Windows package, check `dist/` for the exact versions bundled with your build.
