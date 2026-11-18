@@ -42,6 +42,7 @@ def test_the_note_at_the_cursor_pulses_only_when_the_switch_is_on():
     cursor = Fraction(1, 4) + Fraction(1, 16)  # a quarter of a second in: near the top
     assert display.scales(cursor, frozenset()) == {}
     display.pulse = True
+    display.effects = {"head"}
     scales = display.scales(cursor, frozenset())
     assert set(scales) == {second.id} and scales[second.id] > 1.2
     assert display.scales(Fraction(1, 4) + Fraction(1, 2), frozenset()) == {}  # long after

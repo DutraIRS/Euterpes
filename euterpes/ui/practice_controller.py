@@ -102,6 +102,11 @@ class PracticeController(QObject):
         shadow, pulse, bars = self._panel.display() if self._active else (False, False, False)
         display = self._view.practice
         display.shadow, display.pulse, display.bars = shadow, pulse, bars
+        display.effects = set(settings.get(settings.PRACTICE_EFFECTS)) if self._active else set()
+        self._view.set_cursor_style(
+            settings.get(settings.PRACTICE_CURSOR_STYLE),
+            settings.get(settings.PRACTICE_CURSOR_EMOJI),
+        )
         self._view.update()
 
     def deactivate(self) -> None:
