@@ -25,6 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -292,8 +293,18 @@ class MainWindow(QMainWindow):
         column.addWidget(self._palette)
         self._scroll.setWidget(self._view)
         self._scroll.setWidgetResizable(True)
+        self._wrap_check = QCheckBox(_("Auto-break lines to fit the panel"))
+        self._wrap_check.setChecked(settings.get(settings.EDITOR_WRAP))
+        self._wrap_check.toggled.connect(self._editor.set_wrap)
+        self._wrap_check.toggled.connect(lambda on: settings.put(settings.EDITOR_WRAP, on))
+        self._text_column = QVBoxLayout()
+        self._text_column.setContentsMargins(0, 0, 0, 0)
+        self._text_column.addWidget(self._editor)
+        self._text_column.addWidget(self._wrap_check)
+        self._text_panel = QWidget()
+        self._text_panel.setLayout(self._text_column)
         self._splitter = QSplitter(Qt.Orientation.Horizontal)
-        for widget in (self._editor, self._scroll, self._panel):
+        for widget in (self._text_panel, self._scroll, self._panel):
             self._splitter.addWidget(widget)
         self._splitter.setStretchFactor(0, 2)
         self._splitter.setStretchFactor(1, 5)
@@ -597,7 +608,7 @@ class MainWindow(QMainWindow):
         self._nav.select(index)
         self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
         practising = index == PRACTISE
-        self._editor.setVisible(not practising and self._text_toggle.isChecked())
+        self._text_panel.setVisible(not practising and self._text_toggle.isChecked())
         self._panel.setVisible(practising)
         self._keyboard.setVisible(practising)
         self._palette.setVisible(not practising)
@@ -612,7 +623,7 @@ class MainWindow(QMainWindow):
             self._text_toggle.setChecked(visible)  # comes back here through its signal
             return
         settings.put(settings.TEXT_PANEL, visible)
-        self._editor.setVisible(visible and self._page != PRACTISE)
+        self._text_panel.setVisible(visible and self._page != PRACTISE)
         sizes = self._splitter.sizes()
         if visible and sizes and sizes[0] < 80:
             width = settings.get(settings.TEXT_PANEL_WIDTH)
