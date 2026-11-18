@@ -58,7 +58,8 @@ class System:
         start: The written position where it begins.
         end: The written position where it ends.
         bars: The indices of its bars.
-        staff_tops: The y of the top line of each staff.
+        staff_tops: The y of the top line of each staff drawn in this line.
+        staff_numbers: The score's number of each of those staves: a line may leave staves out.
         stops: Its moments and their x, in order, ending with the end of the line.
         items: What to draw.
     """
@@ -74,6 +75,7 @@ class System:
     staff_tops: tuple[float, ...]
     stops: tuple[TimeStop, ...]
     items: tuple[Primitive, ...]
+    staff_numbers: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,7 +184,8 @@ class Layout:
         step = round((system.staff_tops[staff] + 2 - y) * 2)
         moments = system.stops[:-1] or system.stops  # the last stop is the end of the line
         stop = min(moments, key=lambda item: abs(item.x - x))
-        return Place(system.index, staff, stop.position, step)
+        number = system.staff_numbers[staff] if system.staff_numbers else staff
+        return Place(system.index, number, stop.position, step)
 
     def box_of(self, event_id: int) -> Box | None:
         """The box around the heads or the rest of an event, or None if it is not drawn."""
@@ -265,6 +268,7 @@ def _system(
         staff_tops=tuple(top_line + dy for top_line in lines.staff_tops),
         stops=tuple(TimeStop(position, x + dx) for position, x in lines.stops),
         items=items,
+        staff_numbers=tuple(lines.staff_numbers),
     )
 
 

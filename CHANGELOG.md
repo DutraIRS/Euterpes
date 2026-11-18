@@ -32,6 +32,8 @@ All notable changes to Euterpes are documented here. The format follows
 - Select several notes (a rectangle, Shift or Ctrl and click, Ctrl+A) to move, delete, mark,
   copy, cut, paste, duplicate or transpose them together (Edit ▸ Transpose…, by an interval
   or to a key, for the selection or the whole score). Each is one step for Undo.
+- Staves with no note in a line are left out of it (the first line shows them all), as the
+  prelude by Rachmaninoff asks; clicks still find the right staff.
 - Slurs, articulations, fermatas, trills and dynamics are drawn on the staff.
 - The text of the score slides away to the left and back (the toolbar's first button, or
   Ctrl+T), and stays as you left it.
