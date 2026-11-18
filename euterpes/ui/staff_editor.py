@@ -9,6 +9,7 @@ the staff says why in the bottom bar.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from enum import Enum
 from fractions import Fraction
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -55,6 +56,15 @@ _STEPS = {"up": 1, "down": -1, "octave up": 7, "octave down": -7}
 _ALTERS = {"sharp": 1, "flat": -1}
 
 
+class MouseMode(Enum):
+    """What a click on the bare staff does."""
+
+    SELECT = "select"
+    """Click selects notes or moves the cursor; a note value must be explicitly applied."""
+    WRITE = "write"
+    """With a note value chosen, a click on the staff writes a note there."""
+
+
 class StaffEditor(QObject):
     """Turns what is done on the staff into edits of the text."""
 
@@ -79,6 +89,8 @@ class StaffEditor(QObject):
         self._reread = reread
         self._flash = flash
         self._sound = sound
+        self.mode: MouseMode = MouseMode.WRITE
+        """Whether a click on the bare staff writes a note (with a value chosen) or selects."""
         self.selected: tuple[int, int] | None = None
         """The primary selected event and which of its notes (-1 for a rest), or None."""
         self.chosen: list[int] = []
@@ -94,6 +106,11 @@ class StaffEditor(QObject):
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
         palette.chosen.connect(self.command)
+        palette.mode_chosen.connect(self._mode_chosen)
+
+    def _mode_chosen(self, mode: str) -> None:
+        """Switch between Select and Write mouse modes."""
+        self.mode = MouseMode.WRITE if mode == "write" else MouseMode.SELECT
 
     # Selection ---------------------------------------------------------------------------
 
@@ -335,9 +352,9 @@ class StaffEditor(QObject):
         self._play(pitch)
 
     def _place_clicked(self, place: Place) -> None:
-        """With a note value chosen, write one there; otherwise move the cursor."""
+        """With a note value chosen and in Write mode, write one there; otherwise move the cursor."""
         value = self._palette.value
-        if value is None:
+        if value is None or self.mode is MouseMode.SELECT:
             self.selected = None
             self._view.select([])
             self._view.set_cursor(place.position)

@@ -662,19 +662,19 @@
  "Click a note first, then choose what to do with it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:180"
+   "euterpes/ui/staff_editor.py:197"
   ]
  },
  "Click a note first: pasted notes go after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:262"
+   "euterpes/ui/staff_editor.py:279"
   ]
  },
  "Click a note first; new notes are written after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:300"
+   "euterpes/ui/staff_editor.py:317"
   ]
  },
  "Click a note in the score: its text lights up in the editor.": {
@@ -745,7 +745,7 @@
  "Copied {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:258"
+   "euterpes/ui/staff_editor.py:275"
   ]
  },
  "Copies the report and opens an empty issue form to paste it into": {
@@ -933,7 +933,7 @@
  "Drop it on a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:354"
+   "euterpes/ui/staff_editor.py:371"
   ]
  },
  "Each note gets a bar as long as it lasts, as in a piano roll": {
@@ -1575,8 +1575,8 @@
  "Metre": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:237",
-   "euterpes/ui/palette.py:244"
+   "euterpes/ui/palette.py:258",
+   "euterpes/ui/palette.py:265"
   ]
  },
  "Metronome": {
@@ -1834,7 +1834,7 @@
  "Only a note can have an accidental": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:417"
+   "euterpes/ui/staff_editor.py:434"
   ]
  },
  "Only a written note can be moved": {
@@ -2313,6 +2313,12 @@
    "euterpes/ui/palette.py:80"
   ]
  },
+ "Select": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/palette.py:209"
+  ]
+ },
  "Select &all notes": {
   "plural": null,
   "where": [
@@ -2331,7 +2337,7 @@
  "Select some notes first, or transpose the whole score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:269"
+   "euterpes/ui/staff_editor.py:286"
   ]
  },
  "Semiquavers (1/16)": {
@@ -3162,7 +3168,7 @@
  "Two numbers, such as 3/4 or 3+2/8:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:238"
+   "euterpes/ui/palette.py:259"
   ]
  },
  "Ukulele": {
@@ -3282,13 +3288,14 @@
  "Write": {
   "plural": null,
   "where": [
-   "euterpes/ui/nav_rail.py:14"
+   "euterpes/ui/nav_rail.py:14",
+   "euterpes/ui/palette.py:209"
   ]
  },
  "Write a metre such as 3/4 or 3+2/8.": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:244"
+   "euterpes/ui/palette.py:265"
   ]
  },
  "Write and edit the score": {
@@ -3300,7 +3307,7 @@
  "Write the first note of a staff in the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:370"
+   "euterpes/ui/staff_editor.py:387"
   ]
  },
  "Write, hear and practise music.": {
@@ -3414,7 +3421,7 @@
  "{count} selected": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:133"
+   "euterpes/ui/staff_editor.py:150"
   ]
  },
  "{date}: {minutes} min, {share} in tune, {drift}": {

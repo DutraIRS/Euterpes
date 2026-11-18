@@ -190,6 +190,9 @@ class Palette(QWidget):
     chosen = Signal(str)
     """A symbol was clicked: its command."""
 
+    mode_chosen = Signal(str)
+    """A mouse mode was chosen: 'select' or 'write'."""
+
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Palette")
@@ -201,6 +204,22 @@ class Palette(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(8, 2, 8, 2)
         row.setSpacing(0)
+        self._modes = QButtonGroup(self)
+        self._modes.setExclusive(True)
+        for mode_id, label in (("write", _("Write")), ("select", _("Select"))):
+            mode_button = QToolButton()
+            mode_button.setText(label)
+            mode_button.setCheckable(True)
+            mode_button.setChecked(mode_id == "write")
+            mode_button.setAutoRaise(True)
+            mode_button.clicked.connect(lambda _checked=False, m=mode_id: self.mode_chosen.emit(m))
+            self._modes.addButton(mode_button)
+            row.addWidget(mode_button)
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.VLine)
+        row.addSpacing(4)
+        row.addWidget(line)
+        row.addSpacing(4)
         for index, group in enumerate(GROUPS):
             if index:
                 line = QFrame()
