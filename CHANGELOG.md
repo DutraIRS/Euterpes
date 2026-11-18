@@ -50,6 +50,13 @@ All notable changes to Euterpes are documented here. The format follows
 - Text and emoji annotations above notes (roadmap A1.a): a "T" button in the palette
   opens a dialog for text (or emoji) that is placed above the selected note as
   ``-\markup``, can be replaced, and cleared with an empty string.
+- Compoundable practice effects (roadmap B): six effects — head throb, expanding halo,
+  glowing aura, flying sparks, twinkling stars and floating hearts — each a checkbox in
+  Options > Practice, all can be on at once.
+- Customisable practice cursor (roadmap B): the vertical bar can be a dot, a bouncing
+  dot, or an emoji (default 🎵, pickable from a list or typed) that sits above the staff.
+- ZettelApp-style Options dialog: a nav list on the left with stacked pages on the right
+  (General, Practice, Sound), replacing the single-column form.
 
 - Your own soundfonts (C1): Options > Sound adds a SoundFont 2 file from disk (left where it is,
   or copied into the program's folder), lists its presets, and chooses one for the music and
