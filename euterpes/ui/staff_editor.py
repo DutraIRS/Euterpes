@@ -352,7 +352,7 @@ class StaffEditor(QObject):
         self._play(pitch)
 
     def _place_clicked(self, place: Place) -> None:
-        """With a note value chosen and in Write mode, write one there; otherwise move the cursor."""
+        """In Write mode with a value chosen, write a note; otherwise move the cursor."""
         value = self._palette.value
         if value is None or self.mode is MouseMode.SELECT:
             self.selected = None
