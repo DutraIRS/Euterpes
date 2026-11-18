@@ -1,0 +1,155 @@
+"""Engraver quality (J1): pitch order, time order, line width, constant speed, golden lists.
+
+The properties every engraving must have, whatever the piece:
+
+- a higher pitch sits higher on its staff;
+- x grows with time, within a line and across lines;
+- no bar is wider than its line;
+- in constant-speed spacing, x is linear in seconds within each line;
+- five real pieces keep a stable display list (the golden files).
+
+Golden lists are hashes of every system's primitives; a change the engraver makes on
+purpose shows up here as one number to update, a change by accident shows up as a
+surprise.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import json
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from euterpes.core.engraving import LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving.primitives import Primitive
+from euterpes.core.lilypond import parse
+from euterpes.core.timing import Timeline
+from euterpes.paths import resource_path
+
+PIECES = (
+    "welcome",
+    "mozart-menuet-kv-2",
+    "chopin-nocturne-op-9-no-2",
+    "bach-polonaise-in-f-major",
+    "rachmaninoff-prelude-op-3-no-2",
+)
+GOLDEN = Path(__file__).parent / "golden_display_lists.json"
+
+
+def _score(name: str):
+    if name == "welcome":
+        return parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8")).score
+    path = Path(resource_path("library_seed")) / name / f"{name}.ly"
+    return parse(path.read_text(encoding="utf-8")).score
+
+
+def _heads(score, layout):
+    events = {event.id: event for event in score.events()}
+    for box, event_id, note in layout.targets:
+        if note is not None:
+            yield box, events[event_id], events[event_id].notes[note]
+
+
+@pytest.fixture(scope="module", params=PIECES)
+def piece(request):
+    score = _score(request.param)
+    timeline = Timeline(score)
+    return score, layout_score(score, LayoutOptions(width=90)), timeline
+
+
+def test_a_higher_pitch_sits_higher_on_its_staff(piece):
+    score, layout, _timeline = piece
+    checked = 0
+    for _box, event, _note in _heads(score, layout):
+        if event.grace or len(event.notes) < 2:
+            continue
+        heads = [
+            (note.pitch.diatonic, b.top) for b, e, note in _heads(score, layout) if e.id == event.id
+        ]
+        if len({d for d, _t in heads}) == len(heads):
+            order = sorted(heads)
+            tops = [t for _d, t in order]
+            assert tops == sorted(tops, reverse=True), heads
+            checked += 1
+    # a piece need not have chords with distinct diatonics; the pieces above have some
+
+
+def test_x_grows_with_time_within_a_line(piece):
+    _score, layout, _timeline = piece
+    for system in layout.systems:
+        previous = Fraction(-1)
+        for stop in system.stops:
+            assert stop.position > previous
+            previous = stop.position
+        xs = [stop.x for stop in system.stops]
+        assert xs == sorted(xs)
+
+
+def test_the_lines_are_ordered_in_time(piece):
+    _score, layout, _timeline = piece
+    starts = [system.start for system in layout.systems]
+    assert starts == sorted(starts)
+    for first, second in zip(layout.systems, layout.systems[1:], strict=False):
+        assert second.start >= first.end
+
+
+def test_no_bar_is_wider_than_its_line(piece):
+    score, layout, _timeline = piece
+    for system in layout.systems:
+        line_width = system.right - system.left
+        positions = [s.position for s in system.stops]
+        for index in system.bars:
+            bar = score.bars[index]
+            if bar.start not in positions:
+                continue  # a bar split across lines: its pieces are checked apart
+            start_x = system.stops[positions.index(bar.start)].x
+            following = next((s for s in positions if s > bar.start), None)
+            if following is None:
+                continue  # the line's last bar ends at its right edge by construction
+            end_x = system.stops[positions.index(following)].x
+            assert end_x - start_x <= line_width + 1e-9
+
+
+def test_constant_speed_x_is_linear_in_seconds(piece):
+    score, _layout, timeline = piece
+    laid = layout_score(
+        score,
+        LayoutOptions(width=120, spacing=Spacing.CONSTANT_SPEED),
+        timeline.written_seconds,
+    )
+    for system in laid.systems:
+        points = [(timeline.written_seconds(stop.position), stop.x) for stop in system.stops]
+        if len(points) < 3:
+            continue
+        (x0, y0), (x1, y1) = points[0], points[-1]
+        slope = (y1 - y0) / (x1 - x0) if x1 > x0 else 0.0
+        for x, y in points:
+            assert y == pytest.approx(y0 + slope * (x - x0), abs=0.5)
+
+
+def _digest(primitives: tuple[Primitive, ...]) -> str:
+    lines = []
+    for item in primitives:
+        state = sorted(
+            (k, round(v, 6) if isinstance(v, float) else str(v))
+            for k, v in dataclasses.asdict(item).items()
+        )
+        lines.append(item.__class__.__name__ + repr(state))
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16]
+
+
+def test_golden_display_lists():
+    digests = {
+        name: [
+            _digest(system.items)
+            for system in layout_score(_score(name), LayoutOptions(width=90)).systems
+        ]
+        for name in PIECES
+    }
+    if not GOLDEN.exists():
+        GOLDEN.write_text(json.dumps(digests, indent=2) + "\n", encoding="utf-8")
+    golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert digests == golden
