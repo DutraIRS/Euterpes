@@ -9,7 +9,7 @@ your work is dedicated the same way.
 git clone https://github.com/DutraIRS/Euterpes
 cd Euterpes
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
 On Linux and macOS the venv binary path is `.venv/bin/` instead of `.venv\Scripts\`.
@@ -40,7 +40,8 @@ The rules behind them:
 
 - Fixes and tests around the LilyPond subset, the live engraver, timing and practice.
 - Corpus pieces for `tests/fixtures/` (public domain only, with source and licence noted).
-- Translations (catalogues arrive with the first Portuguese release; hooks exist already).
+- Translations of the documentation (`docs/locales/<code>/`; missing pages fall back to English) and, as they arrive, of the program's interface.
+- Documentation fixes. Keep claims to what the code and tests show.
 
 Ask before starting large work: open an issue first so efforts do not overlap.
 

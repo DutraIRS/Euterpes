@@ -1,18 +1,33 @@
 # Euterpes
 
-**Write, hear and practise music.** Euterpes is a free LilyPond-text score editor for Windows. It keeps the score text as the source of truth and pairs it with an interactive score view, playback and a metronome.
+**Write, hear and practise music.** Euterpes is a free score editor for Windows. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
-> Pre-alpha software. The application and its importers are under active development; there is no stable release yet. Planned features such as OCR-assisted score recognition and guided practice are not yet available.
+> Pre-alpha software. It works, but there is no stable release yet. Keep a copy of scores you care about.
 
-- [Project website](https://dutrairs.github.io/Euterpes/) · [Website source](tools/website.py)
-- [User documentation](https://dutrairs.github.io/Euterpes/docs/)
+- [Project website](https://dutrairs.github.io/Euterpes/)
+- [Documentation](https://dutrairs.github.io/Euterpes/docs/) ([tutorial: your first 30 minutes](docs/tutorial.md))
 - [Source and issue tracker](https://github.com/DutraIRS/Euterpes)
 
-## What is here now
+![The Write page](website/assets/screenshots/write-light.png)
 
-The current application provides a text editor for LilyPond scores, a live score view, playback controls, a metronome and a LilyPond-based engraved preview when LilyPond is installed. The live view is an interactive preview; use LilyPond for publication-quality engraving. The parser supports a defined subset of LilyPond rather than every command in the language. See [Supported score text](docs/score-text.md).
+## What it does
 
-Euterpes is not yet a general-purpose notation editor, OCR application, or complete practice platform. The [roadmap](ROADMAP.md) describes planned work.
+- **Write.** LilyPond text beside the staff, with problems underlined. Drag notes; a palette of values, rests, dots, ties, accidentals, articulations, dynamics, clefs and metres; keys for fast entry; select, copy, paste, duplicate and transpose.
+- **Hear.** A built-in synthesiser (or your own SoundFont), a metronome with a swinging pendulum, count-in and tempo from 25 to 200 per cent.
+- **Practise.** Play your part on a MIDI keyboard, the on-screen keys or a microphone. *Wait for me* or *Keep tempo*; delay calibration; loop with a tempo ramp; a shadow of what you played; and suggestions for what to practise next. See [Practising](docs/practice.md).
+- **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
+- **Keep.** A library of pieces, with six to try.
+- **Compose.** Add staves for fourteen instruments and check their range.
+- **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans through Audiveris. Or play a piece in and get the score.
+- **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.
+- **Script.** `euterpes-cli` checks, converts, exports and renders without a window.
+- Five themes, an adventure that teaches the program (*Orpheus Prepares*), and ten languages of documentation.
+
+Nothing leaves your computer except one optional update check. The microphone is never recorded. See [Privacy](docs/privacy.md).
+
+## Install
+
+Download **Euterpes-Setup.exe** (or the portable zip) from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest). Windows 10 or later, 64-bit. See [Getting started](docs/getting-started.md).
 
 ## Try from source
 
@@ -24,7 +39,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m euterpes
 ```
 
-Playback needs a working audio device. LilyPond is optional; without it, the built-in live score view remains available. See [Getting started](docs/getting-started.md) for current limitations and setup details.
+LilyPond and Audiveris are optional. Playback needs a sound device.
 
 ## Development
 
@@ -35,7 +50,7 @@ Playback needs a working audio device. LilyPond is optional; without it, the bui
 .venv\Scripts\python -m mypy
 ```
 
-Read [architecture](docs/architecture.md), [development setup](docs/development.md), the [decision records](docs/adr/) and [PLAN.md](PLAN.md). The plan is aspirational; the code and tests define what currently works.
+Read [architecture](docs/architecture.md), [development](docs/development.md), the [decision records](docs/adr/), [CONTRIBUTING.md](CONTRIBUTING.md), the [roadmap](ROADMAP.md) and [PLAN.md](PLAN.md). The code and tests define what works.
 
 ## Licence
 
