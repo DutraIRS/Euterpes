@@ -81,6 +81,8 @@ class PracticePanel(QWidget):
     input_chosen = Signal(str)
     """The input picked: :data:`KEYBOARD`, :data:`MICROPHONE` or a MIDI port with its prefix."""
     refresh_clicked = Signal()
+    calibrate_clicked = Signal()
+    """The input delay should be measured by tapping along with clicks."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -92,6 +94,7 @@ class PracticePanel(QWidget):
         self._tempo = QRadioButton(_("Keep tempo"))
         self._input = QComboBox()
         self._refresh = QToolButton()
+        self._calibrate = QToolButton()
         self._hear = QCheckBox(_("Hear my part too"))
         self._echo = QCheckBox(_("Sound the notes I play"))
         self._octave = QCheckBox(_("Any octave counts"))
@@ -125,6 +128,9 @@ class PracticePanel(QWidget):
         self._refresh.setIcon(icons.icon("refresh"))
         self._refresh.setToolTip(_("Look for MIDI keyboards again"))
         row.addWidget(self._refresh)
+        self._calibrate.setIcon(icons.icon("metronome"))
+        self._calibrate.setToolTip(_("Measure the input delay"))
+        row.addWidget(self._calibrate)
         column.addLayout(row)
         for box in (self._hear, self._echo, self._octave):
             column.addWidget(box)
@@ -161,6 +167,7 @@ class PracticePanel(QWidget):
     def _connect(self) -> None:
         self._start.clicked.connect(self._start_or_stop)
         self._refresh.clicked.connect(self.refresh_clicked)
+        self._calibrate.clicked.connect(self.calibrate_clicked)
         self._input.activated.connect(lambda _index: self._choose_input())
         self._tempo.toggled.connect(
             lambda on: settings.put(

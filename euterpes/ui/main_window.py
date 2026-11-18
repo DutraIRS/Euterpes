@@ -76,6 +76,7 @@ from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.staff_editor import StaffEditor
+from euterpes.ui.text_ribbon import TextRibbon
 from euterpes.ui.theme import THEMES, apply_theme
 from euterpes.ui.transport_bar import MicState, TransportBar
 from euterpes.ui.tuner import TunerPage
@@ -165,6 +166,9 @@ class MainWindow(QMainWindow):
         self._export_menu = QMenu(_("Export"), self)
         self._tool_buttons: list[tuple[QToolButton, str]] = []
         self._text_toggle = QToolButton()
+        self._text_toggle.setCheckable(True)
+        self._text_toggle.hide()  # the ribbon on the splitter shows the state now
+        self._text_toggle.toggled.connect(self.show_text_panel)
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
         self._metronome_on = settings.get(settings.METRONOME_ON)
@@ -227,6 +231,9 @@ class MainWindow(QMainWindow):
         self._splitter.setCollapsible(0, True)
         self._splitter.setCollapsible(1, False)
         self._splitter.splitterMoved.connect(self._splitter_moved)
+        self._ribbon = TextRibbon(self._splitter)
+        self._ribbon.clicked.connect(lambda: self.show_text_panel(None))
+        self._text_toggle.toggled.connect(self._ribbon.set_text_shown)
         column.addWidget(self._splitter, 1)
         column.addWidget(self._keyboard)
         pages = (score_page, self._tuner, self._metronome, self._library_page, self._composition)
@@ -254,14 +261,6 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout(bar)
         row.setContentsMargins(8, 4, 8, 4)
         row.setSpacing(2)
-        self._text_toggle.setIcon(icons.icon("panel"))
-        self._text_toggle.setIconSize(QSize(18, 18))
-        self._text_toggle.setCheckable(True)
-        self._text_toggle.setToolTip(_("Show or hide the text of the score (Ctrl+T)"))
-        self._text_toggle.setAccessibleName(_("Show the text"))
-        self._text_toggle.toggled.connect(self.show_text_panel)
-        self._tool_buttons.append((self._text_toggle, "panel"))
-        row.addWidget(self._text_toggle)
         line = QFrame()
         line.setFrameShape(QFrame.Shape.VLine)
         row.addWidget(line)

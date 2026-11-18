@@ -19,6 +19,7 @@ from euterpes.i18n import _
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice
+from euterpes.ui.calibration_dialog import CalibrationDialog
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX, PracticePanel
 from euterpes.ui.score_view import ScoreView
@@ -58,10 +59,12 @@ class PracticeController(QObject):
         self._held: set[int] = set()
         self._midi_open = ""
         self._was_running = False
+        self._calibrating: CalibrationDialog | None = None
         panel.start_clicked.connect(self.start)
         panel.stop_clicked.connect(self.stop)
         panel.input_chosen.connect(lambda _choice: self.open_input())
         panel.refresh_clicked.connect(self.refresh_ports)
+        panel.calibrate_clicked.connect(self.calibrate)
         keyboard.note.connect(self._key)
         panel.show_summary(practice.summary())
 
@@ -157,16 +160,38 @@ class PracticeController(QObject):
         self._panel.show_summary(self._practice.summary())
         self._was_running = False
 
+    # Calibration --------------------------------------------------------------------------------
+
+    def calibrate(self) -> None:
+        """Measure the input delay by tapping along with clicks from the chosen input."""
+        self.stop()
+        dialog = CalibrationDialog(self._player, self._panel)
+        self._calibrating = dialog
+        dialog.finished.connect(self._calibration_done)
+        dialog.start()
+        dialog.show()
+
+    def _calibration_done(self) -> None:
+        self._calibrating = None
+
+    def _tap_calibration(self) -> None:
+        if self._calibrating is not None:
+            self._calibrating.tap()
+
     # Notes in ----------------------------------------------------------------------------------
 
     def _key(self, pitch: int, velocity: int) -> None:
         """A key of the on-screen keyboard, on the interface thread."""
+        if velocity > 0:
+            self._tap_calibration()
         self._practice.note(pitch, velocity)
         if self._panel.echo:
             self._player.sound(pitch, velocity)
 
     def _midi_note(self, pitch: int, velocity: int) -> None:
         """A key of a MIDI keyboard, on the MIDI thread: no widgets are touched here."""
+        if velocity > 0 and self._calibrating is not None:
+            self._calibrating.tap()
         self._practice.note(pitch, velocity)
         if self._panel.echo:
             self._player.sound(pitch, velocity)

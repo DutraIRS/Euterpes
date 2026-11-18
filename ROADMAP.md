@@ -46,7 +46,7 @@ themes, the error window, the update notice and the first version of the adventu
 - [ ] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
   remembered between sessions, in both Wait for me and Keep tempo. *Done when* each has a UI
   test with a fake clock and the drawing is checked on a screenshot.
-- [ ] **B5 Delay calibration.** Tap along with clicks to measure the delay of a keyboard or a
+- [x] **B5 Delay calibration.** Tap along with clicks to measure the delay of a keyboard or a
   microphone; the measured delay is subtracted. *Done when* a recorded tap sequence gives the
   expected delay in a test.
 - [ ] **B6 Loop.** Choose bars on the score to repeat, optionally starting slower and speeding
