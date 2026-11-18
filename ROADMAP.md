@@ -99,10 +99,10 @@ decompose sound into notes and into partiture.
   folder, runs `--self-test`, checks the shortcuts and the file association, uninstalls, and
   checks that nothing is left but what the user chose to keep. *Done when* it passes on this
   machine and its log is kept with the release.
-- [] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
+- [x] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
   and all data (settings, logs, caches); the default keeps them. This must be a checkbox in the uninstaller. *Done when* F1 tests both
   answers.
-- [] installer asks whether to download high-quality soundfonts. This should be a checkbox in the installer.
+- [x] installer asks whether to download high-quality soundfonts. This should be a checkbox in the installer.
 *Done when* the installer respects the user's choice.
 - [ ] **F3 The Store package (MSIX).**
 
@@ -117,9 +117,10 @@ decompose sound into notes and into partiture.
   no untranslated string.
 - [x] tex panel has auto break line option
 - [x] double click on library items to open them.
--[] the ribbon that hides the tex panel should be a rounded rectangle poping out of the side of the window. also the vertically stacked three dots showing the panel can be expanded or retracted must be clearly visible and interactive.
--[] tuner should also be able to play using an instrument soundfont.
--[] easily switch between installed soundfonts.
+- [x] the ribbon that hides the tex panel should be a rounded rectangle poping out of the side of the window. also the vertically stacked three dots showing the panel can be expanded or retracted must be clearly visible and interactive.
+- [x] tuner should also be able to play using an instrument soundfont.
+- [x] easily switch between installed soundfonts.
+- [x] **G5 The score can have its own theme.** The paper and ink of the score can follow the program or be set independently to any of the five themes. *Done when* the score keeps its theme when the program's changes.
 - [x] **G4 The text slides away.** The LilyPond text hides to the left (toolbar, Ctrl+T, or
   the splitter) and comes back at its width; Composition sits above Library in the rail.
 
