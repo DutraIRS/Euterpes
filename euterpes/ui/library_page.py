@@ -44,6 +44,7 @@ class LibraryPage(QWidget):
         self._tree = QTreeWidget()
         self._tree.setHeaderHidden(True)
         self._tree.itemSelectionChanged.connect(self._selection_changed)
+        self._tree.itemDoubleClicked.connect(self._double_clicked)
         self._title = QLabel()
         self._title.setProperty("role", "title")
         self._title.setWordWrap(True)
@@ -121,6 +122,12 @@ class LibraryPage(QWidget):
         self._title.setText(piece.title if piece else "")
         self._details.setText(_piece_lines(piece))
         self._open_button.setEnabled(piece is not None)
+
+    def _double_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
+        """Open a piece at once, without going through the Open button."""
+        slug = item.data(0, SLUG_ROLE)
+        self._show_details(self._piece_of(slug) if slug else None)
+        self._open_chosen()
 
     def _open_chosen(self) -> None:
         if self._piece is None or self._library is None:

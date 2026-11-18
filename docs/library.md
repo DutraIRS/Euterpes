@@ -1,0 +1,46 @@
+# The library
+
+The library is a folder where Euterpes keeps your pieces together, the way Calibre keeps books.
+
+![The Library page](../website/assets/screenshots/library-light.png)
+
+## Choose where it lives
+
+The first time, Euterpes asks **Where should it live?** The suggestion is *Documents\Euterpes\Library*. Choose any folder. You can change it later with **Change library location…** on the Library page; **Choose a library…** appears when there is none yet.
+
+A fresh library is filled with six pieces to try, sorted into folders by era:
+
+- Bach, *Polonaise in F major*
+- Mozart, *Menuet KV 2*
+- Beethoven, *Piano Sonata no. 1, I. Allegro*
+- Chopin, *Nocturne op. 9 no. 2*
+- Debussy, *Clair de lune*
+- Rachmaninoff, *Prelude op. 3 no. 2*
+
+Setting up and rendering the audio happen in the background, and the page says so while they do.
+
+## Browse and open
+
+Open **Library** (**Ctrl+6**). Pieces are listed in a tree of folders. Click one to see its composer, catalogue number, year, character, source and licence.
+
+**Open to practise** opens the piece on the Write page as a **new, unsaved** score. Double-clicking a piece in the tree opens it at once, without going through the button. The library itself is never changed by what you do to the copy. Save it to keep your edits (**Ctrl+S**).
+
+## Add a piece
+
+Press **Ctrl+Shift+I** (*File ▸ Add to library…*) and choose a file to bring in: MusicXML, MIDI, a LaTeX file or a scan (see [Import and export](import-export.md)). The score you have open is never touched. Euterpes reads the file and guesses a title and composer. Check them, fill in *Catalogue number*, *Year*, *Character*, *Source*, *Licence* and *Folder* (for example `Romantic/Chopin`), and confirm. Euterpes then makes the piece's PDF, MIDI and audio.
+
+## What is on disk
+
+Each piece has one folder, named after the piece, holding:
+
+- the LilyPond source (`.ly`),
+- its MIDI file,
+- its engraved PDF,
+- its audio (WAV, rendered by the built-in synthesiser),
+- `metadata.json`.
+
+Folders above a piece's own are yours to arrange by composer, era or anything else, as deep as you like. A folder with a `metadata.json` is a piece. You can copy, back up or sync the library folder like any other.
+
+A library whose audio was made by an older version is rendered again once, in the background.
+
+The pieces that ship with Euterpes are public domain or under Creative Commons Attribution-ShareAlike licences; each shows its source and licence in its details.
