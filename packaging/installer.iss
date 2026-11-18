@@ -7,6 +7,8 @@
 #define AppPublisher "Euterpes contributors"
 #define AppURL "https://dutrairs.github.io/Euterpes/"
 #define AppExeName "Euterpes.exe"
+#define SoundfontURL "https://raw.githubusercontent.com/ad-si/GeneralUser/master/GeneralUser.sf2"
+#define SoundfontName "GeneralUser.sf2"
 
 [Setup]
 AppId={{8D40A28E-6C73-4E5C-A74E-9F4A6D885C10}
@@ -36,6 +38,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "associate"; Description: "Associate .ly score files with {#AppName}"; GroupDescription: "File associations:"
+Name: "soundfont"; Description: "Download a high-quality soundfont (about 30 MB) so the music and the tuner sound like real instruments"; GroupDescription: "Sound:"
 
 [Files]
 Source: "..\dist\Euterpes\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -96,7 +99,7 @@ var
   Label2: TLabel;
   Top: Integer;
 begin
-  DataForm := CreateCustomForm();
+  DataForm := CreateCustomForm(ScaleX(420), ScaleY(190), True, True);
   DataForm.Caption := 'Euterpes data';
   DataForm.ClientWidth := ScaleX(420);
   DataForm.ClientHeight := ScaleY(190);
@@ -134,6 +137,58 @@ begin
   Label2.Caption := 'Scores you saved anywhere else are kept. Leave the box unticked to keep ' +
     'everything, for example to install Euterpes again.';
   Label2.Autosize := True;
+end;
+
+{ Whether the soundfont download was asked: the task checkbox, or /DOWNLOADSOUNDFONT. }
+function DownloadSoundfontAsked(): Boolean;
+var
+  I: Integer;
+begin
+  Result := WizardIsTaskSelected('soundfont');
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/DOWNLOADSOUNDFONT') = 0 then
+      Result := True;
+end;
+
+{ Download the chosen soundfont into the program's own copies folder, and point the
+  preferences at it: sound/soundfont, sound/playbackPreset and sound/tunerPreset. }
+procedure DownloadSoundfont();
+var
+  Url, FileName, TargetFolder, TargetPath, BankProgram: String;
+begin
+  Url := '{#SoundfontURL}';
+  FileName := '{#SoundfontName}';
+  TargetFolder := ExpandConstant('{localappdata}\{#AppName}\Soundfonts');
+  TargetPath := TargetFolder + '\' + FileName;
+  if not ForceDirectories(TargetFolder) then
+  begin
+    Log('Could not create the Soundfonts folder: ' + TargetFolder);
+    Exit;
+  end;
+  try
+    DownloadTemporaryFile(Url, FileName, '', nil);
+  except
+    Log('The soundfont could not be downloaded from ' + Url);
+    Exit;
+  end;
+  if not CopyFile(ExpandConstant('{tmp}\' + FileName), TargetPath, False) then
+  begin
+    Log('The soundfont could not be saved to ' + TargetPath);
+    Exit;
+  end;
+  { Bank 0, program 0 is the Acoustic Grand Piano in every General MIDI soundfont. }
+  BankProgram := '0:0';
+  RegWriteStringValue(HKCU, SettingsKey + '\Euterpes', 'sound\soundfont', TargetPath);
+  RegWriteStringValue(HKCU, SettingsKey + '\Euterpes', 'sound\playbackPreset', BankProgram);
+  RegWriteStringValue(HKCU, SettingsKey + '\Euterpes', 'sound\tunerPreset', BankProgram);
+  Log('The soundfont was saved to ' + TargetPath + ' and chosen in the preferences.');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    if DownloadSoundfontAsked() then
+      DownloadSoundfont();
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

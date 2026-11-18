@@ -1,10 +1,11 @@
 """The ribbon that shows and hides the text of the score.
 
-A rounded-rectangle tab on the splitter handle between the text and the score, centred on
-the height of the splitter, with three stacked dots that make it clear the tab can be
-pulled out or pushed back. Clicking it slides the text away or brings it back; when the text
-is gone, the ribbon stays on the edge, so the way back is always in reach. The keyboard
-shortcut and dragging the handle to the edge work as before.
+A narrow tab over the splitter handle between the text and the score. At the top it has a
+small tongue — a rounded rectangle that sticks out — which clicks the text away or brings
+it back. At the vertical middle of the handle are three stacked dots, the grab affordance
+that says the divide can be dragged. When the text is gone, the ribbon stays on the edge,
+so the way back is always in reach. The keyboard shortcut and dragging the handle to the
+edge work as before.
 """
 
 from __future__ import annotations
@@ -15,18 +16,22 @@ from PySide6.QtWidgets import QSplitter, QToolButton, QWidget
 
 from euterpes.i18n import _
 
-WIDTH = 22
+WIDTH = 14
 """How wide the ribbon is, over the splitter handle."""
-HEIGHT = 64
-"""How tall the ribbon tab is: the handle stays draggable above and below it."""
 MARGIN = 1
 """How far the ribbon keeps from the top and the bottom of the splitter."""
-RADIUS = 7
-"""The corner radius of the tab: a rounded rectangle that pops out of the side."""
+TONGUE_H = 28
+"""How tall the tongue at the top is: the clickable tab that hides the text."""
+TONGUE_W = 20
+"""How wide the tongue is: it sticks out from the handle."""
+RADIUS = 6
+"""The corner radius of the tongue."""
 DOT = 3
 """The diameter of each of the three dots."""
-DOT_GAP = 7
+DOT_GAP = 6
 """The distance between the centres of two dots."""
+DOTS_BLOCK = 3 * DOT + 2 * (DOT_GAP - DOT)
+"""The total height of the three-dot column, edge to edge."""
 
 
 class TextRibbon(QToolButton):
@@ -53,7 +58,7 @@ class TextRibbon(QToolButton):
         super().showEvent(event)
 
     def set_text_shown(self, shown: bool) -> None:
-        """Set whether the text is shown; the dots stay, and the tooltip says what clicking does."""
+        """Keep the tongue; the tooltip says what clicking does."""
         self._shown = shown
         self.setToolTip(
             _("Hide the text of the score (Ctrl+T)")
@@ -63,26 +68,33 @@ class TextRibbon(QToolButton):
         self.update()
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt's name
-        """Narrow and tall: the ribbon covers the whole divide."""
-        return QSize(WIDTH, 40)
+        """Narrow: the ribbon covers the handle, the tongue sticks out of it."""
+        return QSize(TONGUE_W, 40)
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names, N803 - Qt's argument
-        """Draw a rounded tab with three stacked dots, in the colours of the theme."""
+        """Draw the tongue at the top and three stacked dots in the middle of the handle."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         palette = self.palette()
-        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        # The tongue: a rounded rectangle at the top, wider than the handle so it sticks out.
+        tongue = QRectF(
+            (self.width() - TONGUE_W) / 2,
+            MARGIN,
+            TONGUE_W,
+            TONGUE_H,
+        )
         painter.setPen(QPen(palette.color(QPalette.ColorRole.Dark), 1.0))
         painter.setBrush(palette.color(QPalette.ColorRole.Base))
-        painter.drawRoundedRect(rect, RADIUS, RADIUS)
-        # Three dots, stacked vertically, in the text colour; the tab can be pulled either way.
+        painter.drawRoundedRect(tongue, RADIUS, RADIUS)
+        # Three stacked dots at the vertical middle of the handle, in the text colour.
         colour = palette.color(QPalette.ColorRole.ButtonText)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(colour)
-        centre_x = rect.center().x()
-        first = rect.center().y() - DOT_GAP
-        for offset in (0, DOT_GAP, 2 * DOT_GAP):
-            painter.drawEllipse(QPointF(centre_x, first + offset), DOT / 2, DOT / 2)
+        centre_x = self.width() / 2
+        top = (self.height() - DOTS_BLOCK) / 2
+        for i in range(3):
+            y = top + DOT / 2 + i * DOT_GAP
+            painter.drawEllipse(QPointF(centre_x, y), DOT / 2, DOT / 2)
         painter.end()
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
@@ -98,7 +110,7 @@ class TextRibbon(QToolButton):
         return False
 
     def _place(self) -> None:
-        """Sit on the divide between the two widgets, inside the splitter's own bounds.
+        """Cover the whole handle between the two widgets, inside the splitter's own bounds.
 
         A child of a splitter becomes a pane of it, so the ribbon lives with the
         splitter's parent; it is reparented here, once that parent exists. The place is
@@ -115,10 +127,10 @@ class TextRibbon(QToolButton):
         edge = corner.x()
         if first is not None and not first.isHidden():
             edge += first.width()
-        height = min(HEIGHT, self._splitter.height() - 2 * MARGIN)
+        height = self._splitter.height() - 2 * MARGIN
         self.setGeometry(
             max(edge - WIDTH // 2, MARGIN),
-            corner.y() + max((self._splitter.height() - height) // 2, MARGIN),
+            corner.y() + MARGIN,
             WIDTH,
             max(height, WIDTH),
         )
