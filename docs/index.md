@@ -1,17 +1,40 @@
 # Euterpes documentation
 
-Euterpes is pre-alpha. These pages describe the current application and distinguish working features from roadmap items. The repository's [PLAN.md](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md) is a proposal and must not be read as a feature-complete user manual.
+Euterpes is a free program for Windows to write, hear and practise music. A score is a plain LilyPond text file. You can edit that text, or click and drag on the staff; both change the same text.
 
-## For users
+Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy of scores you care about.
 
-- [Getting started](getting-started.md): run the application, open a score, and understand current limits.
-- [Score text](score-text.md): the `.ly` source model and supported editing workflow.
-- [Playback and metronome](playback.md): current transport, timing and audio behaviour.
-- [FAQ](faq.md): LilyPond, audio, score compatibility and planned features.
+![The Write page: the text of the score beside the staff](../website/assets/screenshots/write-light.png)
+
+## Start here
+
+- [Tutorial: your first 30 minutes](tutorial.md): install, play a piece, edit it, practise it, tune an instrument.
+- [Getting started](getting-started.md): install, the first start, updates, uninstalling.
+- [Keyboard shortcuts](keyboard-shortcuts.md): every key, checked against the program.
+
+## Using Euterpes
+
+- [Writing music](writing.md): the text, and editing on the staff.
+- [Score text](score-text.md): which parts of LilyPond Euterpes understands.
+- [Playback and metronome](playback.md): hear the score, tempo, count-in, your own soundfont.
+- [Your own soundfonts](soundfonts.md): add an SF2 file for music and the tuner's tone.
+- [LilyPond engraving](lilypond.md): optional print-quality PDF and preview, when LilyPond is installed.
+- [Practising](practice.md): play your part, get judged, loop hard bars, find out what to practise next.
+- [The tuner](tuner.md): tune by ear or by needle.
+- [The library](library.md): keep your pieces together.
+- [Composition](composition.md): add instrument staves and check their range.
+- [Import and export](import-export.md): MusicXML, MIDI, scans, PDF, audio.
+- [Recording into notation](recording.md): play a piece in and get the score.
+- [Command line](command-line.md): do all this from scripts.
+
+## Good to know
+
+- [Privacy](privacy.md): what stays on your computer, and what is stored where.
+- [FAQ](faq.md)
 
 ## For contributors
 
-- [Architecture](architecture.md): package boundaries and design decisions.
-- [Development setup](development.md): environment, checks and contribution workflow.
-- [Decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): the reasons behind key design choices.
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) and [full plan](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md).
+- [Architecture](architecture.md): the layers and the rules between them.
+- [Development](development.md): set up, check, build and test the installer.
+- [Decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): why things are the way they are.
+- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) and [plan](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md).

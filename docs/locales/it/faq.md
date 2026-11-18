@@ -1,29 +1,65 @@
 # Domande frequenti
 
-## Euterpes è pronto per modificare spartiti ogni giorno?
+### Euterpes è gratuito?
 
-No. È un software pre-alpha. Conservate copie di backup delle sorgenti e aspettatevi limitazioni del parser o dell'interfaccia. Non esiste ancora una versione stabile.
+Sì. È gratuito e open source, rilasciato nel pubblico dominio con [la Unlicense](https://github.com/DutraIRS/Euterpes/blob/main/LICENSE). Puoi sostenerlo con **Donate** (Ko-fi) nel programma o sul [sito web](https://dutrairs.github.io/Euterpes/).
 
-## Supporta tutti i file LilyPond?
+### È pronto per l'uso quotidiano?
 
-No. Euterpes analizza un sottoinsieme documentato e in evoluzione. La sintassi non supportata può essere conservata nel testo, ma risultare assente o venire resa diversamente nella vista live. Per l'incisione completa, LilyPond resta il riferimento autorevole.
+È software pre-alfa. Funziona e i suoi test sono accurati, ma non esiste ancora una versione stabile. Tieni una copia delle partiture a cui tieni.
 
-## Devo installare LilyPond?
+### Serve internet?
 
-No, non per la vista interattiva integrata dello spartito. LilyPond è facoltativo e serve per l'integrazione con l'anteprima e l'output inciso. Evitate di compilare file `.ly` non attendibili: LilyPond supporta Scheme eseguibile.
+No. Tutto funziona offline. L'unica richiesta propria è un piccolo controllo degli aggiornamenti all'avvio, che puoi disattivare. Vedi [Privacy](privacy.md).
 
-## Perché non si sente la riproduzione?
+### Supporta ogni file LilyPond?
 
-Verificate che Windows abbia un dispositivo di uscita attivo e che Euterpes non sia disattivato nel mixer del volume. Hardware e driver audio variano; la riproduzione va verificata sul computer di destinazione.
+No. Euterpes legge la parte comune di LilyPond. Tutto il resto resta nel testo, non viene mai cancellato, ed è mostrato come problema. Vedi [Testo della partitura](score-text.md).
 
-## Posso importare una scansione o un file MIDI?
+### Devo avere LilyPond installato?
 
-Il lavoro sull'importazione è in corso. Non fate affidamento su uno specifico flusso d'importazione se non è presente e documentato nella versione esatta in uso. La roadmap prevede il riconoscimento degli spartiti tramite motori OMR esterni e percorsi di conversione; ciò non equivale a una funzione OCR rilasciata e stabile.
+No. Euterpes disegna, riproduce, esporta e modifica le partiture senza. LilyPond è facoltativo, per PDF, PNG e SVG di qualità tipografica e un'anteprima di stampa. Vedi [Incisione con LilyPond](lilypond.md).
 
-## Posso esercitarmi con un microfono o una tastiera MIDI?
+### Perché la riproduzione è muta?
 
-Sono direzioni pianificate, non promesse di funzionalità attualmente supportate per gli utenti. Consultate la [roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).
+Controlla che Windows abbia un dispositivo di uscita attivo, che Euterpes non sia silenziato nel mixer del volume e che l'interruttore **audio** nella barra in basso non sia su muto (**Ctrl+Maiusc+M** lo alterna).
 
-## Dove posso segnalare un difetto?
+### La partitura non segue ciò che scrivo
 
-Usate il [tracker delle issue GitHub](https://github.com/DutraIRS/Euterpes/issues). Indicate sistema operativo, versione di Python, passaggi per riprodurre il problema e, se è sicuro condividerlo, un file di spartito minimo.
+Segue un attimo dopo che smetti di scrivere. Se una riga è sottolineata, nel testo c'è un problema; ferma il mouse sopra.
+
+### Posso importare una scansione, un file MIDI o MusicXML?
+
+Sì: *File ▸ Import…*. MusicXML, MIDI e LaTeX vengono letti direttamente. Le scansioni (PDF, PNG, JPG, TIFF) richiedono il programma gratuito [Audiveris](https://audiveris.github.io/audiveris/), che Euterpes non installa. Vedi [Importare ed esportare](import-export.md).
+
+### Posso suonare un brano e ottenere la partitura?
+
+Sì, con una tastiera MIDI, i tasti a schermo o un microfono: *File ▸ Record from keyboard or microphone…*. Vedi [Registrare in notazione](recording.md).
+
+### Posso esercitarmi con un microfono o una tastiera MIDI?
+
+Sì. Nella pagina Practise scegli sotto *You play on* una tastiera MIDI o il microfono (una voce alla volta). Se le note suonate a tempo risultano in ritardo, misura il ritardo di ingresso. Vedi [Esercitarsi](practice.md).
+
+### Posso usare i miei suoni di strumenti?
+
+Sì: *Options ▸ Sound* aggiunge un file SoundFont 2 (`.sf2`). Vedi [Riproduzione e metronomo](playback.md).
+
+### Il mio microfono viene registrato?
+
+No. Il microfono si apre solo mentre accordatore, esercizio o registrazione ascoltano. Il suono viene analizzato appena arriva e non è mai salvato né inviato. Vedi [Privacy](privacy.md).
+
+### Euterpes cerca aggiornamenti?
+
+Sì, una volta all'avvio: una richiesta per un piccolo file sul sito del progetto, senza nulla su di te o sulle tue partiture. Una versione più recente produce un avviso, una volta. Disattivalo con *Help ▸ Check for updates at startup*.
+
+### Come lo disinstallo e che ne è dei miei file?
+
+Usa *Impostazioni ▸ App*. Il programma di disinstallazione chiede se eliminare la tua libreria e tutti i dati di Euterpes; per impostazione predefinita si conservano. Le partiture salvate altrove sono sempre conservate. Vedi [Per iniziare](getting-started.md).
+
+### Che lingue parla?
+
+L'interfaccia del programma è per ora in inglese. Questa documentazione esiste anche in arabo, tedesco, spagnolo, francese, italiano, giapponese, coreano, portoghese del Brasile, russo e cinese semplificato (alcune pagine ricadono sull'inglese).
+
+### Dove segnalo un difetto?
+
+Nel [tracker di GitHub](https://github.com/DutraIRS/Euterpes/issues). Se compare una finestra di errore, **Report on GitHub…** copia un rapporto da incollare nella segnalazione. Includi i passaggi per riprodurlo e, se puoi, una piccola partitura.

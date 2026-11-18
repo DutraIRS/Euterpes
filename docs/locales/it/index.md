@@ -1,17 +1,41 @@
 # Documentazione di Euterpes
 
-Euterpes è un software pre-alpha. Queste pagine descrivono l'applicazione attuale e distinguono le funzioni operative dagli elementi previsti nella roadmap. Il [PLAN.md](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md) del repository è una proposta, non va letto come un manuale che descrive tutte le funzioni già disponibili.
+Euterpes è un programma gratuito per Windows per scrivere, ascoltare ed esercitarsi con la musica. Una partitura è un semplice file di testo LilyPond. Puoi modificare il testo oppure fare clic e trascinare sul pentagramma; entrambi cambiano lo stesso testo.
 
-## Per gli utenti
+Euterpes è in fase pre-alfa. Funziona, ma ha ancora qualche spigolo: tieni una copia delle partiture a cui tieni.
 
-- [Per iniziare](getting-started.md): avviare l'applicazione, aprire uno spartito e conoscerne i limiti attuali.
-- [Testo dello spartito](score-text.md): il modello sorgente `.ly` e il flusso di modifica supportato.
-- [Riproduzione e metronomo](playback.md): trasporto, tempi e comportamento audio attuali.
-- [FAQ](faq.md): LilyPond, audio, compatibilità degli spartiti e funzioni pianificate.
+Per ora i menu e i pulsanti del programma sono in inglese; queste pagine li nominano come li vedi (per esempio **Practise** per «Esercitati»).
 
-## Per i collaboratori
+![La pagina Write: il testo della partitura accanto al pentagramma](../../../website/assets/screenshots/write-light.png)
 
-- [Architettura](architecture.md): confini dei pacchetti e decisioni progettuali.
-- [Configurazione dello sviluppo](development.md): ambiente, controlli e flusso di contribuzione.
-- [Decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): motivazioni delle decisioni progettuali principali.
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) e [piano completo](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md).
+## Da dove cominciare
+
+- [Tutorial: i tuoi primi 30 minuti](tutorial.md): installare, suonare un brano, modificarlo, esercitarsi, accordare uno strumento.
+- [Per iniziare](getting-started.md): installazione, il primo avvio, aggiornamenti, disinstallazione.
+- [Scorciatoie da tastiera](keyboard-shortcuts.md): ogni tasto, verificato nel programma.
+
+## Usare Euterpes
+
+- [Scrivere musica](writing.md): il testo e la modifica sul pentagramma.
+- [Testo della partitura](score-text.md): quali parti di LilyPond Euterpes capisce.
+- [Riproduzione e metronomo](playback.md)
+- [Incisione con LilyPond](lilypond.md)
+- [Esercitarsi](practice.md)
+- [L'accordatore](tuner.md)
+- [La libreria](library.md)
+- [Composizione](composition.md)
+- [Importare ed esportare](import-export.md)
+- [Registrare in notazione](recording.md)
+- [Riga di comando](command-line.md)
+
+## Utile sapere
+
+- [Privacy](privacy.md): cosa resta sul tuo computer e cosa viene salvato dove.
+- [Domande frequenti](faq.md)
+
+## Per chi contribuisce
+
+- [Architettura](architecture.md)
+- [Sviluppo](development.md)
+- [Registri delle decisioni](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
+- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) e [piano](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)

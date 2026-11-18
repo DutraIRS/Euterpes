@@ -1,12 +1,8 @@
-# Score text and editing
+# Score text
 
-A score is a LilyPond `.ly` text file. Euterpes uses that text as the canonical document and parses a supported subset into its internal score model for display and playback. This avoids maintaining a separate editable score model that can drift from the file.
+A score is a LilyPond `.ly` text file. Euterpes uses that text as the only copy of the score and reads it into a model for drawing, playing and editing on the staff. Saving writes exactly the text you see. See [Writing music](writing.md) for how to edit it.
 
-## Editing model
-
-Open or write the score in the text editor. The live score view reflects the parsed text; it is not an independent notation editor. Saving preserves the text you wrote rather than regenerating the file from the rendered view. If the parser does not understand a construct, its representation in the live view can be incomplete. Keep a source backup before editing important scores.
-
-A minimal score shape is:
+A minimal score:
 
 ```lilypond
 \version "2.24.0"
@@ -20,12 +16,25 @@ A minimal score shape is:
 }
 ```
 
-This illustrates LilyPond notation, not a promise that every command or construct is supported by the current parser. Consult the bundled `euterpes/resources/scores/welcome.ly` for an in-project example.
+The bundled `euterpes/resources/scores/welcome.ly` (*Minuet in G*) is a larger example.
 
-## Engraving
+## What is understood
 
-The built-in score canvas provides the immediate interactive view. When LilyPond is installed, the application can use it for an engraved preview. These are separate renderers: the live canvas favours responsiveness, while LilyPond produces the print-quality result.
+Euterpes reads the common part of LilyPond, including the six pieces of the library:
 
-## Compatibility and safety
+- relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with `\include "english.ly"`),
+- chords, ties, slurs, tuplets, grace notes, and several voices and staves (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
+- clefs, keys, metres, tempo marks and repeats,
+- dynamics, articulations, fermatas, trills and the other common ornaments and marks.
 
-Euterpes does not implement the complete LilyPond language. Complex Scheme, custom engravers, and unsupported commands may not be represented by the live parser. LilyPond source can execute Scheme code when compiled, so do not compile a score from an untrusted source unless you have reviewed it. The current importers and their supported formats are still being developed; check the application and repository tests for the exact behaviour of a checkout.
+Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.
+
+What Euterpes does not understand is kept in the text, never deleted, and listed as a problem: underlined in the text, explained when the mouse rests on it, and counted in the bottom bar. The rest of the score still shows and plays. Things the reader keeps but does not draw are not problems.
+
+## Two engravers
+
+The staff you edit is Euterpes' own live engraver: quick, and good enough to read and edit. For the page you print, LilyPond engraves the same text better. See [LilyPond engraving](lilypond.md).
+
+## Safety
+
+Euterpes' reader never runs Scheme code. LilyPond does, when it engraves, so do not engrave a score from an untrusted source unless you have read it. See [Privacy](privacy.md#safety-of-score-files).
