@@ -381,10 +381,10 @@ class SystemDrawer:
                 reach += towards * 0.9
                 half = metrics.box(side[name]).width / 2
                 self._add(Glyph(centre - half, reach, side[name], 1.0, event.id))
-        glyph = DYNAMICS.get(event.dynamic)
-        if glyph is not None:
+        dynamic = DYNAMICS.get(event.dynamic)
+        if dynamic is not None:
             y = max(max(ys) + 1.0, top + 4.0) + 3.4
-            self._add(Glyph(centre - 0.6, y, glyph, 1.0, event.id))
+            self._add(Glyph(centre - 0.6, y, dynamic, 1.0, event.id))
 
     def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> None:
         """Accidentals left of the heads, in columns so that none overlap."""
