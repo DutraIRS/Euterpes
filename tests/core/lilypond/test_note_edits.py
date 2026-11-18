@@ -121,6 +121,14 @@ def test_marks_and_ties_come_and_go():
     assert _edit(r"{ c'4 d' }", toggle_mark, 1, "fermata") == r"{ c'4 d'\fermata }"
 
 
+def test_breath_mordent_turn_and_segno_can_be_added_and_taken_away():
+    assert _edit(r"{ c'4 d' }", toggle_mark, 0, "breathe") == r"{ c'4\breathe d' }"
+    assert _edit(r"{ c'4 d' }", toggle_mark, 0, "mordent") == r"{ c'4\mordent d' }"
+    assert _edit(r"{ c'4 d' }", toggle_mark, 0, "turn") == r"{ c'4\turn d' }"
+    assert _edit(r"{ c'4 d' }", toggle_mark, 0, "segno") == r"{ c'4\segno d' }"
+    assert _edit(r"{ c'4\mordent d' }", toggle_mark, 0, "mordent") == r"{ c'4 d' }"
+
+
 def test_a_dynamic_is_added_replaced_and_taken_away():
     loud = _edit(r"{ c'4 }", set_dynamic, 0, "f")
     assert loud == r"{ c'4\f }"
