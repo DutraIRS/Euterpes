@@ -335,11 +335,12 @@ class StaffEditor(QObject):
         self._play(pitch)
 
     def _place_clicked(self, place: Place) -> None:
-        """With a note value chosen, a click on the staff writes a note there."""
+        """With a note value chosen, write one there; otherwise move the cursor."""
         value = self._palette.value
         if value is None:
             self.selected = None
             self._view.select([])
+            self._view.set_cursor(place.position)
             return
         self._write_at(place, Duration(value))
 
