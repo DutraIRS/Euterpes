@@ -38,7 +38,12 @@ ARTICULATION_FORMS = {
     "marcato": ("-^", "^^", "_^", r"\marcato"),
     "staccatissimo": ("-!", "^!", "_!", r"\staccatissimo"),
     "fermata": (r"\fermata", r"-\fermata", r"^\fermata", r"_\fermata"),
-    "trill": (r"\trill", r"-\trill", r"^\trill"),
+    "trill": (r"\trill", r"-\trill", r"^\trill", r"_\trill"),
+    "breathe": (r"\breathe",),
+    "mordent": (r"\mordent", r"-\mordent", r"^\mordent", r"_\mordent"),
+    "prallprall": (r"\prallprall", r"-\prallprall", r"^\prallprall", r"_\prallprall"),
+    "turn": (r"\turn", r"-\turn", r"^\turn", r"_\turn"),
+    "segno": (r"\segno", r"-\segno", r"^\segno", r"_\segno"),
 }
 """How each articulation the staff offers may be written; the first form is the one added."""
 
