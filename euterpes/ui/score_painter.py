@@ -8,7 +8,7 @@ shape at any size.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
@@ -25,6 +25,7 @@ from euterpes.core.engraving import (
     Text,
     TextStyle,
     codepoint,
+    metrics,
 )
 
 FONT_PIXELS = 100
@@ -44,11 +45,20 @@ class Colours:
         paper: The background.
         ink: Notes, staves and text.
         events: Colours for some events by id, over the ink: a selection, practice marks.
+        scales: How much bigger to draw the note heads of some events, by id: the pulse of the
+            current note.
     """
 
     paper: QColor
     ink: QColor
     events: Mapping[int, QColor]
+    scales: Mapping[int, float] = field(default_factory=dict)
+
+
+def grown(glyph: Glyph, factor: float) -> Glyph:
+    """A note head made bigger about its own centre, so it swells in place."""
+    width = metrics.box(glyph.name).width * glyph.scale
+    return replace(glyph, x=glyph.x - width * (factor - 1) / 2, scale=glyph.scale * factor)
 
 
 PRINT = Colours(QColor("#ffffff"), QColor("#000000"), {})
@@ -87,6 +97,9 @@ class ScorePainter:
         if item.event_id is not None:
             colour = colours.events.get(item.event_id, colours.ink)
         if isinstance(item, Glyph):
+            grow = colours.scales.get(item.event_id, 1.0) if item.event_id is not None else 1.0
+            if grow != 1.0 and item.name.startswith("notehead"):
+                item = grown(item, grow)
             self._glyph(painter, item, zoom, colour)
         elif isinstance(item, Line):
             pen = QPen(colour, item.width * zoom)

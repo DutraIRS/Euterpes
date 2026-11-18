@@ -8,6 +8,44 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Your own soundfonts (C1): Options > Sound adds a SoundFont 2 file from disk (left where it is,
+  or copied into the program's folder), lists its presets, and chooses one for the music and
+  one for the tuner's tone; Remove forgets it. A built-in reader and sampler (cubic
+  interpolation, key and velocity ranges, loops, volume envelope) plays it behind the same
+  synthesiser port, switching live. WAV and MP3 export and the library use it too, and
+  `euterpes-cli render --soundfont` plays any file. The built-in sound stays the fallback; a
+  damaged or missing file is explained in Options and never stops playback. No soundfont is
+  bundled or downloaded.
+
+- LilyPond engraving, when installed (D3): Export ▸ PDF, PNG and SVG with LilyPond and a
+  Print preview with LilyPond (scrolling pages, zoom, click near a note to find it in the
+  text) appear only when LilyPond is found: in the Options path, on the PATH or in the usual
+  Windows install folders. Runs in the background in safe mode with a time limit in a
+  temporary folder; errors show LilyPond's message with Go to line; scores with `\include` or
+  Scheme ask first. Options ▸ LilyPond has Find again; `euterpes-cli export --engraver
+  lilypond` does the same from the command line.
+
+- Record into notation (D2): File ▸ Record from keyboard or microphone… (or the Record button)
+  opens a window to play on the on-screen keys, a MIDI keyboard or the microphone against a
+  metronome with a count-in, and the result opens as a new unsaved score: notes rounded to
+  quavers, semiquavers or demisemiquavers the way imported MIDI files are, chords, two staves
+  for two hands, ties across bars, rests and a guessed key signature. Notes stay in memory
+  only, the microphone is never recorded, and a take stops at twenty minutes.
+
+- What to practise next (B7): practice keeps counts of where notes went wrong (wrong or
+  missed): per bar and hand, and by kind (leaps of a sixth or more, accidentals, dotted and
+  syncopated rhythms, fast passages, ledger lines, chords, key signatures). After a run and on
+  opening the Practise page the panel suggests up to three things to work on, with a Loop
+  these bars button for bar-specific advice. A single slip is never called a pattern. Only
+  counts are stored, on this computer, per piece (named by a hash of its notes) and bounded;
+  Forget my history deletes them.
+
+- Loop (B6): repeat chosen bars while playing or practising, in Wait for me and Keep tempo.
+  Choose them with Alt and a click or drag over the score, or the From bar and to boxes in the
+  practice panel; the Loop button in the transport bar switches it on. The bars are shaded on
+  the score. "Start slower, then speed up" begins at a chosen per cent of the written tempo and
+  adds a step on each pass up to 100 %. Each pass of a practice loop is judged on its own.
+
 - MusicXML export (D1): Export ▸ MusicXML and `euterpes-cli export score.ly -o score.musicxml`
   write notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres,
   tempo, dynamics, articulations, slurs and bar lines; reading the file back gives the same
@@ -34,6 +72,9 @@ All notable changes to Euterpes are documented here. The format follows
   or to a key, for the selection or the whole score). Each is one step for Undo.
 - Staves with no note in a line are left out of it (the first line shows them all), as the
   prelude by Rachmaninoff asks; clicks still find the right staff.
+- Practice views, each a switch of its own: what you played drawn faintly on the staff as a
+  shadow, the note at the cursor pulsing (and the awaited chord breathing), and a bar after
+  each note as long as it lasts.
 - Slurs, articulations, fermatas, trills and dynamics are drawn on the staff.
 - The text of the score slides away to the left and back (the toolbar's first button, or
   Ctrl+T), and stays as you left it.

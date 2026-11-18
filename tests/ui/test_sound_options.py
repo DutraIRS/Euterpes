@@ -1,0 +1,137 @@
+"""Options > Sound: adding, choosing and removing the user's own soundfont."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QApplication
+
+from euterpes import settings
+from euterpes.dsp.switching import SwitchingSynth, SwitchingTone
+from euterpes.dsp.synth import AdditiveSynth
+from euterpes.dsp.tone import ReferenceTone
+from euterpes.ui import soundfonts
+from euterpes.ui.settings_dialog import OptionsDialog
+from tests.dsp.sf2_builder import simple_font
+
+RATE = 22050
+
+
+@pytest.fixture
+def qt():
+    return QApplication.instance() or QApplication(["test"])
+
+
+@pytest.fixture
+def options(qt):
+    soundfonts._listeners.clear()
+    soundfonts._opened = None
+    dialog = OptionsDialog()
+    yield dialog.sound
+    dialog.deleteLater()
+
+
+def test_with_no_soundfont_the_built_in_sound_is_shown(options):
+    assert "built-in" in options.file_name.text()
+    assert not options.remove_button.isEnabled()
+    assert not options.playback.isEnabled()
+    assert options.presets.count() == 0
+    assert soundfonts.render_factory() is None
+
+
+def test_adding_a_soundfont_lists_it_and_plays_its_first_preset(options, tmp_path):
+    path = simple_font(tmp_path / "mine.sf2")
+    assert options.add_soundfont(path)
+
+    assert settings.get(settings.SOUNDFONT_PATH) == str(path)
+    assert settings.get(settings.SOUNDFONT_PLAYBACK) == "0:0"
+    assert settings.get(settings.SOUNDFONT_TUNER) == ""
+    assert options.presets.count() == 2
+    assert "Test Organ (bank 0, program 19)" in options.presets.item(1).text()
+    assert options.playback.count() == 3  # built-in + two presets
+    assert options.remove_button.isEnabled()
+    assert path.exists()  # the file stays where it is
+    assert soundfonts.render_factory() is not None
+
+
+def test_choosing_presets_is_kept_and_announced(options, tmp_path):
+    calls = []
+    soundfonts.on_change(lambda: calls.append(1) or "")
+    options.add_soundfont(simple_font(tmp_path / "mine.sf2"))
+    calls.clear()
+
+    options.tuner.setCurrentIndex(options.tuner.findData("0:19"))
+    options.tuner.activated.emit(options.tuner.currentIndex())
+    options.playback.setCurrentIndex(0)
+    options.playback.activated.emit(0)
+
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:19"
+    assert settings.get(settings.SOUNDFONT_PLAYBACK) == ""
+    assert len(calls) == 2
+    assert soundfonts.render_factory() is None  # built-in chosen for playback
+
+
+def test_a_damaged_file_is_explained_and_changes_nothing(options, tmp_path):
+    bad = tmp_path / "bad.sf2"
+    bad.write_bytes(b"this is not a soundfont")
+
+    assert not options.add_soundfont(bad)
+
+    assert "not a SoundFont" in options.status.text()
+    assert settings.get(settings.SOUNDFONT_PATH) == ""
+
+
+def test_a_font_that_goes_missing_is_reported_and_playback_falls_back(options, tmp_path):
+    path = simple_font(tmp_path / "mine.sf2")
+    options.add_soundfont(path)
+    path.unlink()
+    switch, tone = SwitchingSynth(AdditiveSynth(RATE)), SwitchingTone(ReferenceTone(RATE))
+
+    message = soundfonts.apply(switch, tone)
+    options.refresh()
+
+    assert "cannot be found" in message
+    assert "cannot be found" in options.status.text()
+    assert isinstance(switch.current, AdditiveSynth)
+    switch.note_on(60, 100, 0, 0.0)
+    assert np.any(switch.render(2048))  # the program still sounds
+
+
+def test_a_copy_goes_into_the_program_folder_and_is_deleted_on_removal(options, tmp_path):
+    options.copy.setChecked(True)
+    path = simple_font(tmp_path / "mine.sf2")
+    options.add_soundfont(path)
+
+    kept = settings.get(settings.SOUNDFONT_PATH)
+    assert kept != str(path)
+    assert (soundfonts.copies_dir() / "mine.sf2").is_file()
+
+    options.remove()
+
+    assert not (soundfonts.copies_dir() / "mine.sf2").exists()
+    assert path.exists()  # the user's own file is never touched
+    assert settings.get(settings.SOUNDFONT_PATH) == ""
+
+
+def test_removing_a_font_that_stays_in_place_leaves_the_file(options, tmp_path):
+    path = simple_font(tmp_path / "mine.sf2")
+    options.add_soundfont(path)
+    options.remove()
+    assert path.exists()
+    assert not options.remove_button.isEnabled()
+    assert settings.get(settings.SOUNDFONT_PLAYBACK) == ""
+
+
+def test_apply_switches_playback_and_tone_to_the_chosen_presets(options, tmp_path):
+    options.add_soundfont(simple_font(tmp_path / "mine.sf2"))
+    settings.put(settings.SOUNDFONT_TUNER, "0:19")
+    switch, tone = SwitchingSynth(AdditiveSynth(RATE)), SwitchingTone(ReferenceTone(RATE))
+
+    assert soundfonts.apply(switch, tone) == ""
+
+    assert not isinstance(switch.current, AdditiveSynth)
+    tone.play(440.0)
+    assert np.any(tone.render(RATE // 2))

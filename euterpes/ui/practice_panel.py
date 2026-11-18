@@ -5,6 +5,8 @@ It only gathers choices and shows results; the window runs the practice service 
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -23,10 +25,12 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.core.model import Clef, GroupKind, Score
-from euterpes.core.practice import Judgement, Summary, Verdict
+from euterpes.core.practice import Judgement, Suggestion, Summary, Verdict
 from euterpes.i18n import N_, _
 from euterpes.services.practice import PracticeMode, PracticeOptions
 from euterpes.ui import icons, theme
+from euterpes.ui.loop_box import LoopBox
+from euterpes.ui.suggestions import SuggestionsCard
 
 KEYBOARD = "keyboard"
 MICROPHONE = "microphone"
@@ -80,9 +84,13 @@ class PracticePanel(QWidget):
     stop_clicked = Signal()
     input_chosen = Signal(str)
     """The input picked: :data:`KEYBOARD`, :data:`MICROPHONE` or a MIDI port with its prefix."""
+    display_changed = Signal()
+    """A switch for what the score shows (shadow, pulse, bars) was turned."""
     refresh_clicked = Signal()
     calibrate_clicked = Signal()
     """The input delay should be measured by tapping along with clicks."""
+    loop_requested = Signal(int, int, int)
+    """Loop bars: the printed number of the first and the last bar, and the staff number."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -98,11 +106,18 @@ class PracticePanel(QWidget):
         self._hear = QCheckBox(_("Hear my part too"))
         self._echo = QCheckBox(_("Sound the notes I play"))
         self._octave = QCheckBox(_("Any octave counts"))
+        self._shadow = QCheckBox(_("Show what I played, as a shadow"))
+        self._pulse = QCheckBox(_("Make the current note pulse"))
+        self._bars = QCheckBox(_("Show note lengths as bars"))
         self._start = QPushButton(_("Start practising"))
         self._score = QLabel("–")
         self._detail = QLabel()
         self._counts = QLabel()
         self._last = QLabel()
+        self.loop = LoopBox()
+        """Which bars repeat, and whether each pass speeds up."""
+        self.suggestions = SuggestionsCard()
+        """'What to practise next'; its ``loop_requested`` and ``forget_requested`` signals."""
         self._build()
         self._restore()
         self._connect()
@@ -135,9 +150,19 @@ class PracticePanel(QWidget):
         for box in (self._hear, self._echo, self._octave):
             column.addWidget(box)
         self._octave.setToolTip(_("Useful with the microphone, or for a voice an octave away"))
+        column.addWidget(_section(_("On the score")))
+        for box in (self._shadow, self._pulse, self._bars):
+            column.addWidget(box)
+        self._shadow.setToolTip(
+            _("Your notes are drawn faintly at the pitch and moment you played")
+        )
+        self._bars.setToolTip(_("Each note gets a bar as long as it lasts, as in a piano roll"))
+        column.addWidget(_section(_("Loop")))
+        column.addWidget(self.loop)
         self._start.setProperty("tone", "go")
         column.addWidget(self._start)
         column.addWidget(self._results())
+        column.addWidget(self.suggestions)
         column.addStretch(1)
 
     def _results(self) -> QFrame:
@@ -162,12 +187,16 @@ class PracticePanel(QWidget):
         self._hear.setChecked(settings.get(settings.PRACTICE_HEAR_PART))
         self._echo.setChecked(settings.get(settings.PRACTICE_ECHO))
         self._octave.setChecked(settings.get(settings.PRACTICE_OCTAVE_FREE))
+        self._shadow.setChecked(settings.get(settings.PRACTICE_SHADOW))
+        self._pulse.setChecked(settings.get(settings.PRACTICE_PULSE))
+        self._bars.setChecked(settings.get(settings.PRACTICE_BARS))
         self.set_midi_ports([])
 
     def _connect(self) -> None:
         self._start.clicked.connect(self._start_or_stop)
         self._refresh.clicked.connect(self.refresh_clicked)
         self._calibrate.clicked.connect(self.calibrate_clicked)
+        self.suggestions.loop_requested.connect(self.loop_requested)
         self._input.activated.connect(lambda _index: self._choose_input())
         self._tempo.toggled.connect(
             lambda on: settings.put(
@@ -177,6 +206,20 @@ class PracticePanel(QWidget):
         self._hear.toggled.connect(lambda on: settings.put(settings.PRACTICE_HEAR_PART, on))
         self._echo.toggled.connect(lambda on: settings.put(settings.PRACTICE_ECHO, on))
         self._octave.toggled.connect(lambda on: settings.put(settings.PRACTICE_OCTAVE_FREE, on))
+        for box, key in (
+            (self._shadow, settings.PRACTICE_SHADOW),
+            (self._pulse, settings.PRACTICE_PULSE),
+            (self._bars, settings.PRACTICE_BARS),
+        ):
+            box.toggled.connect(lambda on, key=key: self._display_switched(key, on))
+
+    def _display_switched(self, key: str, on: bool) -> None:
+        settings.put(key, on)
+        self.display_changed.emit()
+
+    def display(self) -> tuple[bool, bool, bool]:
+        """Which parts of the practice view are switched on: shadow, pulse, bars."""
+        return self._shadow.isChecked(), self._pulse.isChecked(), self._bars.isChecked()
 
     def _start_or_stop(self) -> None:
         if self._start.property("running"):
@@ -209,6 +252,12 @@ class PracticePanel(QWidget):
     def chosen_staves(self) -> frozenset[int]:
         """The staves ticked as your part."""
         return frozenset(number for number, box in enumerate(self._boxes) if box.isChecked())
+
+    def choose_staves(self, staves: Iterable[int]) -> None:
+        """Tick exactly these staves as your part."""
+        wanted = set(staves)
+        for number, box in enumerate(self._boxes):
+            box.setChecked(number in wanted)
 
     def set_midi_ports(self, names: list[str]) -> None:
         """Offer the on-screen keyboard, these MIDI keyboards and the microphone as inputs."""
@@ -275,6 +324,10 @@ class PracticePanel(QWidget):
                 for colour, name, count in parts
             )
         )
+
+    def show_suggestions(self, suggestions: Sequence[Suggestion], score: Score) -> None:
+        """Show what to practise next, naming staves as the part choices do."""
+        self.suggestions.set_suggestions(suggestions, staff_labels(score))
 
     def show_last(self, judgement: Judgement) -> None:
         """Say how the last note went."""

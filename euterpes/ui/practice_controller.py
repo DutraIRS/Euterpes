@@ -19,6 +19,7 @@ from euterpes.i18n import _
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice
+from euterpes.services.progress import Progress
 from euterpes.ui.calibration_dialog import CalibrationDialog
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX, PracticePanel
@@ -46,8 +47,12 @@ class PracticeController(QObject):
         view: ScoreView,
         midi: MidiInput | None = None,
         listener: Listener | None = None,
+        progress: Progress | None = None,
     ) -> None:
         super().__init__(panel)
+        self._progress = progress
+        self._score: Score | None = None
+        panel.suggestions.forget_requested.connect(self._forget)
         self._practice = practice
         self._player = player
         self._panel = panel
@@ -59,12 +64,15 @@ class PracticeController(QObject):
         self._held: set[int] = set()
         self._midi_open = ""
         self._was_running = False
+        self._active = False
         self._calibrating: CalibrationDialog | None = None
         panel.start_clicked.connect(self.start)
         panel.stop_clicked.connect(self.stop)
         panel.input_chosen.connect(lambda _choice: self.open_input())
         panel.refresh_clicked.connect(self.refresh_ports)
         panel.calibrate_clicked.connect(self.calibrate)
+        panel.display_changed.connect(self._show_display)
+        panel.loop_requested.connect(self._loop_these)
         keyboard.note.connect(self._key)
         panel.show_summary(practice.summary())
 
@@ -78,10 +86,28 @@ class PracticeController(QObject):
     def activate(self) -> None:
         """The Practise page is shown: look for MIDI keyboards and open the chosen input."""
         self.refresh_ports()
+        self._active = True
+        self._show_display()
+        self._show_suggestions()
         self._keyboard.setFocus()
+
+    def _loop_these(self, first_bar: int, last_bar: int, staff: int) -> None:
+        """A suggestion's 'Loop these bars': loop them, and practise that staff alone."""
+        self._panel.loop.set_bars(first_bar, last_bar)
+        self._panel.loop.set_enabled(True)
+        self._panel.choose_staves({staff})
+
+    def _show_display(self) -> None:
+        """Show on the score the parts the panel has switched on, only while practising."""
+        shadow, pulse, bars = self._panel.display() if self._active else (False, False, False)
+        display = self._view.practice
+        display.shadow, display.pulse, display.bars = shadow, pulse, bars
+        self._view.update()
 
     def deactivate(self) -> None:
         """The Practise page is left: stop the run and close the inputs."""
+        self._active = False
+        self._show_display()
         self.stop()
         self._close_midi()
         self._keyboard.release_all()
@@ -89,8 +115,10 @@ class PracticeController(QObject):
     def set_score(self, score: Score) -> None:
         """A new reading of the text: offer its staves, and drop marks that no longer fit."""
         self._panel.set_score(score)
+        self._score = score
         if not self.running:
             self._view.set_marks({})
+            self._show_suggestions()
 
     def refresh_ports(self) -> None:
         """List the MIDI keyboards connected now, and open the chosen input."""
@@ -158,7 +186,21 @@ class PracticeController(QObject):
         self._view.set_awaited(())
         self._keyboard.set_hints(())
         self._panel.show_summary(self._practice.summary())
+        if self._was_running and self._progress is not None and self._score is not None:
+            self._progress.record(self._score, self._practice.marks.items())
+        self._show_suggestions()
         self._was_running = False
+
+    def _show_suggestions(self) -> None:
+        """Show what to practise next, from the history, for the score being practised."""
+        if self._progress is not None and self._score is not None:
+            self._panel.show_suggestions(self._progress.suggestions(self._score), self._score)
+
+    def _forget(self) -> None:
+        """Delete the practice history."""
+        if self._progress is not None:
+            self._progress.forget()
+        self._show_suggestions()
 
     # Calibration --------------------------------------------------------------------------------
 
@@ -222,5 +264,7 @@ class PracticeController(QObject):
         if self._practice.active:
             self._view.set_awaited(self._practice.awaited)
             self._keyboard.set_hints(self._practice.hints)
+            self._view.practice.set_played(self._practice.played, self._panel.chosen_staves())
+            self._view.tick_animation()
         elif self._was_running:
             self._finished()

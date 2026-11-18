@@ -1,31 +1,46 @@
 # Playback and metronome
 
-Euterpes converts supported score events into timed notes for playback. Written musical positions use exact rational values internally; conversion to seconds occurs at the audio boundary. The transport supports basic playback controls and timing, while the metronome provides click schedules and tempo tools.
+![The bottom bar and the metronome page](../website/assets/screenshots/metronome-light.png)
 
-## Playback
+## Playing a score
 
-Connect an audio output device before starting playback. The application schedules synthesised notes against the audio stream clock so the audible output and score cursor share a timing reference. Available instrument sounds are synthesised; this is not a sampled orchestral library.
+Press **Ctrl+Space** or the green Play button. The cursor follows the music; press again to pause. **Ctrl+.** stops and returns to the start.
+The sound comes from a built-in synthesiser, which is not a sampled orchestra. To hear something else, add [your own soundfont](#your-own-soundfont).
 
-The current implementation has limits inherited from the score parser and playback model. Unsupported score syntax, articulations, dynamics or instrument details may not sound as expected. Use the source score and LilyPond output as the authoritative notation where the live representation differs.
+Written positions are exact fractions of a whole note inside Euterpes; they become seconds only at the sound card, so repeats, tuplets and tempo changes stay in step.
 
-## Metronome
+The bar along the bottom has:
 
-The metronome can produce clicks from score timing or run independently at a chosen tempo. The timing engine handles metre-aware beats, grouped beats, pickups and count-in schedules. The controls exposed by the current application may be narrower than the core timing capabilities.
+| Control | What it does |
+|---|---|
+| Play, Stop | Start, pause and stop. |
+| Tempo | The speed as a per cent of the written tempo, 25 to 200. The score is unchanged. |
+| Click | Click along with the music. |
+| Count-in | Bars of clicks before the music starts, up to four. |
+| Loop | Repeat the chosen bars. See [Practising](practice.md#loop). |
+| Constant speed | Space the notes by time, so the cursor moves at one speed. |
+| Microphone | Keep the microphone closed, whatever asks for it. |
+| Sound | Silence the whole program. |
 
-## Practice
+Unsupported score syntax, articulations or dynamics may not sound as you expect. The text is always the authority.
 
-Choose the staves that are your part, pick your input (the on-screen keyboard, a MIDI
-keyboard or the microphone) and press Start practising. In **Wait for me** the music holds
-at each note until you play it; in **Keep tempo** it runs on and each note is judged on
-time, early, late, wrong or missed, with the verdicts drawn on the score and summed up at
-the end.
+## The metronome
 
-**Input delay.** Every note you play reaches the program a few milliseconds late; the
-delay differs between inputs. Press the metronome button beside the input list, tap any
-note in time with the clicks, and the median distance between click and tap is measured
-and set as the input delay, so timing judgements are fair. The delay can also be set by
-hand in Options.
+Click the **Click** button and the metronome ticks with the score, with the accent on the first beat of each bar. It follows the score's metre, pickups and tempo changes. While it ticks, a small pendulum swings in the bottom bar. Turn the pendulum off in Options.
 
-## Not yet a practice platform
+The **Metronome** page (**Ctrl+4**) is a metronome of its own, with a large swinging pendulum, tempo names, **Slower** and **Faster**, beats per bar and **Tap**: tap the tempo you want, and the metronome follows.
 
-MIDI input assessment, microphone pitch tracking and an accompaniment that waits for a performer are planned capabilities. They should not be assumed available in the current application. Follow [ROADMAP.md](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) for project direction and the release notes for implemented changes.
+## Your own soundfont
+
+*Options ▸ Sound* lets you add a SoundFont 2 (`.sf2`) file.
+
+1. Choose **Add a soundfont…** and pick the file.
+2. Choose which instrument plays **the music**, and which sounds **the tuner's tone** (or leave it on *Built-in sound* and *Pure tone*).
+3. **Keep a copy in this program's own folder** copies the file into Euterpes' data folder. Otherwise the file stays where it is and is read from there.
+4. **Remove** goes back to the built-in sound.
+
+Exported WAV and MP3 files use the chosen sound. Without a soundfont, everything works with the built-in synthesiser. A file that cannot be used is refused with the reason.
+
+## Export the sound
+
+*Export as WAV* and *Export as MP3* render the performance in the background and write the file only where you chose. See [Import and export](import-export.md#audio).

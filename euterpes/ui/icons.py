@@ -21,6 +21,7 @@ GLYPHS = {
     "open": 0xE838,
     "save": 0xE74E,
     "import": 0xE8B5,
+    "record": 0xE7C8,
     "export": 0xEDE1,
     "undo": 0xE7A7,
     "redo": 0xE7A6,

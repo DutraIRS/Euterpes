@@ -344,3 +344,34 @@ def test_the_position_at_a_time_before_the_last_change_is_where_that_change_left
     transport.seek(5.0)
     clock.advance(1.0)
     assert transport.position_at(clock.now() - 1.5) == pytest.approx(5.0)
+
+
+def test_laps_count_the_jumps_back_to_the_loop_start(transport, clock):
+    transport.set_loop(2.0, 4.0)
+    transport.seek(2.0)
+    transport.play()
+    assert transport.laps == 0
+    clock.advance(1.9)
+    assert transport.laps == 0
+    clock.advance(0.2)
+    assert transport.laps == 1
+    clock.advance(4.0)
+    assert transport.laps == 3
+
+
+def test_laps_survive_a_change_of_rate_and_restart_with_a_seek(transport, clock):
+    transport.set_loop(2.0, 4.0)
+    transport.seek(2.0)
+    transport.play()
+    clock.advance(2.5)
+    transport.set_rate(0.5)
+    clock.advance(4.0)
+    assert transport.laps == 2
+    transport.seek(2.0)
+    assert transport.laps == 0
+
+
+def test_no_loop_means_no_laps(transport, clock):
+    transport.play()
+    clock.advance(3)
+    assert transport.laps == 0

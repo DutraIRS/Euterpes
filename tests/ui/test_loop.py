@@ -1,0 +1,110 @@
+"""Looping bars: the loop box, the Loop button, Alt on the score, and playing round."""
+
+from fractions import Fraction
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+
+from euterpes import settings
+from euterpes.core.looping import Ramp
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.loop_box import LoopBox
+from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.score_view import load_music_font
+from tests.fakes import FakeClock, RecordingSynth
+
+
+@pytest.fixture
+def window(qt):
+    clock = FakeClock(10.0)
+    shown = MainWindow(Session(welcome_text()), Player(clock, RecordingSynth()), load_music_font())
+    shown.resize(1200, 800)
+    shown.show()
+    qt.processEvents()
+    yield shown, clock
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+def test_the_loop_box_remembers_its_choices(qt):
+    box = LoopBox()
+    assert not box.enabled and box.ramp is None
+    box.set_bars(2, 3)
+    box._slower.setChecked(True)
+    box._start.setValue(50)
+    box._step.setValue(5)
+    box.set_enabled(True)
+    again = LoopBox()
+    assert again.enabled
+    assert again.bars == (2, 3)
+    assert again.ramp == Ramp(50, 5)
+    assert settings.get(settings.LOOP_FROM) == 2
+
+
+def test_the_ramp_boxes_work_only_when_starting_slower(qt):
+    box = LoopBox()
+    assert not box._start.isEnabled()
+    box._slower.setChecked(True)
+    assert box._start.isEnabled() and box._step.isEnabled()
+
+
+def test_choosing_bars_loops_them_in_the_player_and_shades_the_score(window):
+    shown, _clock = window
+    shown._panel.loop.set_bars(2, 3)
+    shown._panel.loop.set_enabled(True)
+    assert shown._player.loop is not None
+    assert shown._view.loop == (Fraction(3, 4), Fraction(9, 4))
+    assert shown._player.loop_seconds is not None
+    assert shown._bar.loop_button.isChecked()
+    shown._panel.loop.set_enabled(False)
+    assert shown._player.loop is None
+    assert shown._view.loop is None
+    assert not shown._bar.loop_button.isChecked()
+
+
+def test_the_loop_button_in_the_transport_bar_repeats_the_chosen_bars(window):
+    shown, clock = window
+    shown._panel.loop.set_bars(1, 1)
+    shown._bar.loop_button.click()
+    assert shown._panel.loop.enabled
+    shown._player_toggle()
+    for _ in range(round(6 / 0.05)):
+        shown._player.tick()
+        clock.advance(0.05)
+    start, end = shown._player.loop_seconds
+    assert shown._player.laps >= 1
+    assert start <= shown._player.position() < end
+
+
+def test_alt_and_drag_over_bars_of_the_score_chooses_them(window, qt):
+    shown, _clock = window
+    view = shown._view
+    assert view.layout is not None
+    bars = shown._document.score.bars
+
+    def centre(index):
+        left, top, right, bottom = view.layout.bands(bars[index].start, bars[index].end)[0]
+        return QPoint(round((left + right) / 2 * view.zoom), round((top + bottom) / 2 * view.zoom))
+
+    alt = Qt.KeyboardModifier.AltModifier
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, alt, centre(1))
+    assert view.loop is None
+    QTest.mouseMove(view, centre(2))
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, alt, centre(2))
+    assert shown._panel.loop.bars == (2, 3)
+    assert shown._panel.loop.enabled
+    assert view.loop == (bars[1].start, bars[2].end)
+
+
+def test_a_loop_survives_editing_the_text(window):
+    shown, _clock = window
+    shown._panel.loop.set_bars(2, 3)
+    shown._panel.loop.set_enabled(True)
+    shown._editor.setPlainText(shown._editor.toPlainText() + "\n% a comment")
+    shown._reread_now()
+    assert shown._view.loop == (Fraction(3, 4), Fraction(9, 4))

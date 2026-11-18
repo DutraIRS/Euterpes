@@ -110,6 +110,17 @@ class _Motion:
             return stop - self.origin + self.gate - start
         return None
 
+    def wraps(self, distance: Fraction) -> int:
+        """How many times playing has jumped back to the loop start after ``distance``."""
+        wrap = self.wrap
+        if wrap is None:
+            return 0
+        held = self.gate_distance
+        travelled = distance if held is None else min(distance, held)
+        start, stop = wrap
+        beyond = self.origin + travelled - stop
+        return 0 if beyond < 0 else 1 + int(beyond // (stop - start))
+
     def place(self, distance: Fraction) -> tuple[Fraction, _Phase]:
         """Where playing is after travelling ``distance``, and what it is doing there."""
         held = self.gate_distance
@@ -164,6 +175,7 @@ class Transport:
         self._loop: tuple[Fraction, Fraction] | None = None
         self._gate: Fraction | None = None
         self._generation = 0
+        self._laps = 0
 
     # Reading ------------------------------------------------------------------------------
 
@@ -199,6 +211,15 @@ class Transport:
     def loop(self) -> tuple[float, float] | None:
         """The loop region, or None."""
         return None if self._loop is None else (float(self._loop[0]), float(self._loop[1]))
+
+    @property
+    def laps(self) -> int:
+        """How often playing has jumped back to the loop start since the loop was set.
+
+        A seek or a stop starts the count again from 0.
+        """
+        self._settle()
+        return self._laps + self._motion().wraps(self._distance(self.now()))
 
     @property
     def gate(self) -> float | None:
@@ -277,11 +298,13 @@ class Transport:
         self._state = TransportState.STOPPED
         self._origin = self._restart_position()
         self._origin_clock = self.now()
+        self._laps = 0
         self._changed()
 
     def seek(self, position: float) -> None:
         """Jump to a position. A negative one leaves room for a count-in before the music."""
         self._settle()
+        self._laps = 0
         self._origin = min(Fraction(position), self._end)
         self._origin_clock = self.now()
         self._changed()
@@ -313,6 +336,7 @@ class Transport:
         self._settle()
         self._fold()
         self._loop = (Fraction(start), Fraction(end))
+        self._laps = 0
         self._changed()
 
     def clear_loop(self) -> None:
@@ -320,6 +344,7 @@ class Transport:
         self._settle()
         self._fold()
         self._loop = None
+        self._laps = 0
         self._changed()
 
     def hold_at(self, position: float | None) -> None:
@@ -362,6 +387,7 @@ class Transport:
     def _fold(self) -> None:
         """Begin a new motion here and now that continues the current one."""
         now = self.now()
+        self._laps += self._motion().wraps(self._distance(now))
         self._origin = self._place(now)[0]
         self._origin_clock = now
 

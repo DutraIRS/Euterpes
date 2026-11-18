@@ -1,0 +1,246 @@
+"""What the score shows while you practise, each part a switch of its own.
+
+- **Shadow:** the notes you played, drawn faintly on the staff at the pitch and the moment
+  you played them, so early, late and wrong notes can be seen against the music.
+- **Pulse:** the notes at the playback cursor swell and shrink once as it reaches them; the
+  chord the music waits for breathes gently until it is played.
+- **Bars:** after each note head a bar as long as the note lasts, as in a piano roll, ending
+  where the note ends on the line.
+
+The maths is in small pure functions so it can be tested without a window; :class:`PracticeDisplay`
+holds the switches and the notes, and paints.
+"""
+
+from __future__ import annotations
+
+import math
+import time
+from bisect import bisect_right
+from collections.abc import Callable, Iterable, Mapping
+from fractions import Fraction
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QPainter, QPen
+
+from euterpes.core.engraving import Layout, System
+from euterpes.core.engraving.notation import staff_position, y_of
+from euterpes.core.model import Event, EventKind, Score, Staff
+from euterpes.core.pitch import Pitch
+from euterpes.core.practice import Verdict
+from euterpes.ui import theme
+
+PULSE_SECONDS = 0.35
+"""How long the current note takes to swell and shrink."""
+
+PULSE_GROWTH = 0.7
+"""How much bigger a head gets at the top of its pulse: 0.7 means 70 % bigger."""
+
+BREATH_SECONDS = 0.9
+"""The period of the awaited chord's gentle breathing."""
+
+BREATH_GROWTH = 0.25
+BAR_HEIGHT = 0.5
+"""The thickness of a duration bar, in staff spaces."""
+
+_SHARP_SPELLING = (
+    (0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (3, 0), (3, 1), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0),
+)  # fmt: skip
+
+_VERDICT_COLOURS = {
+    Verdict.CORRECT: "success",
+    Verdict.EARLY: "warning",
+    Verdict.LATE: "warning",
+    Verdict.WRONG: "danger",
+    Verdict.MISSED: "missed",
+}
+
+
+def pulse_scale(elapsed: float) -> float:
+    """The size of a note head some seconds after the cursor reached it.
+
+    1 when it is not pulsing, up to ``1 + PULSE_GROWTH`` in the middle of the pulse.
+    """
+    if not 0.0 <= elapsed < PULSE_SECONDS:
+        return 1.0
+    return 1.0 + PULSE_GROWTH * math.sin(math.pi * elapsed / PULSE_SECONDS)
+
+
+def breath_scale(seconds: float) -> float:
+    """The size of the awaited chord's heads at a time: between 1 and ``1 + BREATH_GROWTH``."""
+    return 1.0 + BREATH_GROWTH * (1.0 - math.cos(2.0 * math.pi * seconds / BREATH_SECONDS)) / 2.0
+
+
+def spell_midi(midi: int) -> Pitch:
+    """A MIDI number as a pitch, with sharps: enough to place a played note on the staff."""
+    step, alter = _SHARP_SPELLING[midi % 12]
+    return Pitch(step, alter, midi // 12 - 1)
+
+
+def nearest_staff(midi: int, staves: Iterable[Staff], position: Fraction) -> Staff | None:
+    """The staff a played pitch sits nearest the middle of, in its clef at a moment."""
+    pitch = spell_midi(midi)
+    return min(
+        staves,
+        key=lambda staff: abs(staff_position(pitch, staff.clef_at(position))),
+        default=None,
+    )
+
+
+class PracticeDisplay:
+    """The switches of the practice view, the notes it draws, and how it draws them."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self.shadow = False
+        self.pulse = False
+        self.bars = False
+        self._score: Score | None = None
+        self._seconds_at: Callable[[Fraction], float] | None = None
+        self._onsets: list[Fraction] = []
+        self._at: dict[Fraction, list[int]] = {}
+        self._events: dict[int, Event] = {}
+        self._played: tuple[tuple[int, Fraction], ...] = ()
+        self._staves: frozenset[int] = frozenset()
+
+    @property
+    def active(self) -> bool:
+        """Whether any part is switched on."""
+        return self.shadow or self.pulse or self.bars
+
+    def set_score(self, score: Score, seconds_at: Callable[[Fraction], float]) -> None:
+        """Take the notes of a score: where each begins, for the pulse and the bars."""
+        self._score, self._seconds_at = score, seconds_at
+        self._events = {}
+        self._at = {}
+        for event in score.events():
+            if event.kind is EventKind.NOTE and not event.grace:
+                self._events[event.id] = event
+                self._at.setdefault(event.onset, []).append(event.id)
+        self._onsets = sorted(self._at)
+
+    def set_played(self, played: Iterable[tuple[int, Fraction]], staves: Iterable[int]) -> None:
+        """The notes played so far (MIDI number, written position) and the staves practised."""
+        self._played = tuple(played)
+        self._staves = frozenset(staves)
+
+    # The pulse ---------------------------------------------------------------------------
+
+    def scales(self, cursor: Fraction | None, awaited: frozenset[int]) -> Mapping[int, float]:
+        """How much bigger to draw the heads of some events right now."""
+        if not self.pulse:
+            return {}
+        found: dict[int, float] = {}
+        if cursor is not None and self._onsets and self._seconds_at is not None:
+            index = bisect_right(self._onsets, cursor) - 1
+            if index >= 0:
+                onset = self._onsets[index]
+                elapsed = self._seconds_at(cursor) - self._seconds_at(onset)
+                grow = pulse_scale(elapsed)
+                if grow != 1.0:
+                    found.update(dict.fromkeys(self._at[onset], grow))
+        if awaited:
+            found.update(dict.fromkeys(awaited, breath_scale(self._clock())))
+        return found
+
+    # Painting ----------------------------------------------------------------------------
+
+    def paint(
+        self,
+        painter: QPainter,
+        layout: Layout,
+        zoom: float,
+        marks: Mapping[int, Verdict],
+        top: float,
+        bottom: float,
+    ) -> None:
+        """Paint the shadow and the bars for what shows between two heights, in pixels."""
+        if self.bars:
+            self._paint_bars(painter, layout, zoom, marks, top, bottom)
+        if self.shadow:
+            self._paint_shadow(painter, layout, zoom)
+
+    def _paint_bars(
+        self,
+        painter: QPainter,
+        layout: Layout,
+        zoom: float,
+        marks: Mapping[int, Verdict],
+        top: float,
+        bottom: float,
+    ) -> None:
+        current = theme.current()
+        painter.setPen(Qt.PenStyle.NoPen)
+        for box, event_id, note in layout.targets:
+            event = self._events.get(event_id)
+            if note is None or event is None or box.bottom * zoom < top or box.top * zoom > bottom:
+                continue
+            ends = self._bar_end(layout, event)
+            if ends is None or ends - box.right < 0.4:
+                continue
+            verdict = marks.get(event_id)
+            colour = QColor(current.q(_VERDICT_COLOURS[verdict] if verdict else "accent"))
+            colour.setAlpha(120)
+            painter.setBrush(colour)
+            middle = (box.top + box.bottom) / 2
+            rect = QRectF(
+                box.right * zoom,
+                (middle - BAR_HEIGHT / 2) * zoom,
+                (ends - box.right) * zoom,
+                BAR_HEIGHT * zoom,
+            )
+            painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+
+    @staticmethod
+    def _bar_end(layout: Layout, event: Event) -> float | None:
+        """Where a note ends on its line, in staff spaces: at the next column, or the line's end."""
+        index = layout.system_of(event.onset)
+        if index is None:
+            return None
+        system = layout.systems[index]
+        if event.end >= system.end:
+            return system.stops[-1].x - 0.8
+        place = layout.cursor(event.end)
+        return None if place is None else place.x - 0.5
+
+    def _paint_shadow(self, painter: QPainter, layout: Layout, zoom: float) -> None:
+        if self._score is None:
+            return
+        current = theme.current()
+        fill = QColor(current.q("text_muted"))
+        fill.setAlpha(110)
+        painter.setPen(QPen(QColor(current.q("text_secondary")), max(zoom * 0.08, 1.0)))
+        painter.setBrush(fill)
+        practised = [s for s in self._score.staves if not self._staves or s.number in self._staves]
+        for midi, position in self._played:
+            self._shadow_head(painter, layout, zoom, practised, midi, position)
+
+    def _shadow_head(
+        self,
+        painter: QPainter,
+        layout: Layout,
+        zoom: float,
+        staves: list[Staff],
+        midi: int,
+        position: Fraction,
+    ) -> None:
+        index = layout.system_of(position)
+        place = layout.cursor(position)
+        staff = nearest_staff(midi, staves, position)
+        if index is None or place is None or staff is None:
+            return
+        system = layout.systems[index]
+        spot = self._staff_top(system, staff)
+        if spot is None:
+            return
+        steps = staff_position(spell_midi(midi), staff.clef_at(position))
+        y = y_of(steps, spot)
+        painter.drawEllipse(QPointF(place.x * zoom, y * zoom), 0.62 * zoom, 0.46 * zoom)
+        if abs(steps) > 5:
+            painter.drawLine(
+                QPointF((place.x - 1.0) * zoom, y * zoom), QPointF((place.x + 1.0) * zoom, y * zoom)
+            )
+
+    @staticmethod
+    def _staff_top(system: System, staff: Staff) -> float | None:
+        numbers = system.staff_numbers or tuple(range(len(system.staff_tops)))
+        return system.staff_tops[numbers.index(staff.number)] if staff.number in numbers else None

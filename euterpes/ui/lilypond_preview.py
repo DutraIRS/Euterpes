@@ -1,127 +1,178 @@
-"""Show LilyPond's print-quality SVG output without blocking the editor."""
+"""Print preview: the pages LilyPond engraves, in a scrollable window you can zoom.
+
+When LilyPond's SVG pages carry point-and-click links, a click on the page asks the editor to
+go to the place in the text that the nearest link points at. The nearest link is found by where
+each link's picture is moved to, which for a note is its head, so the click has to be near the
+note rather than on it. Pages are made on a worker thread; the window never waits for LilyPond.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal, Slot
-from PySide6.QtSvgWidgets import QSvgWidget
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QMouseEvent, QPainter
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (
     QDialog,
-    QFileDialog,
+    QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPushButton,
     QScrollArea,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from euterpes.core.engraved import Link, nearest_link, text_links
 from euterpes.core.ports import Engraver
+from euterpes.i18n import _
+from euterpes.ui.background import run_in_background
+
+SOURCE_NAME = "score.ly"
+ZOOM_STEP = 1.25
+MIN_ZOOM, MAX_ZOOM = 0.2, 5.0
+REACH = 0.02
+"""How far from a link a click still counts, as a share of the page's width."""
 
 
-class _Signals(QObject):
-    """Deliver worker completion to Qt's UI thread."""
+class PageView(QWidget):
+    """One engraved page, painted from its SVG."""
 
-    succeeded = Signal(object)
-    failed = Signal(str)
-    done = Signal()
+    picked = Signal(object)
+    """The link that a click found, when there is one near it."""
 
-
-class _Task(QRunnable):
-    """Run one blocking LilyPond operation outside the UI thread."""
-
-    def __init__(self, operation: Callable[[], object]) -> None:
-        super().__init__()
-        self.setAutoDelete(False)
-        self._operation = operation
-        self.signals = _Signals()
-
-    @Slot()
-    def run(self) -> None:
-        """Execute the operation and deliver its result or error."""
-        try:
-            self.signals.succeeded.emit(self._operation())
-        except Exception as error:
-            self.signals.failed.emit(str(error))
-        finally:
-            self.signals.done.emit()
-
-
-class LilyPondPreviewDialog(QDialog):
-    """Render SVG pages and offer PDF export from the current editor text."""
-
-    def __init__(self, source: str, engraver: Engraver, parent: QWidget | None = None) -> None:
+    def __init__(self, svg: bytes, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._source = source
-        self._engraver = engraver
-        self._pool = QThreadPool.globalInstance()
-        self._tasks: list[_Task] = []
-        self._pages = QTabWidget()
-        self._status = QLabel("Rendering with LilyPond…")
-        self._export = QPushButton("Export PDF…")
-        self._export.setEnabled(False)
-        self.setWindowTitle("LilyPond engraved preview")
-        self.resize(900, 700)
-        layout = QVBoxLayout(self)
-        layout.addWidget(self._status)
-        layout.addWidget(self._pages, 1)
-        layout.addWidget(self._export, 0, Qt.AlignmentFlag.AlignRight)
-        self._export.clicked.connect(self._choose_pdf_path)
-        self._start(self._engraver.render_svg, self._show_pages)
+        self.renderer = QSvgRenderer(svg, self)
+        self.links = text_links(svg, SOURCE_NAME)
+        self._zoom = 1.0
+        self._apply_zoom()
 
-    def _start(self, operation, complete) -> None:
-        """Start a LilyPond operation and connect its completion callbacks."""
-        task = _Task(lambda: operation(self._source))
-        task.signals.succeeded.connect(complete)
-        task.signals.failed.connect(self._show_error)
-        self._queue(task)
+    @property
+    def natural_size(self) -> QSize:
+        """The page at 100 %."""
+        return self.renderer.defaultSize()
 
-    def _queue(self, task: _Task) -> None:
-        """Keep the runnable alive until Qt reports completion."""
-        self._tasks.append(task)
-        task.signals.done.connect(lambda: self._tasks.remove(task) if task in self._tasks else None)
-        self._pool.start(task)
+    def set_zoom(self, zoom: float) -> None:
+        """Show the page at ``zoom`` times its natural size."""
+        self._zoom = min(max(zoom, MIN_ZOOM), MAX_ZOOM)
+        self._apply_zoom()
 
-    @Slot(object)
-    def _show_pages(self, pages: tuple[bytes, ...]) -> None:
-        """Display each returned SVG page in a scrollable tab."""
-        for number, payload in enumerate(pages, start=1):
-            svg = QSvgWidget()
-            svg.load(payload)
-            svg.setMinimumSize(640, 420)
-            scroll = QScrollArea()
-            scroll.setWidget(svg)
-            scroll.setWidgetResizable(True)
-            self._pages.addTab(scroll, f"Page {number}")
-        self._status.setText(f"{len(pages)} page(s) engraved by LilyPond.")
-        self._export.setEnabled(True)
-
-    @Slot(str)
-    def _show_error(self, message: str) -> None:
-        """Report an engraver error without closing the editor."""
-        self._status.setText("LilyPond could not engrave this source.")
-        self._export.setEnabled(self._pages.count() > 0)
-        QMessageBox.warning(self, "LilyPond preview", message)
-
-    def _choose_pdf_path(self) -> None:
-        """Ask for a PDF destination and render it in the worker pool."""
-        path, _ = QFileDialog.getSaveFileName(
-            self, "Export engraved score", "score.pdf", "PDF files (*.pdf)"
+    def _apply_zoom(self) -> None:
+        size = self.natural_size
+        self.setFixedSize(
+            max(round(size.width() * self._zoom), 1), max(round(size.height() * self._zoom), 1)
         )
-        if not path:
-            return
-        if not path.lower().endswith(".pdf"):
-            path += ".pdf"
-        self._status.setText("Exporting PDF…")
-        self._export.setEnabled(False)
-        task = _Task(lambda: self._engraver.export_pdf(self._source, path))
-        task.signals.succeeded.connect(lambda _result: self._pdf_saved(path))
-        task.signals.failed.connect(self._show_error)
-        self._queue(task)
+        self.update()
 
-    def _pdf_saved(self, path: str) -> None:
-        """Confirm that the PDF was written."""
-        self._status.setText(f"PDF saved to {path}")
-        self._export.setEnabled(True)
+    def paintEvent(self, _event: object) -> None:  # noqa: N802 - Qt's name
+        """Paint the page on white, whatever the theme."""
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), Qt.GlobalColor.white)
+        self.renderer.render(painter, QRectF(self.rect()))
+        painter.end()
+
+    def pick(self, x: float, y: float) -> Link | None:
+        """Find the link near a point of the page, given in the SVG's own units."""
+        box = self.renderer.viewBoxF()
+        link = nearest_link(self.links, x, y, box.width() * REACH)
+        if link is not None:
+            self.picked.emit(link)
+        return link
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Turn a click into a point of the SVG and look for a link there."""
+        box = self.renderer.viewBoxF()
+        if self.width() and self.height():
+            point = event.position()
+            self.pick(
+                box.x() + point.x() / self.width() * box.width(),
+                box.y() + point.y() / self.height() * box.height(),
+            )
+
+
+class PreviewDialog(QDialog):
+    """LilyPond's pages for a score text, in one scrolling column."""
+
+    failed = Signal(object)
+    """The :class:`EngravingError`, when LilyPond could not engrave."""
+
+    def __init__(
+        self,
+        text: str,
+        engraver: Engraver,
+        go_to: Callable[[int, int], None],
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._go_to = go_to
+        self._closed = False
+        self.pages: list[PageView] = []
+        self._zoom = 1.0
+        self.status = QLabel(_("Engraving with LilyPond…"))
+        self.column = QVBoxLayout()
+        self.column.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        self.scroll = QScrollArea()
+        self.setWindowTitle(_("Print preview with LilyPond"))
+        self.resize(900, 700)
+        holder = QWidget()
+        holder.setLayout(self.column)
+        self.scroll.setWidget(holder)
+        self.scroll.setWidgetResizable(True)
+        bar = QHBoxLayout()
+        for label, action in (
+            (_("Zoom out"), lambda: self.zoom_by(1 / ZOOM_STEP)),
+            (_("Zoom in"), lambda: self.zoom_by(ZOOM_STEP)),
+            (_("Fit width"), self.fit_width),
+        ):
+            button = QPushButton(label)
+            button.clicked.connect(lambda _checked=False, action=action: action())
+            bar.addWidget(button)
+        bar.addStretch(1)
+        bar.addWidget(self.status)
+        layout = QVBoxLayout(self)
+        layout.addLayout(bar)
+        layout.addWidget(self.scroll, 1)
+        run_in_background(lambda: engraver.engrave(text, "svg", links=True), self._engraved)
+
+    def closeEvent(self, event: object) -> None:  # type: ignore[override]  # noqa: N802
+        """Ignore LilyPond's answer if it comes after the window is closed."""
+        self._closed = True
+        super().closeEvent(event)  # type: ignore[arg-type]
+
+    def _engraved(self, result: object) -> None:
+        if self._closed:
+            return
+        if isinstance(result, Exception):
+            self.status.setText(_("LilyPond could not engrave this score."))
+            self.failed.emit(result)
+            return
+        pages: tuple[bytes, ...] = result  # type: ignore[assignment]
+        for payload in pages:
+            page = PageView(payload)
+            page.picked.connect(self._jump)
+            self.column.addWidget(page)
+            self.pages.append(page)
+        self.fit_width()
+        clickable = any(page.links for page in self.pages)
+        note = _("Click near a note to find it in the text.") if clickable else ""
+        self.status.setText(_("{count} page(s).").format(count=len(pages)) + " " + note)
+
+    def _jump(self, link: Link) -> None:
+        self._go_to(link.line, link.column)
+
+    def zoom_by(self, factor: float) -> None:
+        """Make every page larger or smaller."""
+        self._zoom = min(max(self._zoom * factor, MIN_ZOOM), MAX_ZOOM)
+        for page in self.pages:
+            page.set_zoom(self._zoom)
+
+    def fit_width(self) -> None:
+        """Make the pages as wide as the window."""
+        if not self.pages:
+            return
+        available = max(self.scroll.viewport().width() - 30, 100)
+        width = max(page.natural_size.width() for page in self.pages) or 1
+        self._zoom = min(max(available / width, MIN_ZOOM), MAX_ZOOM)
+        for page in self.pages:
+            page.set_zoom(self._zoom)

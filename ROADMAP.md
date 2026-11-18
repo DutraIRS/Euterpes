@@ -37,21 +37,21 @@ themes, the error window, the update notice and the first version of the adventu
 
 ## B. Practice (M5, M6)
 
-- [ ] **B1 What you played, as a shadow.** The notes you play are drawn faintly under each
+- [x] **B1 What you played, as a shadow.** The notes you play are drawn faintly under each
   staff, at the time you played them, so early, late and wrong notes can be seen.
-- [ ] **B2 The current note throbs.** When the cursor reaches a note, its head grows and
+- [x] **B2 The current note throbs.** When the cursor reaches a note, its head grows and
   shrinks back once.
-- [ ] **B3 Duration bars.** A bar after each note head whose length is the note's length, as
+- [x] **B3 Duration bars.** A bar after each note head whose length is the note's length, as
   in a piano roll.
-- [ ] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
+- [x] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
   remembered between sessions, in both Wait for me and Keep tempo. *Done when* each has a UI
   test with a fake clock and the drawing is checked on a screenshot.
 - [x] **B5 Delay calibration.** Tap along with clicks to measure the delay of a keyboard or a
   microphone; the measured delay is subtracted. *Done when* a recorded tap sequence gives the
   expected delay in a test.
-- [ ] **B6 Loop.** Choose bars on the score to repeat, optionally starting slower and speeding
+- [x] **B6 Loop.** Choose bars on the score to repeat, optionally starting slower and speeding
   up each time.
-- [ ] **B7 Where it is hard, and what to practise.** Practice notices patterns in what goes
+- [x] **B7 Where it is hard, and what to practise.** Practice notices patterns in what goes
   wrong across sessions: particular bars, a hand, leaps, accidentals and keys, dotted or
   syncopated rhythms, fast passages, notes on ledger lines. It suggests what to practise
   next ("the left hand of bars 9 to 12, slowly", "dotted rhythms", "scales in E flat"), with
@@ -60,7 +60,7 @@ themes, the error window, the update notice and the first version of the adventu
 
 ## C. Sound
 
-- [ ] **C1 Your own soundfonts.** Options ▸ Sound adds an SF2 file from disk, lists its
+- [x] **C1 Your own soundfonts.** Options ▸ Sound adds an SF2 file from disk, lists its
   instruments, chooses one for playback and one for the tuner's tone, and removes it. A
   `SoundfontSynth` behind the existing `Synth` port plays it; the built-in synthesiser stays
   the fallback. *Done when* a small SF2 file in the tests plays the right sample for each
@@ -73,9 +73,9 @@ themes, the error window, the update notice and the first version of the adventu
 
 - [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
   notes for the corpus.
-- [ ] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
-  new score, quantised as the MIDI importer does.
-- [ ] **D3 LilyPond engraving, when installed.** Export ▸ PDF engraved by LilyPond, and a
+- [x] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
+  new score, quantised as the MIDI importer does. (Triplet grids are not offered yet.)
+- [x] **D3 LilyPond engraving, when installed.** Export ▸ PDF engraved by LilyPond, and a
   preview, through `adapters/lilypond.py` (M3). *Done when* tests pass against a fake
   LilyPond program and the menu item appears only when LilyPond is found.
 
@@ -130,7 +130,7 @@ themes, the error window, the update notice and the first version of the adventu
   library; composition; import and export; command line; privacy; keyboard shortcuts; FAQ;
   architecture and development. *Done when* English is complete and the overview, tutorial,
   getting started and FAQ are in every language.
-- [ ] **I3 Screenshots** of every page, light and dark, rendered from the real program by one
+- [x] **I3 Screenshots** of every page, light and dark, rendered from the real program by one
   command (`tools/screenshots.py`).
 - [ ] **I4 Videos.** Short clips of real use (the cursor following the music, dragging a
   note, practice marks, the tuner), rendered from the program, with narration made by speech

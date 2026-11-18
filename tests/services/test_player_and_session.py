@@ -4,10 +4,14 @@ from fractions import Fraction
 
 import pytest
 
+from euterpes.core.looping import LoopRegion, Ramp
 from euterpes.core.transport import TransportState
 from euterpes.services.player import Player
 from euterpes.services.session import Session
+from tests.builders import simple_score
 from tests.fakes import FakeClock, RecordingSynth
+
+SIXTEEN = " ".join(["C4:1/4"] * 16)  # four bars of two seconds at 120 crotchets a minute
 
 SCALE = r"\relative c' { \time 4/4 \tempo 4 = 120 c4 d e f | g1 }"
 
@@ -121,6 +125,34 @@ def test_a_player_without_a_score_answers_safely(clock, synth):
     empty.seek(Fraction(1))
     empty.tick()
     assert empty.timeline is None
+
+
+def test_a_loop_wraps_and_each_pass_is_faster_up_to_the_written_tempo(clock, synth):
+    looping = Player(clock, synth, lookahead=0.1)
+    looping.load(simple_score(SIXTEEN, tempo=120))
+    looping.set_loop(LoopRegion(Fraction(1), Fraction(3)), Ramp(start=50, step=25))
+    assert looping.loop_seconds == (2.0, 6.0)
+    assert looping.rate == 0.5
+    looping.seek(Fraction(1))
+    looping.play()
+    rates = {}
+    for _ in range(round(30 / 0.05)):
+        looping.tick()
+        rates.setdefault(looping.laps, looping.rate)
+        clock.advance(0.05)
+    assert [rates[lap] for lap in range(4)] == [0.5, 0.75, 1.0, 1.0]
+    assert 2.0 <= looping.position() < 6.0
+
+
+def test_clearing_the_loop_gives_back_the_chosen_tempo(clock, synth):
+    looping = Player(clock, synth)
+    looping.load(simple_score(SIXTEEN, tempo=120))
+    looping.set_rate(0.8)
+    looping.set_loop(LoopRegion(Fraction(0), Fraction(1)), Ramp(start=40, step=10))
+    assert looping.rate == 0.4
+    looping.set_loop(None)
+    assert looping.rate == 0.8
+    assert looping.loop is None
 
 
 def test_a_session_reads_its_text_and_knows_when_it_changed():

@@ -44,13 +44,17 @@ def _sound():  # type: ignore[no-untyped-def]
     """
     from euterpes.adapters.audio import PortAudioOutput, SilentOutput
     from euterpes.adapters.clock import StreamClock
+    from euterpes.dsp.switching import SwitchingSynth, SwitchingTone
     from euterpes.dsp.synth import AdditiveSynth
     from euterpes.dsp.tone import ReferenceTone, mix
     from euterpes.dsp.volume import MasterVolume
+    from euterpes.ui import soundfonts
 
     output = PortAudioOutput()
-    synth = AdditiveSynth(output.sample_rate)
-    tone = ReferenceTone(output.sample_rate)
+    synth = SwitchingSynth(AdditiveSynth(output.sample_rate))
+    tone = SwitchingTone(ReferenceTone(output.sample_rate))
+    soundfonts.on_change(lambda: soundfonts.apply(synth, tone))
+    soundfonts.apply(synth, tone)  # the user's own soundfont, if one is chosen and readable
     volume = MasterVolume(mix(synth.render, tone.render))
     try:
         output.start(volume.render)
@@ -92,10 +96,12 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
     from euterpes import i18n, settings
+    from euterpes.adapters.lilypond import LilyPondAdapter
     from euterpes.adapters.mp3 import LameEncoder
     from euterpes.adapters.updates import available_update
-    from euterpes.paths import resource_path
+    from euterpes.paths import local_data_dir, resource_path
     from euterpes.services.player import Player
+    from euterpes.services.progress import Progress
     from euterpes.services.session import Session
     from euterpes.ui.error_dialog import ErrorReporter
     from euterpes.ui.main_window import MainWindow, welcome_text
@@ -121,6 +127,8 @@ def main(argv: list[str] | None = None) -> int:
         tone=tone,
         importer=importer,
         mp3=LameEncoder(),
+        progress=Progress(local_data_dir()),
+        engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
     )
     reporter = ErrorReporter(window)
     sys.excepthook = reporter.hook

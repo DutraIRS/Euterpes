@@ -33,6 +33,7 @@ from euterpes.core.model import Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
 from euterpes.ui import theme
+from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.score_painter import Colours, ScorePainter
 
 BAND_MINIMUM = 6
@@ -80,6 +81,8 @@ class ScoreView(QWidget):
     """An editing key: "up", "octave down", "rest", "value 2", "add c" and so on."""
     zoom_requested = Signal(float)
     """Ctrl and the wheel: a factor to zoom by."""
+    bars_chosen = Signal(int, int)
+    """Alt and a click or drag over bars: the indices of the first and the last bar."""
 
     def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -96,6 +99,10 @@ class ScoreView(QWidget):
         self._drag: _Drag | None = None
         self._band: tuple[QPointF, QPointF, bool] | None = None
         self._hover: frozenset[int] = frozenset()
+        self._loop: tuple[Fraction, Fraction] | None = None
+        self._bars: tuple[int, int] | None = None
+        self.practice = PracticeDisplay()
+        """The shadow, pulse and duration bars shown while practising."""
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.setAcceptDrops(True)
@@ -107,7 +114,13 @@ class ScoreView(QWidget):
         """Show a score. ``seconds_at`` gives seconds of written positions, for constant speed."""
         self._score = score
         self._seconds_at = seconds_at
+        self.practice.set_score(score, seconds_at)
         self._relayout()
+
+    def tick_animation(self) -> None:
+        """Redraw while something pulses on its own, such as the chord the music waits for."""
+        if self.practice.pulse and self._awaited:
+            self.update()
 
     def set_constant_speed(self, enabled: bool) -> None:
         """Space notes by time, so the cursor moves at one speed, or engraved as usual."""
@@ -195,7 +208,8 @@ class ScoreView(QWidget):
         }
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
         events.update(dict.fromkeys(self._selected | self._hover, current.q("accent")))
-        return Colours(current.q("paper"), current.q("ink"), events)
+        scales = self.practice.scales(self._cursor, self._awaited)
+        return Colours(current.q("paper"), current.q("ink"), events, scales)
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the paper, the music that shows, and the cursor."""
@@ -205,16 +219,77 @@ class ScoreView(QWidget):
         if self._layout is not None:
             top, bottom = event.rect().top() - 40, event.rect().bottom() + 40
             z = self._zoom
+            self._paint_loop(painter)
             systems = [
                 system
                 for system in self._layout.systems
                 if system.bottom * z >= top and system.top * z <= bottom
             ]
             self._painter.paint(painter, self._layout, z, colours, systems)
+            self.practice.paint(painter, self._layout, z, self._marks, top, bottom)
             self._paint_cursor(painter)
             self._paint_ghost(painter)
         self._paint_band(painter)
         painter.end()
+
+    def set_loop(self, start: Fraction | None, end: Fraction | None) -> None:
+        """Shade the bars from written position ``start`` to ``end``; None for both clears it."""
+        loop = None if start is None or end is None else (start, end)
+        if loop != self._loop:
+            self._loop = loop
+            self.update()
+
+    @property
+    def loop(self) -> tuple[Fraction, Fraction] | None:
+        """The shaded region, or None."""
+        return self._loop
+
+    def _shown_loop(self) -> tuple[Fraction, Fraction] | None:
+        """The region shaded now: the bars being chosen with Alt, else the loop."""
+        if self._bars is not None and self._score is not None:
+            bars = self._score.bars
+            low, high = sorted(self._bars)
+            return bars[low].start, bars[high].end
+        return self._loop
+
+    def _paint_loop(self, painter: QPainter) -> None:
+        """A translucent band behind the bars that are repeated."""
+        shown = self._shown_loop()
+        if shown is None or self._layout is None:
+            return
+        fill = QColor(theme.current().accent)
+        fill.setAlpha(40)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(fill)
+        z = self._zoom
+        for left, top, right, bottom in self._layout.bands(*shown):
+            painter.drawRect(QRectF(left * z, top * z, (right - left) * z, (bottom - top) * z))
+
+    def _bar_under(self, x: float, y: float) -> int | None:
+        """The index of the bar under a point, or None off the music."""
+        if self._layout is None or self._score is None:
+            return None
+        position = self._layout.position_at(x, y)
+        if position is None:
+            return None
+        return next(
+            (bar.index for bar in self._score.bars if bar.start <= position < bar.end), None
+        )
+
+    def _choose_bars(self, event: QMouseEvent, starting: bool) -> None:
+        """Alt and the mouse: begin choosing bars where it is pressed, and follow it."""
+        bar = self._bar_under(*self._point(event))
+        if bar is None:
+            return
+        self._bars = (bar, bar) if starting or self._bars is None else (self._bars[0], bar)
+        self.update()
+
+    def _finish_bars(self) -> None:
+        """Let go of the mouse after choosing bars."""
+        chosen, self._bars = self._bars, None
+        self.update()
+        if chosen is not None:
+            self.bars_chosen.emit(*sorted(chosen))
 
     def _paint_band(self, painter: QPainter) -> None:
         """The rectangle being dragged to select notes."""
@@ -278,6 +353,9 @@ class ScoreView(QWidget):
         super().mousePressEvent(event)
         if self._layout is None or event.button() is not Qt.MouseButton.LeftButton:
             return
+        if event.modifiers() & Qt.KeyboardModifier.AltModifier:
+            self._choose_bars(event, starting=True)
+            return
         x, y = self._point(event)
         hit = self._layout.event_at(x, y)
         self._drag = None
@@ -298,6 +376,9 @@ class ScoreView(QWidget):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While a note is held, move its ghost up or down the staff, a step at a time."""
+        if self._bars is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._choose_bars(event, starting=False)
+            return
         if self._band is not None and event.buttons() & Qt.MouseButton.LeftButton:
             start, _now, extend = self._band
             self._band = (start, event.position(), extend)
@@ -315,6 +396,9 @@ class ScoreView(QWidget):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Let go: finish a dragged note, a rectangle, or a click on the bare staff."""
+        if self._bars is not None:
+            self._finish_bars()
+            return
         band, self._band = self._band, None
         if band is not None and self._layout is not None:
             self._finish_band(*band)

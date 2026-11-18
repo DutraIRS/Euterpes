@@ -18,6 +18,10 @@ licence texts are in the repositories linked from each entry.
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
 | Audiveris, homr, oemer | AGPL v3 (Audiveris, homr); MIT (oemer) | Never bundled. Run as separate programs the user installs |
 
+No soundfont is bundled. Euterpes can play a SoundFont 2 file you bring yourself (Options,
+Sound); it reads the file from your disk and does not download one. Free soundfonts exist, and
+each has its own licence, which is yours to check.
+
 LAME is built into the `lameenc` module, which is itself LGPL. It stays a separate module
 (a `.pyd` file next to the program, replaceable) that Euterpes imports only when you export an
 MP3; Euterpes' own code is not combined with it. No component with a stronger copyleft licence is

@@ -57,6 +57,8 @@ class TransportBar(QWidget):
     metronome_toggled = Signal(bool)
     count_in_changed = Signal(int)
     constant_speed_toggled = Signal(bool)
+    loop_toggled = Signal(bool)
+    """Repeat the chosen bars (chosen in the practice panel or with Alt on the score)."""
     mic_clicked = Signal()
     """The microphone button was clicked: switch the global microphone mute."""
     sound_toggled = Signal(bool)
@@ -73,6 +75,7 @@ class TransportBar(QWidget):
         self._tempo = QSpinBox()
         self._metronome = _tool("metronome", _("Click along with the music"), checkable=True)
         self._count_in = QSpinBox()
+        self._loop = _tool("loop", _("Repeat the chosen bars"), checkable=True)
         self._constant = QCheckBox(_("Constant speed"))
         self.pendulum = PendulumView(compact=True)
         self._where = QLabel()
@@ -108,7 +111,7 @@ class TransportBar(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(8, 3, 8, 3)
         row.setSpacing(6)
-        for widget in (self._play, self._stop, QLabel(_("Tempo")), self._tempo):
+        for widget in (self._play, self._stop, self._loop, QLabel(_("Tempo")), self._tempo):
             row.addWidget(widget)
         row.addSpacing(10)
         for widget in (self._metronome, self.pendulum, self._count_in, self._constant):
@@ -134,6 +137,7 @@ class TransportBar(QWidget):
         self._metronome.toggled.connect(self.metronome_toggled)
         self._count_in.valueChanged.connect(self.count_in_changed)
         self._constant.toggled.connect(self.constant_speed_toggled)
+        self._loop.toggled.connect(self.loop_toggled)
         self._mic.clicked.connect(self.mic_clicked)
         self._problems.clicked.connect(self.problems_clicked)
         self._sound.toggled.connect(self._sound_switched)
@@ -184,6 +188,17 @@ class TransportBar(QWidget):
     def mic_state(self) -> MicState:
         """What the microphone button shows."""
         return self._mic_state
+
+    def show_loop(self, on: bool) -> None:
+        """Show the Loop button pressed or not, without emitting a signal."""
+        self._loop.blockSignals(True)
+        self._loop.setChecked(on)
+        self._loop.blockSignals(False)
+
+    @property
+    def loop_button(self) -> QWidget:
+        """The Loop button."""
+        return self._loop
 
     def show_sound(self, muted: bool) -> None:
         """Show the speaker on or off, without emitting a signal."""
@@ -249,6 +264,7 @@ class TransportBar(QWidget):
         """Draw the icons again in the colours of a new theme."""
         self._play.setProperty("glyph", None)
         self._stop.setIcon(icons.icon("stop"))
+        self._loop.setIcon(icons.icon("loop"))
         self._metronome.setIcon(icons.icon("metronome"))
         self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_mic(self._mic_state)

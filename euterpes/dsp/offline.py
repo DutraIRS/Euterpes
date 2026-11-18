@@ -9,12 +9,15 @@ hearing the moment it is added, with no external program asked for.
 from __future__ import annotations
 
 import wave
+from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 
 from euterpes.core.model import Score
 from euterpes.core.playback import performance
+from euterpes.core.ports import Synth
 from euterpes.core.timing import Timeline
 from euterpes.dsp.synth import AdditiveSynth
 
@@ -26,8 +29,28 @@ BLOCK_FRAMES = 4096
 """Samples rendered at a time."""
 
 
-def render_score(score: Score, sample_rate: int = 44100) -> np.ndarray:
-    """The whole performance of a score, as float32 samples within -1 to 1."""
+class RenderingSynth(Synth, Protocol):
+    """A synthesiser that can also be rendered in blocks."""
+
+    def render(self, frames: int) -> np.ndarray:
+        """The next ``frames`` samples."""
+        ...
+
+
+SynthFactory = Callable[[int], RenderingSynth]
+"""Makes a synthesiser for a sample rate."""
+
+
+def render_score(
+    score: Score, sample_rate: int = 44100, synth_factory: SynthFactory | None = None
+) -> np.ndarray:
+    """The whole performance of a score, as float32 samples within -1 to 1.
+
+    Args:
+        score: What to render.
+        sample_rate: Samples per second.
+        synth_factory: Makes the synthesiser that plays it; the built-in one when None.
+    """
     notes = performance(score, Timeline(score))
     changes = sorted(
         [(note.end, 0, note) for note in notes] + [(note.start, 1, note) for note in notes],
@@ -35,7 +58,7 @@ def render_score(score: Score, sample_rate: int = 44100) -> np.ndarray:
     )
     duration = max((note.end for note in notes), default=0.0) + TAIL_SECONDS
     total = max(round(duration * sample_rate), 1)
-    synth = AdditiveSynth(sample_rate)
+    synth = (synth_factory or AdditiveSynth)(sample_rate)
     samples = np.empty(total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):

@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes import APP_NAME, DOCS_URL, SPONSOR_URL, __version__, settings
+from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import by_name
@@ -51,7 +52,7 @@ from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Key
-from euterpes.core.ports import MidiInput, Mp3Encoder
+from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder
 from euterpes.core.transport import TransportState
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.dsp.tone import ReferenceTone
@@ -64,8 +65,10 @@ from euterpes.services.importing import (
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice
+from euterpes.services.progress import Progress
+from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons
+from euterpes.ui import icons, soundfonts
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
@@ -74,11 +77,14 @@ from euterpes.ui.imports import Imports
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
+from euterpes.ui.lilypond_controller import LilyPondController
+from euterpes.ui.loop_controller import LoopController
 from euterpes.ui.metronome_page import MetronomePage
 from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTISE, TUNER, WRITE, NavRail
 from euterpes.ui.palette import Palette
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
+from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.staff_editor import StaffEditor
@@ -126,7 +132,7 @@ def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None
     """
     if kind == "mp3" and (encoder is None or not encoder.available()):
         raise RuntimeError(MP3_MISSING)
-    samples = render_score(score, SAMPLE_RATE)
+    samples = render_score(score, SAMPLE_RATE, soundfonts.render_factory())
     if kind == "wav":
         write_wav(path, samples, SAMPLE_RATE)
     else:
@@ -163,6 +169,8 @@ class MainWindow(QMainWindow):
         importer: Importer | None = None,
         tone: ReferenceTone | None = None,
         mp3: Mp3Encoder | None = None,
+        progress: Progress | None = None,
+        engraver: Engraver | None = None,
     ) -> None:
         super().__init__()
         self._mp3 = mp3
@@ -200,13 +208,31 @@ class MainWindow(QMainWindow):
         self._library_page = LibraryPage()
         self._library = LibraryController(self, self._library_page, music_font)
         self._imports = Imports(self, importer or Importer())
+        self._recording = RecordingController(self, player, Recorder(player), midi, listener)
         self._composition = CompositionPage()
         self._practice = PracticeController(
-            Practice(player), player, self._panel, self._keyboard, self._view, midi, listener
+            Practice(player),
+            player,
+            self._panel,
+            self._keyboard,
+            self._view,
+            midi,
+            listener,
+            progress,
         )
+        self._loop = LoopController(self._panel.loop, player, self._view, self._bar)
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._export_menu = QMenu(_("Export"), self)
+        self._lilypond = LilyPondController(
+            self,
+            engraver,
+            self._editor,
+            self.flash,
+            self._export_suggestion,
+            lambda path: settings.put(settings.LAST_FOLDER, str(path.parent)),
+            lambda: self.show_text_panel(True),
+        )
         self._tool_buttons: list[tuple[QToolButton, str]] = []
         self._text_toggle = QToolButton()
         self._text_toggle.setCheckable(True)
@@ -256,6 +282,7 @@ class MainWindow(QMainWindow):
         for kind, (title, _pattern, _suffix) in EXPORTS.items():
             action = self._export_menu.addAction(_(title) + "…")
             action.triggered.connect(lambda _checked=False, kind=kind: self.export(kind))
+        self._lilypond.add_to(self._export_menu)
         score_page = QWidget()
         score_page.setObjectName("Page")
         column = QVBoxLayout(score_page)
@@ -313,6 +340,7 @@ class MainWindow(QMainWindow):
             ("save", _("Save"), self.save, _("Save the score (Ctrl+S)")),
             None,
             ("import", _("Import"), self.import_dialog, _("Bring in MusicXML, MIDI or a scan")),
+            ("record", _("Record"), self.record_dialog, _("Play and get the notes written")),
             ("export", _("Export"), None, _("Save as PDF, a picture, MIDI or LilyPond")),
             None,
             ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
@@ -373,6 +401,7 @@ class MainWindow(QMainWindow):
         files.addSeparator()
         self._action(files, _("&Import…"), self.import_dialog, "Ctrl+I")
         self._action(files, _("Add to &library…"), self.add_to_library_dialog, "Ctrl+Shift+I")
+        self._action(files, _("&Record from keyboard or microphone…"), self.record_dialog)
         files.addMenu(self._export_menu)
         files.addSeparator()
         self._action(files, _("&Quit"), self.close, QKeySequence.StandardKey.Quit)
@@ -462,6 +491,8 @@ class MainWindow(QMainWindow):
         self._library.opened.connect(self._open_from_library)
         self._library.message.connect(self._bar.flash)
         self._imports.opened.connect(self._open_imported)
+        self._recording.opened.connect(self._open_recorded)
+        self._recording.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
         self._imports.for_library.connect(self._library.add)
         self._composition.insert_requested.connect(self._insert_staff)
         self._composition.extract_requested.connect(self._extract_part)
@@ -590,6 +621,7 @@ class MainWindow(QMainWindow):
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
         self._practice.set_score(self._document.score)
+        self._loop.set_score(self._document.score)
         self._composition.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
         self._bar.show_problems(len(self._editor.problems))
@@ -700,6 +732,7 @@ class MainWindow(QMainWindow):
         if self._page == TUNER and frames:
             self._tuner.show_frame(frames[-1])
         self._practice.heard(heard)
+        self._recording.heard(heard)
 
     def _show_mic(self) -> None:
         state = MicState.OFF
@@ -896,6 +929,11 @@ class MainWindow(QMainWindow):
         settings.put(settings.LAST_FOLDER, str(path.parent))
         self._bar.flash(_("Saved {name}").format(name=path.name))
 
+    def _export_suggestion(self, suffix: str) -> str:
+        """Where an export of this kind is first offered: beside the score, or the last folder."""
+        stem = Path(self._session.name).stem if self._session.path else "score"
+        return str(Path(self._folder()) / (stem + suffix))
+
     def _export_audio(self, kind: str, path: Path) -> None:
         """Render the performance on a worker thread and write it to ``path`` when ready."""
         if self._rendering:
@@ -967,6 +1005,17 @@ class MainWindow(QMainWindow):
         self._show_text(text)
         self._bar.flash(_("Imported {name}: save it to keep it").format(name=name))
 
+    def record_dialog(self) -> None:
+        """Open the window for playing a piece in and getting it written as a new score."""
+        if self._confirm_discard():
+            self._recording.show()
+
+    def _open_recorded(self, text: str, note: str) -> None:
+        self._session.new("")
+        self._session.set_text(text)
+        self._show_text(text)
+        self._bar.flash(note)
+
     # Composition ----------------------------------------------------------------------------
 
     def _insert_staff(self, name: str) -> None:
@@ -1027,10 +1076,12 @@ class MainWindow(QMainWindow):
 
     def show_options(self) -> None:
         """Open the options."""
-        dialog = OptionsDialog(self)
+        found = self._lilypond.engraver
+        dialog = OptionsDialog(self, found if isinstance(found, LilyPondAdapter) else None)
         dialog.theme_changed.connect(self.set_theme)
         dialog.font_size_changed.connect(self._editor.set_font_size)
         dialog.exec()
+        self._lilypond.refresh()
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
         if self._update_check_action is not None:
             self._update_check_action.setChecked(settings.get(settings.UPDATE_CHECK))
