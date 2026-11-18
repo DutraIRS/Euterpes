@@ -101,8 +101,15 @@ class LilyPondEditor(QPlainTextEdit):
         self.setObjectName("Editor")
         self.set_font_size(settings.get(settings.EDITOR_FONT_SIZE))
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.set_wrap(settings.get(settings.EDITOR_WRAP))
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
+
+    def set_wrap(self, on: bool) -> None:
+        """Break long lines at the window's edge, or keep each bar on one line."""
+        self.setLineWrapMode(
+            QPlainTextEdit.LineWrapMode.WidgetWidth if on else QPlainTextEdit.LineWrapMode.NoWrap
+        )
 
     def set_font_size(self, points: int) -> None:
         """Show the text at another size."""

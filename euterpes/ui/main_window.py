@@ -1077,7 +1077,9 @@ class MainWindow(QMainWindow):
     def show_options(self) -> None:
         """Open the options."""
         found = self._lilypond.engraver
-        dialog = OptionsDialog(self, found if isinstance(found, LilyPondAdapter) else None)
+        dialog = OptionsDialog(
+            self, found if isinstance(found, LilyPondAdapter) else None, self._editor
+        )
         dialog.theme_changed.connect(self.set_theme)
         dialog.font_size_changed.connect(self._editor.set_font_size)
         dialog.exec()
