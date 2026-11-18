@@ -47,6 +47,9 @@ All notable changes to Euterpes are documented here. The format follows
   tenuto, marcato, fermata and trill.
 - The drag pixmap for palette symbols is centred on the cursor (roadmap A1.a): the
   symbol follows the pointer at its middle, not its corner.
+- Text and emoji annotations above notes (roadmap A1.a): a "T" button in the palette
+  opens a dialog for text (or emoji) that is placed above the selected note as
+  ``-\markup``, can be replaced, and cleared with an empty string.
 
 - Your own soundfonts (C1): Options > Sound adds a SoundFont 2 file from disk (left where it is,
   or copied into the program's folder), lists its presets, and chooses one for the music and

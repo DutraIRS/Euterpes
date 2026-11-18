@@ -24,7 +24,7 @@ themes, the error window, the update notice and the first version of the adventu
   *Done when* every command is a pure text edit with unit tests, a property test shows that an
   edit never changes the pitch or length of a note it did not touch, a UI test drives each
   command, and each is undone by one Undo.
-- [~] A1.a: drag-and-drop preview (drag pixmap has a hotspot, target note lights up, ghost note during pitch drag); click-on-toolbar then click-on-staff applies the symbol; cursor bar is placed by clicking the bare staff; Select and Write mouse modes in the palette; staccatissimo, mordent, prallprall, turn, respiration and segno marks added. Still open: text comments on the staff, emoji placement, freehand drawing, adaptive viewer de-cluttering.
+- [~] A1.a: drag-and-drop preview (drag pixmap has a hotspot, target note lights up, ghost note during pitch drag); click-on-toolbar then click-on-staff applies the symbol; cursor bar is placed by clicking the bare staff; Select and Write mouse modes in the palette; staccatissimo, mordent, prallprall, turn, respiration, segno and text/emoji annotations (`-\markup`) added. Still open: freehand drawing on the staff, adaptive viewer de-cluttering.
 - [x] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
   letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
   and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
