@@ -23,6 +23,7 @@ UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
 RECENT_FILES = "files/recent"
 EDITOR_FONT_SIZE = "editor/fontSize"  # points
+EDITOR_WRAP = "editor/wrapLongLines"  # break long lines at the window's edge
 SCORE_ZOOM = "score/zoom"  # pixels per staff space
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
@@ -72,6 +73,7 @@ DEFAULTS: dict[str, Any] = {
     UI_LANGUAGE: "system",
     LAST_FOLDER: "",
     EDITOR_FONT_SIZE: 11,
+    EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,

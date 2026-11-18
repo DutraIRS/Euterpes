@@ -1,36 +1,66 @@
 # Getting started
 
-Euterpes is early-stage desktop software. It currently runs from a Python environment; there is no stable public installer. Save work frequently and keep a backup of score files.
-
 ## Requirements
 
 - Windows 10 or later, 64-bit.
-- Python 3.12 or later.
-- An audio output device for playback.
-- LilyPond 2.24 or later is optional and required only for LilyPond engraving/preview. Treat score files from untrusted sources cautiously: LilyPond files can contain executable Scheme expressions.
+- A sound output device.
+- Optional: a MIDI keyboard or a microphone, for [practising](practice.md) and [recording](recording.md).
+- Optional: [LilyPond](https://lilypond.org/) 2.24 or later, for print-quality engraving.
+- Optional: [Audiveris](https://audiveris.github.io/audiveris/), to read scanned sheet music.
+
+## Install
+
+1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it. Or unzip **Euterpes-Portable.zip** and run `Euterpes.exe`.
+2. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them.
+
+Euterpes needs no account and no internet.
+
+## The first start
+
+**You should see** the Write page with *Minuet in G* open: the LilyPond text on the left, the staff on the right and the play bar along the bottom.
+
+Two things may be offered once:
+
+- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Six pieces to try are put there.
+- **Orpheus Prepares.** A short adventure that teaches the program, one skill at a time. Choose *Begin the adventure* or *Not now*. It waits under **Help** whenever you want it.
+
+## The window
+
+A rail on the left chooses the page:
+
+| Page | Shortcut | For |
+|---|---|---|
+| Write | Ctrl+1 | The text and the staff. |
+| Practise | Ctrl+2 | Playing your part. |
+| Tuner | Ctrl+3 | Tuning an instrument. |
+| Metronome | Ctrl+4 | A click with a swinging pendulum. |
+| Composition | Ctrl+5 | Adding instrument staves. |
+| Library | Ctrl+6 | Your pieces. |
+
+Below the rail are **Donate** (Euterpes is free; Donate opens Ko-fi) and **Options** (Ctrl+,).
+
+The bar along the bottom has Play, Stop, the tempo, the click, the count-in, the microphone and sound switches, and a count of problems in the text.
+
+## Open a score
+
+Press **Ctrl+O** and choose a `.ly` file. You can also start Euterpes with a file: `Euterpes.exe piece.ly`. To bring in other kinds of file see [Import and export](import-export.md).
+
+Press **Ctrl+S** to save. Euterpes saves exactly the text you see.
+
+## Themes and language
+
+*View ▸ Theme* (or Options) offers Follow Windows, Light, Dark, Sepia, Midnight and High contrast. The choice is remembered. Options also has *Break long lines in the editor at the window's edge*: off by default, so a long bar stays on one line of the text; tick it to wrap the text at the panel's width instead.
+
+## Updates
+
+About four seconds after it starts, Euterpes makes one HTTPS request for `https://dutrairs.github.io/Euterpes/version.json`. It sends the program's version in the user agent and nothing else. If a newer version exists, a small notice offers **Download** (opens the releases page); it appears once per version. Failures are silent.
+
+To stop the check, untick *Help ▸ Check for updates at startup*, or *Check for updates at startup* in Options.
+
+## Uninstalling
+
+Use *Settings ▸ Apps*, or the uninstaller in the install folder. It asks whether to delete **your library and all of Euterpes' data** (settings, logs, caches, soundfont copies). The default is to keep everything, so you can reinstall without losing a thing. See [Privacy](privacy.md#where-your-data-lives) for what is where.
 
 ## Run from source
 
-From a checkout of the repository, create an environment and install the declared requirements:
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
-.venv\Scripts\python -m euterpes
-```
-
-To run the test suite instead, use `.venv\Scripts\python -m pytest`. Developer lint, formatting and type-check commands are in [development setup](development.md).
-
-## Open and edit a score
-
-Open a `.ly` file with the application's Open command, or begin with the bundled welcome score. The text editor is authoritative: the score view is parsed from that text. Edit the source; unsupported LilyPond constructs may not appear correctly in the live view. See [Score text](score-text.md).
-
-Use the transport bar to play, pause and move through the score. Use the metronome controls to set or tap a tempo. The audio backend depends on the system's available audio device; if playback is silent, check the selected Windows output device and application volume first.
-
-## Update checks
-
-About four seconds after startup, Euterpes makes one HTTPS request to `https://dutrairs.github.io/Euterpes/version.json` to check for a newer release. The request identifies the app version in its user-agent; it does not send score contents, preferences or personal identifiers. Network failures are silent. If a newer version is available, a small notice appears at most once for that version. **Download** opens the releases page; **Close** dismisses the notice. Turn startup checks off or on in **Tools → Check for updates at startup**.
-
-## Current limitations
-
-Euterpes is pre-alpha. Compatibility is limited to the documented parser subset. OCR/OMR conversion, full LilyPond-language editing, microphone pitch recognition and a guided practice mode are roadmap work, not promises of this build. The live score view is not a replacement for LilyPond's publication-quality engraving.
+Developers can run Euterpes from a Python 3.12 environment; see [Development](development.md).

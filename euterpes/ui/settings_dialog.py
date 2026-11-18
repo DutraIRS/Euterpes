@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from euterpes import APP_NAME, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.i18n import _
+from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
 from euterpes.ui.sound_options import SoundOptions
 from euterpes.ui.theme import THEMES
@@ -30,17 +31,24 @@ class OptionsDialog(QDialog):
     font_size_changed = Signal(int)
 
     def __init__(
-        self, parent: QWidget | None = None, lilypond: LilyPondAdapter | None = None
+        self,
+        parent: QWidget | None = None,
+        lilypond: LilyPondAdapter | None = None,
+        editor: LilyPondEditor | None = None,
     ) -> None:
         super().__init__(parent)
         self._lilypond = lilypond
+        self._editor: LilyPondEditor | None = None
         self.setWindowTitle(_("Options"))
         self.setMinimumWidth(420)
         self.theme = QComboBox()
         self.font_size = QSpinBox()
         self.delay = QSpinBox()
         self.pendulum = QCheckBox(_("Swing a pendulum while the music clicks"))
+        self.wrap = QCheckBox(_("Break long lines in the editor at the window's edge"))
         self.updates = QCheckBox(_("Check for updates at startup"))
+        self._editor: LilyPondEditor | None = None
+        self._editor = editor
         self._build()
 
     def _build(self) -> None:
@@ -59,6 +67,8 @@ class OptionsDialog(QDialog):
         self.delay.valueChanged.connect(lambda ms: settings.put(settings.PRACTICE_DELAY_MS, ms))
         self.pendulum.setChecked(settings.get(settings.SHOW_PENDULUM))
         self.pendulum.toggled.connect(lambda on: settings.put(settings.SHOW_PENDULUM, on))
+        self.wrap.setChecked(settings.get(settings.EDITOR_WRAP))
+        self.wrap.toggled.connect(self._wrap_chosen)
         self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
         self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
         form = QFormLayout()
@@ -66,6 +76,7 @@ class OptionsDialog(QDialog):
         form.addRow(_("Text size of the editor"), self.font_size)
         form.addRow(_("Input delay when practising"), self.delay)
         form.addRow("", self.pendulum)
+        form.addRow("", self.wrap)
         form.addRow("", self.updates)
         privacy = QLabel(
             _("{name} keeps your scores and settings on this computer.").format(name=APP_NAME)
@@ -94,3 +105,8 @@ class OptionsDialog(QDialog):
     def _font_size_chosen(self, size: int) -> None:
         settings.put(settings.EDITOR_FONT_SIZE, size)
         self.font_size_changed.emit(size)
+
+    def _wrap_chosen(self, on: bool) -> None:
+        settings.put(settings.EDITOR_WRAP, on)
+        if self._editor is not None:
+            self._editor.set_wrap(on)
