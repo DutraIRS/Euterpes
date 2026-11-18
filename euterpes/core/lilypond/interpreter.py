@@ -8,7 +8,7 @@ which voice a note belongs to, where repeats and bars fall.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
@@ -536,6 +536,8 @@ class _Interpreter:
             slur_ends=marks.slur_ends,
             articulations=marks.articulations,
             dynamic=marks.dynamic,
+            hairpin_start=marks.hairpin_start,
+            hairpin_end=marks.hairpin_end,
             span=node.span,
         )
         self._next_id += 1
@@ -600,7 +602,15 @@ class _Interpreter:
 
     def _assemble(self, header: dict[str, str]) -> Score:
         staves = [staff for staff in self._staves if not (staff.implicit and staff.empty)]
-        built = [staff.build(number) for number, staff in enumerate(staves)]
+        built = [
+            replace(
+                staff,
+                voices=tuple(
+                    replace(voice, events=_close_hairpins(voice.events)) for voice in staff.voices
+                ),
+            )
+            for staff in (context.build(number) for number, context in enumerate(staves))
+        ]
         length = max(
             (event.end for staff in built for voice in staff.voices for event in voice.events),
             default=Fraction(0),
@@ -752,3 +762,34 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     NoteNode: _Interpreter._note,
     RestNode: _Interpreter._rest,
 }
+
+
+def _close_hairpins(events: Sequence[Event]) -> tuple[Event, ...]:
+    r"""Mark where each ``\<`` or ``\>`` hairpin ends: the next ``\!``, dynamic or hairpin.
+
+    The marks are read one note at a time, so the note that ends a hairpin only knows it
+    once the voice is whole. An unterminated hairpin ends on its last event. Events are
+    frozen, so the closed ones come back as copies.
+    """
+    running: str = ""
+    closed: list[Event] = []
+    for event in events:
+        end = event.hairpin_end
+        start = event.hairpin_start
+        if start and running:
+            end = True
+            if start == running:
+                start = ""
+        if end:
+            running = ""
+        elif (event.dynamic or end) and not start and running:
+            end = True
+            running = ""
+        if start:
+            running = start
+        if end != event.hairpin_end or start != event.hairpin_start:
+            event = replace(event, hairpin_start=start, hairpin_end=end)
+        closed.append(event)
+    if running and closed:
+        closed[-1] = replace(closed[-1], hairpin_end=True)
+    return tuple(closed)

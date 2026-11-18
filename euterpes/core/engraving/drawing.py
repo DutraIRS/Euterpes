@@ -63,6 +63,7 @@ REST_SHIFT = 4
 
 _THIN = metrics.default("thinBarlineThickness")
 _THICK = metrics.default("thickBarlineThickness")
+_HAIRPIN = metrics.default("staffLineThickness")
 ARTICULATION_SIDES = {
     side: {
         name: f"artic{base}{side.capitalize()}"
@@ -188,6 +189,7 @@ class SystemDrawer:
             self._event(item)
         self._beams()
         self._tuplets()
+        self._hairpins()
         self._voltas()
         self._bar_number()
         self._drawn.stops = [
@@ -505,6 +507,23 @@ class SystemDrawer:
         self._add(Glyph(x, y, glyph, event_id=item.event.id))
         self._record(item.event, box.moved(x, y), None)
         self._dots(item.event, [position + shift + 1], x + box.right, self._top(item.staff))
+        self._rest_marks(item, centre, position + shift, box)
+
+    def _rest_marks(self, item: Placed, centre: float, position: float, box: Box) -> None:
+        """The marks a rest can carry: a fermata above it, a dynamic below the staff."""
+        event, top = item.event, self._top(item.staff)
+        y = y_of(position, top)
+        high = min(y - box.height - 0.6, top - 0.8)
+        for name in event.articulations:
+            glyph = ARTICULATIONS.get(name)
+            if glyph is None:
+                continue
+            width = metrics.box(glyph).width
+            self._add(Glyph(centre - width / 2, high, glyph, 1.0, event.id))
+            high -= 1.6
+        dynamic = DYNAMICS.get(event.dynamic)
+        if dynamic is not None:
+            self._add(Glyph(centre - 0.6, max(y, top) + 3.4, dynamic, 1.0, event.id))
 
     def _bar_index(self, position: Fraction) -> int:
         bar = self._score.bar_at(position)
@@ -614,6 +633,32 @@ class SystemDrawer:
                 self._add(Line(start, y, end, y, 0.12))
         self._add(Line(left, y, left, y + hook, 0.12))
         self._add(Line(right, y, right, y + hook, 0.12))
+
+    def _hairpins(self) -> None:
+        """Draw each crescendo and decrescendo of this line as two lines that spread."""
+        for item in self._placed():
+            event = item.event
+            if not event.hairpin_start:
+                continue
+            end = next(
+                (
+                    other.event
+                    for other in self._placed()
+                    if other.event.onset > event.onset and other.event.hairpin_end
+                ),
+                None,
+            )
+            left = self._plan.centres.get(event.onset)
+            right = self._plan.centres.get(end.onset) if end is not None else None
+            if left is None or right is None or right <= left:
+                continue
+            y = self._top(item.staff) + 4.0 + 2.2
+            spread = 1.0
+            opening = event.hairpin_start == "cresc"
+            near, far = (y - spread, y + spread) if opening else (y + spread, y - spread)
+            gap = 0.7
+            self._add(Line(left, near, right - gap, y, _HAIRPIN, event.id))
+            self._add(Line(left, far, right - gap, y, _HAIRPIN, event.id))
 
     def _voltas(self) -> None:
         y = -3.0

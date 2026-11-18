@@ -93,6 +93,8 @@ class Marks:
     slur_starts: int = 0
     slur_ends: int = 0
     beam: BeamMark = BeamMark.AUTO
+    hairpin_start: str = ""
+    hairpin_end: bool = False
 
 
 @dataclass(frozen=True, slots=True)

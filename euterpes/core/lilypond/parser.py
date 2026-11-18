@@ -633,6 +633,9 @@ class _Parser:
             collected.merge(self._mark_variables[name])
         elif name in DYNAMICS:
             collected.dynamic = name
+            collected.close_hairpin()
+        elif name in ("<", ">", "!"):
+            collected.hairpin(name)
         elif name in ARTICULATIONS:
             collected.articulations.append(name)
         elif name in ("(", ")"):
@@ -1018,11 +1021,30 @@ class _MarkCollector:
     beam: BeamMark = BeamMark.AUTO
     tie: bool = False
     rest: bool = False
+    hairpin_start: str = ""
+    hairpin_end: bool = False
 
     def merge(self, other: _MarkCollector) -> None:
         """Add the articulations and the dynamic of marks kept in a variable."""
         self.articulations.extend(other.articulations)
         self.dynamic = other.dynamic or self.dynamic
+        self.hairpin_start = other.hairpin_start or self.hairpin_start
+        self.hairpin_end = self.hairpin_end or other.hairpin_end
+
+    def hairpin(self, symbol: str) -> None:
+        """Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
+        if symbol == "!":
+            self.close_hairpin()
+        elif self.hairpin_start:
+            self.close_hairpin()
+            self.hairpin_start = "cresc" if symbol == "<" else "dim"
+        else:
+            self.hairpin_start = "cresc" if symbol == "<" else "dim"
+
+    def close_hairpin(self) -> None:
+        """A hairpin that has begun on this note ends where a dynamic or ``\\!`` stands."""
+        if self.hairpin_start:
+            self.hairpin_end = True
 
     def slur(self, symbol: str) -> None:
         if symbol == "(":
@@ -1032,7 +1054,13 @@ class _MarkCollector:
 
     def marks(self) -> Marks:
         return Marks(
-            tuple(self.articulations), self.dynamic, self.slur_starts, self.slur_ends, self.beam
+            tuple(self.articulations),
+            self.dynamic,
+            self.slur_starts,
+            self.slur_ends,
+            self.beam,
+            self.hairpin_start,
+            self.hairpin_end,
         )
 
 
