@@ -93,6 +93,7 @@ class PracticeDisplay:
         self._clock = clock
         self.shadow = False
         self.pulse = False
+        self.effects: set[str] = set()
         self.bars = False
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
@@ -105,7 +106,7 @@ class PracticeDisplay:
     @property
     def active(self) -> bool:
         """Whether any part is switched on."""
-        return self.shadow or self.pulse or self.bars
+        return self.shadow or self.pulse or bool(self.effects) or self.bars
 
     def set_score(self, score: Score, seconds_at: Callable[[Fraction], float]) -> None:
         """Take the notes of a score: where each begins, for the pulse and the bars."""
@@ -136,11 +137,25 @@ class PracticeDisplay:
                 onset = self._onsets[index]
                 elapsed = self._seconds_at(cursor) - self._seconds_at(onset)
                 grow = pulse_scale(elapsed)
-                if grow != 1.0:
+                if grow != 1.0 and "head" in self.effects:
                     found.update(dict.fromkeys(self._at[onset], grow))
         if awaited:
             found.update(dict.fromkeys(awaited, breath_scale(self._clock())))
         return found
+
+    def pulse_events(self, cursor: Fraction | None) -> list[tuple[int, float]]:
+        """The events at the cursor and how far through their pulse they are (0 to 1)."""
+        if not self.pulse or cursor is None or not self._onsets or self._seconds_at is None:
+            return []
+        index = bisect_right(self._onsets, cursor) - 1
+        if index < 0:
+            return []
+        onset = self._onsets[index]
+        elapsed = self._seconds_at(cursor) - self._seconds_at(onset)
+        progress = elapsed / PULSE_SECONDS if 0.0 <= elapsed < PULSE_SECONDS else 0.0
+        if progress <= 0.0:
+            return []
+        return [(eid, progress) for eid in self._at[onset]]
 
     # Painting ----------------------------------------------------------------------------
 

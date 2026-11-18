@@ -6,6 +6,7 @@ chord the music waits for, and turns clicks into the events under the mouse.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
@@ -17,12 +18,14 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QFont,
     QFontDatabase,
     QKeyEvent,
     QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
+    QPolygonF,
     QResizeEvent,
     QWheelEvent,
 )
@@ -93,6 +96,8 @@ class ScoreView(QWidget):
         self._zoom = 9.0
         self._spacing = Spacing.ENGRAVED
         self._cursor: Fraction | None = None
+        self._cursor_style: str = "bar"
+        self._cursor_emoji: str = "🎵"
         self._selected: frozenset[int] = frozenset()
         self._awaited: frozenset[int] = frozenset()
         self._marks: Mapping[int, Verdict] = {}
@@ -147,6 +152,13 @@ class ScoreView(QWidget):
         if position != self._cursor:
             self._cursor = position
             self.update()
+
+    def set_cursor_style(self, style: str, emoji: str = "") -> None:
+        """Change how the cursor looks: 'bar', 'dot', 'bounce', or 'emoji'."""
+        self._cursor_style = style
+        if emoji:
+            self._cursor_emoji = emoji
+        self.update()
 
     def select(self, event_ids: Iterable[int]) -> None:
         """Highlight these events."""
@@ -229,6 +241,7 @@ class ScoreView(QWidget):
             ]
             self._painter.paint(painter, self._layout, z, colours, systems)
             self.practice.paint(painter, self._layout, z, self._marks, top, bottom)
+            self._paint_effects(painter, z, top, bottom)
             self._paint_cursor(painter)
             self._paint_ghost(painter)
         self._paint_band(painter)
@@ -339,10 +352,166 @@ class ScoreView(QWidget):
         if rect is None:
             return
         colour = QColor(theme.score_theme().cursor)
-        colour.setAlpha(210)
-        painter.setPen(QPen(colour, 2.5))
-        x = rect.center().x()
-        painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
+        style = self._cursor_style
+        if style == "dot":
+            c = QColor(colour)
+            c.setAlpha(220)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(c)
+            painter.drawEllipse(rect.center(), 4.0, 4.0)
+        elif style == "bounce":
+            import time
+
+            bounce = abs(math.sin(time.monotonic() * 4.0)) * 6.0
+            c = QColor(colour)
+            c.setAlpha(220)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(c)
+            painter.drawEllipse(QPointF(rect.center().x(), rect.top() - bounce), 5.0, 5.0)
+        elif style == "emoji":
+            font = QFont()
+            font.setPixelSize(20)
+            painter.setFont(font)
+            painter.setPen(QColor(colour))
+            painter.drawText(
+                QRectF(rect.center().x() - 10, rect.top() - 24, 20, 24),
+                Qt.AlignmentFlag.AlignCenter,
+                self._cursor_emoji,
+            )
+        else:  # "bar"
+            c = QColor(colour)
+            c.setAlpha(210)
+            painter.setPen(QPen(c, 2.5))
+            x = rect.center().x()
+            painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
+
+    def _paint_effects(self, painter: QPainter, z: float, top: float, bottom: float) -> None:
+        """Draw compoundable visual effects on the notes at the cursor."""
+        if self._layout is None:
+            return
+        events = self.practice.pulse_events(self._cursor)
+        if not events:
+            return
+        accent = QColor(theme.score_theme().accent)
+        for event_id, progress in events:
+            box = self._layout.boxes.get(event_id)
+            if box is None:
+                continue
+            cx = (box.left + box.right) / 2 * z
+            cy = (box.top + box.bottom) / 2 * z
+            if cy < top - 20 or cy > bottom + 20:
+                continue
+            radius = (box.right - box.left) / 2 * z
+            self._paint_halo(painter, cx, cy, radius, progress, accent)
+            self._paint_glow(painter, cx, cy, radius, progress, accent)
+            self._paint_sparks(painter, cx, cy, radius, progress, accent)
+            self._paint_stars(painter, cx, cy, radius, progress, accent)
+            self._paint_hearts(painter, cx, cy, radius, progress, accent)
+
+    def _paint_halo(
+        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
+    ) -> None:
+        """An expanding ring that fades as the pulse progresses."""
+        if "halo" not in self.practice.effects:
+            return
+        fade = 1.0 - p
+        ring = r * (1.0 + p * 2.0)
+        c = QColor(colour)
+        c.setAlpha(int(180 * fade))
+        painter.setPen(QPen(c, 2.0))
+        painter.setBrush(Qt.PenStyle.NoPen)
+        painter.drawEllipse(QPointF(cx, cy), ring, ring)
+
+    def _paint_glow(
+        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
+    ) -> None:
+        """A soft filled circle that pulses with the note."""
+        if "glow" not in self.practice.effects:
+            return
+        glow_r = r * (1.5 + 0.5 * math.sin(math.pi * p))
+        c = QColor(colour)
+        c.setAlpha(int(60 * (1.0 - p)))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(c)
+        painter.drawEllipse(QPointF(cx, cy), glow_r, glow_r)
+
+    def _paint_sparks(
+        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
+    ) -> None:
+        """Short lines radiating outward, fading as they fly."""
+        if "sparks" not in self.practice.effects:
+            return
+        c = QColor(colour)
+        c.setAlpha(int(220 * (1.0 - p)))
+        painter.setPen(QPen(c, 1.5))
+        for i in range(8):
+            angle = i * math.tau / 8
+            dist = r * (1.0 + p * 2.5)
+            x0 = cx + math.cos(angle) * r * 0.8
+            y0 = cy + math.sin(angle) * r * 0.8
+            x1 = cx + math.cos(angle) * dist
+            y1 = cy + math.sin(angle) * dist
+            painter.drawLine(QPointF(x0, y0), QPointF(x1, y1))
+
+    def _paint_stars(
+        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
+    ) -> None:
+        """Small five-point stars that appear and fade around the note."""
+        if "stars" not in self.practice.effects:
+            return
+        c = QColor(colour)
+        c.setAlpha(int(200 * (1.0 - p)))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(c)
+        for i in range(5):
+            angle = i * math.tau / 5 + p * math.pi
+            dist = r * (1.8 + p * 1.5)
+            sx = cx + math.cos(angle) * dist
+            sy = cy + math.sin(angle) * dist
+            self._draw_star(painter, QPointF(sx, sy), r * 0.4 * (1.0 - p * 0.5))
+
+    def _paint_hearts(
+        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
+    ) -> None:
+        """Tiny hearts that float upward from the note and fade."""
+        if "hearts" not in self.practice.effects:
+            return
+        c = QColor(colour)
+        c.setAlpha(int(200 * (1.0 - p)))
+        painter.setPen(QPen(c, 1.5))
+        painter.setBrush(c)
+        for i in range(3):
+            offset = (i - 1) * r * 1.2
+            rise = p * r * 3.0
+            self._draw_heart(painter, QPointF(cx + offset, cy - rise), r * 0.5 * (1.0 - p * 0.3))
+
+    @staticmethod
+    def _draw_star(painter: QPainter, centre: QPointF, radius: float) -> None:
+        """Draw a five-point star at centre with the given outer radius."""
+        points = []
+        for i in range(10):
+            angle = i * math.pi / 5 - math.pi / 2
+            r = radius if i % 2 == 0 else radius * 0.4
+            points.append(
+                QPointF(centre.x() + math.cos(angle) * r, centre.y() + math.sin(angle) * r)
+            )
+        painter.drawPolygon(QPolygonF(points))
+
+    @staticmethod
+    def _draw_heart(painter: QPainter, centre: QPointF, size: float) -> None:
+        """Draw a small heart at centre using two circles and a triangle."""
+        s = size
+        painter.drawEllipse(QPointF(centre.x() - s * 0.3, centre.y() - s * 0.2), s * 0.35, s * 0.35)
+        painter.drawEllipse(QPointF(centre.x() + s * 0.3, centre.y() - s * 0.2), s * 0.35, s * 0.35)
+        painter.drawPolygon(
+            QPolygonF(
+                [
+                    QPointF(centre.x() - s * 0.65, centre.y() - s * 0.1),
+                    QPointF(centre.x() + s * 0.65, centre.y() - s * 0.1),
+                    QPointF(centre.x(), centre.y() + s * 0.6),
+                ]
+            )
+        )
 
     # The mouse, drops and keys -----------------------------------------------------------
 

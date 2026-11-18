@@ -45,6 +45,9 @@ PRACTICE_ECHO = "practice/soundMyNotes"
 PRACTICE_OCTAVE_FREE = "practice/anyOctave"
 PRACTICE_SHADOW = "practice/showShadow"  # draw the notes you played, faintly, on the staff
 PRACTICE_PULSE = "practice/pulseCurrentNote"  # the note at the cursor swells and shrinks
+PRACTICE_EFFECTS = "practice/effects"  # compoundable: head, halo, glow, sparks, stars, hearts, shake
+PRACTICE_CURSOR_STYLE = "practice/cursorStyle"  # bar, dot, bounce, emoji
+PRACTICE_CURSOR_EMOJI = "practice/cursorEmoji"  # the emoji character when style is emoji
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
 LOOP_ON = "loop/on"  # repeat the chosen bars
@@ -96,6 +99,9 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_OCTAVE_FREE: False,
     PRACTICE_SHADOW: True,
     PRACTICE_PULSE: True,
+    PRACTICE_EFFECTS: ["head"],
+    PRACTICE_CURSOR_STYLE: "bar",
+    PRACTICE_CURSOR_EMOJI: "🎵",
     PRACTICE_BARS: False,
     PRACTICE_DELAY_MS: 0,
     LOOP_ON: False,

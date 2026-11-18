@@ -788,7 +788,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/main_window.py:889",
-   "euterpes/ui/practice_controller.py:141"
+   "euterpes/ui/practice_controller.py:146"
   ]
  },
  "Could not save {name}: {error}": {
@@ -2797,7 +2797,7 @@
   "where": [
    "euterpes/ui/main_window.py:783",
    "euterpes/ui/main_window.py:817",
-   "euterpes/ui/practice_controller.py:167",
+   "euterpes/ui/practice_controller.py:172",
    "euterpes/ui/recording_controller.py:122"
   ]
  },
@@ -2949,7 +2949,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/main_window.py:807",
-   "euterpes/ui/practice_controller.py:161",
+   "euterpes/ui/practice_controller.py:166",
    "euterpes/ui/recording_controller.py:117"
   ]
  },
@@ -3059,7 +3059,7 @@
  "Tick at least one staff as your part.": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_controller.py:157"
+   "euterpes/ui/practice_controller.py:162"
   ]
  },
  "Tie to the next note": {
