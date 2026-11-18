@@ -112,3 +112,68 @@ def test_keys_map_to_commands():
     assert key_command(Qt.Key.Key_E, none, "e") == "add e"
     assert key_command(Qt.Key.Key_Delete, none, "") == "rest"
     assert key_command(Qt.Key.Key_S, control, "s") is None
+
+
+def _choose(shown, *indexes):
+    events = _events(shown)
+    shown._staff_editor._choose([events[i].id for i in indexes])
+
+
+def test_a_rectangle_selects_what_it_touches_and_shift_click_adds_and_removes(window):
+    events = _events(window)
+    window._view.rectangle_selected.emit([events[0].id, events[1].id], False)
+    assert len(window._staff_editor.chosen) == 2
+    window._view.note_toggled.emit(events[2].id)
+    assert len(window._staff_editor.chosen) == 3
+    window._view.note_toggled.emit(events[0].id)
+    assert window._staff_editor.chosen == [events[1].id, events[2].id]
+    window._view.command.emit("select all")
+    assert len(window._staff_editor.chosen) == len(window._view.layout.boxes)
+
+
+def test_a_selection_moves_and_is_still_selected_and_undo_takes_it_back_in_one_step(window):
+    _choose(window, 0, 1, 2)
+    window._staff_editor.command("up")
+    assert _names(window)[:3] == ["D4", "E4", "F4"]
+    assert len(window._staff_editor.chosen) == 3
+    window._editor.undo()
+    window._reread_now()
+    assert _names(window)[:3] == ["C4", "D4", "E4"]
+
+
+def test_marks_go_on_every_selected_note_in_one_undo_step(window):
+    _choose(window, 0, 1, 2)
+    window._palette.chosen.emit("mark staccato")
+    assert [e.articulations for e in _events(window)[:3]] == [("staccato",)] * 3
+    window._editor.undo()
+    window._reread_now()
+    assert not any(e.articulations for e in _events(window))
+
+
+def test_copy_paste_duplicate_cut_and_transpose(window):
+    _choose(window, 0, 1)
+    window._staff_editor.command("duplicate")
+    assert _names(window)[:5] == ["C4", "D4", "C4", "D4", "E4"]
+    _choose(window, 0, 1)
+    window._staff_editor.command("cut")
+    assert _names(window)[:2] == ["r", "r"]
+    _choose(window, 2)
+    window._staff_editor.command("paste")
+    assert len(window._staff_editor.clips) == 2
+    from euterpes.core.pitch import Interval
+
+    window._staff_editor.transpose(Interval(1, 2), whole=True)
+    assert _names(window)[2] == "D4"  # the first pasted C, a tone higher
+
+
+def test_a_sixteen_bar_melody_is_entered_from_the_keyboard_alone(window):
+    window._editor.setPlainText(r"\relative c' { \time 4/4 c1 }")
+    window._reread_now()
+    _select(window, 0)
+    window._staff_editor.command("value 2")  # quarter notes
+    notes = "defgabc" * 9  # 63 notes after the first bar: 16 bars of four quarters, with the c1
+    for letter in notes[:60]:
+        window._view.command.emit(f"add {letter}")
+    score = window._document.score
+    assert len(score.bars) >= 15
+    assert [e.notes[0].pitch.step for e in score.events() if e.notes][1:6] == [1, 2, 3, 4, 5]

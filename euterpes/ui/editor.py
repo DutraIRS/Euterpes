@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import (
@@ -152,6 +153,16 @@ class LilyPondEditor(QPlainTextEdit):
             focus.setPosition(self.position(edit.focus))
             self.setTextCursor(focus)
         self.ensureCursorVisible()
+
+    @contextmanager
+    def grouped(self) -> Iterator[None]:
+        """Make every edit inside the block one step that Undo takes back."""
+        cursor = QTextCursor(self.document())
+        cursor.beginEditBlock()
+        try:
+            yield
+        finally:
+            cursor.endEditBlock()
 
     def mark(self, diagnostics: Iterable[Diagnostic]) -> None:
         """Underline the places of errors and warnings, which then explain themselves."""

@@ -8,10 +8,11 @@ the staff says why in the bottom bar.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from fractions import Fraction
 
 from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtWidgets import QApplication
 
 from euterpes.core.duration import Duration
 from euterpes.core.engraving import Place
@@ -19,12 +20,18 @@ from euterpes.core.engraving.notation import pitch_at
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
+    Clip,
     EditError,
     add_to_chord,
+    clips_text,
+    copy_events,
+    delete_many,
     fill_rest,
     insert_after,
     insert_command,
     move,
+    move_many,
+    paste_after,
     set_alteration,
     set_duration,
     set_dynamic,
@@ -32,9 +39,10 @@ from euterpes.core.lilypond.note_edits import (
     toggle_dot,
     toggle_mark,
 )
+from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff
-from euterpes.core.pitch import STEP_NAMES, Pitch
-from euterpes.i18n import _
+from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
+from euterpes.i18n import N_, _
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import Palette
 from euterpes.ui.score_view import ScoreView
@@ -71,10 +79,16 @@ class StaffEditor(QObject):
         self._flash = flash
         self._sound = sound
         self.selected: tuple[int, int] | None = None
-        """The selected event and which of its notes (-1 for a rest), or None."""
+        """The primary selected event and which of its notes (-1 for a rest), or None."""
+        self.chosen: list[int] = []
+        """Every selected event, in the order chosen; the primary is the last."""
+        self.clips: list[Clip] = []
+        """What Copy last kept, to paste."""
         view.note_pressed.connect(self._pressed)
+        view.note_toggled.connect(self._toggled)
+        view.rectangle_selected.connect(self._rectangle)
         view.drag_moved.connect(self._dragging)
-        view.note_dragged.connect(lambda event, note, steps: self._edit(move, event, note, steps))
+        view.note_dragged.connect(self._dragged)
         view.place_clicked.connect(self._place_clicked)
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
@@ -83,10 +97,46 @@ class StaffEditor(QObject):
     # Selection ---------------------------------------------------------------------------
 
     def _pressed(self, event_id: int, note: int) -> None:
+        if event_id in self.chosen and len(self.chosen) > 1:
+            self.selected = (event_id, max(note, 0))  # a drag of the selection may start here
+            return
+        self._choose([event_id])
         self.selected = (event_id, note)
         found = self._event(event_id)
         if found is not None and found.notes and note >= 0:
             self._play(found.notes[note].pitch)
+
+    def _choose(self, ids: list[int]) -> None:
+        """Make these events the selection, and show it."""
+        self.chosen = list(dict.fromkeys(ids))
+        if not self.chosen:
+            self.selected = None
+        elif self.selected is None or self.selected[0] != self.chosen[-1]:
+            found = self._event(self.chosen[-1])
+            self.selected = (self.chosen[-1], 0 if found is not None and found.notes else -1)
+        self._view.select(self.chosen)
+
+    def _toggled(self, event_id: int) -> None:
+        """Shift or Ctrl and a click: add an event to the selection, or take it out."""
+        if event_id in self.chosen:
+            self._choose([i for i in self.chosen if i != event_id])
+        else:
+            self._choose([*self.chosen, event_id])
+
+    def _rectangle(self, ids: list, extend: bool) -> None:
+        """A rectangle (or Select all) chose these events, in the order they are played."""
+        order = {e.id: (e.onset, e.id) for e in self._document().score.events()}
+        found = sorted((i for i in ids if i in order), key=lambda i: order[i])
+        self._choose([*self.chosen, *found] if extend else found)
+        if found:
+            self._flash(_("{count} selected").format(count=len(self.chosen)))
+
+    def _dragged(self, event_id: int, note: int, steps: int) -> None:
+        """A note let go after a drag: the whole selection moves if it was part of it."""
+        if event_id in self.chosen and len(self.chosen) > 1:
+            self._edit(move_many, list(self.chosen), steps, keep=True)
+        else:
+            self._edit(move, event_id, note, steps)
 
     def _event(self, event_id: int) -> Event | None:
         return next((e for e in self._document().score.events() if e.id == event_id), None)
@@ -121,44 +171,124 @@ class StaffEditor(QObject):
             self._value(int(argument))
         elif word == "add":
             self._add_letter(argument)
+        elif command == "select all":
+            self._view.select_all()
+        elif command in ("copy", "cut", "paste", "duplicate"):
+            self._clipboard(command)
         elif self.selected is None:
             self._flash(_("Click a note first, then choose what to do with it"))
         else:
             self._on_selection(command, *self.selected)
 
     def _on_selection(self, command: str, event_id: int, note: int) -> None:
+        """Apply a command to the selection: all of it, or the one note clicked."""
         word, _space, argument = command.partition(" ")
-        index = max(note, 0)
-        if command in _STEPS:
-            self._edit(move, event_id, index, _STEPS[command])
-        elif command in _ALTERS or command == "natural":
-            self._alter(event_id, index, command)
+        many = len(self.chosen) > 1
+        if command in _STEPS and many:
+            self._edit(move_many, list(self.chosen), _STEPS[command], keep=True)
+        elif command in _STEPS:
+            self._edit(move, event_id, max(note, 0), _STEPS[command])
+        elif command == "rest" and many:
+            self._edit(delete_many, list(self.chosen), keep=True)
         elif command == "rest":
             self._edit(to_rest, event_id)
-        elif command == "dot":
-            self._edit(toggle_dot, event_id)
-        elif command == "tie":
-            self._edit(toggle_mark, event_id, "tie")
-        elif word == "mark":
-            self._edit(toggle_mark, event_id, argument)
-        elif word == "dynamic":
-            self._edit(set_dynamic, event_id, argument)
         elif word in ("clef", "time"):
             self._edit(insert_command, event_id, f"\\{word} {argument}")
+        else:
+            self._marking(command, word, argument)
 
-    def _alter(self, event_id: int, note: int, command: str) -> None:
-        event = self._event(event_id)
-        if event is None or not event.notes:
-            return
-        current = event.notes[min(note, len(event.notes) - 1)].pitch.alter
-        alter = 0 if command == "natural" else max(min(current + _ALTERS[command], 2), -2)
-        self._edit(set_alteration, event_id, note, alter)
+    def _marking(self, command: str, word: str, argument: str) -> None:
+        """Accidentals, dots, ties, articulations and dynamics, for every selected note."""
+        if command in _ALTERS or command == "natural":
+            self._apply(_altered, command)
+        elif command == "dot":
+            self._apply(toggle_dot)
+        elif command == "tie":
+            self._apply(toggle_mark, "tie")
+        elif word == "mark":
+            self._apply(toggle_mark, argument)
+        elif word == "dynamic":
+            self._apply(set_dynamic, argument)
+
+    def _apply(self, make: Callable[..., TextEdit], *arguments: object) -> None:
+        """Make the same change to every selected note: one step for Undo."""
+        keys = self._keys(self.chosen)
+        with self._editor.grouped():
+            for key in sorted(keys, reverse=True):  # later notes first, so earlier ones stay put
+                ids = self._ids_of([key])
+                if not ids:
+                    continue
+                try:
+                    edit = make(self._document(), ids[0], *arguments)
+                except EditError as error:
+                    self._flash(_(str(error)))
+                    continue
+                self._editor.apply_edit(edit)
+                self._reread()
+        self._choose(self._ids_of(keys))
+        self.edited.emit()
 
     def _value(self, log2: int) -> None:
-        """Choose a note value: it changes the selected note, and new notes get it."""
+        """Choose a note value: it changes the selected notes, and new notes get it."""
         self._palette.set_value(log2)
         if self.selected is not None:
-            self._edit(set_duration, self.selected[0], Duration(log2))
+            self._apply(set_duration, Duration(log2))
+
+    # Copy, cut, paste, duplicate, transpose ----------------------------------------------
+
+    def _clipboard(self, command: str) -> None:
+        if command == "paste":
+            self._paste(self.selected[0] if self.selected else None)
+            return
+        try:
+            self.clips = copy_events(self._document(), self.chosen)
+        except EditError as error:
+            self._flash(_(str(error)))
+            return
+        QApplication.clipboard().setText(clips_text(self.clips))
+        if command == "cut":
+            self._edit(delete_many, list(self.chosen), keep=True)
+        elif command == "duplicate":
+            order = {e.id: e.onset for e in self._document().score.events()}
+            self._paste(max(self.chosen, key=lambda i: order[i]))
+        else:
+            self._flash(_("Copied {count}").format(count=len(self.clips)))
+
+    def _paste(self, event_id: int | None) -> None:
+        if event_id is None:
+            self._flash(_("Click a note first: pasted notes go after it"))
+        else:
+            self._edit(paste_after, event_id, self.clips)
+
+    def transpose(self, interval: Interval, whole: bool) -> None:
+        """Transpose the selection, or every note of the score, by an interval."""
+        if not whole and not self.chosen:
+            self._flash(_("Select some notes first, or transpose the whole score"))
+            return
+        self._edit(transpose_notes, interval, None if whole else list(self.chosen), keep=True)
+
+    # Keeping the selection across an edit ---------------------------------------------------
+
+    def _keys(self, ids: Iterable[int]) -> list[tuple[int, int, int]]:
+        """Where events are, as (staff, voice, place in the voice): stable across an edit."""
+        wanted = set(ids)
+        return [
+            (staff.number, number, index)
+            for staff in self._document().score.staves
+            for number, voice in enumerate(staff.voices)
+            for index, event in enumerate(voice.events)
+            if event.id in wanted
+        ]
+
+    def _ids_of(self, keys: Iterable[tuple[int, int, int]]) -> list[int]:
+        found = []
+        for number, voice, index in keys:
+            staff = next((s for s in self._document().score.staves if s.number == number), None)
+            if staff is not None and voice < len(staff.voices):
+                events = staff.voices[voice].events
+                if index < len(events):
+                    found.append(events[index].id)
+        return found
 
     def _add_letter(self, letter: str) -> None:
         """Write the note named by a letter after the selection, nearest to the note before."""
@@ -219,7 +349,9 @@ class StaffEditor(QObject):
         if event_id < 0:
             self._flash(_("Drop it on a note"))
             return
-        self.selected = (event_id, note)
+        if event_id not in self.chosen:
+            self._choose([event_id])
+        self.selected = (event_id, max(note, 0))
         self.command(command)
 
     def _write_at(self, place: Place, duration: Duration) -> None:
@@ -245,7 +377,9 @@ class StaffEditor(QObject):
 
     # Making the edit ------------------------------------------------------------------------
 
-    def _edit(self, make: Callable[..., TextEdit], *arguments: object) -> None:
+    def _edit(self, make: Callable[..., TextEdit], *arguments: object, keep: bool = False) -> None:
+        """Make one edit; with ``keep`` the selected notes stay selected afterwards."""
+        keys = self._keys(self.chosen) if keep else []
         try:
             edit = make(self._document(), *arguments)
         except EditError as error:
@@ -253,11 +387,14 @@ class StaffEditor(QObject):
             return
         self._editor.apply_edit(edit)
         self._reread()
-        if edit.focus is not None:
+        if keep:
+            self._choose(self._ids_of(keys))
+        elif edit.focus is not None:
             event = self._document().event_at(edit.focus)
             if event is not None:
                 note = self.selected[1] if self.selected and self.selected[1] >= 0 else 0
                 self.selected = (event.id, note if event.notes else -1)
+                self.chosen = [event.id]
                 self._view.select([event.id])
         self.edited.emit()
 
@@ -267,6 +404,16 @@ class StaffEditor(QObject):
         midi = pitch.midi
         self._sound(midi, 90)
         QTimer.singleShot(PREVIEW_MS, lambda: self._sound(midi, 0) if self._sound else None)
+
+
+def _altered(document: Document, event_id: int, command: str) -> TextEdit:
+    """A sharp, flat or natural for one note: one step more, or none."""
+    event = next(e for e in document.score.events() if e.id == event_id)
+    if not event.notes:
+        raise EditError(N_("Only a note can have an accidental"))
+    current = event.notes[0].pitch.alter
+    alter = 0 if command == "natural" else max(min(current + _ALTERS[command], 2), -2)
+    return set_alteration(document, event_id, 0, alter)
 
 
 def shown(pitch: Pitch) -> str:
