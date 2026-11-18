@@ -78,6 +78,7 @@ GROUPS: tuple[tuple[Symbol, ...], ...] = (
         Symbol("mark turn", "", N_("Turn")),
         Symbol("mark breathe", "", N_("Respiration mark")),
         Symbol("mark segno", "", N_("Segno")),
+        Symbol("text", "T", N_("Text or emoji above the note")),
     ),
     (
         Symbol("dynamic pp", "", N_("Pianissimo")),
@@ -248,6 +249,8 @@ class Palette(QWidget):
             self.set_value(int(command.split()[1]))
         if command == "time other":
             command = self._ask_time() or ""
+        if command == "text":
+            command = self._ask_text() or ""
         if command:
             self.chosen.emit(command)
 
@@ -265,6 +268,17 @@ class Palette(QWidget):
             QMessageBox.warning(self, _("Metre"), _("Write a metre such as 3/4 or 3+2/8."))
             return None
         return f"time {stripped}"
+
+    def _ask_text(self) -> str | None:
+        """Ask for text to place above the selected note, or emoji, or an empty string to clear."""
+        text, accepted = QInputDialog.getText(
+            self,
+            _("Text above the note"),
+            _("Write text, an emoji, or leave it empty to clear:"),
+        )
+        if not accepted:
+            return None
+        return f"text {text.strip()}"
 
     @property
     def value(self) -> int | None:
