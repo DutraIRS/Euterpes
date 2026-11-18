@@ -17,7 +17,7 @@ class Spacing(Enum):
 
 @dataclass(frozen=True, slots=True)
 class LayoutOptions:
-    """The few things a caller may choose about the layout.
+    r"""The few things a caller may choose about the layout.
 
     Attributes:
         width: The room for one line of music, in staff spaces.
@@ -26,6 +26,8 @@ class LayoutOptions:
         staff_distance: The room between the bottom line of a staff and the top line of the next.
         system_distance: The free room between two lines of music.
         title: Whether to set the title and composer above the music.
+        hide_empty_staves: Leave out of a line the staves that have no note in it, as LilyPond's
+            ``\RemoveEmptyStaves`` does. The first line always shows every staff.
     """
 
     width: float = 120.0
@@ -34,6 +36,7 @@ class LayoutOptions:
     staff_distance: float = 7.0
     system_distance: float = 5.0
     title: bool = True
+    hide_empty_staves: bool = True
 
     def __post_init__(self) -> None:
         if not self.width > 0 or not self.speed > 0:

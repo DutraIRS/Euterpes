@@ -138,6 +138,7 @@ class Drawn:
     targets: list[tuple[Box, int, int | None]] = field(default_factory=list)
     boxes: dict[int, Box] = field(default_factory=dict)
     staff_tops: list[float] = field(default_factory=list)
+    staff_numbers: list[int] = field(default_factory=list)
     stops: list[tuple[Fraction, float]] = field(default_factory=list)
 
 
@@ -153,11 +154,26 @@ class SystemDrawer:
         self._start = self._bars[0].start
         self._end = self._bars[-1].end
         stride = 4 + options.staff_distance
+        self._shown = self._visible_staves(first or not options.hide_empty_staves)
+        self._tops = {staff.number: place * stride for place, staff in enumerate(self._shown)}
         self._drawn = Drawn(
-            staff_tops=[number * stride for number in range(len(self._score.staves))]
+            staff_tops=list(self._tops.values()),
+            staff_numbers=[staff.number for staff in self._shown],
         )
         self._stems: dict[int, _Stem] = {}
         self._ends: dict[int, float] = {}
+
+    def _visible_staves(self, all_of_them: bool) -> list[Staff]:
+        """The staves with a note in this line; every one if none has, or when asked."""
+        staves = list(self._score.staves)
+        if all_of_them or len(staves) < 2:
+            return staves
+        sounding = {
+            item.staff.number
+            for item in self._analysis.placed
+            if item.event.kind is EventKind.NOTE and self._start <= item.event.onset < self._end
+        }
+        return [staff for staff in staves if staff.number in sounding] or staves
 
     def draw(self) -> Drawn:
         """Every primitive of the line, and where its notes are."""
@@ -187,11 +203,13 @@ class SystemDrawer:
         self._drawn.items.append(item)
 
     def _top(self, staff: Staff) -> float:
-        return self._drawn.staff_tops[staff.number]
+        return self._tops[staff.number]
 
     def _placed(self) -> list[Placed]:
         return [
-            item for item in self._analysis.placed if self._start <= item.event.onset < self._end
+            item
+            for item in self._analysis.placed
+            if self._start <= item.event.onset < self._end and item.staff.number in self._tops
         ]
 
     def _record(self, event: Event, box: Box, note: int | None) -> None:
@@ -210,8 +228,11 @@ class SystemDrawer:
 
     def _groups(self) -> None:
         for group in self._score.groups:
-            top = self._drawn.staff_tops[group.staves[0]]
-            bottom = self._drawn.staff_tops[group.staves[-1]] + 4
+            members = [number for number in group.staves if number in self._tops]
+            if not members or (group.kind is GroupKind.BRACE and len(members) < 2):
+                continue
+            top = self._tops[members[0]]
+            bottom = self._tops[members[-1]] + 4
             if group.kind is GroupKind.BRACE:
                 scale = (bottom - top) / 4
                 width = metrics.box("brace").width * scale
@@ -232,7 +253,7 @@ class SystemDrawer:
             for staff in self._score.staves
         )
         time_x = key_x + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
-        for staff in self._score.staves:
+        for staff in self._shown:
             clef = staff.clef_at(self._start)
             glyph, _small, line = CLEF_GLYPHS[clef]
             self._add(Glyph(PREFIX_START, y_of(line, self._top(staff)), glyph))
@@ -271,11 +292,11 @@ class SystemDrawer:
         before = self._score.bars[index - 1].start
         x = self._plan.bar_starts[index] + 0.4
         if bar.start in {change.position for change in self._score.times}:
-            for staff in self._score.staves:
+            for staff in self._shown:
                 self._time(staff, x, bar.start)
             time = self._score.time_at(bar.start)
             x += time_width(time.numerator, time.denominator) + PREFIX_GAP
-        for staff in self._score.staves:
+        for staff in self._shown:
             if staff.key_at(bar.start) != staff.key_at(before):
                 self._key(staff, staff.key_at(bar.start), x, cancel=staff.key_at(before))
             if staff.clef_at(bar.start) != staff.clef_at(before):
@@ -300,13 +321,16 @@ class SystemDrawer:
     def _spans(self) -> list[tuple[float, float]]:
         """The stretches a bar line covers: through braced or bracketed staves, else each staff."""
         tops = self._drawn.staff_tops
-        joined = {staff for group in self._score.groups for staff in group.staves[:-1]}
+        joined = set()
+        for group in self._score.groups:
+            members = [number for number in group.staves if number in self._tops]
+            joined.update(members[:-1])
         spans: list[tuple[float, float]] = []
         start = 0
-        for number in range(len(tops)):
+        for place, number in enumerate(self._drawn.staff_numbers):
             if number not in joined:
-                spans.append((tops[start], tops[number] + 4))
-                start = number + 1
+                spans.append((tops[start], tops[place] + 4))
+                start = place + 1
         return spans
 
     # Events -------------------------------------------------------------------------------------

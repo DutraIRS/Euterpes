@@ -102,7 +102,7 @@ themes, the error window, the update notice and the first version of the adventu
 - [x] **G1 Colours with a meaning.** Play is green, Donate pink, recording red, the microphone
   in the accent colour while it listens, in all five themes. *Done when* a test checks the
   contrast of each against its background in every theme.
-- [ ] **G2 Empty staves hidden.** Staves with nothing to play in a line are left out of it,
+- [x] **G2 Empty staves hidden.** Staves with nothing to play in a line are left out of it,
   as LilyPond's `\RemoveEmptyStaves` asks.
 - [ ] **G3 Translations.** Every string in the ten other languages. *Done when* a test finds
   no untranslated string.
