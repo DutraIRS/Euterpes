@@ -178,7 +178,9 @@ class _SymbolButton(QToolButton):
         data.setData(SYMBOL_MIME, QByteArray(self.symbol.command.encode("utf-8")))
         drag = QDrag(self)
         drag.setMimeData(data)
-        drag.setPixmap(self.icon().pixmap(ICON_PIXELS, ICON_PIXELS))
+        pixmap = self.icon().pixmap(ICON_PIXELS, ICON_PIXELS)
+        drag.setPixmap(pixmap)
+        drag.setHotSpot(QPoint(pixmap.width() // 2, pixmap.height() // 2))
         drag.exec(Qt.DropAction.CopyAction)
 
 
