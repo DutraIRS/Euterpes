@@ -65,3 +65,28 @@ def test_opening_a_piece_emits_its_lilypond_text(tmp_path, qt):
     page._open_chosen()
 
     assert received == [("{ c'4 }", "A Piece")]
+
+
+def test_double_clicking_a_piece_opens_it_at_once(tmp_path, qt):
+    library = _seed(tmp_path, under="Baroque")
+    page = LibraryPage()
+    page.set_library(library)
+    received = []
+    page.open_requested.connect(lambda text, name: received.append((text, name)))
+
+    piece_item = page._tree.topLevelItem(0).child(0)
+    page._double_clicked(piece_item, 0)
+
+    assert received == [("{ c'4 }", "A Piece")]
+
+
+def test_double_clicking_a_folder_does_not_open_anything(tmp_path, qt):
+    library = _seed(tmp_path, under="Baroque")
+    page = LibraryPage()
+    page.set_library(library)
+    received = []
+    page.open_requested.connect(lambda text, name: received.append((text, name)))
+
+    page._double_clicked(page._tree.topLevelItem(0), 0)
+
+    assert received == []
