@@ -74,6 +74,9 @@ class Plan:
 class Planner:
     """Lays bars out in lines, for one score and one set of options."""
 
+    MIN_SPEED = 2.0
+    """The least staff spaces a second may buy: a floor against crushed lines."""
+
     def __init__(
         self,
         analysis: Analysis,
@@ -223,13 +226,25 @@ class Planner:
         plan.final_x = plan.barlines[plan.bars[-1]]
 
     def _place_by_time(self, plan: Plan) -> None:
-        """Place columns so that x grows with seconds at one speed along the line."""
+        """Place columns so that x grows with seconds at one speed along the line.
+
+        The speed is the greatest of the nominal speed and the one that fills the line's
+        width, so a line with little music spreads out instead of contracting to the left.
+        """
         first = self._score.bars[plan.bars[0]]
+        last = self._score.bars[plan.bars[-1]]
         origin = plan.prefix + BAR_PADDING + self._analysis.columns[first.index][0].lead
+        seconds = self._seconds(last.end) - self._seconds(first.start)
+        room = max(self._options.width - origin - BARLINE_WIDTHS[last.barline], 0.0)
+        speed = max(
+            self._options.speed,
+            room / seconds if seconds > 0 else self._options.speed,
+            self.MIN_SPEED,
+        )
         start_seconds = self._seconds(first.start)
 
         def x_of(position: Fraction) -> float:
-            return origin + self._options.speed * (self._seconds(position) - start_seconds)
+            return origin + speed * (self._seconds(position) - start_seconds)
 
         for index in plan.bars:
             bar = self._score.bars[index]
@@ -239,7 +254,6 @@ class Planner:
             for column in self._analysis.columns[index]:
                 plan.centres[column.onset] = x_of(column.onset)
             plan.barlines[index] = x_of(bar.end) - BARLINE_GAP
-        last = self._score.bars[plan.bars[-1]]
         plan.final_x = x_of(last.end)
         plan.right = max(plan.final_x, plan.barlines[last.index] + BARLINE_WIDTHS[last.barline])
 

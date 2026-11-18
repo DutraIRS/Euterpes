@@ -829,3 +829,33 @@ def paste_after(document: Document, event_id: int, clips: Sequence[Clip]) -> Tex
         )
     edit = (span.end, span.end, " " + " ".join(words))
     return _settle(document, [edit], {event_id}, span.end, skip=1)
+
+
+HAIRPIN_FORMS = {"cresc": (r"\<", r"\cresc"), "dim": (r"\>", r"\decresc", r"\dim")}
+
+
+def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
+    r"""Start ``\<`` or ``\>`` on a note, or take the hairpin that starts there away.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.hairpin_start == kind:
+        forms = HAIRPIN_FORMS[kind]
+        found = _find(document.text[span.start : span.end], forms)
+        if found is None:
+            raise EditError(N_("This mark is written somewhere the staff cannot change"))
+        at, form = found
+        edit = (span.start + at, span.start + at + len(form), "")
+        return _settle(document, [edit], {event_id}, span.start)
+    if event.hairpin_start:
+        forms = HAIRPIN_FORMS[event.hairpin_start]
+        found = _find(document.text[span.start : span.end], forms)
+        if found is None:
+            raise EditError(N_("This mark is written somewhere the staff cannot change"))
+        at, form = found
+        edit = (span.start + at, span.start + at + len(form), HAIRPIN_FORMS[kind][0])
+        return _settle(document, [edit], {event_id}, span.start)
+    edit = (span.end, span.end, HAIRPIN_FORMS[kind][0])
+    return _settle(document, [edit], {event_id}, span.start)

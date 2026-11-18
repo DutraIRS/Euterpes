@@ -160,6 +160,10 @@ class Event:
     slur_ends: int = 0
     articulations: tuple[str, ...] = ()
     dynamic: str = ""
+    hairpin_start: str = ""
+    """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
+    hairpin_end: bool = False
+    """Whether a hairpin ends on this event."""
     span: Span | None = None
 
     def __post_init__(self) -> None:
