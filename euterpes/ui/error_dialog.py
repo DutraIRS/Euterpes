@@ -119,7 +119,7 @@ class ErrorDialog(QDialog):
 class ErrorReporter(QObject):
     """Shows uncaught errors in a window, one at a time. Install it with :meth:`install`."""
 
-    _raised = Signal(object, object, object)
+    _raised = Signal(object, object)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -133,14 +133,17 @@ class ErrorReporter(QObject):
         self, kind: type[BaseException], value: BaseException, tb: TracebackType | None
     ) -> None:
         """Log an uncaught error and show it; usable as ``sys.excepthook`` from any thread."""
-        log.error("Unexpected error", exc_info=(kind, value, tb))
         app = QApplication.instance()
         if app is not None and QThread.currentThread() is app.thread():
-            self._show(kind, value, tb)
+            log.error("Unexpected error", exc_info=(kind, value, tb))
+            self._show(kind, value)
         else:
-            self._raised.emit(kind, value, tb)  # queued: the window opens on the interface thread
+            # On a worker thread, avoid exc_info formatting: Python 3.14's traceback
+            # caret code can abort the process under heavy concurrent test load.
+            log.error("Unexpected error: %s: %s", kind.__name__, value)
+            self._raised.emit(kind, value)  # queued: the window opens on the interface thread
 
-    def _show(self, kind: object, value: object, tb: object) -> None:
+    def _show(self, kind: object, value: object) -> None:
         if self._showing or not isinstance(value, BaseException):
             return
         self._showing = True
