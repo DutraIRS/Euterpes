@@ -1,10 +1,9 @@
 """The ribbon that shows and hides the text of the score.
 
-A narrow tab on the splitter handle between the text and the score, the whole height of
-the line: a chevron that points where the text will go. Clicking it slides the text away
-or brings it back; when the text is gone, the ribbon stays on the edge, so the way back
-is always in reach. The keyboard shortcut and dragging the handle to the edge work as
-before; the ribbon replaces the toolbar button.
+A tab on the splitter handle between the text and the score, centred on the height of the
+splitter: a chevron that points where the text will go. Clicking it slides the text away or
+brings it back; when the text is gone, the ribbon stays on the edge, so the way back is
+always in reach. The keyboard shortcut and dragging the handle to the edge work as before.
 """
 
 from __future__ import annotations
@@ -15,12 +14,12 @@ from PySide6.QtWidgets import QSplitter, QToolButton, QWidget
 
 from euterpes.i18n import _
 
-WIDTH = 14
+WIDTH = 18
 """How wide the ribbon is, over the splitter handle."""
-HEIGHT = 140
+HEIGHT = 120
 """How tall the ribbon tab is: the handle stays draggable above and below it."""
 MARGIN = 1
-"""How far the ribbon keeps from the top and the bottom."""
+"""How far the ribbon keeps from the top and the bottom of the splitter."""
 CHEVRON = 7
 """How wide and tall the chevron is, in pixels."""
 
@@ -62,7 +61,7 @@ class TextRibbon(QToolButton):
         """Narrow and tall: the ribbon covers the whole divide."""
         return QSize(WIDTH, 40)
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt's name, N803 - Qt's argument
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names, N803 - Qt's argument
         """Draw a plain chevron in the colour of the text, whatever the theme."""
         painter = QPainter(self)
         colour = self.palette().buttonText().color()
@@ -81,7 +80,7 @@ class TextRibbon(QToolButton):
         painter.drawPolygon(points)
         painter.end()
 
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's name
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
         """Keep the ribbon on the handle as the panels move, resize, hide or show."""
         if event.type() in (
             QEvent.Type.Resize,
@@ -94,21 +93,27 @@ class TextRibbon(QToolButton):
         return False
 
     def _place(self) -> None:
-        """Sit on the divide between the two widgets, the whole height of the splitter.
+        """Sit on the divide between the two widgets, inside the splitter's own bounds.
 
         A child of a splitter becomes a pane of it, so the ribbon lives with the
-        splitter's parent; it is reparented here, once that parent exists.
+        splitter's parent; it is reparented here, once that parent exists. The place is
+        mapped through that parent, so the ribbon lands beside the text whatever sits
+        above the splitter.
         """
         if self.parent() is self._splitter and self._splitter.parentWidget() is not None:
             self.setParent(self._splitter.parentWidget())
+        parent = self.parentWidget()
+        if parent is None:
+            return
         first = self._splitter.widget(self._index)
-        edge = self._splitter.mapTo(self.parentWidget(), QPoint(0, 0)).x()
+        corner = self._splitter.mapTo(parent, QPoint(0, 0))
+        edge = corner.x()
         if first is not None and not first.isHidden():
             edge += first.width()
         height = min(HEIGHT, self._splitter.height() - 2 * MARGIN)
         self.setGeometry(
-            edge - WIDTH // 2,
-            max((self._splitter.height() - height) // 2, MARGIN),
+            max(edge - WIDTH // 2, MARGIN),
+            corner.y() + max((self._splitter.height() - height) // 2, MARGIN),
             WIDTH,
             max(height, WIDTH),
         )

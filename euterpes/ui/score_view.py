@@ -191,7 +191,9 @@ class ScoreView(QWidget):
             width = max(self.width() / self._zoom - 4.0, 30.0)
             options = LayoutOptions(width=width, spacing=self._spacing)
             self._layout = layout_score(self._score, options, self._seconds_at)
-            self.setMinimumHeight(int(self._layout.height * self._zoom) + 24)
+            needed = int(self._layout.height * self._zoom) + 24
+            limit = max(self.parentWidget().height() if self.parentWidget() else 0, 200)
+            self.setMinimumHeight(min(needed, 9 * limit))
         self.update()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
