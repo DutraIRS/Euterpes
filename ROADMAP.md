@@ -79,7 +79,7 @@ decompose sound into notes and into partiture.
 
 - [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
   notes for the corpus.
--[] musicxml import, pdf/png/jpg/svg ocr import/export.
+- [x] musicxml import, pdf/png/jpg/svg ocr import/export.
 - [x] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
   new score, quantised as the MIDI importer does. (Triplet grids are not offered yet.)
 - [x] **D3 LilyPond engraving, when installed.** Export ▸ PDF engraved by LilyPond, and a
