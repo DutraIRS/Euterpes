@@ -12,7 +12,7 @@ root = Path(SPECPATH).parent  # Go up one level to project root
 datas = [(str(root / "euterpes" / "resources"), "euterpes/resources")]
 
 a = Analysis(
-    [str(root / "packaging" / "launcher.py")],
+    [str(root / "packaging" / "launcher.py"), str(root / "packaging" / "cli_launcher.py")],
     pathex=[str(root)],
     binaries=[],
     datas=datas,
@@ -24,10 +24,30 @@ a = Analysis(
     noarchive=False,
 )
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+icon = root / "euterpes" / "resources" / "icon.ico"
+
+# Two programs share the folder: the window, and the command line in a console.
+window_scripts = [script for script in a.scripts if script[0] != "cli_launcher"]
+console_scripts = [script for script in a.scripts if script[0] != "launcher"]
+
+console = EXE(
+    pyz,
+    console_scripts,
+    [],
+    exclude_binaries=True,
+    name="euterpes-cli",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=True,
+    icon=str(icon) if icon.exists() else None,
+    version=str(root / "build" / "version_info.txt"),
+)
 
 exe = EXE(
     pyz,
-    a.scripts,
+    window_scripts,
     [],
     exclude_binaries=True,
     name="Euterpes",
@@ -36,11 +56,12 @@ exe = EXE(
     strip=False,
     upx=False,
     console=False,
-    icon=str(root / "euterpes" / "resources" / "icon.ico") if (root / "euterpes" / "resources" / "icon.ico").exists() else None,
+    icon=str(icon) if icon.exists() else None,
     version=str(root / "build" / "version_info.txt"),
 )
 coll = COLLECT(
     exe,
+    console,
     a.binaries,
     a.zipfiles,
     a.datas,

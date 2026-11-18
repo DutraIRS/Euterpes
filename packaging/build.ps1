@@ -33,6 +33,8 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 $selfTest = Start-Process (Join-Path $root "dist\Euterpes\Euterpes.exe") -ArgumentList "--self-test" `
     -Wait -PassThru -NoNewWindow
 if ($selfTest.ExitCode -ne 0) { throw "packaged self-test failed ($($selfTest.ExitCode))" }
+& (Join-Path $root "dist\Euterpes\euterpes-cli.exe") check (Join-Path $root "euterpes\resources\scores\welcome.ly")
+if ($LASTEXITCODE -ne 0) { throw "packaged command line failed ($LASTEXITCODE)" }
 
 if (-not $SkipZip) {
     Compress-Archive -Path "dist\Euterpes" -DestinationPath "dist\Euterpes-Portable.zip" -Force

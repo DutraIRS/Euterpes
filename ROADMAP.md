@@ -79,7 +79,7 @@ themes, the error window, the update notice and the first version of the adventu
 
 ## E. Command line (M11)
 
-- [ ] **E1 `euterpes-cli`.** Subcommands `check`, `convert` (MusicXML, MIDI, LaTeX to
+- [x] **E1 `euterpes-cli`.** Subcommands `check`, `convert` (MusicXML, MIDI, LaTeX to
   LilyPond), `export` (PDF, PNG, SVG, MIDI, MusicXML, WAV) and `render`; `--json` output; exit
   codes. *Done when* every subcommand has tests that run without a window, the packaged
   program ships `euterpes-cli.exe`, and the docs have a page for it.
