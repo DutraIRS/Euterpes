@@ -1,8 +1,8 @@
-"""Options: the look of the program, the editor, practice and updates."""
+"""Options: the look of the program, the editor, practice, sound and LilyPond."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import QSize, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -10,22 +10,48 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFormLayout,
     QLabel,
+    QListWidget,
+    QListWidgetItem,
     QSpinBox,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from euterpes import APP_NAME, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
-from euterpes.i18n import _
+from euterpes.i18n import N_, _
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
 from euterpes.ui.sound_options import SoundOptions
 from euterpes.ui.theme import SCORE_THEMES, THEMES
 
+PAGES = [
+    N_("General"),
+    N_("Practice"),
+    N_("Sound"),
+]
+NAV_WIDTH = 160
+NAV_ROW_HEIGHT = 34
+
+EFFECT_LABELS = {
+    "head": N_("Throb the note head"),
+    "halo": N_("Expanding halo ring"),
+    "glow": N_("Glowing aura"),
+    "sparks": N_("Flying sparks"),
+    "stars": N_("Twinkling stars"),
+    "hearts": N_("Floating hearts"),
+}
+CURSOR_STYLES = [
+    ("bar", N_("Vertical bar")),
+    ("dot", N_("Dot above the staff")),
+    ("bounce", N_("Bouncing dot")),
+    ("emoji", N_("Emoji")),
+]
+
 
 class OptionsDialog(QDialog):
-    """Changes take effect at once and are kept."""
+    """Changes take effect at once and are kept. Pages on the left, content on the right."""
 
     theme_changed = Signal(str)
     score_theme_changed = Signal(str)
@@ -39,54 +65,80 @@ class OptionsDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self._lilypond = lilypond
-        self._editor: LilyPondEditor | None = None
-        self.setWindowTitle(_("Options"))
-        self.setMinimumWidth(420)
-        self.theme = QComboBox()
-        self.score_theme = QComboBox()
-        self.font_size = QSpinBox()
-        self.delay = QSpinBox()
-        self.pendulum = QCheckBox(_("Swing a pendulum while the music clicks"))
-        self.wrap = QCheckBox(_("Break long lines in the editor at the window's edge"))
-        self.updates = QCheckBox(_("Check for updates at startup"))
-        self._editor: LilyPondEditor | None = None
         self._editor = editor
+        self.setWindowTitle(_("Options"))
+        self.setMinimumSize(640, 480)
         self._build()
 
     def _build(self) -> None:
+        self.nav = QListWidget()
+        self.nav.setFixedWidth(NAV_WIDTH)
+        self.nav.setAccessibleName(_("Option pages"))
+        self.nav.setSpacing(1)
+        self.pages = QStackedWidget()
+        builders = [self._general_page, self._practice_page, self._sound_page]
+        for name, build in zip(PAGES, builders, strict=True):
+            item = QListWidgetItem(_(name))
+            item.setSizeHint(QSize(0, NAV_ROW_HEIGHT))
+            self.nav.addItem(item)
+            holder = QWidget()
+            lay = QVBoxLayout(holder)
+            lay.setContentsMargins(18, 4, 8, 4)
+            heading = QLabel(_(name))
+            heading.setProperty("role", "heading")
+            lay.addWidget(heading)
+            build(lay)
+            lay.addStretch(1)
+            self.pages.addWidget(holder)
+        self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
+        self.nav.setCurrentRow(0)
+        body = QVBoxLayout()
+        row = QVBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        from PySide6.QtWidgets import QHBoxLayout
+
+        inner = QHBoxLayout()
+        inner.setContentsMargins(0, 0, 0, 0)
+        inner.addWidget(self.nav)
+        inner.addWidget(self.pages, 1)
+        row.addLayout(inner)
+        body.addLayout(row, 1)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.reject)
+        body.addWidget(buttons)
+        self.setLayout(body)
+
+    def _general_page(self, lay: QVBoxLayout) -> None:
+        self.theme = QComboBox()
         for value, name in THEMES.items():
             self.theme.addItem(_(name), value)
         self.theme.setCurrentIndex(max(self.theme.findData(settings.get(settings.THEME)), 0))
         self.theme.currentIndexChanged.connect(self._theme_chosen)
+        self.score_theme = QComboBox()
         for value, name in SCORE_THEMES.items():
             self.score_theme.addItem(_(name), value)
         self.score_theme.setCurrentIndex(
             max(self.score_theme.findData(settings.get(settings.SCORE_THEME)), 0)
         )
         self.score_theme.currentIndexChanged.connect(self._score_theme_chosen)
+        self.font_size = QSpinBox()
         self.font_size.setRange(8, 28)
         self.font_size.setSuffix(" pt")
         self.font_size.setValue(settings.get(settings.EDITOR_FONT_SIZE))
         self.font_size.valueChanged.connect(self._font_size_chosen)
-        self.delay.setRange(0, 400)
-        self.delay.setSuffix(" ms")
-        self.delay.setValue(settings.get(settings.PRACTICE_DELAY_MS))
-        self.delay.setToolTip(_("Raise it when notes played on time count as late."))
-        self.delay.valueChanged.connect(lambda ms: settings.put(settings.PRACTICE_DELAY_MS, ms))
-        self.pendulum.setChecked(settings.get(settings.SHOW_PENDULUM))
-        self.pendulum.toggled.connect(lambda on: settings.put(settings.SHOW_PENDULUM, on))
+        self.wrap = QCheckBox(_("Break long lines in the editor at the window's edge"))
         self.wrap.setChecked(settings.get(settings.EDITOR_WRAP))
         self.wrap.toggled.connect(self._wrap_chosen)
+        self.updates = QCheckBox(_("Check for updates at startup"))
         self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
         self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
         form = QFormLayout()
         form.addRow(_("Theme"), self.theme)
         form.addRow(_("Theme of the score"), self.score_theme)
         form.addRow(_("Text size of the editor"), self.font_size)
-        form.addRow(_("Input delay when practising"), self.delay)
-        form.addRow("", self.pendulum)
-        form.addRow("", self.wrap)
-        form.addRow("", self.updates)
+        lay.addLayout(form)
+        lay.addWidget(self.wrap)
+        lay.addWidget(self.updates)
         privacy = QLabel(
             _("{name} keeps your scores and settings on this computer.").format(name=APP_NAME)
             + " "
@@ -94,17 +146,65 @@ class OptionsDialog(QDialog):
         )
         privacy.setWordWrap(True)
         privacy.setProperty("role", "caption")
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.rejected.connect(self.reject)
-        column = QVBoxLayout(self)
-        column.addLayout(form)
+        lay.addWidget(privacy)
+
+    def _practice_page(self, lay: QVBoxLayout) -> None:
+        self.delay = QSpinBox()
+        self.delay.setRange(0, 400)
+        self.delay.setSuffix(" ms")
+        self.delay.setValue(settings.get(settings.PRACTICE_DELAY_MS))
+        self.delay.setToolTip(_("Raise it when notes played on time count as late."))
+        self.delay.valueChanged.connect(lambda ms: settings.put(settings.PRACTICE_DELAY_MS, ms))
+        self.pendulum = QCheckBox(_("Swing a pendulum while the music clicks"))
+        self.pendulum.setChecked(settings.get(settings.SHOW_PENDULUM))
+        self.pendulum.toggled.connect(lambda on: settings.put(settings.SHOW_PENDULUM, on))
+        form = QFormLayout()
+        form.addRow(_("Input delay when practising"), self.delay)
+        lay.addLayout(form)
+        lay.addWidget(self.pendulum)
+        lay.addWidget(QLabel(_("Effects on the current note")))
+        self._effect_boxes: dict[str, QCheckBox] = {}
+        active_effects = set(settings.get(settings.PRACTICE_EFFECTS))
+        for key, label in EFFECT_LABELS.items():
+            box = QCheckBox(_(label))
+            box.setChecked(key in active_effects)
+            box.toggled.connect(lambda on, k=key: self._toggle_effect(k, on))
+            self._effect_boxes[key] = box
+            lay.addWidget(box)
+        cursor_form = QFormLayout()
+        self.cursor_style = QComboBox()
+        for value, name in CURSOR_STYLES:
+            self.cursor_style.addItem(_(name), value)
+        self.cursor_style.setCurrentIndex(
+            max(self.cursor_style.findData(settings.get(settings.PRACTICE_CURSOR_STYLE)), 0)
+        )
+        self.cursor_style.currentIndexChanged.connect(self._cursor_style_chosen)
+        cursor_form.addRow(_("Cursor style"), self.cursor_style)
+        self.cursor_emoji = QComboBox()
+        self.cursor_emoji.setEditable(True)
+        for emoji in ("🎵", "🎶", "⭐", "💜", "🔥", "✨", "🎹", "🎤"):
+            self.cursor_emoji.addItem(emoji, emoji)
+        self.cursor_emoji.setCurrentText(settings.get(settings.PRACTICE_CURSOR_EMOJI))
+        self.cursor_emoji.currentTextChanged.connect(
+            lambda text: settings.put(settings.PRACTICE_CURSOR_EMOJI, text)
+        )
+        cursor_form.addRow(_("Cursor emoji"), self.cursor_emoji)
+        lay.addLayout(cursor_form)
+
+    def _sound_page(self, lay: QVBoxLayout) -> None:
         self.sound = SoundOptions()
-        column.addWidget(self.sound)
+        lay.addWidget(self.sound)
         if self._lilypond is not None:
             self.lilypond = LilyPondOptions(self._lilypond)
-            column.addWidget(self.lilypond)
-        column.addWidget(privacy)
-        column.addWidget(buttons)
+            lay.addWidget(self.lilypond)
+
+    def _toggle_effect(self, key: str, on: bool) -> None:
+        effects = set(settings.get(settings.PRACTICE_EFFECTS))
+        effects.add(key) if on else effects.discard(key)
+        settings.put(settings.PRACTICE_EFFECTS, sorted(effects))
+
+    def _cursor_style_chosen(self) -> None:
+        settings.put(settings.PRACTICE_CURSOR_STYLE, str(self.cursor_style.currentData()))
 
     def _theme_chosen(self) -> None:
         value = str(self.theme.currentData())
