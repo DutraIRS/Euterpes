@@ -89,13 +89,21 @@ def test_alt_and_drag_over_bars_of_the_score_chooses_them(window, qt):
 
     def centre(index):
         left, top, right, bottom = view.layout.bands(bars[index].start, bars[index].end)[0]
-        return QPoint(round((left + right) / 2 * view.zoom), round((top + bottom) / 2 * view.zoom))
+        # The band is in the layout's own coordinates; the painter lifts the page by the
+        # shift, so the point on screen is the band lifted by the same shift — the exact
+        # inverse of the view's own _point, which adds it back.
+        x = round((left + right) / 2 * view.zoom)
+        y = round((top + bottom) / 2 * view.zoom - view._paint_shift(view.zoom))
+        return QPoint(x, y)
 
     alt = Qt.KeyboardModifier.AltModifier
+    chosen: list[tuple[int, int]] = []
+    view.bars_chosen.connect(lambda first, last: chosen.append((first, last)))
     QTest.mousePress(view, Qt.MouseButton.LeftButton, alt, centre(1))
     assert view.loop is None
     QTest.mouseMove(view, centre(2))
     QTest.mouseRelease(view, Qt.MouseButton.LeftButton, alt, centre(2))
+    assert chosen == [(1, 2)], "the drag never landed on the music: dead coordinates"
     assert shown._panel.loop.bars == (2, 3)
     assert shown._panel.loop.enabled
     assert view.loop == (bars[1].start, bars[2].end)
