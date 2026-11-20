@@ -110,6 +110,9 @@ class ScoreView(QWidget):
         self._page_mode = False
         self._page = 0
         self._pages: list[list[System]] = []
+        self._page_width = 0.0
+        self._page_height = 0.0
+        self._paper_rects: tuple[tuple[float, float], ...] = ()
         self._follow = False
         self._x_shift = 0.0
         self.practice = PracticeDisplay()
@@ -163,6 +166,9 @@ class ScoreView(QWidget):
 
     # Pages and following ----------------------------------------------------------------
 
+    PAGE_MARGIN_SPACES = 8.0
+    """The blank rim around the music on each page, in staff spaces, like a printed sheet."""
+
     def set_page_mode(self, enabled: bool) -> None:
         """Show the score one page at a time, or as one long scroll."""
         if self._page_mode == enabled:
@@ -170,7 +176,22 @@ class ScoreView(QWidget):
         self._page_mode = enabled
         self._page = min(self._page, max(self.page_count - 1, 0))
         self._watch_viewport(enabled or self._follow)
+        if enabled:
+            self._free_viewport()
         self._relayout()
+
+    def set_page_size(self, width: float, height: float) -> None:
+        """Choose the paper of page mode, in staff spaces; 0 fits the window's viewport."""
+        if (width, height) == (self._page_width, self._page_height):
+            return
+        self._page_width, self._page_height = width, height
+        if self._page_mode:
+            self._relayout()
+
+    @property
+    def page_size(self) -> tuple[float, float]:
+        """The paper of page mode: width and height in staff spaces, 0 for fit the window."""
+        return self._page_width, self._page_height
 
     @property
     def page_mode(self) -> bool:
@@ -197,12 +218,60 @@ class ScoreView(QWidget):
             self.update()
 
     def _repaginate(self) -> None:
-        """Split the systems into pages of the view's height."""
+        """Split the systems into pages of fixed paper, the size a PDF preview would print.
+
+        With no size chosen the paper is the viewport: tall enough that a page is seen whole.
+        A system never splits; the header is laid above the first page's systems.
+        """
         self._pages = []
         if self._layout is None or not self._page_mode:
             return
-        height = max(self.height() / self._zoom - 6.0, 10.0)
+        height, _width = self._paper()
         self._pages = page_breaks(self._layout, height)
+        if not self._pages or not self._pages[-1]:
+            return
+        bottom = _page_bottom(self._pages[-1][-1])
+        needed = int(bottom * self._zoom) + 24
+        self.setMinimumHeight(max(needed, 200))
+        self.setMaximumHeight(16777215)
+        self._paper_rects = self._compute_paper_rects()
+
+    def _free_viewport(self) -> None:
+        """Let go of the height we asked for, so the viewport can shrink and be measured.
+
+        Reading the paper's height from the viewport while our own minimum sets that
+        viewport's height is a loop: the stale minimum would keep the stale paper. Relax
+        the minimum, run the parent's layout, and only then measure.
+        """
+        self.setMinimumHeight(0)
+        self.setMaximumHeight(16777215)
+        parent = self.parentWidget()
+        if parent is not None:
+            parent.layout().activate() if parent.layout() else None
+
+    def _paper(self) -> tuple[float, float]:
+        """The page's room for music: width and height in staff spaces, margins taken off."""
+        viewport = self.parentWidget()
+        if self._page_height > 0.0:
+            height = self._page_height - 2 * self.PAGE_MARGIN_SPACES
+        else:
+            height = max((viewport.height() if viewport else 0) / self._zoom - 6.0, 10.0)
+        if self._page_width > 0.0:
+            width = self._page_width - 2 * self.PAGE_MARGIN_SPACES
+        else:
+            width = max(self.width() / self._zoom - 4.0, 30.0)
+        return max(height, 10.0), max(width, 30.0)
+
+    def _compute_paper_rects(self) -> tuple[tuple[float, float], ...]:
+        """The top of each page's paper, in staff spaces, for painting the sheet behind it."""
+        paper_height = self._page_height or max(
+            (self.parentWidget().height() if self.parentWidget() else 0) / self._zoom, 10.0
+        )
+        tops: list[tuple[float, float]] = []
+        for page in self._pages:
+            top = page[0].top - 2.0 - self.PAGE_MARGIN_SPACES
+            tops.append((max(top, 0.0), paper_height))
+        return tuple(tops)
 
     def set_follow_mode(self, enabled: bool) -> None:
         """Keep one system on show and move the bars instead of the cursor, or scroll as usual."""
@@ -284,7 +353,11 @@ class ScoreView(QWidget):
         if place is None:
             return None
         z = self._zoom
-        return QRectF(place.x * z - 40, place.top * z, 80, (place.bottom - place.top) * z)
+        top = place.top * z
+        if self._page_mode:
+            top -= self._paint_shift(z)
+        height = (place.bottom - place.top) * z
+        return QRectF(place.x * z - 40, top, 80, height)
 
     @property
     def layout(self) -> Layout | None:
@@ -297,19 +370,25 @@ class ScoreView(QWidget):
         if self._score is None:
             self._layout = None
         else:
-            width = max(self.width() / self._zoom - 4.0, 30.0)
+            # In page mode with fixed paper the systems are laid out at the paper's width,
+            # so a page is a sheet of that paper; otherwise they follow the view's width.
+            if self._page_mode and self._page_width > 0.0:
+                width, _height = self._paper()
+            else:
+                width = max(self.width() / self._zoom - 4.0, 30.0)
             options = LayoutOptions(width=width, spacing=self._spacing)
             self._layout = layout_score(self._score, options, self._seconds_at)
             needed = int(self._layout.height * self._zoom) + 24
             limit = max(self.parentWidget().height() if self.parentWidget() else 0, 200)
-            if self._page_mode or self._follow:
-                # One page, or one line, fits the viewport: the view's height is the viewport's.
+            if self._follow:
+                # One line fits the viewport: the view's height is the viewport's.
                 height = min(limit, max(self.height(), 200))
                 self.setMinimumHeight(height)
                 self.setMaximumHeight(height)
-            else:
+            elif not self._page_mode:
                 self.setMinimumHeight(min(needed, 9 * limit))
                 self.setMaximumHeight(16777215)
+            # In page mode _repaginate below sizes the view to the whole stack of pages.
         self._repaginate()
         if self._follow:
             self._recentre_follow()
@@ -335,13 +414,16 @@ class ScoreView(QWidget):
         return super().eventFilter(watched, event)
 
     def _fit_modes(self) -> None:
-        """In page or follow mode the view's height is the viewport's, whatever it becomes."""
+        """Refit when the viewport changes size: follow mode pins the height, pages reflow."""
         viewport = self.parentWidget()
         if viewport is None:
             return
-        height = min(max(viewport.height(), 200), max(self.height(), 200))
-        self.setMinimumHeight(height)
-        self.setMaximumHeight(height)
+        if self._follow:
+            height = min(max(viewport.height(), 200), max(self.height(), 200))
+            self.setMinimumHeight(height)
+            self.setMaximumHeight(height)
+        elif self._page_mode:
+            self._free_viewport()
         self._repaginate()
         if self._follow:
             self._recentre_follow()
@@ -368,11 +450,20 @@ class ScoreView(QWidget):
             painter.save()
             self._shift_painter(painter, z)
             shift = self._paint_shift(z)
-            top, bottom = event.rect().top() - 40 - shift, event.rect().bottom() + 40 - shift
-            top /= z if self._follow else 1
-            bottom /= z if self._follow else 1
+            # The culling bounds around what shows, in staff spaces on the layout's own
+            # axes: unshift first, then divide by the zoom, never the two mixed.
+            if self._follow:
+                top = (event.rect().top() - 40) / z
+                bottom = (event.rect().bottom() + 40) / z
+            elif self._page_mode:
+                top = (event.rect().top() - 40 + shift) / z
+                bottom = (event.rect().bottom() + 40 + shift) / z
+            else:
+                top = (event.rect().top() - 40) / z
+                bottom = (event.rect().bottom() + 40) / z
+            self._paint_paper(painter, z)
             self._paint_loop(painter)
-            systems = self._systems_in(top * z + shift, bottom * z + shift, z)
+            systems = self._systems_in(top * z, bottom * z, z)
             self._painter.paint(painter, self._layout, z, colours, systems, header=self._page == 0)
             self.practice.paint(painter, self._layout, z, self._marks, top * z, bottom * z)
             self._paint_effects(painter, z, top * z, bottom * z)
@@ -381,6 +472,33 @@ class ScoreView(QWidget):
             painter.restore()
         self._paint_band(painter)
         painter.end()
+
+    def _paint_paper(self, painter: QPainter, z: float) -> None:
+        """In page mode, draw each page's sheet, with a shadowed edge, behind its music."""
+        if not self._page_mode or not self._paper_rects:
+            return
+        current = theme.score_theme()
+        paper = QColor(current.q("paper"))
+        edge = QColor(current.q("text_muted"))
+        edge.setAlpha(60)
+        width = self._paper_width_pixels(z)
+        for index, (top, height) in enumerate(self._paper_rects):
+            shown = self._pages[index] if index < len(self._pages) else []
+            if not shown:
+                continue
+            rect = QRectF(0.0, top * z, width, height * z)
+            painter.fillRect(rect.adjusted(3.0, 3.0, 3.0, 3.0), edge)
+            painter.fillRect(rect, paper)
+
+    def _paper_width_pixels(self, z: float) -> float:
+        """How wide a page's sheet is drawn, in pixels."""
+        if self._page_width > 0.0:
+            return self._page_width * z
+        return min(self.width(), max(self.width(), self._page_layout_width() * z) + 16.0)
+
+    def _page_layout_width(self) -> float:
+        """The width the page-mode layout was made at, in staff spaces."""
+        return self._layout.options_width if self._layout is not None else 0.0
 
     def _paint_shift(self, z: float) -> float:
         """How far the music is moved up, in pixels, to show the current page."""
@@ -684,8 +802,15 @@ class ScoreView(QWidget):
     # The mouse, drops and keys -----------------------------------------------------------
 
     def _point(self, event: QMouseEvent | QDropEvent | QDragMoveEvent) -> tuple[float, float]:
+        """The written position the mouse is at, undoing the page and follow shifts."""
         position = event.position()
-        return position.x() / self._zoom, position.y() / self._zoom
+        x = position.x()
+        y = position.y()
+        if self._page_mode:
+            y += self._paint_shift(self._zoom)
+        elif self._follow:
+            x += self._x_shift * self._zoom
+        return x / self._zoom, y / self._zoom
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
@@ -858,6 +983,11 @@ _CONTROL_KEYS = {
     Qt.Key.Key_D: "duplicate",
     Qt.Key.Key_A: "select all",
 }
+
+
+def _page_bottom(system: System) -> float:
+    """How far down a page's last system reaches, in staff spaces."""
+    return system.bottom
 
 
 def key_command(key: int, modifiers: Qt.KeyboardModifier, text: str) -> str | None:
