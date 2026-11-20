@@ -97,6 +97,18 @@ class MetronomePage(QWidget):
         row.addWidget(self._start)
         row.addStretch(1)
         column.addLayout(row)
+        self.pendulum.dragged.connect(self._dragged)
+        self.pendulum.released.connect(self._released)
+
+    def _dragged(self, tempo: float) -> None:
+        """A held stick: the metronome starts and follows the tempo it is dragged to."""
+        self._set_tempo(int(tempo))
+        if not self._player.pulse_running:
+            self.toggle()
+
+    def _released(self, tempo: float) -> None:
+        """A stick let go: the tempo it was dragged to is kept."""
+        self._set_tempo(int(tempo))
 
     @property
     def per_minute(self) -> int:

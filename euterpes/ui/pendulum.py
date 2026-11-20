@@ -1,15 +1,17 @@
 """A metronome on screen: a stick that swings from side to side, reaching an end on each beat.
 
 It is drawn like the familiar clockwork metronome: a tapering body, a stick pivoting near the
-bottom and a sliding weight, which sits higher for slower tempos, as on the real thing.
+bottom and a sliding weight, which sits higher for slower tempos, as on the real thing. The
+stick can be dragged: taking hold of it starts the metronome, and while it is held the angle
+of the mouse about the pivot sets the tempo, which is settled on letting go.
 """
 
 from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from euterpes.core.metronome import Swing
@@ -25,11 +27,20 @@ SLOWEST, FASTEST = 40.0, 208.0
 class PendulumView(QWidget):
     """Draws the pendulum where a :class:`~euterpes.core.metronome.Swing` puts it."""
 
+    dragged = Signal(float)
+    """The stick was dragged to a tempo, in beats a minute, while it is held."""
+
+    released = Signal(float)
+    """The stick was let go at a tempo, in beats a minute."""
+
     def __init__(self, compact: bool = False, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._compact = compact
         self._swing: Swing | None = None
         self._per_minute = 90.0
+        self._held: float | None = None
+        """The tempo a drag is at, while the stick is held; None when it is not."""
+        self._geometry = QRectF()
         if compact:
             self.setFixedSize(26, 30)
         else:
@@ -46,9 +57,47 @@ class PendulumView(QWidget):
 
     def angle(self) -> float:
         """How far the stick leans now, in degrees: positive to the right."""
+        if self._held is not None:
+            return SWING_DEGREES * (SLOWEST - self._held) / (SLOWEST - FASTEST)
         if self._swing is None:
             return 0.0
         return SWING_DEGREES * math.cos(math.pi * self._swing.beats)
+
+    # Dragging the stick ------------------------------------------------------------------
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Take hold of the stick: the metronome starts, at the tempo the press points at."""
+        if self._compact or event.button() is not Qt.MouseButton.LeftButton:
+            return
+        self._drag_to(event.position())
+        if self._held is not None:
+            self.dragged.emit(self._held)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """While the stick is held, the mouse's angle about the pivot is the tempo."""
+        if self._held is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._drag_to(event.position())
+            if self._held is not None:
+                self.dragged.emit(self._held)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Let go: the tempo the stick was dragged to is settled."""
+        if self._held is None or event.button() is not Qt.MouseButton.LeftButton:
+            return
+        tempo, self._held = self._held, None
+        self.update()
+        self.released.emit(tempo)
+
+    def _drag_to(self, position: QPointF) -> None:
+        """Set the tempo from where the mouse is: high on the stick slows, low speeds up."""
+        height = self._geometry.height()
+        if height <= 0.0:
+            return
+        share = min(max((self._geometry.bottom() - position.y()) / height, 0.0), 1.0)
+        tempo = round(SLOWEST + share * (FASTEST - SLOWEST))
+        if tempo != self._held:
+            self._held = tempo
+            self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the body, the stick, its weight and the beat."""
@@ -58,7 +107,8 @@ class PendulumView(QWidget):
         width, height = side * 0.8, side
         left = (self.width() - width) / 2
         top = (self.height() - height) / 2
-        self._body(painter, QRectF(left, top, width, height))
+        self._geometry = QRectF(left, top, width, height)
+        self._body(painter, self._geometry)
         pivot = QPointF(left + width / 2, top + height * 0.8)
         length = height * 0.72
         self._stick(painter, pivot, length)

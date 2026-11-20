@@ -162,6 +162,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The tuner follows the soundfont again: adding or switching a soundfont used to reset
+  its tone to the pure beep; now it keeps the chosen preset, and follows the sound of
+  the music when none is chosen or the new file lacks the preset.
+- The metronome's stick can be dragged: taking hold of it starts the metronome, moving
+  the mouse up and down the stick sets the tempo, and letting go keeps it.
 - A note at a clef change is read in the new clef when that needs fewer ledger lines, so
   the last note before `\clef bass` no longer floats on ledger lines in the old clef.
 - Articulations no longer pile onto each other: each mark in a stack is placed by its own

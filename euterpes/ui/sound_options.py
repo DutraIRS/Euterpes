@@ -106,7 +106,7 @@ class SoundOptions(QGroupBox):
             soundfonts.forget(Path(old))
         settings.put(settings.SOUNDFONT_PATH, str(kept))
         settings.put(settings.SOUNDFONT_PLAYBACK, soundfonts.preset_key(font.presets[0]))
-        settings.put(settings.SOUNDFONT_TUNER, "")
+        self._keep_tuner_preset(font)
         self._changed()
         return True
 
@@ -135,8 +135,19 @@ class SoundOptions(QGroupBox):
             return
         settings.put(settings.SOUNDFONT_PATH, str(path))
         settings.put(settings.SOUNDFONT_PLAYBACK, soundfonts.preset_key(font.presets[0]))
-        settings.put(settings.SOUNDFONT_TUNER, "")
+        self._keep_tuner_preset(font)
         self._changed()
+
+    def _keep_tuner_preset(self, font: SoundFont) -> None:
+        """Keep the tuner's preset across a font change: the same one, else the playback one.
+
+        A preset the new file does not have falls back to the playback preset; no file at all
+        leaves the pure tone.
+        """
+        chosen = settings.get(settings.SOUNDFONT_TUNER)
+        if chosen and soundfonts.choose_preset(font, chosen) is not None:
+            return
+        settings.put(settings.SOUNDFONT_TUNER, settings.get(settings.SOUNDFONT_PLAYBACK))
 
     def _changed(self) -> None:
         self.refresh()

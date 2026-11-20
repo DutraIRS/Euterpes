@@ -48,7 +48,7 @@ def test_adding_a_soundfont_lists_it_and_plays_its_first_preset(options, tmp_pat
 
     assert settings.get(settings.SOUNDFONT_PATH) == str(path)
     assert settings.get(settings.SOUNDFONT_PLAYBACK) == "0:0"
-    assert settings.get(settings.SOUNDFONT_TUNER) == ""
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:0"  # the tuner follows playback
     assert options.presets.count() == 2
     assert "Test Organ (bank 0, program 19)" in options.presets.item(1).text()
     assert options.playback.count() == 3  # built-in + two presets
@@ -135,3 +135,33 @@ def test_apply_switches_playback_and_tone_to_the_chosen_presets(options, tmp_pat
     assert not isinstance(switch.current, AdditiveSynth)
     tone.play(440.0)
     assert np.any(tone.render(RATE // 2))
+
+
+def test_adding_a_soundfont_gives_the_tuner_the_playback_preset(options, tmp_path):
+    path = simple_font(tmp_path / "mine.sf2")
+
+    assert options.add_soundfont(path)
+
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:0"
+
+
+def test_the_tuner_preset_survives_adding_another_soundfont(options, monkeypatch, tmp_path):
+    monkeypatch.setattr(soundfonts, "copies_dir", lambda: tmp_path / "copies")
+    options.add_soundfont(simple_font(tmp_path / "one.sf2"))
+    options.tuner.setCurrentIndex(options.tuner.findData("0:19"))
+    options.tuner.activated.emit(options.tuner.currentIndex())
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:19"
+
+    options.add_soundfont(simple_font(tmp_path / "two.sf2"))
+
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:19"
+
+
+def test_a_tuner_preset_the_new_font_lacks_falls_back_to_playback(options, monkeypatch, tmp_path):
+    monkeypatch.setattr(soundfonts, "copies_dir", lambda: tmp_path / "copies")
+    options.add_soundfont(simple_font(tmp_path / "one.sf2"))
+    settings.put(settings.SOUNDFONT_TUNER, "9:9")
+
+    options.add_soundfont(simple_font(tmp_path / "two.sf2"))
+
+    assert settings.get(settings.SOUNDFONT_TUNER) == settings.get(settings.SOUNDFONT_PLAYBACK)
