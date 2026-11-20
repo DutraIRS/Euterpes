@@ -26,28 +26,28 @@ Keep detailed notes on how to reproduce issues.
 
 Additional tasks:
 - Uninstaller is oddly shaped, preventing clicking to delete library.
-- guitar-hero sparks crash
+- [x] guitar-hero sparks crash
 - intaller should give a few options of soundfont download: none (pure tones only), lightweight fonts, normal, and the best high quality available fonts for free.
 - visual effects when playing should pertain to all partiture pages.
-- partiture should have a page layout mode, allowing for proper pagination and navigation between pages.
-- infinite scroll mode: the clef, time and key signatures stay still while bars scroll horizontally towards the cursos, which stays fixed (maybe bouncing up and down according to user options).
+- [~] partiture should have a page layout mode, allowing for proper pagination and navigation between pages.
+- [~] infinite scroll mode: the clef, time and key signatures stay still while bars scroll horizontally towards the cursos, which stays fixed (maybe bouncing up and down according to user options).
 - current cursor bouncing and jumping doesnt align with notes positions
 - Write page options are terribly formatted, make it pretty like MS Word tools header.
 - easy lyrics insertion
 - support for multiple voices per staff
-- better handling of tuplets and complex rhythms
-- improved support for articulations and dynamics placement
-- better handling of slurs and ties
-- improved support for ornaments and grace notes
-- better handling of ties across system breaks
-- ghost notes showing what was played in practice mode should also have the elongated duration visible
+- [x] better handling of tuplets and complex rhythms
+- [x] improved support for articulations and dynamics placement
+- [x] better handling of slurs and ties
+- [x] improved support for ornaments and grace notes
+- [x] better handling of ties across system breaks
+- [~] ghost notes showing what was played in practice mode should also have the elongated duration visible
 - support for usb and bluetooth connection with digital instruments both to assess practice and to write and composition pages
 - check the images i created, see if they match the intended layout and design. point out anything that may need adjustment or improvement.
 - default theme should be system's for the app and light for the score background.
-- uma nota da clave de sol indo para a clave de fá não precisa de linhas adicionais
+- [x] uma nota da clave de sol indo para a clave de fá não precisa de linhas adicionais
 - in metronome page, allow for clicking and dragging the stick to start it
 - we'll port this to linux, android and iOS. make sure we can bumdle the needed dependencies and assets for each platform.
-- bar selection tools: duplicate, delete, move, and select entire bars easily. also other things
+- [~] bar selection tools: duplicate, delete, move, and select entire bars easily. also other things
 - dragging, placing, selecting still arent quite there yet
 
 
