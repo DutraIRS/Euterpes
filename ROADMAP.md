@@ -1,5 +1,17 @@
 # Roadmap
 
+> **Build command** (Windows PowerShell, from the repo root — what the releases are built with):
+>
+> ```powershell
+> powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+> ```
+>
+> Runs pytest first, builds the PyInstaller folder and proves it (`--self-test` and a CLI check),
+> then makes the portable zip and the Inno Setup installer: `dist\Euterpes-Portable.zip`,
+> `dist\Euterpes-<version>-setup.exe`, `dist\SHA256SUMS.txt`. Flags: `-SkipInstaller`, `-SkipZip`.
+> The installer's soundfont page is driven by `packaging\test_installer.ps1` (needs Inno Setup 6
+> at `%LOCALAPPDATA%\Programs\Inno Setup 6`).
+
 The plan, with the reasoning behind every choice, is [PLAN.md](PLAN.md). This page is the list
 of work: each task says what it is and when it counts as done. A task is finished only when its
 tests pass, ruff and mypy are clean, it has a CHANGELOG entry, and its docs page says how to use
