@@ -1324,13 +1324,13 @@
  "Hide the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:180"
+   "euterpes/ui/text_ribbon.py:181"
   ]
  },
  "Hide the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:184"
+   "euterpes/ui/text_ribbon.py:185"
   ]
  },
  "High contrast": {
@@ -2530,14 +2530,14 @@
  "Show the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:163",
-   "euterpes/ui/text_ribbon.py:180"
+   "euterpes/ui/text_ribbon.py:164",
+   "euterpes/ui/text_ribbon.py:181"
   ]
  },
  "Show the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:182"
+   "euterpes/ui/text_ribbon.py:183"
   ]
  },
  "Show what I played, as a shadow": {

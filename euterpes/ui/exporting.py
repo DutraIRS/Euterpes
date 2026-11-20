@@ -20,7 +20,7 @@ from PySide6.QtSvg import QSvgGenerator
 from euterpes import APP_NAME
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
-from euterpes.ui.papers import STAFF_SPACE_MM, FIT, Paper, by_key
+from euterpes.ui.papers import FIT, STAFF_SPACE_MM, Paper, by_key
 from euterpes.ui.score_painter import PRINT, TEXT_FAMILY, ScorePainter, page_breaks
 
 PDF_DPI = 300
