@@ -12,7 +12,18 @@ from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
 from euterpes.ui.main_window import welcome_text
+from euterpes.ui.papers import chosen_paper, custom_paper
 from euterpes.ui.score_view import load_music_font
+
+
+def _media_box(data: bytes) -> tuple[float, float]:
+    """The first page's /MediaBox of a PDF, in points, straight from the file's bytes."""
+    found = re.search(
+        rb"/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]", data
+    )
+    assert found, "the PDF has no MediaBox"
+    left, bottom, right, top = (float(value) for value in found.groups())
+    return right - left, top - bottom
 
 
 @pytest.fixture(scope="module")
@@ -49,6 +60,28 @@ def test_constant_speed_needs_and_uses_the_timeline(tmp_path, font, minuet):
     target = tmp_path / "even.pdf"
     seconds_at = Timeline(minuet).written_seconds
     assert export_pdf(target, minuet, font, constant_speed=True, seconds_at=seconds_at) >= 1
+
+
+def test_a_pdf_of_the_paper_its_name_names(tmp_path, font, minuet):
+    target = tmp_path / "five.pdf"
+    assert export_pdf(target, minuet, font, paper="A5") >= 1
+    box = _media_box(target.read_bytes())
+    assert box == pytest.approx((419.5, 595.3), abs=1.5)  # 148 × 210 mm in points
+
+
+def test_a_pdf_of_a_custom_sheet_laid_sideways(tmp_path, font, minuet):
+    target = tmp_path / "wide.pdf"
+    sheet = custom_paper(100.0, 150.0)
+    assert sheet is not None
+    assert export_pdf(target, minuet, font, paper=chosen_paper("custom", True, 100.0, 150.0)) >= 1
+    assert _media_box(target.read_bytes()) == pytest.approx((sheet.height, sheet.width), abs=1.0)
+
+
+def test_fit_and_an_unknown_name_print_a4(tmp_path, font, minuet):
+    target = tmp_path / "plain.pdf"
+    assert export_pdf(target, minuet, font, paper="fit") >= 1
+    assert export_pdf(tmp_path / "unheard.pdf", minuet, font, paper="Quarto") >= 1
+    assert _media_box(target.read_bytes()) == pytest.approx((595.3, 841.9), abs=1.5)
 
 
 def test_an_svg_is_one_picture_with_the_title(tmp_path, font, minuet):

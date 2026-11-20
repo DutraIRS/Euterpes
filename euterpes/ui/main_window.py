@@ -70,7 +70,7 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons, soundfonts, theme
+from euterpes.ui import icons, papers, soundfonts, theme
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
@@ -566,9 +566,7 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
-        self._view.set_page_size(
-            settings.get(settings.SCORE_PAGE_WIDTH), settings.get(settings.SCORE_PAGE_HEIGHT)
-        )
+        self._view.set_page_size(*self._paper_spaces())
         if settings.get(settings.SCORE_PAGE_MODE):
             self._view.set_page_mode(True)
         if settings.get(settings.SCORE_FOLLOW):
@@ -1088,7 +1086,7 @@ class MainWindow(QMainWindow):
         if kind in AUDIO_EXPORTS:
             render_audio(kind, score, path, self._mp3)
         elif kind == "pdf":
-            export_pdf(path, score, self._music_font)
+            export_pdf(path, score, self._music_font, paper=self._export_paper())
         elif kind == "png":
             export_png(path, score, self._music_font)
         elif kind == "svg":
@@ -1196,10 +1194,36 @@ class MainWindow(QMainWindow):
             self._staff_editor.transpose(dialog.interval(), dialog.whole_score())
 
     def _page_size_changed(self, _value: int) -> None:
-        """A page size was chosen in the options: give it to the view at once."""
-        self._view.set_page_size(
-            settings.get(settings.SCORE_PAGE_WIDTH), settings.get(settings.SCORE_PAGE_HEIGHT)
+        """A paper was chosen in the options: give its size to the view at once."""
+        self._view.set_page_size(*self._paper_spaces())
+
+    def _paper_spaces(self) -> tuple[float, float]:
+        """The chosen paper's size in staff spaces at the zoom now on the score."""
+        paper = papers.chosen_paper(
+            settings.get(settings.SCORE_PAPER),
+            settings.get(settings.SCORE_PAPER_LANDSCAPE),
+            settings.get(settings.SCORE_PAPER_WIDTH),
+            settings.get(settings.SCORE_PAPER_HEIGHT),
         )
+        if paper is None or paper is papers.FIT:
+            return 0.0, 0.0
+        return paper.staff_spaces(self._view.zoom)
+
+    def _export_paper(self) -> papers.Paper | None:
+        """The paper a PDF export prints on: the chosen sheet, or None for A4."""
+        return papers.chosen_paper(
+            settings.get(settings.SCORE_PAPER),
+            settings.get(settings.SCORE_PAPER_LANDSCAPE),
+            settings.get(settings.SCORE_PAPER_WIDTH),
+            settings.get(settings.SCORE_PAPER_HEIGHT),
+            fallback="A4",
+        )
+
+    def _zoom(self, factor: float) -> None:
+        self._view.set_zoom(self._view.zoom * factor)
+        settings.put(settings.SCORE_ZOOM, self._view.zoom)
+        if self._view.page_mode:
+            self._page_size_changed(0)
 
     def show_options(self) -> None:
         """Open the options."""
@@ -1210,8 +1234,10 @@ class MainWindow(QMainWindow):
         dialog.theme_changed.connect(self.set_theme)
         dialog.score_theme_changed.connect(self.set_score_theme)
         dialog.font_size_changed.connect(self._editor.set_font_size)
-        dialog.page_width.valueChanged.connect(self._page_size_changed)
-        dialog.page_height.valueChanged.connect(self._page_size_changed)
+        dialog.paper.currentIndexChanged.connect(self._page_size_changed)
+        dialog.paper_width.valueChanged.connect(self._page_size_changed)
+        dialog.paper_height.valueChanged.connect(self._page_size_changed)
+        dialog.landscape.toggled.connect(self._page_size_changed)
         dialog.exec()
         self._lilypond.refresh()
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)

@@ -26,8 +26,10 @@ EDITOR_FONT_SIZE = "editor/fontSize"  # points
 EDITOR_WRAP = "editor/wrapLongLines"  # break long lines at the window's edge
 SCORE_ZOOM = "score/zoom"  # pixels per staff space
 SCORE_PAGE_MODE = "score/pageMode"  # show the score one page at a time
-SCORE_PAGE_WIDTH = "score/pageWidth"  # the paper's width in staff spaces; 0 fits the window
-SCORE_PAGE_HEIGHT = "score/pageHeight"  # the paper's height in staff spaces; 0 fits the window
+SCORE_PAPER = "score/paper"  # the paper of the pages: A3 | A4 | A5 | Letter | Legal | Tabloid | custom | fit
+SCORE_PAPER_LANDSCAPE = "score/paperLandscape"  # lay the sheet out sideways
+SCORE_PAPER_WIDTH = "score/paperWidth"  # a custom sheet's width, in millimetres
+SCORE_PAPER_HEIGHT = "score/paperHeight"  # a custom sheet's height, in millimetres
 SCORE_FOLLOW = "score/follow"  # one system on show, the bars moving past a fixed cursor
 SCORE_THEME = (
     "score/theme"  # the score's own look: match | light | dark | sepia | midnight | contrast
@@ -86,8 +88,10 @@ DEFAULTS: dict[str, Any] = {
     EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,
     SCORE_PAGE_MODE: True,
-    SCORE_PAGE_WIDTH: 0,
-    SCORE_PAGE_HEIGHT: 0,
+    SCORE_PAPER: "fit",
+    SCORE_PAPER_LANDSCAPE: False,
+    SCORE_PAPER_WIDTH: 210.0,
+    SCORE_PAPER_HEIGHT: 297.0,
     SCORE_FOLLOW: False,
     SCORE_THEME: "light",
     TEXT_PANEL: True,

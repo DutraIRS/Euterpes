@@ -1,8 +1,10 @@
 """Writing the score as PDF, SVG or PNG files, engraved by the program itself.
 
-Files are always black on white, whatever the theme. PDF pages are A4 with the title on the
-first; lines of music never split across pages, and later pages carry their number. SVG and PNG
-hold the whole score as one tall picture.
+Files are always black on white, whatever the theme. PDF pages are sheets of the chosen
+paper — one of the usual sizes or one of the user's own, as :mod:`euterpes.ui.papers`
+keeps them, A4 until one is chosen — with the title on the first; lines of music never
+split across pages, and later pages carry their number. SVG and PNG hold the whole score
+as one tall picture.
 """
 
 from __future__ import annotations
@@ -12,16 +14,14 @@ from fractions import Fraction
 from pathlib import Path
 
 from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QFont, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter
+from PySide6.QtGui import QFont, QImage, QPageLayout, QPainter, QPdfWriter
 from PySide6.QtSvg import QSvgGenerator
 
 from euterpes import APP_NAME
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
+from euterpes.ui.papers import STAFF_SPACE_MM, FIT, Paper, by_key
 from euterpes.ui.score_painter import PRINT, TEXT_FAMILY, ScorePainter, page_breaks
-
-STAFF_SPACE_MM = 1.75
-"""The distance between two staff lines on paper: a staff 7 mm high, a usual size."""
 
 PDF_DPI = 300
 MARGIN_MM = 15.0
@@ -48,15 +48,23 @@ def export_pdf(
     music_font: str,
     constant_speed: bool = False,
     seconds_at: Callable[[Fraction], float] | None = None,
+    paper: str | Paper | None = None,
 ) -> int:
-    """Write the score as an A4 PDF. Returns the number of pages.
+    """Write the score as a PDF of the given paper, A4 until one is chosen.
+
+    A paper may be named — one of the keys :mod:`euterpes.ui.papers` knows — or given as a
+    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` and ``None`` print A4. Returns the
+    number of pages.
 
     Raises:
         OSError: If the file cannot be written.
     """
+    chosen = by_key(paper) if isinstance(paper, str) else paper
+    if chosen is None or chosen is FIT:
+        chosen = by_key("A4")
     writer = QPdfWriter(str(path))
     writer.setResolution(PDF_DPI)
-    writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+    writer.setPageSize(chosen.page_size())
     writer.setPageMargins(QMarginsF(*[MARGIN_MM] * 4), QPageLayout.Unit.Millimeter)
     writer.setTitle(score.title or path.stem)
     writer.setCreator(APP_NAME)
