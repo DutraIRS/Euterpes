@@ -43,6 +43,8 @@ GLYPHS = {
     "warning": 0xE7BA,
     "panel": 0xE8A0,
     "library": 0xE8B7,
+    "back": 0xE72B,
+    "forward": 0xE72A,
 }
 
 
