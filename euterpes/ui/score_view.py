@@ -501,13 +501,19 @@ class ScoreView(QWidget):
         return self._layout.options_width if self._layout is not None else 0.0
 
     def _paint_shift(self, z: float) -> float:
-        """How far the music is moved up, in pixels, to show the current page."""
+        """How far the music is moved up, in pixels, to show the current page.
+
+        The shift is the page's sheet top: on the first page that is the layout's top, so
+        the title and the composer stay under it; on later pages it keeps the sheet's
+        upper margin on screen. Painting, hit-testing and bands all read this one number.
+        """
         if not self._page_mode or not self._pages:
             return 0.0
-        shown = self._pages[min(self._page, len(self._pages) - 1)]
-        if not shown:
-            return 0.0
-        return shown[0].top * z
+        index = min(self._page, len(self._pages) - 1)
+        if index < len(self._paper_rects):
+            return self._paper_rects[index][0] * z
+        shown = self._pages[index]
+        return shown[0].top * z if shown else 0.0
 
     def _systems_in(self, top: float, bottom: float, z: float) -> list[System]:
         """The systems drawn between two pixel heights, after the page and follow shifts."""
