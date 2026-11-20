@@ -121,7 +121,7 @@ def test_the_melody_builder_reads_notes_chords_rests_ties_and_triplets():
     assert [note.pitch.name() for note in chord.notes] == ["C4", "E4", "G4"]
     assert voice.events[3].notes[0].tie
     triplet = voice.events[4]
-    assert triplet.tuplet == Tuplet(1, 3, 2)
+    assert triplet.tuplets == (Tuplet(1, 3, 2),)
     assert triplet.duration.length == Fraction(1, 8)
     assert triplet.length == Fraction(1, 12)
 

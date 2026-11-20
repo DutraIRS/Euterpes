@@ -125,7 +125,7 @@ def _event(word: str, index: int, position: Fraction) -> Event:
     notes = ()
     if kind is EventKind.NOTE:
         notes = tuple(Note(Pitch.parse(name), tie=tie) for name in names.split("+"))
-    return Event(index, kind, position, length, duration, notes, tuplet)
+    return Event(index, kind, position, length, duration, notes, (tuplet,) if tuplet else ())
 
 
 def _renumber(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:

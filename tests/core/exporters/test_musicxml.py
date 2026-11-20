@@ -58,7 +58,9 @@ def notes_of(result: Score) -> list:
                             (n.pitch.step, n.pitch.alter, n.pitch.octave, n.tie)
                             for n in event.notes
                         ),
-                        (event.tuplet.numerator, event.tuplet.denominator) if event.tuplet else 0,
+                        (event.tuplets[0].numerator, event.tuplets[0].denominator)
+                        if event.tuplets
+                        else 0,
                         tuple(sorted(set(event.articulations) & ARTICULATIONS)),
                         event.dynamic if event.dynamic in DYNAMICS else "",
                     )
@@ -137,13 +139,13 @@ def test_triplets_come_back_as_triplets():
     original = simple_score("C4:1/12 D4:1/12 E4:1/12 F4:1/4 G4:1/2")
     again = round_trip(original)
     assert notes_of(again) == notes_of(original)
-    runs = {e.tuplet.id for e in again.staves[0].voices[0].events if e.tuplet}
+    runs = {e.tuplets[0].id for e in again.staves[0].voices[0].events if e.tuplets}
     assert len(runs) == 1
 
 
 def test_two_triplets_in_a_row_stay_two_brackets():
     original = simple_score("C4:1/12 D4:1/12 E4:1/12 F4:1/12 G4:1/12 A4:1/12 B4:1/2")
-    ids = {e.tuplet.id for e in round_trip(original).staves[0].voices[0].events if e.tuplet}
+    ids = {e.tuplets[0].id for e in round_trip(original).staves[0].voices[0].events if e.tuplets}
     assert len(ids) == 2
 
 
@@ -327,7 +329,7 @@ def test_every_length_is_exact_whatever_the_tuplet():
             F(1, 20),
             Duration(4),
             notes=(Note(Pitch(0, 0, 4)),),
-            tuplet=quintuplet,
+            tuplets=(quintuplet,),
         )
         for index in range(5)
     )

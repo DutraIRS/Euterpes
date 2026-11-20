@@ -159,7 +159,8 @@ class _PartState:
 
     divisions: int = 1
     staves: int = 1
-    tuplet: int | None = None
+    tuplets: list[int] = field(default_factory=list)
+    """The ids of the tuplets currently open, innermost last."""
     pending_dynamic: dict[int, str] = field(default_factory=dict)
 
 
@@ -266,8 +267,8 @@ class _Reader:
             lane[-1] = replace(last, notes=(*last.notes, Note(pitch, tie=tie)))
             return position, (staff, voice)
         onset = position - length if element.find("chord") is not None else position
-        tuplet = self._tuplet(element, state)
-        duration = _duration(element, length, tuplet)
+        tuplets = self._tuplets(element, state)
+        duration = _duration(element, length, tuplets)
         kind = EventKind.NOTE if pitch is not None else EventKind.REST
         rest = element.find("rest")
         if rest is not None and rest.get("measure") == "yes":
@@ -280,7 +281,7 @@ class _Reader:
                 length=length,
                 duration=duration,
                 notes=(Note(pitch, tie=tie),) if pitch is not None else (),
-                tuplet=tuplet,
+                tuplets=tuplets,
                 grace=grace,
                 articulations=_articulations(element),
                 dynamic=state.pending_dynamic.pop(staff, ""),
@@ -289,20 +290,21 @@ class _Reader:
         self._next_id += 1
         return position + length, (staff, voice)
 
-    def _tuplet(self, element: ElementTree.Element, state: _PartState) -> Tuplet | None:
+    def _tuplets(self, element: ElementTree.Element, state: _PartState) -> tuple[Tuplet, ...]:
+        """The tuplets the note sits in, outermost first, from the open stack and this note."""
         modification = element.find("time-modification")
         if modification is None:
-            state.tuplet = None
-            return None
-        starts = any(mark.get("type") == "start" for mark in element.findall("notations/tuplet"))
-        if starts or state.tuplet is None:
-            state.tuplet = self._next_tuplet
-            self._next_tuplet += 1
+            state.tuplets.clear()
+            return ()
         actual = int(modification.findtext("actual-notes") or 3)
         normal = int(modification.findtext("normal-notes") or 2)
-        found = Tuplet(state.tuplet, actual, normal)
+        starts = any(mark.get("type") == "start" for mark in element.findall("notations/tuplet"))
+        if starts or not state.tuplets:
+            state.tuplets.append(self._next_tuplet)
+            self._next_tuplet += 1
+        found = tuple(Tuplet(tuplet_id, actual, normal) for tuplet_id in state.tuplets)
         if any(mark.get("type") == "stop" for mark in element.findall("notations/tuplet")):
-            state.tuplet = None
+            state.tuplets.pop()
         return found
 
     def _direction(
@@ -427,12 +429,16 @@ def _pitch(element: ElementTree.Element) -> Pitch | None:
     )
 
 
-def _duration(element: ElementTree.Element, length: Fraction, tuplet: Tuplet | None) -> Duration:
+def _duration(
+    element: ElementTree.Element, length: Fraction, tuplets: tuple[Tuplet, ...]
+) -> Duration:
     """The notated duration: from the note type and dots, else from the length."""
     written = element.findtext("type")
     if written in _TYPES:
         return Duration(_TYPES[written], len(element.findall("dot")))
-    plain = length / tuplet.ratio if tuplet else length
+    plain = length
+    for tuplet in tuplets:
+        plain /= tuplet.ratio
     return Duration.from_length(plain) or Duration(2, 0, plain * 4 if plain else Fraction(1))
 
 

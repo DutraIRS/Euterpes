@@ -144,7 +144,7 @@ def _mergeable(first: Event, second: Event) -> bool:
         and first.length == second.length
         and first.duration == second.duration
         and first.grace == second.grace
-        and first.tuplet == second.tuplet
+        and first.tuplets == second.tuplets
     )
 
 
@@ -201,9 +201,10 @@ class _Where:
     group: list[_Staff] | None = None
     mode: PitchMode = PitchMode.ABSOLUTE
     fixed_octave: int = ABSOLUTE_OCTAVE
-    tuplet: Tuplet | None = None
+    tuplets: tuple[Tuplet, ...] = ()
     scale: Fraction = Fraction(1)
     grace: bool = False
+    grace_slash: bool = False
     transpositions: tuple[Interval, ...] = ()
 
 
@@ -411,12 +412,12 @@ class _Interpreter:
         tuplet = Tuplet(self._next_tuplet, node.numerator, node.denominator)
         self._next_tuplet += 1
         scale = where.scale * tuplet.ratio
-        inner = replace(where, tuplet=tuplet, scale=scale)
+        inner = replace(where, tuplets=(*where.tuplets, tuplet), scale=scale)
         return self._walk(node.body, inner, position) if node.body else position
 
     def _grace(self, node: GraceNode, where: _Where, position: Fraction) -> Fraction:
         if node.body is not None:
-            self._walk(node.body, replace(where, grace=True), position)
+            self._walk(node.body, replace(where, grace=True, grace_slash=node.slashed), position)
         return position
 
     def _repeat(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
@@ -529,8 +530,9 @@ class _Interpreter:
             length=length,
             duration=duration,
             notes=notes if kind is EventKind.NOTE else (),
-            tuplet=where.tuplet,
+            tuplets=where.tuplets,
             grace=where.grace,
+            grace_slash=where.grace_slash,
             beam=marks.beam,
             slur_starts=marks.slur_starts,
             slur_ends=marks.slur_ends,

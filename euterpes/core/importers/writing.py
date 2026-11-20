@@ -161,8 +161,8 @@ class _VoiceWriter:
             event = events[index]
             self._emit_marks(event.onset)
             self._fill(event.onset)
-            if event.tuplet is not None and not event.grace:
-                index = self._tuplet(events, index)
+            if event.tuplets and not event.grace:
+                index = self._tuplet(events, index, 1)
                 continue
             self._write_event(event)
             index += 1
@@ -223,22 +223,33 @@ class _VoiceWriter:
         else:
             text = "s" if event.kind is EventKind.SKIP else "r"
         if event.grace:
-            self._line.append(f"\\grace {text}{write_duration(event.duration)}")
+            command = "\\acciaccatura" if event.grace_slash else "\\grace"
+            self._line.append(f"{command} {text}{write_duration(event.duration)}")
             self._previous = event.duration  # a grace note's duration is inherited too
             return
         self._word(text, event.duration, _after(event))
         self._advance(event.end, check)
 
-    def _tuplet(self, events: Sequence[Event], start: int) -> int:
-        tuplet = events[start].tuplet
+    def _tuplet(self, events: Sequence[Event], start: int, depth: int) -> int:
+        r"""Write ``\tuplet n/d { }`` around the events sharing their first ``depth`` tuplets.
+
+        Returns the index of the first event outside the group. Each nesting level opens
+        its own brace; events deeper than ``depth`` recurse one level further in.
+        """
+        tuplet = events[start].tuplets[depth - 1]
         assert tuplet is not None
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
         index = start
-        while index < len(events) and events[index].tuplet == tuplet:
-            self._write_event(events[index], check=False)
-            index += 1
+        prefix = events[start].tuplets[:depth]
+        while index < len(events) and events[index].tuplets[:depth] == prefix:
+            if len(events[index].tuplets) == depth:
+                self._write_event(events[index], check=False)
+                index += 1
+            else:
+                index = self._tuplet(events, index, depth + 1)
         self._line.append("}")
-        self._advance(self._cursor)
+        if depth == 1:
+            self._advance(self._cursor)
         return index
 
     def _word(self, text: str, duration: Duration, after: str = "") -> None:
