@@ -154,6 +154,37 @@ def test_a_click_maps_through_the_page_shift(window, qt):
     assert y == pytest.approx(system.top + 2.0, abs=0.5)
 
 
+def test_the_first_page_keeps_its_title(window, qt):
+    """The regression: page one shifted by the first system's top, throwing the title away.
+
+    The title is painted in the ink colour above the first staff, so dark pixels between
+    the top of the sheet and the first system's staff lines prove it is on the page.
+    """
+    from PySide6.QtGui import QImage
+
+    window.set_page_mode(True)
+    view = window._view
+    view.turn_page(0)
+    qt.processEvents()
+
+    image = QImage(view.width(), view.height(), QImage.Format_ARGB32)
+    image.fill(0xFFFFFFFF)
+    view.render(image)
+
+    z = view.zoom
+    shift = view._paint_shift(z)
+    assert shift == 0.0, "the first page must not be shifted: the header lives at its top"
+    first = view._pages[0][0]
+    staff_top = (first.systems_top if hasattr(first, "systems_top") else first.top) * z
+    dark = 0
+    for y in range(2, max(int(staff_top * 0.8), 6)):
+        for x in range(0, image.width(), 2):
+            colour = image.pixelColor(x, y)
+            if colour.alpha() > 60 and colour.lightnessF() < 0.45:
+                dark += 1
+    assert dark > 10, "no title was painted on the first page's header band"
+
+
 class _FakeEvent:
     """Enough of a mouse event for ``_point``: a position."""
 
