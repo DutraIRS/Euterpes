@@ -153,3 +153,4 @@ def test_golden_display_lists():
         GOLDEN.write_text(json.dumps(digests, indent=2) + "\n", encoding="utf-8")
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     assert digests == golden
+
