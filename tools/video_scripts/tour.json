@@ -1,0 +1,39 @@
+{
+  "name": "tour",
+  "title": "A quick tour",
+  "intro": "A quick look at Euterpes: a score writer that plays, listens and teaches.",
+  "theme": "light",
+  "piece": "bach-polonaise-in-f-major",
+  "poster_step": 1,
+  "steps": [
+    {
+      "say": "Everything you see is engraved from the score as you write: this is live notation, not a picture.",
+      "action": "point_at_staff"
+    },
+    {
+      "say": "Press play, and the cursor follows the music while it sounds.",
+      "action": "play",
+      "args": {"seconds": 12.0}
+    },
+    {
+      "say": "Practise mode listens while you play, and shows what it hears.",
+      "action": "open_page",
+      "args": {"page": "practise"}
+    },
+    {
+      "say": "The tuner hears your instrument, and shows how far you are from the pitch.",
+      "action": "open_page",
+      "args": {"page": "tuner"}
+    },
+    {
+      "say": "The library keeps your pieces, ready to open.",
+      "action": "open_page",
+      "args": {"page": "library"}
+    },
+    {
+      "say": "Back at the score, the text beside the staff is LilyPond, and the two always agree.",
+      "action": "open_page",
+      "args": {"page": "write"}
+    }
+  ]
+}

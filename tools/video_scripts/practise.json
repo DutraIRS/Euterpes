@@ -1,0 +1,46 @@
+{
+  "name": "practise",
+  "title": "Practising",
+  "intro": "Practising with Euterpes: it listens, waits for you, and shows what you played.",
+  "theme": "light",
+  "poster_step": 3,
+  "steps": [
+    {
+      "say": "Choose the piece and open the practise page.",
+      "action": "open_page",
+      "args": {"page": "practise"}
+    },
+    {
+      "say": "Wait for me mode: the music holds its breath until you play the right keys.",
+      "action": "switch",
+      "args": {"name": "shadow", "on": true}
+    },
+    {
+      "say": "Start, and play the notes it asks for, on the on-screen piano.",
+      "action": "start_practice"
+    },
+    {
+      "say": "One deliberate wrong note: the shadow shows it where it fell.",
+      "action": "wait_and_play",
+      "args": {"notes": 6, "wrong": [1]}
+    },
+    {
+      "say": "Your notes appear under the staff, early or late as they were.",
+      "action": "idle"
+    },
+    {
+      "say": "Keep tempo mode: the metronome leads, and late notes stand out.",
+      "action": "switch",
+      "args": {"name": "pulse", "on": true}
+    },
+    {
+      "say": "Play on, and finish to see the summary.",
+      "action": "wait_and_play",
+      "args": {"notes": 5}
+    },
+    {
+      "say": "The run ends with counts of what went well, and what to practise next.",
+      "action": "finish_practice"
+    }
+  ]
+}

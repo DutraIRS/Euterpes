@@ -54,6 +54,7 @@ TUTORIAL_STEMS = ("tutorial", "getting-started", "index")
 
 CSP = (
     "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; "
+    "media-src 'self'; "
     "base-uri 'none'; form-action 'none'"
 )
 
@@ -426,6 +427,68 @@ def shot(c: Ctx, name: str, eager: bool = False):
     return h("figure", image("light"), image("dark"), class_="shot")
 
 
+def video_section(c: Ctx):
+    """The clips from ``assets/videos/manifest.json``, when they have been rendered.
+
+    Each entry is one clip in this page's language (English for the root), with
+    its poster, captions and a native player. When the manifest is missing the
+    section disappears: the site builds either way.
+    """
+    manifest_path = (
+        Path(__file__).resolve().parent.parent / "website" / "assets" / "videos" / "manifest.json"
+    )
+    if not manifest_path.is_file():
+        return None
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    folder = LANGS.get(c.folder, ("", "en", False, [], "en"))[4]
+    mine = [
+        entry
+        for entry in manifest
+        if entry.get("locale", "en") == folder
+        or (folder == "en" and entry.get("locale", "en") == "en")
+    ]
+    if not mine:
+        return None
+
+    def player(entry: dict):
+        poster = c.to(f"assets/videos/{entry['poster']}")
+        source = c.to(f"assets/videos/{entry['video']}")
+        captions = c.to(f"assets/videos/{entry['captions']}")
+        code = LANGS.get(c.folder, ("", "en", False, [], "en"))[1]
+        return h(
+            "video",
+            h("source", src=source, type="video/mp4"),
+            h("track", kind="captions", src=captions, srclang=code, label=code, default=True),
+            poster=poster,
+            width="640",
+            height="360",
+            controls=True,
+            preload="none",
+            aria_label=entry["title"],
+        )
+
+    cards = [
+        h(
+            "li",
+            player(entry),
+            h("p", entry["title"], class_="caption"),
+        )
+        for entry in mine
+    ]
+    return h(
+        "section",
+        h(
+            "div",
+            h("h2", c.t("videos_title"), class_="section-title"),
+            h("p", c.t("videos_lead"), class_="section-lead"),
+            h("ul", cards, class_="videos"),
+            class_="wrap",
+        ),
+        class_="section",
+        id="videos",
+    )
+
+
 def buttons(c: Ctx, extra_class: str = ""):
     """Download and Donate, side by side."""
     t = c.t
@@ -538,6 +601,7 @@ def landing_body(c: Ctx, targets, docs: dict[tuple[str, str], Doc]):
         ),
         class_="section",
     )
+    videos = video_section(c)
     privacy = h(
         "section",
         h(
@@ -628,6 +692,7 @@ def landing_body(c: Ctx, targets, docs: dict[tuple[str, str], Doc]):
             split(c, "tuner", False),
             split(c, "composition", True),
             gallery,
+            videos,
             more_section,
             privacy,
             install,

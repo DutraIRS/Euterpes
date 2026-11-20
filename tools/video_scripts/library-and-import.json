@@ -1,0 +1,36 @@
+{
+  "name": "library-and-import",
+  "title": "The library and importing",
+  "intro": "The library keeps your pieces; MusicXML, MIDI and scanned scores come in without a fuss.",
+  "theme": "light",
+  "poster_step": 2,
+  "steps": [
+    {
+      "say": "The library lists your pieces, grouped as you like them.",
+      "action": "open_page",
+      "args": {"page": "library"}
+    },
+    {
+      "say": "Choose a piece to see it in the pane.",
+      "action": "choose_piece",
+      "args": {"slug": "mozart-menuet-kv-2"}
+    },
+    {
+      "say": "Opening brings it to the score.",
+      "action": "open_piece"
+    },
+    {
+      "say": "MusicXML comes in through Import.",
+      "action": "import_file",
+      "args": {"name": "musicxml/minuet.musicxml"}
+    },
+    {
+      "say": "And reads back as a score you can play and edit at once.",
+      "action": "idle"
+    },
+    {
+      "say": "Export writes it out again as PDF, MIDI or sound.",
+      "action": "idle"
+    }
+  ]
+}

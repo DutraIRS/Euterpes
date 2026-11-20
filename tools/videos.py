@@ -41,6 +41,21 @@ VOICES = ROOT / "build" / "voices"
 VOICE = "en_GB-alba-medium"
 """The Piper voice: a British English woman (CC BY 4.0, from the rhasspy/piper-voices set)."""
 
+VOICE_OF_LOCALE = {
+    "en": "en_GB-alba-medium",
+    "ar": "ar_JO-kareem-medium",
+    "de": "de_DE-thorsten-high",
+    "es": "es_ES-sharvard-medium",
+    "fr": "fr_FR-siwis-medium",
+    "it": "it_IT-serena-medium",
+    "ja": "ja_JP-hi_fi_captain-medium",
+    "ko": "ko_KR-kss-medium",
+    "pt_BR": "pt_BR-faber-medium",
+    "ru": "ru_RU-dmitri-medium",
+    "zh_CN": "zh_CN-huayan-medium",
+}
+"""One Piper voice per narrated language, keyed as the website's locales are."""
+
 FPS = 30
 SIZE = (1280, 720)
 RATE = 44100
@@ -336,30 +351,53 @@ def mux(silent: Path, sound: Path, out: Path, webm: bool) -> None:
 
 
 def manifest_entry(script: Script, seconds: float, webm: bool) -> dict[str, Any]:
-    """What the website needs to know about one finished clip."""
+    """What the website needs to know about one finished English clip."""
+    return manifest_entry_for(script, seconds, webm, "en", script.name)
+
+
+def manifest_entry_for(
+    script: Script, seconds: float, webm: bool, locale: str, stem: str
+) -> dict[str, Any]:
+    """What the website needs to know about one finished clip, in any language."""
     entry: dict[str, Any] = {
         "name": script.name,
+        "locale": locale,
         "title": script.title,
         "duration": round(seconds, 1),
-        "video": f"{script.name}.mp4",
-        "poster": f"{script.name}.jpg",
-        "captions": f"{script.name}.vtt",
+        "video": f"{stem}.mp4",
+        "poster": f"{stem}.jpg",
+        "captions": f"{stem}.vtt",
         "width": SIZE[0],
         "height": SIZE[1],
     }
     if webm:
-        entry["webm"] = f"{script.name}.webm"
+        entry["webm"] = f"{stem}.webm"
     return entry
 
 
 def update_manifest(entries: list[dict[str, Any]], order: list[str]) -> None:
-    """Merge new entries into ``manifest.json``, keeping the scripts' order."""
+    """Merge new entries into ``manifest.json``, keeping the scripts' order.
+
+    The file lists every clip of every language, English first; entries are told
+    apart by their name and locale.
+    """
     path = OUT / "manifest.json"
     known: dict[str, dict[str, Any]] = {}
     if path.exists():
-        known = {item["name"]: item for item in json.loads(path.read_text(encoding="utf-8"))}
-    known.update({item["name"]: item for item in entries})
-    ordered = [known[name] for name in order if name in known]
+        known = {
+            f"{item['name']}#{item.get('locale', 'en')}": item
+            for item in json.loads(path.read_text(encoding="utf-8"))
+        }
+    known.update({f"{item['name']}#{item.get('locale', 'en')}": item for item in entries})
+    ranks = {name: rank for rank, name in enumerate(order)}
+    ordered = sorted(
+        known.values(),
+        key=lambda item: (
+            item.get("locale", "en") != "en",
+            ranks.get(item["name"], len(order)),
+            item.get("locale", "en"),
+        ),
+    )
     path.write_text(json.dumps(ordered, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -379,11 +417,62 @@ def narrate(script: Script, narrator: Narrator) -> tuple[list[tuple[np.ndarray, 
     return clips, [len(samples) / rate for samples, rate in clips]
 
 
-def make_clip(name: str, narrator: Narrator, webm: bool) -> dict[str, Any]:
-    """Render, narrate, mix and encode one clip. Returns its manifest entry."""
+LOCALE_STRINGS = ROOT / "tools" / "site_locales"
+"""Where the website's locale catalogues live, the source of translated narration."""
+
+
+def localized_script(script: Script, locale: str) -> Script:
+    """The same clip with its words in the locale, spoken text in site_locales.
+
+    Raises:
+        ScriptError: If the locale's catalogue has no ``videos`` block or misses a string.
+    """
+    if locale == "en":
+        return script
+    catalogue = json.loads((LOCALE_STRINGS / f"{locale}.json").read_text(encoding="utf-8"))
+    words = catalogue.get("videos")
+    if not isinstance(words, dict):
+        raise ScriptError(f"{locale}.json has no 'videos' block")
+    try:
+        intro = words[f"{script.name}_intro"]
+        steps = [(words[f"{script.name}_{i}"], step) for i, step in enumerate(script.steps)]
+    except KeyError as error:
+        raise ScriptError(f"{locale}.json is missing the video string {error}") from error
+    title = words.get(f"{script.name}_title", script.title)
+    return Script(
+        name=script.name,
+        title=title,
+        intro=intro,
+        theme=script.theme,
+        piece=script.piece,
+        text=script.text,
+        poster_step=script.poster_step,
+        steps=tuple(Step(say, step.action, step.args) for say, step in steps),
+    )
+
+
+def make_clip(
+    name: str,
+    narrator: Narrator,
+    webm: bool,
+    locale: str = "en",
+    base: Script | None = None,
+) -> dict[str, Any]:
+    """Render, narrate, mix and encode one clip. Returns its manifest entry.
+
+    Args:
+        name: The clip's name, as its English script file spells it.
+        narrator: The voice; it must already speak the locale's language.
+        webm: Also write a WebM beside the MP4.
+        locale: The website locale of the words: 'en', 'de', 'pt_BR'...
+        base: The English script, loaded once when several locales are made.
+    """
     from tools import video_actions, video_stage
 
-    script = load_script(SCRIPTS / f"{name}.json", frozenset(video_actions.ACTIONS))
+    script = localized_script(
+        base or load_script(SCRIPTS / f"{name}.json", frozenset(video_actions.ACTIONS)), locale
+    )
+    stem = name if locale == "en" else f"{name}.{locale}"
     clips, lengths = narrate(script, narrator)
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="euterpes-video-") as work:
@@ -394,29 +483,41 @@ def make_clip(name: str, narrator: Narrator, webm: bool) -> dict[str, Any]:
             voice.append((start, resample(*clip)))
         sound = mix(rendered.seconds, voice, rendered.music, rendered.extra)
         write_wav(folder / "sound.wav", sound)
-        mux(folder / "silent.mp4", folder / "sound.wav", OUT / f"{name}.mp4", webm)
-        rendered.poster.save(str(OUT / f"{name}.jpg"), "JPG", 88)
+        mux(folder / "silent.mp4", folder / "sound.wav", OUT / f"{stem}.mp4", webm)
+        rendered.poster.save(str(OUT / f"{stem}.jpg"), "JPG", 88)
     cues = [
         cue
         for step, start, length in zip(script.steps, rendered.step_starts, lengths[1:], strict=True)
         for cue in caption_cues(step.say, start, length)
     ]
     cues = caption_cues(script.intro, INTRO_AT, lengths[0]) + cues
-    (OUT / f"{name}.vtt").write_text(vtt(cues), encoding="utf-8")
-    return manifest_entry(script, rendered.seconds, webm)
+    (OUT / f"{stem}.vtt").write_text(vtt(cues), encoding="utf-8")
+    return manifest_entry_for(script, rendered.seconds, webm, locale, stem)
 
 
 def main(argv: list[str]) -> int:
-    """Make the named clips, or all of them."""
+    """Make the named clips, or all of them, in English; --locales adds the translations."""
     webm = "--webm" in argv
+    locales = ("en",) if "--locales" not in argv else ("en", *VOICE_OF_LOCALE)
     names = [arg for arg in argv if not arg.startswith("--")] or script_names()
-    narrator = Narrator()
     entries = []
-    for name in names:
-        print("Making", name, flush=True)
-        entries.append(make_clip(name, narrator, webm))
-        size = (OUT / f"{name}.mp4").stat().st_size / 1e6
-        print(f"  {entries[-1]['duration']} s, {size:.1f} MB", flush=True)
+    for locale in locales:
+        narrator = Narrator(voice=VOICE_OF_LOCALE[locale])
+        for name in names:
+            base = None
+            if locale != "en":
+                from tools import video_actions
+
+                base = load_script(SCRIPTS / f"{name}.json", frozenset(video_actions.ACTIONS))
+            print("Making", name, locale, flush=True)
+            try:
+                entries.append(make_clip(name, narrator, webm, locale, base))
+            except ScriptError as error:
+                print("  skipped:", error, flush=True)
+                continue
+            stem = name if locale == "en" else f"{name}.{locale}"
+            size = (OUT / f"{stem}.mp4").stat().st_size / 1e6
+            print(f"  {entries[-1]['duration']} s, {size:.1f} MB", flush=True)
     update_manifest(entries, script_names())
     print("Videos written to", OUT)
     return 0
