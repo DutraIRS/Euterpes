@@ -344,7 +344,7 @@
  "Accent": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:71"
+   "euterpes/ui/palette.py:74"
   ]
  },
  "Add a soundfont": {
@@ -417,7 +417,7 @@
  "Alto clef": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:96"
+   "euterpes/ui/palette.py:99"
   ]
  },
  "alto clef": {
@@ -435,7 +435,7 @@
  "Another metre…": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:105"
+   "euterpes/ui/palette.py:108"
   ]
  },
  "Any note": {
@@ -495,7 +495,7 @@
  "Bass clef": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:95"
+   "euterpes/ui/palette.py:98"
   ]
  },
  "bass clef": {
@@ -842,7 +842,7 @@
  "Crescendo": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:90"
+   "euterpes/ui/palette.py:93"
   ]
  },
  "Cu&t notes": {
@@ -897,7 +897,7 @@
  "Decrescendo": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:91"
+   "euterpes/ui/palette.py:94"
   ]
  },
  "Delete the counts kept on this computer about where practice went wrong": {
@@ -945,7 +945,7 @@
  "Dot (.)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:60"
+   "euterpes/ui/palette.py:63"
   ]
  },
  "Dot above the staff": {
@@ -1035,7 +1035,7 @@
  "Eighth note (4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:54"
+   "euterpes/ui/palette.py:57"
   ]
  },
  "Emoji": {
@@ -1174,7 +1174,7 @@
  "Fermata": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:74"
+   "euterpes/ui/palette.py:77"
   ]
  },
  "Find again": {
@@ -1192,13 +1192,13 @@
  "Five crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:103"
+   "euterpes/ui/palette.py:106"
   ]
  },
  "Flat (-)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:65"
+   "euterpes/ui/palette.py:68"
   ]
  },
  "Floating hearts": {
@@ -1240,19 +1240,19 @@
  "Forte": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:88"
+   "euterpes/ui/palette.py:91"
   ]
  },
  "Fortissimo": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:89"
+   "euterpes/ui/palette.py:92"
   ]
  },
  "Four crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:101"
+   "euterpes/ui/palette.py:104"
   ]
  },
  "Free and public domain (Unlicense). Your music stays on this computer.": {
@@ -1312,7 +1312,7 @@
  "Half note (2)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:52"
+   "euterpes/ui/palette.py:55"
   ]
  },
  "Hear my part too": {
@@ -1657,7 +1657,7 @@
  "Marcato": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:73"
+   "euterpes/ui/palette.py:76"
   ]
  },
  "Match the program": {
@@ -1683,8 +1683,8 @@
  "Metre": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:261",
-   "euterpes/ui/palette.py:268"
+   "euterpes/ui/palette.py:332",
+   "euterpes/ui/palette.py:339"
   ]
  },
  "Metronome": {
@@ -1698,13 +1698,13 @@
  "Mezzo forte": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:87"
+   "euterpes/ui/palette.py:90"
   ]
  },
  "Mezzo piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:86"
+   "euterpes/ui/palette.py:89"
   ]
  },
  "Microphone (one voice)": {
@@ -1797,7 +1797,7 @@
  "Mordent": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:76"
+   "euterpes/ui/palette.py:79"
   ]
  },
  "Music with one flat in the key: {errors} of {notes} notes went wrong.": {
@@ -1839,7 +1839,7 @@
  "Natural (=)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:66"
+   "euterpes/ui/palette.py:69"
   ]
  },
  "Need a hint?": {
@@ -2077,13 +2077,13 @@
  "Pianissimo": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:84"
+   "euterpes/ui/palette.py:87"
   ]
  },
  "Piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:85"
+   "euterpes/ui/palette.py:88"
   ]
  },
  "Piece {number}": {
@@ -2163,7 +2163,7 @@
  "Prall prall trill": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:77"
+   "euterpes/ui/palette.py:80"
   ]
  },
  "Press on a notehead, move the mouse up or down and let go. The text changes with it, and Ctrl+Z puts it back.": {
@@ -2205,7 +2205,7 @@
  "Quarter note (3)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:53"
+   "euterpes/ui/palette.py:56"
   ]
  },
  "Quavers (1/8)": {
@@ -2325,13 +2325,13 @@
  "Respiration mark": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:79"
+   "euterpes/ui/palette.py:82"
   ]
  },
  "Rest (Delete)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:59"
+   "euterpes/ui/palette.py:62"
   ]
  },
  "Restart the Adventure": {
@@ -2448,13 +2448,13 @@
  "Segno": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:80"
+   "euterpes/ui/palette.py:83"
   ]
  },
  "Select": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:210"
+   "euterpes/ui/palette.py:280"
   ]
  },
  "Select &all notes": {
@@ -2494,13 +2494,13 @@
  "Seven quavers a bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:104"
+   "euterpes/ui/palette.py:107"
   ]
  },
  "Sharp (+)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:64"
+   "euterpes/ui/palette.py:67"
   ]
  },
  "Show note lengths as bars": {
@@ -2549,13 +2549,13 @@
  "Six quavers a bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:102"
+   "euterpes/ui/palette.py:105"
   ]
  },
  "Sixteenth note (5)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:55"
+   "euterpes/ui/palette.py:58"
   ]
  },
  "Skill learned!": {
@@ -2658,13 +2658,13 @@
  "Staccatissimo": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:70"
+   "euterpes/ui/palette.py:73"
   ]
  },
  "Staccato": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:69"
+   "euterpes/ui/palette.py:72"
   ]
  },
  "Staff": {
@@ -2827,19 +2827,19 @@
  "Tenuto": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:72"
+   "euterpes/ui/palette.py:75"
   ]
  },
  "Text above the note": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:276"
+   "euterpes/ui/palette.py:347"
   ]
  },
  "Text or emoji above the note": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:81"
+   "euterpes/ui/palette.py:84"
   ]
  },
  "Text size of the editor": {
@@ -3144,7 +3144,7 @@
  "Thirty-second note (6)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:56"
+   "euterpes/ui/palette.py:59"
   ]
  },
  "This bar line is shown as a plain one": {
@@ -3229,7 +3229,7 @@
  "Three crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:100"
+   "euterpes/ui/palette.py:103"
   ]
  },
  "Throb the note head": {
@@ -3247,7 +3247,7 @@
  "Tie to the next note": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:61"
+   "euterpes/ui/palette.py:64"
   ]
  },
  "Time bends like water, and the seventh skill is yours.": {
@@ -3307,7 +3307,7 @@
  "Treble clef": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:94"
+   "euterpes/ui/palette.py:97"
   ]
  },
  "treble clef": {
@@ -3319,7 +3319,7 @@
  "Trill": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:75"
+   "euterpes/ui/palette.py:78"
   ]
  },
  "Try again": {
@@ -3344,7 +3344,7 @@
  "Turn": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:78"
+   "euterpes/ui/palette.py:81"
   ]
  },
  "Turn on the click of the metronome.": {
@@ -3362,13 +3362,13 @@
  "Two crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:99"
+   "euterpes/ui/palette.py:102"
   ]
  },
  "Two numbers, such as 3/4 or 3+2/8:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:262"
+   "euterpes/ui/palette.py:333"
   ]
  },
  "Ukulele": {
@@ -3488,20 +3488,20 @@
  "Whole note (1)": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:51"
+   "euterpes/ui/palette.py:54"
   ]
  },
  "Write": {
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:14",
-   "euterpes/ui/palette.py:210"
+   "euterpes/ui/palette.py:280"
   ]
  },
  "Write a metre such as 3/4 or 3+2/8.": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:268"
+   "euterpes/ui/palette.py:339"
   ]
  },
  "Write and edit the score": {
@@ -3513,7 +3513,7 @@
  "Write text, an emoji, or leave it empty to clear:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:277"
+   "euterpes/ui/palette.py:348"
   ]
  },
  "Write the first note of a staff in the text": {
