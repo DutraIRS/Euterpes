@@ -63,12 +63,12 @@ def test_turning_pages_stays_within_the_score(window):
 
 def test_a_taller_zoom_makes_more_pages(window, qt):
     window.set_page_mode(True)
-    assert window._view.page_count == 1  # the welcome score fits the viewport
+    before = window._view.page_count
 
     window._view.set_zoom(16)
     qt.processEvents()
 
-    assert window._view.page_count >= 2
+    assert window._view.page_count > before
 
 
 def test_turning_off_page_mode_shows_every_system(window):

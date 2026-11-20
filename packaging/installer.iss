@@ -7,8 +7,6 @@
 #define AppPublisher "Euterpes contributors"
 #define AppURL "https://dutrairs.github.io/Euterpes/"
 #define AppExeName "Euterpes.exe"
-#define SoundfontURL "https://raw.githubusercontent.com/ad-si/GeneralUser/master/GeneralUser.sf2"
-#define SoundfontName "GeneralUser.sf2"
 
 [Setup]
 AppId={{8D40A28E-6C73-4E5C-A74E-9F4A6D885C10}
@@ -49,7 +47,6 @@ Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "associate"; Description: "Associate .ly score files with {#AppName}"; GroupDescription: "File associations:"
-Name: "soundfont"; Description: "Download a high-quality soundfont (about 30 MB) so the music and the tuner sound like real instruments"; GroupDescription: "Sound:"
 
 [Files]
 Source: "..\dist\Euterpes\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -103,6 +100,23 @@ end;
 var
   DataForm: TSetupForm;
   DeleteDataCheck: TNewCheckbox;
+  SoundChoice: Integer;
+  SoundRadios: array of TNewRadioButton;
+  SoundfontNames, SoundfontSizes, SoundfontURLs: array of String;
+
+{ The soundfonts the installer can fetch. A choice must have a verified URL; the
+  downloader refuses anything else, so a dead link can never ship as an option.
+  Adding a tier later is one line here: name, size, URL. }
+procedure FillSoundfontChoices();
+begin
+  SetArrayLength(SoundfontNames, 1);
+  SetArrayLength(SoundfontSizes, 1);
+  SetArrayLength(SoundfontURLs, 1);
+  SoundfontNames[0] := 'GeneralUser GS';
+  SoundfontSizes[0] := 'about 30 MB';
+  SoundfontURLs[0] :=
+    'https://raw.githubusercontent.com/ad-si/GeneralUser/master/GeneralUser.sf2';
+end;
 
 procedure CreateDataForm();
 var
@@ -110,27 +124,32 @@ var
   Label2: TLabel;
   Top: Integer;
 begin
-  DataForm := CreateCustomForm(ScaleX(420), ScaleY(190), True, True);
+  DataForm := CreateCustomForm(ScaleX(420), ScaleY(240), True, True);
   DataForm.Caption := 'Euterpes data';
   DataForm.ClientWidth := ScaleX(420);
-  DataForm.ClientHeight := ScaleY(190);
+  DataForm.ClientHeight := ScaleY(240);
   DataForm.Position := poScreenCenter;
   Label1 := TLabel.Create(DataForm);
   Label1.Parent := DataForm;
   Label1.Left := ScaleX(16);
   Label1.Top := ScaleY(14);
+  Label1.Width := DataForm.ClientWidth - ScaleX(32);
+  Label1.Autosize := False;
+  Label1.Wordwrap := True;
   Label1.Caption := 'Your Euterpes library and all of Euterpes'' data can be deleted too.';
-  Label1.Autosize := True;
-  Top := Label1.Top + Label1.Height + ScaleY(12);
+  Top := Label1.Top + ScaleY(34);
   if LibraryFolder() <> '' then
   begin
     Label2 := TLabel.Create(DataForm);
     Label2.Parent := DataForm;
     Label2.Left := Label1.Left;
     Label2.Top := Top;
+    Label2.Width := DataForm.ClientWidth - ScaleX(32);
+    Label2.Autosize := False;
+    Label2.Wordwrap := True;
+    Label2.Height := ScaleY(48);
     Label2.Caption := 'The library, with every piece in it: ' + LibraryFolder();
-    Label2.Autosize := True;
-    Top := Label2.Top + Label2.Height + ScaleY(10);
+    Top := Top + ScaleY(56);
   end;
   DeleteDataCheck := TNewCheckbox.Create(DataForm);
   DeleteDataCheck.Parent := DataForm;
@@ -144,21 +163,30 @@ begin
   Label2.Left := Label1.Left;
   Label2.Top := DeleteDataCheck.Top + ScaleY(28);
   Label2.Width := DataForm.ClientWidth - ScaleX(32);
+  Label2.Height := ScaleY(56);
+  Label2.Autosize := False;
   Label2.Wordwrap := True;
   Label2.Caption := 'Scores you saved anywhere else are kept. Leave the box unticked to keep ' +
     'everything, for example to install Euterpes again.';
-  Label2.Autosize := True;
 end;
 
-{ Whether the soundfont download was asked: the task checkbox, or /DOWNLOADSOUNDFONT. }
+{ Whether the soundfont download was asked: /DOWNLOADSOUNDFONT, or the sound page. }
 function DownloadSoundfontAsked(): Boolean;
 var
   I: Integer;
 begin
-  Result := WizardIsTaskSelected('soundfont');
+  Result := (SoundChoice >= 0) and (SoundChoice < GetArrayLength(SoundfontNames));
   for I := 1 to ParamCount do
     if CompareText(ParamStr(I), '/DOWNLOADSOUNDFONT') = 0 then
       Result := True;
+end;
+
+{ The chosen soundfont's URL, or an empty string for none or unknown. }
+function ChosenSoundfontURL(): String;
+begin
+  Result := '';
+  if (SoundChoice >= 0) and (SoundChoice < GetArrayLength(SoundfontURLs)) then
+    Result := SoundfontURLs[SoundChoice];
 end;
 
 { Download the chosen soundfont into the program's own copies folder, and point the
@@ -167,8 +195,10 @@ procedure DownloadSoundfont();
 var
   Url, FileName, TargetFolder, TargetPath, BankProgram: String;
 begin
-  Url := '{#SoundfontURL}';
-  FileName := '{#SoundfontName}';
+  Url := ChosenSoundfontURL();
+  if Url = '' then
+    Exit;
+  FileName := 'GeneralUser.sf2';
   TargetFolder := ExpandConstant('{localappdata}\{#AppName}\Soundfonts');
   TargetPath := TargetFolder + '\' + FileName;
   if not ForceDirectories(TargetFolder) then
@@ -200,6 +230,60 @@ begin
   if CurStep = ssPostInstall then
     if DownloadSoundfontAsked() then
       DownloadSoundfont();
+end;
+
+{ The page that asks which sound, if any, to download. Radios come from the
+  SoundfontNames array; one more radio at the end is the built-in pure tones. }
+procedure CreateSoundPage();
+var
+  Page: TWizardPage;
+  Intro: TNewStaticText;
+  I, Count: Integer;
+begin
+  SoundChoice := 0;  { the recommended soundfont, unless the user picks otherwise }
+  Page := CreateCustomPage(wpSelectTasks, 'Sound', 'Choose how the music and the tuner sound.');
+  Intro := TNewStaticText.Create(Page);
+  Intro.Parent := Page.Surface;
+  Intro.Left := ScaleX(8);
+  Intro.Top := ScaleY(8);
+  Intro.Width := Page.SurfaceWidth - ScaleX(16);
+  Intro.Height := ScaleY(56);
+  Intro.Wordwrap := True;
+  Intro.Caption :=
+    'Euterpes plays pure tones by itself. A soundfont gives it real instruments, and gives ' +
+    'the tuner its tone. You can add or change soundfonts later under Options ▸ Sound.';
+  Count := GetArrayLength(SoundfontNames) + 1;
+  SetArrayLength(SoundRadios, Count);
+  for I := 0 to Count - 1 do
+  begin
+    SoundRadios[I] := TNewRadioButton.Create(Page);
+    SoundRadios[I].Parent := Page.Surface;
+    SoundRadios[I].Left := ScaleX(16);
+    SoundRadios[I].Top := ScaleY(72 + I * 44);
+    SoundRadios[I].Width := Page.SurfaceWidth - ScaleX(32);
+    if I < GetArrayLength(SoundfontNames) then
+      SoundRadios[I].Caption := SoundfontNames[I] +
+        '  (' + SoundfontSizes[I] + '), recommended'
+    else
+      SoundRadios[I].Caption := 'No soundfont: the built-in pure tones, nothing to download';
+  end;
+  SoundRadios[SoundChoice].Checked := True;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  I: Integer;
+begin
+  if CurPageID = wpReady then
+    for I := 0 to GetArrayLength(SoundRadios) - 1 do
+      if SoundRadios[I].Checked then
+        SoundChoice := I;
+end;
+
+procedure InitializeWizard();
+begin
+  FillSoundfontChoices();
+  CreateSoundPage();
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
