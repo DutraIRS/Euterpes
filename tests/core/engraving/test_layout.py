@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from euterpes.core.engraving import LayoutOptions, layout_score
+from euterpes.core.engraving import Curve, LayoutOptions, layout_score
 from euterpes.core.engraving.notation import pitch_at, staff_position
 from euterpes.core.lilypond import parse
 from euterpes.paths import resource_path
@@ -115,3 +115,23 @@ def test_a_written_region_is_shaded_per_line_and_points_map_back_to_positions():
     middle = layout.position_at((left + right) / 2, (top + bottom) / 2)
     assert first.start <= middle < first.start + 1
     assert layout.position_at(-50.0, 0.0) is None
+
+
+def _curves(layout):
+    return [sum(isinstance(i, Curve) for i in s.items) for s in layout.systems]
+
+
+def test_a_tie_across_a_line_break_draws_one_half_in_each_system():
+    score = parse(r"{ c1 | c1 | c4 c c2~ | c2 c4 c | c1 }").score
+    layout = layout_score(score, LayoutOptions(width=40, title=False))
+    assert len(layout.systems) == 2
+    assert _curves(layout) == [1, 1]
+
+
+def test_a_slur_across_a_line_break_draws_one_half_in_each_system_on_the_stem_side():
+    score = parse(r"{ c1 | c1 | c4 c c2( | c2) c4 c | c1 }").score
+    layout = layout_score(score, LayoutOptions(width=40, title=False))
+    assert len(layout.systems) == 2
+    assert _curves(layout) == [1, 1]
+    halves = [c for s in layout.systems for c in s.items if isinstance(c, Curve)]
+    assert all(c.control1[1] > c.start[1] for c in halves)  # stems up: both halves below

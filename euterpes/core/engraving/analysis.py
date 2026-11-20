@@ -106,9 +106,26 @@ def analyse(score: Score) -> Analysis:
 
 
 def positions(event: Event, staff: Staff) -> list[int]:
-    """The staff positions of the notes of an event."""
+    """The staff positions of the notes of an event.
+
+    A note whose event ends exactly at a clef change is already read in the new clef: the
+    composer wrote the pitch thinking past the change, so when the new clef needs fewer
+    ledger lines it sits (and takes its ledger lines) where the new clef puts it.
+    """
     clef = staff.clef_at(event.onset)
+    at_end = [change for change in staff.clefs if change.position == event.end]
+    if at_end:
+        new = at_end[0].clef
+        mine = _ledger_cost([staff_position(note.pitch, clef) for note in event.notes])
+        theirs = _ledger_cost([staff_position(note.pitch, new) for note in event.notes])
+        if theirs < mine:
+            clef = new
     return [staff_position(note.pitch, clef) for note in event.notes]
+
+
+def _ledger_cost(position_list: list[int]) -> int:
+    """How many ledger lines the positions need, counting both sides of the staff."""
+    return sum((abs(position) - 4 + 1) // 2 for position in position_list if abs(position) > 4)
 
 
 def space(time: Fraction) -> float:
@@ -157,9 +174,7 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
                 analysis.beamed.add(event.id)
         for event in voice.events:
             if event.kind is EventKind.NOTE and event.id not in analysis.up:
-                analysis.up[event.id] = (
-                    True if event.grace else stem_up(positions(event, staff), voice.number)
-                )
+                analysis.up[event.id] = stem_up(positions(event, staff), voice.number)
 
 
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:

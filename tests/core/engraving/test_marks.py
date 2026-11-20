@@ -1,6 +1,11 @@
 """Slurs, articulations, fermatas, trills and dynamics are drawn on the staff."""
 
-from euterpes.core.engraving import Curve, Glyph, LayoutOptions, layout_score
+import itertools
+
+import pytest
+
+from euterpes.core.engraving import Curve, Glyph, LayoutOptions, Line, layout_score
+from euterpes.core.engraving.notation import y_of
 from euterpes.core.lilypond import parse
 
 
@@ -57,3 +62,46 @@ def test_articulations_go_above_when_the_stem_points_down():
 def test_a_note_without_marks_draws_none():
     names = _glyphs(_items(r"{ c'4 d' }"))
     assert not [n for n in names if n.startswith(("artic", "dynamic", "fermata", "ornament"))]
+
+
+def _boxes(items, event_id):
+    from euterpes.core.engraving import metrics
+
+    return [
+        (g.name, g.y + metrics.box(g.name).top, g.y + metrics.box(g.name).bottom)
+        for g in items
+        if isinstance(g, Glyph) and g.event_id == event_id
+    ]
+
+
+def test_stacked_articulations_never_overlap_each_other():
+    boxes = [
+        (name, top, bottom)
+        for name, top, bottom in _boxes(_items(r"{ c'4-.->-^ r1 }"), 0)
+        if name.startswith("artic")
+    ]
+    nearest_first = sorted(boxes, key=lambda b: b[1])
+    for (_, _t, bottom), (_, top, _b) in itertools.pairwise(nearest_first):
+        assert top >= bottom  # each mark starts below the previous one ends
+
+
+def test_a_fermata_sits_clear_above_the_head_side_articulations():
+    boxes = _boxes(_items(r"\relative c' { c'4\fermata-.-> r1 }"), 0)
+    fermata = next(b for b in boxes if b[0] == "fermataAbove")
+    head_side = [b for b in boxes if b[0].startswith("artic")]
+    assert all(fermata[2] <= b[1] for b in head_side)  # its lowest edge is above every mark
+
+
+def test_a_note_ending_at_a_clef_change_reads_in_the_new_clef_when_it_needs_fewer_ledgers():
+    score = parse(r"{ f4 \clef bass c4 }").score
+    items = [
+        i
+        for system in layout_score(score, LayoutOptions(width=120, title=False)).systems
+        for i in system.items
+    ]
+    ledgers = [i for i in items if isinstance(i, Line) and 0.01 < i.x2 - i.x1 < 5]
+    assert ledgers == []  # F3 would take three ledger lines in treble, none in bass
+    head = next(i for i in items if isinstance(i, Glyph) and i.event_id == 0)
+    staff_lines = [i for i in items if isinstance(i, Line) and i.x2 - i.x1 > 5]
+    top = min(i.y1 for i in staff_lines)
+    assert head.y == pytest.approx(y_of(2, top))  # drawn at the new clef's position 2
