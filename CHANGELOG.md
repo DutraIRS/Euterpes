@@ -8,6 +8,22 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Nested tuplets end to end: a triplet inside a triplet keeps both brackets in the score,
+  in the engraving and through MusicXML export and import, where a note under two tuplets
+  reads back at its true length. LilyPond round-trips exactly.
+- Grace notes keep their slash: an acciaccatura (or `\slashedGrace`) is written and read
+  back as itself, drawn with the stroke through its stem, instead of turning into a plain
+  grace note on re-save.
+- Per-locale video narration (roadmap I4 groundwork): `tools/videos.py` picks a Piper
+  voice for each of the eleven site languages and localises each script; the scripts live
+  in `tools/video_scripts/`. The website grows a videos section fed by
+  `website/assets/videos/manifest.json`, which stays hidden until clips are rendered.
+- Packaging scaffolding for Windows, Linux and Flatpak (roadmap F3, M9): a `make_msix.ps1`
+  that stages the packaged program into an MSIX with manifest and mapping (with a `-Sign`
+  switch for a self-signed certificate), an AppImage script, a Flatpak manifest and a
+  Linux CI workflow. Scaffolding only; not yet proven end to end.
+- A core coverage gate in CI (roadmap J2): 90 % for `euterpes/core` on top of the 85 %
+  overall gate.
 - Double-click a piece in the Library to open it at once (roadmap G): the double-click
   opens the piece as a new, unsaved score, exactly as the Open to practise button does.
 - An editor option, "Break long lines in the editor at the window's edge" (roadmap G):
@@ -146,6 +162,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A note at a clef change is read in the new clef when that needs fewer ledger lines, so
+  the last note before `\clef bass` no longer floats on ledger lines in the old clef.
+- Articulations no longer pile onto each other: each mark in a stack is placed by its own
+  height, so a fermata clears the staccato under it and tall marks never overlap.
+- Slurs and ties crossing a system break draw one curve per system, on the correct side
+  of the stems, instead of one impossible curve.
+- Practising with the effects on no longer crashes the page: the halo painter used a
+  Qt pen-style overload that PySide 6.12 removed, and every pulse with a halo triggered it.
 - The reader now reads real editions: every note-name language (also chosen with
   `\include "english.ly"`), the ornaments and marks they use, `\parallelMusic`,
   `\change Staff`, and more. The six pieces the library ships read with no errors; before,
