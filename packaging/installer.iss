@@ -122,6 +122,8 @@ procedure CreateDataForm();
 var
   Label1: TLabel;
   Label2: TLabel;
+  OkButton: TNewButton;
+  CancelButton: TNewButton;
   Top: Integer;
 begin
   DataForm := CreateCustomForm(ScaleX(420), ScaleY(240), True, True);
@@ -168,6 +170,23 @@ begin
   Label2.Wordwrap := True;
   Label2.Caption := 'Scores you saved anywhere else are kept. Leave the box unticked to keep ' +
     'everything, for example to install Euterpes again.';
+  OkButton := TNewButton.Create(DataForm);
+  OkButton.Parent := DataForm;
+  OkButton.Left := DataForm.ClientWidth - ScaleX(176);
+  OkButton.Top := DataForm.ClientHeight - ScaleY(36);
+  OkButton.Width := ScaleX(75);
+  OkButton.Height := ScaleY(24);
+  OkButton.Caption := 'OK';
+  OkButton.ModalResult := mrOk;
+  CancelButton := TNewButton.Create(DataForm);
+  CancelButton.Parent := DataForm;
+  CancelButton.Left := DataForm.ClientWidth - ScaleX(92);
+  CancelButton.Top := OkButton.Top;
+  CancelButton.Width := OkButton.Width;
+  CancelButton.Height := OkButton.Height;
+  CancelButton.Caption := 'Cancel';
+  CancelButton.ModalResult := mrCancel;
+  CancelButton.Cancel := True;
 end;
 
 { Whether the soundfont download was asked: /DOWNLOADSOUNDFONT, or the sound page. }
@@ -302,9 +321,11 @@ begin
   begin
     CreateDataForm();
     DataForm.ActiveControl := DeleteDataCheck;
-    DataForm.ShowModal();
-    if DeleteDataCheck.Checked then
-      DeleteData(LibraryPath);
+    if DataForm.ShowModal() = mrOk then
+    begin
+      if DeleteDataCheck.Checked then
+        DeleteData(LibraryPath);
+    end;
     DataForm.Free();
   end;
 end;
