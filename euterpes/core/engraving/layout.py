@@ -372,18 +372,19 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
                 if open_slurs and event.id in where:
                     start = open_slurs.pop()
                     if start.id in where:
-                        _slur(drawn, where[start.id], where[event.id], start.id)
+                        _slur(analysis, drawn, where[start.id], where[event.id], start.id)
             open_slurs.extend([event] * event.slur_starts)
 
 
 def _slur(
+    analysis: Analysis,
     drawn: list[Drawn],
     source: tuple[int, list[Head]],
     landing: tuple[int, list[Head]],
     event_id: int,
 ) -> None:
     (first_line, starts), (last_line, ends) = source, landing
-    below = starts[0].below
+    below = analysis.up[event_id]
     pick = max if below else min
     start = pick(starts, key=lambda head: head.y)
     end = pick(ends, key=lambda head: head.y)

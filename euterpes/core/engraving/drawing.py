@@ -397,16 +397,19 @@ class SystemDrawer:
         reach = max(ys) if up else min(ys)
         reach = max(reach, top + 4.0) if up else min(reach, top)  # clear the staff itself
         towards = 1.0 if up else -1.0
-        high = min(min(ys), top) - 1.2
+        last = 0.0  # the height of the previous mark on the head side
+        for name in event.articulations:
+            if name in side:
+                glyph_box = metrics.box(side[name])
+                reach += towards * max(0.9, last + 0.2)
+                self._add(Glyph(centre - glyph_box.width / 2, reach, side[name], 1.0, event.id))
+                last = glyph_box.height
+        high = min(min(ys), top, reach) - 1.2  # above the head-side stack, never inside it
         for name in event.articulations:
             if name in ABOVE_ALWAYS:
                 glyph = ARTICULATIONS[name]
                 self._add(Glyph(centre - metrics.box(glyph).width / 2, high, glyph, 1.0, event.id))
                 high -= 1.6
-            elif name in side:
-                reach += towards * 0.9
-                half = metrics.box(side[name]).width / 2
-                self._add(Glyph(centre - half, reach, side[name], 1.0, event.id))
         dynamic = DYNAMICS.get(event.dynamic)
         if dynamic is not None:
             y = max(max(ys) + 1.0, top + 4.0) + 3.4
@@ -491,12 +494,29 @@ class SystemDrawer:
             self._record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)
         places = positions(event, item.staff)
-        x_stem = x_centre + width / 2 - _STEM / 2
+        up = self._analysis.up[event.id]
+        x_stem = x_centre + width / 2 - _STEM / 2 if up else x_centre - width / 2 + _STEM / 2
         low, high = y_of(min(places), top), y_of(max(places), top)
-        self._add(Line(x_stem, low - 0.1, x_stem, high - GRACE_STEM, _STEM, event.id))
-        flag = flag_glyph(event.duration, True)
+        stem_end = high - GRACE_STEM if up else low + GRACE_STEM
+        self._add(Line(x_stem, low - 0.1 if up else low + 0.1, x_stem, stem_end, _STEM, event.id))
+        flag = flag_glyph(event.duration, up)
         if flag is not None:
-            self._add(Glyph(x_stem - _STEM / 2, high - GRACE_STEM, flag, GRACE_SCALE, event.id))
+            anchor = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
+            self._add(
+                Glyph(
+                    x_stem - _STEM / 2 - anchor[0],
+                    stem_end - anchor[1],
+                    flag,
+                    GRACE_SCALE,
+                    event.id,
+                )
+            )
+        if event.grace_slash:
+            left = x_centre - width / 2 - 0.3
+            right = x_centre + width / 2 + 0.5
+            top_y = high + 0.4 if up else high + 0.8
+            bottom_y = low - 0.4 if up else low - 0.8
+            self._add(Line(left, top_y, right, bottom_y, 0.14, event.id))
 
     def _rest(self, item: Placed, centre: float, glyph: str, position: int) -> None:
         number = item.voice.number
@@ -598,15 +618,17 @@ class SystemDrawer:
     # Tuplets, voltas, bar numbers ---------------------------------------------------------------
 
     def _tuplets(self) -> None:
-        groups: dict[tuple[int, int], list[Placed]] = defaultdict(list)
+        """A bracket and numeral for each tuplet level, deepest innermost."""
+        groups: dict[tuple[int, int, int], list[Placed]] = defaultdict(list)
         for item in self._placed():
-            if item.event.tuplet is not None and not item.event.grace:
-                groups[(id(item.voice), item.event.tuplet.id)].append(item)
-        for members in groups.values():
-            self._tuplet(members)
+            for depth, tuplet in enumerate(item.event.tuplets):
+                if not item.event.grace:
+                    groups[(id(item.voice), depth, tuplet.id)].append(item)
+        for (_voice, depth, _id), members in sorted(groups.items()):
+            self._tuplet(members, depth)
 
-    def _tuplet(self, members: list[Placed]) -> None:
-        tuplet = members[0].event.tuplet
+    def _tuplet(self, members: list[Placed], depth: int) -> None:
+        tuplet = members[0].event.tuplets[depth]
         assert tuplet is not None
         notes = [item for item in members if item.event.kind is EventKind.NOTE]
         up = self._analysis.up[notes[0].event.id] if notes else True
@@ -619,8 +641,9 @@ class SystemDrawer:
         digits = str(tuplet.numerator)
         width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)
         x = (min(xs) + max(xs)) / 2 - width / 2
+        y -= depth * 1.6 if up else -depth * 1.6
         for digit in digits:
-            self._add(Glyph(x, y, f"tuplet{digit}"))
+            self._add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
             x += metrics.advance(f"tuplet{digit}")
         if not all(item.event.id in self._analysis.beamed for item in members):
             self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
