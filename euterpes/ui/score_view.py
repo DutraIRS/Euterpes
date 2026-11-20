@@ -419,7 +419,7 @@ class ScoreView(QWidget):
         c = QColor(colour)
         c.setAlpha(int(180 * fade))
         painter.setPen(QPen(c, 2.0))
-        painter.setBrush(Qt.PenStyle.NoPen)
+        painter.setBrush(Qt.GlobalColor.transparent)
         painter.drawEllipse(QPointF(cx, cy), ring, ring)
 
     def _paint_glow(
