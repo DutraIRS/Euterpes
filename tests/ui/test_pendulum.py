@@ -75,6 +75,34 @@ def test_letting_go_of_the_stick_settles_the_tempo(view, qt):
     assert settled and 40 <= settled[0] <= 208
 
 
+def test_the_stick_leans_where_the_drag_pulls(qt):
+    """Drag right of the pivot and the stick leans right; drag left and it leans left.
+
+    The regression: the drawn lean used to encode the tempo, so a pull to the right drew
+    the stick to the left whenever the tempo rose.
+    """
+    view = PendulumView()
+    view.resize(300, 400)
+    view.show()
+    qt.processEvents()
+    try:
+        pivot_y = view._geometry.top() + view._geometry.height() * 0.8
+        mid = (view._geometry.left() + view._geometry.width() / 2, pivot_y)
+        QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=QPoint(int(mid[0]), int(mid[1] - 80)))
+
+        QTest.mouseMove(view, QPoint(int(mid[0]) + 60, int(mid[1] - 60)))
+        leaning_right = view.angle()
+        QTest.mouseMove(view, QPoint(int(mid[0]) - 60, int(mid[1] - 60)))
+        leaning_left = view.angle()
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=QPoint(int(mid[0]), int(mid[1] - 60)))
+
+        assert leaning_right > 0, "a pull to the right must lean the stick to the right"
+        assert leaning_left < 0, "a pull to the left must lean the stick to the left"
+        assert view.angle() == 0.0  # the stick stands upright once let go
+    finally:
+        view.close()
+
+
 def test_a_drag_starts_the_metronome_and_its_tempo_is_kept(qt):
     from euterpes.services.player import Player
     from euterpes.ui.metronome_page import MetronomePage

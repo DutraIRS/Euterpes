@@ -40,6 +40,8 @@ class PendulumView(QWidget):
         self._per_minute = 90.0
         self._held: float | None = None
         """The tempo a drag is at, while the stick is held; None when it is not."""
+        self._held_angle = 0.0
+        """The lean the stick is drawn at while held: the mouse's angle about the pivot."""
         self._geometry = QRectF()
         if compact:
             self.setFixedSize(26, 30)
@@ -58,7 +60,7 @@ class PendulumView(QWidget):
     def angle(self) -> float:
         """How far the stick leans now, in degrees: positive to the right."""
         if self._held is not None:
-            return SWING_DEGREES * (SLOWEST - self._held) / (SLOWEST - FASTEST)
+            return self._held_angle
         if self._swing is None:
             return 0.0
         return SWING_DEGREES * math.cos(math.pi * self._swing.beats)
@@ -69,6 +71,7 @@ class PendulumView(QWidget):
         """Take hold of the stick: the metronome starts, at the tempo the press points at."""
         if self._compact or event.button() is not Qt.MouseButton.LeftButton:
             return
+        self._held_angle = self._angle_at(event.position())
         self._drag_to(event.position())
         if self._held is not None:
             self.dragged.emit(self._held)
@@ -76,6 +79,7 @@ class PendulumView(QWidget):
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While the stick is held, the mouse's angle about the pivot is the tempo."""
         if self._held is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._held_angle = self._angle_at(event.position())
             self._drag_to(event.position())
             if self._held is not None:
                 self.dragged.emit(self._held)
@@ -85,6 +89,7 @@ class PendulumView(QWidget):
         if self._held is None or event.button() is not Qt.MouseButton.LeftButton:
             return
         tempo, self._held = self._held, None
+        self._held_angle = 0.0
         self.update()
         self.released.emit(tempo)
 
@@ -92,7 +97,8 @@ class PendulumView(QWidget):
         """Set the tempo from where the mouse is, as if the weight slid under it.
 
         The mapping is the inverse of :meth:`weight_height`: a mouse at the height the
-        weight is drawn at holds that tempo, higher slows, lower speeds up.
+        weight is drawn at holds that tempo, higher slows, lower speeds up. Only the
+        height counts; the lean is drawn from the mouse's own angle about the pivot.
         """
         height = self._geometry.height()
         if height <= 0.0:
@@ -104,6 +110,19 @@ class PendulumView(QWidget):
         if tempo != self._held:
             self._held = tempo
             self.update()
+
+    def _angle_at(self, position: QPointF) -> float:
+        """The mouse's angle about the pivot, in degrees, clamped to the stick's swing."""
+        pivot = QPointF(
+            self._geometry.left() + self._geometry.width() / 2,
+            self._geometry.top() + self._geometry.height() * 0.8,
+        )
+        dx = position.x() - pivot.x()
+        dy = pivot.y() - position.y()  # up is positive
+        if abs(dx) < 1.0 and dy <= 0.0:
+            return 0.0  # at or below the pivot: stand the stick upright
+        lean = math.degrees(math.atan2(dx, dy))
+        return min(max(lean, -SWING_DEGREES), SWING_DEGREES)
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the body, the stick, its weight and the beat."""
