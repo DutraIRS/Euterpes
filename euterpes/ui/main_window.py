@@ -90,7 +90,7 @@ from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.staff_editor import StaffEditor
-from euterpes.ui.text_ribbon import TextRibbon
+from euterpes.ui.text_ribbon import SASH_WIDTH, CollapseButton, PanelSash
 from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
 from euterpes.ui.transport_bar import MicState, TransportBar
 from euterpes.ui.transpose_dialog import TransposeDialog
@@ -299,7 +299,7 @@ class MainWindow(QMainWindow):
         self._wrap_check.toggled.connect(self._editor.set_wrap)
         self._wrap_check.toggled.connect(lambda on: settings.put(settings.EDITOR_WRAP, on))
         self._text_column = QVBoxLayout()
-        self._text_column.setContentsMargins(0, 0, 0, 0)
+        self._text_column.setContentsMargins(0, 0, SASH_WIDTH + 2, 0)
         self._text_column.addWidget(self._editor)
         self._text_column.addWidget(self._wrap_check)
         self._text_panel = QWidget()
@@ -313,11 +313,15 @@ class MainWindow(QMainWindow):
         self._splitter.setCollapsible(0, True)
         self._splitter.setCollapsible(1, False)
         self._splitter.splitterMoved.connect(self._splitter_moved)
-        self._ribbon = TextRibbon(self._splitter)
-        self._ribbon.clicked.connect(lambda: self.show_text_panel(None))
-        self._text_toggle.toggled.connect(self._ribbon.set_text_shown)
         column.addWidget(self._splitter, 1)
         column.addWidget(self._keyboard)
+        # The sash and its pill are made after the splitter joins a layout: a widget whose
+        # parent is not settled would be swallowed by the splitter as an extra pane.
+        self._sash = PanelSash(self._splitter)
+        self._sash.drag_finished.connect(self._sash_dragged)
+        self._ribbon = CollapseButton(self._sash)
+        self._ribbon.clicked.connect(lambda: self.show_text_panel(None))
+        self._text_toggle.toggled.connect(self._ribbon.set_text_shown)
         pages = (score_page, self._tuner, self._metronome, self._library_page, self._composition)
         for page in pages:
             self._stack.addWidget(page)
@@ -334,7 +338,21 @@ class MainWindow(QMainWindow):
         row.addWidget(self._nav)
         row.addWidget(right, 1)
         self.setCentralWidget(central)
-        self.resize(1360, 860)
+        self.resize(self._initial_size())
+
+    def _initial_size(self) -> QSize:
+        """A comfortable size that always fits the screen the window opens on."""
+        wanted = QSize(1360, 860)
+        screen = self.screen() or QApplication.primaryScreen()
+        if screen is None:
+            return wanted
+        available = screen.availableGeometry()
+        if wanted.width() <= available.width() and wanted.height() <= available.height():
+            return wanted
+        return QSize(
+            max(min(wanted.width(), available.width() - 16), 800),
+            max(min(wanted.height(), available.height() - 16), 600),
+        )
 
     def _toolbar(self) -> QWidget:
         bar = QWidget()
@@ -658,6 +676,13 @@ class MainWindow(QMainWindow):
         if visible and sizes and sizes[0] < 80:
             width = settings.get(settings.TEXT_PANEL_WIDTH)
             self._splitter.setSizes([width, max(sum(sizes[:2]) - width, 200), *sizes[2:]])
+
+    def _sash_dragged(self, width: int) -> None:
+        """The sash came to rest: keep the width, and hide the text it dragged to the edge."""
+        if width == 0 and self._text_toggle.isChecked():
+            self._text_toggle.setChecked(False)
+        elif width >= 80:
+            settings.put(settings.TEXT_PANEL_WIDTH, width)
 
     def _splitter_moved(self, _position: int, _index: int) -> None:
         """Dragging the handle to the left edge hides the text, as the button does."""
