@@ -55,6 +55,21 @@ def test_the_text_slides_away_and_comes_back_and_is_remembered(window, qt):
     assert shown._splitter.sizes()[0] >= 80
 
 
+def test_the_window_shrinks_below_any_page_the_tuner_asks_for(window, qt):
+    """The regression: the tuner's 726px minimum flowed through the stack into the window.
+
+    The pages ride in scroll areas now, so the window's floor sits below its tallest
+    page: that page scrolls instead of sizing the window.
+    """
+    shown, _clock, _synth = window
+    needed = shown._tuner.minimumSizeHint().height()
+    assert needed > 400  # the tuner is the tall one; its need must not become the window's
+    assert shown.minimumSizeHint().height() < needed
+    shown.resize(900, needed - 120)
+    qt.processEvents()
+    assert shown.height() <= needed - 100
+
+
 def test_each_rail_button_opens_its_own_page_composition_above_library(window):
     shown, _clock, _synth = window
     names = [name for name, _glyph, _tip in PAGES]

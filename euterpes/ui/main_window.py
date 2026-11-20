@@ -150,6 +150,22 @@ _STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COM
 log = logging.getLogger(__name__)
 
 
+class PageScroller(QScrollArea):
+    """A page of the main stack, scrollable when the window is smaller than it needs.
+
+    A page's own minimum height used to flow into the stack's, and the stack's into the
+    window's: the tuner asked for 726px and no window could be smaller. Inside the
+    scroller the page keeps its layout but loses its vote on the window's size.
+    """
+
+    def __init__(self, page: QWidget, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setWidget(page)
+
+
 def welcome_text() -> str:
     """The score shown the first time: a minuet to play with."""
     return resource_path("scores", "welcome.ly").read_text(encoding="utf-8")
@@ -322,9 +338,13 @@ class MainWindow(QMainWindow):
         self._ribbon = CollapseButton(self._sash)
         self._ribbon.clicked.connect(lambda: self.show_text_panel(None))
         self._text_toggle.toggled.connect(self._ribbon.set_text_shown)
-        pages = (score_page, self._tuner, self._metronome, self._library_page, self._composition)
-        for page in pages:
-            self._stack.addWidget(page)
+        # The score page keeps its place bare: the score view measures the viewport it
+        # already sits in, and must not gain another container. The other pages ride in
+        # scroll areas: one that needs more room than the window scrolls, instead of
+        # dragging the whole window's minimum size past the screen.
+        self._stack.addWidget(score_page)
+        for page in (self._tuner, self._metronome, self._library_page, self._composition):
+            self._stack.addWidget(PageScroller(page))
         right = QWidget()
         right_column = QVBoxLayout(right)
         right_column.setContentsMargins(0, 0, 0, 0)
