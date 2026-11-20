@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from euterpes import APP_NAME, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.i18n import N_, _
+from euterpes.ui import papers
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
 from euterpes.ui.sound_options import SoundOptions
@@ -121,28 +122,29 @@ class OptionsDialog(QDialog):
             max(self.score_theme.findData(settings.get(settings.SCORE_THEME)), 0)
         )
         self.score_theme.currentIndexChanged.connect(self._score_theme_chosen)
-        self.page_width = QSpinBox()
-        self.page_width.setRange(0, 400)
-        self.page_width.setSpecialValueText(_("Fit the window"))
-        self.page_width.setSuffix(" sp")
-        self.page_width.setValue(settings.get(settings.SCORE_PAGE_WIDTH))
-        self.page_width.setToolTip(
-            _("The width of a page of the partiture, in staff spaces; 0 follows the window.")
+        self.paper = QComboBox()
+        for paper in (*papers.PAPERS, papers.FIT):
+            self.paper.addItem(_(paper.name), paper.key)
+        self.paper.addItem(_("Custom…"), "custom")
+        self.paper.setCurrentIndex(max(self.paper.findData(settings.get(settings.SCORE_PAPER)), 0))
+        self.paper.currentIndexChanged.connect(self._paper_chosen)
+        self.paper.setToolTip(
+            _("The paper the partiture's pages and a PDF export are laid out on.")
         )
-        self.page_width.valueChanged.connect(
-            lambda value: settings.put(settings.SCORE_PAGE_WIDTH, value)
-        )
-        self.page_height = QSpinBox()
-        self.page_height.setRange(0, 600)
-        self.page_height.setSpecialValueText(_("Fit the window"))
-        self.page_height.setSuffix(" sp")
-        self.page_height.setValue(settings.get(settings.SCORE_PAGE_HEIGHT))
-        self.page_height.setToolTip(
-            _("The height of a page of the partiture, in staff spaces; 0 follows the window.")
-        )
-        self.page_height.valueChanged.connect(
-            lambda value: settings.put(settings.SCORE_PAGE_HEIGHT, value)
-        )
+        self.paper_width = QSpinBox()
+        self.paper_width.setRange(20, 2000)
+        self.paper_width.setSuffix(" mm")
+        self.paper_width.setValue(round(settings.get(settings.SCORE_PAPER_WIDTH)))
+        self.paper_width.valueChanged.connect(self._paper_measures_changed)
+        self.paper_height = QSpinBox()
+        self.paper_height.setRange(20, 2000)
+        self.paper_height.setSuffix(" mm")
+        self.paper_height.setValue(round(settings.get(settings.SCORE_PAPER_HEIGHT)))
+        self.paper_height.valueChanged.connect(self._paper_measures_changed)
+        self.landscape = QCheckBox(_("Lay the page out sideways"))
+        self.landscape.setChecked(settings.get(settings.SCORE_PAPER_LANDSCAPE))
+        self.landscape.toggled.connect(self._paper_turned)
+        self._custom_visible()
         self.font_size = QSpinBox()
         self.font_size.setRange(8, 28)
         self.font_size.setSuffix(" pt")
@@ -157,8 +159,10 @@ class OptionsDialog(QDialog):
         form = QFormLayout()
         form.addRow(_("Theme"), self.theme)
         form.addRow(_("Theme of the score"), self.score_theme)
-        form.addRow(_("Width of a page"), self.page_width)
-        form.addRow(_("Height of a page"), self.page_height)
+        form.addRow(_("Paper"), self.paper)
+        form.addRow("", self.landscape)
+        form.addRow(_("Custom width"), self.paper_width)
+        form.addRow(_("Custom height"), self.paper_height)
         form.addRow(_("Text size of the editor"), self.font_size)
         lay.addLayout(form)
         lay.addWidget(self.wrap)
@@ -239,6 +243,23 @@ class OptionsDialog(QDialog):
         value = str(self.score_theme.currentData())
         settings.put(settings.SCORE_THEME, value)
         self.score_theme_changed.emit(value)
+
+    def _paper_chosen(self) -> None:
+        settings.put(settings.SCORE_PAPER, str(self.paper.currentData()))
+        self._custom_visible()
+
+    def _paper_measures_changed(self, _value: int) -> None:
+        if settings.get(settings.SCORE_PAPER) == "custom":
+            settings.put(settings.SCORE_PAPER_WIDTH, float(self.paper_width.value()))
+            settings.put(settings.SCORE_PAPER_HEIGHT, float(self.paper_height.value()))
+
+    def _paper_turned(self, on: bool) -> None:
+        settings.put(settings.SCORE_PAPER_LANDSCAPE, on)
+
+    def _custom_visible(self) -> None:
+        custom = self.paper.currentData() == "custom"
+        self.paper_width.setVisible(custom)
+        self.paper_height.setVisible(custom)
 
     def _font_size_chosen(self, size: int) -> None:
         settings.put(settings.EDITOR_FONT_SIZE, size)
