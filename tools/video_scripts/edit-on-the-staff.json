@@ -1,0 +1,48 @@
+{
+  "name": "edit-on-the-staff",
+  "title": "Editing on the staff",
+  "intro": "Editing a score on the staff, with the mouse and the keyboard.",
+  "theme": "light",
+  "poster_step": 2,
+  "steps": [
+    {
+      "say": "The text slides away, and the staff has the whole window.",
+      "action": "hide_text"
+    },
+    {
+      "say": "Click a note to select it.",
+      "action": "click_note",
+      "args": {"index": 1}
+    },
+    {
+      "say": "Drag it up: the pitch follows, and the score is rewritten underneath.",
+      "action": "drag_note",
+      "args": {"index": 1, "steps": 2}
+    },
+    {
+      "say": "The palette adds the signs: a staccato, then a forte.",
+      "action": "choose_symbol",
+      "args": {"index": 2, "commands": ["mark staccato", "dynamic f"]}
+    },
+    {
+      "say": "Drag a rectangle round several notes to select them all.",
+      "action": "select_rectangle",
+      "args": {"first": 3, "last": 5}
+    },
+    {
+      "say": "Move them together with the arrow keys.",
+      "action": "arrow",
+      "args": {"key": "Up", "times": 1}
+    },
+    {
+      "say": "One undo takes back one edit.",
+      "action": "undo",
+      "args": {"times": 2}
+    },
+    {
+      "say": "Or type the letters A to G, and notes are written straight into the score.",
+      "action": "type_note",
+      "args": {"index": 0, "text": "e"}
+    }
+  ]
+}

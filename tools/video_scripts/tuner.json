@@ -1,0 +1,36 @@
+{
+  "name": "tuner",
+  "title": "The tuner",
+  "intro": "The tuner listens to your instrument and shows the way back to the pitch.",
+  "theme": "light",
+  "poster_step": 2,
+  "steps": [
+    {
+      "say": "Open the tuner and press Listen.",
+      "action": "open_page",
+      "args": {"page": "tuner"}
+    },
+    {
+      "say": "Play a long note: it starts out of tune.",
+      "action": "tuner_listen"
+    },
+    {
+      "say": "The needle hears it, and shows how far the pitch sits from the note.",
+      "action": "sweep",
+      "args": {"note": 64, "from_cents": 45, "seconds": 6.0}
+    },
+    {
+      "say": "Settle onto the pitch, and the dial comes to rest.",
+      "action": "hold_note",
+      "args": {"note": 64, "seconds": 3.0}
+    },
+    {
+      "say": "Stop, and the session goes into the history below.",
+      "action": "tuner_stop"
+    },
+    {
+      "say": "Each past session is kept, so you can see the days come into tune.",
+      "action": "point_at_history"
+    }
+  ]
+}

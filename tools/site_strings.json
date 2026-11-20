@@ -23,7 +23,6 @@
   "nf_title": "Page not found",
   "nf_text": "That page does not exist, or it has moved.",
   "nf_home": "Back to the home page",
-
   "title": "Euterpes – write, hear and practise music",
   "description": "Euterpes is a free music editor for Windows: write scores as text or on the staff, hear them play, practise with MIDI, a microphone or your keyboard, and tune your instrument. Nothing leaves your computer.",
   "hero_title": "Write, hear and practise music.",
@@ -32,9 +31,10 @@
   "donate_kofi": "Donate on Ko-fi",
   "download_note": "Free and public domain · Windows 10 and 11, 64-bit",
   "all_releases": "All releases",
-
   "gallery_title": "A look inside",
   "gallery_lead": "Every page of the program, in light or dark to match your system.",
+  "videos_title": "See it play",
+  "videos_lead": "Short clips of real use, spoken in your language: the cursor following the music, a note dragged, practice marks, the tuner.",
   "shot_write": "Write",
   "shot_practise": "Practise",
   "shot_tuner": "Tuner",
@@ -49,35 +49,30 @@
   "alt_composition": "The Composition page: choose an instrument to add a staff for, check a staff's range, or extract one part.",
   "alt_library": "The Library page: public-domain pieces grouped as Baroque, Classical, Romantic and Modern, with a button to open one to practise.",
   "alt_tutorial": "The first-run tutorial: a card over the score tells a short story and asks you to press Play.",
-
   "write_eyebrow": "Write",
   "write_title": "Type it, or drag it",
   "write_text": "A score is a plain LilyPond text file. Edit the text and the staff follows; click, drag and drop notes on the staff and the text follows. Nothing is locked in a format only Euterpes can read.",
   "write_1": "Select, move, copy, paste and transpose several notes at once",
   "write_2": "A live score, and a cursor that follows the music as it plays",
   "write_3": "Undo and redo for every change",
-
   "practise_eyebrow": "Practise",
   "practise_title": "Play, and see how it went",
   "practise_text": "Play along on a MIDI keyboard, a microphone or the keys of your computer. Notes turn green, amber or red as you play, and Euterpes can either wait for you or keep the tempo.",
   "practise_1": "Loop any bars, starting slower and speeding up each time",
   "practise_2": "A shadow of what you played, notes that pulse, and lengths drawn as bars",
   "practise_3": "Suggestions for what to practise next, kept only on your computer",
-
   "tuner_eyebrow": "Tuner and metronome",
   "tuner_title": "Keep your instrument in tune and in time",
   "tuner_text": "Listen to your instrument with the microphone, or play a tone to tune against. The history shows how steady your pitch has been. The metronome has accents, a count-in and a pendulum you can watch.",
   "tuner_1": "A reference tone to tune against",
   "tuner_2": "A pitch history you can read at a glance",
   "tuner_3": "A metronome with accents and a count-in",
-
   "composition_eyebrow": "Composition",
   "composition_title": "Build a score for many instruments",
   "composition_text": "Add a staff for any instrument, check that every note fits its range, and extract one part as a score of its own for the player.",
   "composition_1": "Add a staff for any instrument in one click",
   "composition_2": "Notes outside an instrument's range are listed and selected for you",
   "composition_3": "Parts saved as separate scores",
-
   "more_title": "And everything around it",
   "more_lead": "A music editor should open your files and share yours.",
   "more_import_title": "Import",
@@ -92,21 +87,18 @@
   "more_cli_text": "Check, convert, export and render whole folders of scores without a window.",
   "more_text_title": "The text is the truth",
   "more_text_text": "Your score is a .ly file you can read, version and edit anywhere.",
-
   "privacy_eyebrow": "Privacy",
   "privacy_title": "Nothing leaves your computer",
   "privacy_text": "Euterpes does not sign you in, count you or send anything anywhere. The microphone is heard only by the program, your practice history stays in a file on your computer, and a mute for the microphone and the speakers is always within reach.",
   "privacy_1": "No account, no tracking, no cloud",
   "privacy_2": "Free, and in the public domain under the Unlicense",
   "privacy_3": "Open source: read it, change it, share it",
-
   "install_title": "Install it in a minute",
   "install_lead": "Euterpes is early software, so keep a copy of scores that matter to you.",
   "install_1": "Download the installer from the latest release on GitHub.",
   "install_2": "Run it, then open Euterpes from the Start menu.",
   "install_3": "Follow the first-run tutorial, or open a piece from the Library.",
   "install_source": "Prefer to run it from source? Read Getting started.",
-
   "faq_title": "Questions people ask",
   "faq_q1": "Do I need LilyPond?",
   "faq_a1": "No. Euterpes reads and plays your scores by itself. LilyPond is optional, and gives you engraved PDF and PNG pages.",
@@ -115,7 +107,6 @@
   "faq_q3": "What does it cost?",
   "faq_a3": "Nothing. It is public domain; a donation only helps the work go on.",
   "faq_more": "Read the whole FAQ",
-
   "support_title": "Help Euterpes grow",
   "support_text": "Euterpes is free and always will be. If it helps you make music, a small donation pays for more of it."
 }
