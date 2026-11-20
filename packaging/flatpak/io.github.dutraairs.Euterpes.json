@@ -1,0 +1,37 @@
+{
+  "app-id": "io.github.dutraairs.Euterpes",
+  "runtime": "org.freedesktop.Platform",
+  "runtime-version": "24.08",
+  "sdk": "org.freedesktop.Sdk",
+  "command": "Euterpes",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=x11",
+    "--socket=wayland",
+    "--socket=pulseaudio",
+    "--device=all",
+    "--filesystem=home",
+    "--talk-name=org.freedesktop.Notifications"
+  ],
+  "modules": [
+    {
+      "name": "euterpes",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 -m pip install --no-index --find-links=. --prefix=${FLATPAK_DEST} -r requirements.txt",
+        "python3 -m PyInstaller --noconfirm --clean packaging/euterpes.spec",
+        "install -Dm755 dist/Euterpes/Euterpes ${FLATPAK_DEST}/bin/Euterpes",
+        "install -Dm755 dist/Euterpes/euterpes-cli ${FLATPAK_DEST}/bin/euterpes-cli",
+        "cp -r dist/Euterpes/_internal ${FLATPAK_DEST}/bin/_internal",
+        "install -Dm644 euterpes/resources/icon-256.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/euterpes.png",
+        "install -Dm644 packaging/Euterpes.desktop ${FLATPAK_DEST}/share/applications/euterpes.desktop"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": ".."
+        }
+      ]
+    }
+  ]
+}
