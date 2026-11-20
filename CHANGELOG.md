@@ -39,12 +39,13 @@ All notable changes to Euterpes are documented here. The format follows
   theme for the paper, ink and cursor of the score independent of the program's theme.
   "Match the program" follows the interface; any of the five themes can be chosen instead,
   and the score keeps its look when the program's theme changes.
-- The installer can download a high-quality soundfont (roadmap F): a checkbox in the
-  installer (or `/DOWNLOADSOUNDFONT` on the command line) fetches GeneralUser GS and
-  points the program at it, so the music and the tuner sound like real instruments from
-  the first run.
+- The installer can download a high-quality soundfont (roadmap F): a page of its own in
+  the installer (or `/DOWNLOADSOUNDFONT` on the command line) offers the choice between
+  GeneralUser GS and the built-in pure tones, fetches GeneralUser and points the program
+  at it, so the music and the tuner sound like real instruments from the first run.
 - The uninstaller asks about data with a checkbox form (roadmap F2): a custom dialog with
-  a tick box, checked by default to keep the library, settings, logs and caches.
+  a tick box, checked by default to keep the library, settings, logs and caches. Every
+  text on the form wraps inside the window, so the box is always within reach.
 - The text ribbon is a tongue at the top of the divide with three stacked dots in the
   middle (roadmap G): a rounded tab that sticks out and clicks the text away, and a
   grab-affordance column of dots at the handle's vertical centre.
