@@ -27,7 +27,7 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 
 | Menu entry | You get |
 |---|---|
-| Export as PDF | The score, engraved by Euterpes' own engraver. |
+| Export as PDF | The score, engraved by Euterpes' own engraver, on the paper chosen in Options. |
 | Export as a PNG picture | The same, as a picture. |
 | Export as an SVG picture | The same, as a scalable drawing. |
 | Export as MIDI | The performance as a Standard MIDI File. |

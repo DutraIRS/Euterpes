@@ -94,6 +94,12 @@ Drag a clef or metre from the palette onto a note to put `\clef` or `\time` befo
 
 Play (**Ctrl+Space**) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.
 
+## The pages of the partiture
+
+The partiture can show one page at a time (**View ▸ Show one page at a time**, Ctrl+Shift+P), turning pages with **Ctrl+Left** and **Ctrl+Right** beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: Options ▸ General chooses its paper — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. *Fit the window* gives the pages the size of the window again, as they were before a paper was chosen.
+
+The screen page is a preview of the print: *Export as PDF* lays its pages out on the same paper, at the same size a printer would print it.
+
 ## Print-quality engraving
 
 The staff you edit is Euterpes' own quick engraving. If [LilyPond](https://lilypond.org/) is installed, *Export* also offers PDF, PNG and SVG engraved by LilyPond, and a print preview. LilyPond is found in the usual places; if not, say where it is in Options. When LilyPond cannot engrave a score, a window shows what it said, with a **Go to line** button. See [LilyPond engraving](lilypond.md).
