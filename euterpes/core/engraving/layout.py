@@ -120,6 +120,8 @@ class Layout:
     width: float
     height: float
     systems: tuple[System, ...]
+    options_width: float = 120.0
+    """The ``LayoutOptions.width`` the systems were laid out at, in staff spaces."""
     header: tuple[Primitive, ...] = ()
     targets: tuple[tuple[Box, int, int | None], ...] = field(default=(), repr=False)
     boxes: Mapping[int, Box] = field(default_factory=dict, repr=False)
@@ -281,6 +283,7 @@ def layout_score(
         width=options.width + 2 * margin,
         height=y,
         systems=tuple(systems),
+        options_width=options.width,
         header=tuple(header),
         targets=tuple(targets),
         boxes=boxes,

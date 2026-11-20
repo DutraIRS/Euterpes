@@ -548,6 +548,9 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        self._view.set_page_size(
+            settings.get(settings.SCORE_PAGE_WIDTH), settings.get(settings.SCORE_PAGE_HEIGHT)
+        )
         if settings.get(settings.SCORE_PAGE_MODE):
             self._view.set_page_mode(True)
         if settings.get(settings.SCORE_FOLLOW):
@@ -1167,6 +1170,12 @@ class MainWindow(QMainWindow):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self._staff_editor.transpose(dialog.interval(), dialog.whole_score())
 
+    def _page_size_changed(self, _value: int) -> None:
+        """A page size was chosen in the options: give it to the view at once."""
+        self._view.set_page_size(
+            settings.get(settings.SCORE_PAGE_WIDTH), settings.get(settings.SCORE_PAGE_HEIGHT)
+        )
+
     def show_options(self) -> None:
         """Open the options."""
         found = self._lilypond.engraver
@@ -1176,6 +1185,8 @@ class MainWindow(QMainWindow):
         dialog.theme_changed.connect(self.set_theme)
         dialog.score_theme_changed.connect(self.set_score_theme)
         dialog.font_size_changed.connect(self._editor.set_font_size)
+        dialog.page_width.valueChanged.connect(self._page_size_changed)
+        dialog.page_height.valueChanged.connect(self._page_size_changed)
         dialog.exec()
         self._lilypond.refresh()
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
