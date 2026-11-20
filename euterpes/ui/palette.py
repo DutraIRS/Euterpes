@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from PySide6.QtCore import QByteArray, QMimeData, QPoint, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QByteArray, QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QDrag, QFont, QFontMetricsF, QIcon, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -18,8 +18,11 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QInputDialog,
+    QLayout,
+    QLayoutItem,
     QMessageBox,
     QToolButton,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -147,6 +150,71 @@ def _centred(painter: QPainter, text: str, area: QRectF) -> None:
     painter.restore()
 
 
+class FlowLayout(QLayout):
+    """A layout that lays its children in rows, wrapping at the width it is given.
+
+    The palette's symbols in a plain row demand their whole width and drag the window's
+    minimum size past small screens; wrapped, the strip takes the window's width and only
+    grows taller. Based on Qt's own FlowLayout example.
+    """
+
+    def __init__(self, parent: QWidget | None = None, spacing: int = 0) -> None:
+        super().__init__(parent)
+        self._items: list[QLayoutItem] = []
+        self.setContentsMargins(0, 0, 0, 0)
+        self._spacing = spacing
+
+    def addItem(self, item: QLayoutItem) -> None:  # noqa: D102, N802 - Qt's name
+        self._items.append(item)
+
+    def count(self) -> int:  # noqa: D102 - Qt's name
+        return len(self._items)
+
+    def itemAt(self, index: int) -> QLayoutItem | None:  # noqa: D102, N802 - Qt's name
+        return self._items[index] if 0 <= index < len(self._items) else None
+
+    def takeAt(self, index: int) -> QLayoutItem | None:  # noqa: D102, N802 - Qt's name
+        return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def expandingDirections(self) -> Qt.Orientation:  # noqa: D102, N802 - Qt's name
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: D102, N802 - Qt's name
+        return True
+
+    def heightForWidth(self, width: int) -> int:  # noqa: D102, N802 - Qt's name
+        return self._rows(QRect(0, 0, width, 0))
+
+    def setGeometry(self, rect: QRect) -> None:  # noqa: D102, N802 - Qt's name
+        super().setGeometry(rect)
+        self._rows(rect)
+
+    def sizeHint(self) -> QSize:  # noqa: D102, N802 - Qt's name
+        return self.minimumSize()
+
+    def minimumSize(self) -> QSize:  # noqa: D102, N802 - Qt's name
+        widths = [item.minimumSize().width() for item in self._items]
+        heights = [item.minimumSize().height() for item in self._items]
+        return QSize(max(widths, default=0), max(heights, default=0))
+
+    def _rows(self, rect: QRect) -> int:
+        """Place every child row by row inside ``rect``, and answer the height used."""
+        margins = self.contentsMargins()
+        left, top, bottom = margins.left(), margins.top(), margins.bottom()
+        x, y = float(left), float(top)
+        line = 0.0
+        for item in self._items:
+            size = item.minimumSize()
+            next_x = x + size.width() + self._spacing
+            if next_x - self._spacing > rect.right() and x > left:
+                x, y, line = float(left), y + line + self._spacing, 0.0
+                next_x = x + size.width() + self._spacing
+            item.setGeometry(QRect(QPoint(int(x), int(y)), size))
+            x = next_x
+            line = max(line, size.height())
+        return int(y + line + bottom)
+
+
 class _SymbolButton(QToolButton):
     """A palette button that can also be dragged onto the score."""
 
@@ -202,9 +270,11 @@ class Palette(QWidget):
         self._buttons: list[_SymbolButton] = []
         self._values = QButtonGroup(self)
         self._values.setExclusive(False)
-        row = QHBoxLayout(self)
-        row.setContentsMargins(8, 2, 8, 2)
-        row.setSpacing(0)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(8, 2, 8, 2)
+        column.setSpacing(0)
+        head = QHBoxLayout()
+        head.setSpacing(0)
         self._modes = QButtonGroup(self)
         self._modes.setExclusive(True)
         for mode_id, label in (("write", _("Write")), ("select", _("Select"))):
@@ -215,22 +285,23 @@ class Palette(QWidget):
             mode_button.setAutoRaise(True)
             mode_button.clicked.connect(lambda _checked=False, m=mode_id: self.mode_chosen.emit(m))
             self._modes.addButton(mode_button)
-            row.addWidget(mode_button)
+            head.addWidget(mode_button)
         line = QFrame()
         line.setFrameShape(QFrame.Shape.VLine)
-        row.addSpacing(4)
-        row.addWidget(line)
-        row.addSpacing(4)
+        head.addSpacing(4)
+        head.addWidget(line)
+        head.addSpacing(4)
+        strip = QWidget()
+        flow = FlowLayout(strip, spacing=0)
         for index, group in enumerate(GROUPS):
             if index:
                 line = QFrame()
                 line.setFrameShape(QFrame.Shape.VLine)
-                row.addSpacing(4)
-                row.addWidget(line)
-                row.addSpacing(4)
+                flow.addWidget(line)
             for symbol in group:
-                row.addWidget(self._button(symbol))
-        row.addStretch(1)
+                flow.addWidget(self._button(symbol))
+        column.addLayout(head)
+        column.addWidget(strip)
         self.refresh_icons()
 
     def _button(self, symbol: Symbol) -> _SymbolButton:

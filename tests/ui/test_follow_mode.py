@@ -70,10 +70,9 @@ def test_follow_mode_shows_only_the_first_system(window):
 
 def test_the_system_shown_is_the_cursor_s_system(window):
     view = window._view
-    layout = view.layout
     late = None
     for position in (Fraction(5), Fraction(4), Fraction(3), Fraction(2)):
-        if layout.system_of(position) == 1:
+        if view.layout.system_of(position) == 1:
             late = position
             break
     assert late is not None, "the welcome score has a second system"
@@ -82,7 +81,10 @@ def test_the_system_shown_is_the_cursor_s_system(window):
     window._view.set_cursor(late)
     shown = window._view._systems_in(0.0, 10_000.0, window._view.zoom)
 
-    assert shown == [layout.systems[1]]
+    # Compare against the layout as it stands now: entering follow mode may reflow the
+    # score at a new width (the scrollbar comes and goes), and the feature under test is
+    # which system shows, not whether the layout survived the mode switch unchanged.
+    assert shown == [view.layout.systems[1]]
 
 
 def test_switching_back_shows_every_system(window):
