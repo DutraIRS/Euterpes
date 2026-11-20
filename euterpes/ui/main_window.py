@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -359,6 +360,9 @@ class MainWindow(QMainWindow):
             None,
             ("zoom_out", "", lambda: self._zoom(1 / 1.15), _("Smaller (Ctrl+-)")),
             ("zoom_in", "", lambda: self._zoom(1.15), _("Larger (Ctrl++)")),
+            None,
+            ("back", "", lambda: self._view.turn_page(-1), _("The page before (Ctrl+Left)")),
+            ("forward", "", lambda: self._view.turn_page(1), _("The next page (Ctrl+Right)")),
         ]
         for tool in tools:
             if tool is None:
@@ -367,7 +371,16 @@ class MainWindow(QMainWindow):
                 row.addWidget(line)
                 continue
             row.addWidget(self._tool(*tool))
+        self._page_label = QLabel()
+        self._page_label.setProperty("role", "caption")
+        self._page_label.hide()
+        row.addWidget(self._page_label)
         row.addStretch(1)
+        self._page_tools = [
+            button for button, glyph in self._tool_buttons if glyph in ("back", "forward")
+        ]
+        for button in self._page_tools:
+            button.hide()
         return bar
 
     def tool_button(self, glyph: str) -> QToolButton | None:
@@ -443,6 +456,15 @@ class MainWindow(QMainWindow):
         self._action(
             view, _("Zoom &out"), lambda: self._zoom(1 / 1.15), QKeySequence.StandardKey.ZoomOut
         )
+        view.addSeparator()
+        self._action(
+            view, _("Show one &page at a time"), self._page_mode_toggle, "Ctrl+Shift+P"
+        ).setCheckable(True)
+        self._action(
+            view, _("&Follow the cursor on one line"), self._follow_mode_toggle, "Ctrl+Shift+F"
+        ).setCheckable(True)
+        self._action(view, _("The page be&fore"), lambda: self._view.turn_page(-1), "Ctrl+Left")
+        self._action(view, _("The &next page"), lambda: self._view.turn_page(1), "Ctrl+Right")
         themes = view.addMenu(_("&Theme"))
         group = QActionGroup(self)
         for value, name in THEMES.items():
@@ -526,6 +548,11 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        if settings.get(settings.SCORE_PAGE_MODE):
+            self._view.set_page_mode(True)
+        if settings.get(settings.SCORE_FOLLOW):
+            self._view.set_follow_mode(True)
+        self._show_page_tools(self._view.page_mode)
         theme.apply_score_theme(settings.get(settings.SCORE_THEME))
         text_visible = settings.get(settings.TEXT_PANEL)
         self._text_toggle.setChecked(text_visible)
@@ -720,6 +747,45 @@ class MainWindow(QMainWindow):
         self._view.set_zoom(self._view.zoom * factor)
         settings.put(settings.SCORE_ZOOM, self._view.zoom)
 
+    def _page_mode_toggle(self) -> None:
+        """Show the score one page at a time, or as one long scroll again."""
+        self.set_page_mode(not self._view.page_mode)
+
+    def _follow_mode_toggle(self) -> None:
+        """Hold the cursor still on one line and move the bars, or scroll as usual."""
+        self.set_follow_mode(not self._view.follow_mode)
+
+    def set_page_mode(self, enabled: bool) -> None:
+        """Switch page mode on or off, keep the two modes apart, and remember the choice."""
+        if enabled:
+            self.set_follow_mode(False)
+        self._view.set_page_mode(enabled)
+        self._show_page_tools(enabled)
+        settings.put(settings.SCORE_PAGE_MODE, enabled)
+
+    def set_follow_mode(self, enabled: bool) -> None:
+        """Switch follow mode on or off, keep the two modes apart, and remember the choice."""
+        if enabled:
+            self.set_page_mode(False)
+        self._view.set_follow_mode(enabled)
+        self._show_page_tools(self._view.page_mode)
+        settings.put(settings.SCORE_FOLLOW, enabled)
+
+    def _show_page_tools(self, shown: bool) -> None:
+        """The page arrows and their counter belong to page mode alone."""
+        for button in self._page_tools:
+            button.setVisible(shown)
+        self._page_label.setVisible(shown)
+        self._update_page_label()
+
+    def _update_page_label(self) -> None:
+        if self._view.page_mode and self._view.page_count > 0:
+            self._page_label.setText(
+                _("Page {page} of {count}").format(
+                    page=self._view.page + 1, count=self._view.page_count
+                )
+            )
+
     def _tick(self) -> None:
         self._player.tick()
         self._listen()
@@ -728,6 +794,7 @@ class MainWindow(QMainWindow):
             self._metronome.refresh()
         self._follow_playback()
         self._show_mic()
+        self._update_page_label()
 
     def _follow_playback(self) -> None:
         position = self._player.written_position()

@@ -25,6 +25,8 @@ RECENT_FILES = "files/recent"
 EDITOR_FONT_SIZE = "editor/fontSize"  # points
 EDITOR_WRAP = "editor/wrapLongLines"  # break long lines at the window's edge
 SCORE_ZOOM = "score/zoom"  # pixels per staff space
+SCORE_PAGE_MODE = "score/pageMode"  # show the score one page at a time
+SCORE_FOLLOW = "score/follow"  # one system on show, the bars moving past a fixed cursor
 SCORE_THEME = (
     "score/theme"  # the score's own look: match | light | dark | sepia | midnight | contrast
 )
@@ -81,6 +83,8 @@ DEFAULTS: dict[str, Any] = {
     EDITOR_FONT_SIZE: 11,
     EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,
+    SCORE_PAGE_MODE: False,
+    SCORE_FOLLOW: False,
     SCORE_THEME: "match",
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,

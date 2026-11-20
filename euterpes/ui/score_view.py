@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QDragEnterEvent,
@@ -31,13 +31,13 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving import Layout, LayoutOptions, Spacing, System, layout_score
 from euterpes.core.model import Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
 from euterpes.ui import theme
 from euterpes.ui.practice_display import PracticeDisplay
-from euterpes.ui.score_painter import Colours, ScorePainter
+from euterpes.ui.score_painter import Colours, ScorePainter, page_breaks
 
 BAND_MINIMUM = 6
 """How far the mouse must move, in pixels, for a drag on the bare staff to be a rectangle."""
@@ -97,6 +97,7 @@ class ScoreView(QWidget):
         self._spacing = Spacing.ENGRAVED
         self._cursor: Fraction | None = None
         self._cursor_style: str = "bar"
+        self._viewport_watch = False
         self._cursor_emoji: str = "🎵"
         self._selected: frozenset[int] = frozenset()
         self._awaited: frozenset[int] = frozenset()
@@ -106,6 +107,11 @@ class ScoreView(QWidget):
         self._hover: frozenset[int] = frozenset()
         self._loop: tuple[Fraction, Fraction] | None = None
         self._bars: tuple[int, int] | None = None
+        self._page_mode = False
+        self._page = 0
+        self._pages: list[list[System]] = []
+        self._follow = False
+        self._x_shift = 0.0
         self.practice = PracticeDisplay()
         """The shadow, pulse and duration bars shown while practising."""
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -151,7 +157,98 @@ class ScoreView(QWidget):
         """Move the playback cursor to a written position, or hide it."""
         if position != self._cursor:
             self._cursor = position
+            if self._follow:
+                self._recentre_follow()
             self.update()
+
+    # Pages and following ----------------------------------------------------------------
+
+    def set_page_mode(self, enabled: bool) -> None:
+        """Show the score one page at a time, or as one long scroll."""
+        if self._page_mode == enabled:
+            return
+        self._page_mode = enabled
+        self._page = min(self._page, max(self.page_count - 1, 0))
+        self._watch_viewport(enabled or self._follow)
+        self._relayout()
+
+    @property
+    def page_mode(self) -> bool:
+        """Whether the score is shown one page at a time."""
+        return self._page_mode
+
+    @property
+    def page_count(self) -> int:
+        """How many pages the score has; 1 when not in page mode."""
+        return max(len(self._pages), 1)
+
+    @property
+    def page(self) -> int:
+        """Which page is shown, from the first."""
+        return self._page
+
+    def turn_page(self, step: int) -> None:
+        """Go ``step`` pages on, staying within the score."""
+        if not self._page_mode:
+            return
+        page = min(max(self._page + step, 0), self.page_count - 1)
+        if page != self._page:
+            self._page = page
+            self.update()
+
+    def _repaginate(self) -> None:
+        """Split the systems into pages of the view's height."""
+        self._pages = []
+        if self._layout is None or not self._page_mode:
+            return
+        height = max(self.height() / self._zoom - 6.0, 10.0)
+        self._pages = page_breaks(self._layout, height)
+
+    def set_follow_mode(self, enabled: bool) -> None:
+        """Keep one system on show and move the bars instead of the cursor, or scroll as usual."""
+        if self._follow == enabled:
+            return
+        self._follow = enabled
+        self._x_shift = 0.0
+        self._watch_viewport(enabled or self._page_mode)
+        self._relayout()
+
+    def _watch_viewport(self, watch: bool) -> None:
+        """Follow the viewport's size while a mode pins the view's height, or let go."""
+        if watch == self._viewport_watch:
+            return
+        viewport = self.parentWidget()
+        if viewport is None:
+            return
+        if watch:
+            viewport.installEventFilter(self)
+        else:
+            viewport.removeEventFilter(self)
+        self._viewport_watch = watch
+
+    @property
+    def follow_mode(self) -> bool:
+        """Whether the bars move past a fixed cursor, instead of the cursor moving."""
+        return self._follow
+
+    @property
+    def x_shift(self) -> float:
+        """How far follow mode has moved the music along, in staff spaces."""
+        return self._x_shift
+
+    FOLLOW_X_SPACES = 8.0
+    """Where follow mode holds the cursor from the left of the view, in staff spaces."""
+
+    def _recentre_follow(self) -> None:
+        """Move the music so the cursor sits at the view's fixed line."""
+        place = (
+            self._layout.cursor(self._cursor)
+            if self._layout is not None and self._cursor is not None
+            else None
+        )
+        if place is None:
+            return
+        self._x_shift = max(place.x - self.FOLLOW_X_SPACES, 0.0)
 
     def set_cursor_style(self, style: str, emoji: str = "") -> None:
         """Change how the cursor looks: 'bar', 'dot', 'bounce', or 'emoji'."""
@@ -205,7 +302,17 @@ class ScoreView(QWidget):
             self._layout = layout_score(self._score, options, self._seconds_at)
             needed = int(self._layout.height * self._zoom) + 24
             limit = max(self.parentWidget().height() if self.parentWidget() else 0, 200)
-            self.setMinimumHeight(min(needed, 9 * limit))
+            if self._page_mode or self._follow:
+                # One page, or one line, fits the viewport: the view's height is the viewport's.
+                height = min(limit, max(self.height(), 200))
+                self.setMinimumHeight(height)
+                self.setMaximumHeight(height)
+            else:
+                self.setMinimumHeight(min(needed, 9 * limit))
+                self.setMaximumHeight(16777215)
+        self._repaginate()
+        if self._follow:
+            self._recentre_follow()
         self.update()
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
@@ -213,6 +320,32 @@ class ScoreView(QWidget):
         super().resizeEvent(event)
         if event.size().width() != event.oldSize().width():
             self._relayout()
+        elif self._page_mode:
+            self._repaginate()
+            self.update()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name
+        """Refit the view when the viewport around it changes size."""
+        if (
+            watched is self.parentWidget()
+            and event.type() == QEvent.Type.Resize
+            and (self._page_mode or self._follow)
+        ):
+            self._fit_modes()
+        return super().eventFilter(watched, event)
+
+    def _fit_modes(self) -> None:
+        """In page or follow mode the view's height is the viewport's, whatever it becomes."""
+        viewport = self.parentWidget()
+        if viewport is None:
+            return
+        height = min(max(viewport.height(), 200), max(self.height(), 200))
+        self.setMinimumHeight(height)
+        self.setMaximumHeight(height)
+        self._repaginate()
+        if self._follow:
+            self._recentre_follow()
+        self.update()
 
     def colours(self) -> Colours:
         """The colours of the current theme, with marks, the awaited chord and the selection."""
@@ -231,21 +364,56 @@ class ScoreView(QWidget):
         colours = self.colours()
         painter.fillRect(self.rect(), colours.paper)
         if self._layout is not None:
-            top, bottom = event.rect().top() - 40, event.rect().bottom() + 40
             z = self._zoom
+            painter.save()
+            self._shift_painter(painter, z)
+            shift = self._paint_shift(z)
+            top, bottom = event.rect().top() - 40 - shift, event.rect().bottom() + 40 - shift
+            top /= z if self._follow else 1
+            bottom /= z if self._follow else 1
             self._paint_loop(painter)
-            systems = [
-                system
-                for system in self._layout.systems
-                if system.bottom * z >= top and system.top * z <= bottom
-            ]
-            self._painter.paint(painter, self._layout, z, colours, systems)
-            self.practice.paint(painter, self._layout, z, self._marks, top, bottom)
-            self._paint_effects(painter, z, top, bottom)
+            systems = self._systems_in(top * z + shift, bottom * z + shift, z)
+            self._painter.paint(painter, self._layout, z, colours, systems, header=self._page == 0)
+            self.practice.paint(painter, self._layout, z, self._marks, top * z, bottom * z)
+            self._paint_effects(painter, z, top * z, bottom * z)
             self._paint_cursor(painter)
             self._paint_ghost(painter)
+            painter.restore()
         self._paint_band(painter)
         painter.end()
+
+    def _paint_shift(self, z: float) -> float:
+        """How far the music is moved up, in pixels, to show the current page."""
+        if not self._page_mode or not self._pages:
+            return 0.0
+        shown = self._pages[min(self._page, len(self._pages) - 1)]
+        if not shown:
+            return 0.0
+        return shown[0].top * z
+
+    def _systems_in(self, top: float, bottom: float, z: float) -> list[System]:
+        """The systems drawn between two pixel heights, after the page and follow shifts."""
+        if self._layout is None:
+            return []
+        if self._page_mode and self._pages:
+            return self._pages[min(self._page, len(self._pages) - 1)]
+        if self._follow:
+            place = self._layout.cursor(self._cursor) if self._cursor is not None else None
+            if place is None:
+                return self._layout.systems[:1]
+            return [self._layout.systems[place.system]]
+        return [
+            system
+            for system in self._layout.systems
+            if system.bottom * z >= top and system.top * z <= bottom
+        ]
+
+    def _shift_painter(self, painter: QPainter, z: float) -> None:
+        """Move the painter so page mode shows the page's top, and follow mode the cursor."""
+        if self._page_mode:
+            painter.translate(0.0, -self._paint_shift(z))
+        elif self._follow:
+            painter.translate(-self._x_shift * z, 0.0)
 
     def set_loop(self, start: Fraction | None, end: Fraction | None) -> None:
         """Shade the bars from written position ``start`` to ``end``; None for both clears it."""
