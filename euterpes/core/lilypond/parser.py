@@ -135,6 +135,8 @@ MODES = frozenset(
     | {"locrian"}
 )
 GRACES = frozenset({"grace", "acciaccatura", "appoggiatura", "slashedGrace"})
+SLASHED_GRACES = frozenset({"acciaccatura", "slashedGrace"})
+"""The grace kinds drawn with a slash through their stem."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
 LONG_DURATIONS = {"breve": -1, "longa": -2, "maxima": -3}
 SHORTEST_VALUE = 128
@@ -667,7 +669,7 @@ class _Parser:
         if name in VOICE_NUMBERS:
             return VoiceNumberNode(self._take().span, VOICE_NUMBERS[name])
         if name in GRACES:
-            return self._grace()
+            return self._grace(name in SLASHED_GRACES)
         self._other_command(name)
         return None
 
@@ -836,10 +838,12 @@ class _Parser:
         denominator = self._accept(TokenKind.NUMBER)
         return (int(numerator.text), int(denominator.text)) if denominator else None
 
-    def _grace(self) -> Node | None:
+    def _grace(self, slashed: bool = False) -> Node | None:
         start = self._take().start
         body = self._body()
-        return GraceNode(self._end(start), body) if body is not None else None
+        if body is None:
+            return None
+        return GraceNode(self._end(start), body, slashed)
 
     def _after_grace(self) -> Node | None:
         start = self._take().start

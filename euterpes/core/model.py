@@ -105,9 +105,10 @@ class Note:
 
 @dataclass(frozen=True, slots=True)
 class Tuplet:
-    """Membership of a tuplet. Events that share an ``id`` sit under one bracket.
+    """Membership of one tuplet level. Events that share an ``id`` sit under one bracket.
 
     A triplet has ``numerator=3`` and ``denominator=2``: three notes in the time of two.
+    A note under nested tuplets carries one :class:`Tuplet` per level, outermost first.
 
     Attributes:
         id: Identifies the bracket within its score.
@@ -137,8 +138,9 @@ class Event:
             A grace note has length 0.
         duration: The notated shape: note value, dots and multiplier.
         notes: The pitches. Empty unless ``kind`` is ``NOTE``.
-        tuplet: The tuplet the event belongs to, if any.
+        tuplets: The tuplets this event sits in, outermost first. Empty if none.
         grace: Whether this is a grace note, drawn small before the next event.
+        grace_slash: Whether the grace note is drawn with a slash (an acciaccatura).
         beam: A beam written by hand.
         slur_starts: How many slurs begin here.
         slur_ends: How many slurs end here.
@@ -153,8 +155,9 @@ class Event:
     length: Fraction
     duration: Duration
     notes: tuple[Note, ...] = ()
-    tuplet: Tuplet | None = None
+    tuplets: tuple[Tuplet, ...] = ()
     grace: bool = False
+    grace_slash: bool = False
     beam: BeamMark = BeamMark.AUTO
     slur_starts: int = 0
     slur_ends: int = 0
@@ -176,6 +179,14 @@ class Event:
     def end(self) -> Fraction:
         """The written position where the event stops."""
         return self.onset + self.length
+
+    @property
+    def tuplet_ratio(self) -> Fraction:
+        """The product of its tuplets' ratios: 4/9 inside two nested triplets."""
+        ratio = Fraction(1)
+        for tuplet in self.tuplets:
+            ratio *= tuplet.ratio
+        return ratio
 
 
 @dataclass(frozen=True, slots=True)

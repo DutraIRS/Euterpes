@@ -155,7 +155,7 @@ def test_the_minuet_fixture_reads_with_everything_in_place():
     assert [n.pitch.name() for e in upper[:5] for n in e.notes] == ["D5", "G4", "A4", "B4", "C5"]
     assert upper[0].dynamic == "mf"
     assert upper[5].articulations == ("staccato",) and upper[5].notes[0].tie
-    assert [e.tuplet.numerator for e in upper[7:10]] == [3, 3, 3]
+    assert [e.tuplets[0].numerator for e in upper[7:10]] == [3, 3, 3]
     lower = found.staves[1].voices[0].events
     assert [n.pitch.name() for n in lower[0].notes] == ["G3", "B3"]
     assert lower[-1].kind is EventKind.MEASURE_REST

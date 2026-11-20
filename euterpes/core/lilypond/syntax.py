@@ -254,9 +254,15 @@ class TupletNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class GraceNode(Node):
-    r"""``\grace``, ``\acciaccatura`` or ``\appoggiatura`` and its notes."""
+    r"""``\grace``, ``\acciaccatura`` or ``\appoggiatura`` and its notes.
+
+    Attributes:
+        body: The music inside.
+        slashed: Whether it is drawn with a slash through its stem (an acciaccatura).
+    """
 
     body: Node | None
+    slashed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

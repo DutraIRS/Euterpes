@@ -221,7 +221,7 @@ def _rest_words(
     """Rests that fill ``length`` from ``onset``: bar by bar outside a tuplet, plain inside one."""
     if length <= 0:
         return ""
-    if event.tuplet is not None:
+    if event.tuplets:
         values = note_values(length)
     else:
         lines = [bar.end for bar in document.score.bars]

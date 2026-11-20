@@ -238,18 +238,22 @@ class _Lane:
     items: dict[int, list[tuple[Fraction, int, Event | Element]]] = field(default_factory=dict)
     tied: frozenset[Pitch] = frozenset()
     slurs: list[int] = field(default_factory=list)
-    roles: dict[int, tuple[bool, bool]] = field(default_factory=dict)
+    roles: dict[tuple[int, int], tuple[bool, bool]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for index, event in enumerate(self.events):
-            if event.tuplet is None:
-                continue
-            before = self.events[index - 1].tuplet if index else None
-            after = self.events[index + 1].tuplet if index + 1 < len(self.events) else None
-            self.roles[event.id] = (
-                before is None or before.id != event.tuplet.id,
-                after is None or after.id != event.tuplet.id,
-            )
+            for depth, _tuplet in enumerate(event.tuplets):
+                before = self.events[index - 1] if index else None
+                after = self.events[index + 1] if index + 1 < len(self.events) else None
+                same = (
+                    before is not None and before.tuplets[: depth + 1] == event.tuplets[: depth + 1]
+                )
+                after_same = (
+                    after is not None and after.tuplets[: depth + 1] == event.tuplets[: depth + 1]
+                )
+                starts = before is None or len(before.tuplets) <= depth or not same
+                stops = after is None or len(after.tuplets) <= depth or not after_same
+                self.roles[(event.id, depth)] = (starts, stops)
 
     def add(self, measure: int, position: Fraction, order: int, item: Event | Element) -> None:
         """Put an event (order 1) or a marker (order 0) in a measure's items."""
@@ -474,7 +478,7 @@ class _Part:
         for kind in ties:
             SubElement(notations, "tied", type=kind)
         if index == 0:
-            _marks(notations, event, marks, lane.roles.get(event.id))
+            _marks(notations, event, marks, lane.roles)
         if len(notations):
             element.append(notations)
         return element
@@ -502,32 +506,28 @@ def _sounding(element: Element, event: Event, note: Note | None) -> None:
 
 
 def _shape(element: Element, event: Event) -> None:
-    """The notated ``type``, the dots and the tuplet's ``time-modification``."""
+    """The notated ``type``, the dots and each tuplet level's ``time-modification``."""
     duration: Duration = event.duration
     if event.kind is not EventKind.MEASURE_REST:
         _text(element, "type", _TYPE_NAMES.get(duration.log2, "quarter"))
         for _ in range(duration.dots):
             SubElement(element, "dot")
-    if event.tuplet is not None:
+    for tuplet in event.tuplets:
         modification = SubElement(element, "time-modification")
-        _text(modification, "actual-notes", event.tuplet.numerator)
-        _text(modification, "normal-notes", event.tuplet.denominator)
+        _text(modification, "actual-notes", tuplet.numerator)
+        _text(modification, "normal-notes", tuplet.denominator)
 
 
 def _marks(
     notations: Element,
     event: Event,
     slurs: list[tuple[str, int]],
-    role: tuple[bool, bool] | None,
+    roles: dict[tuple[int, int], tuple[bool, bool]],
 ) -> None:
-    """Slurs, the tuplet bracket, articulations, ornaments and a fermata of an event."""
+    """Slurs, one tuplet bracket per nesting level, articulations, ornaments and a fermata."""
     for kind, number in slurs:
         SubElement(notations, "slur", type=kind, number=str(number))
-    if role is not None:
-        if role[0]:
-            SubElement(notations, "tuplet", type="start", bracket="yes")
-        if role[1]:
-            SubElement(notations, "tuplet", type="stop")
+    _tuplet_marks(notations, event, roles)
     names = event.articulations
     written = [_ARTICULATIONS[name] for name in names if name in _ARTICULATIONS]
     if written:
@@ -541,6 +541,20 @@ def _marks(
             SubElement(container, tag)
     if "fermata" in names:
         SubElement(notations, "fermata")
+
+
+def _tuplet_marks(
+    notations: Element, event: Event, roles: dict[tuple[int, int], tuple[bool, bool]]
+) -> None:
+    """A bracket start or stop for each nesting level the event ends or begins."""
+    for depth in range(len(event.tuplets)):
+        role = roles.get((event.id, depth))
+        if role is None:
+            continue
+        if role[0]:
+            SubElement(notations, "tuplet", type="start", bracket="yes")
+        if role[1]:
+            SubElement(notations, "tuplet", type="stop")
 
 
 def _time(attributes: Element, time: TimeSignature) -> None:
