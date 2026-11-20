@@ -25,11 +25,12 @@ Report any inconsistencies or crashes immediately.
 Keep detailed notes on how to reproduce issues.
 
 Additional tasks:
-- Uninstaller is oddly shaped, preventing clicking to delete library.
+-[] the inital music should be seikilos epitaph
+- [x] Uninstaller is oddly shaped, preventing clicking to delete library.
 - [x] guitar-hero sparks crash
 - intaller should give a few options of soundfont download: none (pure tones only), lightweight fonts, normal, and the best high quality available fonts for free.
-- visual effects when playing should pertain to all partiture pages.
-- [~] partiture should have a page layout mode, allowing for proper pagination and navigation between pages.
+- visual effects when playing should pertain to all partiture pages: [x] done.
+- [x] partiture should have a page layout mode, allowing for proper pagination and navigation between pages (pages are sheets of paper now: A3 to Tabloid, custom, sideways; PDF export prints the same paper).
 - [~] infinite scroll mode: the clef, time and key signatures stay still while bars scroll horizontally towards the cursos, which stays fixed (maybe bouncing up and down according to user options).
 - current cursor bouncing and jumping doesnt align with notes positions
 - Write page options are terribly formatted, make it pretty like MS Word tools header.

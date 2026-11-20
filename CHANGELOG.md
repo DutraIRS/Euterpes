@@ -160,9 +160,26 @@ All notable changes to Euterpes are documented here. The format follows
 - The uninstaller asks whether to delete your library and all of Euterpes' data (settings,
   logs, caches); it keeps everything unless you say yes. `packaging/test_installer.ps1` tests
   installing and uninstalling, keeping or deleting data, without touching your own.
+- The pages of the partiture are sheets of paper (roadmap G): Options ▸ General chooses the
+  paper — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid
+  upright or sideways — and the pages are laid out and drawn as sheets of it, with paper behind
+  the music and a shadowed edge. *Fit the window* gives the pages the window's size again.
+- A PDF export prints on the same paper the partiture shows: the chosen sheet, sideways when
+  the pages are, A4 when the pages follow the window or no paper is known.
+- The window opens at a size that fits the screen it opens on, however small the screen.
+- A sash with three grip dots sits between the score and the text, and the tab that folds the
+  text away is a pill standing out of the window's edge, clear to see and to press.
 
 ### Fixed
 
+- Alt and a drag over the paginated score choose the bars under the pointer again: the
+  coordinates of the mouse were read without undoing the page's shift.
+- The metronome's stick leans the way the mouse holds it while it is held, instead of
+  encoding the tempo in the lean and drawing the stick against the drag.
+- Duration bars and the other practice effects are drawn on every page of the partiture:
+  the painter's culling mixed two units, and from the second page on everything was culled.
+- The uninstall data form answers its OK and Cancel buttons: Cancel keeps everything, and
+  only OK with the box ticked deletes. `packaging/test_data_form.py` drives the form.
 - The tuner follows the soundfont again: adding or switching a soundfont used to reset
   its tone to the pure beep; now it keeps the chosen preset, and follows the sound of
   the music when none is chosen or the new file lacks the preset.
