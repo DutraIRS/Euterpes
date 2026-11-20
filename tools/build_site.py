@@ -191,11 +191,16 @@ def load_docs(md: MarkdownIt) -> dict[tuple[str, str], Doc]:
 
 
 def check_strings() -> None:
-    """Every language must translate exactly the English strings."""
+    """Every language must translate exactly the English strings, save the narration block.
+
+    The ``videos`` entry is narration data for ``tools/videos.py``, not site text:
+    the scripts are the English source, so it is exempt from parity.
+    """
     problems = []
     for _n, _h, _r, _p, code in LANGS.values():
         path = TOOLS / "site_locales" / f"{code}.json"
         data = json.loads(path.read_text(encoding="utf-8"))
+        data.pop("videos", None)
         missing, extra = set(ENGLISH) - set(data), set(data) - set(ENGLISH)
         if missing or extra:
             problems.append(f"{path.name}: missing {sorted(missing)}, unknown {sorted(extra)}")
