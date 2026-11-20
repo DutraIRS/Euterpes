@@ -52,6 +52,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y lilypond
       - run: python -m pytest --cov --cov-fail-under=85
+      - name: Core coverage gate (90%)
+        run: python -m coverage report --include="euterpes/core/*" --fail-under=90
 
   build:
     needs: [lint, test]
