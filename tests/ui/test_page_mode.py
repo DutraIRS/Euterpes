@@ -149,7 +149,7 @@ def test_a_click_maps_through_the_page_shift(window, qt):
     z = view.zoom
     shift = view._paint_shift(z)
     local = QPointF(system.left * z + 5.0, (system.top + 2.0) * z - shift)
-    x, y = view._point(_FakeEvent(local))
+    _x, y = view._point(_FakeEvent(local))
 
     assert y == pytest.approx(system.top + 2.0, abs=0.5)
 
@@ -209,10 +209,8 @@ def test_shrinking_the_viewport_repaginates(qt):
     """
     from PySide6.QtWidgets import QScrollArea
 
-    from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.score_view import ScoreView, load_music_font
-    from tests.fakes import FakeClock, RecordingSynth
 
     view = ScoreView(load_music_font())
     view.set_score(Session(welcome_text()).document.score, lambda beat: 0.0)

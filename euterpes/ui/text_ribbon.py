@@ -10,7 +10,7 @@ shadow, with a chevron pointing where the text will go, legible against both pan
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QGraphicsDropShadowEffect, QSplitter, QToolButton, QWidget
 
 from euterpes.i18n import _
@@ -73,7 +73,8 @@ class PanelSash(QWidget):
         """Fill the sash solidly and centre the grip dots in it."""
         painter = QPainter(self)
         colours = theme.current()
-        painter.fillRect(self.rect(), QColor(colours.accent if self._hover else colours.border_strong))
+        fill = colours.accent if self._hover else colours.border_strong
+        painter.fillRect(self.rect(), QColor(fill))
         centre_x = self.width() / 2
         height = self.height()
         top = (height - (GRIP_DOTS - 1) * GRIP_GAP) / 2
@@ -203,7 +204,8 @@ class CollapseButton(QToolButton):
         path.moveTo(mid_x - lean, mid_y - spread)
         path.lineTo(mid_x + lean, mid_y)
         path.lineTo(mid_x - lean, mid_y + spread)
-        pen = QPen(QColor(colours.on_accent), stroke, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+        pen = QPen(QColor(colours.on_accent), stroke, Qt.PenStyle.SolidLine)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)

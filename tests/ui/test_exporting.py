@@ -18,9 +18,7 @@ from euterpes.ui.score_view import load_music_font
 
 def _media_box(data: bytes) -> tuple[float, float]:
     """The first page's /MediaBox of a PDF, in points, straight from the file's bytes."""
-    found = re.search(
-        rb"/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]", data
-    )
+    found = re.search(rb"/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]", data)
     assert found, "the PDF has no MediaBox"
     left, bottom, right, top = (float(value) for value in found.groups())
     return right - left, top - bottom

@@ -257,7 +257,13 @@ def layout_score(
     margin = GROUP_MARGIN if score.groups else LEFT_MARGIN
     if not score.bars or not score.staves:
         height = _extent(header)[1] + TOP_MARGIN if header else 0.0
-        return Layout(options.width + 2 * margin, height, (), tuple(header))
+        return Layout(
+            options.width + 2 * margin,
+            height,
+            (),
+            options_width=options.width,
+            header=tuple(header),
+        )
     analysis = analyse(score)
     plans = Planner(analysis, options, seconds_at).plans()
     drawn = [

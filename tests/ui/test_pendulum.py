@@ -94,7 +94,8 @@ def test_the_stick_leans_where_the_drag_pulls(qt):
         leaning_right = view.angle()
         QTest.mouseMove(view, QPoint(int(mid[0]) - 60, int(mid[1] - 60)))
         leaning_left = view.angle()
-        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=QPoint(int(mid[0]), int(mid[1] - 60)))
+        release = QPoint(int(mid[0]), int(mid[1] - 60))
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=release)
 
         assert leaning_right > 0, "a pull to the right must lean the stick to the right"
         assert leaning_left < 0, "a pull to the left must lean the stick to the left"
