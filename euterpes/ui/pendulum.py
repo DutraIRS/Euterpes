@@ -89,12 +89,18 @@ class PendulumView(QWidget):
         self.released.emit(tempo)
 
     def _drag_to(self, position: QPointF) -> None:
-        """Set the tempo from where the mouse is: high on the stick slows, low speeds up."""
+        """Set the tempo from where the mouse is, as if the weight slid under it.
+
+        The mapping is the inverse of :meth:`weight_height`: a mouse at the height the
+        weight is drawn at holds that tempo, higher slows, lower speeds up.
+        """
         height = self._geometry.height()
         if height <= 0.0:
             return
-        share = min(max((self._geometry.bottom() - position.y()) / height, 0.0), 1.0)
-        tempo = round(SLOWEST + share * (FASTEST - SLOWEST))
+        length = height * 0.72
+        pivot_y = self._geometry.top() + height * 0.8
+        share = min(max((pivot_y - position.y()) / length, 0.25), 0.85)
+        tempo = round(SLOWEST + (0.85 - share) / 0.6 * (FASTEST - SLOWEST))
         if tempo != self._held:
             self._held = tempo
             self.update()
@@ -135,6 +141,12 @@ class PendulumView(QWidget):
             y = box.top() + box.height() * (0.14 + step * 0.06)
             painter.drawLine(QPointF(centre - 4, y), QPointF(centre + 4, y))
 
+    def weight_height(self, per_minute: float) -> float:
+        """How far up the stick the weight sits for a tempo, in pixels above the pivot."""
+        length = self._geometry.height() * 0.72
+        share = (per_minute - SLOWEST) / (FASTEST - SLOWEST)
+        return length * (0.85 - 0.6 * min(max(share, 0.0), 1.0))
+
     def _stick(self, painter: QPainter, pivot: QPointF, length: float) -> None:
         current = theme.current()
         radians = math.radians(self.angle())
@@ -146,8 +158,7 @@ class PendulumView(QWidget):
             QPen(current.q("text"), thick, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
         )
         painter.drawLine(pivot, tip)
-        share = (self._per_minute - SLOWEST) / (FASTEST - SLOWEST)
-        along = length * (0.85 - 0.6 * min(max(share, 0.0), 1.0))
+        along = self.weight_height(self._per_minute)
         weight = QPointF(
             pivot.x() + along * math.sin(radians), pivot.y() - along * math.cos(radians)
         )

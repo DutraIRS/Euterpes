@@ -48,7 +48,21 @@ def test_pressing_high_on_the_stick_is_slower_than_low(view, qt):
     QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=QPoint(100, 260))
 
     assert high is not None and low is not None
-    assert high > low
+    assert high < low  # like a real metronome: the weight high means slow
+
+
+def test_the_drag_agrees_with_where_the_weight_is_drawn(view, qt):
+    view.set_swing(None, 60)
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=QPoint(100, 300))
+    view._held = 60  # hold the stick at the tempo the weight shows
+    view.update()
+
+    weight = view.weight_height(60)  # how far up the stick the weight sits, drawn
+    pivot_y = view._geometry.top() + view._geometry.height() * 0.8
+    QTest.mouseMove(view, QPoint(100, int(pivot_y - weight)))
+    while_dragging = view._held
+
+    assert while_dragging == pytest.approx(60, abs=6)
 
 
 def test_letting_go_of_the_stick_settles_the_tempo(view, qt):
