@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
+from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE
 from euterpes.core.importers.notate import note_values, pieces
 from euterpes.core.lilypond.document import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
@@ -24,7 +25,7 @@ from euterpes.core.lilypond.lexer import TokenKind
 from euterpes.core.lilypond.names import DUTCH, note_name, spell
 from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
 from euterpes.core.lilypond.words import duration_text, pitch_text, tonic_of
-from euterpes.core.model import Event, EventKind, Span, Staff
+from euterpes.core.model import Clef, Event, EventKind, Span, Staff
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
@@ -272,6 +273,128 @@ def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:
     return set_pitch(document, event_id, note, target)
 
 
+LEDGER_LINES = 5
+"""The most ledger lines a dragged note may need before the move is refused."""
+
+STAFF_REACH = TOP_LINE + LEDGER_LINES * 2
+"""How far from the middle line, in half spaces, a note may sit on any staff."""
+
+
+def _staff_step(pitch: Pitch, clef: Clef) -> int:
+    """Where a pitch sits on a staff of this clef, in half spaces above the middle line."""
+    return pitch.diatonic - MIDDLE_LINE[clef]
+
+
+def _bar_note_words(
+    document: Document, event: Event, syntax: NoteSyntax, pitch: Pitch, duration: Duration | None
+) -> tuple[str, int, set[int]]:
+    """The words a bar rest becomes when a note of ``duration`` is put into it.
+
+    Answers the words, where the note starts among them, and the events the words stand for
+    (a bar rest may stand for several bars, ``R1*4``). No duration takes the whole bar.
+    """
+    span = event.span
+    assert span is not None
+    twins = sorted(
+        (e for e in document.score.events() if e.span == event.span), key=lambda e: e.onset
+    )
+    index = twins.index(event)
+    each = event.duration
+    bar_length = event.length
+    length = min(duration.length if duration else bar_length, bar_length)
+    value = Duration.from_length(length) or each
+    words = []
+    if index:
+        words.append("R" + duration_text(Duration(each.log2, each.dots, each.multiplier * index)))
+    focus_at = len(" ".join(words)) + (1 if words else 0)
+    words.append(_spelled(pitch, syntax, syntax.reference) + duration_text(value))
+    rests = _rest_words("r", event.onset + length, bar_length - length, event, document)
+    if rests:
+        words.append(rests)
+    after = len(twins) - index - 1
+    if after:
+        words.append("R" + duration_text(Duration(each.log2, each.dots, each.multiplier * after)))
+    return " ".join(words), focus_at, {e.id for e in twins}
+
+
+def _landing_edits(
+    document: Document, target: Staff, position: Fraction, pitch: Pitch, moved: Event
+) -> tuple[list[_Edit], set[int], int]:
+    """The edits that put a note of ``pitch`` and ``moved``'s length into ``target``.
+
+    A rest there gives its place to the note (a bar rest is split around it); a note there
+    is a collision and refuses. Answers the edits, the events they touch, and where the
+    note begins in the text.
+    """
+    found: Event | None = None
+    for voice in target.voices:
+        for candidate in voice.events:
+            covers = candidate.onset <= position < candidate.onset + candidate.length
+            if candidate.length and covers:
+                if found is not None:
+                    raise EditError(
+                        N_("The other staff has several voices here; move it in the text")
+                    )
+                found = candidate
+    if found is None:
+        raise EditError(N_("The other staff has no music at this moment"))
+    event, syntax, span = _event(document, found.id)
+    if event.kind is EventKind.NOTE:
+        raise EditError(N_("The other staff has a note at this moment"))
+    touched = {event.id}
+    if event.kind is EventKind.MEASURE_REST:
+        words, at, ids = _bar_note_words(document, event, syntax, pitch, moved.duration)
+        return [(span.start, _duration_end(syntax), words)], touched | ids, span.start + at
+    word = _spelled(pitch, syntax, syntax.reference) + duration_text(moved.duration)
+    edits: list[_Edit] = [(span.start, _duration_end(syntax), word)]
+    if moved.duration.length < event.duration.length:
+        scale = event.length / event.duration.length if event.duration.length else Fraction(1)
+        rests = _rest_words(
+            "s" if event.kind is EventKind.SKIP else "r",
+            event.onset + moved.duration.length * scale,
+            event.duration.length - moved.duration.length,
+            event,
+            document,
+        )
+        if rests:
+            edits.append((span.end, span.end, " " + rests))
+    return edits, touched, span.start
+
+
+def move_to_staff(document: Document, event_id: int, staff_index: int) -> TextEdit:
+    """Move a written note to another staff: a rest takes its place, the pitch comes along.
+
+    The pitch keeps its sound and is spelled anew for the staff it lands on; the rest left
+    behind fills the bar as the notation asks. Refused when the note already lives there,
+    when it would need more than five ledger lines on the other staff, or when the other
+    staff has a note or several voices at the moment.
+
+    Raises:
+        EditError: If the note is not written on its own, the staff is unknown, or the
+            change cannot be settled.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or not syntax.pitches:
+        raise EditError(N_("Only a written note can change staff"))
+    staves = document.score.staves
+    if not 0 <= staff_index < len(staves):
+        raise EditError(N_("There is no such staff"))
+    staff = next((s for s in staves for v in s.voices if event in v.events), None)
+    if staff is None:
+        raise EditError(N_("The note is not in any staff of the score"))
+    target = staves[staff_index]
+    if target is staff:
+        raise EditError(N_("The note is on this staff already"))
+    position = event.onset
+    pitch = event.notes[0].pitch
+    if abs(_staff_step(pitch, target.clef_at(position))) > STAFF_REACH:
+        raise EditError(N_("Too far from the staff to read; move it in two steps"))
+    landed, touched, focus = _landing_edits(document, target, position, pitch, event)
+    leaving = _rest_words("r", position, event.duration.length, event, document)
+    edits: list[_Edit] = [(span.start, _duration_end(syntax), leaving)]
+    return _settle(document, [*edits, *landed], {event_id} | touched, focus)
+
+
 def set_alteration(document: Document, event_id: int, note: int, alter: int) -> TextEdit:
     """Give a note a sharp (1), a flat (-1), a natural (0) or a double accidental.
 
@@ -388,27 +511,8 @@ def _fill_bar(
     """A note in one bar of a bar rest, which may stand for several bars (``R1*4``)."""
     span = event.span
     assert span is not None
-    twins = sorted(
-        (e for e in document.score.events() if e.span == event.span), key=lambda e: e.onset
-    )
-    index = twins.index(event)
-    each = event.duration
-    bar_length = event.length
-    length = min(duration.length if duration else bar_length, bar_length)
-    value = Duration.from_length(length) or each
-    words = []
-    if index:
-        words.append("R" + duration_text(Duration(each.log2, each.dots, each.multiplier * index)))
-    focus_at = len(" ".join(words)) + (1 if words else 0)
-    words.append(_spelled(pitch, syntax, syntax.reference) + duration_text(value))
-    rests = _rest_words("r", event.onset + length, bar_length - length, event, document)
-    if rests:
-        words.append(rests)
-    after = len(twins) - index - 1
-    if after:
-        words.append("R" + duration_text(Duration(each.log2, each.dots, each.multiplier * after)))
-    edit = (span.start, _duration_end(syntax), " ".join(words))
-    return _settle(document, [edit], {e.id for e in twins}, span.start + focus_at)
+    words, at, ids = _bar_note_words(document, event, syntax, pitch, duration)
+    return _settle(document, [(span.start, _duration_end(syntax), words)], ids, span.start + at)
 
 
 def insert_after(

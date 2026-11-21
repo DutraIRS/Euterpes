@@ -15,6 +15,7 @@ from euterpes.core.lilypond.note_edits import (
     insert_after,
     insert_command,
     move,
+    move_to_staff,
     set_alteration,
     set_duration,
     set_dynamic,
@@ -263,3 +264,84 @@ def test_copying_from_two_staves_is_refused():
     text = r"<< \new Staff { c'4 d' } \new Staff { e'4 f' } >>"
     with pytest.raises(EditError):
         copy_events(parse(text), _ids(text, 0, 2))
+
+
+TWO_STAVES = r"<< \new Staff { c'4 d'4 e'4 f'4 } \new Staff { \clef bass g,2 r2 } >>"
+
+
+def _by_staff(text):
+    """The events of each staff, in order."""
+    score = parse(text).score
+    return [
+        [e for v in staff.voices for e in v.events if e.span is not None] for staff in score.staves
+    ]
+
+
+def test_moving_a_note_to_the_other_staff_leaves_a_rest_behind():
+    text = r"<< \new Staff { c'4 d'4 e'4 f'4 } \new Staff { \clef bass r2 g,2 } >>"
+    edited = _edit(text, move_to_staff, 0, 1)  # the c' of the upper staff
+    upper, lower = _by_staff(edited)
+    assert [e.notes[0].pitch.name() for e in upper if e.notes] == ["D4", "E4", "F4"]
+    assert upper[0].notes == () and upper[0].duration.length == Fraction(1, 4)
+    landed = [e for e in lower if e.notes]
+    assert [e.notes[0].pitch.name() for e in landed] == ["C4", "G2"]
+    assert landed[0].duration.length == Fraction(1, 4)
+
+
+def test_a_moved_note_keeps_its_sound_and_fills_the_rest_it_left():
+    text = r"<< \new Staff { a'1 } \new Staff { \clef bass r1 } >>"
+    edited = _edit(text, move_to_staff, 0, 1)
+    upper, lower = _by_staff(edited)
+    assert upper[0].notes == () and upper[0].duration.length == Fraction(1)
+    assert lower[0].notes[0].pitch.name() == "A4"
+    assert lower[0].duration.length == Fraction(1)
+
+
+def test_moving_a_note_to_a_bar_rest_of_the_other_staff_splits_it():
+    text = r"<< \new Staff { c'2 } \new Staff { \clef bass R1 } >>"
+    edited = _edit(text, move_to_staff, 0, 1)
+    lower = _by_staff(edited)[1]
+    landed = [e for e in lower if e.notes]
+    assert [e.notes[0].pitch.name() for e in landed] == ["C4"]
+    assert landed[0].duration.length == Fraction(1, 2)
+    assert sum(e.duration.length for e in lower if e.notes == ()) == Fraction(1, 2)
+
+
+def test_the_move_back_restores_the_two_staves():
+    text = r"<< \new Staff { c'4 r4 } \new Staff { \clef bass r4 e,4 } >>"
+    down = _edit(text, move_to_staff, 0, 1)  # the bass staff's rest gives its place to c'
+    moved = next(e.id for e in _events(down) if e.notes)  # the c' now on the lower staff
+    up = _edit(down, move_to_staff, moved, 0)  # and it comes back
+    upper, lower = _by_staff(up)
+    assert [e.notes[0].pitch.name() for e in upper if e.notes] == ["C4"]
+    assert [e.notes[0].pitch.name() for e in lower if e.notes] == ["E2"]
+
+
+def test_a_note_is_not_moved_to_its_own_staff():
+    text = TWO_STAVES
+    with pytest.raises(EditError):
+        _edit(text, move_to_staff, 0, 0)
+
+
+def test_a_note_does_not_land_on_a_note_of_the_other_staff():
+    text = r"<< \new Staff { c'4 d' } \new Staff { \clef bass e,4 f,4 } >>"
+    with pytest.raises(EditError):
+        _edit(text, move_to_staff, 0, 1)
+
+
+def test_a_note_too_far_from_the_other_staff_is_refused():
+    text = r"<< \new Staff { c''''4 } \new Staff { \clef bass c,1 } >>"
+    with pytest.raises(EditError):
+        _edit(text, move_to_staff, 0, 1)  # five octaves below any staff it may read
+
+
+def test_only_a_written_note_can_change_staff():
+    text = r"<< \new Staff { c'4 d' } \new Staff { \clef bass r2 } >>"
+    with pytest.raises(EditError):
+        _edit(text, move_to_staff, _id(text, 2), 1)  # the rest
+
+
+def test_an_unknown_staff_is_refused():
+    text = TWO_STAVES
+    with pytest.raises(EditError):
+        _edit(text, move_to_staff, 0, 5)
