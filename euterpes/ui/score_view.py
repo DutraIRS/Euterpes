@@ -72,6 +72,8 @@ class ScoreView(QWidget):
     """A held note dragged by some steps, not yet let go: event, note, steps."""
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
+    staff_dragged = Signal(int, int)
+    """A note dragged past the midpoint into another staff: event, that staff's number."""
     note_toggled = Signal(int)
     """Shift or Ctrl and a click on an event: add it to the selection or take it out."""
     rectangle_selected = Signal(list, bool)
@@ -612,7 +614,12 @@ class ScoreView(QWidget):
     def _paint_ghost(self, painter: QPainter) -> None:
         """The head of a dragged note where it would land, and the lines it would need."""
         drag = self._drag
-        if drag is None or not drag.steps or self._layout is None:
+        if drag is None or self._layout is None:
+            return
+        if drag.cross is not None:
+            self._paint_crossing_ghost(painter, drag)
+            return
+        if not drag.steps:
             return
         box = next(
             (
@@ -638,6 +645,34 @@ class ScoreView(QWidget):
                 (box.bottom - box.top) * z,
             )
         )
+
+    def _paint_crossing_ghost(self, painter: QPainter, drag: _Drag) -> None:
+        """The head of a note hanging over another staff, drawn there under the mouse."""
+        assert self._layout is not None
+        box = next(
+            (
+                b
+                for b, event_id, note in self._layout.targets
+                if (event_id, note) == (drag.event_id, drag.note)
+            ),
+            None,
+        )
+        if box is None:
+            return
+        system = self._layout.systems[drag.system]
+        row = next(
+            (i for i, n in enumerate(system.staff_numbers) if n == drag.cross),
+            None,
+        )
+        if row is None:
+            return
+        z = self._zoom
+        colour = QColor(theme.score_theme().accent)
+        colour.setAlpha(150)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(colour)
+        size = (box.right - box.left) * z
+        painter.drawEllipse(QRectF(box.left * z, (system.staff_tops[row] + 1.5) * z, size, size))
 
     def _paint_cursor(self, painter: QPainter) -> None:
         rect = self.cursor_rect()
@@ -839,8 +874,14 @@ class ScoreView(QWidget):
         elif hit is not None:
             self.note_clicked.emit(hit.event_id)
             self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
-            if hit.note is not None:
-                self._drag = _Drag(hit.event_id, hit.note, event.position().y())
+            place = self._layout.place_at(x, y)
+            self._drag = _Drag(
+                hit.event_id,
+                hit.note,
+                event.position().y(),
+                system=place.system if place else -1,
+                staff=place.staff if place else -1,
+            )
         else:
             self._band = (event.position(), event.position(), extend)
 
@@ -858,11 +899,40 @@ class ScoreView(QWidget):
         if drag is None or not event.buttons() & Qt.MouseButton.LeftButton:
             return
         steps = round((drag.start_y - event.position().y()) / (self._zoom / 2))
+        drag.ghost_y = event.position().y()
+        drag.cross = self._crossed_staff(drag)
         if steps != drag.steps:
             drag.steps = steps
             self.setCursor(Qt.CursorShape.SizeVerCursor)
             self.drag_moved.emit(drag.event_id, drag.note, steps)
             self.update()
+
+    def _crossed_staff(self, drag: _Drag) -> int | None:
+        """The score staff the note hangs over, or None while it is over its own.
+
+        The nearest staff of the system, measured from the middle of its music: over
+        another staff the note changes hands, over its own it does not.
+        """
+        if self._layout is None or not 0 <= drag.system < len(self._layout.systems):
+            return None
+        system = self._layout.systems[drag.system]
+        tops = system.staff_tops
+        if len(tops) < 2 or not system.staff_numbers:
+            return None
+        here = self._staff_row_of(drag)
+        if here is None:
+            return None
+        near = min(range(len(tops)), key=lambda i: abs(tops[i] + 2.0 - drag.ghost_y / self._zoom))
+        return system.staff_numbers[near] if near != here else None
+
+    def _staff_row_of(self, drag: _Drag) -> int | None:
+        """Which row of the system's staves the dragged note lives on, or None."""
+        if not 0 <= drag.system < len(self._layout.systems):
+            return None
+        system = self._layout.systems[drag.system]
+        if drag.staff in (system.staff_numbers or ()):
+            return system.staff_numbers.index(drag.staff)
+        return None
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Let go: finish a dragged note, a rectangle, or a click on the bare staff."""
@@ -874,6 +944,10 @@ class ScoreView(QWidget):
             self._finish_band(*band)
         drag, self._drag = self._drag, None
         self.unsetCursor()
+        if drag is not None and drag.cross is not None:
+            self.update()
+            self.staff_dragged.emit(drag.event_id, drag.cross)
+            return
         if drag is not None and drag.steps:
             self.update()
             self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
@@ -966,6 +1040,14 @@ class _Drag:
     note: int
     start_y: float
     steps: int = 0
+    system: int = -1
+    """The line of music the note is on, for crossing between the staves of a system."""
+    staff: int = -1
+    """Which staff of that line the note lives on."""
+    cross: int | None = None
+    """The staff the note hangs over, once the mouse passes over another one."""
+    ghost_y: float = 0.0
+    """Where the mouse is, in pixels of the view: the crossing ghost follows it."""
 
 
 _KEYS = {
