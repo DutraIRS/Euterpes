@@ -39,7 +39,7 @@ Keep detailed notes on how to reproduce issues.
 Additional tasks:
 -[] the inital music should be seikilos epitaph
 - [x] Uninstaller is oddly shaped, preventing clicking to delete library.
-- [x] guitar-hero sparks crash
+- [x] guitar-hero sparks crash (references are guitar hero and trombone champ)
 - intaller should give a few options of soundfont download: none (pure tones only), lightweight fonts, normal, and the best high quality available fonts for free.
 - visual effects when playing should pertain to all partiture pages: [x] done.
 - [x] partiture should have a page layout mode, allowing for proper pagination and navigation between pages (pages are sheets of paper now: A3 to Tabloid, custom, sideways; PDF export prints the same paper).
