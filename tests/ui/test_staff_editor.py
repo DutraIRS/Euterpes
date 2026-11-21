@@ -62,6 +62,29 @@ def test_dragging_a_note_moves_it_by_the_steps_dragged(window):
     assert _names(window)[1] == "D4"
 
 
+TWO_STAFF_SCORE = r"<< \new Staff { c'4 d'4 } \new Staff { \clef bass r2 } >>"
+
+
+def test_dragging_a_note_onto_the_other_staff_moves_it_there(qt):
+    shown = MainWindow(
+        Session(TWO_STAFF_SCORE), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1200, 800)
+    shown.show()
+    qt.processEvents()
+    first = _events(shown)[0]
+    shown._view.staff_dragged.emit(first.id, 1)
+    qt.processEvents()
+    upper = [e for v in shown._document.score.staves[0].voices for e in v.events]
+    lower = [e for v in shown._document.score.staves[1].voices for e in v.events]
+    assert upper[0].notes == () and upper[0].duration.length == Fraction(1, 4)
+    assert [e.notes[0].pitch.name() for e in upper if e.notes] == ["D4"]  # only the drag moves
+    assert [e.notes[0].pitch.name() for e in lower if e.notes] == ["C4"]
+    assert len(shown._document.score.staves) == 2
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
 def test_palette_symbols_apply_to_the_selection(window):
     _select(window, 0)
     window._palette.chosen.emit("mark staccato")

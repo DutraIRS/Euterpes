@@ -32,6 +32,7 @@ from euterpes.core.lilypond.note_edits import (
     insert_command,
     move,
     move_many,
+    move_to_staff,
     paste_after,
     set_alteration,
     set_duration,
@@ -103,6 +104,7 @@ class StaffEditor(QObject):
         view.rectangle_selected.connect(self._rectangle)
         view.drag_moved.connect(self._dragging)
         view.note_dragged.connect(self._dragged)
+        view.staff_dragged.connect(self._staff_dragged)
         view.place_clicked.connect(self._place_clicked)
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
@@ -156,6 +158,10 @@ class StaffEditor(QObject):
             self._edit(move_many, list(self.chosen), steps, keep=True)
         else:
             self._edit(move, event_id, note, steps)
+
+    def _staff_dragged(self, event_id: int, staff: int) -> None:
+        """A note dropped on another staff: it moves there and a rest takes its place."""
+        self._edit(move_to_staff, event_id, staff)
 
     def _event(self, event_id: int) -> Event | None:
         return next((e for e in self._document().score.events() if e.id == event_id), None)
