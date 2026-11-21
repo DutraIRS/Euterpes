@@ -19,13 +19,14 @@ STAFF_LINES = 5
 TOP_LINE = 4
 """The staff position of the top line."""
 
-_MIDDLE_LINE = {
+MIDDLE_LINE = {
     Clef.TREBLE: Pitch(6, 0, 4).diatonic,
     Clef.TREBLE_8VB: Pitch(6, 0, 3).diatonic,
     Clef.BASS: Pitch(1, 0, 3).diatonic,
     Clef.ALTO: Pitch(0, 0, 4).diatonic,
     Clef.TENOR: Pitch(5, 0, 3).diatonic,
 }
+"""The diatonic step each clef draws on the middle line."""
 
 CLEF_GLYPHS = {
     Clef.TREBLE: ("gClef", "gClefChange", -2),
@@ -70,12 +71,12 @@ _FLAG_NAMES = {3: "8th", 4: "16th", 5: "32nd", 6: "64th", 7: "128th"}
 
 def staff_position(pitch: Pitch, clef: Clef) -> int:
     """Where a pitch sits on a staff in a clef, in half spaces above the middle line."""
-    return pitch.diatonic - _MIDDLE_LINE[clef]
+    return pitch.diatonic - MIDDLE_LINE[clef]
 
 
 def pitch_at(position: int, clef: Clef, key: Key) -> Pitch:
     """The pitch on a staff position in a clef, with the accidental of the key signature."""
-    diatonic = _MIDDLE_LINE[clef] + position
+    diatonic = MIDDLE_LINE[clef] + position
     return Pitch.from_diatonic(diatonic, key.alteration(diatonic % 7))
 
 

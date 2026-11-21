@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A note dragged onto the other staff changes hands: the note leaves a rest of its length
+  behind, lands where the other staff has a rest for it (a bar rest is split around it),
+  keeps its sound, and is spelled anew for the staff it lands on. A landing more than five
+  ledger lines from the staff, a note already there, or a note in the way is refused with
+  a word of why. The ghost head follows the mouse over the receiving staff.
 - Nested tuplets end to end: a triplet inside a triplet keeps both brackets in the score,
   in the engraving and through MusicXML export and import, where a note under two tuplets
   reads back at its true length. LilyPond round-trips exactly.
@@ -172,6 +177,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The title and the composer stay on the first page of the partiture: the page shift moved
+  the music by the first system's top and threw the header above the widget. The shift is
+  now the page's sheet top, and painting, hit-testing and bands all read that one number.
+- The palette wraps at the window's edge instead of demanding 1630px in one row, which
+  dragged the whole window's minimum width past small screens.
+- A page of the main window that needs more room than the window scrolls (a scrollbar
+  appears), instead of setting the window's minimum size: the tuner asked for 726px and
+  no window could be smaller.
 - Alt and a drag over the paginated score choose the bars under the pointer again: the
   coordinates of the mouse were read without undoing the page's shift.
 - The metronome's stick leans the way the mouse holds it while it is held, instead of
