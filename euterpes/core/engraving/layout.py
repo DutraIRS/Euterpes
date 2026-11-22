@@ -13,10 +13,16 @@ from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse
-from euterpes.core.engraving.drawing import Drawn, Head, SystemDrawer
+from euterpes.core.engraving.drawing import (
+    Drawn,
+    Head,
+    SystemDrawer,
+    group_signs,
+    opening_signs,
+)
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.engraving.planning import Planner
+from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Planner
 from euterpes.core.engraving.primitives import (
     Anchor,
     Curve,
@@ -34,7 +40,15 @@ LEFT_MARGIN = 1.0
 GROUP_MARGIN = 2.2
 """The left margin when braces or brackets stand before the lines."""
 HIT_TOLERANCE = 0.4
+"""How far above or below a note head a click still finds it, in staff spaces."""
+HIT_SIDEWAYS = 0.6
+"""How far to the side of a note head a click still finds it, in staff spaces."""
+STEM_REACH = 0.45
+"""How far to the side of a stem a click finds its note."""
 _TIE = metrics.default("tieMidpointThickness")
+_STEM_WIDTH = metrics.default("stemThickness")
+_STAFF_LINE = metrics.default("staffLineThickness")
+_THIN = metrics.default("thinBarlineThickness")
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +139,8 @@ class Layout:
     header: tuple[Primitive, ...] = ()
     targets: tuple[tuple[Box, int, int | None], ...] = field(default=(), repr=False)
     boxes: Mapping[int, Box] = field(default_factory=dict, repr=False)
+    stems: tuple[tuple[Box, int], ...] = field(default=(), repr=False)
+    """The stems, as boxes a click finds them in, with their events."""
 
     def system_of(self, position: Fraction) -> int | None:
         """The line that shows a written position; the end of the piece is on the last line."""
@@ -154,13 +170,16 @@ class Layout:
         return CursorPlace(index, x, system.staff_tops[0] - 1.5, system.staff_tops[-1] + 5.5)
 
     def event_at(self, x: float, y: float) -> Hit | None:
-        """The note head or rest under a point, the nearest one if several are close."""
+        """The note head or rest under a point, the nearest if several are close; else a stem.
+
+        A click on a stem finds its note: the head of the chord nearest the click.
+        """
         best: tuple[float, Hit] | None = None
         for box, event_id, note in self.targets:
             grown = Box(
-                box.left - HIT_TOLERANCE,
+                box.left - HIT_SIDEWAYS,
                 box.top - HIT_TOLERANCE,
-                box.right + HIT_TOLERANCE,
+                box.right + HIT_SIDEWAYS,
                 box.bottom + HIT_TOLERANCE,
             )
             if grown.contains(x, y):
@@ -169,7 +188,17 @@ class Layout:
                 ) ** 2
                 if best is None or distance < best[0]:
                     best = (distance, Hit(event_id, note))
-        return best[1] if best else None
+        if best is not None:
+            return best[1]
+        stem = next((event_id for box, event_id in self.stems if box.contains(x, y)), None)
+        if stem is None:
+            return None
+        heads = [
+            (abs((box.top + box.bottom) / 2 - y), note)
+            for box, event_id, note in self.targets
+            if event_id == stem
+        ]
+        return Hit(stem, min(heads)[1] if heads else None)
 
     def place_at(self, x: float, y: float) -> Place | None:
         """The staff, moment and staff position under a point, or None off the music."""
@@ -293,7 +322,58 @@ def layout_score(
         header=tuple(header),
         targets=tuple(targets),
         boxes=boxes,
+        stems=tuple(stem for system in systems for stem in _stems(system)),
     )
+
+
+def _stems(system: System) -> Iterable[tuple[Box, int]]:
+    """The stems of a line: its upright strokes of stem thickness that belong to a note."""
+    for item in system.items:
+        if (
+            isinstance(item, Line)
+            and item.event_id is not None
+            and item.x1 == item.x2
+            and abs(item.width - _STEM_WIDTH) < 1e-9
+        ):
+            top, bottom = sorted((item.y1, item.y2))
+            yield Box(item.x1 - STEM_REACH, top, item.x1 + STEM_REACH, bottom), item.event_id
+
+
+def pinned_signs(
+    score: Score, system: System, position: Fraction
+) -> tuple[tuple[Primitive, ...], float]:
+    """What a view pins at the left of a line while the music slides under it.
+
+    The clefs, key signatures and time signature in force at ``position``, the staff lines
+    under them and the braces before them, placed where ``system`` begins. Returns them with
+    the x where they end, in staff spaces of the layout.
+    """
+    by_number = {staff.number: staff for staff in score.staves}
+    tops = {
+        number: top
+        for number, top in zip(system.staff_numbers, system.staff_tops, strict=False)
+        if number in by_number
+    }
+    signs = opening_signs(score, position, [by_number[n] for n in tops], tops, with_time=True)
+    right = PREFIX_GAP + max(
+        (
+            item.x + metrics.advance(item.name) * item.scale
+            for item in signs
+            if isinstance(item, Glyph)
+        ),
+        default=PREFIX_START,
+    )
+    items: list[Primitive] = [
+        Line(0.0, top + line, right, top + line, _STAFF_LINE)
+        for top in system.staff_tops
+        for line in range(5)
+    ]
+    if len(system.staff_tops) > 1:
+        bottom = system.staff_tops[-1] + 4
+        items.append(Line(_THIN / 2, system.staff_tops[0], _THIN / 2, bottom, _THIN))
+    items.extend(group_signs(score, tops))
+    items.extend(signs)
+    return tuple(item.moved(system.left, 0.0) for item in items), right + system.left
 
 
 def _system(

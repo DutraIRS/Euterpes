@@ -11,7 +11,18 @@
 # script first backs up the settings and the local data, points the library setting at a
 # throwaway folder (and stops unless that took), and restores everything afterwards, even if
 # a check fails. Your own library is never touched. The log is kept in the temporary folder.
-param([switch]$DeleteData, [switch]$DownloadSoundfont)
+#
+# -Soundfont light|standard|best installs that soundfont tier (/SOUNDFONT=); -DownloadSoundfont
+# is the standard one. Without either, a silent install downloads nothing.
+param(
+    [switch]$DeleteData,
+    [switch]$DownloadSoundfont,
+    [ValidateSet("", "light", "standard", "best")][string]$Soundfont = ""
+)
+if ($DownloadSoundfont -and -not $Soundfont) { $Soundfont = "standard" }
+$soundfontFiles = @{
+    light = "TimGM6mb.sf2"; standard = "GeneralUser-GS.sf2"; best = "MuseScore_General.sf2"
+}
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $setup = Join-Path $root "dist\Euterpes-Setup.exe"
@@ -47,14 +58,14 @@ if ($hadSettings) { & reg export $settings $settingsBackup /y | Out-Null }
 $local = Join-Path $env:LOCALAPPDATA "Euterpes"
 $localBackup = Join-Path $work "local-backup"
 if (Test-Path $local) { Copy-Item $local $localBackup -Recurse }
-Note "Testing $setup in $work (delete data: $DeleteData; soundfont: $DownloadSoundfont)"
+Note "Testing $setup in $work (delete data: $DeleteData; soundfont: $(if ($Soundfont) { $Soundfont } else { 'none' }))"
 
 try {
     $installArgs = @(
         "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=",
         "/DIR=`"$app`"", "/LOG=`"$(Join-Path $work 'install.log')`""
     )
-    if ($DownloadSoundfont) { $installArgs += "/DOWNLOADSOUNDFONT" }
+    if ($Soundfont) { $installArgs += "/SOUNDFONT=$Soundfont" }
     $install = Start-Process $setup -Wait -PassThru -ArgumentList $installArgs
     Check ($install.ExitCode -eq 0) "the installer finished without an error"
     Check (Test-Path (Join-Path $app "Euterpes.exe")) "the program is installed in the chosen folder"
@@ -65,12 +76,17 @@ try {
     Check (Test-Path $uninstallKey) "Windows lists Euterpes as installed"
 
     $library = Join-Path $work "library"
-    if ($DownloadSoundfont) {
-        $sf = Join-Path $local "Soundfonts\GeneralUser.sf2"
+    $soundKey = "$settingsPath\Euterpes\sound"  # QSettings reads sound/soundfont from here
+    if ($Soundfont) {
+        $sf = Join-Path $local ("Soundfonts\" + $soundfontFiles[$Soundfont])
         Check (WaitUntil { Test-Path $sf }) "the soundfont was downloaded into the program's folder"
         Check ((Get-Item $sf).Length -gt 1000000) "the downloaded soundfont is a real SoundFont 2 file"
-        $sfPref = (Get-ItemProperty "$settingsPath\Euterpes")."sound\soundfont"
-        Check ($sfPref -eq $sf) "the soundfont setting points at the downloaded file"
+        $sound = Get-ItemProperty $soundKey
+        Check ($sound.soundfont -eq $sf) "the soundfont setting points at the downloaded file"
+        Check ($sound.playbackPreset -eq "0:0") "the music plays the soundfont's grand piano"
+    } else {
+        $chosen = if (Test-Path $soundKey) { (Get-ItemProperty $soundKey).soundfont } else { $null }
+        Check (-not $chosen -or $hadSettings) "nothing was downloaded unless asked"
     }
     if ($DeleteData) {
         New-Item -ItemType Directory -Force -Path $library | Out-Null

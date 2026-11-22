@@ -69,7 +69,7 @@ class TitleScene(EuterpesManimScene):
         title.shift(UP * 1.5)
         
         # Subtitle
-        subtitle = Text("Write, hear and practise music", font_size=36, color=EUTERPES_DARK)
+        subtitle = Text("Write, hear and practice music", font_size=36, color=EUTERPES_DARK)
         subtitle.shift(DOWN * 0.5)
         
         # Animated entrance

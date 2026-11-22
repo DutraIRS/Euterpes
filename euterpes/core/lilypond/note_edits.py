@@ -247,8 +247,17 @@ def set_pitch(document: Document, event_id: int, note: int, pitch: Pitch) -> Tex
         raise EditError(N_("This note has an octave check; change it in the text"))
     reference = syntax.reference if note == 0 else _written(event.notes[note - 1].pitch, syntax)
     text = _spelled(pitch, syntax, reference)
-    edit = (written.name_span.start, written.marks_span.end, text)
-    return _settle(document, [edit], {event_id}, written.name_span.start)
+    edits: list[_Edit] = [(written.name_span.start, written.marks_span.end, text)]
+    following = note + 1
+    if following < min(len(syntax.pitches), len(event.notes)):
+        # In relative mode a chord's next note is read from this one: spell it again from the
+        # new pitch, so it keeps its own.
+        after = syntax.pitches[following]
+        if after.check is not None:
+            raise EditError(N_("This note has an octave check; change it in the text"))
+        again = _spelled(event.notes[following].pitch, syntax, _written(pitch, syntax))
+        edits.append((after.name_span.start, after.marks_span.end, again))
+    return _settle(document, edits, {event_id}, written.name_span.start)
 
 
 def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:

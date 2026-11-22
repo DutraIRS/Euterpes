@@ -144,7 +144,7 @@ Template:
           self.wait(2)
           
           # Add more content
-          text = self.add_centered_text("Write, hear and practise music")
+          text = self.add_centered_text("Write, hear and practice music")
           self.wait(2)
 
 For complex scenes, see examples in scripts/ or Manim documentation.

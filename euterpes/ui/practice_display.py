@@ -1,4 +1,4 @@
-"""What the score shows while you practise, each part a switch of its own.
+"""What the score shows while you practice, each part a switch of its own.
 
 - **Shadow:** the notes you played, drawn faintly on the staff at the pitch and the moment
   you played them, so early, late and wrong notes can be seen against the music.
@@ -6,6 +6,9 @@
   chord the music waits for breathes gently until it is played.
 - **Bars:** after each note head a bar as long as the note lasts, as in a piano roll, ending
   where the note ends on the line.
+- **Effects:** as in a rhythm game, a note you hit bursts: a halo, a glow, sparks, stars or
+  hearts, as chosen in Options, green when it was right and in time, amber when it was right
+  but early or late. A wrong or missed note does not burst; its colour says it.
 
 The maths is in small pure functions so it can be tested without a window; :class:`PracticeDisplay`
 holds the switches and the notes, and paints.
@@ -26,7 +29,7 @@ from euterpes.core.engraving import Layout, System
 from euterpes.core.engraving.notation import staff_position, y_of
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.pitch import Pitch
-from euterpes.core.practice import Verdict
+from euterpes.core.practice import Judgement, Verdict
 from euterpes.ui import theme
 
 PULSE_SECONDS = 0.35
@@ -41,6 +44,12 @@ BREATH_SECONDS = 0.9
 BREATH_GROWTH = 0.25
 BAR_HEIGHT = 0.5
 """The thickness of a duration bar, in staff spaces."""
+
+BURST_SECONDS = 0.7
+"""How long the effects of a note you hit last."""
+
+_BURST_COLOURS = {Verdict.CORRECT: "success", Verdict.EARLY: "warning", Verdict.LATE: "warning"}
+"""The colour each verdict bursts in; the others do not burst."""
 
 _SHARP_SPELLING = (
     (0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (3, 0), (3, 1), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0),
@@ -102,11 +111,45 @@ class PracticeDisplay:
         self._events: dict[int, Event] = {}
         self._played: tuple[tuple[int, Fraction], ...] = ()
         self._staves: frozenset[int] = frozenset()
+        self._bursts: dict[int, tuple[float, str]] = {}
 
     @property
     def active(self) -> bool:
         """Whether any part is switched on."""
         return self.shadow or self.pulse or bool(self.effects) or self.bars
+
+    # The effects of a note you hit -------------------------------------------------------
+
+    def hit(self, judgements: Iterable[Judgement]) -> None:
+        """Start the chosen effects on every note just played right: in time, or nearly."""
+        if not self.effects - {"head"}:
+            return
+        now = self._clock()
+        for judgement in judgements:
+            role = _BURST_COLOURS.get(judgement.verdict)
+            if role is not None and judgement.event_id is not None:
+                self._bursts[judgement.event_id] = (now, role)
+
+    def bursts(self) -> list[tuple[int, float, str]]:
+        """The notes bursting now: event, progress from 0 to 1, and colour. Spent ones go."""
+        now = self._clock()
+        live = []
+        for event_id, (start, role) in list(self._bursts.items()):
+            progress = (now - start) / BURST_SECONDS
+            if 0.0 <= progress < 1.0:
+                live.append((event_id, progress, role))
+            else:
+                del self._bursts[event_id]
+        return live
+
+    @property
+    def bursting(self) -> bool:
+        """Whether some note is still bursting, so the view keeps redrawing."""
+        return bool(self._bursts)
+
+    def clear_bursts(self) -> None:
+        """Stop every burst, as when a run ends or the page is left."""
+        self._bursts.clear()
 
     def set_score(self, score: Score, seconds_at: Callable[[Fraction], float]) -> None:
         """Take the notes of a score: where each begins, for the pulse and the bars."""
@@ -120,7 +163,7 @@ class PracticeDisplay:
         self._onsets = sorted(self._at)
 
     def set_played(self, played: Iterable[tuple[int, Fraction]], staves: Iterable[int]) -> None:
-        """The notes played so far (MIDI number, written position) and the staves practised."""
+        """The notes played so far (MIDI number, written position) and the staves practiced."""
         self._played = tuple(played)
         self._staves = frozenset(staves)
 
@@ -142,20 +185,6 @@ class PracticeDisplay:
         if awaited:
             found.update(dict.fromkeys(awaited, breath_scale(self._clock())))
         return found
-
-    def pulse_events(self, cursor: Fraction | None) -> list[tuple[int, float]]:
-        """The events at the cursor and how far through their pulse they are (0 to 1)."""
-        if not self.pulse or cursor is None or not self._onsets or self._seconds_at is None:
-            return []
-        index = bisect_right(self._onsets, cursor) - 1
-        if index < 0:
-            return []
-        onset = self._onsets[index]
-        elapsed = self._seconds_at(cursor) - self._seconds_at(onset)
-        progress = elapsed / PULSE_SECONDS if 0.0 <= elapsed < PULSE_SECONDS else 0.0
-        if progress <= 0.0:
-            return []
-        return [(eid, progress) for eid in self._at[onset]]
 
     # Painting ----------------------------------------------------------------------------
 
@@ -225,9 +254,9 @@ class PracticeDisplay:
         fill.setAlpha(110)
         painter.setPen(QPen(QColor(current.q("text_secondary")), max(zoom * 0.08, 1.0)))
         painter.setBrush(fill)
-        practised = [s for s in self._score.staves if not self._staves or s.number in self._staves]
+        practiced = [s for s in self._score.staves if not self._staves or s.number in self._staves]
         for midi, position in self._played:
-            self._shadow_head(painter, layout, zoom, practised, midi, position)
+            self._shadow_head(painter, layout, zoom, practiced, midi, position)
 
     def _shadow_head(
         self,

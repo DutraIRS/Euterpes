@@ -33,7 +33,7 @@ The rules behind them:
 - A docstring on every public module, class and function (ruff `D`, Google style).
 - A complexity cap of 10 per function. If a function needs more, split it.
 - `mypy --strict` on `euterpes/core` and `euterpes/services`.
-- British spelling in interface text ("colour", "practise" the verb).
+- British spelling in interface text ("colour", "practice" the verb).
 - Tests for everything in `core`, `dsp` and `services`; UI flows are tested offscreen.
 
 ## What is welcome

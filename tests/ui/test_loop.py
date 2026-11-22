@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
 from euterpes import settings
@@ -14,15 +14,16 @@ from euterpes.core.looping import Ramp
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.loop_box import LoopBox
-from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
 
 @pytest.fixture
 def window(qt):
     clock = FakeClock(10.0)
-    shown = MainWindow(Session(welcome_text()), Player(clock, RecordingSynth()), load_music_font())
+    shown = MainWindow(Session(minuet()), Player(clock, RecordingSynth()), load_music_font())
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()
@@ -89,12 +90,8 @@ def test_alt_and_drag_over_bars_of_the_score_chooses_them(window, qt):
 
     def centre(index):
         left, top, right, bottom = view.layout.bands(bars[index].start, bars[index].end)[0]
-        # The band is in the layout's own coordinates; the painter lifts the page by the
-        # shift, so the point on screen is the band lifted by the same shift — the exact
-        # inverse of the view's own _point, which adds it back.
-        x = round((left + right) / 2 * view.zoom)
-        y = round((top + bottom) / 2 * view.zoom - view._paint_shift(view.zoom))
-        return QPoint(x, y)
+        # The band is in the layout's own coordinates; the view places it on screen.
+        return view.view_point((left + right) / 2, (top + bottom) / 2).toPoint()
 
     alt = Qt.KeyboardModifier.AltModifier
     chosen: list[tuple[int, int]] = []

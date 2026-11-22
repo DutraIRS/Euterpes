@@ -1,4 +1,4 @@
-"""Practising a part: the player plays the other staves, and a follower judges what you play.
+"""Practicing a part: the player plays the other staves, and a follower judges what you play.
 
 Notes come in from any input (a MIDI keyboard, the on-screen keyboard, the microphone) through
 :meth:`Practice.note`, which may be called from any thread. The interface calls
@@ -48,7 +48,7 @@ class PracticeMode(Enum):
 
 @dataclass(frozen=True, slots=True)
 class PracticeOptions:
-    """What to practise, and how.
+    """What to practice, and how.
 
     Attributes:
         staves: The numbers of the staves you play. The player plays the others.

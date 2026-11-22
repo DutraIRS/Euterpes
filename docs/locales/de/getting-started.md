@@ -17,11 +17,11 @@ Euterpes braucht kein Konto und kein Internet.
 
 ## Der erste Start
 
-**Du solltest sehen:** die Seite Write mit geöffnetem *Minuet in G*: links der LilyPond-Text, rechts das Notensystem, unten die Wiedergabeleiste.
+**Du solltest sehen:** die Seite Write mit geöffnetem *Song of Seikilos*: links der LilyPond-Text, rechts das Notensystem, unten die Wiedergabeleiste.
 
 Einmalig kann Folgendes angeboten werden:
 
-- **Choose your library.** Wähle einen Ordner für deine [Bibliothek](library.md). Vorgabe ist *Documents\Euterpes\Library*. Sechs Stücke zum Ausprobieren werden dort abgelegt.
+- **Choose your library.** Wähle einen Ordner für deine [Bibliothek](library.md). Vorgabe ist *Documents\Euterpes\Library*. Sieben Stücke zum Ausprobieren werden dort abgelegt.
 - **Orpheus Prepares.** Ein kurzes Abenteuer, das dir das Programm Fähigkeit für Fähigkeit beibringt. Wähle *Begin the adventure* oder *Not now*. Es wartet jederzeit im Menü **Help**.
 
 ## Das Fenster
@@ -31,7 +31,7 @@ Eine Leiste links wählt die Seite:
 | Seite | Kürzel | Wofür |
 |---|---|---|
 | Write | Strg+1 | Text und Notensystem. |
-| Practise | Strg+2 | Den eigenen Part spielen. |
+| Practice | Strg+2 | Den eigenen Part spielen. |
 | Tuner | Strg+3 | Ein Instrument stimmen. |
 | Metronome | Strg+4 | Ein Klick mit schwingendem Pendel. |
 | Composition | Strg+5 | Instrumentensysteme hinzufügen. |
@@ -39,7 +39,7 @@ Eine Leiste links wählt die Seite:
 
 Unter der Leiste stehen **Donate** (Euterpes ist kostenlos; Donate öffnet Ko-fi) und **Options** (Strg+,).
 
-Die Leiste unten enthält Play, Stop, das Tempo, den Klick, den Einzähler, die Schalter für Mikrofon und Ton und eine Anzeige der Probleme im Text.
+Die Leiste unten enthält Play, Stop, das Tempo, einen Knopf zum Metronom, die Schalter für Mikrofon und Ton und eine Anzeige der Probleme im Text.
 
 ## Eine Partitur öffnen
 

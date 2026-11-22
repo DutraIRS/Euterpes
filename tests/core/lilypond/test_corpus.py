@@ -1,4 +1,4 @@
-"""Real scores read without problems: the pieces the library ships, and the welcome minuet."""
+"""Real scores read without problems: the library's pieces, the Minuet, the welcome song."""
 
 from pathlib import Path
 
@@ -6,6 +6,7 @@ import pytest
 
 from euterpes.core.lilypond import Severity, parse
 from euterpes.paths import resource_path
+from tests.builders import MINUET
 
 SEED = resource_path("library_seed")
 PIECES = sorted(folder.name for folder in Path(SEED).iterdir() if folder.is_dir())
@@ -15,17 +16,42 @@ def _read(slug):
     return parse((Path(SEED) / slug / f"{slug}.ly").read_text(encoding="utf-8"))
 
 
+EXCERPTS = {"petzold-minuet-in-g": 40}
+"""Seed pieces that are excerpts, with the events they hold at least; the editions hold 100."""
+
+
 @pytest.mark.parametrize("slug", PIECES)
 def test_every_seed_piece_reads_without_errors_or_warnings(slug):
     document = _read(slug)
     problems = [d.text() for d in document.diagnostics if d.severity is not Severity.INFO]
     assert problems == []
-    assert sum(1 for _ in document.score.events()) > 100
+    assert sum(1 for _ in document.score.events()) > EXCERPTS.get(slug, 100)
 
 
-def test_the_welcome_minuet_reads_cleanly():
-    document = parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8"))
+def test_the_minuet_reads_cleanly():
+    document = parse(MINUET.read_text(encoding="utf-8"))
     assert [d for d in document.diagnostics if d.severity is not Severity.INFO] == []
+
+
+def test_the_welcome_song_of_seikilos_reads_with_its_words_on_every_note():
+    from euterpes.paths import resource_path
+
+    document = parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8"))
+    assert not document.diagnostics
+    score = document.score
+    assert score.title == "Song of Seikilos"
+    assert len(score.bars) == 8
+    assert (score.times[0].time.numerator, score.times[0].time.denominator) == (6, 8)
+    notes = [e for e in score.events() if e.notes]
+    names = [e.notes[0].pitch.name() for e in notes]
+    assert names[:5] == ["A4", "E5", "E5", "C#5", "D5"]  # the opening leap is a fourth
+    assert names[-3:] == ["A4", "F#4", "E4"]  # the cadence a f# e
+    assert min(e.notes[0].pitch.midi for e in notes) == 64  # E4 to E5, the octave e to e
+    assert max(e.notes[0].pitch.midi for e in notes) == 76
+    for line in score.lyrics:  # the Greek and the transliteration: one syllable a note
+        assert all(syllable is not None for syllable in line.syllables)
+        assert len(line.notes) == 29
+    assert [s.text for s in notes[0].lyrics] == ["Ὅ", "Hó"]
 
 
 def _opening(score, staff, count):

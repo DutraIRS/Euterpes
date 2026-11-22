@@ -353,6 +353,14 @@ QWidget#NavRail {{ background: {sidebar}; }}
 QWidget#Toolbar, QWidget#TransportBar {{ background: {window}; }}
 QWidget#TransportBar {{ border-top: 1px solid {border}; }}
 QWidget#Toolbar {{ border-bottom: 1px solid {border}; }}
+QWidget#Ribbon {{ background: {window}; border-bottom: 1px solid {border}; }}
+QWidget#RibbonPage {{ background: {surface}; border-top: 1px solid {border}; }}
+QFrame#RibbonGroup {{ background: transparent; border: none;
+    border-right: 1px solid {border}; }}
+QLabel#RibbonCaption {{ color: {text_muted}; font-size: 8pt; }}
+QFrame#RibbonGroup QToolButton {{ padding: 2px; }}
+QToolButton#RibbonLarge {{ padding: 2px 6px; }}
+QWidget#Ribbon QTabBar::tab {{ padding: 5px 12px; }}
 QFrame#Card, QWidget#Card {{ background: {surface}; border: 1px solid {border};
     border-radius: 8px; }}
 QLabel {{ background: transparent; }}

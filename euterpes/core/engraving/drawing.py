@@ -7,12 +7,21 @@ into place afterwards.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.analysis import GRACE_ROOM, Analysis, Placed, positions
+from euterpes.core.engraving.analysis import (
+    GRACE_ROOM,
+    LYRIC_SIZE,
+    Analysis,
+    Placed,
+    clef_before,
+    key_before,
+    lyric_width,
+    positions,
+)
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import (
     ACCIDENTAL_GLYPHS,
@@ -46,7 +55,17 @@ from euterpes.core.engraving.primitives import (
     Text,
     TextStyle,
 )
-from euterpes.core.model import Barline, Event, EventKind, GroupKind, Staff
+from euterpes.core.model import (
+    Barline,
+    Clef,
+    Event,
+    EventKind,
+    GroupKind,
+    Score,
+    Staff,
+    Syllable,
+    TimeSignature,
+)
 from euterpes.core.pitch import Key
 
 STEM_LENGTH = 3.5
@@ -60,27 +79,59 @@ GRACE_SCALE = 0.65
 GRACE_STEM = 2.5
 REST_SHIFT = 4
 """How far the rests of an upper or lower voice move away from the middle, in half spaces."""
+LYRIC_TOP = 8.2
+"""How far below a staff's top line the first line of lyrics stands: under the dynamics."""
+LYRIC_LINE = 2.3
+"""The distance between two lines of lyrics."""
 
 _THIN = metrics.default("thinBarlineThickness")
 _THICK = metrics.default("thickBarlineThickness")
 _HAIRPIN = metrics.default("staffLineThickness")
 ARTICULATION_SIDES = {
     side: {
-        name: f"artic{base}{side.capitalize()}"
+        name: f"{base}{side.capitalize()}"
         for name, base in (
-            ("staccato", "Staccato"),
-            ("accent", "Accent"),
-            ("tenuto", "Tenuto"),
-            ("marcato", "Marcato"),
-            ("staccatissimo", "Staccatissimo"),
+            ("staccato", "articStaccato"),
+            ("accent", "articAccent"),
+            ("tenuto", "articTenuto"),
+            ("marcato", "articMarcato"),
+            ("staccatissimo", "articStaccatissimo"),
+            ("portato", "articTenutoStaccato"),
+            ("snappizzicato", "pluckedSnapPizzicato"),
         )
     }
     for side in ("above", "below")
 }
 """The glyph of each articulation on the head side: below when the stem is up, above if down."""
 
-ABOVE_ALWAYS = frozenset({"fermata", "trill"})
-ARTICULATIONS = {"fermata": "fermataAbove", "trill": "ornamentTrill"}
+ARTICULATIONS = {
+    "fermata": "fermataAbove",
+    "shortfermata": "fermataShortAbove",
+    "longfermata": "fermataLongAbove",
+    "verylongfermata": "fermataVeryLongAbove",
+    "veryshortfermata": "fermataVeryShortAbove",
+    "trill": "ornamentTrill",
+    "prall": "ornamentShortTrill",
+    "mordent": "ornamentMordent",
+    "prallprall": "ornamentTremblement",
+    "prallmordent": "ornamentPrecompTrillWithMordent",
+    "turn": "ornamentTurn",
+    "reverseturn": "ornamentTurnInverted",
+    "slashturn": "ornamentTurnSlash",
+    "haydnturn": "ornamentHaydn",
+    "upbow": "stringsUpBow",
+    "downbow": "stringsDownBow",
+    "flageolet": "stringsHarmonic",
+    "thumb": "stringsThumbPosition",
+    "open": "brassMuteOpen",
+    "stopped": "brassMuteClosed",
+    "halfopen": "brassMuteHalfClosed",
+    "segno": "segno",
+    "coda": "coda",
+}
+"""The marks always set above the note and the staff, stacked upwards in the order written."""
+
+ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 DYNAMICS = {
     "ppp": "dynamicPPP",
     "pp": "dynamicPP",
@@ -187,6 +238,8 @@ class SystemDrawer:
             self._barline(self._plan.barlines[bar.index], bar.barline)
         for item in self._placed():
             self._event(item)
+        self._clef_changes()
+        self._lyrics()
         self._beams()
         self._tuplets()
         self._hairpins()
@@ -229,69 +282,28 @@ class SystemDrawer:
             self._add(Line(_THIN / 2, 0.0, _THIN / 2, self._drawn.staff_tops[-1] + 4, _THIN))
 
     def _groups(self) -> None:
-        for group in self._score.groups:
-            members = [number for number in group.staves if number in self._tops]
-            if not members or (group.kind is GroupKind.BRACE and len(members) < 2):
-                continue
-            top = self._tops[members[0]]
-            bottom = self._tops[members[-1]] + 4
-            if group.kind is GroupKind.BRACE:
-                scale = (bottom - top) / 4
-                width = metrics.box("brace").width * scale
-                self._add(Glyph(-0.35 - width, bottom, "brace", scale))
-            else:
-                self._add(Line(-0.7, top - 0.6, -0.7, bottom + 0.6, _THICK))
-                self._add(Glyph(-0.95, top - 0.6, "bracketTop"))
-                self._add(Glyph(-0.95, bottom + 0.6, "bracketBottom"))
+        self._drawn.items.extend(group_signs(self._score, self._tops))
 
     def _prefix(self) -> None:
-        clef_room = max(
-            metrics.advance(CLEF_GLYPHS[staff.clef_at(self._start)][0])
-            for staff in self._score.staves
+        self._drawn.items.extend(
+            opening_signs(
+                self._score, self._start, self._shown, self._tops, self._plan.time_at_start
+            )
         )
-        key_x = PREFIX_START + clef_room + PREFIX_GAP
-        keys = max(
-            len(key_positions(staff.key_at(self._start), staff.clef_at(self._start)))
-            for staff in self._score.staves
-        )
-        time_x = key_x + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
-        for staff in self._shown:
-            clef = staff.clef_at(self._start)
-            glyph, _small, line = CLEF_GLYPHS[clef]
-            self._add(Glyph(PREFIX_START, y_of(line, self._top(staff)), glyph))
-            self._key(staff, staff.key_at(self._start), key_x)
-            if self._plan.time_at_start:
-                self._time(staff, time_x)
 
     def _key(self, staff: Staff, key: Key, x: float, cancel: Key | None = None) -> float:
         """Draw a key signature, after naturals cancelling the old one. Returns where it ends."""
-        clef = staff.clef_at(self._start)
-        top = self._top(staff)
-        if cancel is not None:
-            for position in key_positions(cancel, clef):
-                self._add(Glyph(x, y_of(position, top), "accidentalNatural"))
-                x += KEY_STEP
-        for position in key_positions(key, clef):
-            self._add(Glyph(x, y_of(position, top), key_glyph(key)))
-            x += KEY_STEP
-        return x
+        items, end = key_signature(key, staff.clef_at(self._start), x, self._top(staff), cancel)
+        self._drawn.items.extend(items)
+        return end
 
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
         time = self._score.time_at(self._start if position is None else position)
-        width = time_width(time.numerator, time.denominator)
-        top = self._top(staff)
-        for number, line in ((time.numerator, 2), (time.denominator, -2)):
-            digits = str(number)
-            used = sum(metrics.advance(f"timeSig{digit}") for digit in digits)
-            cursor = x + (width - used) / 2
-            for digit in digits:
-                self._add(Glyph(cursor, y_of(line, top), f"timeSig{digit}"))
-                cursor += metrics.advance(f"timeSig{digit}")
+        self._drawn.items.extend(time_signature(time, x, self._top(staff)))
 
     def _bar_start(self, index: int) -> None:
         """Signs a bar starts with when it does not start the line: time, key and clef changes."""
         bar = self._score.bars[index]
-        before = self._score.bars[index - 1].start
         x = self._plan.bar_starts[index] + 0.4
         if bar.start in {change.position for change in self._score.times}:
             for staff in self._shown:
@@ -299,11 +311,54 @@ class SystemDrawer:
             time = self._score.time_at(bar.start)
             x += time_width(time.numerator, time.denominator) + PREFIX_GAP
         for staff in self._shown:
-            if staff.key_at(bar.start) != staff.key_at(before):
-                self._key(staff, staff.key_at(bar.start), x, cancel=staff.key_at(before))
-            if staff.clef_at(bar.start) != staff.clef_at(before):
+            old_key = key_before(staff, bar.start)
+            if staff.key_at(bar.start) != old_key:
+                self._key(staff, staff.key_at(bar.start), x, cancel=old_key)
+            if staff.clef_at(bar.start) != clef_before(staff, bar.start):
                 _glyph, small, line = CLEF_GLYPHS[staff.clef_at(bar.start)]
                 self._add(Glyph(x, y_of(line, self._top(staff)), small))
+
+    def _lyrics(self) -> None:
+        """The syllables under each staff, line by line, with hyphens and extender lines."""
+        for staff in self._shown:
+            sung = [
+                (self._plan.centres[item.event.onset], syllable)
+                for item in self._placed()
+                if item.staff is staff and not item.event.grace
+                for syllable in item.event.lyrics
+            ]
+            for verse in sorted({syllable.verse for _x, syllable in sung}):
+                line = [(x, s) for x, s in sung if s.verse == verse]
+                y = self._top(staff) + LYRIC_TOP + verse * LYRIC_LINE
+                self._lyric_line(line, y)
+
+    def _lyric_line(self, line: list[tuple[float, Syllable]], y: float) -> None:
+        for index, (x, syllable) in enumerate(line):
+            self._add(Text(x, y, syllable.text, LYRIC_SIZE, Anchor.CENTRE))
+            end = x + lyric_width(syllable.text) / 2
+            following = (
+                line[index + 1][0] - lyric_width(line[index + 1][1].text) / 2
+                if (index + 1 < len(line))
+                else self._plan.right
+            )
+            if syllable.hyphen and following - end > 0.6:
+                middle = (end + following) / 2
+                self._add(Line(middle - 0.35, y - 0.45, middle + 0.35, y - 0.45, 0.13))
+            elif syllable.extender and following - end > 1.2:
+                self._add(Line(end + 0.2, y + 0.1, following - 0.8, y + 0.1, 0.1))
+
+    def _clef_changes(self) -> None:
+        """A small clef where a staff changes clef inside a bar, before the notes it governs."""
+        for bar in self._bars:
+            columns = {column.onset: column for column in self._analysis.columns[bar.index]}
+            for staff in self._shown:
+                for change in staff.clefs:
+                    column = columns.get(change.position)
+                    if column is None or not bar.start < change.position < bar.end:
+                        continue
+                    _glyph, small, line = CLEF_GLYPHS[change.clef]
+                    x = self._plan.centres[change.position] - column.lead + 0.2
+                    self._add(Glyph(x, y_of(line, self._top(staff)), small))
 
     def _barline(self, x: float, kind: Barline) -> None:
         cursor = x
@@ -408,8 +463,13 @@ class SystemDrawer:
         for name in event.articulations:
             if name in ABOVE_ALWAYS:
                 glyph = ARTICULATIONS[name]
-                self._add(Glyph(centre - metrics.box(glyph).width / 2, high, glyph, 1.0, event.id))
-                high -= 1.6
+                ink = metrics.box(glyph)
+                y = high - max(ink.bottom, 0.0)  # the ink's foot on the line reached so far
+                self._add(Glyph(centre - ink.width / 2 - ink.left, y, glyph, 1.0, event.id))
+                high = y + min(ink.top, -1.0) - 0.35
+        if "breathe" in event.articulations:
+            # A breath mark follows the note, just over the top line.
+            self._add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
         dynamic = DYNAMICS.get(event.dynamic)
         if dynamic is not None:
             y = max(max(ys) + 1.0, top + 4.0) + 3.4
@@ -472,7 +532,7 @@ class SystemDrawer:
             self._add(Glyph(x - _STEM / 2 - ax, end - ay, flag, event_id=event.id))
 
     def _grace(self, item: Placed, centre: float) -> None:
-        """A grace note: small, with a short stem up, before its main note."""
+        """A grace note: small, before its main note; graces of one beat share a beam."""
         event = item.event
         column = next(
             c
@@ -483,40 +543,62 @@ class SystemDrawer:
             other for other in item.voice.events if other.grace and other.onset == event.onset
         ]
         rank = siblings.index(event)
-        x_centre = centre - column.lead + (rank + 0.5) * GRACE_ROOM
+        start = centre - column.lead + column.clef  # after the small clef, if one is there
+
+        def x_of(index: int) -> float:
+            return start + (index + 0.5) * GRACE_ROOM
+
         top = self._top(item.staff)
-        head = "noteheadBlack"
-        width = metrics.box(head).width * GRACE_SCALE
-        for index, position in enumerate(positions(event, item.staff)):
-            y = y_of(position, top)
-            x = x_centre - width / 2
-            self._add(Glyph(x, y, head, GRACE_SCALE, event.id, index))
-            self._record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
-            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)
+        width = metrics.box("noteheadBlack").width * GRACE_SCALE
+        self._grace_heads(item, x_of(rank), width, top)
         places = positions(event, item.staff)
-        up = self._analysis.up[event.id]
-        x_stem = x_centre + width / 2 - _STEM / 2 if up else x_centre - width / 2 + _STEM / 2
         low, high = y_of(min(places), top), y_of(max(places), top)
-        stem_end = high - GRACE_STEM if up else low + GRACE_STEM
+        beamed = len(siblings) > 1 and all(
+            beam_count(other.duration) and self._analysis.up[other.id] for other in siblings
+        )
+        up = self._analysis.up[event.id]
+        x_stem = x_of(rank) + (width / 2 - _STEM / 2 if up else -width / 2 + _STEM / 2)
+        if beamed:
+            stem_end = min(y_of(max(positions(s, item.staff)), top) for s in siblings) - GRACE_STEM
+        else:
+            stem_end = high - GRACE_STEM if up else low + GRACE_STEM
         self._add(Line(x_stem, low - 0.1 if up else low + 0.1, x_stem, stem_end, _STEM, event.id))
-        flag = flag_glyph(event.duration, up)
-        if flag is not None:
-            anchor = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
-            self._add(
-                Glyph(
-                    x_stem - _STEM / 2 - anchor[0],
-                    stem_end - anchor[1],
-                    flag,
-                    GRACE_SCALE,
-                    event.id,
-                )
-            )
-        if event.grace_slash:
-            left = x_centre - width / 2 - 0.3
-            right = x_centre + width / 2 + 0.5
+        if beamed and rank == len(siblings) - 1:
+            first = x_of(0) + width / 2 - _STEM / 2
+            self._grace_beams(event, first, x_stem, stem_end, siblings)
+        elif not beamed:
+            self._grace_flag(event, x_stem, stem_end, up)
+        if event.grace_slash and (not beamed or rank == 0):
+            left, right = x_of(rank) - width / 2 - 0.3, x_of(rank) + width / 2 + 0.5
             top_y = high + 0.4 if up else high + 0.8
             bottom_y = low - 0.4 if up else low - 0.8
             self._add(Line(left, top_y, right, bottom_y, 0.14, event.id))
+
+    def _grace_heads(self, item: Placed, x_centre: float, width: float, top: float) -> None:
+        event = item.event
+        for index, position in enumerate(positions(event, item.staff)):
+            y = y_of(position, top)
+            x = x_centre - width / 2
+            self._add(Glyph(x, y, "noteheadBlack", GRACE_SCALE, event.id, index))
+            self._record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
+            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)
+
+    def _grace_flag(self, event: Event, x_stem: float, stem_end: float, up: bool) -> None:
+        flag = flag_glyph(event.duration, up)
+        if flag is not None:
+            anchor = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
+            x = x_stem - _STEM / 2 - anchor[0]
+            self._add(Glyph(x, stem_end - anchor[1], flag, GRACE_SCALE, event.id))
+
+    def _grace_beams(
+        self, event: Event, first: float, last: float, y: float, siblings: list[Event]
+    ) -> None:
+        """The beams of a group of grace notes, from the first stem to the last."""
+        thickness = _BEAM * GRACE_SCALE
+        for level in range(min(beam_count(other.duration) for other in siblings)):
+            top = y + level * BEAM_STEP * GRACE_SCALE
+            corners = ((first, top), (last, top), (last, top + thickness), (first, top + thickness))
+            self._add(Polygon(corners, event.id))
 
     def _rest(self, item: Placed, centre: float, glyph: str, position: int) -> None:
         number = item.voice.number
@@ -710,6 +792,89 @@ class SystemDrawer:
         if not self._first:
             number = str(self._bars[0].number)
             self._add(Text(PREFIX_START, -1.3, number, 1.3, Anchor.LEFT, TextStyle.ITALIC))
+
+
+def opening_signs(
+    score: Score,
+    position: Fraction,
+    staves: Sequence[Staff],
+    tops: Mapping[int, float],
+    with_time: bool,
+) -> list[Primitive]:
+    """The clefs, key signatures and time signature that open a line of music at ``position``.
+
+    ``tops`` holds the y of the top line of each staff drawn, by staff number; x starts at 0,
+    as in a line of music before the layout moves it into place. The key signatures of all
+    staves start at one x, as do the time signatures, whichever staves are drawn.
+    """
+    clef_room = max(
+        metrics.advance(CLEF_GLYPHS[staff.clef_at(position)][0]) for staff in score.staves
+    )
+    key_x = PREFIX_START + clef_room + PREFIX_GAP
+    keys = max(
+        len(key_positions(staff.key_at(position), staff.clef_at(position)))
+        for staff in score.staves
+    )
+    time_x = key_x + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
+    items: list[Primitive] = []
+    for staff in staves:
+        clef = staff.clef_at(position)
+        glyph, _small, line = CLEF_GLYPHS[clef]
+        top = tops[staff.number]
+        items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
+        items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
+        if with_time:
+            items.extend(time_signature(score.time_at(position), time_x, top))
+    return items
+
+
+def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
+    """The braces and brackets before a line, for the staves drawn in it (``tops`` by number)."""
+    items: list[Primitive] = []
+    for group in score.groups:
+        members = [number for number in group.staves if number in tops]
+        if not members or (group.kind is GroupKind.BRACE and len(members) < 2):
+            continue
+        top = tops[members[0]]
+        bottom = tops[members[-1]] + 4
+        if group.kind is GroupKind.BRACE:
+            scale = (bottom - top) / 4
+            width = metrics.box("brace").width * scale
+            items.append(Glyph(-0.35 - width, bottom, "brace", scale))
+        else:
+            items.append(Line(-0.7, top - 0.6, -0.7, bottom + 0.6, _THICK))
+            items.append(Glyph(-0.95, top - 0.6, "bracketTop"))
+            items.append(Glyph(-0.95, bottom + 0.6, "bracketBottom"))
+    return items
+
+
+def key_signature(
+    key: Key, clef: Clef, x: float, top: float, cancel: Key | None = None
+) -> tuple[list[Primitive], float]:
+    """A key signature at ``x``, after naturals cancelling the old one, and where it ends."""
+    items: list[Primitive] = []
+    if cancel is not None:
+        for position in key_positions(cancel, clef):
+            items.append(Glyph(x, y_of(position, top), "accidentalNatural"))
+            x += KEY_STEP
+    for position in key_positions(key, clef):
+        items.append(Glyph(x, y_of(position, top), key_glyph(key)))
+        x += KEY_STEP
+    return items, x
+
+
+def time_signature(time: TimeSignature, x: float, top: float) -> list[Primitive]:
+    """The two numbers of a time signature from ``x``, each centred over the other."""
+    width = time_width(time.numerator, time.denominator)
+    items: list[Primitive] = []
+    for number, line in ((time.numerator, 2), (time.denominator, -2)):
+        digits = str(number)
+        used = sum(metrics.advance(f"timeSig{digit}") for digit in digits)
+        cursor = x + (width - used) / 2
+        for digit in digits:
+            items.append(Glyph(cursor, y_of(line, top), f"timeSig{digit}"))
+            cursor += metrics.advance(f"timeSig{digit}")
+    return items
 
 
 _BARLINE_PARTS = {

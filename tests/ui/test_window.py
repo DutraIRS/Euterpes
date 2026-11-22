@@ -8,9 +8,10 @@ from euterpes import app as application
 from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.main_window import MainWindow
 from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, PAGES, WRITE
 from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
 
@@ -18,7 +19,7 @@ from tests.fakes import FakeClock, RecordingSynth
 def window(qt):
     clock = FakeClock(10.0)
     synth = RecordingSynth()
-    shown = MainWindow(Session(welcome_text()), Player(clock, synth), load_music_font())
+    shown = MainWindow(Session(minuet()), Player(clock, synth), load_music_font())
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()

@@ -127,6 +127,23 @@ class Tuplet:
 
 
 @dataclass(frozen=True, slots=True)
+class Syllable:
+    """A syllable sung on a note.
+
+    Attributes:
+        text: What is sung.
+        verse: Which line of lyrics it belongs to, from 0.
+        hyphen: A hyphen joins it to the next syllable of its word.
+        extender: A line holds it over the notes after it, to the next syllable.
+    """
+
+    text: str
+    verse: int = 0
+    hyphen: bool = False
+    extender: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Event:
     """Something that happens in a voice at one moment: a note, a chord or a rest.
 
@@ -167,6 +184,8 @@ class Event:
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
     """Whether a hairpin ends on this event."""
+    lyrics: tuple[Syllable, ...] = ()
+    """The syllables sung on this note, one per verse that gives it one."""
     span: Span | None = None
 
     def __post_init__(self) -> None:
@@ -362,6 +381,24 @@ class Volta:
 
 
 @dataclass(frozen=True, slots=True)
+class LyricLine:
+    """A line of lyrics as it is written, with the notes it is sung on, for editing it.
+
+    Attributes:
+        body: Where its braces are written.
+        notes: The ids of the notes of its voice that can take a syllable, in order: not rests,
+            grace notes, notes tied over, nor the later notes of a slur.
+        syllables: The syllable on each of those notes, or None where none is sung.
+        verse: Which line of the voice it is, from 0.
+    """
+
+    body: Span
+    notes: tuple[int, ...]
+    syllables: tuple[Syllable | None, ...]
+    verse: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class Score:
     """A whole piece, as far as the program understands it.
 
@@ -375,6 +412,7 @@ class Score:
             section that covers it. A repeated passage appears twice.
         voltas: Alternative endings.
         header: The fields of the LilyPond header, such as ``("title", "Minuet")``.
+        lyrics: The lines of lyrics, as written, in text order.
     """
 
     staves: tuple[Staff, ...] = ()
@@ -385,6 +423,7 @@ class Score:
     play_order: tuple[Section, ...] = ()
     voltas: tuple[Volta, ...] = ()
     header: tuple[tuple[str, str], ...] = ()
+    lyrics: tuple[LyricLine, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

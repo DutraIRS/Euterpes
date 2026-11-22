@@ -8,8 +8,18 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 
+# Draw offscreen, with the system's fonts (without them every letter is an empty box), and
+# keep the user's own preferences and data out of it: a throwaway settings file and folder.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault(
+    "QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")
+)
+os.environ["EUTERPES_SETTINGS_FILE"] = os.path.join(tempfile.mkdtemp(), "settings.ini")
+os.environ["LOCALAPPDATA"] = os.path.join(
+    os.path.dirname(os.environ["EUTERPES_SETTINGS_FILE"]), "l"
+)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PySide6.QtCore import QPoint
@@ -21,6 +31,7 @@ from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow, welcome_text
 from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, TUNER, WRITE
 from euterpes.ui.score_view import load_music_font
+from euterpes.ui.theme import apply_theme
 from tests.fakes import FakeClock, RecordingSynth
 
 OUT = os.path.join("build", "shots")
@@ -42,6 +53,7 @@ def main() -> None:
     """Render every page of a real MainWindow, offscreen, to build/shots/."""
     os.makedirs(OUT, exist_ok=True)
     app = QApplication.instance() or QApplication([])
+    apply_theme(app, os.environ.get("EUTERPES_SHOTS_THEME", "light"))  # as the program starts
     window = MainWindow(
         Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )

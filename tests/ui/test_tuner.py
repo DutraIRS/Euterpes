@@ -71,3 +71,84 @@ def test_a_moment_of_listening_is_not_a_session(page):
     page.show_frame(PitchFrame(0.0, 440.0, 0.5))
     page._listen.setChecked(False)
     assert page.sessions._sessions == []
+
+
+def test_the_chart_and_the_summary_cover_the_whole_session(page):
+    """Five minutes going flat by two cents a minute: all five are charted and summarised."""
+    page._listen.setChecked(True)
+    for tick in range(5 * 60 * 20):  # twenty frames a second
+        seconds = tick / 20
+        cents = -2.0 * seconds / 60
+        page.show_frame(PitchFrame(seconds, frequency_of(69) * 2 ** (cents / 1200), 0.5))
+    chart = page.chart._readings
+    assert chart[0][0] < 1.0 and chart[-1][0] > 5 * 60 - 1.0
+    summary = page.log.summary()
+    assert summary.minutes == pytest.approx(5.0, abs=0.01)
+    assert summary.drift_per_minute == pytest.approx(-2.0, abs=0.1)
+    page._listen.setChecked(False)
+    assert "going flat by 2 ¢ a minute" in page._summary.text()
+
+
+@pytest.mark.parametrize("cents", [8.0, 20.0, -14.0])
+def test_the_needle_never_crosses_the_name_of_the_note(qt, cents):
+    """Painted leaning a little off, no needle-coloured pixel lands in the note's name."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QColor, QImage
+
+    from euterpes.core.tuning import reading
+    from euterpes.ui import theme
+    from euterpes.ui.tuner import TunerGauge
+
+    gauge = TunerGauge()
+    gauge.resize(400, 260)
+    gauge.reading = reading(frequency_of(69) * 2 ** (cents / 1200))
+    gauge.needle = cents
+    image = QImage(gauge.size(), QImage.Format.Format_ARGB32)
+    image.fill(QColor(theme.current().window))
+    gauge.render(image, QPoint(0, 0))
+    assert gauge.size().toTuple() == (400, 260)
+    radius = min(gauge.width() / 2.2, gauge.height() / 1.35)
+    centre_x, centre_y = gauge.width() / 2, gauge.height() * 0.08 + radius
+    needle = QColor(theme.current().accent)
+    # The band of the note's name only: the cents under it are drawn in the needle's colour.
+    crossings = [
+        (x, y)
+        for x in range(int(centre_x - radius * 0.5), int(centre_x + radius * 0.5))
+        for y in range(int(centre_y - radius * 0.62), int(centre_y - radius * 0.32))
+        if _close(image.pixelColor(x, y), needle)
+    ]
+    assert crossings == []
+
+
+def _close(colour, target) -> bool:
+    return (
+        abs(colour.red() - target.red())
+        + abs(colour.green() - target.green())
+        + abs(colour.blue() - target.blue())
+        < 40
+    )
+
+
+def test_the_tone_takes_an_instrument_of_the_soundfont_from_the_page(page, tmp_path):
+    from euterpes.ui import soundfonts
+    from tests.dsp.sf2_builder import simple_font
+
+    assert [page._sound.itemText(i) for i in range(page._sound.count())] == ["Pure tone"]
+    assert not page._sound.isEnabled(), "nothing to choose without a soundfont"
+    soundfonts._opened = None
+    settings.put(settings.SOUNDFONT_PATH, str(simple_font(tmp_path / "mine.sf2")))
+    announced = []
+    soundfonts.on_change(lambda: announced.append(settings.get(settings.SOUNDFONT_TUNER)) or "")
+    try:
+        page.refresh_sounds()
+        names = [page._sound.itemText(i) for i in range(page._sound.count())]
+        assert names == ["Pure tone", "Test Piano", "Test Organ"]
+        page._sound.setCurrentIndex(2)
+        page._sound.activated.emit(2)
+        assert settings.get(settings.SOUNDFONT_TUNER) == "0:19"
+        assert announced == ["0:19"], "the tone was not told to change its sound"
+    finally:
+        soundfonts._listeners.pop()
+        settings.put(settings.SOUNDFONT_PATH, "")
+        settings.put(settings.SOUNDFONT_TUNER, "")
+        soundfonts._opened = None

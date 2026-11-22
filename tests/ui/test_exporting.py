@@ -11,9 +11,9 @@ from PySide6.QtWidgets import QApplication
 from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
 from euterpes.ui.exporting import export_pdf, export_png, export_svg
-from euterpes.ui.main_window import welcome_text
 from euterpes.ui.papers import chosen_paper, custom_paper
 from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet as minuet_text
 
 
 def _media_box(data: bytes) -> tuple[float, float]:
@@ -32,7 +32,7 @@ def font():
 
 @pytest.fixture(scope="module")
 def minuet():
-    return parse(welcome_text()).score
+    return parse(minuet_text()).score
 
 
 def pages(data: bytes) -> int:

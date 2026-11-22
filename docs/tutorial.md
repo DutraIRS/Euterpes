@@ -9,7 +9,7 @@ Prefer a game? *Help ▸ Orpheus Prepares* teaches the same skills as a short ad
 1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it.
 2. Start Euterpes.
 
-**You should see** the Write page with *Minuet in G* by Christian Petzold: LilyPond text on the left, the staff on the right. If a window asks where your library should live, accept the suggestion for now.
+**You should see** the Write page with the *Song of Seikilos*, the oldest whole song known: LilyPond text on the left, the staff on the right. If a window asks where your library should live, accept the suggestion for now.
 
 ![The Write page](../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@ Try the **Tempo** box beside Play: 50 plays at half speed. The score is unchange
 
 ## 3. Keep time
 
-Click the **Click** button in the bottom bar.
+Click the **Metronome** button in the bottom bar. It opens the Metronome page; under *With the score*, tick **Click along with the music** and set **Count-in** to 1. Go back to **Write** and press Play.
 
-**You should see** a small pendulum swing in the bar while the music plays, and hear a click on every beat. Set **Count-in** to 1 and press Play: one bar of clicks comes first.
+**You should see** one bar of clicks first, then a click on every beat, and a small pendulum swinging beside the Metronome button while the music plays.
 
 ## 4. Change a note in the text
 
@@ -80,11 +80,11 @@ Press **Ctrl+S** and give the score a name. Then click **Export** in the toolbar
 
 **You should see** a menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML and a copy as LilyPond. Choose *Export as PDF* and open the file.
 
-## 12. Practise
+## 12. Practice
 
-Open **Practise** (**Ctrl+2**). Choose your part, for example *Right hand*, leave the input on *On-screen and computer keys* and press **Start practising**.
+Open **Practice** (**Ctrl+2**). Choose your part, for example *Right hand*, leave the input on *On-screen and computer keys* and press **Start practicing**.
 
-![The Practise page](../website/assets/screenshots/practise-light.png)
+![The Practice page](../website/assets/screenshots/practice-light.png)
 
 Play the highlighted note on the on-screen keys (or the computer's A, S, D, F… row). In *Wait for me* the music holds until you play the right note.
 
@@ -94,7 +94,7 @@ Play the highlighted note on the on-screen keys (or the computer's A, S, D, F…
 
 Hold **Alt** and drag across two or three bars of the score, then press the Loop button in the bottom bar. Tick *Start slower, then speed up* to begin at 60 per cent and gain 10 per cent each pass.
 
-**You should see** the bars shaded and the music return to their start each time. See [Practising](practice.md).
+**You should see** the bars shaded and the music return to their start each time. See [Practicing](practice.md).
 
 ## 14. Tune an instrument (optional)
 
@@ -108,7 +108,7 @@ Open **Tuner** (**Ctrl+3**). Choose an instrument, for example *Violin*, and pre
 
 - **Metronome** (**Ctrl+4**): a stand-alone click with tap tempo.
 - **Composition** (**Ctrl+5**): add a staff for a flute, a cello and more.
-- **Library** (**Ctrl+6**): the pieces you keep. *Open to practise* opens one.
+- **Library** (**Ctrl+6**): the pieces you keep. *Open to practice* opens one.
 - *View ▸ Theme*: try Dark or Sepia.
 
 ## What next?

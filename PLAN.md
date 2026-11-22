@@ -3,7 +3,7 @@
 Working name: **Euterpes** (Εὐτέρπης, "of Euterpe", the Muse of music). Written on 2026-11-16. Nothing is committed yet.
 
 This is the plan for the program in your brief: a free, public-domain program for writing, hearing and
-practising music, for Windows first, then Linux, Android and iOS.
+practicing music, for Windows first, then Linux, Android and iOS.
 
 How to read it:
 
@@ -745,7 +745,7 @@ fully with neither tier installed, and both tiers' licences allow this redistrib
 - Automatic note detection stays the default (whatever is played is matched to its nearest
   note, as now), alongside a fixed mode that keeps comparing to one chosen note or string, for
   tuning by ear against a held reference.
-- A history chart of tuning accuracy: cents off plotted over a practising session, and session
+- A history chart of tuning accuracy: cents off plotted over a practicing session, and session
   summaries over time, so for instance a flautist can see whether their pitch tends to flatten
   as a session goes on.
 
@@ -866,9 +866,9 @@ icon, and a serif display face from system fonts. No external fonts. Light and d
 
 Pages:
 
-- **Landing:** what it is, the three areas (write, listen, practise), screenshots, downloads.
+- **Landing:** what it is, the three areas (write, listen, practice), screenshots, downloads.
 - **Docs:** getting started, writing music (a short LilyPond primer), the editor, listening and the
-  metronome, practising, scanning, keyboard shortcuts, FAQ, privacy.
+  metronome, practicing, scanning, keyboard shortcuts, FAQ, privacy.
 - **Development:** architecture, building, contributing, the decision records, the code reference.
 - **Privacy policy**, which the Store asks for.
 

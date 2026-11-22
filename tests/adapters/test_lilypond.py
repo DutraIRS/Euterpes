@@ -82,12 +82,34 @@ def test_find_again_notices_a_newly_chosen_place(tmp_path, monkeypatch):
 
 
 def test_engraving_returns_the_pdf(tmp_path, monkeypatch):
+    """LilyPond 2.26, like every version since 2.23.12, has no safe mode: it is not asked for."""
     program, log = make_fake_lilypond(tmp_path / "bin", monkeypatch)
     pages = LilyPondAdapter(str(program)).engrave(SCORE, "pdf")
     assert pages == (b"%PDF-1.4\n% fake\n",)
     arguments = runs(log)[0]["args"]
-    assert "-dsafe" in arguments and "--format=pdf" in arguments
+    assert "-dsafe" not in arguments and "--format=pdf" in arguments
     assert "-dno-point-and-click" in arguments
+
+
+def test_an_older_lilypond_still_runs_in_its_safe_mode(tmp_path, monkeypatch):
+    program, log = make_fake_lilypond(tmp_path / "bin", monkeypatch)
+    monkeypatch.setenv("FAKE_LILYPOND_VERSION", "2.22.2")
+    LilyPondAdapter(str(program)).engrave(SCORE, "pdf")
+    assert "-dsafe" in runs(log)[0]["args"]
+
+
+def test_the_version_is_asked_once_for_many_engravings(tmp_path, monkeypatch):
+    from euterpes.adapters import lilypond
+
+    program, _log = make_fake_lilypond(tmp_path / "bin", monkeypatch)
+    asked = []
+    real = lilypond.reported_version
+    monkeypatch.setattr(lilypond, "reported_version", lambda path: asked.append(path) or real(path))
+    adapter = LilyPondAdapter(str(program))
+    for _ in range(3):
+        adapter.engrave(SCORE, "pdf")
+    assert len(asked) == 1
+    assert real(program) == (2, 26, 0)
 
 
 def test_svg_pages_come_in_order_with_links_when_asked(tmp_path, monkeypatch):

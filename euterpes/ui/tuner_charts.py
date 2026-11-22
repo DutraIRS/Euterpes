@@ -2,8 +2,9 @@
 
 Both are single series, named by their titles: the session line in the accent colour over a
 band in the success colour that marks the in-tune zone (labelled, never colour alone), and the
-past sessions as bars of their in-tune share. Text uses the theme's text colours; the mouse
-shows the value under it.
+past sessions as bars of their in-tune share. The session line spans the whole session, from
+its first reading on the left to now on the right, so a slow drift over twenty minutes shows
+as a slope. Text uses the theme's text colours; the mouse shows the value under it.
 """
 
 from __future__ import annotations
@@ -18,17 +19,25 @@ from euterpes.core.tuning import IN_TUNE_CENTS, SessionSummary
 from euterpes.i18n import _
 from euterpes.ui import theme
 
-WINDOW_SECONDS = 120.0
-"""How much of the session the line shows: the last two minutes."""
+MIN_SPAN_SECONDS = 60.0
+"""The width of the chart stands for at least a minute: the first seconds do not stretch."""
 
-GAP_SECONDS = 0.6
-"""A pause longer than this breaks the line, so silence is not drawn as a slope."""
+GAP_POINTS = 2.5
+"""A pause longer than this many chart points breaks the line: silence is not a slope."""
 
 _LEFT, _RIGHT, _TOP, _BOTTOM = 40.0, 10.0, 10.0, 8.0
+_TIME_ROW = 14.0
+"""Room under the session chart for its time labels."""
 
 
-def _plot_area(widget: QWidget) -> QRectF:
-    return QRectF(_LEFT, _TOP, widget.width() - _LEFT - _RIGHT, widget.height() - _TOP - _BOTTOM)
+def _plot_area(widget: QWidget, bottom: float = _BOTTOM) -> QRectF:
+    return QRectF(_LEFT, _TOP, widget.width() - _LEFT - _RIGHT, widget.height() - _TOP - bottom)
+
+
+def clock_text(seconds: float) -> str:
+    """Seconds as minutes and seconds, such as ``12:05``."""
+    whole = max(int(seconds), 0)
+    return f"{whole // 60}:{whole % 60:02d}"
 
 
 def _empty(painter: QPainter, area: QRectF, text: str) -> None:
@@ -37,32 +46,43 @@ def _empty(painter: QPainter, area: QRectF, text: str) -> None:
 
 
 class TuningChart(QWidget):
-    """Cents off over the last two minutes of the session."""
+    """Cents off over the whole of the session, from its start to now."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumHeight(80)
+        self.setMinimumHeight(90)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setMouseTracking(True)
         self._readings: Sequence[tuple[float, float]] = ()
+        self._slice = 0.25
 
-    def set_readings(self, readings: Sequence[tuple[float, float]]) -> None:
-        """Show these (seconds, cents) readings, oldest first."""
+    def set_readings(
+        self, readings: Sequence[tuple[float, float]], slice_seconds: float = 0.25
+    ) -> None:
+        """Show these (seconds, cents) points, oldest first, each ``slice_seconds`` long."""
         self._readings = readings
+        self._slice = slice_seconds
         self.update()
 
     def _y(self, area: QRectF, cents: float) -> float:
         return area.center().y() - max(min(cents, 50.0), -50.0) / 50.0 * area.height() / 2
 
-    def _x(self, area: QRectF, seconds: float, latest: float) -> float:
-        return area.right() - (latest - seconds) / WINDOW_SECONDS * area.width()
+    def _span(self) -> tuple[float, float]:
+        """When the session started, and how many seconds the chart's width stands for."""
+        first = self._readings[0][0] - self._slice / 2
+        latest = self._readings[-1][0] + self._slice / 2
+        return first, max(latest - first, MIN_SPAN_SECONDS)
+
+    def _x(self, area: QRectF, seconds: float) -> float:
+        first, span = self._span()
+        return area.left() + (seconds - first) / span * area.width()
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
-        """Paint the in-tune band, the scale and the line."""
+        """Paint the in-tune band, the scale, the time and the line."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         current = theme.current()
-        area = _plot_area(self)
+        area = _plot_area(self, _BOTTOM + _TIME_ROW)
         band = QColor(current.success)
         band.setAlpha(46)
         top, bottom = self._y(area, IN_TUNE_CENTS), self._y(area, -IN_TUNE_CENTS)
@@ -86,18 +106,17 @@ class TuningChart(QWidget):
             _empty(painter, area, _("Play a note to start the chart"))
         else:
             self._line(painter, area)
+            self._times(painter, area)
         painter.end()
 
     def _line(self, painter: QPainter, area: QRectF) -> None:
-        latest = self._readings[-1][0]
         path = QPainterPath()
         previous: float | None = None
         for seconds, cents in self._readings:
-            if latest - seconds > WINDOW_SECONDS:
-                continue
-            point = QPointF(self._x(area, seconds, latest), self._y(area, cents))
-            if previous is None or seconds - previous > GAP_SECONDS:
+            point = QPointF(self._x(area, seconds), self._y(area, cents))
+            if previous is None or seconds - previous > GAP_POINTS * self._slice:
                 path.moveTo(point)
+                path.lineTo(point + QPointF(0.01, 0.0))  # a lone point still shows as a dot
             else:
                 path.lineTo(point)
             previous = seconds
@@ -107,20 +126,31 @@ class TuningChart(QWidget):
         painter.setPen(pen)
         painter.drawPath(path)
 
+    def _times(self, painter: QPainter, area: QRectF) -> None:
+        """The session's start under the left end, how long it has been under the right."""
+        first, span = self._span()
+        latest = self._readings[-1][0] + self._slice / 2 - first
+        painter.setPen(theme.current().q("text_muted"))
+        row = QRectF(area.left(), area.bottom() + 2, area.width(), _TIME_ROW)
+        painter.drawText(row, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, "0:00")
+        right = row.adjusted(0, 0, -(1 - min(latest / span, 1.0)) * row.width(), 0)
+        painter.drawText(
+            right, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, clock_text(latest)
+        )
+
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Show the reading under the mouse."""
+        """Show the reading under the mouse, and when in the session it was."""
         if not self._readings:
             return
-        area = _plot_area(self)
-        latest = self._readings[-1][0]
+        area = _plot_area(self, _BOTTOM + _TIME_ROW)
+        first, _span = self._span()
         x = event.position().x()
-        seconds, cents = min(
-            self._readings, key=lambda item: abs(self._x(area, item[0], latest) - x)
-        )
-        ago = latest - seconds
+        seconds, cents = min(self._readings, key=lambda item: abs(self._x(area, item[0]) - x))
         QToolTip.showText(
             event.globalPosition().toPoint(),
-            _("{cents} ¢, {seconds} s ago").format(cents=f"{cents:+.0f}", seconds=f"{ago:.0f}"),
+            _("{cents} ¢ at {time}").format(
+                cents=f"{cents:+.0f}", time=clock_text(seconds - first)
+            ),
             self,
         )
 

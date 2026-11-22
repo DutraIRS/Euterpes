@@ -344,6 +344,37 @@ class VoiceNumberNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class LyricToken:
+    """One item of a line of lyrics.
+
+    Attributes:
+        kind: ``word`` (a syllable), ``hyphen`` (``--``), ``extender`` (``__``) or ``skip``
+            (``_``, a note sung on the syllable before).
+        text: The syllable, for a word; empty otherwise.
+        span: Where it is written.
+    """
+
+    kind: str
+    text: str
+    span: Span
+
+
+@dataclass(frozen=True, slots=True)
+class LyricsNode(Node):
+    r"""A line of lyrics: ``\addlyrics``, ``\lyricsto "name"``, or ``\lyricmode`` kept for later.
+
+    Attributes:
+        voice: The voice it is sung to, by name; empty for the music written just before it.
+        tokens: Its syllables and the hyphens, extenders and skips between them, in order.
+        body: Where its braces are written, the place an edit rewrites the line.
+    """
+
+    voice: str
+    tokens: tuple[LyricToken, ...]
+    body: Span
+
+
+@dataclass(frozen=True, slots=True)
 class NoteSyntax:
     """Where and how one note, chord or rest is written, for edits that change it exactly.
 

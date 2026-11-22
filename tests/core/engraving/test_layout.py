@@ -8,17 +8,18 @@ from euterpes.core.engraving import Curve, LayoutOptions, layout_score
 from euterpes.core.engraving.notation import pitch_at, staff_position
 from euterpes.core.lilypond import parse
 from euterpes.paths import resource_path
+from tests.builders import MINUET
 
 
 def _score(name):
-    if name == "welcome":
-        return parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8")).score
+    if name == "minuet":
+        return parse(MINUET.read_text(encoding="utf-8")).score
     path = Path(resource_path("library_seed")) / name / f"{name}.ly"
     return parse(path.read_text(encoding="utf-8")).score
 
 
 @pytest.fixture(
-    scope="module", params=["welcome", "mozart-menuet-kv-2", "chopin-nocturne-op-9-no-2"]
+    scope="module", params=["minuet", "mozart-menuet-kv-2", "chopin-nocturne-op-9-no-2"]
 )
 def laid_out(request):
     score = _score(request.param)

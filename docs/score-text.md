@@ -16,11 +16,11 @@ A minimal score:
 }
 ```
 
-The bundled `euterpes/resources/scores/welcome.ly` (*Minuet in G*) is a larger example.
+The bundled `euterpes/resources/scores/welcome.ly` (the *Song of Seikilos*, with its words in Greek and in Latin letters) is a larger example.
 
 ## What is understood
 
-Euterpes reads the common part of LilyPond, including the six pieces of the library:
+Euterpes reads the common part of LilyPond, including the seven pieces of the library:
 
 - relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with `\include "english.ly"`),
 - chords, ties, slurs, tuplets, grace notes, and several voices and staves (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),

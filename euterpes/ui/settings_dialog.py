@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFormLayout,
     QLabel,
     QListWidget,
@@ -36,7 +37,7 @@ NAV_WIDTH = 160
 NAV_ROW_HEIGHT = 34
 
 EFFECT_LABELS = {
-    "head": N_("Throb the note head"),
+    "head": N_("Throb the head of the note at the cursor"),
     "halo": N_("Expanding halo ring"),
     "glow": N_("Glowing aura"),
     "sparks": N_("Flying sparks"),
@@ -56,6 +57,8 @@ class OptionsDialog(QDialog):
 
     theme_changed = Signal(str)
     score_theme_changed = Signal(str)
+    spacing_changed = Signal()
+    """The page margin or the room between lines or staves of the score changed."""
     font_size_changed = Signal(int)
 
     def __init__(
@@ -145,6 +148,19 @@ class OptionsDialog(QDialog):
         self.landscape.setChecked(settings.get(settings.SCORE_PAPER_LANDSCAPE))
         self.landscape.toggled.connect(self._paper_turned)
         self._custom_visible()
+        self.margin = self._measure(settings.SCORE_MARGIN, 5.0, 50.0, 1.0, " mm")
+        self.margin.setToolTip(_("The blank rim around the music on each page, and in a PDF."))
+        self.line_space = self._measure(settings.SCORE_LINE_SPACE, 2.0, 24.0, 0.5, "")
+        self.line_space.setToolTip(
+            _(
+                "The free room between two lines of music, in staff spaces (the gap between "
+                "two lines of a staff)."
+            )
+        )
+        self.staff_space = self._measure(settings.SCORE_STAFF_SPACE, 3.0, 24.0, 0.5, "")
+        self.staff_space.setToolTip(
+            _("The free room between the staves of one line of music, in staff spaces.")
+        )
         self.font_size = QSpinBox()
         self.font_size.setRange(8, 28)
         self.font_size.setSuffix(" pt")
@@ -163,6 +179,9 @@ class OptionsDialog(QDialog):
         form.addRow("", self.landscape)
         form.addRow(_("Custom width"), self.paper_width)
         form.addRow(_("Custom height"), self.paper_height)
+        form.addRow(_("Page margins"), self.margin)
+        form.addRow(_("Space between lines of music"), self.line_space)
+        form.addRow(_("Space between staves"), self.staff_space)
         form.addRow(_("Text size of the editor"), self.font_size)
         lay.addLayout(form)
         lay.addWidget(self.wrap)
@@ -187,13 +206,17 @@ class OptionsDialog(QDialog):
         self.pendulum.setChecked(settings.get(settings.SHOW_PENDULUM))
         self.pendulum.toggled.connect(lambda on: settings.put(settings.SHOW_PENDULUM, on))
         form = QFormLayout()
-        form.addRow(_("Input delay when practising"), self.delay)
+        form.addRow(_("Input delay when practicing"), self.delay)
         lay.addLayout(form)
         lay.addWidget(self.pendulum)
-        lay.addWidget(QLabel(_("Effects on the current note")))
+        lay.addWidget(QLabel(_("Effects")))
         self._effect_boxes: dict[str, QCheckBox] = {}
         active_effects = set(settings.get(settings.PRACTICE_EFFECTS))
         for key, label in EFFECT_LABELS.items():
+            if key == "halo":
+                bursts = QLabel(_("Bursting from each note you hit, as in a rhythm game:"))
+                bursts.setProperty("role", "caption")
+                lay.addWidget(bursts)
             box = QCheckBox(_(label))
             box.setChecked(key in active_effects)
             box.toggled.connect(lambda on, k=key: self._toggle_effect(k, on))
@@ -252,6 +275,23 @@ class OptionsDialog(QDialog):
         if settings.get(settings.SCORE_PAPER) == "custom":
             settings.put(settings.SCORE_PAPER_WIDTH, float(self.paper_width.value()))
             settings.put(settings.SCORE_PAPER_HEIGHT, float(self.paper_height.value()))
+
+    def _measure(
+        self, key: str, low: float, high: float, step: float, suffix: str
+    ) -> QDoubleSpinBox:
+        """A box for one measure of the page, kept in the settings as it changes."""
+        box = QDoubleSpinBox()
+        box.setRange(low, high)
+        box.setSingleStep(step)
+        box.setDecimals(1)
+        box.setSuffix(suffix)
+        box.setValue(settings.get(key))
+        box.valueChanged.connect(lambda value: self._measure_chosen(key, value))
+        return box
+
+    def _measure_chosen(self, key: str, value: float) -> None:
+        settings.put(key, float(value))
+        self.spacing_changed.emit()
 
     def _paper_turned(self, on: bool) -> None:
         settings.put(settings.SCORE_PAPER_LANDSCAPE, on)

@@ -1,14 +1,14 @@
 {
-  "name": "practise",
-  "title": "Practising",
-  "intro": "Practising with Euterpes: it listens, waits for you, and shows what you played.",
+  "name": "practice",
+  "title": "Practicing",
+  "intro": "Practicing with Euterpes: it listens, waits for you, and shows what you played.",
   "theme": "light",
   "poster_step": 3,
   "steps": [
     {
-      "say": "Choose the piece and open the practise page.",
+      "say": "Choose the piece and open the practice page.",
       "action": "open_page",
-      "args": {"page": "practise"}
+      "args": {"page": "practice"}
     },
     {
       "say": "Wait for me mode: the music holds its breath until you play the right keys.",
@@ -39,7 +39,7 @@
       "args": {"notes": 5}
     },
     {
-      "say": "The run ends with counts of what went well, and what to practise next.",
+      "say": "The run ends with counts of what went well, and what to practice next.",
       "action": "finish_practice"
     }
   ]

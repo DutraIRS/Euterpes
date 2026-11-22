@@ -25,7 +25,8 @@ from euterpes.core.engraving.notation import (
     stem_up,
     tied_over,
 )
-from euterpes.core.model import Bar, Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import Bar, Clef, Event, EventKind, Score, Staff, Voice
+from euterpes.core.pitch import Key
 
 SPACING_BASE = 1.6
 """The room after a semiquaver, in staff spaces."""
@@ -36,6 +37,16 @@ SPACING_STEP = 1.2
 SMALLEST_ROOM = 1.2
 GRACE_ROOM = 1.3
 """The room each grace note takes before its main note."""
+GRACE_GAP = 0.6
+"""The clear room between the last grace note (its flag and slash) and its main note."""
+LYRIC_SIZE = 1.7
+"""The size lyrics are set in, in staff spaces."""
+
+
+def lyric_width(text: str) -> float:
+    """About how wide a syllable is set, in staff spaces: an average letter is half its size."""
+    return len(text) * LYRIC_SIZE * 0.52
+
 
 ACCIDENTAL_ROOM = 1.15
 DOT_ROOM = 0.5
@@ -56,6 +67,8 @@ class Column:
     lead: float
     tail: float
     room: float
+    clef: float = 0.0
+    """The part of ``lead`` taken by a small clef when the clef changes here, leftmost."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,26 +119,13 @@ def analyse(score: Score) -> Analysis:
 
 
 def positions(event: Event, staff: Staff) -> list[int]:
-    """The staff positions of the notes of an event.
+    """The staff positions of the notes of an event, read in the clef in force where it starts.
 
-    A note whose event ends exactly at a clef change is already read in the new clef: the
-    composer wrote the pitch thinking past the change, so when the new clef needs fewer
-    ledger lines it sits (and takes its ledger lines) where the new clef puts it.
+    A note before a change of clef is read in the clef it was written under, however low or
+    high it goes; the change applies from its own position on.
     """
     clef = staff.clef_at(event.onset)
-    at_end = [change for change in staff.clefs if change.position == event.end]
-    if at_end:
-        new = at_end[0].clef
-        mine = _ledger_cost([staff_position(note.pitch, clef) for note in event.notes])
-        theirs = _ledger_cost([staff_position(note.pitch, new) for note in event.notes])
-        if theirs < mine:
-            clef = new
     return [staff_position(note.pitch, clef) for note in event.notes]
-
-
-def _ledger_cost(position_list: list[int]) -> int:
-    """How many ledger lines the positions need, counting both sides of the staff."""
-    return sum((abs(position) - 4 + 1) // 2 for position in position_list if abs(position) > 4)
 
 
 def space(time: Fraction) -> float:
@@ -173,7 +173,10 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
                 analysis.up[event.id] = up
                 analysis.beamed.add(event.id)
         for event in voice.events:
-            if event.kind is EventKind.NOTE and event.id not in analysis.up:
+            if event.kind is EventKind.NOTE and event.grace and event.id not in analysis.up:
+                # Grace notes point up, wherever they sit, unless they are a lower voice's.
+                analysis.up[event.id] = voice.number == 0 or voice.number % 2 == 1
+            elif event.kind is EventKind.NOTE and event.id not in analysis.up:
                 analysis.up[event.id] = stem_up(positions(event, staff), voice.number)
 
 
@@ -192,14 +195,51 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
         leads[onset] = max(leads.get(onset, 0.0), lead)
         tails[onset] = max(tails.get(onset, 0.0), tail)
     for (onset, _), count in graces.items():
-        leads[onset] = max(leads.get(onset, 0.6), 0.6) + count * GRACE_ROOM
+        leads[onset] = max(leads.get(onset, 0.6), 0.6) + count * GRACE_ROOM + GRACE_GAP
         tails.setdefault(onset, 0.6)
+    clefs: dict[Fraction, float] = {}
+    for onset in _clef_changes_inside(analysis.score, bar):
+        if onset in leads:  # room for the small clef before the notes it applies to
+            leads[onset] += CLEF_CHANGE_ROOM
+            clefs[onset] = CLEF_CHANGE_ROOM
     onsets = sorted(leads) or [bar.start]
     ends = [*onsets[1:], bar.end]
     return [
-        Column(onset, leads.get(onset, 0.6), tails.get(onset, 0.6), space(end - onset))
+        Column(
+            onset,
+            leads.get(onset, 0.6),
+            tails.get(onset, 0.6),
+            space(end - onset),
+            clefs.get(onset, 0.0),
+        )
         for onset, end in zip(onsets, ends, strict=True)
     ]
+
+
+CLEF_CHANGE_ROOM = 2.2
+"""The room a small clef takes when the clef changes inside a bar, with its gap."""
+
+
+def clef_before(staff: Staff, position: Fraction) -> Clef:
+    """The clef in force just before a position: what a bar line at that position closes."""
+    earlier = [change for change in staff.clefs if change.position < position]
+    return earlier[-1].clef if earlier else staff.clef_at(position)
+
+
+def key_before(staff: Staff, position: Fraction) -> Key:
+    """The key in force just before a position."""
+    earlier = [change for change in staff.keys if change.position < position]
+    return earlier[-1].key if earlier else staff.key_at(position)
+
+
+def _clef_changes_inside(score: Score, bar: Bar) -> set[Fraction]:
+    """The positions inside a bar, not at its start, where some staff changes clef."""
+    return {
+        change.position
+        for staff in score.staves
+        for change in staff.clefs
+        if bar.start < change.position < bar.end
+    }
 
 
 def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
@@ -222,4 +262,7 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
     flag = flag_glyph(event.duration, up) if has_stem(event.duration) else None
     if flag is not None and up and event.id not in analysis.beamed:
         tail += metrics.box(flag).width
+    if event.lyrics:  # a syllable needs its own width under the note, half on either side
+        half = max(lyric_width(syllable.text) for syllable in event.lyrics) / 2 + 0.3
+        lead, tail = max(lead, half), max(tail, half)
     return lead, tail

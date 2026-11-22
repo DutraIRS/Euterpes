@@ -1,5 +1,21 @@
 ; Inno Setup script for Euterpes. Built by packaging/build.ps1.
-#define AppName "Euterpes"
+;
+; packaging/test_installer.ps1 builds a probe copy with other names (/DAppName=, /DAppGuid=,
+; /DSettingsKey=, /DSourceDir=), so a test install never touches the real one or its settings.
+#ifndef AppName
+  #define AppName "Euterpes"
+#endif
+#ifndef AppGuid
+  #define AppGuid "8D40A28E-6C73-4E5C-A74E-9F4A6D885C10"
+#endif
+#ifndef SettingsKey
+  ; QSettings keeps the preferences under Software\<organisation>\<application>.
+  #define SettingsKey "Software\Euterpes"
+#endif
+#ifndef SourceDir
+  #define SourceDir "..\dist\Euterpes"
+#endif
+#define PreferencesKey SettingsKey + "\Euterpes"
 #define AppVersion GetEnv("EUTERPES_VERSION")
 #if AppVersion == ""
   #error Build with packaging/build.ps1, which sets EUTERPES_VERSION.
@@ -9,7 +25,7 @@
 #define AppExeName "Euterpes.exe"
 
 [Setup]
-AppId={{8D40A28E-6C73-4E5C-A74E-9F4A6D885C10}
+AppId={{{#AppGuid}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -49,7 +65,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "associate"; Description: "Associate .ly score files with {#AppName}"; GroupDescription: "File associations:"
 
 [Files]
-Source: "..\dist\Euterpes\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
@@ -67,8 +83,13 @@ Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; F
 
 [Code]
 const
-  SettingsKey = 'Software\Euterpes';
-  LibraryKey = 'Software\Euterpes\Euterpes\library';
+  SettingsKey = '{#SettingsKey}';
+  LibraryKey = '{#PreferencesKey}\library';
+  { QSettings reads the key sound/soundfont as the value 'soundfont' of the subkey 'sound'. }
+  SoundKey = '{#PreferencesKey}\sound';
+  { Bank 0, program 0 is the Acoustic Grand Piano in every General MIDI soundfont. }
+  GrandPiano = '0:0';
+  StandardSoundfont = 1;
 
 { The library folder chosen in Euterpes, or an empty string. }
 function LibraryFolder(): String;
@@ -100,22 +121,93 @@ end;
 var
   DataForm: TSetupForm;
   DeleteDataCheck: TNewCheckbox;
-  SoundChoice: Integer;
+  SoundChoice: Integer;  { an index into the soundfont arrays, or -1 for none }
+  SoundfontFetched: Boolean;
   SoundRadios: array of TNewRadioButton;
-  SoundfontNames, SoundfontSizes, SoundfontURLs: array of String;
+  SoundfontKeys, SoundfontNames, SoundfontSizes, SoundfontLicences: array of String;
+  SoundfontFiles, SoundfontURLs, SoundfontHashes: array of String;
+  DownloadPage: TDownloadWizardPage;
 
-{ The soundfonts the installer can fetch. A choice must have a verified URL; the
-  downloader refuses anything else, so a dead link can never ship as an option.
-  Adding a tier later is one line here: name, size, URL. }
+{ One soundfont the installer can fetch. The URL names one fixed version of the file and the
+  SHA-256 is that version's: the download is refused unless the file matches, so a moved or
+  changed file can never be installed. }
+procedure AddSoundfont(Key, Name, Size, Licence, FileName, Url, Hash: String);
+var
+  I: Integer;
+begin
+  I := GetArrayLength(SoundfontKeys);
+  SetArrayLength(SoundfontKeys, I + 1);
+  SetArrayLength(SoundfontNames, I + 1);
+  SetArrayLength(SoundfontSizes, I + 1);
+  SetArrayLength(SoundfontLicences, I + 1);
+  SetArrayLength(SoundfontFiles, I + 1);
+  SetArrayLength(SoundfontURLs, I + 1);
+  SetArrayLength(SoundfontHashes, I + 1);
+  SoundfontKeys[I] := Key;
+  SoundfontNames[I] := Name;
+  SoundfontSizes[I] := Size;
+  SoundfontLicences[I] := Licence;
+  SoundfontFiles[I] := FileName;
+  SoundfontURLs[I] := Url;
+  SoundfontHashes[I] := Hash;
+end;
+
+{ The free General MIDI soundfonts on offer, lightest first. Each was downloaded, hashed and
+  opened by Euterpes' own reader, and plays its grand piano (bank 0, program 0). }
 procedure FillSoundfontChoices();
 begin
-  SetArrayLength(SoundfontNames, 1);
-  SetArrayLength(SoundfontSizes, 1);
-  SetArrayLength(SoundfontURLs, 1);
-  SoundfontNames[0] := 'GeneralUser GS';
-  SoundfontSizes[0] := 'about 30 MB';
-  SoundfontURLs[0] :=
-    'https://raw.githubusercontent.com/ad-si/GeneralUser/master/GeneralUser.sf2';
+  AddSoundfont('light', 'Light: TimGM6mb', 'about 6 MB', 'GPL 2', 'TimGM6mb.sf2',
+    'https://raw.githubusercontent.com/craffel/pretty-midi/' +
+    'c58acefd146c2c6f33c4436d2d66859032bf3956/pretty_midi/TimGM6mb.sf2',
+    '82475b91a76de15cb28a104707d3247ba932e228bada3f47bba63c6b31aaf7a1');
+  AddSoundfont('standard', 'Standard: GeneralUser GS 2.0.3', 'about 32 MB',
+    'GeneralUser GS licence', 'GeneralUser-GS.sf2',
+    'https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/' +
+    '97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2',
+    '9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe');
+  AddSoundfont('best', 'Best: MuseScore General', 'about 216 MB', 'MIT',
+    'MuseScore_General.sf2',
+    'https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2',
+    'ee51d2c4b1525e70f19a45909c4fd7a2e26d91d115fa89dbf5a6bc413d8b9bf3');
+end;
+
+{ The soundfont the command line asks for: /SOUNDFONT=light, standard, best or none, or the
+  older /DOWNLOADSOUNDFONT for the standard one. -2 when it asks for nothing. }
+function SoundfontAsked(): Integer;
+var
+  I: Integer;
+  Value: String;
+begin
+  Result := -2;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/DOWNLOADSOUNDFONT') = 0 then
+      Result := StandardSoundfont;
+  Value := ExpandConstant('{param:SOUNDFONT|}');
+  if Value = '' then
+    Exit;
+  Result := -1;
+  for I := 0 to GetArrayLength(SoundfontKeys) - 1 do
+    if CompareText(Value, SoundfontKeys[I]) = 0 then
+      Result := I;
+end;
+
+{ What to download: the radio ticked on the sound page, or, in a silent install, only what the
+  command line asked for. }
+function ChosenSoundfont(): Integer;
+var
+  I: Integer;
+begin
+  if WizardSilent() then
+  begin
+    Result := SoundfontAsked();
+    if Result < -1 then
+      Result := -1;
+    Exit;
+  end;
+  Result := -1;
+  for I := 1 to GetArrayLength(SoundRadios) - 1 do
+    if SoundRadios[I].Checked then
+      Result := I - 1;
 end;
 
 procedure CreateDataForm();
@@ -189,35 +281,13 @@ begin
   CancelButton.Cancel := True;
 end;
 
-{ Whether the soundfont download was asked: /DOWNLOADSOUNDFONT, or the sound page. }
-function DownloadSoundfontAsked(): Boolean;
+{ Copy the downloaded soundfont into the program's own copies folder, where Options > Sound
+  lists it, and choose it in the preferences for the music and the tuner's tone. }
+procedure InstallSoundfont();
 var
-  I: Integer;
+  FileName, TargetFolder, TargetPath: String;
 begin
-  Result := (SoundChoice >= 0) and (SoundChoice < GetArrayLength(SoundfontNames));
-  for I := 1 to ParamCount do
-    if CompareText(ParamStr(I), '/DOWNLOADSOUNDFONT') = 0 then
-      Result := True;
-end;
-
-{ The chosen soundfont's URL, or an empty string for none or unknown. }
-function ChosenSoundfontURL(): String;
-begin
-  Result := '';
-  if (SoundChoice >= 0) and (SoundChoice < GetArrayLength(SoundfontURLs)) then
-    Result := SoundfontURLs[SoundChoice];
-end;
-
-{ Download the chosen soundfont into the program's own copies folder, and point the
-  preferences at it: sound/soundfont, sound/playbackPreset and sound/tunerPreset. }
-procedure DownloadSoundfont();
-var
-  Url, FileName, TargetFolder, TargetPath, BankProgram: String;
-begin
-  Url := ChosenSoundfontURL();
-  if Url = '' then
-    Exit;
-  FileName := 'GeneralUser.sf2';
+  FileName := SoundfontFiles[SoundChoice];
   TargetFolder := ExpandConstant('{localappdata}\{#AppName}\Soundfonts');
   TargetPath := TargetFolder + '\' + FileName;
   if not ForceDirectories(TargetFolder) then
@@ -225,84 +295,116 @@ begin
     Log('Could not create the Soundfonts folder: ' + TargetFolder);
     Exit;
   end;
-  try
-    DownloadTemporaryFile(Url, FileName, '', nil);
-  except
-    Log('The soundfont could not be downloaded from ' + Url);
-    Exit;
-  end;
-  if not CopyFile(ExpandConstant('{tmp}\' + FileName), TargetPath, False) then
+  if not FileCopy(ExpandConstant('{tmp}\') + FileName, TargetPath, False) then
   begin
     Log('The soundfont could not be saved to ' + TargetPath);
     Exit;
   end;
-  { Bank 0, program 0 is the Acoustic Grand Piano in every General MIDI soundfont. }
-  BankProgram := '0:0';
-  RegWriteStringValue(HKCU, SettingsKey + '\Euterpes', 'sound\soundfont', TargetPath);
-  RegWriteStringValue(HKCU, SettingsKey + '\Euterpes', 'sound\playbackPreset', BankProgram);
-  RegWriteStringValue(HKCU, SettingsKey + '\Euterpes', 'sound\tunerPreset', BankProgram);
+  RegWriteStringValue(HKCU, SoundKey, 'soundfont', TargetPath);
+  RegWriteStringValue(HKCU, SoundKey, 'playbackPreset', GrandPiano);
+  RegWriteStringValue(HKCU, SoundKey, 'tunerPreset', GrandPiano);
   Log('The soundfont was saved to ' + TargetPath + ' and chosen in the preferences.');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssPostInstall then
-    if DownloadSoundfontAsked() then
-      DownloadSoundfont();
+  if (CurStep = ssPostInstall) and SoundfontFetched then
+    InstallSoundfont();
 end;
 
-{ The page that asks which sound, if any, to download. Radios come from the
-  SoundfontNames array; one more radio at the end is the built-in pure tones. }
+function OnDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  if (ProgressMax > 0) and (Progress = ProgressMax) then
+    Log('Downloaded ' + FileName);
+  Result := True;
+end;
+
+{ Before installing, fetch the chosen soundfont with a progress bar. A failed or cancelled
+  download never stops the install: the program plays its built-in sound until one is added. }
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if CurPageID <> wpReady then
+    Exit;
+  SoundChoice := ChosenSoundfont();
+  SoundfontFetched := False;
+  if SoundChoice < 0 then
+    Exit;
+  DownloadPage.Clear;
+  DownloadPage.Add(SoundfontURLs[SoundChoice], SoundfontFiles[SoundChoice],
+    SoundfontHashes[SoundChoice]);
+  DownloadPage.Show;
+  try
+    try
+      DownloadPage.Download;
+      SoundfontFetched := True;
+    except
+      if DownloadPage.AbortedByUser then
+        Log('The soundfont download was cancelled.')
+      else
+      begin
+        Log('The soundfont could not be downloaded: ' + GetExceptionMessage);
+        SuppressibleMsgBox('The soundfont could not be downloaded: ' +
+          AddPeriod(GetExceptionMessage) + #13#10#13#10 +
+          'Euterpes is installed with its built-in sound. You can add a soundfont later ' +
+          'under Options > Sound.', mbInformation, MB_OK, IDOK);
+      end;
+    end;
+  finally
+    DownloadPage.Hide;
+  end;
+end;
+
+{ The page that asks which sound to download, if any: none, then each soundfont, lightest
+  first. The standard one is ticked unless the command line chose another. }
 procedure CreateSoundPage();
 var
   Page: TWizardPage;
   Intro: TNewStaticText;
-  I, Count: Integer;
+  I, Count, Ticked: Integer;
 begin
-  SoundChoice := 0;  { the recommended soundfont, unless the user picks otherwise }
   Page := CreateCustomPage(wpSelectTasks, 'Sound', 'Choose how the music and the tuner sound.');
   Intro := TNewStaticText.Create(Page);
   Intro.Parent := Page.Surface;
   Intro.Left := ScaleX(8);
-  Intro.Top := ScaleY(8);
+  Intro.Top := ScaleY(4);
   Intro.Width := Page.SurfaceWidth - ScaleX(16);
-  Intro.Height := ScaleY(56);
+  Intro.Height := ScaleY(52);
+  Intro.AutoSize := False;
   Intro.Wordwrap := True;
   Intro.Caption :=
     'Euterpes plays pure tones by itself. A soundfont gives it real instruments, and gives ' +
-    'the tuner its tone. You can add or change soundfonts later under Options ▸ Sound.';
-  Count := GetArrayLength(SoundfontNames) + 1;
+    'the tuner an instrument''s tone. The file is downloaded now, checked, and kept on this ' +
+    'computer; you can add or change soundfonts later under Options > Sound.';
+  Count := GetArrayLength(SoundfontKeys) + 1;
   SetArrayLength(SoundRadios, Count);
   for I := 0 to Count - 1 do
   begin
     SoundRadios[I] := TNewRadioButton.Create(Page);
     SoundRadios[I].Parent := Page.Surface;
     SoundRadios[I].Left := ScaleX(16);
-    SoundRadios[I].Top := ScaleY(72 + I * 44);
+    SoundRadios[I].Top := ScaleY(64 + I * 32);
     SoundRadios[I].Width := Page.SurfaceWidth - ScaleX(32);
-    if I < GetArrayLength(SoundfontNames) then
-      SoundRadios[I].Caption := SoundfontNames[I] +
-        '  (' + SoundfontSizes[I] + '), recommended'
+    if I = 0 then
+      SoundRadios[I].Caption := 'None: the built-in pure tones, nothing to download'
     else
-      SoundRadios[I].Caption := 'No soundfont: the built-in pure tones, nothing to download';
+      SoundRadios[I].Caption := SoundfontNames[I - 1] + '  (' + SoundfontSizes[I - 1] + ', ' +
+        SoundfontLicences[I - 1] + ')';
+    if I - 1 = StandardSoundfont then
+      SoundRadios[I].Caption := SoundRadios[I].Caption + ', recommended';
   end;
-  SoundRadios[SoundChoice].Checked := True;
-end;
-
-procedure CurPageChanged(CurPageID: Integer);
-var
-  I: Integer;
-begin
-  if CurPageID = wpReady then
-    for I := 0 to GetArrayLength(SoundRadios) - 1 do
-      if SoundRadios[I].Checked then
-        SoundChoice := I;
+  Ticked := SoundfontAsked();
+  if Ticked < -1 then
+    Ticked := StandardSoundfont;
+  SoundRadios[Ticked + 1].Checked := True;
 end;
 
 procedure InitializeWizard();
 begin
   FillSoundfontChoices();
   CreateSoundPage();
+  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing),
+    'Downloading the soundfont you chose...', @OnDownloadProgress);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

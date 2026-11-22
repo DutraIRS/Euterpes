@@ -78,7 +78,7 @@ def test_a_fixed_reading_measures_against_one_note_without_folding():
 def test_a_session_log_summarises_offset_spread_tuning_and_drift():
     from euterpes.core.tuning import SessionSummary, TuningLog
 
-    log = TuningLog(limit=100)
+    log = TuningLog()
     assert log.summary() is None
     for second in range(61):
         log.add(second, -second / 10)  # one cent flatter every ten seconds
@@ -91,10 +91,36 @@ def test_a_session_log_summarises_offset_spread_tuning_and_drift():
     assert SessionSummary.from_mapping(summary.to_mapping()) == summary
 
 
-def test_the_log_keeps_only_its_newest_readings():
+def test_a_long_session_is_summarised_whole_and_charted_whole_in_bounded_memory():
+    """Twenty minutes at sixty readings a second, flattening a cent a minute."""
+    from euterpes.core.tuning import CHART_POINTS, TuningLog
+
+    log = TuningLog()
+    for tick in range(20 * 60 * 60):
+        seconds = tick / 60
+        log.add(100.0 + seconds, 2.0 - seconds / 60)
+    summary = log.summary()
+    assert summary is not None
+    assert summary.readings == 72000
+    assert summary.minutes == pytest.approx(20.0, abs=0.01)
+    assert summary.drift_per_minute == pytest.approx(-1.0, abs=0.01)
+    chart = log.readings
+    assert len(chart) <= CHART_POINTS
+    assert chart[0][0] < 100.0 + 5  # the chart starts where the session started...
+    assert chart[-1][0] > 100.0 + 20 * 60 - 5  # ...and ends where it ended
+    assert chart[0][1] == pytest.approx(2.0, abs=0.1)
+    assert chart[-1][1] == pytest.approx(-18.0, abs=0.1)
+
+
+def test_readings_of_another_note_are_not_tuning():
     from euterpes.core.tuning import TuningLog
 
-    log = TuningLog(limit=3)
-    for second in range(5):
-        log.add(second, 0.0)
-    assert [seconds for seconds, _ in log.readings] == [2, 3, 4]
+    log = TuningLog()
+    for second in range(10):
+        log.add(second, 3.0)
+    log.add(10, 520.0)  # fixed mode, a string a fourth away
+    summary = log.summary()
+    assert summary is not None
+    assert summary.readings == 10
+    assert summary.mean_cents == pytest.approx(3.0)
+    assert summary.drift_per_minute == pytest.approx(0.0)

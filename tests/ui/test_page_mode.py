@@ -1,266 +1,304 @@
-"""Page mode: the score is shown one page at a time, and pages break at bars.
+"""Page mode: the score on sheets of paper stacked down the view, as a word processor shows them.
 
-The pages are fixed paper, the size a PDF preview would print: they do not change
-when the window does, unless no size was chosen, and the practice marks reach every page.
+The sheets are real paper (A4 holds 120 by 170 staff spaces of the printed 1.75 mm staff at
+any zoom) or fit the window. Every gesture lands where the note is drawn, on every sheet, and
+playback turns the pages.
 """
 
 from __future__ import annotations
 
 from fractions import Fraction
+from itertools import pairwise
 
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+
+from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.main_window import MainWindow, welcome_text
-from euterpes.ui.score_view import load_music_font
+from euterpes.ui.papers import by_key
+from euterpes.ui.score_view import SHEET_GAP, load_music_font
 from tests.fakes import FakeClock, RecordingSynth
+
+LONG = (
+    '\\version "2.26.0"\n\\score {\n  \\new PianoStaff <<\n'
+    "    \\new Staff \\relative c'' { \\time 4/4 " + "c4 d e f | g f e d | " * 12 + "}\n"
+    "    \\new Staff \\fixed c { \\clef bass \\time 4/4 " + "c2 g | e2 g | " * 12 + "}\n"
+    "  >>\n}\n"
+)
+
+
+def _window(qt, paper: str = "fit", size: tuple[int, int] = (1000, 600)):
+    from euterpes.ui.main_window import MainWindow
+
+    settings.put(settings.SCORE_PAPER, paper)
+    settings.put(settings.SCORE_PAGE_MODE, True)
+    settings.put(settings.TEXT_PANEL, False)
+    clock = FakeClock(10.0)
+    shown = MainWindow(Session(LONG), Player(clock, RecordingSynth()), load_music_font())
+    shown.resize(*size)
+    shown.show()
+    qt.processEvents()
+    return shown, clock
 
 
 @pytest.fixture
-def window(qt):
-    shown = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
-    )
-    shown.resize(900, 500)
-    shown.show()
-    qt.processEvents()
-    yield shown
+def paged(qt):
+    shown, clock = _window(qt)
+    yield shown, clock
     shown._session.set_text(shown._session._saved)
     shown.close()
 
 
-def test_every_system_fits_its_page(window):
-    window.set_page_mode(True)
-    page_height = max(window._view.height() / window._view.zoom - 6.0, 10.0)
-
-    for page in window._view._pages:
-        assert page, "a page was left empty"
-        top = page[0].top
-        bottom = max(system.bottom for system in page)
-        assert bottom - top <= page_height + 1.0
+def _is_cursor(colour) -> bool:
+    return colour.red() - colour.green() > 50 and colour.red() - colour.blue() > 50
 
 
-def test_a_system_never_straddles_a_bar_line(window):
-    window.set_page_mode(True)
-    bars = window._document.score.bars
-    assert bars, "the welcome score has no bars"
-    edges = {bar.start for bar in bars} | {bar.end for bar in bars}
-    for page in window._view._pages:
-        for system in page:
-            inside = system.start in edges and system.end in edges
-            assert inside, f"a system straddles a bar line: {system.start}–{system.end}"
+def _events_of(view, system, staff_row: int):
+    """The events drawn on one staff of one line, as (id, rect in the view)."""
+    tops = system.staff_tops
+    found = []
+    for event_id, box in view.layout.boxes.items():
+        middle = (box.top + box.bottom) / 2
+        if not system.top <= middle <= system.bottom:
+            continue
+        row = min(range(len(tops)), key=lambda i: abs(tops[i] + 2 - middle))
+        if row == staff_row:
+            found.append((event_id, view.event_rect(event_id)))
+    return found
 
 
-def test_turning_pages_stays_within_the_score(window):
-    window.set_page_mode(True)
-    window._view.turn_page(-1)
-    assert window._view.page == 0  # clamped at the first
-
-    window._view.turn_page(window._view.page_count - 1)
-    assert window._view.page == window._view.page_count - 1
-    window._view.turn_page(1)
-    assert window._view.page == window._view.page_count - 1  # clamped at the last
+def test_a_sheet_of_real_paper_holds_its_printed_measure_at_any_zoom():
+    width, height = by_key("A4").staff_spaces()
+    assert width == pytest.approx(210 / 1.75, abs=0.2)
+    assert height == pytest.approx(297 / 1.75, abs=0.2)
 
 
-def test_a_taller_zoom_makes_more_pages(window, qt):
-    window.set_page_mode(True)
-    before = window._view.page_count
-
-    window._view.set_zoom(16)
-    qt.processEvents()
-
-    assert window._view.page_count > before
-
-
-def test_turning_off_page_mode_shows_every_system(window):
-    window.set_page_mode(True)
-    window.set_page_mode(False)
-    shown = window._view._systems_in(0.0, 10_000.0, window._view.zoom)
-
-    assert len(shown) == len(window._view.layout.systems)
-
-
-def test_the_cursor_can_move_while_in_page_mode(window):
-    window.set_page_mode(True)
-    window._view.set_cursor(Fraction(1, 2))
-
-    assert window._view._cursor == Fraction(1, 2)
+def test_lines_are_laid_out_on_the_chosen_sheet_whatever_the_zoom(qt):
+    shown, _clock = _window(qt, "A4")
+    try:
+        view = shown._view
+        assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
+        line = view.page_size[0] - 2 * view.sheet_margin()
+        assert view.layout.options_width == pytest.approx(line)
+        shown._zoom(1.3)
+        qt.processEvents()
+        assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
+        assert view.layout.options_width == pytest.approx(line)
+        sheet = view._panes[0].sheet
+        assert sheet.width() == pytest.approx(view.page_size[0] * view.zoom)
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()
 
 
-def test_a_chosen_page_size_survives_window_resizes(window, qt):
-    window.set_page_mode(True)
-    window._view.set_page_size(120.0, 60.0)
-    qt.processEvents()
-    first = window._view.page_count
-    first_height = window._view.height()
-
-    window.resize(760, 420)
-    qt.processEvents()
-    window._view._fit_modes()
-    qt.processEvents()
-
-    assert window._view.page_count == first, "the paper changed with the window"
-    assert window._view.height() == first_height, "the stack of pages changed with the window"
+def test_the_sheets_stack_without_overlap_and_the_view_ends_with_the_last(paged):
+    shown, _clock = paged
+    view = shown._view
+    sheets = [pane.sheet for pane in view._panes]
+    assert len(sheets) == view.page_count > 1
+    for upper, lower in pairwise(sheets):
+        assert upper.bottom() < lower.top()
+    assert view.minimumHeight() == pytest.approx(sheets[-1].bottom() + SHEET_GAP, abs=2)
 
 
-def test_a_chosen_page_width_lays_the_systems_out_on_the_paper(window, qt):
-    window.set_page_mode(True)
-    window._view.set_page_size(60.0, 60.0)
-    qt.processEvents()
-    layout = window._view.layout
-
-    assert layout.options_width == pytest.approx(60.0 - 2 * window._view.PAGE_MARGIN_SPACES)
-    assert all(system.right <= 60.0 for system in layout.systems)
-
-
-def test_a_page_size_of_zero_follows_the_window_again(window, qt):
-    window.set_page_mode(True)
-    window._view.set_page_size(120.0, 60.0)
-    qt.processEvents()
-
-    window._view.set_page_size(0.0, 0.0)
-    qt.processEvents()
-    window.resize(680, 380)
-    qt.processEvents()
-    window._view._fit_modes()
-
-    view = window._view
-    viewport_height = view.parentWidget().height() if view.parentWidget() else 0
-    expected = max(viewport_height / view.zoom - 6.0, 10.0)
-    assert view._paper()[0] == pytest.approx(expected), "paper height ignored the viewport"
+def test_every_line_sits_inside_its_own_sheet(paged):
+    shown, _clock = paged
+    view = shown._view
+    for pane in view._panes:
+        for system in pane.systems:
+            assert pane.sheet.top() <= view.view_point(0, system.top).y()
+            assert view.view_point(0, system.bottom).y() <= pane.sheet.bottom()
 
 
-def test_a_click_maps_through_the_page_shift(window, qt):
-    """A click where page two's music is drawn reads the position of that music."""
-    from PySide6.QtCore import QPointF
+def test_playback_turns_the_pages_and_keeps_the_cursor_in_sight(paged, qt):
+    shown, clock = paged
+    view = shown._view
+    bar = shown._scroll.verticalScrollBar()
+    shown._player_toggle()
+    seen = set()
+    for _ in range(600):
+        clock.advance(0.25)
+        shown._tick()
+        qt.processEvents()
+        rect = view.cursor_rect()
+        if rect is None:
+            break
+        height = shown._scroll.viewport().height()
+        assert bar.value() - 1 <= rect.top() and rect.bottom() <= bar.value() + height + 1
+        seen.add(view.page)
+    shown._player_stop()
+    assert seen == set(range(view.page_count)), "playback never reached every page"
 
-    window.set_page_mode(True)
-    view = window._view
-    view.set_page_size(120.0, 40.0)
-    qt.processEvents()
-    assert view.page_count >= 2, "the test needs more than one page"
-    view.turn_page(1)
-    qt.processEvents()
 
+def test_the_cursor_is_drawn_on_a_later_page(paged):
+    shown, _clock = paged
+    view = shown._view
     system = view._pages[1][0]
-    z = view.zoom
-    shift = view._paint_shift(z)
-    local = QPointF(system.left * z + 5.0, (system.top + 2.0) * z - shift)
-    _x, y = view._point(_FakeEvent(local))
-
-    assert y == pytest.approx(system.top + 2.0, abs=0.5)
-
-
-def test_the_first_page_keeps_its_title(window, qt):
-    """The regression: page one shifted by the first system's top, throwing the title away.
-
-    The title is painted in the ink colour above the first staff, so dark pixels between
-    the top of the sheet and the first system's staff lines prove it is on the page.
-    """
-    from PySide6.QtGui import QImage
-
-    window.set_page_mode(True)
-    view = window._view
-    view.turn_page(0)
-    qt.processEvents()
-
-    image = QImage(view.width(), view.height(), QImage.Format_ARGB32)
-    image.fill(0xFFFFFFFF)
-    view.render(image)
-
-    z = view.zoom
-    shift = view._paint_shift(z)
-    assert shift == 0.0, "the first page must not be shifted: the header lives at its top"
-    first = view._pages[0][0]
-    staff_top = (first.systems_top if hasattr(first, "systems_top") else first.top) * z
-    dark = 0
-    for y in range(2, max(int(staff_top * 0.8), 6)):
-        for x in range(0, image.width(), 2):
-            colour = image.pixelColor(x, y)
-            if colour.alpha() > 60 and colour.lightnessF() < 0.45:
-                dark += 1
-    assert dark > 10, "no title was painted on the first page's header band"
+    view.set_cursor(system.start + Fraction(1, 4))
+    view.reveal(view.cursor_rect())
+    rect = view.cursor_rect()
+    image = view.grab().toImage()
+    x = round(rect.center().x())
+    red = [
+        y for y in range(int(rect.top()), int(rect.bottom())) if _is_cursor(image.pixelColor(x, y))
+    ]
+    assert len(red) > rect.height() / 2, "the cursor is not drawn where it is"
 
 
-class _FakeEvent:
-    """Enough of a mouse event for ``_point``: a position."""
-
-    def __init__(self, position) -> None:
-        self._position = position
-
-    def position(self):
-        return self._position
-
-
-def test_the_duration_bars_reach_every_page(window, qt):
-    """The regression: from page two on, the culling window hid every bar and effect.
-
-    The bars are drawn in the accent colour, so a coloured pixel (anything saturated,
-    against the near-black ink and the cream paper) inside page two's band proves one
-    was painted there.
-    """
-    from PySide6.QtGui import QImage
-
-    window.set_page_mode(True)
-    window._view.set_page_size(120.0, 44.0)
-    view = window._view
-    view.practice.shadow = False
-    view.practice.pulse = False
-    view.practice.bars = True
-    view.practice.effects = set()
-    qt.processEvents()
-    assert view.page_count >= 2, "the test needs more than one page"
-
-    image = QImage(view.width(), view.height(), QImage.Format_ARGB32)
-    image.fill(0xFFFFFFFF)
-    view.render(image)
-
-    z = view.zoom
-    shift = view._paint_shift(z)
-    band_top = int(view._pages[1][0].top * z - shift)
-    band_bottom = int(view._pages[1][-1].bottom * z - shift)
-    saturated = 0
-    for y in range(max(band_top, 0), min(band_bottom, image.height() - 1), 3):
-        for x in range(0, image.width(), 3):
-            colour = image.pixelColor(x, y)
-            if colour.alpha() > 60 and colour.saturationF() > 0.12:
-                saturated += 1
-    assert saturated > 10, "no duration bar was painted on the second page"
+def test_a_click_on_a_note_of_a_later_page_selects_that_note(paged):
+    shown, _clock = paged
+    view = shown._view
+    event_id, _rect = _events_of(view, view._pages[1][0], 0)[2]
+    view.reveal(view.event_rect(event_id))
+    clicked = []
+    view.note_clicked.connect(clicked.append)
+    QTest.mouseClick(
+        view,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        view.event_rect(event_id).center().toPoint(),
+    )
+    assert clicked == [event_id]
 
 
-def test_shrinking_the_viewport_repaginates(qt):
-    """A shorter viewport must break the score into more pages.
+def test_a_trembling_click_on_a_lower_note_of_a_later_page_changes_nothing(paged):
+    shown, _clock = paged
+    view = shown._view
+    before = shown._session.text
+    event_id, rect = _events_of(view, view._pages[1][0], 1)[0]
+    view.reveal(rect)
+    rect = view.event_rect(event_id)
+    crossed = []
+    view.staff_dragged.connect(lambda *args: crossed.append(args))
+    centre = rect.center().toPoint()
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre)
+    QTest.mouseMove(view, centre + QPoint(1, 0))
+    QTest.mouseRelease(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, centre + QPoint(1, 0)
+    )
+    assert crossed == []
+    assert shown._session.text == before
 
-    The test drives a bare scroll area: the full window's stack takes its minimum from
-    every page (tuner, metronome, keyboard), so the window itself cannot shrink far
-    enough to exercise the reflow.
-    """
-    from PySide6.QtWidgets import QScrollArea
 
-    from euterpes.services.session import Session
-    from euterpes.ui.score_view import ScoreView, load_music_font
+def test_a_rectangle_on_a_later_page_selects_what_it_covers(paged):
+    shown, _clock = paged
+    view = shown._view
+    top_staff = _events_of(view, view._pages[1][0], 0)[:4]
+    wanted = sorted(event_id for event_id, _rect in top_staff)
+    view.reveal(top_staff[0][1])
+    rects = [view.event_rect(event_id) for event_id in wanted]
+    reach = int(view.zoom)  # past the reach of a click on a note
+    start = QPoint(
+        int(min(r.left() for r in rects)) - reach, int(min(r.top() for r in rects)) - reach
+    )
+    end = QPoint(
+        int(max(r.right() for r in rects)) + reach, int(max(r.bottom() for r in rects)) + reach
+    )
+    chosen = []
+    view.rectangle_selected.connect(lambda ids, _extend: chosen.extend(ids))
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    QTest.mouseMove(view, end)
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+    assert sorted(chosen) == wanted
 
-    view = ScoreView(load_music_font())
-    view.set_score(Session(welcome_text()).document.score, lambda beat: 0.0)
-    scroll = QScrollArea()
-    scroll.setWidget(view)
-    scroll.setWidgetResizable(True)
-    scroll.resize(900, 700)
-    scroll.show()
-    qt.processEvents()
 
-    view.set_page_mode(True)
-    view.set_page_size(0.0, 0.0)
-    qt.processEvents()
-    before = view.page_count
+def test_a_click_on_the_bare_staff_of_a_later_page_finds_that_page(paged):
+    shown, _clock = paged
+    view = shown._view
+    system = view._pages[1][0]
+    stop = system.stops[1]
+    point = view.view_point(stop.x + 0.6, system.staff_tops[0] - 2.5)
+    view.reveal(view.event_rect(_events_of(view, system, 0)[0][0]))
+    point = view.view_point(stop.x + 0.6, system.staff_tops[0] - 2.5)
+    places = []
+    view.place_clicked.connect(places.append)
+    QTest.mouseClick(
+        view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point.toPoint()
+    )
+    assert places and places[0].system == system.index
+    assert places[0].position == stop.position
 
-    scroll.resize(900, 400)
-    qt.processEvents()
-    view._fit_modes()
-    qt.processEvents()
 
-    assert view.page_count > before, "a shorter viewport must break the score earlier"
-    scroll.close()
+def test_turning_pages_moves_the_view_and_the_label_at_once(paged):
+    shown, _clock = paged
+    view = shown._view
+    count = view.page_count
+    view.turn_page(1)
+    assert view.page == 1
+    assert shown._page_label.text() == f"Page 2 of {count}"
+    view.setFocus()
+    QTest.keyClick(view, Qt.Key.Key_PageDown)
+    assert view.page == 2
+    view.turn_page(-10)
+    assert view.page == 0
+    assert shown._page_label.text() == f"Page 1 of {count}"
+
+
+def test_turning_page_mode_off_shows_every_line_in_one_scroll(paged):
+    shown, _clock = paged
+    view = shown._view
+    shown.set_page_mode(False)
+    assert view.page_count == 1
+    assert len(view._panes) == 1
+    assert view._panes[0].systems == view.layout.systems
+
+
+def test_pages_that_fit_the_window_follow_its_height(qt):
+    shown, _clock = _window(qt, "fit", (1000, 800))
+    try:
+        view = shown._view
+        room = shown._scroll.maximumViewportSize().height()
+        assert view._panes[0].sheet.height() == pytest.approx(room - 2 * SHEET_GAP, abs=2)
+        shown.resize(1000, 1000)
+        qt.processEvents()
+        room = shown._scroll.maximumViewportSize().height()
+        assert view._panes[0].sheet.height() == pytest.approx(room - 2 * SHEET_GAP, abs=2)
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()
+
+
+def test_a_line_taller_than_the_window_stretches_its_sheet(qt):
+    shown, _clock = _window(qt, "fit", (1000, 560))
+    try:
+        view = shown._view
+        for pane in view._panes:
+            for system in pane.systems:
+                assert pane.sheet.top() <= view.view_point(0, system.top).y()
+                assert view.view_point(0, system.bottom).y() <= pane.sheet.bottom()
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()
+
+
+def test_the_margins_and_the_room_between_lines_follow_the_options(qt):
+    shown, _clock = _window(qt, "A4")
+    try:
+        view = shown._view
+        assert view.sheet_margin() == pytest.approx(20.0 / 1.75)  # 20 mm unless chosen
+        settings.put(settings.SCORE_MARGIN, 30.0)
+        settings.put(settings.SCORE_LINE_SPACE, 12.0)
+        shown._spacing_changed()
+        assert view.sheet_margin() == pytest.approx(30.0 / 1.75)
+        assert view.layout.options_width == pytest.approx(view.page_size[0] - 2 * 30.0 / 1.75)
+        systems = view.layout.systems
+        assert systems[1].top - systems[0].bottom == pytest.approx(12.0, abs=0.01)
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()
+
+
+def test_a_pdf_keeps_the_margin_and_the_room_between_lines_chosen(qt, tmp_path):
+    from euterpes.core.lilypond import parse
+    from euterpes.ui.exporting import export_pdf
+
+    score = parse(LONG).score
+    font = load_music_font()
+    roomy = export_pdf(tmp_path / "a.pdf", score, font, paper="A5", margin_mm=40.0, line_space=14.0)
+    tight = export_pdf(tmp_path / "b.pdf", score, font, paper="A5", margin_mm=8.0, line_space=4.0)
+    assert roomy > tight

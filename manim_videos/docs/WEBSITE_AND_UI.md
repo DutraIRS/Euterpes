@@ -56,7 +56,7 @@ The Euterpes UI follows a **ZettelApp-inspired layout** with pages for different
 
 ### Pages
 1. **Write** - Text editor beside score preview
-2. **Practise** - Score with practice panel and keyboard
+2. **Practice** - Score with practice panel and keyboard
 3. **Tuner** - Reference tone, pitch detection
 4. **Metronome** - Time keeper with score-aware timing
 

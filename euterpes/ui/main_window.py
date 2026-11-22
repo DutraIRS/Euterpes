@@ -1,9 +1,9 @@
-"""The main window: pages to write, practise, tune and keep time, in the manner of ZettelApp.
+"""The main window: pages to write, practice, tune and keep time, in the manner of ZettelApp.
 
 The Write page holds the LilyPond text beside the score. Typing pauses for a moment and the
 text is read again; the score and the playback follow, and what cannot be read is underlined in
 the text. Clicking a note selects its text, moving the text cursor highlights its note, and
-notes can be dragged and dropped on the staff. The Practise page shows the score with the
+notes can be dragged and dropped on the staff. The Practice page shows the score with the
 practice panel and a piano keyboard. A rail on the left switches pages, and the bar at the
 bottom holds playback and the switches of the microphone and the sound.
 """
@@ -25,6 +25,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QButtonGroup,
     QCheckBox,
     QDialog,
     QFileDialog,
@@ -49,7 +50,7 @@ from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
-from euterpes.core.lilypond.editing import insert_staff, staff_text
+from euterpes.core.lilypond.editing import TextEdit, insert_staff, staff_text
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
@@ -81,12 +82,14 @@ from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
 from euterpes.ui.lilypond_controller import LilyPondController
 from euterpes.ui.loop_controller import LoopController
+from euterpes.ui.lyric_entry import LyricEntry
 from euterpes.ui.metronome_page import MetronomePage
-from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTISE, TUNER, WRITE, NavRail
+from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTICE, TUNER, WRITE, NavRail
 from euterpes.ui.palette import Palette
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.recording_controller import RecordingController
+from euterpes.ui.ribbon import Ribbon, RibbonPage
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.staff_editor import StaffEditor
@@ -146,8 +149,11 @@ MP3_MISSING = N_(
     "Exporting MP3 needs an encoder, and none is installed here. "
     "Export as WAV instead, or reinstall Euterpes."
 )
-_STACK_OF_PAGE = {WRITE: 0, PRACTISE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
+_STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
 log = logging.getLogger(__name__)
+
+EDIT_TABS = (0, 1, 2)
+"""The ribbon's Write, Marks and Score tabs: put away while practicing."""
 
 
 class PageScroller(QScrollArea):
@@ -167,7 +173,7 @@ class PageScroller(QScrollArea):
 
 
 def welcome_text() -> str:
-    """The score shown the first time: a minuet to play with."""
+    """The score shown the first time: the Song of Seikilos, to listen to and play with."""
     return resource_path("scores", "welcome.ly").read_text(encoding="utf-8")
 
 
@@ -221,6 +227,7 @@ class MainWindow(QMainWindow):
             self.flash,
             player.sound,
         )
+        self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
         self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
         self._library_page = LibraryPage()
@@ -306,8 +313,8 @@ class MainWindow(QMainWindow):
         column = QVBoxLayout(score_page)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
-        column.addWidget(self._toolbar())
-        column.addWidget(self._palette)
+        self._toolbar = self._ribbon_bar()
+        column.addWidget(self._toolbar)
         self._scroll.setWidget(self._view)
         self._scroll.setWidgetResizable(True)
         self._wrap_check = QCheckBox(_("Auto-break lines to fit the panel"))
@@ -374,52 +381,169 @@ class MainWindow(QMainWindow):
             max(min(wanted.height(), available.height() - 16), 600),
         )
 
-    def _toolbar(self) -> QWidget:
-        bar = QWidget()
-        bar.setObjectName("Toolbar")
-        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        row = QHBoxLayout(bar)
-        row.setContentsMargins(8, 4, 8, 4)
-        row.setSpacing(2)
-        line = QFrame()
-        line.setFrameShape(QFrame.Shape.VLine)
-        row.addWidget(line)
-        tools = [
-            ("new", _("New"), self.new_file, _("Start a new score (Ctrl+N)")),
-            ("open", _("Open"), self.open_dialog, _("Open a score (Ctrl+O)")),
-            ("save", _("Save"), self.save, _("Save the score (Ctrl+S)")),
+    def _ribbon_bar(self) -> Ribbon:
+        """The tools of the Write page in tabs of captioned groups, as a word processor has."""
+        ribbon = Ribbon()
+        pages = {
+            key: ribbon.add_tab(name)
+            for key, name in (
+                ("write", _("Write")),
+                ("marks", _("Marks")),
+                ("score", _("Score")),
+                ("view", _("View")),
+            )
+        }
+        quick = [
+            # New, Open and Save as icons, as a word processor's quick tools; the rest named.
+            ("new", "", self.new_file, _("Start a new score (Ctrl+N)")),
+            ("open", "", self.open_dialog, _("Open a score (Ctrl+O)")),
+            ("save", "", self.save, _("Save the score (Ctrl+S)")),
             None,
             ("import", _("Import"), self.import_dialog, _("Bring in MusicXML, MIDI or a scan")),
             ("record", _("Record"), self.record_dialog, _("Play and get the notes written")),
             ("export", _("Export"), None, _("Save as PDF, a picture, MIDI or LilyPond")),
-            None,
-            ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
-            ("redo", "", self._editor.redo, _("Redo (Ctrl+Y)")),
-            None,
-            ("zoom_out", "", lambda: self._zoom(1 / 1.15), _("Smaller (Ctrl+-)")),
-            ("zoom_in", "", lambda: self._zoom(1.15), _("Larger (Ctrl++)")),
-            None,
-            ("back", "", lambda: self._view.turn_page(-1), _("The page before (Ctrl+Left)")),
-            ("forward", "", lambda: self._view.turn_page(1), _("The next page (Ctrl+Right)")),
         ]
-        for tool in tools:
+        for tool in quick:
             if tool is None:
                 line = QFrame()
                 line.setFrameShape(QFrame.Shape.VLine)
-                row.addWidget(line)
-                continue
-            row.addWidget(self._tool(*tool))
+                ribbon.add_corner(line)
+            else:
+                ribbon.add_corner(self._tool(*tool))
+        self._palette.fill(pages)
+        self._edit_groups(pages)
+        self._view_groups(pages["view"])
+        return ribbon
+
+    def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
+        """The clipboard and undo groups of the Write tab, and transposing on the Score tab."""
+        clipboard = pages["write"].add_group(_("Clipboard"))
+        clipboard.add_large(
+            self._tool(
+                "paste",
+                _("Paste"),
+                lambda: self._staff_editor.command("paste"),
+                _("Paste after the selected note (Ctrl+V)"),
+            )
+        )
+        clipboard.add_rows(
+            [
+                self._tool(
+                    "cut",
+                    _("Cut"),
+                    lambda: self._staff_editor.command("cut"),
+                    _("Cut the selected notes (Ctrl+X)"),
+                ),
+                self._tool(
+                    "copy",
+                    _("Copy"),
+                    lambda: self._staff_editor.command("copy"),
+                    _("Copy the selected notes (Ctrl+C)"),
+                ),
+                self._tool(
+                    "copy",
+                    _("Duplicate"),
+                    lambda: self._staff_editor.command("duplicate"),
+                    _("Repeat the selected notes after them (Ctrl+D)"),
+                ),
+            ],
+            rows=3,
+        )
+        words = pages["write"].add_group(_("Words"))
+        words.add_large(
+            self._tool(
+                "lyrics",
+                _("Lyrics"),
+                self.type_lyrics,
+                _("Type the words under the selected note, note by note (Ctrl+L)"),
+            )
+        )
+        history = pages["write"].add_group(_("History"))
+        history.add_rows(
+            [
+                self._tool("undo", _("Undo"), self._editor.undo, _("Undo (Ctrl+Z)")),
+                self._tool("redo", _("Redo"), self._editor.redo, _("Redo (Ctrl+Y)")),
+            ],
+            rows=2,
+        )
+        transpose = pages["score"].add_group(_("Transpose"))
+        transpose.add_large(
+            self._tool(
+                "transpose",
+                _("Transpose"),
+                self.transpose_dialog,
+                _("Transpose the selection or the whole score (Ctrl+Shift+T)"),
+            )
+        )
+
+    def _view_groups(self, page: RibbonPage) -> None:
+        """The View tab: zoom, how the score is shown, the pages, the text beside it."""
+        zoom = page.add_group(_("Zoom"))
+        zoom.add_large(
+            self._tool(
+                "zoom_out", _("Smaller"), lambda: self._zoom(1 / 1.15), _("Smaller (Ctrl+-)")
+            )
+        )
+        zoom.add_large(
+            self._tool("zoom_in", _("Larger"), lambda: self._zoom(1.15), _("Larger (Ctrl++)"))
+        )
+        shown = page.add_group(_("Show the score"))
+        modes = QButtonGroup(self)
+        modes.setExclusive(True)
+        self._show_buttons: dict[str, QToolButton] = {}
+        for key, text, tip in (
+            ("pages", _("Pages"), _("On sheets of paper, one after another")),
+            ("scroll", _("Scroll"), _("As one long scroll")),
+            ("follow", _("Follow"), _("On one line that slides past a cursor that stays put")),
+        ):
+            button = self._tool(key, text, lambda _checked=False, k=key: self._show_as(k), tip)
+            button.setCheckable(True)
+            modes.addButton(button)
+            self._show_buttons[key] = shown.add_large(button)
+        self._page_group = page.add_group(_("Pages"))
+        back = self._tool(
+            "back", "", lambda: self._view.turn_page(-1), _("The page before (Ctrl+Left)")
+        )
+        forward = self._tool(
+            "forward", "", lambda: self._view.turn_page(1), _("The next page (Ctrl+Right)")
+        )
         self._page_label = QLabel()
         self._page_label.setProperty("role", "caption")
-        self._page_label.hide()
-        row.addWidget(self._page_label)
-        row.addStretch(1)
-        self._page_tools = [
-            button for button, glyph in self._tool_buttons if glyph in ("back", "forward")
-        ]
-        for button in self._page_tools:
-            button.hide()
-        return bar
+        for widget in (back, self._page_label, forward):
+            self._page_group.add_widget(widget)
+        self._page_tools = [back, forward]
+        text = page.add_group(_("Text"))
+        text.add_large(
+            self._tool(
+                "panel",
+                _("Text"),
+                lambda: self.show_text_panel(None),
+                _("Show or hide the text of the score (Ctrl+T)"),
+            )
+        )
+
+    def type_lyrics(self) -> None:
+        """Open the box for words under the selected note."""
+        selected = self._staff_editor.selected
+        if selected is None:
+            self.flash(_("Click a note first; its words are typed under it"))
+            return
+        self._lyrics.start(selected[0])
+
+    def _sing(self, edit: TextEdit) -> None:
+        """Make an edit of the lyrics as one Undo step, and read the score again."""
+        self._editor.apply_edit(edit)
+        self._reread_now()
+
+    def _show_as(self, key: str) -> None:
+        """Show the score on pages, as one scroll, or on one line that follows the music."""
+        if key == "pages":
+            self.set_page_mode(True)
+        elif key == "follow":
+            self.set_follow_mode(True)
+        else:
+            self.set_page_mode(False)
+            self.set_follow_mode(False)
 
     def tool_button(self, glyph: str) -> QToolButton | None:
         """The toolbar button with this icon, for the adventure to point at."""
@@ -480,8 +604,9 @@ class MainWindow(QMainWindow):
         ):
             self._action(edit, text, lambda _c=False, c=command: self._staff_editor.command(c))
         self._action(edit, _("&Transpose…"), self.transpose_dialog, "Ctrl+Shift+T")
+        self._action(edit, _("&Lyrics"), self.type_lyrics, "Ctrl+L")
         view = bar.addMenu(_("&View"))
-        for index, page in ((WRITE, _("&Write")), (PRACTISE, _("&Practise")), (TUNER, _("&Tuner"))):
+        for index, page in ((WRITE, _("&Write")), (PRACTICE, _("&Practice")), (TUNER, _("&Tuner"))):
             self._action(
                 view, page, lambda _c=False, i=index: self.show_page(i), f"Ctrl+{index + 1}"
             )
@@ -550,13 +675,19 @@ class MainWindow(QMainWindow):
         self._ticker.timeout.connect(self._tick)
         self._view.note_clicked.connect(self._note_clicked)
         self._view.zoom_requested.connect(self._zoom)
+        self._view.page_changed.connect(self._update_page_label)
+        self._toolbar.collapsed_changed.connect(
+            lambda collapsed: settings.put(settings.RIBBON_COLLAPSED, collapsed)
+        )
+        self._scroll.verticalScrollBar().valueChanged.connect(self._update_page_label)
         self._staff_editor.edited.connect(self._staff_edited)
         self._bar.problems_clicked.connect(self.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
         self._bar.stop.connect(self._player_stop)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
-        self._bar.metronome_toggled.connect(self._set_metronome)
-        self._bar.count_in_changed.connect(self._set_count_in)
+        self._bar.metronome_clicked.connect(lambda: self.show_page(METRONOME))
+        self._metronome.click_toggled.connect(self._set_metronome)
+        self._metronome.count_in_changed.connect(self._set_count_in)
         self._bar.constant_speed_toggled.connect(self._set_constant_speed)
         self._bar.mic_clicked.connect(self._mic_clicked)
         self._bar.sound_toggled.connect(self._set_sound_muted)
@@ -567,6 +698,9 @@ class MainWindow(QMainWindow):
         self._tuner.reference_changed.connect(self._set_reference)
         self._tuner.tone_toggled.connect(self._tone_toggled)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
+        self._practice.running_changed.connect(
+            lambda running: setattr(self._staff_editor, "locked", running)
+        )
         self._library.opened.connect(self._open_from_library)
         self._library.message.connect(self._bar.flash)
         self._imports.opened.connect(self._open_imported)
@@ -581,17 +715,21 @@ class MainWindow(QMainWindow):
         metronome = settings.get(settings.METRONOME_ON)
         count_in = settings.get(settings.COUNT_IN_BARS)
         constant = settings.get(settings.CONSTANT_SPEED)
-        self._bar.set_options(metronome, count_in, constant)
+        self._bar.show_constant_speed(constant)
+        self._bar.show_metronome(metronome)
+        self._metronome.show_score_options(metronome, count_in)
         self._player.set_metronome(metronome)
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
         self._view.set_page_size(*self._paper_spaces())
+        self._spacing_changed()
         if settings.get(settings.SCORE_PAGE_MODE):
             self._view.set_page_mode(True)
         if settings.get(settings.SCORE_FOLLOW):
             self._view.set_follow_mode(True)
         self._show_page_tools(self._view.page_mode)
+        self._toolbar.set_collapsed(settings.get(settings.RIBBON_COLLAPSED))
         theme.apply_score_theme(settings.get(settings.SCORE_THEME))
         text_visible = settings.get(settings.TEXT_PANEL)
         self._text_toggle.setChecked(text_visible)
@@ -661,24 +799,30 @@ class MainWindow(QMainWindow):
 
     @property
     def page(self) -> int:
-        """The page shown: WRITE, PRACTISE, TUNER, METRONOME or LIBRARY."""
+        """The page shown: WRITE, PRACTICE, TUNER, METRONOME or LIBRARY."""
         return self._page
 
     def show_page(self, index: int) -> None:
         """Show a page; leaving one closes what it opened, such as the microphone."""
         if self._page == TUNER and index != TUNER:
             self._stop_tuner()
-        if self._page == PRACTISE and index != PRACTISE:
+        if self._page == PRACTICE and index != PRACTICE:
             self._practice.deactivate()
         self._page = index
         self._nav.select(index)
         self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
-        practising = index == PRACTISE
-        self._text_panel.setVisible(not practising and self._text_toggle.isChecked())
-        self._panel.setVisible(practising)
-        self._keyboard.setVisible(practising)
-        self._palette.setVisible(not practising)
-        if practising:
+        practicing = index == PRACTICE
+        self._text_panel.setVisible(not practicing and self._text_toggle.isChecked())
+        self._sash.set_available(not practicing)  # the text cannot show while practicing
+        self._panel.setVisible(practicing)
+        self._keyboard.setVisible(practicing)
+        for tab in EDIT_TABS if practicing else ():
+            self._toolbar.set_tab_shown(tab, False)
+        if not practicing and not self._toolbar.tabs.isTabVisible(0):
+            for tab in EDIT_TABS:
+                self._toolbar.set_tab_shown(tab, True)
+            self._toolbar.tabs.setCurrentIndex(0)
+        if practicing:
             self._practice.activate()
 
     def show_text_panel(self, visible: bool | None = None) -> None:
@@ -689,7 +833,7 @@ class MainWindow(QMainWindow):
             self._text_toggle.setChecked(visible)  # comes back here through its signal
             return
         settings.put(settings.TEXT_PANEL, visible)
-        self._text_panel.setVisible(visible and self._page != PRACTISE)
+        self._text_panel.setVisible(visible and self._page != PRACTICE)
         sizes = self._splitter.sizes()
         if visible and sizes and sizes[0] < 80:
             width = settings.get(settings.TEXT_PANEL_WIDTH)
@@ -780,6 +924,7 @@ class MainWindow(QMainWindow):
         self._player.set_metronome(enabled)
         self._metronome_on = enabled
         settings.put(settings.METRONOME_ON, enabled)
+        self._bar.show_metronome(enabled)
 
     def _set_count_in(self, bars: int) -> None:
         self._player.set_count_in(bars)
@@ -788,10 +933,6 @@ class MainWindow(QMainWindow):
     def _set_constant_speed(self, enabled: bool) -> None:
         self._view.set_constant_speed(enabled)
         settings.put(settings.CONSTANT_SPEED, enabled)
-
-    def _zoom(self, factor: float) -> None:
-        self._view.set_zoom(self._view.zoom * factor)
-        settings.put(settings.SCORE_ZOOM, self._view.zoom)
 
     def _page_mode_toggle(self) -> None:
         """Show the score one page at a time, or as one long scroll again."""
@@ -818,10 +959,10 @@ class MainWindow(QMainWindow):
         settings.put(settings.SCORE_FOLLOW, enabled)
 
     def _show_page_tools(self, shown: bool) -> None:
-        """The page arrows and their counter belong to page mode alone."""
-        for button in self._page_tools:
-            button.setVisible(shown)
-        self._page_label.setVisible(shown)
+        """The page arrows and their counter belong to page mode alone; mark the mode shown."""
+        self._page_group.setVisible(shown)
+        mode = "pages" if shown else "follow" if self._view.follow_mode else "scroll"
+        self._show_buttons[mode].setChecked(True)
         self._update_page_label()
 
     def _update_page_label(self) -> None:
@@ -849,16 +990,15 @@ class MainWindow(QMainWindow):
         if playing:
             rect = self._view.cursor_rect()
             if rect is not None:
-                self._scroll.ensureVisible(
-                    int(rect.center().x()), int(rect.center().y()), 60, int(rect.height() / 2) + 20
-                )
+                self._view.reveal(rect)
         bar = self._document.score.bar_at(position)
         seconds = max(self._player.position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )
         self._bar.show_state(playing, where)
-        swinging = playing and self._show_pendulum and self._metronome_on
+        ticking = self._player.pulse_running or (playing and self._metronome_on)
+        swinging = ticking and self._show_pendulum and self._page != METRONOME
         self._bar.set_swing(self._player.swing() if swinging else None, swinging)
 
     # The microphone and the sound ---------------------------------------------------------------
@@ -1106,7 +1246,15 @@ class MainWindow(QMainWindow):
         if kind in AUDIO_EXPORTS:
             render_audio(kind, score, path, self._mp3)
         elif kind == "pdf":
-            export_pdf(path, score, self._music_font, paper=self._export_paper())
+            export_pdf(
+                path,
+                score,
+                self._music_font,
+                paper=self._export_paper(),
+                margin_mm=settings.get(settings.SCORE_MARGIN),
+                line_space=settings.get(settings.SCORE_LINE_SPACE),
+                staff_space=settings.get(settings.SCORE_STAFF_SPACE),
+            )
         elif kind == "png":
             export_png(path, score, self._music_font)
         elif kind == "svg":
@@ -1217,8 +1365,16 @@ class MainWindow(QMainWindow):
         """A paper was chosen in the options: give its size to the view at once."""
         self._view.set_page_size(*self._paper_spaces())
 
+    def _spacing_changed(self, _value: object = None) -> None:
+        """The page margin or the room between lines or staves was chosen: lay out again."""
+        self._view.set_layout_spacing(
+            settings.get(settings.SCORE_MARGIN),
+            settings.get(settings.SCORE_LINE_SPACE),
+            settings.get(settings.SCORE_STAFF_SPACE),
+        )
+
     def _paper_spaces(self) -> tuple[float, float]:
-        """The chosen paper's size in staff spaces at the zoom now on the score."""
+        """The chosen paper's size in staff spaces; zeros when the pages fit the window."""
         paper = papers.chosen_paper(
             settings.get(settings.SCORE_PAPER),
             settings.get(settings.SCORE_PAPER_LANDSCAPE),
@@ -1227,7 +1383,7 @@ class MainWindow(QMainWindow):
         )
         if paper is None or paper is papers.FIT:
             return 0.0, 0.0
-        return paper.staff_spaces(self._view.zoom)
+        return paper.staff_spaces()
 
     def _export_paper(self) -> papers.Paper | None:
         """The paper a PDF export prints on: the chosen sheet, or None for A4."""
@@ -1242,8 +1398,6 @@ class MainWindow(QMainWindow):
     def _zoom(self, factor: float) -> None:
         self._view.set_zoom(self._view.zoom * factor)
         settings.put(settings.SCORE_ZOOM, self._view.zoom)
-        if self._view.page_mode:
-            self._page_size_changed(0)
 
     def show_options(self) -> None:
         """Open the options."""
@@ -1258,8 +1412,10 @@ class MainWindow(QMainWindow):
         dialog.paper_width.valueChanged.connect(self._page_size_changed)
         dialog.paper_height.valueChanged.connect(self._page_size_changed)
         dialog.landscape.toggled.connect(self._page_size_changed)
+        dialog.spacing_changed.connect(self._spacing_changed)
         dialog.exec()
         self._lilypond.refresh()
+        self._tuner.refresh_sounds()  # a soundfont added, switched or removed
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
         if self._update_check_action is not None:
             self._update_check_action.setChecked(settings.get(settings.UPDATE_CHECK))
@@ -1271,7 +1427,7 @@ class MainWindow(QMainWindow):
         box.setIconPixmap(QApplication.windowIcon().pixmap(64, 64))
         box.setText(f"<b>{APP_NAME} {__version__}</b>")
         box.setInformativeText(
-            _("Write, hear and practise music.")
+            _("Write, hear and practice music.")
             + "\n"
             + _("Free and public domain (Unlicense). Your music stays on this computer.")
         )

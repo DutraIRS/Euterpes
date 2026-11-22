@@ -1,4 +1,4 @@
-"""Euterpes: write, hear and practise music.
+"""Euterpes: write, hear and practice music.
 
 The name is the genitive of Euterpe (Εὐτέρπης), the Muse of music: "of Euterpe".
 

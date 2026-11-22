@@ -110,7 +110,7 @@ class PracticePanel(QWidget):
         self._shadow = QCheckBox(_("Show what I played, as a shadow"))
         self._pulse = QCheckBox(_("Make the current note pulse"))
         self._bars = QCheckBox(_("Show note lengths as bars"))
-        self._start = QPushButton(_("Start practising"))
+        self._start = QPushButton(_("Start practicing"))
         self._score = QLabel("–")
         self._detail = QLabel()
         self._counts = QLabel()
@@ -118,7 +118,7 @@ class PracticePanel(QWidget):
         self.loop = LoopBox()
         """Which bars repeat, and whether each pass speeds up."""
         self.suggestions = SuggestionsCard()
-        """'What to practise next'; its ``loop_requested`` and ``forget_requested`` signals."""
+        """'What to practice next'; its ``loop_requested`` and ``forget_requested`` signals."""
         self._build()
         self._restore()
         self._connect()
@@ -137,7 +137,7 @@ class PracticePanel(QWidget):
         inner = QVBoxLayout(body)
         inner.setContentsMargins(12, 12, 12, 12)
         inner.setSpacing(8)
-        title = QLabel(_("Practise"))
+        title = QLabel(_("Practice"))
         title.setProperty("role", "heading")
         inner.addWidget(title)
         inner.addWidget(_section(_("Your part")))
@@ -307,7 +307,7 @@ class PracticePanel(QWidget):
     def set_running(self, running: bool) -> None:
         """Show the button as Start or Stop."""
         self._start.setProperty("running", running)
-        self._start.setText(_("Stop") if running else _("Start practising"))
+        self._start.setText(_("Stop") if running else _("Start practicing"))
 
     def show_summary(self, summary: Summary) -> None:
         """Show the figures of the current or last run."""
@@ -338,7 +338,7 @@ class PracticePanel(QWidget):
         )
 
     def show_suggestions(self, suggestions: Sequence[Suggestion], score: Score) -> None:
-        """Show what to practise next, naming staves as the part choices do."""
+        """Show what to practice next, naming staves as the part choices do."""
         self.suggestions.set_suggestions(suggestions, staff_labels(score))
 
     def show_last(self, judgement: Judgement) -> None:

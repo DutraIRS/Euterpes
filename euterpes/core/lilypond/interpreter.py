@@ -25,6 +25,8 @@ from euterpes.core.lilypond.syntax import (
     Diagnostic,
     GraceNode,
     KeyNode,
+    LyricsNode,
+    LyricToken,
     ModeNode,
     Node,
     NoteNode,
@@ -44,6 +46,7 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     VoiceNumberNode,
 )
+from euterpes.core.lyrics import singable
 from euterpes.core.model import (
     DEFAULT_TIME,
     Bar,
@@ -54,12 +57,14 @@ from euterpes.core.model import (
     EventKind,
     GroupKind,
     KeyChange,
+    LyricLine,
     Note,
     Score,
     Section,
     Span,
     Staff,
     StaffGroup,
+    Syllable,
     TempoMark,
     TimeChange,
     TimeSignature,
@@ -121,6 +126,11 @@ class _Voice:
         """Whether nothing was written into this voice."""
         return not any(self._lanes.values())
 
+    def event_ids(self) -> list[int]:
+        """The ids of every event of this voice, in time order."""
+        events = [event for lanes in self._lanes.values() for lane in lanes for event in lane]
+        return [event.id for event in sorted(events, key=lambda event: (event.onset, event.id))]
+
 
 def _place(lane: list[Event], event: Event) -> bool | None:
     """Put an event in a lane: True if appended, False if merged, None if it does not fit."""
@@ -176,6 +186,10 @@ class _Staff:
     def empty(self) -> bool:
         """Whether nothing was written on this staff."""
         return all(voice.empty for voice in self.voices)
+
+    def named(self, name: str) -> _Voice | None:
+        """The voice of this name on this staff, or None."""
+        return self._named.get(name)
 
     def build(self, number: int) -> Staff:
         """The model staff, numbered as it will appear in the score."""
@@ -284,6 +298,8 @@ class _Interpreter:
         self._last_chord: tuple[Pitch, ...] = ()
         self._next_id = 0
         self._next_tuplet = 0
+        self._last_voice: _Voice | None = None
+        self._lyric_requests: list[tuple[_Voice | str, LyricsNode]] = []
 
     def run(
         self, music: Node | None, header: dict[str, str]
@@ -546,8 +562,44 @@ class _Interpreter:
         return event
 
     def _add(self, event: Event, where: _Where, syntax: NoteSyntax) -> None:
-        if self._voice_for(where).add(event):
+        voice = self._voice_for(where)
+        if voice.add(event):
             self._syntax[event.id] = syntax
+        self._last_voice = voice
+
+    def _lyrics(self, node: LyricsNode, _where: _Where, position: Fraction) -> Fraction:
+        """Keep a line of lyrics for its voice: named, or the one written just before."""
+        target: _Voice | str | None = node.voice or self._last_voice
+        if target is None:
+            self._report(Severity.WARNING, N_("These lyrics have no music before them"), node.span)
+        else:
+            self._lyric_requests.append((target, node))
+        return position
+
+    def _named_voice(self, name: str) -> _Voice | None:
+        return next((v for staff in self._staves if (v := staff.named(name)) is not None), None)
+
+    def _sing(self, staves: list[Staff]) -> tuple[list[Staff], tuple[LyricLine, ...]]:
+        """Put each line of lyrics on the notes of its voice; keep the lines for editing."""
+        events = {e.id: e for staff in staves for voice in staff.voices for e in voice.events}
+        sung: dict[int, list[Syllable]] = {}
+        lines: list[LyricLine] = []
+        verses: dict[int, int] = {}
+        for target, node in self._lyric_requests:
+            voice = self._named_voice(target) if isinstance(target, str) else target
+            if voice is None:
+                message = N_("There is no voice called {name} to sing these lyrics to")
+                self._report(Severity.WARNING, message, node.span, name=str(target))
+                continue
+            notes = singable([events[i] for i in voice.event_ids() if i in events])
+            verse = verses.get(id(voice), 0)
+            verses[id(voice)] = verse + 1
+            syllables = _align(node.tokens, len(notes), verse)
+            lines.append(LyricLine(node.body, tuple(e.id for e in notes), syllables, verse))
+            for event, syllable in zip(notes, syllables, strict=True):
+                if syllable is not None:
+                    sung.setdefault(event.id, []).append(syllable)
+        return [_with_lyrics(staff, sung) for staff in staves], tuple(lines)
 
     def _syntax_of(self, node: NoteNode | RestNode, where: _Where, reference: Pitch) -> NoteSyntax:
         relative = where.mode is PitchMode.RELATIVE
@@ -613,6 +665,7 @@ class _Interpreter:
             )
             for staff in (context.build(number) for number, context in enumerate(staves))
         ]
+        built, lyrics = self._sing(built)
         length = max(
             (event.end for staff in built for voice in staff.voices for event in voice.events),
             default=Fraction(0),
@@ -638,6 +691,7 @@ class _Interpreter:
             play_order=sections,
             voltas=voltas,
             header=tuple(header.items()),
+            lyrics=lyrics,
         )
 
     def _time_changes(self) -> tuple[TimeChange, ...]:
@@ -763,7 +817,46 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     OctaveCheckNode: _Interpreter._octave_check,
     NoteNode: _Interpreter._note,
     RestNode: _Interpreter._rest,
+    LyricsNode: _Interpreter._lyrics,
 }
+
+
+def _align(tokens: Sequence[LyricToken], count: int, verse: int) -> tuple[Syllable | None, ...]:
+    """The syllable each of ``count`` notes is given by a line of lyrics; None where none is."""
+    syllables: list[Syllable | None] = [None] * count
+    index = 0
+    last: int | None = None
+    for token in tokens:
+        sung = syllables[last] if last is not None else None
+        if token.kind == "hyphen" and sung is not None and last is not None:
+            syllables[last] = replace(sung, hyphen=True)
+        elif token.kind == "extender" and sung is not None and last is not None:
+            syllables[last] = replace(sung, extender=True)
+        elif token.kind in ("word", "skip") and index < count:
+            if token.kind == "word":
+                syllables[index] = Syllable(token.text, verse)
+                last = index
+            index += 1
+    return tuple(syllables)
+
+
+def _with_lyrics(staff: Staff, sung: dict[int, list[Syllable]]) -> Staff:
+    """A staff whose sung notes carry their syllables."""
+    if not sung:
+        return staff
+    return replace(
+        staff,
+        voices=tuple(
+            replace(
+                voice,
+                events=tuple(
+                    replace(event, lyrics=tuple(sung[event.id])) if event.id in sung else event
+                    for event in voice.events
+                ),
+            )
+            for voice in staff.voices
+        ),
+    )
 
 
 def _close_hairpins(events: Sequence[Event]) -> tuple[Event, ...]:

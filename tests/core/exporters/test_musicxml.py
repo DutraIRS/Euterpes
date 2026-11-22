@@ -30,12 +30,12 @@ from euterpes.core.model import (
 )
 from euterpes.core.pitch import Key, Pitch
 from euterpes.paths import resource_path
-from tests.builders import melody, score, simple_score, staff
+from tests.builders import MINUET, melody, score, simple_score, staff
 
 F = Fraction
 SEED = Path(resource_path("library_seed"))
 CORPUS = sorted(SEED.glob("*/*.ly"))
-CORPUS += [Path(resource_path("scores", "welcome.ly"))]
+CORPUS += [Path(MINUET)]
 CORPUS += sorted((Path(__file__).resolve().parents[2] / "fixtures").rglob("*.ly"))
 ARTICULATIONS = {"staccato", "staccatissimo", "accent", "tenuto", "marcato", "portato", "fermata"}
 DYNAMICS = {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp"}

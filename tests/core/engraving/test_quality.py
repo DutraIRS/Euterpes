@@ -28,9 +28,10 @@ from euterpes.core.engraving.primitives import Primitive
 from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
 from euterpes.paths import resource_path
+from tests.builders import MINUET
 
 PIECES = (
-    "welcome",
+    "minuet",
     "mozart-menuet-kv-2",
     "chopin-nocturne-op-9-no-2",
     "bach-polonaise-in-f-major",
@@ -40,8 +41,8 @@ GOLDEN = Path(__file__).parent / "golden_display_lists.json"
 
 
 def _score(name: str):
-    if name == "welcome":
-        return parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8")).score
+    if name == "minuet":
+        return parse(MINUET.read_text(encoding="utf-8")).score
     path = Path(resource_path("library_seed")) / name / f"{name}.ly"
     return parse(path.read_text(encoding="utf-8")).score
 

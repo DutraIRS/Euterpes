@@ -3,7 +3,8 @@
 from fractions import Fraction
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtTest import QTest
 
 from euterpes.core.engraving import Place
 from euterpes.services.player import Player
@@ -223,3 +224,144 @@ def test_a_click_on_the_bare_staff_without_a_value_moves_the_cursor(window):
     place = Place(system=0, staff=0, position=Fraction(1, 4), step=0)
     window._view.place_clicked.emit(place)
     assert window._view._cursor == Fraction(1, 4)
+
+
+# Real clicks through the view ----------------------------------------------------------------
+
+
+def _click(shown, point):
+    QTest.mouseClick(
+        shown._view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point.toPoint()
+    )
+
+
+def _click_event(shown, index):
+    event = _events(shown)[index]
+    _click(shown, shown._view.event_rect(event.id).center())
+    return event
+
+
+def test_a_symbol_chosen_with_nothing_selected_goes_on_the_next_note_clicked(window):
+    editor = window._staff_editor
+    editor._choose([])
+    window._palette.chosen.emit("mark staccato")
+    assert window._palette.armed() == "mark staccato"
+    _click_event(window, 1)
+    assert _events(window)[1].articulations == ("staccato",)
+    assert _events(window)[0].articulations == ()
+    assert window._palette.armed() is None and editor.armed is None
+
+
+def test_escape_or_the_same_symbol_again_lets_an_armed_symbol_go(window):
+    editor = window._staff_editor
+    editor._choose([])
+    window._palette.chosen.emit("mark accent")
+    window._view.setFocus()
+    QTest.keyClick(window._view, Qt.Key.Key_Escape)
+    assert editor.armed is None
+    window._palette.chosen.emit("mark accent")
+    window._palette.chosen.emit("mark accent")
+    assert editor.armed is None
+    _click_event(window, 1)
+    assert _events(window)[1].articulations == ()
+
+
+def test_a_real_click_writes_the_chosen_value_into_a_rest(window):
+    window._palette.chosen.emit("value 2")
+    window._staff_editor._choose([])
+    view = window._view
+    rest = _events(window)[3]
+    system = view.layout.systems[0]
+    middle = system.staff_tops[0] + 2  # the middle line: B4
+    stop = next(s for s in system.stops if s.position == rest.onset)
+    _click(window, view.view_point(stop.x, middle))
+    assert _names(window)[:5] == ["C4", "D4", "E4", "B4", "F4"]
+
+
+def test_a_longer_value_fills_the_rest_and_says_so(window):
+    window._palette.chosen.emit("value 0")  # a whole note
+    window._staff_editor._choose([])
+    rest = _events(window)[3]
+    window._view.place_clicked.emit(Place(0, 0, rest.onset, 0))
+    assert _names(window)[3] == "B4"
+    assert _events(window)[3].length == Fraction(1, 4)
+    assert window._bar.message
+
+
+def test_a_click_beside_a_head_or_on_its_stem_selects_the_note(window):
+    view = window._view
+    second = _events(window)[1]
+    rect = view.event_rect(second.id)
+    _click(window, rect.center() + QPointF(rect.width() / 2 + 0.5 * view.zoom, 0))
+    assert window._staff_editor.selected[0] == second.id
+    window._staff_editor._choose([])
+    box, _event = next(stem for stem in view.layout.stems if stem[1] == _events(window)[2].id)
+    _click(window, view.view_point((box.left + box.right) / 2, (box.top + box.bottom) / 2))
+    assert window._staff_editor.selected[0] == _events(window)[2].id
+
+
+def test_the_arrow_keys_walk_through_voices_that_start_and_stop(qt):
+    text = r"\relative c'' { \time 4/4 c4 d << { e f } \\ { c, d } >> | g'4 a b c }"
+    shown = MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    shown.resize(1200, 800)
+    shown.show()
+    qt.processEvents()
+    try:
+        _select(shown, 0)
+        onsets = [Fraction(0)]
+        for _ in range(10):
+            shown._staff_editor.command("next")
+            onsets.append(shown._staff_editor._event(shown._staff_editor.selected[0]).onset)
+        assert onsets == sorted(onsets)
+        assert onsets[-1] == Fraction(7, 4), "the selection stopped before the end"
+        for _ in range(10):
+            shown._staff_editor.command("previous")
+        assert shown._staff_editor._event(shown._staff_editor.selected[0]).onset == 0
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()
+
+
+def test_a_click_into_the_lower_voice_s_rest_writes_in_the_lower_voice(qt):
+    text = r"\relative c'' { \time 4/4 << { c2 d } \\ { a,4 r g r } >> }"
+    shown = MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    shown.resize(1200, 800)
+    shown.show()
+    qt.processEvents()
+    try:
+        shown._palette.chosen.emit("value 2")
+        shown._staff_editor._choose([])
+        shown._view.place_clicked.emit(Place(0, 0, Fraction(1, 4), -4))  # E4, under the middle
+        upper, lower = (voice.events for voice in shown._document.score.staves[0].voices)
+        assert [e.notes[0].pitch.name() if e.notes else "r" for e in lower] == [
+            "A3",
+            "E4",
+            "G3",
+            "r",
+        ]
+        assert [e.notes[0].pitch.name() for e in upper] == ["C5", "D5"]
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()
+
+
+def test_while_practicing_keys_play_the_piano_and_the_score_does_not_change(window):
+    played = []
+    window._keyboard.note.connect(lambda pitch, velocity: played.append((pitch, velocity)))
+    before = window._session.text
+    window._staff_editor.locked = True
+    window._view.key_sink = window._keyboard
+    _select(window, 1)
+    window._view.setFocus()
+    QTest.keyClick(window._view, Qt.Key.Key_D, Qt.KeyboardModifier.NoModifier)
+    window._view.note_dragged.emit(_events(window)[1].id, 0, 3)
+    assert window._session.text == before
+    assert played, "the piano did not get the key"
+    assert window._bar.message
+
+
+def test_a_letter_key_without_text_still_writes():
+    none = Qt.KeyboardModifier.NoModifier
+    assert key_command(int(Qt.Key.Key_G), none, "") == "add g"
+    assert key_command(int(Qt.Key.Key_3), none, "") == "value 2"
+    assert key_command(int(Qt.Key.Key_Escape), none, "") == "cancel"

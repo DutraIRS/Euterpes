@@ -8,6 +8,83 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The Song of Seikilos is the score a first start opens: the oldest whole song known, with its
+  Greek words and their transliteration under the notes.
+- Lyrics: `\addlyrics`, `\lyricsto "voice"` and `\lyricmode` variables are read and sung on
+  the notes LilyPond would give them (not rests, grace notes, tied-over notes or the later
+  notes of a slur); the syllables are set under the staff with hyphens and extender lines,
+  verse under verse. Write ▸ Lyrics (Ctrl+L) opens a box under the selected note: type a
+  syllable, Space or Tab for the next note, a hyphen to join, Shift+Tab back, Enter to stop.
+  A voice with no words gets its `\addlyrics` line; each syllable is one Undo step.
+- The Write page has a ribbon in the manner of a word processor: Write, Marks, Score and View
+  tabs of captioned groups, New, Open, Save, Import, Record and Export always at the right of
+  the tabs; a double-click on a tab folds it away to the tabs, remembered.
+- Page margins (20 mm unless chosen), the room between lines of music and between the staves
+  of a line are set in Options ▸ General; the page view and the PDF export both use them.
+- Ornaments, bowings and marks are drawn: mordent, prall, prall prall, turns, up and down bow,
+  harmonics, mutes, snap pizzicato, portato, the fermata lengths, segno, coda, breath marks.
+- A palette symbol chosen with nothing selected waits for the next note clicked; Esc lets it go.
+- The installer's Sound page offers four choices: none, Light (TimGM6mb, 6 MB), Standard
+  (GeneralUser GS 2.0.3, 32 MB, ticked) and Best (MuseScore General, 216 MB). The file is
+  fetched with a progress bar from an address naming one fixed version and refused unless its
+  SHA-256 matches; a failed or cancelled download leaves the built-in sound. Silent installs
+  take `/SOUNDFONT=light|standard|best` and download nothing unless asked.
+- One metronome: the bottom bar's Metronome button opens the Metronome page, which now holds
+  the click along with the music and the count-in. The button lights up while the score
+  clicks along, and a small pendulum swings beside it whenever a metronome ticks, on any page.
+- Practice effects burst, as in a rhythm game, from each note you hit: green when right and in
+  time, amber when early or late, nothing for a wrong note. They are large enough to see and
+  fly past the lines of a sheet. Follow mode sets its one line across the middle of the view.
+- The tuner chooses the tone's sound on its page: the pure tone or any instrument of the
+  soundfont. Its chart spans the whole session with the time under it.
+- The library has a seventh piece: Petzold's Minuet in G (its opening eight bars), the score
+  Euterpes used to open with, with its MIDI and a PDF engraved by LilyPond 2.26.
+
+### Fixed
+
+- The installer's soundfont download never reached the program: it wrote the preferences as
+  values named `sound\soundfont` in the wrong registry key, which the program never reads; the
+  preferences now go to the `sound` key as the program keeps them. Checked end to end with a
+  probe install (download, checksum, the file, the preferences, the program's own reader).
+- The text panel's collapse button was a circle; it is a tab popping out of the divide halfway
+  down, with grip dots and a chevron: click to hide or show the text, drag to resize it.
+  Dragging the divide itself moved it to the wrong place (positions were read in the wrong
+  coordinates; a test hid this by passing compensated ones). Neither shows on the Practice
+  page, where the text cannot be shown.
+- The tuner's session summary and chart kept only the last 100 seconds of readings: a long
+  session was summarised by its end. The whole session is now summarised in constant memory,
+  and readings over 50 cents off (a string far from its note) no longer skew it. The needle no
+  longer crosses the name of the note.
+- The Metronome page's button said Stop after playing the score had stopped the metronome, and
+  a metronome left running on another page showed nowhere.
+- Engraving with LilyPond (export, preview, `euterpes-cli export --engraver lilypond`) failed
+  with every LilyPond the docs ask for: Euterpes asked for its safe mode (`-dsafe`), which
+  LilyPond removed in 2.23.12 and now refuses with a fatal error. Safe mode is asked for only
+  from older versions; the question before engraving a score with Scheme or `\include` no
+  longer promises it. The test's fake LilyPond now behaves like 2.26 and refuses `-dsafe`.
+- "Practice", not "practise", everywhere: the page, its panel, Options, the adventure, the
+  docs and the website.
+
+- Page view: real papers were ten times too large (one endless line on an A4 "page"); the
+  cursor vanished from page 2 on; pages never turned during playback or practice; the view
+  scrolled into blank paper; a click, a drag or a rectangle on page 2 and later landed on the
+  wrong notes (a trembling click moved a bass note to the other staff).
+- Follow mode is a true endless line: the clefs, key and time stay put at the left while the
+  bars slide under a cursor that stays still; clicks find the notes under the mouse.
+- The bouncing cursor lands on each note as it sounds instead of bobbing on a timer.
+- The palette drew most marks with the wrong glyph (note heads for staccato and tenuto,
+  nothing for accent, mordent, turn, segno and the hairpins); breath marks and segno were
+  written into the text but thrown away by the reader.
+- Moving one note of a chord by an octave in `\relative` moved the chord's other notes too.
+- The arrow keys stuck in music whose voices start and stop; the view now follows the
+  selection to its page or line.
+- In Write mode a click on a rest writes into it; a click into the lower voice's rest writes
+  in the lower voice; clicks find a note beside its head or on its stem.
+- A clef change inside a bar is drawn there, small, and governs only the notes after it (notes
+  before a change were drawn in the new clef).
+- Grace notes stand clear of their main note, stems up, a group under one beam.
+- During a practice run the keys play the on-screen piano instead of editing the score.
+
 - A note dragged onto the other staff changes hands: the note leaves a rest of its length
   behind, lands where the other staff has a rest for it (a bar rest is split around it),
   keeps its sound, and is spelled anew for the staff it lands on. A landing more than five
@@ -30,7 +107,7 @@ All notable changes to Euterpes are documented here. The format follows
 - A core coverage gate in CI (roadmap J2): 90 % for `euterpes/core` on top of the 85 %
   overall gate.
 - Double-click a piece in the Library to open it at once (roadmap G): the double-click
-  opens the piece as a new, unsaved score, exactly as the Open to practise button does.
+  opens the piece as a new, unsaved score, exactly as the Open to practice button does.
 - An editor option, "Break long lines in the editor at the window's edge" (roadmap G):
   off by default, so each bar keeps its own line; when on, long lines wrap at the panel's
   width. The choice is remembered and applies at once.
@@ -104,15 +181,15 @@ All notable changes to Euterpes are documented here. The format follows
   for two hands, ties across bars, rests and a guessed key signature. Notes stay in memory
   only, the microphone is never recorded, and a take stops at twenty minutes.
 
-- What to practise next (B7): practice keeps counts of where notes went wrong (wrong or
+- What to practice next (B7): practice keeps counts of where notes went wrong (wrong or
   missed): per bar and hand, and by kind (leaps of a sixth or more, accidentals, dotted and
   syncopated rhythms, fast passages, ledger lines, chords, key signatures). After a run and on
-  opening the Practise page the panel suggests up to three things to work on, with a Loop
+  opening the Practice page the panel suggests up to three things to work on, with a Loop
   these bars button for bar-specific advice. A single slip is never called a pattern. Only
   counts are stored, on this computer, per piece (named by a hash of its notes) and bounded;
   Forget my history deletes them.
 
-- Loop (B6): repeat chosen bars while playing or practising, in Wait for me and Keep tempo.
+- Loop (B6): repeat chosen bars while playing or practicing, in Wait for me and Keep tempo.
   Choose them with Alt and a click or drag over the score, or the From bar and to boxes in the
   practice panel; the Loop button in the transport bar switches it on. The bars are shaded on
   the score. "Start slower, then speed up" begins at a chosen per cent of the written tempo and
@@ -204,7 +281,7 @@ All notable changes to Euterpes are documented here. The format follows
   height, so a fermata clears the staccato under it and tall marks never overlap.
 - Slurs and ties crossing a system break draw one curve per system, on the correct side
   of the stems, instead of one impossible curve.
-- Practising with the effects on no longer crashes the page: the halo painter used a
+- Practicing with the effects on no longer crashes the page: the halo painter used a
   Qt pen-style overload that PySide 6.12 removed, and every pulse with a halo triggered it.
 - The reader now reads real editions: every note-name language (also chosen with
   `\include "english.ly"`), the ornaments and marks they use, `\parallelMusic`,

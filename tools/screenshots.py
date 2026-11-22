@@ -38,7 +38,7 @@ from euterpes.ui import theme  # noqa: E402
 
 SIZE = (1440, 900)
 PIECE = "mozart-menuet-kv-2"
-"""The piece shown on the Write and Practise pages."""
+"""The piece shown on the Write and Practice pages."""
 
 
 def settle(app: QApplication, ms: int = 300) -> None:
@@ -89,7 +89,7 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
     from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.main_window import WRITE, MainWindow
-    from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTISE, TUNER
+    from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTICE, TUNER
     from euterpes.ui.score_view import load_music_font
 
     settings.put(settings.THEME, mode)
@@ -107,12 +107,12 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
     settle(app)
     window.grab().save(str(out / f"write-{mode}.png"))
 
-    window.show_page(PRACTISE)
+    window.show_page(PRACTICE)
     verdicts = [Verdict.CORRECT] * 9 + [Verdict.LATE, Verdict.CORRECT, Verdict.WRONG]
     window._view.set_marks({e.id: v for e, v in zip(events, verdicts, strict=False)})
     window._view.set_cursor(events[len(verdicts)].onset)
     settle(app)
-    window.grab().save(str(out / f"practise-{mode}.png"))
+    window.grab().save(str(out / f"practice-{mode}.png"))
     window._view.set_marks({})
     window._view.set_cursor(None)
 

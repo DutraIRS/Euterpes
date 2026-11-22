@@ -45,6 +45,9 @@ GLYPHS = {
     "library": 0xE8B7,
     "back": 0xE72B,
     "forward": 0xE72A,
+    "cut": 0xE8C6,
+    "copy": 0xE8C8,
+    "paste": 0xE77F,
 }
 
 
@@ -108,7 +111,81 @@ def _composition(painter: QPainter, size: int) -> None:
     painter.restore()
 
 
+def _pages(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawRect(QRectF(6.5 * s, 2.5 * s, 10 * s, 13 * s))
+    painter.drawPolyline(
+        [
+            QPointF(13.5 * s, 15.5 * s),
+            QPointF(13.5 * s, 17.5 * s),
+            QPointF(3.5 * s, 17.5 * s),
+            QPointF(3.5 * s, 4.5 * s),
+            QPointF(6.5 * s, 4.5 * s),
+        ]
+    )
+    for y in (6.0, 8.5, 11.0):
+        painter.drawLine(QPointF(8.5 * s, y * s), QPointF(14.5 * s, y * s))
+
+
+def _scroll(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawRect(QRectF(4.5 * s, 2.5 * s, 9 * s, 15 * s))
+    for y in (5.5, 8.0, 10.5):
+        painter.drawLine(QPointF(6.5 * s, y * s), QPointF(11.5 * s, y * s))
+    painter.drawLine(QPointF(16.5 * s, 6 * s), QPointF(16.5 * s, 16 * s))
+    painter.drawPolyline(
+        [QPointF(14.8 * s, 14.2 * s), QPointF(16.5 * s, 16 * s), QPointF(18.2 * s, 14.2 * s)]
+    )
+
+
+def _follow(painter: QPainter, size: int) -> None:
+    s = size / 20
+    for y in (6.0, 9.0, 12.0):
+        painter.drawLine(QPointF(2.5 * s, y * s), QPointF(17.5 * s, y * s))
+    painter.drawLine(QPointF(7 * s, 3 * s), QPointF(7 * s, 15 * s))
+    painter.drawLine(QPointF(17.5 * s, 17 * s), QPointF(10 * s, 17 * s))
+    painter.drawPolyline(
+        [QPointF(11.8 * s, 15.3 * s), QPointF(10 * s, 17 * s), QPointF(11.8 * s, 18.7 * s)]
+    )
+
+
+def _select(painter: QPainter, size: int) -> None:
+    s = size / 20
+    arrow = QPainterPath(QPointF(5 * s, 2.5 * s))
+    for x, y in ((5, 16), (8.5, 12.8), (11, 17.5), (13, 16.6), (10.6, 12), (15, 12)):
+        arrow.lineTo(QPointF(x * s, y * s))
+    arrow.closeSubpath()
+    painter.drawPath(arrow)
+
+
+def _transpose(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawLine(QPointF(7 * s, 3 * s), QPointF(7 * s, 16 * s))
+    painter.drawPolyline([QPointF(4 * s, 6 * s), QPointF(7 * s, 3 * s), QPointF(10 * s, 6 * s)])
+    painter.drawLine(QPointF(13 * s, 4 * s), QPointF(13 * s, 17 * s))
+    painter.drawPolyline(
+        [QPointF(10 * s, 14 * s), QPointF(13 * s, 17 * s), QPointF(16 * s, 14 * s)]
+    )
+
+
+def _lyrics(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawLine(QPointF(11 * s, 2.5 * s), QPointF(11 * s, 10 * s))
+    painter.save()
+    painter.setBrush(painter.pen().color())
+    painter.drawEllipse(QPointF(8.8 * s, 10.5 * s), 2.3 * s, 1.7 * s)
+    painter.restore()
+    for x in (3.5, 9.0, 13.5):
+        painter.drawLine(QPointF(x * s, 16.5 * s), QPointF((x + 3) * s, 16.5 * s))
+
+
 DRAWN: dict[str, Callable[[QPainter, int], None]] = {
+    "lyrics": _lyrics,
+    "pages": _pages,
+    "scroll": _scroll,
+    "follow": _follow,
+    "select": _select,
+    "transpose": _transpose,
     "metronome": _metronome,
     "fork": _fork,
     "piano": _piano,

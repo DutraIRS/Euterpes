@@ -38,7 +38,7 @@ Sim, com um teclado MIDI, as teclas da tela ou um microfone: *File ▸ Record fr
 
 ### Posso praticar com microfone ou teclado MIDI?
 
-Sim. Na página Practise, escolha em *You play on* um teclado MIDI ou o microfone (uma voz por vez). Se notas tocadas no tempo contam como atrasadas, meça o atraso de entrada. Veja [Praticar](practice.md).
+Sim. Na página Practice, escolha em *You play on* um teclado MIDI ou o microfone (uma voz por vez). Se notas tocadas no tempo contam como atrasadas, meça o atraso de entrada. Veja [Praticar](practice.md).
 
 ### Posso usar meus próprios sons de instrumentos?
 

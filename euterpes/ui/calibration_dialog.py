@@ -131,7 +131,7 @@ class CalibrationDialog(QDialog):
         settings.put(settings.PRACTICE_DELAY_MS, delay)
         self._player.stop_pulse()
         self._done_at = self._player.now()
-        self._text.setText(_("Input delay: {ms} ms. It is set for practising.").format(ms=delay))
+        self._text.setText(_("Input delay: {ms} ms. It is set for practicing.").format(ms=delay))
         self.measured.emit(delay)
 
     def _tick(self) -> None:

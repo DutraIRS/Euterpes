@@ -39,15 +39,18 @@ On the command line: `euterpes-cli export piece.ly -o piece.pdf --engraver lilyp
 LilyPond runs a score as a program: files can `\include` other files and hold Scheme code
 (`#( ... )`). Euterpes therefore:
 
-- starts LilyPond in its **safe mode** (`-dsafe`), which restricts what that code can do;
-- runs it without a shell, with a time limit (the program is stopped if it takes too long),
-  in a temporary folder that is always removed afterwards, with the score passed as a file in
-  that folder;
 - asks you to confirm before engraving a score that contains `\include` or Scheme, so a score
-  you downloaded cannot run code unannounced. Only say yes to scores you wrote or trust.
+  you downloaded cannot run code unannounced. Only say yes to scores you wrote or trust: that
+  code runs with the same access to your computer as you have;
+- runs LilyPond without a shell, with a time limit (the program is stopped if it takes too
+  long), in a temporary folder that is always removed afterwards, with the score passed as a
+  file in that folder.
 
-Nothing is sent anywhere. If a score needs something safe mode forbids, LilyPond says so in the
-error window, and that score has to be engraved with LilyPond itself outside Euterpes.
+LilyPond no longer has a safe mode: its developers removed it in version 2.23.12 as impossible
+to make safe, and later versions stop with an error when asked for it. Euterpes asks for safe
+mode (`-dsafe`) only from an older LilyPond that still has it.
+
+Nothing is sent anywhere.
 
 ## Limits
 

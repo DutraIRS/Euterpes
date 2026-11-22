@@ -38,7 +38,7 @@ Oui, avec un clavier MIDI, les touches à l'écran ou un microphone : *File ▸ 
 
 ### Puis-je m'exercer avec un microphone ou un clavier MIDI ?
 
-Oui. Sur la page Practise, choisissez sous *You play on* un clavier MIDI ou le microphone (une voix à la fois). Si des notes jouées à temps comptent comme en retard, mesurez le retard d'entrée. Voyez [S'exercer](practice.md).
+Oui. Sur la page Practice, choisissez sous *You play on* un clavier MIDI ou le microphone (une voix à la fois). Si des notes jouées à temps comptent comme en retard, mesurez le retard d'entrée. Voyez [S'exercer](practice.md).
 
 ### Puis-je utiliser mes propres sons d'instruments ?
 

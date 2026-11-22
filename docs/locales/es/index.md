@@ -4,7 +4,7 @@ Euterpes es un programa gratuito para Windows para escribir, escuchar y practica
 
 Euterpes está en fase pre-alfa. Funciona, pero tiene asperezas: conserva una copia de las partituras que te importen.
 
-Por ahora los menús y botones del programa están en inglés; estas páginas los nombran tal como los ves (por ejemplo **Practise** para «Practicar»).
+Por ahora los menús y botones del programa están en inglés; estas páginas los nombran tal como los ves (por ejemplo **Practice** para «Practicar»).
 
 ![La página Write: el texto de la partitura junto al pentagrama](../../../website/assets/screenshots/write-light.png)
 

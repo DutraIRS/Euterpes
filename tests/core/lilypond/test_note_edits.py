@@ -345,3 +345,34 @@ def test_an_unknown_staff_is_refused():
     text = TWO_STAVES
     with pytest.raises(EditError):
         _edit(text, move_to_staff, 0, 5)
+
+
+# Chords --------------------------------------------------------------------------------------
+
+
+def test_moving_a_chord_note_keeps_the_other_notes_of_the_chord():
+    text = r"\relative c' { <c e g>4 d }"
+    assert _pitches(_edit(text, move, 0, 1, 7)) == ["C4+E5+G4", "D4"]
+    assert _pitches(_edit(text, move, 0, 1, -7)) == ["C4+E3+G4", "D4"]
+    assert _pitches(_edit(text, move, 0, 1, 1)) == ["C4+F4+G4", "D4"]
+    assert _pitches(_edit(text, move, 0, 0, 7)) == ["C5+E4+G4", "D4"]
+    assert _pitches(_edit(text, move, 0, 2, 7)) == ["C4+E4+G5", "D4"]
+
+
+@settings(max_examples=150, deadline=None)
+@given(st.lists(st.tuples(NAMES, MARKS), min_size=2, max_size=4), st.data())
+def test_moving_one_note_of_a_chord_never_moves_another_note(chord, data):
+    text = r"\relative c' { c4 <" + " ".join(n + m for n, m in chord) + "> e }"
+    events = _events(text)
+    target = events[1]
+    note = data.draw(st.integers(0, len(target.notes) - 1))
+    steps = data.draw(st.sampled_from([-7, -3, -1, 1, 2, 7]))
+    try:
+        edit = move(parse(text), target.id, note, steps)
+    except EditError:
+        return  # a refusal is allowed; a wrong note is not
+    after = _events(edit.apply(text))
+    kept = [n.pitch for i, n in enumerate(target.notes) if i != note]
+    assert [n.pitch for i, n in enumerate(after[1].notes) if i != note] == kept
+    assert after[0].notes[0].pitch == events[0].notes[0].pitch
+    assert after[2].notes[0].pitch == events[2].notes[0].pitch

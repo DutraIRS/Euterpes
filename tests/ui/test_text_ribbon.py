@@ -1,4 +1,4 @@
-"""The sash and the pill on the divide resize and hide the text."""
+"""The sash and the tab on the divide resize and hide the text."""
 
 from __future__ import annotations
 
@@ -6,7 +6,10 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from euterpes.ui.text_ribbon import CollapseButton, PanelSash
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtTest import QTest
+
+from euterpes.ui.text_ribbon import DRAG_START, CollapseButton, PanelSash
 
 
 @pytest.fixture
@@ -14,12 +17,13 @@ def shown(qt):
     from euterpes import app as application  # noqa: F401 - imports set the app up
     from euterpes.services.player import Player
     from euterpes.services.session import Session
-    from euterpes.ui.main_window import MainWindow, welcome_text
+    from euterpes.ui.main_window import MainWindow
     from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
     from tests.fakes import FakeClock, RecordingSynth
 
     window = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     window.resize(1200, 800)
     window.show()
@@ -49,14 +53,64 @@ def test_the_sash_is_a_narrow_solid_strip(qt, shown):
     assert sash.width() == 6  # a target the mouse can honestly hit, not a wide straddle
 
 
-def test_the_pill_is_self_contained_and_on_the_sash(qt, shown):
-    pill = shown._ribbon
-    assert isinstance(pill, CollapseButton)
-    assert pill.isVisible()
-    assert pill.width() == pill.height() == 22  # a round button, not a strip over the divide
-    centre = pill.geometry().center()
-    sash = pill._sash.geometry()
-    assert sash.adjusted(-2, -2, 2, 2).contains(centre)
+def test_the_tab_is_a_rounded_rectangle_popping_out_of_the_wall(qt, shown):
+    tab = shown._ribbon
+    assert isinstance(tab, CollapseButton)
+    assert tab.isVisible()
+    assert tab.height() >= 2.5 * tab.width()  # an upright rectangle, not a circle
+    sash = tab._sash.geometry()
+    geometry = tab.geometry()
+    assert geometry.left() == sash.left()  # it grows out of the wall...
+    assert geometry.right() > sash.right() + 8  # ...and reaches out into the score
+    assert abs(geometry.center().y() - sash.center().y()) <= 1  # halfway down the divide
+    outline = tab.tab_path().boundingRect()
+    assert outline.width() == pytest.approx(tab.width(), abs=0.5)
+    corner = tab.tab_path()
+    assert corner.contains(QPointF(0.5, 0.5))  # square where it meets the wall
+    assert not corner.contains(QPointF(tab.width() - 0.5, 0.5))  # rounded where it is free
+
+
+def test_the_tab_stays_out_of_the_window_side_when_the_text_hides(qt, shown):
+    shown.show_text_panel(False)
+    qt.processEvents()
+    tab = shown._ribbon
+    assert tab.isVisible()
+    assert tab.geometry().left() <= shown._splitter.geometry().left() + SASH_SLACK
+    shown.show_text_panel(True)
+
+
+def _drag(qt, widget, start: QPoint, dx: int) -> None:
+    """Drag as a real mouse does: fixed screen positions, the widget moving under them."""
+    origin = widget.mapToGlobal(start)
+    QTest.mousePress(widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    for step in range(1, 7):
+        QTest.mouseMove(widget, widget.mapFromGlobal(origin + QPoint(dx * step // 6, 0)))
+        qt.processEvents()
+    end = widget.mapFromGlobal(origin + QPoint(dx, 0))
+    QTest.mouseRelease(widget, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+    qt.processEvents()
+
+
+def test_the_tab_and_the_sash_step_aside_on_the_practice_page(qt, shown):
+    from euterpes.ui.main_window import PRACTICE, WRITE
+
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    assert not shown._sash.isVisible()
+    assert not shown._ribbon.isVisible(), "a tab that cannot show the text is not offered"
+    shown.show_page(WRITE)
+    qt.processEvents()
+    assert shown._sash.isVisible() and shown._ribbon.isVisible()
+
+
+def test_dragging_the_tab_moves_the_divide_without_hiding_the_text(qt, shown):
+    shown._splitter.setSizes([400, 700, 290])
+    qt.processEvents()
+    tab = shown._ribbon
+    before = shown._editor.width()
+    _drag(qt, tab, QPoint(tab.width() // 2, tab.height() // 2), 90)
+    assert shown._text_toggle.isChecked(), "a drag is not a click"
+    assert shown._editor.width() == pytest.approx(before + 90, abs=DRAG_START + 2)
 
 
 def test_clicking_the_pill_toggles_the_text(qt, shown):
@@ -77,20 +131,14 @@ def test_the_chevron_points_where_the_text_will_go(qt, shown):
     assert "Show" in shown._ribbon.toolTip()
 
 
-def test_dragging_the_sash_resizes_the_text_pane(qt, shown):
-    from PySide6.QtCore import QPoint
-    from PySide6.QtTest import QTest
-
+def test_dragging_the_sash_follows_the_mouse(qt, shown):
+    """The divide lands under the mouse: 120 pixels to the right widens the text by 120."""
     sash = shown._sash
     shown._splitter.setSizes([400, 700, 290])
     qt.processEvents()
     before = shown._editor.width()
-    QTest.mousePress(sash, __import__("PySide6.QtCore", fromlist=["Qt"]).Qt.MouseButton.LeftButton)
-    target = QPoint(sash.x() + 3, sash.y() + 200)
-    QTest.mouseMove(sash, QPoint(target.x() + 120, target.y()))
-    QTest.mouseRelease(
-        sash, __import__("PySide6.QtCore", fromlist=["Qt"]).Qt.MouseButton.LeftButton
-    )
-    qt.processEvents()
-    after = shown._editor.width()
-    assert after > before + 60, "dragging the sash wider left the pane as it was"
+    _drag(qt, sash, QPoint(3, 200), 120)
+    assert shown._editor.width() == pytest.approx(before + 120, abs=2)
+    before = shown._editor.width()
+    _drag(qt, sash, QPoint(3, 200), -150)
+    assert shown._editor.width() == pytest.approx(before - 150, abs=2)

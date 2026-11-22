@@ -9,7 +9,7 @@
 1. نزّل **Euterpes-Setup.exe** من [أحدث إصدار](https://github.com/DutraIRS/Euterpes/releases/latest) ثم شغّله.
 2. ابدأ Euterpes.
 
-**ينبغي أن ترى** صفحة Write بنوتة *Minuet in G* لChristian Petzold: نص LilyPond على اليسار والمدوّنة الموسيقية على اليمين. إن سأل نافذة عن مكان مكتبتك، فاقبل الاقتراح المبدئي.
+**ينبغي أن ترى** صفحة Write بـ*Song of Seikilos*، أقدم أغنية كاملة معروفة: نص LilyPond على اليسار والمدوّنة الموسيقية على اليمين. إن سأل نافذة عن مكان مكتبتك، فاقبل الاقتراح المبدئي.
 
 ![صفحة Write](../../../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@
 
 ## 3. ضبط الزمن
 
-انقر زر **Click** في الشريط السفلي.
+انقر زر **Metronome** في الشريط السفلي. تُفتح صفحة المترونوم؛ تحت *With the score* فعّل **Click along with the music** واضبط **Count-in** على 1. عد إلى **Write** واضغط Play.
 
-**ينبغي أن ترى** بندولاً صغيراً يتأرجح في الشريط أثناء تشغيل الموسيقى، وتسمع نقرة عند كل نبضة. اضبط **Count-in** على 1 ثم اضغط Play: تأتي أولاً مازورة واحدة من النقرات.
+**ينبغي أن تسمع** أولاً مازورة واحدة من النقرات، ثم نقرة عند كل نبضة، وترى بندولاً صغيراً يتأرجح بجانب زر Metronome أثناء تشغيل الموسيقى.
 
 ## 4. تغيير نوتة في النص
 
@@ -82,9 +82,9 @@
 
 ## 12. التدرّب
 
-افتح **Practise** (**Ctrl+2**). اختر جزءك، مثلاً *Right hand*، واترك الإدخال على *On-screen and computer keys* ثم اضغط **Start practising**.
+افتح **Practice** (**Ctrl+2**). اختر جزءك، مثلاً *Right hand*، واترك الإدخال على *On-screen and computer keys* ثم اضغط **Start practicing**.
 
-![صفحة Practise](../../../website/assets/screenshots/practise-light.png)
+![صفحة Practice](../../../website/assets/screenshots/practice-light.png)
 
 اعزف النوتة المميّزة على المفاتيح الظاهرة على الشاشة (أو صفّ مفاتيح الحاسوب A وS وD وF…). في وضع *Wait for me* يتوقّف اللحن حتى تعزف النوتة الصحيحة.
 
@@ -108,7 +108,7 @@
 
 - **Metronome** (**Ctrl+4**): نقرات مستقلة مع سرعة بالطرق.
 - **Composition** (**Ctrl+5**): أضف مدوّنة لفلوت أو تشيلو وغيرها.
-- **Library** (**Ctrl+6**): القطع التي تحتفظ بها. يفتح *Open to practise* واحدة منها.
+- **Library** (**Ctrl+6**): القطع التي تحتفظ بها. يفتح *Open to practice* واحدة منها.
 - *View ▸ Theme*: جرّب Dark أو Sepia.
 
 ## ماذا بعد؟

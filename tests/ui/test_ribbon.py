@@ -1,0 +1,107 @@
+"""The Write page's ribbon: tabs of captioned groups, as a word processor has them."""
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from euterpes import settings
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.main_window import MainWindow
+from euterpes.ui.nav_rail import PRACTICE, WRITE
+from euterpes.ui.palette import GROUPS
+from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
+from tests.fakes import FakeClock, RecordingSynth
+
+
+@pytest.fixture
+def window(qt):
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1280, 800)
+    shown.show()
+    qt.processEvents()
+    yield shown
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+def _captions(ribbon, index):
+    return [group.caption.text() for group in ribbon.page(index).groups]
+
+
+def test_the_tabs_hold_their_captioned_groups(window):
+    ribbon = window._toolbar
+    assert [ribbon.tabs.tabText(i) for i in range(ribbon.tabs.count())] == [
+        "Write",
+        "Marks",
+        "Score",
+        "View",
+    ]
+    assert _captions(ribbon, 0) == [
+        "Mouse",
+        "Note",
+        "Accidentals",
+        "Clipboard",
+        "Words",
+        "History",
+    ]
+    assert _captions(ribbon, 1) == ["Articulations", "Ornaments", "Dynamics", "Signs"]
+    assert _captions(ribbon, 2) == ["Clef", "Time", "Transpose"]
+    assert _captions(ribbon, 3) == ["Zoom", "Show the score", "Pages", "Text"]
+
+
+def test_every_symbol_sits_in_its_group_on_its_tab(window):
+    ribbon = window._toolbar
+    tabs = {"write": 0, "marks": 1, "score": 2}
+    for group, buttons in window._palette.groups:
+        page = ribbon.page(tabs[group.tab])
+        assert len(buttons) == len(group.symbols)
+        for button in buttons:
+            assert page.isAncestorOf(button), f"{button.symbol.command} is not on its tab"
+    assert sum(len(group.symbols) for group in GROUPS) == len(window._palette._buttons)
+
+
+def test_export_is_in_reach_on_every_tab(window):
+    ribbon = window._toolbar
+    export = window.tool_button("export")
+    assert export is not None and export.menu() is not None
+    for index in range(ribbon.tabs.count()):
+        ribbon.tabs.setCurrentIndex(index)
+        assert export.isVisible()
+
+
+def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
+    ribbon = window._toolbar
+    window.show_page(PRACTICE)
+    assert [ribbon.tabs.isTabVisible(i) for i in range(4)] == [False, False, False, True]
+    assert ribbon.tabs.currentIndex() == 3
+    window.show_page(WRITE)
+    assert all(ribbon.tabs.isTabVisible(i) for i in range(4))
+    assert ribbon.tabs.currentIndex() == 0
+
+
+def test_the_ribbon_folds_away_to_its_tabs_and_remembers_it(window):
+    ribbon = window._toolbar
+    tall = ribbon.sizeHint().height()
+    ribbon.tabs.tabBarDoubleClicked.emit(0)
+    assert ribbon.collapsed
+    assert ribbon.sizeHint().height() < tall
+    assert settings.get(settings.RIBBON_COLLAPSED) is True
+    ribbon.tabs.tabBarClicked.emit(1)
+    assert not ribbon.collapsed
+    assert settings.get(settings.RIBBON_COLLAPSED) is False
+
+
+def test_the_view_tab_switches_how_the_score_is_shown(window):
+    buttons = window._show_buttons
+    buttons["follow"].click()
+    assert window._view.follow_mode and buttons["follow"].isChecked()
+    buttons["pages"].click()
+    assert window._view.page_mode and not window._view.follow_mode
+    assert not window._page_group.isHidden()
+    buttons["scroll"].click()
+    assert not window._view.page_mode and not window._view.follow_mode
+    assert window._page_group.isHidden()

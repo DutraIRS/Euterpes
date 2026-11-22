@@ -9,6 +9,10 @@ It reads the score file it is given and acts on words in it:
 
 It appends one JSON line per run to the file named by FAKE_LILYPOND_LOG: its arguments and the
 folder it ran in.
+
+Like the real program it answers ``--version`` (as the version in FAKE_LILYPOND_VERSION, 2.26.0
+unless set; not logged as a run) and, from 2.23.12 on, stops with LilyPond's own fatal error
+when asked for the safe mode it no longer has.
 """
 
 import json
@@ -28,7 +32,22 @@ LINK = (
 )
 
 
+SAFE_MODE_GONE = (
+    "fatal error: Due to security vulnerabilities deemed unfixable\n"
+    "by the developers, LilyPond's safe mode was removed in\n"
+    "version 2.23.12 in order not to provide a false sense of\n"
+    "security."
+)
+
+
 def main(arguments: list[str]) -> int:
+    version = os.environ.get("FAKE_LILYPOND_VERSION", "2.26.0")
+    if arguments == ["--version"]:
+        print(f"GNU LilyPond {version} (running Guile 3.0)\n\nCopyright (c) 1996--2025 by fakes")
+        return 0
+    if "-dsafe" in arguments and tuple(int(p) for p in version.split(".")) >= (2, 23, 12):
+        print(f"GNU LilyPond {version} (running Guile 3.0)\n{SAFE_MODE_GONE}")
+        return 1
     source = Path(arguments[-1])
     text = source.read_text(encoding="utf-8")
     prefix = Path(arguments[arguments.index("--output") + 1])

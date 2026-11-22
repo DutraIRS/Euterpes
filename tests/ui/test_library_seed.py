@@ -15,10 +15,11 @@ A_SHORT_LY = """\\version "2.24.0"
 
 def test_the_bundled_manifest_lists_the_pieces_euterpes_ships():
     pieces = library_seed.seed_pieces()
-    assert len(pieces) == 6
+    assert len(pieces) == 7
     composers = {piece.composer for piece in pieces}
     assert "Frédéric Chopin" in composers
     assert "Johann Sebastian Bach" in composers
+    assert "Christian Petzold" in composers  # the Minuet stays, in the library
 
 
 def test_every_bundled_piece_has_an_era_and_its_files_on_disk():

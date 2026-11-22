@@ -31,11 +31,15 @@ SCORE_PAPER_LANDSCAPE = "score/paperLandscape"  # lay the sheet out sideways
 SCORE_PAPER_WIDTH = "score/paperWidth"  # a custom sheet's width, in millimetres
 SCORE_PAPER_HEIGHT = "score/paperHeight"  # a custom sheet's height, in millimetres
 SCORE_FOLLOW = "score/follow"  # one system on show, the bars moving past a fixed cursor
+SCORE_MARGIN = "score/marginMm"  # the blank rim of a printed page, in millimetres
+SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in staff spaces
+SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
 SCORE_THEME = (
     "score/theme"  # the score's own look: match | light | dark | sepia | midnight | contrast
 )
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
+RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
 CONSTANT_SPEED = "score/constantSpeed"  # lay the score out at one cursor speed
 METRONOME_ON = "playback/metronome"  # click along with the score
 COUNT_IN_BARS = "playback/countInBars"
@@ -93,9 +97,13 @@ DEFAULTS: dict[str, Any] = {
     SCORE_PAPER_WIDTH: 210.0,
     SCORE_PAPER_HEIGHT: 297.0,
     SCORE_FOLLOW: False,
+    SCORE_MARGIN: 20.0,
+    SCORE_LINE_SPACE: 8.0,
+    SCORE_STAFF_SPACE: 7.0,
     SCORE_THEME: "light",
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,
+    RIBBON_COLLAPSED: False,
     CONSTANT_SPEED: False,
     METRONOME_ON: False,
     COUNT_IN_BARS: 0,

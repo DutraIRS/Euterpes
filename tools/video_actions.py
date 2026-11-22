@@ -183,15 +183,15 @@ def undo(stage: Stage, times: int = 1) -> None:
         stage.wait(0.6)
 
 
-# Practising ---------------------------------------------------------------------------------
+# Practicing ---------------------------------------------------------------------------------
 
 
 @action
 def open_page(stage: Stage, page: str) -> None:
-    """Click a page of the navigation rail: write, practise, tuner or library."""
-    from euterpes.ui.nav_rail import LIBRARY, PRACTISE, TUNER, WRITE
+    """Click a page of the navigation rail: write, practice, tuner or library."""
+    from euterpes.ui.nav_rail import LIBRARY, PRACTICE, TUNER, WRITE
 
-    index = {"write": WRITE, "practise": PRACTISE, "tuner": TUNER, "library": LIBRARY}[page]
+    index = {"write": WRITE, "practice": PRACTICE, "tuner": TUNER, "library": LIBRARY}[page]
     stage.click(stage.window._nav.button_for(index))
     stage.wait(0.5)
 
@@ -209,7 +209,7 @@ def switch(stage: Stage, name: str, on: bool = True) -> None:
 
 @action
 def start_practice(stage: Stage) -> None:
-    """Click Start practising."""
+    """Click Start practicing."""
     stage.click(stage.window._panel._start)
     stage.wait(0.4)
 
@@ -376,7 +376,7 @@ def _items(tree: Any) -> list[Any]:
 
 @action
 def open_piece(stage: Stage) -> None:
-    """Click Open to practise."""
+    """Click Open to practice."""
     stage.click(stage.window._library_page._open_button)
     stage.wait(0.8)
 

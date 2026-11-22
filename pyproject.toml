@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "euterpes"
-description = "Write, hear and practise music: a LilyPond score editor with playback, a metronome and practice tools."
+description = "Write, hear and practice music: a LilyPond score editor with playback, a metronome and practice tools."
 readme = "README.md"
 license = "Unlicense"
 requires-python = ">=3.12"

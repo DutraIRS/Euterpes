@@ -1,7 +1,9 @@
 """The bar under every page: playback controls, and the microphone and sound switches.
 
 Only widgets and signals: the bar knows nothing about the player, the microphone or the sound
-card it drives. The microphone button shows at a glance whether the program is listening.
+card it drives. The microphone button shows at a glance whether the program is listening. The
+metronome button is a way to the Metronome page, which holds every metronome setting; beside
+it a small pendulum swings whenever a metronome ticks, on whatever page.
 """
 
 from __future__ import annotations
@@ -54,8 +56,8 @@ class TransportBar(QWidget):
     stop = Signal()
     tempo_changed = Signal(int)
     """The tempo in per cent of the written tempo."""
-    metronome_toggled = Signal(bool)
-    count_in_changed = Signal(int)
+    metronome_clicked = Signal()
+    """The metronome button was clicked: open the Metronome page."""
     constant_speed_toggled = Signal(bool)
     loop_toggled = Signal(bool)
     """Repeat the chosen bars (chosen in the practice panel or with Alt on the score)."""
@@ -73,8 +75,8 @@ class TransportBar(QWidget):
         self._play = _tool("play", _("Play or pause (Ctrl+Space)"))
         self._stop = _tool("stop", _("Stop and go back to the start (Ctrl+.)"))
         self._tempo = QSpinBox()
-        self._metronome = _tool("metronome", _("Click along with the music"), checkable=True)
-        self._count_in = QSpinBox()
+        self._metronome = _tool("metronome", "")
+        self._clicking = False
         self._loop = _tool("loop", _("Repeat the chosen bars"), checkable=True)
         self._constant = QCheckBox(_("Constant speed"))
         self.pendulum = PendulumView(compact=True)
@@ -94,6 +96,7 @@ class TransportBar(QWidget):
         self.show_problems(0)
         self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_sound(False)
+        self.show_metronome(False)
 
     def _build(self) -> None:
         self._tempo.setRange(25, 200)
@@ -101,20 +104,18 @@ class TransportBar(QWidget):
         self._tempo.setValue(100)
         self._tempo.setSuffix(" %")
         self._tempo.setToolTip(_("Tempo, in per cent of the written tempo"))
-        self._count_in.setRange(0, 4)
-        self._count_in.setPrefix(_("Count-in "))
-        self._count_in.setToolTip(_("Bars of clicks before the music starts"))
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
-        self._metronome.setText(_("Click"))
+        self._metronome.setText(_("Metronome"))
         self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.pendulum.setVisible(False)
+        self.pendulum.setToolTip(_("A metronome is ticking"))
         row = QHBoxLayout(self)
         row.setContentsMargins(8, 3, 8, 3)
         row.setSpacing(6)
         for widget in (self._play, self._stop, self._loop, QLabel(_("Tempo")), self._tempo):
             row.addWidget(widget)
         row.addSpacing(10)
-        for widget in (self._metronome, self.pendulum, self._count_in, self._constant):
+        for widget in (self._metronome, self.pendulum, self._constant):
             row.addWidget(widget)
         row.addStretch(1)
         self._message.setProperty("role", "secondary")
@@ -123,6 +124,7 @@ class TransportBar(QWidget):
         self._message_timer.timeout.connect(self._message.hide)
         row.addWidget(self._message)
         row.addSpacing(10)
+        self._where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._where)
         row.addSpacing(10)
         row.addWidget(self._problems)
@@ -134,8 +136,7 @@ class TransportBar(QWidget):
         self._play.clicked.connect(self.play_pause)
         self._stop.clicked.connect(self.stop)
         self._tempo.valueChanged.connect(self.tempo_changed)
-        self._metronome.toggled.connect(self.metronome_toggled)
-        self._count_in.valueChanged.connect(self.count_in_changed)
+        self._metronome.clicked.connect(self.metronome_clicked)
         self._constant.toggled.connect(self.constant_speed_toggled)
         self._loop.toggled.connect(self.loop_toggled)
         self._mic.clicked.connect(self.mic_clicked)
@@ -235,8 +236,21 @@ class TransportBar(QWidget):
 
     @property
     def metronome_button(self) -> QWidget:
-        """The metronome's Click button, for the adventure to point at."""
+        """The button to the Metronome page, for the adventure to point at."""
         return self._metronome
+
+    def show_metronome(self, clicking: bool) -> None:
+        """Show whether the score clicks along with the music: the icon lights up when it does."""
+        self._clicking = clicking
+        colour = theme.current().accent if clicking else None
+        self._metronome.setIcon(icons.icon("metronome", colour))
+        tip = (
+            _("Metronome (Ctrl+4): the score clicks along with the music")
+            if clicking
+            else _("Metronome (Ctrl+4)")
+        )
+        self._metronome.setToolTip(tip)
+        self._metronome.setAccessibleName(tip)
 
     @property
     def tempo_box(self) -> QWidget:
@@ -250,22 +264,18 @@ class TransportBar(QWidget):
         if visible:
             self.pendulum.set_swing(swing)
 
-    def set_options(self, metronome: bool, count_in: int, constant: bool) -> None:
-        """Show stored options without emitting signals for them."""
-        for widget, value in ((self._metronome, metronome), (self._constant, constant)):
-            widget.blockSignals(True)
-            widget.setChecked(value)
-            widget.blockSignals(False)
-        self._count_in.blockSignals(True)
-        self._count_in.setValue(count_in)
-        self._count_in.blockSignals(False)
+    def show_constant_speed(self, constant: bool) -> None:
+        """Show the stored constant-speed switch without emitting a signal for it."""
+        self._constant.blockSignals(True)
+        self._constant.setChecked(constant)
+        self._constant.blockSignals(False)
 
     def refresh_icons(self) -> None:
         """Draw the icons again in the colours of a new theme."""
         self._play.setProperty("glyph", None)
         self._stop.setIcon(icons.icon("stop"))
         self._loop.setIcon(icons.icon("loop"))
-        self._metronome.setIcon(icons.icon("metronome"))
+        self.show_metronome(self._clicking)
         self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_mic(self._mic_state)
         self.show_sound(self._sound.isChecked())

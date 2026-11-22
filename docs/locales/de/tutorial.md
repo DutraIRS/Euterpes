@@ -9,7 +9,7 @@ Lieber ein Spiel? *Help ▸ Orpheus Prepares* vermittelt dieselben Fähigkeiten 
 1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie.
 2. Starte Euterpes.
 
-**Du solltest sehen:** die Seite Write mit *Minuet in G* von Christian Petzold: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm vorerst den Vorschlag.
+**Du solltest sehen:** die Seite Write mit dem *Song of Seikilos*, dem ältesten vollständig erhaltenen Lied: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm vorerst den Vorschlag.
 
 ![Die Seite Write](../../../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@ Probiere das Feld **Tempo** neben Play: 50 spielt halb so schnell. Die Partitur 
 
 ## 3. Den Takt halten
 
-Klicke in der unteren Leiste auf **Click**.
+Klicke in der unteren Leiste auf **Metronome**. Die Metronom-Seite öffnet sich; setze unter *With the score* ein Häkchen bei **Click along with the music** und stelle **Count-in** auf 1. Geh zurück zu **Write** und drücke Play.
 
-**Du solltest sehen:** ein kleines Pendel, das während der Wiedergabe schwingt, und du hörst auf jeden Schlag einen Klick. Stelle **Count-in** auf 1 und drücke Play: Zuerst kommt ein Takt Klicks.
+**Du solltest hören:** zuerst einen Takt Klicks, dann einen Klick auf jeden Schlag, und neben dem Metronome-Knopf schwingt während der Wiedergabe ein kleines Pendel.
 
 ## 4. Eine Note im Text ändern
 
@@ -82,9 +82,9 @@ Drücke **Strg+S** und gib der Partitur einen Namen. Klicke dann in der Werkzeug
 
 ## 12. Üben
 
-Öffne **Practise** (**Strg+2**). Wähle deinen Part, zum Beispiel *Right hand*, lasse die Eingabe auf *On-screen and computer keys* und drücke **Start practising**.
+Öffne **Practice** (**Strg+2**). Wähle deinen Part, zum Beispiel *Right hand*, lasse die Eingabe auf *On-screen and computer keys* und drücke **Start practicing**.
 
-![Die Seite Practise](../../../website/assets/screenshots/practise-light.png)
+![Die Seite Practice](../../../website/assets/screenshots/practice-light.png)
 
 Spiele die markierte Note auf der Bildschirmklaviatur (oder der Tastenreihe A, S, D, F …). Bei *Wait for me* wartet die Musik, bis du die richtige Note spielst.
 
@@ -108,7 +108,7 @@ Halte **Alt** gedrückt und ziehe über zwei, drei Takte der Partitur, dann drü
 
 - **Metronome** (**Strg+4**): ein eigenständiger Klick mit Tap-Tempo.
 - **Composition** (**Strg+5**): ein System für Flöte, Cello und mehr hinzufügen.
-- **Library** (**Strg+6**): deine Stücke. *Open to practise* öffnet eines.
+- **Library** (**Strg+6**): deine Stücke. *Open to practice* öffnet eines.
 - *View ▸ Theme*: probiere Dark oder Sepia.
 
 ## Wie weiter?

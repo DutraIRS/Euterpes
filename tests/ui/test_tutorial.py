@@ -5,16 +5,17 @@ import pytest
 from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.main_window import MainWindow, welcome_text
+from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
 from euterpes.ui.tutorial import CHAPTER_KEYS, CHAPTERS, Tutorial
+from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
 
 @pytest.fixture
 def quest(qt):
     shown = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     shown.resize(1200, 800)
     shown.show()

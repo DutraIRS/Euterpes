@@ -1,9 +1,10 @@
-"""The compoundable effects: halo, glow, sparks, stars and hearts on the pulsing note.
+"""The compoundable effects, as in a rhythm game: a note you hit bursts.
 
-The effects are painted by the score view; the maths the tests can reach without a window —
-the timing of the pulse — lives in :mod:`euterpes.ui.practice_display`. Here every effect is
-painted into a picture, and the painting must survive (a wrong ``setBrush`` argument once
-crashed the whole page) and leave marks.
+Halo, glow, sparks, stars and hearts burst from a note played right, green when in time and
+amber when early or late; a wrong or missed note does not burst. The bookkeeping lives in
+:mod:`euterpes.ui.practice_display` and is tested without a window; here every effect is also
+painted, must survive (a wrong ``setBrush`` argument once crashed the whole page), leave marks
+big enough to see, and reach past the lines of a sheet without being cut off.
 """
 
 from __future__ import annotations
@@ -15,14 +16,27 @@ import pytest
 pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtCore import QPoint
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QColor, QImage
 
 from euterpes.core.lilypond import parse
-from euterpes.ui.practice_display import PracticeDisplay
+from euterpes.core.practice import Judgement, Verdict
+from euterpes.ui.practice_display import BURST_SECONDS, PracticeDisplay
 
 SCORE = parse(r"\relative c' { c4 d e f | g1 }").score
 
 EFFECTS = {"halo", "glow", "sparks", "stars", "hearts"}
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.time = 100.0
+
+    def __call__(self) -> float:
+        return self.time
+
+
+def _hit(event_id: int, verdict: Verdict = Verdict.CORRECT) -> Judgement:
+    return Judgement(verdict, 60, 0.0, event_id)
 
 
 @pytest.fixture
@@ -37,44 +51,133 @@ def view(qt):
     widget.close()
 
 
-def _paint(view) -> QImage:
-    """Paint the view as it stands into a picture."""
-    image = QImage(view.size(), QImage.Format.Format_ARGB32)
+def _burst(view, effects: set[str], verdict: Verdict = Verdict.CORRECT) -> QImage:
+    """Hit the first note and paint the view a moment into its burst."""
+    clock = Clock()
+    view.practice = PracticeDisplay(clock)
     view.practice.set_score(SCORE, lambda position: float(position))
-    view.practice.pulse = True
-    view.set_cursor(Fraction(1, 16))  # inside the first crotchet's pulse
+    view.set_score(SCORE, lambda position: float(position))
+    view.practice.effects = effects
+    first = min(view.layout.boxes)
+    view.practice.hit([_hit(first, verdict)])
+    clock.time += BURST_SECONDS * 0.3
+    image = QImage(view.size(), QImage.Format.Format_ARGB32)
+    image.fill(QColor("white"))
     view.render(image, QPoint(0, 0))
     return image
 
 
+def _coloured(image: QImage, colour: QColor) -> int:
+    count = 0
+    for x in range(0, image.width(), 2):
+        for y in range(0, image.height(), 2):
+            pixel = image.pixelColor(x, y)
+            if abs(pixel.hue() - colour.hue()) < 12 and pixel.saturation() > 60:
+                count += 1
+    return count
+
+
 @pytest.mark.parametrize("effect", sorted(EFFECTS))
-def test_every_effect_paints_without_error_and_leaves_marks(qt, view, effect):
-    """Each effect on its own paints over the laid-out score."""
-    view.practice.effects = {effect}
-    image = _paint(view)
-    drawn = sum(
-        image.pixelColor(x, y).alpha() > 0 for x in range(0, 400, 4) for y in range(0, 300, 4)
-    )
-    assert drawn > 0, f"the {effect} effect drew nothing"
+def test_every_effect_bursts_from_a_note_hit_and_is_big_enough_to_see(qt, view, effect):
+    from euterpes.ui import theme
+
+    image = _burst(view, {effect})
+    marks = _coloured(image, QColor(theme.score_theme().success))
+    assert marks > 15, f"the {effect} effect drew almost nothing ({marks} samples)"
 
 
-def test_all_the_effects_paint_together_without_error(qt, view):
+def test_all_the_effects_burst_together_without_error(qt, view):
     """Compoundable: every effect at once paints, and none of them stops the others."""
-    view.practice.effects = EFFECTS | {"head"}
-    _paint(view)
+    _burst(view, EFFECTS | {"head"})
 
 
-def test_the_effects_turn_off_with_the_practise_page(qt):
+def test_a_note_early_or_late_bursts_amber_and_a_wrong_one_not_at_all(qt, view):
+    from euterpes.ui import theme
+
+    amber = _burst(view, {"sparks", "halo"}, Verdict.LATE)
+    assert _coloured(amber, QColor(theme.score_theme().warning)) > 15
+    wrong = _burst(view, {"sparks", "halo"}, Verdict.WRONG)
+    assert _coloured(wrong, QColor(theme.score_theme().success)) == 0
+    assert not view.practice.bursting
+
+
+def test_a_burst_lasts_its_time_and_then_is_gone():
+    clock = Clock()
+    display = PracticeDisplay(clock)
+    display.effects = {"sparks"}
+    display.hit([_hit(3), _hit(4, Verdict.EARLY), _hit(5, Verdict.MISSED)])
+    assert [(event, role) for event, _progress, role in display.bursts()] == [
+        (3, "success"),
+        (4, "warning"),
+    ]
+    clock.time += BURST_SECONDS / 2
+    assert [round(progress, 2) for _e, progress, _r in display.bursts()] == [0.5, 0.5]
+    clock.time += BURST_SECONDS
+    assert display.bursts() == []
+    assert not display.bursting
+
+
+def test_nothing_bursts_without_an_effect_chosen():
+    display = PracticeDisplay(Clock())
+    display.effects = {"head"}  # the head's pulse is not a burst
+    display.hit([_hit(3)])
+    assert not display.bursting
+
+
+def test_a_burst_flies_past_the_lines_of_its_sheet(qt):
+    """In page mode a note on the top line bursts above it, onto the paper, uncut."""
+    from euterpes import settings
     from euterpes.services.player import Player
     from euterpes.services.session import Session
-    from euterpes.ui.main_window import PRACTISE, WRITE, MainWindow, welcome_text
+    from euterpes.ui.main_window import MainWindow
     from euterpes.ui.score_view import load_music_font
     from tests.fakes import FakeClock, RecordingSynth
 
+    settings.put(settings.SCORE_PAGE_MODE, True)
+    settings.put(settings.TEXT_PANEL, False)
+    text = "\\version \"2.24.0\"\n\\relative c''' { c4 d e f | g1 }\n"
+    window = MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
+    try:
+        window.resize(900, 700)
+        window.show()
+        qt.processEvents()
+        view = window._view
+        clock = Clock()
+        view.practice = PracticeDisplay(clock)
+        view.practice.effects = {"hearts"}
+        first = min(view.layout.boxes)
+        view.practice.hit([_hit(first)])
+        clock.time += BURST_SECONDS * 0.6
+        top_line = view.view_point(0, view.layout.systems[0].top).y()
+        image = view.grab().toImage()
+        from euterpes.ui import theme
+
+        green = QColor(theme.score_theme().success)
+        above = [
+            y
+            for y in range(0, int(top_line))
+            for x in range(0, image.width(), 3)
+            if abs(image.pixelColor(x, y).hue() - green.hue()) < 12
+            and image.pixelColor(x, y).saturation() > 60
+        ]
+        assert above, "the hearts were cut off at the top of the lines"
+    finally:
+        window._session.set_text(window._session._saved)
+        window.close()
+
+
+def test_the_effects_turn_off_with_the_practice_page(qt):
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import PRACTICE, WRITE, MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
     window = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
-    window.show_page(PRACTISE)
+    window.show_page(PRACTICE)
     window._panel._pulse.setChecked(True)
     window._view.practice.effects = {"sparks"}
     assert window._view.practice.active
@@ -82,16 +185,6 @@ def test_the_effects_turn_off_with_the_practise_page(qt):
     assert not window._view.practice.effects
     window._session.set_text(window._session._saved)
     window.close()
-
-
-def test_pulse_events_carry_the_progress_for_the_effects():
-    """The effects need a progress (0 to 1); the pulse supplies it for the note at the cursor."""
-    display = PracticeDisplay()
-    display.set_score(SCORE, lambda position: float(position) * 2)
-    display.pulse = True
-    assert display.pulse_events(None) == []
-    assert display.pulse_events(Fraction(1, 16))  # an event with a progress within the pulse
-    assert display.pulse_events(Fraction(1, 4) + Fraction(1, 2)) == []  # long after
 
 
 def test_painting_with_an_unknown_effect_is_quiet():

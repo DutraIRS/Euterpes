@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QMainWindow, QMenu
 from euterpes import settings
 from euterpes.core.transport import TransportState
 from euterpes.i18n import N_, _, n_
-from euterpes.ui.nav_rail import PRACTISE, TUNER
+from euterpes.ui.nav_rail import METRONOME, PRACTICE, TUNER
 from euterpes.ui.quest_card import CardContent, QuestCard, Spotlight, Target
 
 OFFER_DELAY_MS = 900
@@ -65,7 +65,7 @@ def _tempo(window: Any) -> int:
     return window._bar.tempo
 
 
-def _practising(window: Any) -> bool:
+def _practicing(window: Any) -> bool:
     return window._practice.running
 
 
@@ -130,7 +130,7 @@ CHAPTERS: list[Chapter] = [
             N_("“The strings have gone quiet,” says Euterpe."),
             N_("“Tonight they must sing. Only a listener can wake them.”"),
         ),
-        N_("Press Play and let the minuet sound, just to hear the strings again."),
+        N_("Press Play and let the old song sound, just to hear the strings again."),
         N_("Play is at the left of the bar along the bottom of the window, or press Ctrl+Space."),
         (N_("The strings wake one by one, like birds at dawn. The first skill is yours."),),
         _playing,
@@ -198,7 +198,10 @@ CHAPTERS: list[Chapter] = [
         N_("The Heartbeat of Eurydice"),
         (N_("“Down there you will walk to a heartbeat,” says Euterpe. “Learn to keep it.”"),),
         N_("Turn on the click of the metronome."),
-        N_("The Click button with the metronome sits beside the tempo, in the bottom bar."),
+        N_(
+            "The Metronome button beside the tempo, in the bottom bar, opens the metronome. "
+            "Tick Click along with the music there."
+        ),
         (N_("Click by click, the sixth skill settles into your hands."),),
         _metronome,
         _on,
@@ -227,13 +230,13 @@ CHAPTERS: list[Chapter] = [
             N_("“The shades sing only with those who keep their part,” says Euterpe."),
             N_("“Let them sing the rest, and play yours.”"),
         ),
-        N_("Open Practise, choose your part and press Start."),
+        N_("Open Practice, choose your part and press Start."),
         N_(
-            "Practise is in the rail on the left (Ctrl+2). Play on the keys on screen, the "
+            "Practice is in the rail on the left (Ctrl+2). Play on the keys on screen, the "
             "computer keys, a MIDI keyboard or into the microphone."
         ),
         (N_("The shades answer your notes. The eighth skill is yours."),),
-        _practising,
+        _practicing,
         _on,
     ),
     Chapter(
@@ -283,7 +286,7 @@ PROLOGUE = (
         "of the Muse Euterpe, and she answers from the strings of his own lyre."
     ),
     N_(
-        "“Practise first,” she says. “Each skill hides in a corner of this program. Learn "
+        "“Practice first,” she says. “Each skill hides in a corner of this program. Learn "
         "them all before nightfall, and Hades itself will listen to you.”"
     ),
 )
@@ -295,7 +298,7 @@ FINALE = (
     ),
     N_(
         "“One more thing, singer. Euterpes, the name of this program, means ‘of Euterpe.’ "
-        "Wherever music is written, heard and practised, it is mine.”"
+        "Wherever music is written, heard and practiced, it is mine.”"
     ),
 )
 
@@ -312,9 +315,13 @@ def target(window: Any, key: str) -> Target | None:
         "eye": lambda: window._scroll,
         "stones": lambda: window._scroll,
         "crack": lambda: window._editor,
-        "pulse": lambda: window._bar.metronome_button,
+        "pulse": lambda: (
+            window._metronome.click_box
+            if window.page == METRONOME
+            else window._bar.metronome_button
+        ),
         "tempo": lambda: window._bar.tempo_box,
-        "chorus": lambda: window._nav.button_for(PRACTISE),
+        "chorus": lambda: window._nav.button_for(PRACTICE),
         "fork": lambda: window._nav.button_for(TUNER),
         "glass": lambda: window.tool_button("zoom_in"),
         "keep": lambda: window.tool_button("save"),

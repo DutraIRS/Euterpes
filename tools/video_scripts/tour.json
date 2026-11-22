@@ -16,9 +16,9 @@
       "args": {"seconds": 12.0}
     },
     {
-      "say": "Practise mode listens while you play, and shows what it hears.",
+      "say": "Practice mode listens while you play, and shows what it hears.",
       "action": "open_page",
-      "args": {"page": "practise"}
+      "args": {"page": "practice"}
     },
     {
       "say": "The tuner hears your instrument, and shows how far you are from the pitch.",

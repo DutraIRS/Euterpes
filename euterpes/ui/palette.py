@@ -8,27 +8,49 @@ font, so they look as they will on the staff, in the theme's text colour.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QByteArray, QMimeData, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QDrag, QFont, QFontMetricsF, QIcon, QMouseEvent, QPainter, QPixmap
+from PySide6.QtCore import (
+    QByteArray,
+    QMimeData,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    Signal,
+)
+from PySide6.QtGui import (
+    QDrag,
+    QFont,
+    QFontMetricsF,
+    QGuiApplication,
+    QIcon,
+    QMouseEvent,
+    QPainter,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
-    QFrame,
-    QHBoxLayout,
     QInputDialog,
     QLayout,
     QLayoutItem,
     QMessageBox,
     QToolButton,
-    QVBoxLayout,
     QWidget,
 )
 
 from euterpes.i18n import N_, _
-from euterpes.ui import theme
+from euterpes.ui import icons, theme
 from euterpes.ui.score_view import SYMBOL_MIME
+
+if TYPE_CHECKING:
+    from euterpes.ui.ribbon import RibbonPage
 
 ICON_PIXELS = 26
 """The size of a symbol's button icon, in pixels at 100 % scaling."""
@@ -49,66 +71,129 @@ class Symbol:
     tip: str
 
 
-GROUPS: tuple[tuple[Symbol, ...], ...] = (
-    (
-        Symbol("value 0", "", N_("Whole note (1)")),
-        Symbol("value 1", "", N_("Half note (2)")),
-        Symbol("value 2", "", N_("Quarter note (3)")),
-        Symbol("value 3", "", N_("Eighth note (4)")),
-        Symbol("value 4", "", N_("Sixteenth note (5)")),
-        Symbol("value 5", "", N_("Thirty-second note (6)")),
+@dataclass(frozen=True, slots=True)
+class SymbolGroup:
+    """Symbols that belong together, as one captioned group of a ribbon tab.
+
+    Attributes:
+        caption: The group's name, shown under it, marked for translation.
+        tab: The ribbon tab it goes on: "write", "marks" or "score".
+        columns: How many of its buttons stand in each row.
+        symbols: Its symbols, in order.
+    """
+
+    caption: str
+    tab: str
+    columns: int
+    symbols: tuple[Symbol, ...]
+
+    def __iter__(self) -> Iterator[Symbol]:
+        return iter(self.symbols)
+
+
+# Each glyph is the SMuFL code point of the glyph named in its comment.
+GROUPS: tuple[SymbolGroup, ...] = (
+    SymbolGroup(
+        N_("Note"),
+        "write",
+        6,
+        (
+            Symbol("value 0", "", N_("Whole note (1)")),  # noteWhole
+            Symbol("value 1", "", N_("Half note (2)")),  # noteHalfUp
+            Symbol("value 2", "", N_("Quarter note (3)")),  # noteQuarterUp
+            Symbol("value 3", "", N_("Eighth note (4)")),  # note8thUp
+            Symbol("value 4", "", N_("Sixteenth note (5)")),  # note16thUp
+            Symbol("value 5", "", N_("Thirty-second note (6)")),  # note32ndUp
+            Symbol("rest", "", N_("Rest (Delete)")),  # restQuarter
+            Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
+            Symbol("tie", "", N_("Tie to the next note")),  # textTie
+        ),
     ),
-    (
-        Symbol("rest", "", N_("Rest (Delete)")),
-        Symbol("dot", "", N_("Dot (.)")),
-        Symbol("tie", "", N_("Tie to the next note")),
+    SymbolGroup(
+        N_("Accidentals"),
+        "write",
+        2,
+        (
+            Symbol("sharp", "", N_("Sharp (+)")),  # accidentalSharp
+            Symbol("flat", "", N_("Flat (-)")),  # accidentalFlat
+            Symbol("natural", "", N_("Natural (=)")),  # accidentalNatural
+        ),
     ),
-    (
-        Symbol("sharp", "", N_("Sharp (+)")),
-        Symbol("flat", "", N_("Flat (-)")),
-        Symbol("natural", "", N_("Natural (=)")),
+    SymbolGroup(
+        N_("Articulations"),
+        "marks",
+        3,
+        (
+            Symbol("mark staccato", "", N_("Staccato")),  # articStaccatoAbove
+            Symbol("mark staccatissimo", "", N_("Staccatissimo")),  # articStaccatissimoAbove
+            Symbol("mark accent", "", N_("Accent")),  # articAccentAbove
+            Symbol("mark tenuto", "", N_("Tenuto")),  # articTenutoAbove
+            Symbol("mark marcato", "", N_("Marcato")),  # articMarcatoAbove
+            Symbol("mark fermata", "", N_("Fermata")),  # fermataAbove
+        ),
     ),
-    (
-        Symbol("mark staccato", "", N_("Staccato")),
-        Symbol("mark staccatissimo", "", N_("Staccatissimo")),
-        Symbol("mark accent", "", N_("Accent")),
-        Symbol("mark tenuto", "", N_("Tenuto")),
-        Symbol("mark marcato", "", N_("Marcato")),
-        Symbol("mark fermata", "", N_("Fermata")),
-        Symbol("mark trill", "", N_("Trill")),
-        Symbol("mark mordent", "", N_("Mordent")),
-        Symbol("mark prallprall", "", N_("Prall prall trill")),
-        Symbol("mark turn", "", N_("Turn")),
-        Symbol("mark breathe", "", N_("Respiration mark")),
-        Symbol("mark segno", "", N_("Segno")),
-        Symbol("text", "T", N_("Text or emoji above the note")),
+    SymbolGroup(
+        N_("Ornaments"),
+        "marks",
+        2,
+        (
+            Symbol("mark trill", "", N_("Trill")),  # ornamentTrill
+            Symbol("mark mordent", "", N_("Mordent")),  # ornamentMordent
+            Symbol("mark prallprall", "", N_("Prall prall trill")),  # ornamentTremblement
+            Symbol("mark turn", "", N_("Turn")),  # ornamentTurn
+        ),
     ),
-    (
-        Symbol("dynamic pp", "", N_("Pianissimo")),
-        Symbol("dynamic p", "", N_("Piano")),
-        Symbol("dynamic mp", "", N_("Mezzo piano")),
-        Symbol("dynamic mf", "", N_("Mezzo forte")),
-        Symbol("dynamic f", "", N_("Forte")),
-        Symbol("dynamic ff", "", N_("Fortissimo")),
-        Symbol("hairpin cresc", "", N_("Crescendo")),
-        Symbol("hairpin dim", "", N_("Decrescendo")),
+    SymbolGroup(
+        N_("Dynamics"),
+        "marks",
+        4,
+        (
+            Symbol("dynamic pp", "", N_("Pianissimo")),  # dynamicPP
+            Symbol("dynamic p", "", N_("Piano")),  # dynamicPiano
+            Symbol("dynamic mp", "", N_("Mezzo piano")),  # dynamicMP
+            Symbol("dynamic mf", "", N_("Mezzo forte")),  # dynamicMF
+            Symbol("dynamic f", "", N_("Forte")),  # dynamicForte
+            Symbol("dynamic ff", "", N_("Fortissimo")),  # dynamicFF
+            Symbol("hairpin cresc", "", N_("Crescendo")),  # dynamicCrescendoHairpin
+            Symbol("hairpin dim", "", N_("Decrescendo")),  # dynamicDiminuendoHairpin
+        ),
     ),
-    (
-        Symbol("clef treble", "", N_("Treble clef")),
-        Symbol("clef bass", "", N_("Bass clef")),
-        Symbol("clef alto", "", N_("Alto clef")),
+    SymbolGroup(
+        N_("Signs"),
+        "marks",
+        2,
+        (
+            Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
+            Symbol("mark segno", "", N_("Segno")),  # segno
+            Symbol("text", "T", N_("Text or emoji above the note")),
+        ),
     ),
-    (
-        Symbol("time 2/4", "2/4", N_("Two crotchets a bar")),
-        Symbol("time 3/4", "3/4", N_("Three crotchets a bar")),
-        Symbol("time 4/4", "4/4", N_("Four crotchets a bar")),
-        Symbol("time 6/8", "6/8", N_("Six quavers a bar")),
-        Symbol("time 5/4", "5/4", N_("Five crotchets a bar")),
-        Symbol("time 7/8", "7/8", N_("Seven quavers a bar")),
-        Symbol("time other", "…", N_("Another metre…")),
+    SymbolGroup(
+        N_("Clef"),
+        "score",
+        3,
+        (
+            Symbol("clef treble", "", N_("Treble clef")),  # gClef
+            Symbol("clef bass", "", N_("Bass clef")),  # fClef
+            Symbol("clef alto", "", N_("Alto clef")),  # cClef
+        ),
+    ),
+    SymbolGroup(
+        N_("Time"),
+        "score",
+        4,
+        (
+            Symbol("time 2/4", "2/4", N_("Two crotchets a bar")),
+            Symbol("time 3/4", "3/4", N_("Three crotchets a bar")),
+            Symbol("time 4/4", "4/4", N_("Four crotchets a bar")),
+            Symbol("time 6/8", "6/8", N_("Six quavers a bar")),
+            Symbol("time 5/4", "5/4", N_("Five crotchets a bar")),
+            Symbol("time 7/8", "7/8", N_("Seven quavers a bar")),
+            Symbol("time other", "…", N_("Another metre…")),
+        ),
     ),
 )
-"""The palette's symbols, in groups shown side by side."""
+"""The palette's symbols, in the captioned groups of the ribbon's tabs."""
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
@@ -253,8 +338,8 @@ class _SymbolButton(QToolButton):
         drag.exec(Qt.DropAction.CopyAction)
 
 
-class Palette(QWidget):
-    """A strip of symbols to click or drag onto the score."""
+class Palette(QObject):
+    """The symbols to click or drag onto the score, set out in the groups of the ribbon."""
 
     chosen = Signal(str)
     """A symbol was clicked: its command."""
@@ -262,47 +347,44 @@ class Palette(QWidget):
     mode_chosen = Signal(str)
     """A mouse mode was chosen: 'select' or 'write'."""
 
-    def __init__(self, music_font: str, parent: QWidget | None = None) -> None:
+    def __init__(self, music_font: str, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self.setObjectName("Palette")
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._music_font = music_font
         self._buttons: list[_SymbolButton] = []
         self._values = QButtonGroup(self)
         self._values.setExclusive(False)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(8, 2, 8, 2)
-        column.setSpacing(0)
-        head = QHBoxLayout()
-        head.setSpacing(0)
         self._modes = QButtonGroup(self)
         self._modes.setExclusive(True)
-        for mode_id, label in (("write", _("Write")), ("select", _("Select"))):
-            mode_button = QToolButton()
-            mode_button.setText(label)
-            mode_button.setCheckable(True)
-            mode_button.setChecked(mode_id == "write")
-            mode_button.setAutoRaise(True)
-            mode_button.clicked.connect(lambda _checked=False, m=mode_id: self.mode_chosen.emit(m))
-            self._modes.addButton(mode_button)
-            head.addWidget(mode_button)
-        line = QFrame()
-        line.setFrameShape(QFrame.Shape.VLine)
-        head.addSpacing(4)
-        head.addWidget(line)
-        head.addSpacing(4)
-        strip = QWidget()
-        flow = FlowLayout(strip, spacing=0)
-        for index, group in enumerate(GROUPS):
-            if index:
-                line = QFrame()
-                line.setFrameShape(QFrame.Shape.VLine)
-                flow.addWidget(line)
-            for symbol in group:
-                flow.addWidget(self._button(symbol))
-        column.addLayout(head)
-        column.addWidget(strip)
+        self.mode_buttons: list[QToolButton] = []
+        """The Write and Select buttons, in that order."""
+        modes = (
+            ("write", _("Write"), _("A click on the staff writes a note of the chosen value")),
+            ("select", _("Select"), _("A click selects notes; nothing is written")),
+        )
+        for mode_id, label, tip in modes:
+            button = QToolButton()
+            button.setText(label)
+            button.setToolTip(tip)
+            button.setAccessibleName(label)
+            button.setCheckable(True)
+            button.setChecked(mode_id == "write")
+            button.setProperty("glyph", mode_id)
+            button.clicked.connect(lambda _checked=False, m=mode_id: self.mode_chosen.emit(m))
+            self._modes.addButton(button)
+            self.mode_buttons.append(button)
+        self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
+            (group, [self._button(symbol) for symbol in group]) for group in GROUPS
+        ]
+        """Each group of symbols with its buttons."""
         self.refresh_icons()
+
+    def fill(self, pages: Mapping[str, RibbonPage]) -> None:
+        """Put the mouse modes and the groups of symbols into the ribbon's tabs, by tab name."""
+        mouse = pages["write"].add_group(_("Mouse"))
+        for button in self.mode_buttons:
+            mouse.add_large(button)
+        for group, buttons in self.groups:
+            pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)
@@ -328,7 +410,7 @@ class Palette(QWidget):
     def _ask_time(self) -> str | None:
         """Ask for a metre such as 3/4 or 3+2/8, offered to the staff as ``time``."""
         text, accepted = QInputDialog.getText(
-            self,
+            self._dialog_parent(),
             _("Metre"),
             _("Two numbers, such as 3/4 or 3+2/8:"),
         )
@@ -336,14 +418,16 @@ class Palette(QWidget):
             return None
         stripped = text.strip().replace(" ", "")
         if not re.fullmatch(r"\d+(\+\d+)*/\d+", stripped):
-            QMessageBox.warning(self, _("Metre"), _("Write a metre such as 3/4 or 3+2/8."))
+            QMessageBox.warning(
+                self._dialog_parent(), _("Metre"), _("Write a metre such as 3/4 or 3+2/8.")
+            )
             return None
         return f"time {stripped}"
 
     def _ask_text(self) -> str | None:
         """Ask for text to place above the selected note, or emoji, or an empty string to clear."""
         text, accepted = QInputDialog.getText(
-            self,
+            self._dialog_parent(),
             _("Text above the note"),
             _("Write text, an emoji, or leave it empty to clear:"),
         )
@@ -362,9 +446,36 @@ class Palette(QWidget):
         for button in self._values.buttons():
             button.setChecked(self._values.id(button) == value)
 
+    def set_armed(self, command: str | None) -> None:
+        """Show the symbol waiting for the note it goes on, pressed in; None for none."""
+        for button in self._buttons:
+            if button.symbol.command.startswith("value "):
+                continue
+            armed = button.symbol.command == command
+            button.setCheckable(armed)
+            button.setChecked(armed)
+
+    def armed(self) -> str | None:
+        """The symbol shown waiting for its note, or None."""
+        return next(
+            (
+                button.symbol.command
+                for button in self._buttons
+                if button.isChecked() and not button.symbol.command.startswith("value ")
+            ),
+            None,
+        )
+
     def refresh_icons(self) -> None:
         """Draw the symbols again, in the colours of the current theme."""
-        ratio = self.devicePixelRatioF() or 1.0
+        screen = QGuiApplication.primaryScreen()
+        ratio = screen.devicePixelRatio() if screen is not None else 1.0
         for button in self._buttons:
             pixmap = symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio)
             button.setIcon(QIcon(pixmap))
+        for button in self.mode_buttons:
+            button.setIcon(icons.icon(str(button.property("glyph"))))
+
+    def _dialog_parent(self) -> QWidget | None:
+        """The window the palette's buttons are in, to own its dialogs."""
+        return self._buttons[0].window() if self._buttons else None
