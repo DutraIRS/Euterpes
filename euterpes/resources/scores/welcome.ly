@@ -2,9 +2,9 @@
 \header {
   title = "The Epitaph of Seikilos"
   subtitle = "Epitaph from Tralles, first or second century"
-  % A picture over the composer's name: a PNG beside the score, as LilyPond 2.24 and later
-  % print it. The number is its height in staff spaces.
-  composer = \markup \right-column { \image #Y #12 "seikilos.png" "Seikilos" }
+  % A picture centred over the composer's name: a PNG beside the score, as LilyPond 2.24
+  % and later print it. The number is its height in staff spaces.
+  composer = \markup \center-column { \image #Y #16 "seikilos.png" "Seikilos" }
 }
 
 % Welcome to Euterpes. This is the oldest whole song that has come down to us,
@@ -38,20 +38,25 @@
   tò té -- los ho khró -- nos ap -- ai -- teî.
 }
 
-% Words under the music: each \markup after the score is a paragraph.
+% Words under the music: each \markup after the score is a paragraph. A \center-column
+% keeps its lines together; \justify-string fills the width, its first line indented.
 
-\markup \fill-line { \italic "As long as you live, shine; let nothing grieve you at all." }
-\markup \fill-line { \italic "Life is short, and time asks for its due." }
+\markup \center-column {
+  \italic "As long as you live, shine; let nothing grieve you at all."
+  \italic "Life is short, and time asks for its due."
+}
 
-\markup \wordwrap-string "The epitaph of Seikilos is the oldest whole piece of music that has come down to us with its notation. It is carved on a small marble column, a gravestone, found in 1883 near Aydın in Turkey, where the city of Tralles stood. Signs above the letters of the song give the pitch of each note, and marks over the signs give its length. The stone is now in the National Museum of Denmark, in Copenhagen."
+\markup \justify-string "The epitaph of Seikilos is the oldest whole piece of music that has come down to us with its notation. It is carved on a small marble column, a gravestone, found in 1883 near Aydın in Turkey, where the city of Tralles stood. Signs above the letters of the song give the pitch of each note, and marks over the signs give its length. The stone is now in the National Museum of Denmark, in Copenhagen."
 
-\markup \wordwrap-string "Before the song, the stone speaks for itself in a couplet, an elegiac distich:"
+\markup \justify-string "Before the song, the stone speaks for itself in a couplet, an elegiac distich:"
 
-\markup \fill-line { "Εἰκὼν ἡ λίθος εἰμί· τίθησί με Σείκιλος ἔνθα" }
-\markup \fill-line { "μνήμης ἀθανάτου σῆμα πολυχρόνιον." }
-\markup \fill-line { \italic "I am a stone, an image: Seikilos sets me here," }
-\markup \fill-line { \italic "a lasting sign of undying remembrance." }
+\markup \center-column {
+  "Εἰκὼν ἡ λίθος εἰμί. τίθησί με Σεικίλος ἔνθα"
+  "μνήμης ἀθανάτου σῆμα πολυχρόνιον."
+  \italic "I am a stone, an image: Seikilos sets me here,"
+  \italic "a lasting sign of undying remembrance."
+}
 
-\markup \wordwrap-string "After the song comes a dedication, usually read “Seikilos to Euterpe”: perhaps his wife, and the name of the muse of music after whom this program is named."
+\markup \justify-string "After the song comes a dedication, read “Seikilos to Euterpe”: Euterpe is perhaps his wife; she is also the muse of music and lyric poetry, after whom this program is named."
 
 \markup \fill-line { \with-url "https://en.wikipedia.org/wiki/Seikilos_epitaph" "More about it: the Seikilos epitaph on Wikipedia" }

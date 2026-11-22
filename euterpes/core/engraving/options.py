@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -28,6 +29,10 @@ class LayoutOptions:
         title: Whether to set the title and composer above the music.
         title_gap: The free room between the title and the subtitle, in staff spaces.
         subtitle_gap: The free room between the subtitle (or the title) and the composer.
+        picture_ratio: How wide a picture the score names is per unit of its height, found by
+            whoever can open it; None to guess.
+        text_width: How wide words of a size are, both in staff spaces, measured in the font
+            they are drawn in; None to guess. Paragraphs under the music are broken by it.
         hide_empty_staves: Leave out of a line the staves that have no note in it, as LilyPond's
             ``\RemoveEmptyStaves`` does. The first line shows every staff, but those that ask
             to be hidden there too while empty (``remove-first``).
@@ -43,6 +48,8 @@ class LayoutOptions:
     title: bool = True
     title_gap: float = 1.2
     subtitle_gap: float = 0.6
+    picture_ratio: Callable[[str], float] | None = None
+    text_width: Callable[[str, float], float] | None = None
     hide_empty_staves: bool = True
     single_line: bool = False
 

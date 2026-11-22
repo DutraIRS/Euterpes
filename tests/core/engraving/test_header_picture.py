@@ -31,16 +31,18 @@ def test_a_dedication_s_picture_stands_over_the_title_and_pushes_it_down():
     title, before = _texts(pictured)["Song"], _texts(plain)["Song"]
     assert (picture.path, picture.height) == ("bust.png", 16.0)
     assert picture.y + picture.height < title.y
-    assert title.y - before.y == pytest.approx(picture.height + 1.0)
+    assert title.y - before.y == pytest.approx(picture.height + 0.6)
     assert picture.x == title.x  # centred over it
 
 
-def test_the_composer_s_picture_stands_over_the_composer_s_name_on_the_right():
-    items = _header(COMPOSER)
+def test_the_composer_s_picture_and_name_are_centred_on_each_other_at_the_right():
+    items = _header(COMPOSER, picture_ratio=lambda path: 0.75)
     picture = next(item for item in items if isinstance(item, Picture))
     name = _texts(items)["Seikilos"]
-    assert picture.anchor is Anchor.RIGHT and name.anchor is Anchor.RIGHT
+    assert picture.anchor is Anchor.CENTRE and name.anchor is Anchor.CENTRE
     assert picture.x == name.x
+    right = 120 + 1.0  # the line's width and its left margin: where a name alone ends
+    assert picture.x + picture.height * 0.75 / 2 == pytest.approx(right, abs=0.01)
     assert picture.y + picture.height < name.y - 1.0
     assert _texts(items)["Song"].y < picture.y + picture.height  # the title is beside it
 

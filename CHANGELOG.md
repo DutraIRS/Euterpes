@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Words under the music: `\justify-string` paragraphs are justified with their first line
+  indented, broken with the real widths of the font; `\center-column` keeps lines together
+  as one paragraph, each with its own italics or bold; paragraphs stand further apart. The
+  composer's picture and name are centred on each other, the pair at the right margin.
 - More room between the title, the subtitle and the composer, and Options to set it: *Space
   between title and subtitle* and *Space above the composer*; the page view and the PDF
   follow.

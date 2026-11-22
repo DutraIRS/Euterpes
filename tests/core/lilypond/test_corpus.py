@@ -40,7 +40,7 @@ def test_the_welcome_song_of_seikilos_reads_with_its_words_on_every_note():
     assert not document.diagnostics
     score = document.score
     assert score.title == "The Epitaph of Seikilos"
-    assert score.header_field("image:composer") == "Y 12 seikilos.png"
+    assert score.header_field("image:composer") == "Y 16 seikilos.png"
     assert score.header_field("composer") == "Seikilos"
     assert score.paragraphs[-1].url.endswith("Seikilos_epitaph")
     assert len(score.bars) == 8

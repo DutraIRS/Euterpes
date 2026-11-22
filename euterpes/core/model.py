@@ -154,6 +154,10 @@ class Paragraph:
         centred: Whether each line is centred (``\fill-line``, ``\center-column``), not
             set from the left.
         url: The address of a link (``\with-url``), or empty.
+        justified: Whether its lines fill the width (``\justify``, ``\justify-string``), the
+            first one indented.
+
+    Lines written as a ``\column`` come one under the other, joined here by newlines.
     """
 
     text: str
@@ -161,6 +165,9 @@ class Paragraph:
     bold: bool = False
     centred: bool = False
     url: str = ""
+    justified: bool = False
+    line_styles: tuple[tuple[bool, bool], ...] = ()
+    """For a column, each line's italics and bold, as written; empty to use the paragraph's."""
 
 
 @dataclass(frozen=True, slots=True)

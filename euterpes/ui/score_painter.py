@@ -16,6 +16,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontMetricsF,
     QImage,
     QPainter,
     QPainterPath,
@@ -136,6 +137,18 @@ class ScorePainter:
         elif isinstance(item, Picture):
             self._picture(painter, item, zoom)
 
+    def _spread(self, painter: QPainter, text: Text, zoom: float) -> None:
+        """Set a justified line: its words spread so that it fills its width exactly."""
+        metrics = painter.fontMetrics()
+        words = text.text.split()
+        widths = [metrics.horizontalAdvance(word) for word in words]
+        room = text.justify * zoom - sum(widths)
+        gap = max(room / (len(words) - 1), metrics.horizontalAdvance(" "))
+        x = text.x * zoom
+        for word, width in zip(words, widths, strict=True):
+            painter.drawText(QPointF(x, text.y * zoom), word)
+            x += width + gap
+
     def _picture(self, painter: QPainter, picture: Picture, zoom: float) -> None:
         """Draw a picture at its height, as wide as its proportions make it; nothing if missing."""
         image = _image(picture.path)
@@ -195,6 +208,9 @@ class ScorePainter:
         font.setUnderline(bool(text.url))  # a link reads as one
         painter.setFont(font)
         painter.setPen(colour)
+        if text.justify > 0 and " " in text.text.strip():
+            self._spread(painter, text, zoom)
+            return
         width = painter.fontMetrics().horizontalAdvance(text.text)
         x = text.x * zoom
         if text.anchor is Anchor.CENTRE:
@@ -202,6 +218,22 @@ class ScorePainter:
         elif text.anchor is Anchor.RIGHT:
             x -= width
         painter.drawText(QPointF(x, text.y * zoom), text.text)
+
+
+_MEASURED_PIXELS = 100
+
+
+def text_width(text: str, size: float) -> float:
+    """How wide words of a size (staff spaces) are in the score's text font, in staff spaces."""
+    font = QFont(TEXT_FAMILY)
+    font.setPixelSize(_MEASURED_PIXELS)
+    return QFontMetricsF(font).horizontalAdvance(text) * size / _MEASURED_PIXELS
+
+
+def picture_ratio(written: str) -> float:
+    """How wide a picture a score names is per unit of its height; 0.75 if it cannot be read."""
+    image = _image(written)
+    return image.width() / image.height() if image is not None and image.height() else 0.75
 
 
 def page_breaks(

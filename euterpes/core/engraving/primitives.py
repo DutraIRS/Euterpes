@@ -109,6 +109,8 @@ class Text:
     event_id: int | None = None
     url: str = ""
     """The address the words link to, or empty."""
+    justify: float = 0.0
+    """The width to spread the words over, a justified line; 0 to set them as they come."""
 
     def moved(self, dx: float, dy: float) -> Text:
         """The same text, moved."""

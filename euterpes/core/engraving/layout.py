@@ -320,7 +320,9 @@ def layout_score(
     if systems and score.paragraphs and options.title:
         # Words written after the music are set under its last line, and travel with it.
         last = systems[-1]
-        words, foot = _paragraphs(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
+        words, foot = _paragraphs(
+            score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width
+        )
         systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
         y = foot + options.system_distance
     return Layout(
@@ -424,8 +426,8 @@ def _header(score: Score, options: LayoutOptions) -> list[Primitive]:
     return [picture, *(item.moved(0.0, drop) for item in items)]
 
 
-PICTURE_GAP = 1.0
-"""Room between a dedication's picture and the title under it, in staff spaces."""
+PICTURE_GAP = 0.6
+"""Room between a picture in the header and the words under it, in staff spaces."""
 
 PICTURE_WIDTH_RATIO = 0.75
 """What a picture sized by its width (``\\image #X``) is taken to be high, per unit of width."""
@@ -466,12 +468,26 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
     if composer:
         right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
         y = y + size * DESCENT + options.subtitle_gap + COMPOSER_SIZE * ASCENT
-        picture = _field_picture(score, "composer", right, Anchor.RIGHT)
-        if picture is not None:  # the picture stands over the name, which goes under it
-            items.append(picture)
-            y = max(y, picture.y + picture.height + PICTURE_GAP + COMPOSER_SIZE * ASCENT)
-        items.append(Text(right, y, composer, COMPOSER_SIZE, Anchor.RIGHT))
+        picture = _field_picture(score, "composer", right, Anchor.CENTRE)
+        if picture is None:
+            items.append(Text(right, y, composer, COMPOSER_SIZE, Anchor.RIGHT))
+            return items
+        # The picture stands over the name, both centred on one line; the pair keeps to the
+        # right margin, as the composer's name alone does.
+        ratio = options.picture_ratio(picture.path) if options.picture_ratio else PICTURE_RATIO
+        name_width = len(composer) * LETTER_WIDTH * COMPOSER_SIZE
+        middle = right - max(picture.height * ratio, name_width) / 2
+        items.append(replace(picture, x=middle))
+        y = max(y, picture.y + picture.height + PICTURE_GAP + COMPOSER_SIZE * ASCENT)
+        items.append(Text(middle, y, composer, COMPOSER_SIZE, Anchor.CENTRE))
     return items
+
+
+PICTURE_RATIO = 0.75
+"""A picture's width per unit of height when it cannot be measured."""
+
+LETTER_WIDTH = 0.52
+"""About how wide a letter of a title is, per unit of its size."""
 
 
 def _field_picture(score: Score, name: str, x: float, anchor: Anchor) -> Picture | None:
@@ -492,12 +508,22 @@ PARAGRAPH_LINE = 2.4
 
 
 def _paragraphs(
-    score: Score, left: float, width: float, top: float
+    score: Score,
+    left: float,
+    width: float,
+    top: float,
+    measure: Callable[[str, float], float] | None = None,
 ) -> tuple[list[Primitive], float]:
-    """The words written after the music, broken into lines of ``width``; and their foot."""
+    """The words written after the music, broken into lines of ``width``; and their foot.
+
+    A justified paragraph indents its first line and spreads every line but its last over the
+    width. Paragraphs stand :data:`PARAGRAPH_GAP` apart; the lines of one stay together.
+    """
     items: list[Primitive] = []
     y = top
-    for paragraph in score.paragraphs:
+    for number, paragraph in enumerate(score.paragraphs):
+        if number:
+            y += PARAGRAPH_GAP
         style = (
             TextStyle.BOLD
             if paragraph.bold
@@ -505,28 +531,61 @@ def _paragraphs(
             if paragraph.italic
             else TextStyle.REGULAR
         )
-        for line in _broken(paragraph.text, width):
+        indent = PARAGRAPH_INDENT if paragraph.justified else 0.0
+        broken = _broken(paragraph.text, width, indent, measure)
+        for index, (line, first, last) in enumerate(broken):
             y += PARAGRAPH_LINE
-            x, anchor = (
-                (left + width / 2, Anchor.CENTRE) if paragraph.centred else (left, Anchor.LEFT)
+            if index < len(paragraph.line_styles):
+                italic, bold = paragraph.line_styles[index]
+                style = (
+                    TextStyle.BOLD if bold else TextStyle.ITALIC if italic else TextStyle.REGULAR
+                )
+            if paragraph.centred:
+                x, anchor, spread = left + width / 2, Anchor.CENTRE, 0.0
+            else:
+                shift = indent if first else 0.0
+                x, anchor = left + shift, Anchor.LEFT
+                spread = width - shift if paragraph.justified and not last else 0.0
+            items.append(
+                Text(x, y, line, PARAGRAPH_SIZE, anchor, style, url=paragraph.url, justify=spread)
             )
-            items.append(Text(x, y, line, PARAGRAPH_SIZE, anchor, style, url=paragraph.url))
-        y += PARAGRAPH_LINE * 0.4
     return items, y + PARAGRAPH_SIZE * DESCENT
 
 
-def _broken(text: str, width: float) -> list[str]:
-    """Words set in lines no wider than ``width``, as many on each as fit."""
-    lines: list[str] = []
-    for words in text.split("\n"):
+PARAGRAPH_GAP = 1.6
+"""The extra room between two paragraphs under the music, in staff spaces."""
+
+PARAGRAPH_INDENT = 2.5
+"""How far the first line of a justified paragraph is indented, in staff spaces."""
+
+
+def _broken(
+    text: str,
+    width: float,
+    indent: float = 0.0,
+    measure: Callable[[str, float], float] | None = None,
+) -> list[tuple[str, bool, bool]]:
+    """Words set in lines no wider than ``width``, the first ``indent`` narrower.
+
+    Each comes with whether it begins the paragraph, and whether it ends a line of the text
+    (which a justified paragraph does not spread).
+    """
+    lines: list[tuple[str, bool, bool]] = []
+    for written in text.split("\n"):
         line = ""
-        for word in words.split():
+        room = width - (indent if not lines else 0.0)
+        for word in written.split():
             longer = f"{line} {word}" if line else word
-            if line and text_width(longer) * PARAGRAPH_SIZE / TEXT_SIZE > width:
-                lines.append(line)
-                longer = word
+            wide = (
+                measure(longer, PARAGRAPH_SIZE)
+                if measure
+                else text_width(longer) * PARAGRAPH_SIZE / TEXT_SIZE
+            )
+            if line and wide > room:
+                lines.append((line, not lines, False))
+                longer, room = word, width
             line = longer
-        lines.append(line)
+        lines.append((line, not lines, True))
     return lines
 
 

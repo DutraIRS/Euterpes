@@ -451,7 +451,39 @@ class _Parser:
         names = {t.text for t in tokens if t.kind is TokenKind.COMMAND}
         centred = bool(names & {"\\fill", "\\center", "\\centre"})
         text, italic, bold = found
-        self.result.paragraphs.append(Paragraph(text, italic, bold, centred, _url_of(tokens)))
+        lines = self._column_lines(first, end)
+        if lines:
+            text = "\n".join(line[0] for line in lines)
+        styles = tuple((line[1], line[2]) for line in lines)
+        justified = "\\justify" in names
+        self.result.paragraphs.append(
+            Paragraph(text, italic, bold, centred, _url_of(tokens), justified, styles)
+        )
+
+    def _column_lines(self, first: int, end: int) -> list[tuple[str, bool, bool]]:
+        r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none."""
+        self._index = first
+        column = False
+        while self._at(TokenKind.COMMAND):
+            name = self._markup_command(self._take())
+            column = column or name in ("column", "center-column", "left-column")
+            self._markup_arguments(name)
+        lines: list[tuple[str, bool, bool]] = []
+        if column and self._accept(TokenKind.OPEN_BRACE):
+            while self._index < end and not self._accept(TokenKind.CLOSE_BRACE):
+                item = self._index
+                self._skip_markup()
+                after = self._index
+                if after == item:  # nothing a markup can hold: step past it
+                    self._take()
+                    continue
+                self._index = item
+                found = self._markup_words()
+                self._index = after
+                if found is not None:
+                    lines.append(found)
+        self._index = end
+        return lines
 
     # Music ---------------------------------------------------------------------------------
 

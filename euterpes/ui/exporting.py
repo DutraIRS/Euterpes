@@ -21,7 +21,14 @@ from euterpes import APP_NAME
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
 from euterpes.ui.papers import FIT, STAFF_SPACE_MM, Paper, by_key
-from euterpes.ui.score_painter import PRINT, TEXT_FAMILY, ScorePainter, page_breaks
+from euterpes.ui.score_painter import (
+    PRINT,
+    TEXT_FAMILY,
+    ScorePainter,
+    page_breaks,
+    picture_ratio,
+    text_width,
+)
 
 PDF_DPI = 300
 MARGIN_MM = 20.0
@@ -54,6 +61,8 @@ def _layout(
         staff_distance=staff_space,
         title_gap=title_gaps[0],
         subtitle_gap=title_gaps[1],
+        picture_ratio=picture_ratio,
+        text_width=text_width,
     )
     return layout_score(score, options, seconds_at)
 

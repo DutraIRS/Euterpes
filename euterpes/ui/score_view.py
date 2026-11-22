@@ -67,7 +67,13 @@ from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
 from euterpes.ui import theme
 from euterpes.ui.practice_display import PracticeDisplay
-from euterpes.ui.score_painter import Colours, ScorePainter, page_breaks
+from euterpes.ui.score_painter import (
+    Colours,
+    ScorePainter,
+    page_breaks,
+    picture_ratio,
+    text_width,
+)
 
 BAND_MINIMUM = 6
 """How far the mouse must move, in pixels, for a drag on the bare staff to be a rectangle."""
@@ -545,6 +551,8 @@ class ScoreView(QWidget):
             staff_distance=self._staff_space,
             title_gap=self._title_gaps[0],
             subtitle_gap=self._title_gaps[1],
+            picture_ratio=picture_ratio,
+            text_width=text_width,
         )
         self._layout = layout_score(self._score, options, self._seconds_at)
         self._arrange()
