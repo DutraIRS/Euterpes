@@ -23,7 +23,7 @@
 - **Script.** `euterpes-cli` checks, converts, exports and renders without a window.
 - Five themes, an adventure that teaches the program (*Orpheus Prepares*), and ten languages of documentation.
 
-Nothing leaves your computer except one optional update check. The microphone is never recorded. See [Privacy](docs/privacy.md).
+Nothing leaves your computer except one optional update check. The microphone is never recorded. See [Privacy](PRIVACY.md).
 
 ## Install
 

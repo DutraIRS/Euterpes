@@ -1,0 +1,21 @@
+# Privacy
+
+**Euterpes makes one network request of its own: the update check. Nothing else.**
+
+- About 4 seconds after it starts, Euterpes fetches
+  `https://dutrairs.github.io/Euterpes/version.json` to see whether a newer version exists.
+  The request carries only the header `User-Agent: Euterpes/<version>`. It sends no scores,
+  settings, identifiers or anything about you or your computer. If it fails, nothing happens.
+- To turn it off, untick *Help ▸ Check for updates at startup*. Euterpes then makes no network
+  request at all.
+
+There are no accounts, no telemetry, no analytics, no ads and no crash uploads. Your scores,
+library, recordings and settings stay on your computer. The microphone is analysed as it
+arrives and is never stored or sent.
+
+Links you click (Donate, the documentation, Report on GitHub) open in your own web browser;
+Euterpes sends nothing with them.
+
+The details, where your data lives and how to remove it all, are in
+[docs/privacy.md](docs/privacy.md). The code that makes the request is
+[euterpes/adapters/updates.py](euterpes/adapters/updates.py).

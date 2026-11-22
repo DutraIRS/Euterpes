@@ -15,8 +15,8 @@ open a public issue for a vulnerability. You will hear back within 14 days.
   no entity declarations, decompression-bomb checks.
 - External programs are started with argument lists, never through a shell.
 - Microphone input is processed in memory and never written to disk or sent anywhere.
-- No telemetry. The only network use is an optional update check in builds from outside the
-  Microsoft Store, and it is off by default.
+- No telemetry. The only network request Euterpes makes is the update check at startup, which
+  can be turned off. See [PRIVACY.md](PRIVACY.md).
 
 ## Supported versions
 
