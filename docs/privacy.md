@@ -9,6 +9,7 @@
 | About 4 seconds after it starts (can be turned off) | `https://dutrairs.github.io/Euterpes/version.json` | One HTTPS request for that file, with the header `User-Agent: Euterpes/<version>`. No scores, settings or identifiers. Failures are silent. |
 | You click a web link, **Donate**, *Help ▸ Documentation*, the update notice's **Download**, or **Get Audiveris** | Your web browser opens the page | Nothing from Euterpes. |
 | You choose **Report on GitHub…** in the error window | Your web browser opens a new, empty issue form with a title | Nothing until you paste the report and submit it yourself. |
+| While installing, if you chose a soundfont on the installer's Sound page | GitHub, or the MuseScore mirror at OSU Open Source Lab for the best one | One HTTPS download of that file. Nothing about you or your computer. The program itself never downloads soundfonts. |
 
 To stop the update check, untick *Help ▸ Check for updates at startup* (or the same box in Options). Euterpes then makes no network request of its own.
 
@@ -27,7 +28,7 @@ Two switches in the bottom bar override everything: the **microphone** switch ke
 | Your scores | Wherever you save them. |
 | The library: LilyPond, MIDI, PDF, audio and `metadata.json` for each piece | The folder you chose, by default *Documents\Euterpes\Library*. |
 | Preferences, the tuner's session summaries, the adventure's progress | The registry, under `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
-| What to practise next | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`. Only counts, never your notes or the piece's name. At most 200 pieces. **Forget my history** deletes it. |
+| What to practice next | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`. Only counts, never your notes or the piece's name. At most 200 pieces. **Forget my history** deletes it. |
 | Logs | `%LOCALAPPDATA%\Euterpes\Logs`, rotated at about 1 MB, four files. They record errors, not your music. |
 | Copies of soundfonts you added with *Keep a copy* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
 
@@ -35,7 +36,7 @@ The error window shows the full traceback. **Copy the report** writes it to the 
 
 ## Safety of score files
 
-A `.ly` file can contain Scheme code. Euterpes' own reader never runs it. LilyPond does, when it engraves, so Euterpes starts it in safe mode with a time limit in a temporary folder, and asks before engraving a score that contains `\include` or Scheme. See [LilyPond engraving](lilypond.md#safety).
+A `.ly` file can contain Scheme code. Euterpes' own reader never runs it. LilyPond does, when it engraves, with your access to the computer (LilyPond has had no safe mode since version 2.23.12), so Euterpes asks before engraving a score that contains `\include` or Scheme, and runs LilyPond with a time limit in a temporary folder. See [LilyPond engraving](lilypond.md#safety).
 
 ## Removing everything
 

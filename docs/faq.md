@@ -36,9 +36,9 @@ Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PD
 
 Yes, with a MIDI keyboard, the on-screen keys or a microphone: *File ▸ Record from keyboard or microphone…*. See [Recording into notation](recording.md).
 
-### Can I practise with a microphone or a MIDI keyboard?
+### Can I practice with a microphone or a MIDI keyboard?
 
-Yes. On the Practise page choose *You play on* a MIDI keyboard or the microphone (one voice at a time). If notes you play on time count as late, measure the input delay. See [Practising](practice.md).
+Yes. On the Practice page choose *You play on* a MIDI keyboard or the microphone (one voice at a time). If notes you play on time count as late, measure the input delay. See [Practicing](practice.md).
 
 ### Can I use my own instrument sounds?
 

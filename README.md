@@ -1,6 +1,6 @@
 # Euterpes
 
-**Write, hear and practise music.** Euterpes is a free score editor for Windows. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
+**Write, hear and practice music.** Euterpes is a free score editor for Windows. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
 > Pre-alpha software. It works, but there is no stable release yet. Keep a copy of scores you care about.
 
@@ -14,7 +14,7 @@
 
 - **Write.** LilyPond text beside the staff, with problems underlined. Drag notes; a palette of values, rests, dots, ties, accidentals, articulations, dynamics, clefs and metres; keys for fast entry; select, copy, paste, duplicate and transpose.
 - **Hear.** A built-in synthesiser (or your own SoundFont), a metronome with a swinging pendulum, count-in and tempo from 25 to 200 per cent.
-- **Practise.** Play your part on a MIDI keyboard, the on-screen keys or a microphone. *Wait for me* or *Keep tempo*; delay calibration; loop with a tempo ramp; a shadow of what you played; and suggestions for what to practise next. See [Practising](docs/practice.md).
+- **Practice.** Play your part on a MIDI keyboard, the on-screen keys or a microphone. *Wait for me* or *Keep tempo*; delay calibration; loop with a tempo ramp; a shadow of what you played; and suggestions for what to practice next. See [Practicing](docs/practice.md).
 - **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
 - **Keep.** A library of pieces, with six to try.
 - **Compose.** Add staves for fourteen instruments and check their range.

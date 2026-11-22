@@ -21,7 +21,7 @@ Every menu also has access keys: press **Alt**, then the underlined letter. Hove
 | Page | Shortcut |
 |---|---|
 | Write | Ctrl+1 |
-| Practise | Ctrl+2 |
+| Practice | Ctrl+2 |
 | Tuner | Ctrl+3 |
 | Metronome | Ctrl+4 |
 | Composition | Ctrl+5 |
@@ -77,7 +77,7 @@ Click a note first. These keys work while the score has the focus.
 
 ## The on-screen keyboard
 
-When you practise or record with *On-screen and computer keys*, the home row plays the notes of one octave.
+When you practice or record with *On-screen and computer keys*, the home row plays the notes of one octave.
 
 | Keys | Notes |
 |---|---|

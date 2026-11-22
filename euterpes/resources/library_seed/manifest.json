@@ -33,6 +33,17 @@
     "licence": "Public domain"
   },
   {
+    "slug": "petzold-minuet-in-g",
+    "title": "Minuet in G",
+    "composer": "Christian Petzold",
+    "catalogue": "BWV Anh. 114",
+    "year": "1725",
+    "era": "Baroque",
+    "character": ["Baroque", "graceful", "dance-like"],
+    "source": "The opening eight bars, after the Notebook for Anna Magdalena Bach (1725); Euterpes's first welcome score",
+    "licence": "Public domain"
+  },
+  {
     "slug": "beethoven-piano-sonata-no-1-i-allegro",
     "title": "Piano Sonata No. 1 in F minor: I. Allegro",
     "composer": "Ludwig van Beethoven",

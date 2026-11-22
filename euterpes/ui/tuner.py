@@ -41,9 +41,10 @@ from euterpes.core.tuning import (
     reading,
     reading_against,
 )
+from euterpes.dsp.sf2 import SoundfontError
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.i18n import N_, _
-from euterpes.ui import theme
+from euterpes.ui import soundfonts, theme
 from euterpes.ui.tuner_charts import SessionChart, TuningChart, session_text
 
 SWEEP_DEGREES = 50.0
@@ -54,6 +55,9 @@ EASING = 0.35
 
 HOLD_FRAMES = 40
 """Frames of silence before the last note fades from the display."""
+
+NEEDLE_FROM = 0.72
+"""Where the needle starts, as a share of the arc's radius: outside the note and the cents."""
 
 
 class TunerGauge(QWidget):
@@ -80,16 +84,21 @@ class TunerGauge(QWidget):
         if self.reading is None:
             colour = current.q("text_muted")
         angle = math.radians(max(min(self.needle, 50.0), -50.0) / 50.0 * SWEEP_DEGREES)
-        tip = QPointF(
-            centre.x() + radius * 0.92 * math.sin(angle),
-            centre.y() - radius * 0.92 * math.cos(angle),
-        )
+
+        def along(share: float) -> QPointF:
+            return QPointF(
+                centre.x() + radius * share * math.sin(angle),
+                centre.y() - radius * share * math.cos(angle),
+            )
+
+        # The needle sweeps the outer ring only, so it never crosses the note's name.
         painter.setPen(
-            QPen(colour, max(2.0, radius / 70), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+            QPen(colour, max(3.0, radius / 45), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
         )
-        painter.drawLine(centre, tip)
+        painter.drawLine(along(NEEDLE_FROM), along(0.97))
+        painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(colour)
-        painter.drawEllipse(centre, radius / 30, radius / 30)
+        painter.drawEllipse(along(NEEDLE_FROM), radius / 40, radius / 40)
         self._note(painter, centre, radius, colour)
         painter.end()
 
@@ -198,6 +207,7 @@ class TunerPage(QWidget):
         self._note = QComboBox()
         self._octave = QSpinBox()
         self._play = QPushButton(_("Play tone"))
+        self._sound = QComboBox()
         self._summary = QLabel()
         self._clear = QPushButton(_("Clear history"))
         self._quiet = 0
@@ -290,7 +300,11 @@ class TunerPage(QWidget):
         self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
         self._play.toggled.connect(self._play_toggled)
         row.addWidget(self._play)
+        self._sound.setAccessibleName(_("Sound of the tone"))
+        self._sound.activated.connect(self._sound_chosen)
+        row.addWidget(self._sound)
         row.addStretch(1)
+        self.refresh_sounds()
         return row
 
     # The tone ---------------------------------------------------------------------------
@@ -370,6 +384,37 @@ class TunerPage(QWidget):
         """Silence the tone, as when leaving the page."""
         self._play.setChecked(False)
 
+    def refresh_sounds(self) -> None:
+        """Offer the pure tone and every instrument of the chosen soundfont, the tone's ticked."""
+        try:
+            font = soundfonts.chosen_font()
+        except SoundfontError:
+            font = None
+        box = self._sound
+        box.blockSignals(True)
+        box.clear()
+        box.addItem(_("Pure tone"), "")
+        for preset in font.presets if font else ():
+            box.addItem(preset.name, soundfonts.preset_key(preset))
+        box.setCurrentIndex(max(box.findData(settings.get(settings.SOUNDFONT_TUNER)), 0))
+        box.setEnabled(font is not None)
+        box.setToolTip(
+            _("The sound of the tone: the pure tone, or an instrument of your soundfont")
+            if font is not None
+            else _("Add a soundfont under Options ▸ Sound to give the tone an instrument's sound")
+        )
+        box.blockSignals(False)
+
+    def _sound_chosen(self) -> None:
+        """Sound the tone with the chosen instrument from now on; a held tone carries on."""
+        settings.put(settings.SOUNDFONT_TUNER, self._sound.currentData())
+        soundfonts.notify()
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt's name
+        """Come back with the soundfont's instruments as they are now."""
+        self.refresh_sounds()
+        super().showEvent(event)
+
     def _retune(self) -> None:
         if self._play.isChecked():
             self.tone.play(frequency_of(self._target, self.reference))
@@ -427,7 +472,7 @@ class TunerPage(QWidget):
             self._show_log()
 
     def _show_log(self) -> None:
-        self.chart.set_readings(self.log.readings)
+        self.chart.set_readings(self.log.readings, self.log.slice_seconds)
         summary = self.log.summary()
         self._summary.setText(session_text(_("This session"), summary) if summary else "")
 

@@ -15,16 +15,19 @@
 The plan, with the reasoning behind every choice, is [PLAN.md](PLAN.md). This page is the list
 of work: each task says what it is and when it counts as done. A task is finished only when its
 tests pass, ruff and mypy are clean, it has a CHANGELOG entry, and its docs page says how to use
-it. Dates are not promised.
+it. Dates are not promised. [DIAGNOSTICS.md](DIAGNOSTICS.md) holds the findings behind the
+tasks and how to test the real window.
 
 ## Where things stand
 
-Done and working: the LilyPond reader (it reads real editions, including the six pieces the
-library ships, with no errors), the live engraver, playback with the built-in synthesiser and a
-metronome, practice with a MIDI keyboard, the on-screen piano or a microphone, the tuner (with
-its tone, fixed mode and session history), import of MusicXML, MIDI, LaTeX and scans through
-Audiveris, export as PDF, PNG, SVG, MIDI and LilyPond, the library, the Composition tab, five
-themes, the error window, the update notice and the first version of the adventure.
+Checked in the real window on 2026-11-21: the page view (real paper, every gesture on every
+sheet), follow mode, the bouncing cursor, palette marks, writing into rests, ornaments and grace
+notes, the ribbon, lyrics in the score, the Seikilos opening score, margins and line spacing, the
+installer's soundfont tiers (with a probe install), LilyPond engraving with LilyPond 2.26, the
+tuner and the metronome pages. Reported broken by the user on 2026-11-22 and listed below: sound
+with the installer's soundfont, practice ghosts, the practice panel, several Write tools (text,
+lyrics, dynamics), dragging a note to the other staff, the metronome switch, the Composition
+page. Everything ticked before 2026-11-21 by earlier agents and not re-checked since says so.
 
 # IMPORTANT
 
@@ -36,33 +39,29 @@ Keep an eye on performance and memory usage, especially for large scores.
 Report any inconsistencies or crashes immediately.
 Keep detailed notes on how to reproduce issues.
 
-Additional tasks:
--[] the inital music should be seikilos epitaph
-- [x] Uninstaller is oddly shaped, preventing clicking to delete library.
-- [x] guitar-hero sparks crash (references are guitar hero and trombone champ)
-- intaller should give a few options of soundfont download: none (pure tones only), lightweight fonts, normal, and the best high quality available fonts for free.
-- visual effects when playing should pertain to all partiture pages: [x] done.
-- [x] partiture should have a page layout mode, allowing for proper pagination and navigation between pages (pages are sheets of paper now: A3 to Tabloid, custom, sideways; PDF export prints the same paper).
-- [~] infinite scroll mode: the clef, time and key signatures stay still while bars scroll horizontally towards the cursos, which stays fixed (maybe bouncing up and down according to user options).
-- current cursor bouncing and jumping doesnt align with notes positions
-- Write page options are terribly formatted, make it pretty like MS Word tools header.
-- easy lyrics insertion
-- support for multiple voices per staff
-- [x] better handling of tuplets and complex rhythms
-- [x] improved support for articulations and dynamics placement
-- [x] better handling of slurs and ties
-- [x] improved support for ornaments and grace notes
-- [x] better handling of ties across system breaks
-- [~] ghost notes showing what was played in practice mode should also have the elongated duration visible
-- support for usb and bluetooth connection with digital instruments both to assess practice and to write and composition pages
-- check the images i created, see if they match the intended layout and design. point out anything that may need adjustment or improvement.
-- default theme should be system's for the app and light for the score background.
-- [x] uma nota da clave de sol indo para a clave de fá não precisa de linhas adicionais
-- in metronome page, allow for clicking and dragging the stick to start it
-- we'll port this to linux, android and iOS. make sure we can bumdle the needed dependencies and assets for each platform.
-- [~] bar selection tools: duplicate, delete, move, and select entire bars easily. also other things
-- dragging, placing, selecting still arent quite there yet
+## How to read this page
 
+`[ ]` to do, `[~]` partly done, `[x]` done. *Checked* means seen working in the real window
+(offscreen probe and screenshot) on the date given. Screenshots the user attached are in the
+repository root (`image.png`, `image-1.png`, `image-2.png`, `image-3.png`).
+
+## Next, in order
+
+Bugs that stop real use first, then what the user asked for most recently.
+
+1. C4 No sound with the installer's standard soundfont.
+2. B1 Practice ghosts not showing; B8 the practice panel disappearing.
+3. A11 Write tools that do nothing: text and emoji, lyrics, dynamics.
+4. C3 One metronome, switched on and off from the bottom bar.
+5. G6 The text tab's arrow facing the wrong way at start.
+6. A7 Dragging a note to the other staff; A8 seeing the notes while dragging them.
+7. G7 A4 paper and 2 cm margins by default.
+8. A11 (the rest) and A10: the missing Write symbols and directions; A9 titles.
+9. A16 The Write ribbon's design; G9 every option in Options.
+10. K1 The Composition page; C6 the tuner's session history (decide); C5 the tuner's tone.
+11. A5 Voices and instruments one at a time; B9 constant speed without clutter.
+12. J3 Audits of the areas never checked; G3 translations; I3 and I4 redone.
+13. L The score format: LilyPond with LaTeX's capabilities (the long-term goal).
 
 ## A. Writing on the staff (M4)
 
@@ -73,146 +72,292 @@ Additional tasks:
   click on the staff writes a note there (into a rest, or after the last note).
   *Done when* every command is a pure text edit with unit tests, a property test shows that an
   edit never changes the pitch or length of a note it did not touch, a UI test drives each
-  command, and each is undone by one Undo.
-- [~] A1.a: drag-and-drop preview (drag pixmap has a hotspot, target note lights up, ghost note during pitch drag); click-on-toolbar then click-on-staff applies the symbol; cursor bar is placed by clicking the bare staff; Select and Write mouse modes in the palette; staccatissimo, mordent, prallprall, turn, respiration, segno and text/emoji annotations (`-\markup`) added. Still open: freehand drawing on the staff, adaptive viewer de-cluttering.
+  command, and each is undone by one Undo. *Checked 2026-11-21:* palette glyphs, a symbol
+  armed before a note is chosen, writing into rests, clicks beside a head or on a stem, chord
+  notes in `\relative`. The user reports parts of the palette doing nothing: see A11.
+- [~] **A1.a Previews and modes.** Drag pixmap with a hotspot, the target note lit, a ghost
+  during a pitch drag; click a tool then the staff; the cursor placed by clicking the bare
+  staff; Select and Write mouse modes. Open: A8 (the whole selection seen while dragging),
+  A12 (freehand), adaptive de-cluttering of the view.
 - [x] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
   letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
   and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
-  the keyboard alone in a UI test.
+  the keyboard alone in a UI test. *Checked 2026-11-21:* the arrows in music whose voices start
+  and stop.
 - [x] **A3 Selections and transposition.** Select several notes with a rectangle or with
   Shift-click; move them up or down, delete, duplicate, copy, cut and paste them (as LilyPond
   text); transpose the selection or the whole score by an interval or to a key. *Done when*
   each works on a two-staff score in tests and the result reads back as expected.
+  (Not re-checked.)
 - [x] **A4 Marks in the live view.** Slurs, ties, articulations and dynamics are drawn on the
   staff, not only kept in the text. *Done when* golden display lists show them.
+- [ ] **A5 Voices and instruments, one at a time.** Several voices on a staff and several
+  instruments in a score: choose the voice to write in, and select, focus (show or play one
+  alone), edit, save, export and import each voice or instrument on its own. Merges "support
+  for multiple voices per staff" and the user's 2026-11-22 note. *Done when* UI tests write
+  into a second voice, select and export one instrument of a two-instrument score, and
+  import it back as its own part.
+- [~] **A6 Bar tools.** Select whole bars, duplicate, delete and move them easily, "and other
+  things". Selecting bars with Alt works; the rest is open.
+- [ ] **A7 Dragging a note to the other staff.** Pulling a treble note down adds ledger lines
+  without end instead of moving it to the bass (F) staff (user, 2026-11-22). Found: a drop
+  changes staff only when let go past the midpoint between the staves, and then keeps its old
+  pitch; otherwise it changes the pitch on its own staff with no limit, while a fixed dot shows
+  on the other staff. Wanted: as the dragged pitch reaches notes the other staff of the same
+  instrument shows with fewer ledger lines (B3 and below, from treble to bass), the ghost moves
+  to that staff at that pitch and the drop lands it there (`move_to_staff` given the dragged
+  pitch); at most five ledger lines on the outer staves; never into another instrument's staff.
+  Reopens the item "uma nota da clave de sol indo para a clave de fá não precisa de linhas
+  adicionais", which was ticked but does not work. *Done when* a UI test drags a treble note
+  down step by step and it lands on the bass staff at the right pitch.
+- [ ] **A8 See the notes while dragging them.** After selecting one or more notes and starting
+  to drag, the notes themselves are seen moving (every selected head, with its accidental and
+  the ledger lines it needs), not one dot. *Done when* a screenshot mid-drag of a three-note
+  selection shows three ghost heads at their new places.
+- [ ] **A9 Title, subtitle and composer.** Change them in Write mode (on the page or from the
+  ribbon), not only in the text; set the room between the title, the subtitle and the composer
+  in Options, next to the margins; the page view and the PDF follow. *Done when* tests edit
+  each by the interface and show each gap following its setting.
+- [ ] **A10 Directions for speed and character.** Tempo markings (Allegro, Andante, ♩ = 120,
+  rit., accel., a tempo) and expression texts (dolce, espressivo, cantabile, con fuoco,
+  maestoso, agitato), from the ribbon with presets and free text, written as LilyPond
+  (`\tempo "Allegro" 4 = 120`, `^\markup \italic "dolce"`), drawn in the live view and kept in
+  exports. *Done when* each is a pure text edit with tests, drawn (golden display lists), and
+  survives MusicXML export and import.
+- [ ] **A11 Every symbol a score needs, working in Write mode.** Reported on 2026-11-22:
+  - not working: text and emoji annotations (A1.a claimed them), lyrics entry (Ctrl+L, the
+    Lyrics button), dynamics (forte, piano, crescendo and decrescendo hairpins);
+  - missing: double sharp and double flat; a natural on a note that is already natural (a
+    reminder accidental, LilyPond's `!` and `?`); rests of every value, easy to find ("where
+    are the silence symbols?"); repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
+    brackets (1., 2., 3.); rehearsal marks; key and time signature changes at the selection.
+  *Done when* a UI test applies each from the ribbon, each is undone by one Undo, and each is
+  drawn and played as written.
+- [ ] **A12 A freehand scribble tool** in Write mode: draw on the score with the mouse or a pen,
+  kept with the score (decide where: a comment block in the text or a file beside it). *Done
+  when* scribbles survive saving, reopening and zooming.
+- [ ] **A13 LaTeX in Write mode.** Insert whole LaTeX sections, and use LaTeX in comments,
+  annotations and lyrics. Depends on L.
+- [~] **A14 Engraving.** Ticked before by earlier agents: tuplets and complex rhythms (nested
+  tuplets fixed), articulation and dynamics placement, slurs and ties, ornaments and grace
+  notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
+  clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;
+  staccato dots of some low notes in beamed chords sit oddly (Chopin bar 7, left hand).
+- [x] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
+  the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
+  reported broken: see A11.
+- [ ] **A16 The Write ribbon's design.** "That's some design" (`image-3.png`): small icons and
+  labels squeezed into a few groups, most of the width empty, sizes uneven. Redesign it in the
+  manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
+  groups that use the width, and the A11 tools where a musician looks for them. *Done when*
+  screenshots at 100 % and 150 % in light and dark look orderly and every tool is reachable.
 
 ## B. Practice (M5, M6)
 
-- [x] **B1 What you played, as a shadow.** The notes you play are drawn faintly under each
-  staff, at the time you played them, so early, late and wrong notes can be seen.
-- [x] **B2 The current note throbs.** When the cursor reaches a note, its head grows and
-  shrinks back once.
-- [x] the throbbing so far is just the note head, maybe create a few other modes and allow for customization under options.
-- [x] **B3 Duration bars.** A bar after each note head whose length is the note's length, as
-  in a piano roll.
-- [x] Allow for sparks and other visual effects to indicate note events under options.
-- [x] **B4 Each switch on its own.** B1 to B3 are separate switches in the practice panel,
-  remembered between sessions, in both Wait for me and Keep tempo. *Done when* each has a UI
-  test with a fake clock and the drawing is checked on a screenshot.
-- [x] **B5 Delay calibration.** Tap along with clicks to measure the delay of a keyboard or a
-  microphone; the measured delay is subtracted. *Done when* a recorded tap sequence gives the
-  expected delay in a test.
-- [x] **B6 Loop.** Choose bars on the score to repeat, optionally starting slower and speeding
-  up each time.
-- [x] **B7 Where it is hard, and what to practise.** Practice notices patterns in what goes
-  wrong across sessions: particular bars, a hand, leaps, accidentals and keys, dotted or
-  syncopated rhythms, fast passages, notes on ledger lines. It suggests what to practise
-  next ("the left hand of bars 9 to 12, slowly", "dotted rhythms", "scales in E flat"), with
-  one click to loop those bars. Only counts are kept, on this computer. *Done when* recorded
-  sessions with known weak spots give the expected suggestions in tests.
-- [] microphone calibration. ask the player to play a few notes and chords, make a model to
-decompose sound into notes and into partiture.
-- [] transcribe audio (mic/wav/mp3) into notation (only single instrument for now).
+- [~] **B1 What you played, as a shadow.** The notes you play are drawn faintly on the staff
+  at the pitch and time you played them, so early, late and wrong notes can be seen. Reopened:
+  the user saw no ghosts on 2026-11-22. Found so far: a note played right leaves its ghost
+  exactly under the written head, hidden by it; only wrong, early or late notes can show; in
+  constant speed the ghosts bunch at the start (`image-2.png`). Merges "ghost notes should also
+  have the elongated duration visible". *Done when* every played note leaves a visible ghost
+  (a right one too), with a bar as long as the key was held, on every page and in follow mode,
+  with keyboard, MIDI and microphone input, seen on screenshots.
+- [x] **B2 The current note throbs**, and other modes in Options. *Checked 2026-11-21.*
+- [x] **B3 Duration bars**, as in a piano roll, coloured by how each note was played.
+- [x] **B4 Each switch on its own**, remembered, in both Wait for me and Keep tempo.
+- [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked.)
+- [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked.)
+- [x] **B7 Where it is hard, and what to practice**, from counts kept on this computer.
+  (Not re-checked.)
+- [x] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
+  hearts burst from each note you hit (green in time, amber early or late), large enough to
+  see, on every page; follow mode centres its one line like a game's track. *Checked
+  2026-11-21.* The sparks crash was fixed before.
+- [ ] **B8 The practice panel disappears after opening a library piece** (user, 2026-11-22:
+  the score and the piano show, the panel does not). An offscreen probe of the same steps (open
+  a library piece, go to Practice) showed the panel at 290 px, so the user's exact steps are
+  needed (window size, Pages mode, a dragged divider). The title also reads "*Untitled": a
+  library piece opens as an unsaved copy by design, but it should carry the piece's name and
+  not be marked changed. *Done when* a UI test of the user's steps finds the panel shown and
+  the title right.
+- [ ] **B9 Constant speed without clutter.** Spacing by time must not crush notes, lyrics and
+  marks together or collapse the interface (`image-2.png`: the first bar's notes, ghosts and
+  ornament piled up). *Done when* screenshots of the Seikilos and the Beethoven in constant
+  speed show nothing overlapping.
+- [ ] **B10 Microphone calibration.** Ask the player to play a few notes and chords and build a
+  model that splits the sound into notes, and into a score.
+- [ ] **B11 Transcribe audio** (microphone, WAV, MP3) into notation, one instrument for now.
+- [ ] **B12 Follow me (M8).** Adaptive tempo, and chords checked by microphone.
 
-## C. Sound
+## C. Sound: playback, metronome and tuner
 
-- [x] **C1 Your own soundfonts.** Options ▸ Sound adds an SF2 file from disk, lists its
-  instruments, chooses one for playback and one for the tuner's tone, and removes it. A
-  `SoundfontSynth` behind the existing `Synth` port plays it; the built-in synthesiser stays
-  the fallback. *Done when* a small SF2 file in the tests plays the right sample for each
-  pitch and velocity, and the program works fully with no soundfont.
-- [x] **C2 Export audio.** Export ▸ WAV and Export ▸ MP3 render the performance with the
-  built-in sound (the chosen soundfont, once C1 is done), in the background; MP3 through LAME
-  (`lameenc`, LGPL).
+- [x] **C1 Your own soundfonts** in Options ▸ Sound, switched between from a list; the built-in
+  synthesiser stays the fallback. (Not re-checked as a whole.)
+- [x] **C2 Export audio** as WAV and MP3, with the chosen sound. (Not re-checked.)
+- [ ] **C3 One metronome, switched from the bottom bar.** On 2026-11-21 the bar's metronome was
+  made a mere way to the Metronome page, which was a misreading: the bar must turn the
+  metronome on and off, and it is the same metronome as the page's, so turning it off anywhere
+  turns it off everywhere. As it stands the Write page has no way to stop the click with the
+  score. Sketch: one switch; while the score plays it clicks with the score (its tempo, metre
+  and count-in), otherwise it ticks at the page's tempo; the bar's button is a split button
+  (a click switches it, the arrow opens the page and the count-in); the page's Start and Stop
+  show the same state; it is off at every start; the recorder's and the calibration's own
+  clicks are left alone. *Done when* UI tests switch it from the bar and from the page and see
+  both follow, with the score playing and not.
+- [ ] **C4 No sound with the installer's standard soundfont.** The user installed the standard
+  soundfont, opened a library piece, pressed Play: silence. To find out: which installer was
+  used (before 2026-11-21 the preference never reached the program, which gives the built-in
+  sound, not silence); the soundfont's level (middle C from GeneralUser GS peaks at 0.04); the
+  presets a library piece asks for; the sound device. *Done when* a probe install of each tier
+  plays a library piece audibly, measured on the rendered samples.
+- [ ] **C5 The tuner's tone.** A piano, a plucked string or a bell does not hold its sound: it
+  strikes and dies away. Add a button that strikes the note once (atomic), beside the held
+  tone, and offer only sustaining sounds for the held tone. The string set ("Guitar") and the
+  tone's sound ("Tubular Bells") are separate choices that can contradict each other
+  (`image-1.png`): tie them, so choosing an instrument offers its sound. *Done when* each
+  instrument's tone is its own and a struck note plays on demand.
+- [ ] **C6 The tuner's session history: keep, change or remove.** The user asked twice what it
+  is for. As built, a "session" is whatever happens between Listen and Stop listening, and the
+  summary is the share of readings within 5 cents and the drift; tuning a guitar mostly
+  measures the time spent turning pegs. Proposal: replace it with per-note tendencies in an
+  intonation practice mode (which notes you play sharp or flat, over weeks), or remove it.
+  Decide with the user.
+- [x] **C7 Tuner, in depth (M13).** The reference tone in every mode, fixed mode, A4 from 400 to
+  480 Hz, strings of six instruments, the tone's sound chosen on the page, a chart and summary
+  of the whole session, a needle that does not cross the note's name. *Checked 2026-11-21.*
+- [x] **C8 The Metronome page.** Tap tempo, beats per bar, accents, the stick dragged to start
+  it and to set the tempo, 30 to 250 a minute. *Checked 2026-11-21.*
 
 ## D. Import and export
 
 - [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
   notes for the corpus.
-- [x] musicxml import, pdf/png/jpg/svg ocr import/export.
-- [x] **D2 Record into notation.** Play on a MIDI keyboard or into the microphone and get a
-  new score, quantised as the MIDI importer does. (Triplet grids are not offered yet.)
-- [x] **D3 LilyPond engraving, when installed.** Export ▸ PDF engraved by LilyPond, and a
-  preview, through `adapters/lilypond.py` (M3). *Done when* tests pass against a fake
-  LilyPond program and the menu item appears only when LilyPond is found.
+- [x] **D2 MusicXML import, and PDF, PNG, JPG and SVG scans read through Audiveris.**
+  (Not re-checked.)
+- [x] **D3 Record into notation** from a MIDI keyboard or the microphone, quantised as the MIDI
+  importer does; triplet grids are not offered yet. (Not re-checked.)
+- [x] **D4 LilyPond engraving, when installed:** Export ▸ PDF engraved by LilyPond, and a
+  preview. *Fixed 2026-11-21:* it failed with every LilyPond from 2.23.12 on, which dropped the
+  safe mode Euterpes asked for. *Checked* with LilyPond 2.26.
 
 ## E. Command line (M11)
 
-- [x] **E1 `euterpes-cli`.** Subcommands `check`, `convert` (MusicXML, MIDI, LaTeX to
-  LilyPond), `export` (PDF, PNG, SVG, MIDI, MusicXML, WAV) and `render`; `--json` output; exit
-  codes. *Done when* every subcommand has tests that run without a window, the packaged
-  program ships `euterpes-cli.exe`, and the docs have a page for it.
+- [x] **E1 `euterpes-cli`.** `check`, `convert`, `export`, `render`, `--json` output and exit
+  codes. *Checked 2026-11-21:* `export` to MIDI, and to PDF through LilyPond 2.26.
 
 ## F. Installing and uninstalling
 
-- [x] **F1 Test the installer and the uninstaller.** A script installs silently into a temp
-  folder, runs `--self-test`, checks the shortcuts and the file association, uninstalls, and
-  checks that nothing is left but what the user chose to keep. *Done when* it passes on this
-  machine and its log is kept with the release.
-- [x] **F2 The uninstaller asks about data.** It asks whether to delete the library folder
-  and all data (settings, logs, caches); the default keeps them. This must be a checkbox in the uninstaller. *Done when* F1 tests both
-  answers.
-- [x] installer asks whether to download high-quality soundfonts. This should be a checkbox in the installer.
-*Done when* the installer respects the user's choice.
-- [ ] **F3 The Store package (MSIX).**
+- [x] **F1 Test the installer and the uninstaller** with `packaging\test_installer.ps1`.
+  Updated 2026-11-21 for the soundfont tiers; not re-run, because it backs up and restores the
+  user's real settings (a probe install under another name was run instead).
+- [x] **F2 The uninstaller asks about data** with a checkbox; the default keeps it. Its oddly
+  shaped window, which hid the box, was fixed.
+- [x] **F3 Soundfonts from the installer.** None, Light (TimGM6mb, 6 MB), Standard (GeneralUser
+  GS 2.0.3, 32 MB, the default) and Best (MuseScore General, 216 MB): pinned addresses,
+  SHA-256 checked, a progress page, the preference written where the program reads it.
+  *Checked 2026-11-21* with a probe install. See C4 for the silence reported since.
+- [ ] **F4 The Store package (MSIX).**
 
 ## G. Interface
 
-- [x] **G1 Colours with a meaning.** Play is green, Donate pink, recording red, the microphone
-  in the accent colour while it listens, in all five themes. *Done when* a test checks the
-  contrast of each against its background in every theme.
-- [x] **G2 Empty staves hidden.** Staves with nothing to play in a line are left out of it,
-  as LilyPond's `\RemoveEmptyStaves` asks.
-- [x] **G3 Translations.** Every string in the ten other languages. *Done when* a test finds
-  no untranslated string.
-- [x] tex panel has auto break line option
-- [x] double click on library items to open them.
-- [x] the ribbon that hides the tex panel should be a rounded rectangle poping out of the side of the window. also the vertically stacked three dots showing the panel can be expanded or retracted must be clearly visible and interactive.
-- [x] tuner should also be able to play using an instrument soundfont.
-- [x] easily switch between installed soundfonts.
-- [x] **G5 The score can have its own theme.** The paper and ink of the score can follow the program or be set independently to any of the five themes. *Done when* the score keeps its theme when the program's changes.
-- [x] **G4 The text slides away.** The LilyPond text hides to the left (toolbar, Ctrl+T, or
-  the splitter) and comes back at its width; Composition sits above Library in the rail.
+- [x] **G1 Colours with a meaning** in all five themes, with a contrast test.
+- [x] **G2 Empty staves hidden**, as `\RemoveEmptyStaves` asks.
+- [ ] **G3 Translations.** Ticked before although no interface catalogue existed (see
+  DIAGNOSTICS.md 4.7): the interface is English only. Every string in the ten other languages.
+  *Done when* a test finds no untranslated string.
+- [x] **G4 The text slides away** to the left and comes back at its width.
+- [x] **G5 The score has its own theme**, apart from the program's.
+- [x] **G6a The text tab.** A rounded tab pops out of the divide halfway down, with grip dots
+  and an arrow: click to hide or show the text, drag to resize. *Checked 2026-11-21.*
+- [ ] **G6 The tab's arrow faces the wrong way at start** (`image.png`). Likely cause: when the
+  program starts with the text hidden the toggle's state does not change, so no signal reaches
+  the tab and it keeps the arrow it was built with. *Done when* the arrow points where the text
+  will move from the first frame, in tests starting with the text shown and hidden.
+- [ ] **G7 A4 paper and 2 cm margins by default.** The margins are already 20 mm on all four
+  sides, in the page view and the PDF; the paper's default is "fit the window" and must become
+  A4. A paper already chosen is kept. *Done when* a fresh start shows A4 sheets with 2 cm
+  margins and the PDF matches.
+- [ ] **G8 Open in a layout that fits the screen.** Qt reports each screen's free area and
+  scale: open maximised, or at a size that fits that area, remember the last size and place,
+  and choose the score's zoom so a sheet fits. *Done when* a test with a small and a large
+  screen opens fitted.
+- [ ] **G9 Options has every option.** Themes (now only in View ▸ Theme), the score's theme and
+  every other preference belong in Options too. *Done when* a test finds each setting of
+  `settings.py` shown in Options.
+- [ ] **G10 The View tab's Text button on the Practice page.** It shows and hides the LilyPond
+  text, which cannot show while practising, so there it does nothing (`image-2.png`): hide it
+  on that page.
+- [x] **G11 The score view.** Pages of real paper (A3 to Tabloid, custom, sideways) with the PDF
+  on the same paper; follow mode with the signs held at the left; a bouncing cursor landing on
+  each note; effects on every page. *Checked 2026-11-21.*
+- [x] **G12 The Write page's ribbon** of tabs and captioned groups (its design: A16); the text
+  panel can break long lines; a double click opens a library item; the program follows the
+  system's theme and the score is light by default.
+- [x] **G13 The first score is the Song of Seikilos**, with its Greek words and their
+  transliteration; Petzold's Minuet is in the library.
 
 ## H. The adventure (tutorial)
 
-- [x] **H1 The card, as in ZettelApp.** An illustration across the top, painted progress dots,
-  hint, skip and close; the text never clipped; the card keeps clear of what it points at and
-  follows the theme. *Done when* screenshots at 100 % and 150 % scaling, light and dark, show
-  nothing clipped.
-- [x] **H2 A spotlight.** A soft pulse around the control a chapter is about.
-- [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with
-  a page of prompts to draw better ones. the images are in ./euterpes/resources/quest . convert them to png, rename and check if they are correct according to what was wanted content-wise.
+- [x] **H1 The card, as in ZettelApp**, nothing clipped at 100 % and 150 %, light and dark.
+- [x] **H2 A spotlight** around the control a chapter is about.
+- [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with a
+  page of prompts to draw better ones. The images are in `./euterpes/resources/quest`: convert
+  them to PNG, rename them, and check each against what was wanted, pointing out what needs
+  adjusting.
+- [ ] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey".
 
 ## I. Website, docs, screenshots and videos
 
-- [x] **I1 The website on Rational Web,** in the manner of ZettelApp's: landing page with
-  screenshots, download and privacy; docs with a sidebar and a language menu; the Rational
-  Web footer; shared assets; eleven languages. Footer says "Proudly developed with RationalWeb", RationalWeb being a link to its website.
-  *Done when* `tools/build_site.py` builds with
-  no warnings and a test finds no broken link.
-- [x] **I2 The docs.** A tutorial for the first thirty minutes with screenshots; getting
-  started; writing in text and on the staff; playback and metronome; practice; tuner;
-  library; composition; import and export; command line; privacy; keyboard shortcuts; FAQ;
-  architecture and development. *Done when* English is complete and the overview, tutorial,
-  getting started and FAQ are in every language.
-- [x] **I3 Screenshots** of every page, light and dark, rendered from the real program by one
-  command (`tools/screenshots.py`). First, a full ui review and double check is necessary, make sure that every element and feature behaves as expected. redo screenshots in all languages. use varied themes.
-- [ ] **I4 Videos.** Short clips of real use (the cursor following the music, dragging a
-  note, practice marks, the tuner), rendered from the program, with narration made by speech
-  synthesis. local neural voice such as Piper in `.venv` (natural, needs a voice model downloaded). `ffmpeg` is installed and may encode the clips. redo narrations in all languages.
+- [x] **I1 The website on Rational Web** in eleven languages, footer "Proudly developed with
+  RationalWeb" linking to it; builds with no warnings, no broken links.
+- [x] **I2 The docs.** English complete; overview, tutorial, getting started and FAQ in every
+  language.
+- [~] **I3 Screenshots** of every page, light and dark, by `tools/screenshots.py`. They show the
+  old interface ("Practise", the old bottom bar, the round button). First a full review of the
+  interface, then redo them in all languages with varied themes.
+- [ ] **I4 Videos.** Short clips of real use with narration by a local neural voice (Piper in
+  `.venv`, its voice model downloaded); `ffmpeg` may encode them; narration in all languages.
 
 ## J. Quality
 
 - [ ] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
   than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
 - [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
+- [ ] **J3 Audit what was never checked** (WP8 in DIAGNOSTICS.md): the sound devices, import
+  and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
+  found it broken with every supported version, so expect more.
 
-## Need to be better described:
+## K. Composition
 
-| Milestone | What |
-|---|---|
-| M8 | Follow me (adaptive tempo) and chord checking by microphone |
-| M9 | Linux packages (.tar.gz, .deb, flatpak, snap) |
-| M10 | Android and iOS |
-| M12 | A bundled orchestral soundfont, offered by the installer (C1 comes first) |
+- [ ] **K1 The Composition page has no working features** (user, 2026-11-22). Audit every
+  control (adding instrument staves, transposing instruments, part extraction), make each work
+  in the real window or take it out, and bring `docs/composition.md` in line. *Done when* a UI
+  test drives each control and the result reads back.
+
+## L. The score format: LilyPond with LaTeX's capabilities
+
+The goal: an extension of LilyPond that has all of LaTeX's capabilities, some more, and
+LilyPond's own. To be designed in an ADR before code; the user decides the open questions.
+
+- [ ] **L1 The design (ADR).** Open questions: must every file stay valid LilyPond (the
+  extensions in a form LilyPond ignores or understands), or is it a new format that exports
+  LilyPond and LaTeX? Which LaTeX: the whole of it through a TeX engine the user installs, or a
+  subset typeset by Euterpes? What is "some more" (practice notes, analysis symbols, links to
+  recordings, translations of lyrics)?
+- [ ] **L2 A document, not only a score:** text and scores in sequence (as `lilypond-book`
+  does), with sections, paragraphs, lists, tables, fonts and styles.
+- [ ] **L3 Mathematics** in TeX notation, in text and in annotations.
+- [ ] **L4 References, footnotes, headers and footers, page numbers, a table of contents.**
+- [ ] **L5 Macros**, as LaTeX and LilyPond both have.
+- [ ] **L6 Export** to PDF with the same layout, and to LaTeX with LilyPond (`lilypond-book`)
+  for those who want real LaTeX.
+- [ ] **L7 Write mode for it:** A13.
+
+## M. Other platforms and devices
+
+- [ ] **M1 Linux packages (M9):** .tar.gz, .deb, flatpak, snap, with every dependency and asset
+  bundled.
+- [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled.
+- [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
+  USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
+  which the current MIDI library does not reach.

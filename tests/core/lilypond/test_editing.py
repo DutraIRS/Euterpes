@@ -3,7 +3,7 @@
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.editing import TextEdit, bar_rests, insert_staff, staff_text
 from euterpes.core.model import Clef
-from euterpes.paths import resource_path
+from tests.builders import MINUET
 
 FLUTE = staff_text("Flute", Clef.TREBLE, parse(r"{ \time 3/4 c'2. }").score)
 
@@ -23,7 +23,7 @@ def test_bar_rests_follow_the_bars_of_the_score():
 
 
 def test_a_staff_is_added_beside_a_piano_not_inside_its_brace():
-    text = resource_path("scores", "welcome.ly").read_text(encoding="utf-8")
+    text = MINUET.read_text(encoding="utf-8")
     edited = insert_staff(text, FLUTE).apply(text)
     score = parse(edited).score
     assert _clean(edited) == []

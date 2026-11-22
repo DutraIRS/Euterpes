@@ -1,4 +1,4 @@
-"""'What to practise next': advice drawn from the practice history, with a click to loop it."""
+"""'What to practice next': advice drawn from the practice history, with a click to loop it."""
 
 from __future__ import annotations
 
@@ -34,12 +34,12 @@ class SuggestionsCard(QFrame):
         self.setObjectName("Card")
         self._column = QVBoxLayout(self)
         self._column.setContentsMargins(12, 10, 12, 10)
-        heading = QLabel(_("What to practise next"))
+        heading = QLabel(_("What to practice next"))
         heading.setProperty("role", "section")
         self._column.addWidget(heading)
         self._items = QVBoxLayout()
         self._column.addLayout(self._items)
-        self._empty = QLabel(_("Keep practising and suggestions will appear here."))
+        self._empty = QLabel(_("Keep practicing and suggestions will appear here."))
         self._empty.setProperty("role", "caption")
         self._empty.setWordWrap(True)
         self._column.addWidget(self._empty)

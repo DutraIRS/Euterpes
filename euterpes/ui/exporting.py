@@ -24,7 +24,12 @@ from euterpes.ui.papers import FIT, STAFF_SPACE_MM, Paper, by_key
 from euterpes.ui.score_painter import PRINT, TEXT_FAMILY, ScorePainter, page_breaks
 
 PDF_DPI = 300
-MARGIN_MM = 15.0
+MARGIN_MM = 20.0
+"""The blank rim of a printed page, unless another is chosen."""
+LINE_SPACE = 8.0
+"""The free room between two lines of music, in staff spaces, unless another is chosen."""
+STAFF_SPACE = 7.0
+"""The free room between two staves of a line, in staff spaces, unless another is chosen."""
 PICTURE_WIDTH = 120.0
 """The width of a line of music in SVG and PNG pictures, in staff spaces."""
 
@@ -37,9 +42,14 @@ def _layout(
     width: float,
     constant_speed: bool,
     seconds_at: Callable[[Fraction], float] | None,
+    line_space: float = LINE_SPACE,
+    staff_space: float = STAFF_SPACE,
 ) -> Layout:
     spacing = Spacing.CONSTANT_SPEED if constant_speed else Spacing.ENGRAVED
-    return layout_score(score, LayoutOptions(width=width, spacing=spacing), seconds_at)
+    options = LayoutOptions(
+        width=width, spacing=spacing, system_distance=line_space, staff_distance=staff_space
+    )
+    return layout_score(score, options, seconds_at)
 
 
 def export_pdf(
@@ -49,12 +59,16 @@ def export_pdf(
     constant_speed: bool = False,
     seconds_at: Callable[[Fraction], float] | None = None,
     paper: str | Paper | None = None,
+    margin_mm: float = MARGIN_MM,
+    line_space: float = LINE_SPACE,
+    staff_space: float = STAFF_SPACE,
 ) -> int:
     """Write the score as a PDF of the given paper, A4 until one is chosen.
 
     A paper may be named — one of the keys :mod:`euterpes.ui.papers` knows — or given as a
-    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` and ``None`` print A4. Returns the
-    number of pages.
+    :class:`~euterpes.ui.papers.Paper` itself; ``fit`` and ``None`` print A4. The margin, in
+    millimetres, and the room between lines and between staves, in staff spaces, are those
+    the page view shows. Returns the number of pages.
 
     Raises:
         OSError: If the file cannot be written.
@@ -65,12 +79,13 @@ def export_pdf(
     writer = QPdfWriter(str(path))
     writer.setResolution(PDF_DPI)
     writer.setPageSize(chosen.page_size())
-    writer.setPageMargins(QMarginsF(*[MARGIN_MM] * 4), QPageLayout.Unit.Millimeter)
+    writer.setPageMargins(QMarginsF(*[margin_mm] * 4), QPageLayout.Unit.Millimeter)
     writer.setTitle(score.title or path.stem)
     writer.setCreator(APP_NAME)
     area = writer.pageLayout().paintRectPixels(PDF_DPI)
     zoom = STAFF_SPACE_MM / 25.4 * PDF_DPI
-    layout = _layout(score, area.width() / zoom - 6.0, constant_speed, seconds_at)
+    width = area.width() / zoom - 6.0
+    layout = _layout(score, width, constant_speed, seconds_at, line_space, staff_space)
     zoom = min(zoom, area.width() / layout.width)
     page_height = area.height() / zoom - 4.0
     pages = page_breaks(layout, page_height)

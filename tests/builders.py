@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from fractions import Fraction
+from pathlib import Path
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
@@ -141,3 +142,12 @@ def _renumber(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
             voices.append(replace(voice, events=tuple(events)))
         result.append(replace(st, number=number, voices=tuple(voices)))
     return tuple(result)
+
+
+MINUET = Path(__file__).parent / "fixtures" / "scores" / "minuet.ly"
+"""Petzold's Minuet in G for two staves: the piano score many tests work on."""
+
+
+def minuet() -> str:
+    """The text of the two-staff Minuet in G."""
+    return MINUET.read_text(encoding="utf-8")

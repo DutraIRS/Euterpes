@@ -38,7 +38,7 @@ Sì, con una tastiera MIDI, i tasti a schermo o un microfono: *File ▸ Record f
 
 ### Posso esercitarmi con un microfono o una tastiera MIDI?
 
-Sì. Nella pagina Practise scegli sotto *You play on* una tastiera MIDI o il microfono (una voce alla volta). Se le note suonate a tempo risultano in ritardo, misura il ritardo di ingresso. Vedi [Esercitarsi](practice.md).
+Sì. Nella pagina Practice scegli sotto *You play on* una tastiera MIDI o il microfono (una voce alla volta). Se le note suonate a tempo risultano in ritardo, misura il ritardo di ingresso. Vedi [Esercitarsi](practice.md).
 
 ### Posso usare i miei suoni di strumenti?
 

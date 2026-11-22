@@ -36,7 +36,7 @@ the same width, so nothing is lost, but a face or an object on the very edge rea
 | 6 | `crack.png` | Chapter 5, The Crack in the String | Break and mend the text |
 | 7 | `pulse.png` | Chapter 6, The Heartbeat of Eurydice | The metronome |
 | 8 | `tempo.png` | Chapter 7, The Rivers of Time | Change the tempo |
-| 9 | `chorus.png` | Chapter 8, The Chorus of Shades | Practise |
+| 9 | `chorus.png` | Chapter 8, The Chorus of Shades | Practice |
 | 10 | `fork.png` | Chapter 9, Apollo's Tuning Fork | The tuner |
 | 11 | `glass.png` | Chapter 10, The Lamp of Hermes | Zoom |
 | 12 | `keep.png` | Chapter 11, The Descent | Save |

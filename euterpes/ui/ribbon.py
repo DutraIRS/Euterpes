@@ -1,0 +1,203 @@
+"""A ribbon in the manner of a word processor's: tabs of captioned groups of tools.
+
+Each tab holds groups side by side, each group with a caption under it, large buttons with
+their name under the icon and small ones in rows. On a window narrower than a tab's groups
+they scroll sideways instead of pushing the window wider. Tools that matter on every tab sit
+at the right of the tabs.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QResizeEvent, QShowEvent
+from PySide6.QtWidgets import (
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QScrollArea,
+    QStackedWidget,
+    QStyle,
+    QTabBar,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from euterpes.i18n import _
+
+LARGE_ICON = 24
+"""The icon size of a large ribbon button, in pixels at 100 % scaling."""
+
+
+class RibbonGroup(QFrame):
+    """A captioned group of tools: large ones side by side, small ones in rows."""
+
+    def __init__(self, caption: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("RibbonGroup")
+        column = QVBoxLayout(self)
+        column.setContentsMargins(6, 2, 6, 1)
+        column.setSpacing(0)
+        self._row = QHBoxLayout()
+        self._row.setSpacing(2)
+        column.addLayout(self._row, 1)
+        self.caption = QLabel(caption)
+        self.caption.setObjectName("RibbonCaption")
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        column.addWidget(self.caption)
+
+    def add_large(self, button: QToolButton) -> QToolButton:
+        """Add a large button: the icon above its name."""
+        button.setObjectName("RibbonLarge")
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        button.setIconSize(QSize(LARGE_ICON, LARGE_ICON))
+        button.setMinimumWidth(48)
+        self._row.addWidget(button)
+        return button
+
+    def add_rows(
+        self, widgets: Sequence[QWidget], rows: int = 2, columns: int | None = None
+    ) -> None:
+        """Add small tools in rows, filled across: ``columns`` to a row, or in ``rows`` rows."""
+        grid = QGridLayout()
+        grid.setSpacing(1)
+        grid.setContentsMargins(0, 0, 0, 0)
+        if columns is None:
+            columns = max(-(-len(widgets) // rows), 1)
+        for index, widget in enumerate(widgets):
+            grid.addWidget(widget, index // columns, index % columns)
+        self._row.addLayout(grid)
+
+    def add_widget(self, widget: QWidget) -> None:
+        """Add any widget, as it is."""
+        self._row.addWidget(widget)
+
+
+class RibbonPage(QWidget):
+    """The groups of one tab, side by side from the left."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("RibbonPage")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._row = QHBoxLayout(self)
+        self._row.setContentsMargins(4, 3, 4, 2)
+        self._row.setSpacing(0)
+        self._row.addStretch(1)
+        self.groups: list[RibbonGroup] = []
+
+    def add_group(self, caption: str) -> RibbonGroup:
+        """Add a captioned group after the others."""
+        group = RibbonGroup(caption)
+        self._row.insertWidget(self._row.count() - 1, group)
+        self.groups.append(group)
+        return group
+
+
+class Ribbon(QWidget):
+    """Tabs of tool groups, with the tools that matter on every tab at the right of the tabs."""
+
+    tab_changed = Signal(int)
+    """Another tab was chosen: its index."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("Ribbon")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        top = QHBoxLayout()
+        top.setContentsMargins(6, 0, 6, 0)
+        top.setSpacing(2)
+        self.tabs = QTabBar()
+        self.tabs.setDrawBase(False)
+        self.tabs.setExpanding(False)
+        top.addWidget(self.tabs)
+        top.addStretch(1)
+        self._corner = QHBoxLayout()
+        self._corner.setSpacing(2)
+        top.addLayout(self._corner)
+        column.addLayout(top)
+        self._pages = QStackedWidget()
+        # A window narrower than a tab's groups scrolls them sideways rather than widening.
+        self._scroll = QScrollArea()
+        self._scroll.setWidget(self._pages)
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        column.addWidget(self._scroll)
+        self.tabs.currentChanged.connect(self._show)
+        self.tabs.tabBarClicked.connect(lambda _index: self.set_collapsed(False))
+        self.tabs.tabBarDoubleClicked.connect(lambda _index: self.set_collapsed(True))
+        self.tabs.setToolTip(
+            _("Double-click a tab to fold the ribbon away; click one to bring it back")
+        )
+
+    collapsed_changed = Signal(bool)
+    """The ribbon was folded away to its tabs (True) or opened again (False)."""
+
+    @property
+    def collapsed(self) -> bool:
+        """Whether only the tabs show, the groups folded away, as a word processor can."""
+        return self._scroll.isHidden()
+
+    def set_collapsed(self, collapsed: bool) -> None:
+        """Fold the groups away, leaving the tabs, or bring them back."""
+        if collapsed != self.collapsed:
+            self._scroll.setVisible(not collapsed)
+            self.collapsed_changed.emit(collapsed)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep the groups whole: room for a scroll bar under them only when they need it."""
+        super().resizeEvent(event)
+        self._fit()
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
+        """Fit the height to the groups once they are laid out."""
+        super().showEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        pages = [self._pages.widget(i) for i in range(self._pages.count())]
+        if not pages:
+            return
+        content = max(page.sizeHint().height() for page in pages)
+        current = self._pages.currentWidget()
+        wide = current is not None and current.sizeHint().width() > self._scroll.width()
+        extent = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) if wide else 0
+        self._scroll.setFixedHeight(content + extent)
+
+    def add_tab(self, name: str) -> RibbonPage:
+        """Add a tab and give back its page, to put groups in."""
+        page = RibbonPage()
+        self._pages.addWidget(page)
+        self.tabs.addTab(name)
+        return page
+
+    def add_corner(self, widget: QWidget) -> None:
+        """Put a tool at the right of the tabs, shown whichever tab is chosen."""
+        if isinstance(widget, QFrame) and widget.frameShape() is QFrame.Shape.VLine:
+            widget.setFixedHeight(20)
+        self._corner.addWidget(widget)
+
+    def page(self, index: int) -> RibbonPage:
+        """The page of a tab."""
+        page = self._pages.widget(index)
+        assert isinstance(page, RibbonPage)
+        return page
+
+    def set_tab_shown(self, index: int, shown: bool) -> None:
+        """Show or hide a tab; a hidden current tab gives way to the first shown one."""
+        self.tabs.setTabVisible(index, shown)
+        if not shown and self.tabs.currentIndex() == index:
+            first = next((i for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)), 0)
+            self.tabs.setCurrentIndex(first)
+
+    def _show(self, index: int) -> None:
+        self._pages.setCurrentIndex(index)
+        self._fit()
+        self.tab_changed.emit(index)

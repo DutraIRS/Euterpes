@@ -688,7 +688,7 @@ def landing_body(c: Ctx, targets, docs: dict[tuple[str, str], Doc]):
             "main",
             hero,
             split(c, "write", False, "features"),
-            split(c, "practise", True),
+            split(c, "practice", True),
             split(c, "tuner", False),
             split(c, "composition", True),
             gallery,

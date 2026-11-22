@@ -33,14 +33,14 @@ class Paper:
         """The sheet's width and height in millimetres."""
         return self.width * MM_PER_POINT, self.height * MM_PER_POINT
 
-    def staff_spaces(self, zoom: float) -> tuple[float, float]:
-        """The sheet's width and height in staff spaces seen at ``zoom`` pixels per space.
+    def staff_spaces(self) -> tuple[float, float]:
+        """The sheet's width and height in staff spaces of the printed 1.75 mm staff.
 
-        The printed staff keeps 1.75 mm between its lines; a screen zoom of ``z`` draws the
-        same staff ``z`` pixels per staff space, so the paper's on-screen size follows.
+        A staff space is the unit the engraver lays music out in, so the sheet holds as many
+        of them at every zoom; the zoom only decides how many pixels each one is drawn with.
         """
         width_mm, height_mm = self.size_mm()
-        return width_mm * zoom / STAFF_SPACE_MM, height_mm * zoom / STAFF_SPACE_MM
+        return width_mm / STAFF_SPACE_MM, height_mm / STAFF_SPACE_MM
 
     def page_size(self) -> QPageSize:
         """The sheet as a :class:`~PySide6.QtGui.QPageSize`, for the PDF writer.

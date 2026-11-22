@@ -163,8 +163,9 @@ def test_a_score_that_runs_code_is_only_engraved_after_a_yes(qt, tmp_path, monke
     monkeypatch.setattr(QMessageBox, "question", yes)
     shown._lilypond.export("pdf")
     settle(qt)
-    assert target.exists() and "safe mode" in asked[0]
-    assert "-dsafe" in runs(log)[0]["args"]
+    assert target.exists() and "trust" in asked[0]
+    assert "no safe mode" in asked[0], "the question must not promise a safe mode that is gone"
+    assert "-dsafe" not in runs(log)[0]["args"]  # LilyPond 2.26 would stop at it
     finish(qt, shown)
 
 

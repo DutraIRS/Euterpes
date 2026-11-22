@@ -15,9 +15,8 @@ The bar along the bottom has:
 |---|---|
 | Play, Stop | Start, pause and stop. |
 | Tempo | The speed as a per cent of the written tempo, 25 to 200. The score is unchanged. |
-| Click | Click along with the music. |
-| Count-in | Bars of clicks before the music starts, up to four. |
-| Loop | Repeat the chosen bars. See [Practising](practice.md#loop). |
+| Metronome | Opens the Metronome page, where every metronome setting is. It lights up while the score clicks along with the music, and a small pendulum swings beside it whenever a metronome ticks. |
+| Loop | Repeat the chosen bars. See [Practicing](practice.md#loop). |
 | Constant speed | Space the notes by time, so the cursor moves at one speed. |
 | Microphone | Keep the microphone closed, whatever asks for it. |
 | Sound | Silence the whole program. |
@@ -26,9 +25,13 @@ Unsupported score syntax, articulations or dynamics may not sound as you expect.
 
 ## The metronome
 
-Click the **Click** button and the metronome ticks with the score, with the accent on the first beat of each bar. It follows the score's metre, pickups and tempo changes. While it ticks, a small pendulum swings in the bottom bar. Turn the pendulum off in Options.
+There is one metronome, on the **Metronome** page (**Ctrl+4**, or the **Metronome** button in the bottom bar).
 
-The **Metronome** page (**Ctrl+4**) is a metronome of its own, with a large swinging pendulum, tempo names, **Slower** and **Faster**, beats per bar and **Tap**: tap the tempo you want, and the metronome follows.
+**On its own** it has a large swinging pendulum, the tempo with its Italian name, **−** (slower) and **+** (faster), beats per bar, **Tap** (tap the tempo you want, and the metronome follows) and **Start**. You can also take hold of the stick: pressing it starts the metronome, the height you drag it to sets the tempo (higher is slower, as with the weight of a clockwork metronome), and letting go keeps that tempo. Tempos go from 30 to 250 a minute. Playing the score stops it.
+
+**With the score**, tick **Click along with the music** and the score clicks on every beat while it plays, with the accent on the first beat of each bar. The clicks follow the score's metre, pickups and tempo changes. **Count-in** sets the bars of clicks, up to four, before the music starts from the top.
+
+While any metronome ticks, on whatever page, a small pendulum swings beside the Metronome button in the bottom bar, so one left running is never out of sight. Turn the small pendulum off in Options.
 
 ## Your own soundfont
 

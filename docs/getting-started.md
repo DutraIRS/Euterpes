@@ -4,7 +4,7 @@
 
 - Windows 10 or later, 64-bit.
 - A sound output device.
-- Optional: a MIDI keyboard or a microphone, for [practising](practice.md) and [recording](recording.md).
+- Optional: a MIDI keyboard or a microphone, for [practicing](practice.md) and [recording](recording.md).
 - Optional: [LilyPond](https://lilypond.org/) 2.24 or later, for print-quality engraving.
 - Optional: [Audiveris](https://audiveris.github.io/audiveris/), to read scanned sheet music.
 
@@ -17,11 +17,11 @@ Euterpes needs no account and no internet.
 
 ## The first start
 
-**You should see** the Write page with *Minuet in G* open: the LilyPond text on the left, the staff on the right and the play bar along the bottom.
+**You should see** the Write page with the *Song of Seikilos* open: the LilyPond text on the left, the staff on the right and the play bar along the bottom.
 
 Two things may be offered once:
 
-- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Six pieces to try are put there.
+- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Seven pieces to try are put there.
 - **Orpheus Prepares.** A short adventure that teaches the program, one skill at a time. Choose *Begin the adventure* or *Not now*. It waits under **Help** whenever you want it.
 
 ## The window
@@ -31,7 +31,7 @@ A rail on the left chooses the page:
 | Page | Shortcut | For |
 |---|---|---|
 | Write | Ctrl+1 | The text and the staff. |
-| Practise | Ctrl+2 | Playing your part. |
+| Practice | Ctrl+2 | Playing your part. |
 | Tuner | Ctrl+3 | Tuning an instrument. |
 | Metronome | Ctrl+4 | A click with a swinging pendulum. |
 | Composition | Ctrl+5 | Adding instrument staves. |
@@ -39,7 +39,7 @@ A rail on the left chooses the page:
 
 Below the rail are **Donate** (Euterpes is free; Donate opens Ko-fi) and **Options** (Ctrl+,).
 
-The bar along the bottom has Play, Stop, the tempo, the click, the count-in, the microphone and sound switches, and a count of problems in the text.
+The bar along the bottom has Play, Stop, the tempo, a button to the metronome, the microphone and sound switches, and a count of problems in the text.
 
 ## Open a score
 

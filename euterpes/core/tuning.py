@@ -7,7 +7,6 @@ A cent is a hundredth of a semitone.
 from __future__ import annotations
 
 import math
-from collections import deque
 from dataclasses import dataclass
 
 DEFAULT_REFERENCE = 440.0
@@ -154,45 +153,107 @@ class SessionSummary:
         )
 
 
+CHART_POINTS = 600
+"""The most points a session's chart keeps: however long the session, all of it fits."""
+
+FIRST_SLICE = 0.25
+"""The length of a chart point at the start of a session, in seconds; it doubles as needed."""
+
+TUNING_RANGE = 50.0
+"""Readings further off than this, in cents, are another note: not counted as tuning."""
+
+
 class TuningLog:
-    """The cents of each reading over a session, the oldest dropped beyond a limit."""
+    """A tuning session: a summary of all its readings and a chart of the whole of it.
 
-    def __init__(self, limit: int = 6000) -> None:
-        self._readings: deque[tuple[float, float]] = deque(maxlen=limit)
+    Memory stays the same however long the session lasts. The summary is kept as running
+    sums, so a twenty-minute session is summarised whole, not its last minutes. The chart
+    keeps the mean cents of slices of time that double in length whenever more than
+    :data:`CHART_POINTS` would be needed. A reading more than :data:`TUNING_RANGE` cents
+    off (a string still far from its note, in fixed mode) is not tuning and is left out.
+    """
 
-    def add(self, seconds: float, cents: float) -> None:
-        """Keep one reading: when it was taken, and how many cents off it was."""
-        self._readings.append((seconds, cents))
+    def __init__(self, points: int = CHART_POINTS, first_slice: float = FIRST_SLICE) -> None:
+        self._points = points
+        self._first_slice = first_slice
+        self.clear()
 
     def clear(self) -> None:
-        """Forget every reading."""
-        self._readings.clear()
+        """Forget the session."""
+        self._slice = self._first_slice
+        self._slices: list[list[float]] = []  # [start, sum of cents, count], oldest first
+        self._origin: float | None = None
+        self._count = 0
+        self._last = 0.0
+        self._sums = [0.0] * 5  # t, cents, t², t × cents, |cents|
+        self._in_tune = 0
+
+    def add(self, seconds: float, cents: float) -> None:
+        """Count one reading: when it was taken, and how many cents off it was."""
+        if abs(cents) > TUNING_RANGE:
+            return
+        if self._origin is None:
+            self._origin = seconds
+        elapsed = seconds - self._origin
+        self._count += 1
+        self._last = max(self._last, elapsed)
+        for index, value in enumerate(
+            (elapsed, cents, elapsed * elapsed, elapsed * cents, abs(cents))
+        ):
+            self._sums[index] += value
+        self._in_tune += abs(cents) <= IN_TUNE_CENTS
+        self._chart(elapsed, cents)
+
+    def _chart(self, elapsed: float, cents: float) -> None:
+        start = math.floor(elapsed / self._slice) * self._slice
+        if self._slices and self._slices[-1][0] == start:
+            self._slices[-1][1] += cents
+            self._slices[-1][2] += 1
+            return
+        self._slices.append([start, cents, 1])
+        while len(self._slices) > self._points:
+            self._widen()
+
+    def _widen(self) -> None:
+        """Merge the slices in pairs: the chart keeps the whole session in half the points."""
+        self._slice *= 2
+        merged: list[list[float]] = []
+        for start, total, count in self._slices:
+            start = math.floor(start / self._slice) * self._slice
+            if merged and merged[-1][0] == start:
+                merged[-1][1] += total
+                merged[-1][2] += count
+            else:
+                merged.append([start, total, count])
+        self._slices = merged
+
+    @property
+    def slice_seconds(self) -> float:
+        """How long each point of the chart is, in seconds."""
+        return self._slice
 
     @property
     def readings(self) -> tuple[tuple[float, float], ...]:
-        """The readings kept, oldest first, as (seconds, cents)."""
-        return tuple(self._readings)
+        """The chart of the whole session, oldest first: (seconds, mean cents) of each slice."""
+        origin = self._origin or 0.0
+        return tuple(
+            (origin + start + self._slice / 2, total / count)
+            for start, total, count in self._slices
+        )
 
     def summary(self) -> SessionSummary | None:
-        """How the session went, or None before two readings."""
-        if len(self._readings) < 2:
+        """How the whole session went, or None before two readings."""
+        count = self._count
+        if count < 2:
             return None
-        times = [seconds for seconds, _ in self._readings]
-        cents = [value for _, value in self._readings]
-        count = len(cents)
-        mean_time, mean_cents = sum(times) / count, sum(cents) / count
-        variance = sum((t - mean_time) ** 2 for t in times)
-        slope = (
-            sum((t - mean_time) * (c - mean_cents) for t, c in zip(times, cents, strict=True))
-            / variance
-            if variance
-            else 0.0
-        )
+        times, cents, squares, products, distances = self._sums
+        variance = count * squares - times * times
+        slope = (count * products - times * cents) / variance if variance > 1e-9 else 0.0
         return SessionSummary(
             readings=count,
-            minutes=(times[-1] - times[0]) / 60,
-            mean_cents=mean_cents,
-            spread_cents=sum(abs(value) for value in cents) / count,
-            in_tune_share=sum(abs(value) <= IN_TUNE_CENTS for value in cents) / count,
+            minutes=self._last / 60,
+            mean_cents=cents / count,
+            spread_cents=distances / count,
+            in_tune_share=self._in_tune / count,
             drift_per_minute=slope * 60,
         )

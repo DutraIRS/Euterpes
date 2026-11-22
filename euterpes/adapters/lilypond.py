@@ -1,9 +1,13 @@
 """Run LilyPond, if the user has it, to set a score in print-quality notation.
 
 LilyPond is optional and is never downloaded or run unless the user has installed it. It is run
-without a shell, with a time limit, in a temporary folder that is always removed, in its safe
-mode (``-dsafe``), and the score text goes in through a file in that folder. Nothing is written
-anywhere else: the caller gets the pages as bytes and decides what to do with them.
+without a shell, with a time limit, in a temporary folder that is always removed, and the score
+text goes in through a file in that folder. Nothing is written anywhere else: the caller gets
+the pages as bytes and decides what to do with them.
+
+LilyPond's safe mode (``-dsafe``) is asked for only from versions that still have it: 2.23.12
+removed it, and later versions stop with an error when asked. The interface asks before it
+engraves a score that holds Scheme or reads other files (:func:`euterpes.core.engraved.runs_code`).
 """
 
 from __future__ import annotations
@@ -45,9 +49,35 @@ _INSTALL_PATTERNS = (
 )
 _FOLDER_PATTERNS = (EXECUTABLE, "bin/" + EXECUTABLE, "usr/bin/" + EXECUTABLE)
 
+SAFE_MODE_REMOVED = (2, 23, 12)
+"""The version that dropped LilyPond's safe mode; from it on, ``-dsafe`` is a fatal error."""
+
 
 def _version(path: Path) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r"\d+", str(path)))
+
+
+def _no_window() -> dict[str, object]:
+    """On Windows, run a console program without flashing a console window."""
+    return {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+
+
+def reported_version(program: Path) -> tuple[int, ...] | None:
+    """The version LilyPond reports for itself, such as ``(2, 26, 0)``; None if it says none."""
+    try:
+        done = subprocess.run(
+            [str(program), "--version"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=60,
+            check=False,
+            **_no_window(),  # type: ignore[arg-type]
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    said = (done.stdout + done.stderr).decode("utf-8", errors="replace")
+    found = re.search(r"GNU LilyPond (\d+)\.(\d+)\.(\d+)", said)
+    return tuple(int(part) for part in found.groups()) if found else None
 
 
 def _in_folder(folder: Path) -> Path | None:
@@ -122,6 +152,18 @@ class LilyPondAdapter:
         self._override = override
         self._timeout = timeout
         self._found = find_lilypond(override)
+        self._safe_mode: dict[Path, bool] = {}
+
+    def has_safe_mode(self, program: Path) -> bool:
+        """Whether this LilyPond still has its safe mode: only versions before 2.23.12 do.
+
+        Asked of the program once. A program that does not say its version is taken to be a
+        recent one, as Euterpes asks for LilyPond 2.24 or later.
+        """
+        if program not in self._safe_mode:
+            version = reported_version(program)
+            self._safe_mode[program] = version is not None and version < SAFE_MODE_REMOVED
+        return self._safe_mode[program]
 
     @property
     def executable(self) -> Path | None:
@@ -166,12 +208,10 @@ class LilyPondAdapter:
 
     def _run(self, program: Path, source: Path, form: str, links: bool) -> str:
         """Run LilyPond on a file and return what it said, failing with it on a bad exit."""
-        command = [
-            str(program),
-            "-dsafe",
-            "-dpoint-and-click" if links else "-dno-point-and-click",
-            f"--format={form}",
-        ]
+        command = [str(program)]
+        if self.has_safe_mode(program):
+            command.append("-dsafe")
+        command += ["-dpoint-and-click" if links else "-dno-point-and-click", f"--format={form}"]
         if form == "png":
             command.append(f"-dresolution={PNG_DPI}")
         command += ["--output", str(source.with_name("engraved")), str(source)]

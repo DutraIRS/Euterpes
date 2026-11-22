@@ -1,8 +1,8 @@
-"""The library page: a folder tree of the pieces kept in the library, open any one to practise.
+"""The library page: a folder tree of the pieces kept in the library, open any one to practice.
 
 Folders above a piece are the user's own categories (era, composer, collection, anything), drawn
 collapsed or expanded as any tree view; a piece is a leaf, shown by its title. Opening a piece
-loads its LilyPond text into a new, unsaved score: practising it never changes what is kept in
+loads its LilyPond text into a new, unsaved score: practicing it never changes what is kept in
 the library, exactly as opening any other file does.
 """
 
@@ -50,7 +50,7 @@ class LibraryPage(QWidget):
         self._title.setWordWrap(True)
         self._details = QLabel()
         self._details.setWordWrap(True)
-        self._open_button = QPushButton(_("Open to practise"))
+        self._open_button = QPushButton(_("Open to practice"))
         self._open_button.setEnabled(False)
         self._open_button.clicked.connect(self._open_chosen)
         self._choose_button = QPushButton(_("Choose a library…"))

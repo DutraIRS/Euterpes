@@ -2,7 +2,7 @@
 
 MIDI notes arrive on the MIDI thread. They go straight to the practice service, which is safe
 for that, and into a small bounded queue that the interface empties on each tick to show the
-keys held. The MIDI port and the microphone are open only while the Practise page needs them.
+keys held. The MIDI port and the microphone are open only while the Practice page needs them.
 """
 
 from __future__ import annotations
@@ -37,6 +37,9 @@ class PracticeController(QObject):
 
     problem = Signal(str)
     """Something the user should know, such as a MIDI keyboard that cannot be opened."""
+
+    running_changed = Signal(bool)
+    """A run started (True) or ended (False)."""
 
     def __init__(
         self,
@@ -84,7 +87,7 @@ class PracticeController(QObject):
     # The page --------------------------------------------------------------------------------
 
     def activate(self) -> None:
-        """The Practise page is shown: look for MIDI keyboards and open the chosen input."""
+        """The Practice page is shown: look for MIDI keyboards and open the chosen input."""
         self.refresh_ports()
         self._active = True
         self._show_display()
@@ -92,17 +95,19 @@ class PracticeController(QObject):
         self._keyboard.setFocus()
 
     def _loop_these(self, first_bar: int, last_bar: int, staff: int) -> None:
-        """A suggestion's 'Loop these bars': loop them, and practise that staff alone."""
+        """A suggestion's 'Loop these bars': loop them, and practice that staff alone."""
         self._panel.loop.set_bars(first_bar, last_bar)
         self._panel.loop.set_enabled(True)
         self._panel.choose_staves({staff})
 
     def _show_display(self) -> None:
-        """Show on the score the parts the panel has switched on, only while practising."""
+        """Show on the score the parts the panel has switched on, only while practicing."""
         shadow, pulse, bars = self._panel.display() if self._active else (False, False, False)
         display = self._view.practice
         display.shadow, display.pulse, display.bars = shadow, pulse, bars
         display.effects = set(settings.get(settings.PRACTICE_EFFECTS)) if self._active else set()
+        if not self._active:
+            display.clear_bursts()
         self._view.set_cursor_style(
             settings.get(settings.PRACTICE_CURSOR_STYLE),
             settings.get(settings.PRACTICE_CURSOR_EMOJI),
@@ -110,7 +115,7 @@ class PracticeController(QObject):
         self._view.update()
 
     def deactivate(self) -> None:
-        """The Practise page is left: stop the run and close the inputs."""
+        """The Practice page is left: stop the run and close the inputs."""
         self._active = False
         self._show_display()
         self.stop()
@@ -165,6 +170,11 @@ class PracticeController(QObject):
             if self._listener is None:
                 self.problem.emit(_("There is no microphone to listen with."))
                 return
+            if self._listener.muted:
+                self.problem.emit(
+                    _("The microphone is muted. Unmute it in the bottom bar to practice with it.")
+                )
+                return
             try:
                 self._listener.start()
             except RuntimeError as error:
@@ -176,7 +186,10 @@ class PracticeController(QObject):
         self._practice.start(options)
         self._panel.set_running(True)
         self._was_running = True
+        # While a run goes on the keys play the on-screen piano, even with the score focused.
+        self._view.key_sink = self._keyboard
         self._keyboard.setFocus()
+        self.running_changed.emit(True)
 
     def stop(self) -> None:
         """Stop the run where it is."""
@@ -188,8 +201,10 @@ class PracticeController(QObject):
         if self._listener is not None and self._panel.input() == MICROPHONE:
             self._listener.stop()
         self._panel.set_running(False)
+        self._view.key_sink = None
         self._view.set_awaited(())
         self._keyboard.set_hints(())
+        self.running_changed.emit(False)
         self._panel.show_summary(self._practice.summary())
         if self._was_running and self._progress is not None and self._score is not None:
             self._progress.record(self._score, self._practice.marks.items())
@@ -197,7 +212,7 @@ class PracticeController(QObject):
         self._was_running = False
 
     def _show_suggestions(self) -> None:
-        """Show what to practise next, from the history, for the score being practised."""
+        """Show what to practice next, from the history, for the score being practiced."""
         if self._progress is not None and self._score is not None:
             self._panel.show_suggestions(self._progress.suggestions(self._score), self._score)
 
@@ -263,6 +278,7 @@ class PracticeController(QObject):
         self._keyboard.set_shown(self._held)
         judgements = self._practice.tick()
         if judgements:
+            self._view.practice.hit(judgements)
             self._view.set_marks(self._practice.marks)
             self._panel.show_summary(self._practice.summary())
             self._panel.show_last(judgements[-1])

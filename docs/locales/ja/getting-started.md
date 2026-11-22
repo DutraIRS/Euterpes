@@ -17,11 +17,11 @@ Euterpes にアカウントもインターネットも必要ありません。
 
 ## 初回起動
 
-**次のように表示されます。** *Minuet in G* が開いた Write ページ。左に LilyPond テキスト、右に五線、下に再生バーがあります。
+**次のように表示されます。** *Song of Seikilos* が開いた Write ページ。左に LilyPond テキスト、右に五線、下に再生バーがあります。
 
 次の 2 つが一度だけ提案されることがあります。
 
-- **Choose your library.** [ライブラリ](library.md)のフォルダーを選びます。既定は *Documents\Euterpes\Library* です。試すための 6 曲がそこに置かれます。
+- **Choose your library.** [ライブラリ](library.md)のフォルダーを選びます。既定は *Documents\Euterpes\Library* です。試すための 7 曲がそこに置かれます。
 - **Orpheus Prepares.** プログラムの使い方をスキルごとに教える短い冒険です。*Begin the adventure* か *Not now* を選びます。いつでも **Help** メニューから始められます。
 
 ## ウィンドウ
@@ -31,7 +31,7 @@ Euterpes にアカウントもインターネットも必要ありません。
 | ページ | ショートカット | 用途 |
 |---|---|---|
 | Write | Ctrl+1 | テキストと五線。 |
-| Practise | Ctrl+2 | 自分のパートを弾く。 |
+| Practice | Ctrl+2 | 自分のパートを弾く。 |
 | Tuner | Ctrl+3 | 楽器のチューニング。 |
 | Metronome | Ctrl+4 | 振り子付きのクリック。 |
 | Composition | Ctrl+5 | 楽器の五線を追加。 |
@@ -39,7 +39,7 @@ Euterpes にアカウントもインターネットも必要ありません。
 
 レールの下には **Donate**（Euterpes は無料です。Donate は Ko-fi を開きます）と **Options**（Ctrl+,）があります。
 
-下のバーには、Play、Stop、テンポ、クリック、カウントイン、マイクと音のスイッチ、テキストの問題の数があります。
+下のバーには、Play、Stop、テンポ、メトロノームを開くボタン、マイクと音のスイッチ、テキストの問題の数があります。
 
 ## 楽譜を開く
 

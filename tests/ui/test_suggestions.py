@@ -1,4 +1,4 @@
-"""'What to practise next' in the practice panel."""
+"""'What to practice next' in the practice panel."""
 
 from PySide6.QtWidgets import QLabel, QPushButton
 
@@ -6,7 +6,7 @@ from euterpes.core.model import GroupKind, StaffGroup
 from euterpes.core.practice import Suggestion
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.suggestions import SuggestionsCard, suggestion_text
-from tests.builders import melody, score, staff
+from tests.builders import melody, minuet, score, staff
 
 BARS = "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs."
 LEAPS = "Leaps of a sixth or more: {errors} of {notes} notes went wrong."
@@ -49,7 +49,7 @@ def test_looping_emits_the_bars_and_the_staff(qt):
     assert got == [(9, 12, 1)]
 
 
-def test_an_empty_card_says_to_keep_practising_and_can_forget(qt):
+def test_an_empty_card_says_to_keep_practicing_and_can_forget(qt):
     card = SuggestionsCard()
     card.set_suggestions([], [])
     assert not card._empty.isHidden()
@@ -77,14 +77,14 @@ def test_the_panel_relays_loop_requests_with_the_names_of_the_staves(qt):
 def test_loop_these_bars_sets_the_loop_and_the_part(qt):
     from euterpes.services.player import Player
     from euterpes.services.session import Session
-    from euterpes.ui.main_window import PRACTISE, MainWindow, welcome_text
+    from euterpes.ui.main_window import PRACTICE, MainWindow
     from euterpes.ui.score_view import load_music_font
     from tests.fakes import FakeClock, RecordingSynth
 
     window = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
-    window.show_page(PRACTISE)
+    window.show_page(PRACTICE)
     window._panel.loop_requested.emit(3, 4, 1)
     assert window._panel.chosen_staves() == frozenset({1})
     assert window._view.loop is not None

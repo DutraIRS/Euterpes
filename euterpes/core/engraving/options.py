@@ -28,6 +28,8 @@ class LayoutOptions:
         title: Whether to set the title and composer above the music.
         hide_empty_staves: Leave out of a line the staves that have no note in it, as LilyPond's
             ``\RemoveEmptyStaves`` does. The first line always shows every staff.
+        single_line: Set the whole piece on one endless line at its natural spacing, for a
+            view that slides the music past a fixed cursor; ``width`` is then ignored.
     """
 
     width: float = 120.0
@@ -37,6 +39,7 @@ class LayoutOptions:
     system_distance: float = 5.0
     title: bool = True
     hide_empty_staves: bool = True
+    single_line: bool = False
 
     def __post_init__(self) -> None:
         if not self.width > 0 or not self.speed > 0:

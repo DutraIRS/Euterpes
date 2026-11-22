@@ -1,4 +1,4 @@
-"""From long-term statistics to plain advice on what to practise next.
+"""From long-term statistics to plain advice on what to practice next.
 
 Each suggestion is a template marked for translation and its numbers, kept apart: the interface
 translates the template and fills it in. A template may name ``{part}``, the staff it is about,
@@ -48,7 +48,7 @@ MAX_RANGE = 4
 _KIND_TEXTS = {
     LEAP: N_(
         "Leaps of a sixth or more: {errors} of {notes} notes went wrong. "
-        "Practise them slowly, one jump at a time."
+        "Practice them slowly, one jump at a time."
     ),
     ACCIDENTAL: N_(
         "Notes with accidentals: {errors} of {notes} went wrong. "
@@ -74,17 +74,17 @@ _ONE_SHARP = N_("Music with one sharp in the key: {errors} of {notes} notes went
 _ONE_FLAT = N_("Music with one flat in the key: {errors} of {notes} notes went wrong.")
 _BARS = N_(
     "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs. "
-    "Practise it slowly."
+    "Practice it slowly."
 )
 _BAR = N_(
     "{part}, bar {first}: {errors} of {notes} notes went wrong over {runs} runs. "
-    "Practise it slowly."
+    "Practice it slowly."
 )
 
 
 @dataclass(frozen=True, slots=True)
 class Suggestion:
-    """One thing to practise.
+    """One thing to practice.
 
     Attributes:
         message: The English template, marked with ``N_``, with named fields.
@@ -109,7 +109,7 @@ class Suggestion:
 
 
 def suggest(stats: Stats, score: Score | None = None) -> list[Suggestion]:
-    """What to practise, the most pressing first.
+    """What to practice, the most pressing first.
 
     Args:
         stats: The counts so far, of one piece or of all.

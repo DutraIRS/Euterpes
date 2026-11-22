@@ -9,7 +9,7 @@ Un recorrido práctico. Cada paso dice qué hacer y qué deberías ver. Los paso
 1. Descarga **Euterpes-Setup.exe** de la [última versión](https://github.com/DutraIRS/Euterpes/releases/latest) y ejecútalo.
 2. Inicia Euterpes.
 
-**Deberías ver** la página Write con *Minuet in G* de Christian Petzold: texto LilyPond a la izquierda, pentagrama a la derecha. Si una ventana pregunta dónde guardar tu biblioteca, acepta por ahora la sugerencia.
+**Deberías ver** la página Write con la *Song of Seikilos*, la canción completa más antigua que se conoce: texto LilyPond a la izquierda, pentagrama a la derecha. Si una ventana pregunta dónde guardar tu biblioteca, acepta por ahora la sugerencia.
 
 ![La página Write](../../../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@ Prueba el cuadro **Tempo** junto a Play: 50 suena a media velocidad. La partitur
 
 ## 3. Llevar el pulso
 
-Pulsa el botón **Click** de la barra inferior.
+Pulsa el botón **Metronome** de la barra inferior. Se abre la página del metrónomo; en *With the score*, marca **Click along with the music** y pon **Count-in** a 1. Vuelve a **Write** y pulsa Play.
 
-**Deberías ver** un pequeño péndulo oscilar mientras suena la música, y oír un clic en cada pulso. Pon **Count-in** a 1 y pulsa Play: primero llega un compás de clics.
+**Deberías oír** primero un compás de clics y luego un clic en cada pulso, y ver un pequeño péndulo oscilar junto al botón Metronome mientras suena la música.
 
 ## 4. Cambiar una nota en el texto
 
@@ -82,9 +82,9 @@ Pulsa **Ctrl+S** y dale un nombre a la partitura. Luego haz clic en **Export** e
 
 ## 12. Practicar
 
-Abre **Practise** (**Ctrl+2**). Elige tu parte, por ejemplo *Right hand*, deja la entrada en *On-screen and computer keys* y pulsa **Start practising**.
+Abre **Practice** (**Ctrl+2**). Elige tu parte, por ejemplo *Right hand*, deja la entrada en *On-screen and computer keys* y pulsa **Start practicing**.
 
-![La página Practise](../../../website/assets/screenshots/practise-light.png)
+![La página Practice](../../../website/assets/screenshots/practice-light.png)
 
 Toca la nota resaltada en el teclado en pantalla (o la fila A, S, D, F… del teclado). En *Wait for me* la música espera hasta que toques la nota correcta.
 
@@ -108,7 +108,7 @@ Abre **Tuner** (**Ctrl+3**). Elige un instrumento, por ejemplo *Violin*, y pulsa
 
 - **Metronome** (**Ctrl+4**): un clic independiente con tap tempo.
 - **Composition** (**Ctrl+5**): añade un pentagrama para flauta, violonchelo y más.
-- **Library** (**Ctrl+6**): las piezas que guardas. *Open to practise* abre una.
+- **Library** (**Ctrl+6**): las piezas que guardas. *Open to practice* abre una.
 - *View ▸ Theme*: prueba Dark o Sepia.
 
 ## ¿Y ahora?

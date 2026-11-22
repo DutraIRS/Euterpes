@@ -4,7 +4,7 @@ Euterpes est un programme gratuit pour Windows pour écrire, écouter et travail
 
 Euterpes est en pré-alpha. Il fonctionne, mais reste rugueux : gardez une copie des partitions qui comptent pour vous.
 
-Pour l'instant, les menus et boutons du programme sont en anglais ; ces pages les nomment tels que vous les voyez (par exemple **Practise** pour « S'exercer »).
+Pour l'instant, les menus et boutons du programme sont en anglais ; ces pages les nomment tels que vous les voyez (par exemple **Practice** pour « S'exercer »).
 
 ![La page Write : le texte de la partition à côté de la portée](../../../website/assets/screenshots/write-light.png)
 

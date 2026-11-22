@@ -8,9 +8,10 @@ The library is a folder where Euterpes keeps your pieces together, the way Calib
 
 The first time, Euterpes asks **Where should it live?** The suggestion is *Documents\Euterpes\Library*. Choose any folder. You can change it later with **Change library location…** on the Library page; **Choose a library…** appears when there is none yet.
 
-A fresh library is filled with six pieces to try, sorted into folders by era:
+A fresh library is filled with seven pieces to try, sorted into folders by era:
 
 - Bach, *Polonaise in F major*
+- Petzold, *Minuet in G* (its opening eight bars: the score Euterpes used to open with)
 - Mozart, *Menuet KV 2*
 - Beethoven, *Piano Sonata no. 1, I. Allegro*
 - Chopin, *Nocturne op. 9 no. 2*
@@ -23,7 +24,7 @@ Setting up and rendering the audio happen in the background, and the page says s
 
 Open **Library** (**Ctrl+6**). Pieces are listed in a tree of folders. Click one to see its composer, catalogue number, year, character, source and licence.
 
-**Open to practise** opens the piece on the Write page as a **new, unsaved** score. Double-clicking a piece in the tree opens it at once, without going through the button. The library itself is never changed by what you do to the copy. Save it to keep your edits (**Ctrl+S**).
+**Open to practice** opens the piece on the Write page as a **new, unsaved** score. Double-clicking a piece in the tree opens it at once, without going through the button. The library itself is never changed by what you do to the copy. Save it to keep your edits (**Ctrl+S**).
 
 ## Add a piece
 

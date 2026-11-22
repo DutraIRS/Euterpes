@@ -92,16 +92,17 @@ def test_a_fermata_sits_clear_above_the_head_side_articulations():
     assert all(fermata[2] <= b[1] for b in head_side)  # its lowest edge is above every mark
 
 
-def test_a_note_ending_at_a_clef_change_reads_in_the_new_clef_when_it_needs_fewer_ledgers():
-    score = parse(r"{ f4 \clef bass c4 }").score
+def test_a_clef_change_inside_a_bar_governs_only_the_notes_after_it():
+    score = parse(r"{ \time 4/4 c'4 a f \clef bass d | c1 }").score
     items = [
         i
         for system in layout_score(score, LayoutOptions(width=120, title=False)).systems
         for i in system.items
     ]
-    ledgers = [i for i in items if isinstance(i, Line) and 0.01 < i.x2 - i.x1 < 5]
-    assert ledgers == []  # F3 would take three ledger lines in treble, none in bass
-    head = next(i for i in items if isinstance(i, Glyph) and i.event_id == 0)
     staff_lines = [i for i in items if isinstance(i, Line) and i.x2 - i.x1 > 5]
     top = min(i.y1 for i in staff_lines)
-    assert head.y == pytest.approx(y_of(2, top))  # drawn at the new clef's position 2
+    heads = {i.event_id: i for i in items if isinstance(i, Glyph) and i.name.startswith("notehead")}
+    assert heads[2].y == pytest.approx(y_of(-10, top))  # F3 in the treble clef: 3 ledgers down
+    assert heads[3].y == pytest.approx(y_of(0, top))  # D3 after the change: the bass middle line
+    small = next(i for i in items if isinstance(i, Glyph) and i.name == "fClefChange")
+    assert heads[2].x < small.x < heads[3].x  # the small clef stands between the two

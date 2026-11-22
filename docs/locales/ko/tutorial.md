@@ -9,7 +9,7 @@
 1. [최신 릴리스](https://github.com/DutraIRS/Euterpes/releases/latest)에서 **Euterpes-Setup.exe**를 내려받아 실행하세요.
 2. Euterpes를 시작하세요.
 
-**이렇게 보여야 합니다** Write 페이지에 Christian Petzold의 *Minuet in G*가 나타납니다. 왼쪽에는 LilyPond 텍스트, 오른쪽에는 오선지가 있습니다. 창이 라이브러리 위치를 묻으면 일단 제안을 받아들이세요.
+**이렇게 보여야 합니다** Write 페이지에 현존하는 가장 오래된 완전한 노래인 *Song of Seikilos*가 나타납니다. 왼쪽에는 LilyPond 텍스트, 오른쪽에는 오선지가 있습니다. 창이 라이브러리 위치를 묻으면 일단 제안을 받아들이세요.
 
 ![Write 페이지](../../../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@ Play 옆의 **Tempo** 상자를 시도해 보세요. 50이면 절반 속도로 �
 
 ## 3. 박자 맞추기
 
-아래쪽 막대에서 **Click** 버튼을 누르세요.
+아래쪽 막대에서 **Metronome** 버튼을 누르세요. 메트로놈 페이지가 열리면 *With the score*에서 **Click along with the music**을 체크하고 **Count-in**을 1로 설정하세요. **Write**로 돌아가 Play를 누르세요.
 
-**이렇게 보여야 합니다** 음악이 재생되는 동안 막대에서 작은 진자가 흔들리고, 매 박에 클릭 소리가 들립니다. **Count-in**을 1로 설정하고 Play를 누르면 클릭 한 마디가 먼저 나옵니다.
+**이렇게 들려야 합니다** 먼저 클릭 한 마디가 나오고, 그다음 매 박에 클릭 소리가 들립니다. 재생되는 동안 Metronome 버튼 옆에서 작은 진자가 흔들립니다.
 
 ## 4. 텍스트에서 음 바꾸기
 
@@ -82,9 +82,9 @@ Play 옆의 **Tempo** 상자를 시도해 보세요. 50이면 절반 속도로 �
 
 ## 12. 연습하기
 
-**Practise**를 여세요(**Ctrl+2**). 파트를 선택하세요(예: *Right hand*). 입력은 *On-screen and computer keys*로 두고 **Start practising**을 누르세요.
+**Practice**를 여세요(**Ctrl+2**). 파트를 선택하세요(예: *Right hand*). 입력은 *On-screen and computer keys*로 두고 **Start practicing**을 누르세요.
 
-![Practise 페이지](../../../website/assets/screenshots/practise-light.png)
+![Practice 페이지](../../../website/assets/screenshots/practice-light.png)
 
 강조된 음을 화면 키보드(또는 컴퓨터의 A, S, D, F… 행)로 연주하세요. *Wait for me*에서는 올바른 음을 연주할 때까지 음악이 기다립니다.
 
@@ -108,7 +108,7 @@ Play 옆의 **Tempo** 상자를 시도해 보세요. 50이면 절반 속도로 �
 
 - **Metronome**(**Ctrl+4**): 탭 템포가 있는 독립 클릭.
 - **Composition**(**Ctrl+5**): 플루트, 첼로 등을 위한 오선지 추가.
-- **Library**(**Ctrl+6**): 보관하는 곡들. *Open to practise*가 하나를 엽니다.
+- **Library**(**Ctrl+6**): 보관하는 곡들. *Open to practice*가 하나를 엽니다.
 - *View ▸ Theme*: Dark 또는 Sepia를 시도해 보세요.
 
 ## 다음은?

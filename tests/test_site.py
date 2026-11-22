@@ -169,7 +169,7 @@ def test_images_have_alt_text_and_landing_has_buttons(site):
         text = (site / folder / "index.html").read_text(encoding="utf-8")
         assert RELEASES_URL in text and SPONSOR_URL in text, folder
         assert "lyre.svg" in text and "write-dark.png" in text, folder
-        for name in ("write", "practise", "tuner", "composition"):
+        for name in ("write", "practice", "tuner", "composition"):
             assert f"{name}-light.png" in text, (folder, name)
 
 

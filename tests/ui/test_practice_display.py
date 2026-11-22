@@ -70,19 +70,20 @@ def test_a_grown_head_swells_about_its_centre():
     assert bigger.scale == 1.5 and bigger.x < head.x and bigger.y == head.y
 
 
-def test_the_switches_are_remembered_and_apply_only_on_the_practise_page(qt):
+def test_the_switches_are_remembered_and_apply_only_on_the_practice_page(qt):
     from euterpes.services.player import Player
     from euterpes.services.session import Session
-    from euterpes.ui.main_window import PRACTISE, WRITE, MainWindow, welcome_text
+    from euterpes.ui.main_window import PRACTICE, WRITE, MainWindow
     from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
     from tests.fakes import FakeClock, RecordingSynth
 
     window = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     window.show_page(WRITE)
     assert not window._view.practice.active
-    window.show_page(PRACTISE)
+    window.show_page(PRACTICE)
     assert (window._view.practice.shadow, window._view.practice.pulse) == (True, True)
     assert window._view.practice.bars is False
     window._panel._bars.setChecked(True)

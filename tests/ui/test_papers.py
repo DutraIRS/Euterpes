@@ -41,12 +41,13 @@ def test_the_keys_name_the_sheets():
     assert by_key("fit") is FIT
 
 
-def test_staff_spaces_follow_the_zoom():
+def test_a_sheet_holds_its_printed_measure_in_staff_spaces():
     a4 = by_key("A4")
     assert a4 is not None
-    width, height = a4.staff_spaces(10.0)
-    # The sheet's printed measure, seen at 10 pixels per 1.75 mm staff space.
-    assert width == pytest.approx(a4.size_mm()[0] * 10.0 / papers.STAFF_SPACE_MM)
+    width, height = a4.staff_spaces()
+    # The sheet's printed measure in 1.75 mm staff spaces: no zoom comes into it.
+    assert width == pytest.approx(a4.size_mm()[0] / papers.STAFF_SPACE_MM)
+    assert width == pytest.approx(120.0, abs=0.2)
     assert height > width  # the sheet stands upright
 
 
@@ -126,12 +127,13 @@ def test_the_dialog_keeps_the_paper_and_shows_the_custom_measures(qt):
 def test_a_chosen_paper_sizes_the_pages_of_the_running_window(qt):
     from euterpes.services.player import Player
     from euterpes.services.session import Session
-    from euterpes.ui.main_window import MainWindow, welcome_text
+    from euterpes.ui.main_window import MainWindow
     from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
     from tests.fakes import FakeClock, RecordingSynth
 
     shown = MainWindow(
-        Session(welcome_text()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     shown.resize(900, 500)
     shown.show()
@@ -143,7 +145,7 @@ def test_a_chosen_paper_sizes_the_pages_of_the_running_window(qt):
         qt.processEvents()
 
         a5 = by_key("A5")
-        width, height = a5.staff_spaces(shown._view.zoom)
+        width, height = a5.staff_spaces()
         assert shown._view.page_size == pytest.approx((width, height))
         # The sheet's printed measure, through the page's margins, gives the systems' room.
         for page in shown._view._pages:
@@ -156,3 +158,21 @@ def test_a_chosen_paper_sizes_the_pages_of_the_running_window(qt):
     finally:
         shown._session.set_text(shown._session._saved)
         shown.close()
+
+
+def test_the_options_keep_the_margin_and_the_room_between_lines(qt):
+    from euterpes.ui.settings_dialog import OptionsDialog
+
+    dialog = OptionsDialog()
+    try:
+        changed = []
+        dialog.spacing_changed.connect(lambda: changed.append(True))
+        dialog.margin.setValue(25.0)
+        dialog.line_space.setValue(10.5)
+        dialog.staff_space.setValue(9.0)
+        assert settings.get(settings.SCORE_MARGIN) == 25.0
+        assert settings.get(settings.SCORE_LINE_SPACE) == 10.5
+        assert settings.get(settings.SCORE_STAFF_SPACE) == 9.0
+        assert len(changed) == 3
+    finally:
+        dialog.deleteLater()

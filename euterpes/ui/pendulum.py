@@ -20,8 +20,8 @@ from euterpes.ui import theme
 SWING_DEGREES = 28.0
 """How far the stick leans at each end of its swing."""
 
-SLOWEST, FASTEST = 40.0, 208.0
-"""The tempos at the top and the bottom of the weight's travel, as on a clockwork metronome."""
+SLOWEST, FASTEST = 30.0, 250.0
+"""The tempos at the top and the bottom of the weight's travel: the metronome page's range."""
 
 
 class PendulumView(QWidget):

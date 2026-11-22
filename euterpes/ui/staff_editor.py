@@ -44,7 +44,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_mark,
 )
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
-from euterpes.core.model import Event, EventKind, Staff
+from euterpes.core.model import Event, EventKind, Staff, Voice
 from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
 from euterpes.i18n import N_, _
 from euterpes.ui.editor import LilyPondEditor
@@ -99,6 +99,10 @@ class StaffEditor(QObject):
         """Every selected event, in the order chosen; the primary is the last."""
         self.clips: list[Clip] = []
         """What Copy last kept, to paste."""
+        self.armed: str | None = None
+        """A palette symbol chosen with nothing selected: the next note clicked gets it."""
+        self.locked = False
+        """While practicing, the staff selects but does not change the score."""
         view.note_pressed.connect(self._pressed)
         view.note_toggled.connect(self._toggled)
         view.rectangle_selected.connect(self._rectangle)
@@ -108,8 +112,13 @@ class StaffEditor(QObject):
         view.place_clicked.connect(self._place_clicked)
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
+        view.writes_on_rests = self._writes
         palette.chosen.connect(self.command)
         palette.mode_chosen.connect(self._mode_chosen)
+
+    def _writes(self) -> bool:
+        """Whether a click on the staff writes: Write mode with a note value chosen."""
+        return self.mode is MouseMode.WRITE and self._palette.value is not None and not self.locked
 
     def _mode_chosen(self, mode: str) -> None:
         """Switch between Select and Write mouse modes."""
@@ -118,7 +127,7 @@ class StaffEditor(QObject):
     # Selection ---------------------------------------------------------------------------
 
     def _pressed(self, event_id: int, note: int) -> None:
-        if event_id in self.chosen and len(self.chosen) > 1:
+        if event_id in self.chosen and len(self.chosen) > 1 and self.armed is None:
             self.selected = (event_id, max(note, 0))  # a drag of the selection may start here
             return
         self._choose([event_id])
@@ -126,6 +135,10 @@ class StaffEditor(QObject):
         found = self._event(event_id)
         if found is not None and found.notes and note >= 0:
             self._play(found.notes[note].pitch)
+        if self.armed is not None:
+            command, self.armed = self.armed, None
+            self._palette.set_armed(None)
+            self.command(command)
 
     def _choose(self, ids: list[int]) -> None:
         """Make these events the selection, and show it."""
@@ -171,26 +184,49 @@ class StaffEditor(QObject):
         return next(s for s in score.staves for v in s.voices if event in v.events)
 
     def _neighbour(self, step: int) -> None:
-        """Select the event before or after the selected one in its voice."""
+        """Select the event before or after the selected one on its staff, in time.
+
+        The next event of the same voice when it has one at the next moment; otherwise the
+        nearest event of the staff in that direction, so the selection walks through music
+        whose voices start and stop, and never leaves its staff.
+        """
         event = self._event(self.selected[0]) if self.selected else None
         if event is None:
             return
-        voice = next(v for v in self._staff_of(event).voices if event in v.events)
-        events = [e for e in voice.events if e.span is not None]
-        index = events.index(event) + step
-        if 0 <= index < len(events):
-            chosen = events[index]
-            self.selected = (chosen.id, 0 if chosen.notes else -1)
-            self._view.select([chosen.id])
-            if chosen.span is not None:
-                self._editor.select_span(chosen.span.start, chosen.span.end)
+        staff = self._staff_of(event)
+        home = next(number for number, v in enumerate(staff.voices) if event in v.events)
+        written = [
+            (number, e)
+            for number, voice in enumerate(staff.voices)
+            for e in voice.events
+            if e.span is not None
+        ]
+        if step > 0:
+            later = [(e.onset, number != home, number, e.id) for number, e in written]
+            ahead = [key for key in later if key[0] > event.onset]
+            found = min(ahead, default=None)
+        else:
+            earlier = [(e.onset, number == home, -number, e.id) for number, e in written]
+            behind = [key for key in earlier if key[0] < event.onset]
+            found = max(behind, default=None)
+        if found is None:
+            return
+        chosen = next(e for _number, e in written if e.id == found[3])
+        self.selected = (chosen.id, 0 if chosen.notes else -1)
+        self.chosen = [chosen.id]
+        self._view.select([chosen.id])
+        if chosen.span is not None:
+            self._editor.select_span(chosen.span.start, chosen.span.end)
 
     # Commands ----------------------------------------------------------------------------
 
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a palette click or a drop on the selection."""
         word, _space, argument = command.partition(" ")
-        if command in ("previous", "next"):
+        if command == "cancel":
+            self._disarm()
+            self._choose([])
+        elif command in ("previous", "next"):
             self._neighbour(-1 if command == "previous" else 1)
         elif word == "value":
             self._value(int(argument))
@@ -200,10 +236,21 @@ class StaffEditor(QObject):
             self._view.select_all()
         elif command in ("copy", "cut", "paste", "duplicate"):
             self._clipboard(command)
+        elif self.selected is None and command == self.armed:
+            self._disarm()
+        elif self.selected is None and _armable(command):
+            self.armed = command
+            self._palette.set_armed(command)
+            self._flash(_("Now click the note it goes on (Esc to cancel)"))
         elif self.selected is None:
             self._flash(_("Click a note first, then choose what to do with it"))
         else:
             self._on_selection(command, *self.selected)
+
+    def _disarm(self) -> None:
+        if self.armed is not None:
+            self.armed = None
+            self._palette.set_armed(None)
 
     def _on_selection(self, command: str, event_id: int, note: int) -> None:
         """Apply a command to the selection: all of it, or the one note clicked."""
@@ -241,6 +288,8 @@ class StaffEditor(QObject):
 
     def _apply(self, make: Callable[..., TextEdit], *arguments: object) -> None:
         """Make the same change to every selected note: one step for Undo."""
+        if self._refused():
+            return
         keys = self._keys(self.chosen)
         with self._editor.grouped():
             for key in sorted(keys, reverse=True):  # later notes first, so earlier ones stay put
@@ -361,7 +410,14 @@ class StaffEditor(QObject):
         self._play(pitch)
 
     def _place_clicked(self, place: Place) -> None:
-        """In Write mode with a value chosen, write a note; otherwise move the cursor."""
+        """Apply an armed symbol there; in Write mode with a value, write a note; else move."""
+        if self.armed is not None:
+            here = self._sounding_at(place)
+            if here is None:
+                self._flash(_("Click a note: there is no music there"))
+                return
+            self._pressed(here.id, 0 if here.notes else -1)
+            return
         value = self._palette.value
         if value is None or self.mode is MouseMode.SELECT:
             self.selected = None
@@ -369,6 +425,15 @@ class StaffEditor(QObject):
             self._view.set_cursor(place.position)
             return
         self._write_at(place, Duration(value))
+
+    def _sounding_at(self, place: Place) -> Event | None:
+        """The event of the clicked staff that sounds at the place, the nearest voice first."""
+        score = self._document().score
+        if place.staff >= len(score.staves):
+            return None
+        staff = score.staves[place.staff]
+        found = [e for v in staff.voices if (e := _event_at(v.events, place.position))]
+        return found[0] if found else None
 
     def _dropped(self, command: str, event_id: int, note: int, place: Place | None) -> None:
         """A symbol dropped on a note acts on it; a note value dropped on the staff writes one."""
@@ -391,24 +456,36 @@ class StaffEditor(QObject):
             return
         staff = score.staves[place.staff]
         pitch = pitch_at(place.step, staff.clef_at(place.position), staff.key_at(place.position))
-        voice = next((v for v in staff.voices if v.events), None)
-        if voice is None:
+        voices = [v for v in staff.voices if any(e.span is not None for e in v.events)]
+        if not voices:
             self._flash(_("Write the first note of a staff in the text"))
             return
-        here = _event_at(voice.events, place.position)
+        here = _target(voices, place.position, pitch, place.step)
         if here is not None and here.kind is EventKind.NOTE:
             self._edit(add_to_chord, here.id, pitch)
         elif here is not None:
             self._edit(fill_rest, here.id, pitch, duration)
+            if duration.length > here.length:
+                self._flash(_("Only the rest's own length fits there"))
         else:
-            last = [e for e in voice.events if e.span is not None][-1]
+            # Past the end: after the last note of the voice that goes furthest.
+            ends = [[e for e in v.events if e.span is not None][-1] for v in voices]
+            last = max(ends, key=lambda e: e.end)
             self._edit(insert_after, last.id, pitch, duration)
         self._play(pitch)
 
     # Making the edit ------------------------------------------------------------------------
 
+    def _refused(self) -> bool:
+        """Whether edits are refused now, saying why: a practice run is going on."""
+        if self.locked:
+            self._flash(_("Stop practicing to change the score"))
+        return self.locked
+
     def _edit(self, make: Callable[..., TextEdit], *arguments: object, keep: bool = False) -> None:
         """Make one edit; with ``keep`` the selected notes stay selected afterwards."""
+        if self._refused():
+            return
         keys = self._keys(self.chosen) if keep else []
         try:
             edit = make(self._document(), *arguments)
@@ -450,6 +527,31 @@ def shown(pitch: Pitch) -> str:
     """A pitch's name as people read it: ``F♯5``, ``B♭4``."""
     signs = {-2: "♭♭", -1: "♭", 0: "", 1: "♯", 2: "♯♯"}
     return f"{STEP_NAMES[pitch.step]}{signs[pitch.alter]}{pitch.octave}"
+
+
+_ARMABLE = frozenset({"sharp", "flat", "natural", "dot", "tie"})
+_ARMABLE_WORDS = frozenset({"mark", "dynamic", "hairpin", "text", "clef", "time"})
+
+
+def _armable(command: str) -> bool:
+    """Whether a command is a symbol that can wait for the note it goes on."""
+    return command in _ARMABLE or command.partition(" ")[0] in _ARMABLE_WORDS
+
+
+def _target(voices: list[Voice], position: Fraction, pitch: Pitch, step: int) -> Event | None:
+    """The event a note written at a position goes into, of the voice it most likely belongs to.
+
+    A rest sounding there is filled first: the upper voice's for a note on or above the middle
+    line, the lower voice's below it. Otherwise the note joins the chord nearest it in pitch.
+    None when no voice has music there.
+    """
+    here = [e for v in voices if (e := _event_at(v.events, position)) is not None]
+    rests = [e for e in here if e.kind is not EventKind.NOTE]
+    if rests:
+        return rests[0] if step >= 0 else rests[-1]
+    if not here:
+        return None
+    return min(here, key=lambda e: min(abs(n.pitch.midi - pitch.midi) for n in e.notes))
 
 
 def _event_at(events: tuple[Event, ...], position: Fraction) -> Event | None:

@@ -9,7 +9,7 @@
 1. 从[最新发行版](https://github.com/DutraIRS/Euterpes/releases/latest)下载 **Euterpes-Setup.exe** 并运行。
 2. 启动 Euterpes。
 
-**你应该看到** Write 页面，打开的是 Christian Petzold 的 *Minuet in G*：左侧是 LilyPond 文本，右侧是五线谱。如果有窗口询问你的乐谱库放在哪里，暂时接受建议即可。
+**你应该看到** Write 页面，打开的是现存最古老的完整歌曲 *Song of Seikilos*：左侧是 LilyPond 文本，右侧是五线谱。如果有窗口询问你的乐谱库放在哪里，暂时接受建议即可。
 
 ![Write 页面](../../../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@
 
 ## 3. 保持节拍
 
-点击底部栏的 **Click** 按钮。
+点击底部栏的 **Metronome** 按钮。节拍器页面会打开；在 *With the score* 下勾选 **Click along with the music**，并把 **Count-in** 设为 1。回到 **Write** 再按 Play。
 
-**你应该看到** 播放音乐时一个小钟摆在栏中摆动，并在每一拍听到一声点击。把 **Count-in** 设为 1 再按 Play：先来一小节点击。
+**你应该听到** 先是一小节点击，然后每一拍一声点击；播放时，Metronome 按钮旁会有一个小钟摆在摆动。
 
 ## 4. 在文本中修改一个音符
 
@@ -82,9 +82,9 @@
 
 ## 12. 练习
 
-打开 **Practise**（**Ctrl+2**）。选择你的声部，例如 *Right hand*，输入方式保持 *On-screen and computer keys*，然后按 **Start practising**。
+打开 **Practice**（**Ctrl+2**）。选择你的声部，例如 *Right hand*，输入方式保持 *On-screen and computer keys*，然后按 **Start practicing**。
 
-![Practise 页面](../../../website/assets/screenshots/practise-light.png)
+![Practice 页面](../../../website/assets/screenshots/practice-light.png)
 
 在屏幕键盘上弹奏高亮的音符（或用电脑键盘的 A、S、D、F…… 一排）。在 *Wait for me* 模式下，音乐会等待你弹对那个音符。
 
@@ -108,7 +108,7 @@
 
 - **Metronome**（**Ctrl+4**）：带跟拍功能的独立节拍器。
 - **Composition**（**Ctrl+5**）：为长笛、大提琴等添加一行五线谱。
-- **Library**（**Ctrl+6**）：你保存的乐曲。*Open to practise* 可打开一首。
+- **Library**（**Ctrl+6**）：你保存的乐曲。*Open to practice* 可打开一首。
 - *View ▸ Theme*：试试 Dark 或 Sepia。
 
 ## 接下来呢？

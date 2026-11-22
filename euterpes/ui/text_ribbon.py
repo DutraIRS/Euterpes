@@ -1,10 +1,12 @@
-"""The divide between the text and the score: a sash to drag, a button to hide the text.
+"""The divide between the text and the score: a sash to drag, a tab to hide the text.
 
-The sash is a dedicated six-pixel strip between the panes: solid, with three grip dots
-centred in it, a col-resize cursor and a highlighted hover, so the affordance to resize is
-unmistakable and never bleeds into either pane. The collapse button is a self-contained
-rounded pill that rides the sash near the top: solid background, visible border and a soft
-shadow, with a chevron pointing where the text will go, legible against both panels.
+The sash is a dedicated six-pixel strip between the panes: solid, with a col-resize cursor and
+a highlighted hover, so the affordance to resize is unmistakable and never bleeds into either
+pane. Halfway down it a tab pops out of the wall towards the score: a rounded rectangle in the
+accent colour, square where it grows out of the sash, carrying three stacked grip dots on the
+wall and a chevron pointing where the text will go. A click on the tab hides or shows the text;
+dragging it moves the divide like the sash. With the text hidden the tab stays, popping out of
+the window's side, to bring the text back.
 """
 
 from __future__ import annotations
@@ -28,14 +30,17 @@ GRIP_GAP = 5
 GRIP_DOTS = 3
 """How many dots the grip shows."""
 
-PILL_SIZE = 22
-"""The edge of the square that holds the collapse pill."""
+TAB_REACH = 14
+"""How far the tab pops out of the sash into the score, in pixels."""
 
-PILL_INSET = 8
-"""How far below the splitter's top the pill sits."""
+TAB_HEIGHT = 56
+"""How tall the tab is: a rectangle standing upright, three times as tall as it reaches."""
 
-PILL_RADIUS = 11
-"""The corner radius of the pill: half its edge, so it is a circle."""
+TAB_RADIUS = 7
+"""The radius of the tab's free corners; the corners on the wall stay square."""
+
+DRAG_START = 4
+"""How far a press on the tab must move sideways before it drags the divide."""
 
 
 class PanelSash(QWidget):
@@ -49,6 +54,7 @@ class PanelSash(QWidget):
         self._splitter = splitter
         self._index = index
         self._hover = False
+        self._available = True
         self.setFixedWidth(SASH_WIDTH)
         self.setCursor(Qt.CursorShape.SplitHCursor)
         self.setAccessibleName(_("Resize the text panel"))
@@ -68,6 +74,11 @@ class PanelSash(QWidget):
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt's name
         """The sash is a strip the splitter's height."""
         return QSize(SASH_WIDTH, self._splitter.height())
+
+    def set_available(self, available: bool) -> None:
+        """Offer the sash, and the tab riding it, or hide both where the text cannot show."""
+        self._available = available
+        self._place()
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """Fill the sash solidly and centre the grip dots in it."""
@@ -102,16 +113,20 @@ class PanelSash(QWidget):
         """Stretch the pane before the sash to where the mouse is."""
         if not event.buttons() & Qt.MouseButton.LeftButton:
             return
-        self._drag_to(event.position().toPoint())
+        self.drag_to(self.mapToParent(event.position().toPoint()))
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """Report the width the pane before the sash ended at."""
+        self.finish_drag()
+
+    def finish_drag(self) -> None:
+        """Report the width the pane before the sash came to rest at."""
         first = self._splitter.widget(self._index)
         if first is not None and first.isVisible():
             self.drag_finished.emit(first.width())
 
-    def _drag_to(self, point: QPoint) -> None:
-        """Set the first pane's width so the sash follows the mouse."""
+    def drag_to(self, point: QPoint) -> None:
+        """Set the first pane's width so the sash follows a point in the sash's parent."""
         first = self._splitter.widget(self._index)
         if first is None or not first.isVisible():
             return
@@ -149,22 +164,27 @@ class PanelSash(QWidget):
         height = self._splitter.height()
         self.setGeometry(max(edge - SASH_WIDTH // 2, 0), corner.y(), SASH_WIDTH, max(height, 1))
         self.raise_()
-        self.setVisible(self._splitter.isVisible() and self._splitter.count() > 1)
+        self.setVisible(
+            self._available and self._splitter.isVisible() and self._splitter.count() > 1
+        )
 
 
 class CollapseButton(QToolButton):
-    """A round pill on the sash that hides or shows the text, with a chevron it points with."""
+    """A tab popping out of the sash: a click hides or shows the text, a drag moves the divide."""
 
     def __init__(self, sash: PanelSash, parent: QWidget | None = None) -> None:
         super().__init__(parent or sash.parentWidget() or sash)
         self._sash = sash
         self._shown = True
-        self.setFixedSize(QSize(PILL_SIZE, PILL_SIZE))
+        self._hover = False
+        self._pressed_at: QPointF | None = None
+        self._dragging = False
+        self.setFixedSize(QSize(SASH_WIDTH + TAB_REACH, TAB_HEIGHT))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setAccessibleName(_("Show the text"))
+        self.set_text_shown(True)
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(10)
-        shadow.setOffset(0, 1)
+        shadow.setOffset(1, 1)
         shadow.setColor(QColor(0, 0, 0, 90))
         self.setGraphicsEffect(shadow)
         sash.installEventFilter(self)
@@ -182,55 +202,122 @@ class CollapseButton(QToolButton):
         self.setToolTip(
             _("Show the text of the score (Ctrl+T)")
             if not shown
-            else _("Hide the text of the score (Ctrl+T)")
+            else _("Hide the text of the score (Ctrl+T), or drag to resize it")
         )
         self.update()
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names, N803 - Qt's argument
-        """A solid circle with a border, and a chevron in the colour that reads on it."""
+    # Painting ---------------------------------------------------------------------------
+
+    def tab_path(self) -> QPainterPath:
+        """The outline: square on the wall at the left, rounded where it stands free."""
+        path = QPainterPath()
+        path.addRoundedRect(
+            QRectF(-TAB_RADIUS, 0.0, self.width() + TAB_RADIUS, self.height()),
+            TAB_RADIUS,
+            TAB_RADIUS,
+        )
+        wall = QPainterPath()
+        wall.addRect(QRectF(0.0, 0.0, self.width(), self.height()))
+        return path.intersected(wall)
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names
+        """The tab in the accent colour, the grip dots on the wall, the chevron on the tab."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         colours = theme.current()
-        rim = QRectF(0.5, 0.5, self.width() - 1.0, self.height() - 1.0)
-        painter.setPen(QPen(QColor(colours.border_strong), 1.0))
-        painter.setBrush(QColor(colours.accent))
-        painter.drawRoundedRect(rim, PILL_RADIUS, PILL_RADIUS)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colours.accent_hover if self._hover else colours.accent))
+        painter.drawPath(self.tab_path())
+        ink = QColor(colours.on_accent)
+        painter.setBrush(ink)
+        middle = self.height() / 2
+        for dot in range(GRIP_DOTS):
+            y = middle + (dot - (GRIP_DOTS - 1) / 2) * GRIP_GAP
+            painter.drawEllipse(QPointF(SASH_WIDTH / 2, y), GRIP_DOT / 2, GRIP_DOT / 2)
+        self._chevron(painter, ink, SASH_WIDTH + TAB_REACH / 2, middle)
+        painter.end()
+
+    def _chevron(self, painter: QPainter, ink: QColor, x: float, y: float) -> None:
+        """A chevron pointing where the text will go: left to hide it, right to show it."""
+        spread = 3.5
+        lean = -spread * 0.8 if self._shown else spread * 0.8
         path = QPainterPath()
-        stroke = self.width() * 0.16
-        mid_x = self.width() / 2
-        mid_y = self.height() / 2
-        spread = self.width() * 0.18
-        lean = -spread if self._shown else spread
-        path.moveTo(mid_x - lean, mid_y - spread)
-        path.lineTo(mid_x + lean, mid_y)
-        path.lineTo(mid_x - lean, mid_y + spread)
-        pen = QPen(QColor(colours.on_accent), stroke, Qt.PenStyle.SolidLine)
+        path.moveTo(x - lean, y - spread * 1.4)
+        path.lineTo(x + lean, y)
+        path.lineTo(x - lean, y + spread * 1.4)
+        pen = QPen(ink, 2.0, Qt.PenStyle.SolidLine)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(path)
-        painter.end()
+
+    def enterEvent(self, event) -> None:  # noqa: N802 - Qt's names
+        """Light the tab up while the mouse is over it."""
+        self._hover = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:  # noqa: N802 - Qt's names
+        """Settle the tab back down."""
+        self._hover = False
+        self.update()
+        super().leaveEvent(event)
+
+    # A click, or a drag of the divide -----------------------------------------------------
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt's names
+        """Note where the press began: a click hides or shows, a drag resizes."""
+        self._pressed_at = event.position()
+        self._dragging = False
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt's names
+        """Moved far enough sideways, the press drags the divide instead of clicking."""
+        held = event.buttons() & Qt.MouseButton.LeftButton
+        if self._pressed_at is not None and held:
+            moved = abs(event.position().x() - self._pressed_at.x())
+            if not self._dragging and moved > DRAG_START and self._shown:
+                self._dragging = True
+                self.setDown(False)  # no click when this press lets go
+            if self._dragging:
+                # The divide keeps its distance from the mouse: where the tab was taken hold of.
+                grab = round(self._pressed_at.x() - SASH_WIDTH / 2)
+                point = self.mapToParent(event.position().toPoint()) - QPoint(grab, 0)
+                self._sash.drag_to(point)
+                return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt's names
+        """End a drag where it is, or let the click through."""
+        dragged = self._dragging
+        self._pressed_at, self._dragging = None, False
+        super().mouseReleaseEvent(event)
+        if dragged:
+            self._sash.finish_drag()
+
+    # Riding the sash ----------------------------------------------------------------------
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
-        """Ride the sash: wherever it lands, the pill sits near its top."""
+        """Ride the sash: wherever it lands, the tab pops out of it halfway down, on top."""
         if watched is self._sash and event.type() in (
             QEvent.Type.Resize,
             QEvent.Type.Move,
             QEvent.Type.Show,
             QEvent.Type.Hide,
+            QEvent.Type.ZOrderChange,
         ):
             self._place()
         return False
 
     def _place(self) -> None:
-        """Centre the pill on the sash, a little below the splitter's top edge."""
+        """Stand on the sash halfway down, reaching out into the score."""
         parent = self.parentWidget()
         if parent is None or not self._sash.isVisible():
             self.setVisible(False)
             return
         top_left = self._sash.mapTo(parent, QPoint(0, 0))
-        x = top_left.x() + (self._sash.width() - self.width()) // 2
-        self.setGeometry(x, top_left.y() + PILL_INSET, self.width(), self.height())
+        y = top_left.y() + (self._sash.height() - self.height()) // 2
+        self.setGeometry(top_left.x(), y, self.width(), self.height())
         self.raise_()
         self.setVisible(True)

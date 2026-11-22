@@ -93,8 +93,9 @@ class LilyPondController(QObject):
             APP_NAME,
             _(
                 "This score includes other files or Scheme code, which LilyPond runs as a "
-                "program. Euterpes starts LilyPond in its safe mode, but only go on if you "
-                "wrote this score or trust where it came from. Engrave it?"
+                "program, with the same access to this computer as you. LilyPond has had no "
+                "safe mode since version 2.23.12, so only go on if you wrote this score or "
+                "trust where it came from. Engrave it?"
             ),
         )
         if answer != QMessageBox.StandardButton.Yes:

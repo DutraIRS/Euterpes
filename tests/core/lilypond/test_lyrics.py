@@ -1,0 +1,107 @@
+"""Lyrics: read from \\addlyrics and \\lyricsto, sung on the notes LilyPond would give them."""
+
+from euterpes.core.engraving import LayoutOptions, Text, layout_score
+from euterpes.core.lilypond import parse
+
+
+def _sung(text):
+    return [
+        (e.notes[0].pitch.name(), [(s.text, s.hyphen, s.extender) for s in e.lyrics])
+        for e in parse(text).score.events()
+        if e.notes
+    ]
+
+
+def test_addlyrics_sings_on_the_music_before_it_and_a_slur_holds_one_syllable():
+    sung = _sung(
+        r"\relative c' { c4 d e( f) | g2 g } \addlyrics { Twin -- kle __ twin -- kle star }"
+    )
+    assert sung == [
+        ("C4", [("Twin", True, False)]),
+        ("D4", [("kle", False, True)]),
+        ("E4", [("twin", True, False)]),
+        ("F4", []),  # under the slur: the syllable before goes on
+        ("G4", [("kle", False, False)]),
+        ("G4", [("star", False, False)]),
+    ]
+
+
+def test_rests_tied_notes_and_skips_take_no_syllable():
+    sung = _sung(r"{ c'4 r d'~ d' e' f' } \addlyrics { one two _ four }")
+    assert [words for _name, words in sung] == [
+        [("one", False, False)],
+        [("two", False, False)],
+        [],  # tied over
+        [],  # skipped with _
+        [("four", False, False)],
+    ]
+
+
+def test_lyricsto_finds_its_voice_by_name_and_reads_a_variable():
+    text = r"""
+words = \lyricmode { Ὅ -- σον ζῇς, }
+\score { \new Staff << \new Voice = "tune" \relative c'' { a8 e'4 e4. }
+  \new Lyrics \lyricsto "tune" { \words } >> }"""
+    sung = _sung(text)
+    assert [words[0][0] for _name, words in sung] == ["Ὅ", "σον", "ζῇς,"]
+    assert not parse(text).diagnostics
+
+
+def test_two_verses_stack_and_a_duration_after_a_syllable_is_not_sung():
+    text = r"{ c'4 d' } \addlyrics { one4 two } \addlyrics { un deux }"
+    sung = _sung(text)
+    assert [[(s[0]) for s in words] for _name, words in sung] == [["one", "un"], ["two", "deux"]]
+    score = parse(text).score
+    assert [line.verse for line in score.lyrics] == [0, 1]
+
+
+def test_lyrics_for_a_voice_that_is_not_there_are_reported():
+    document = parse(r"""<< { c'4 } \new Lyrics \lyricsto "nowhere" { la } >>""")
+    assert any("nowhere" in d.text() for d in document.diagnostics)
+
+
+def test_the_engraver_sets_each_syllable_under_its_note_with_hyphens_between():
+    score = parse(r"\relative c' { c4 d e f } \addlyrics { la -- la la }").score
+    layout = layout_score(score, LayoutOptions(width=80, title=False))
+    items = layout.systems[0].items
+    words = [item for item in items if isinstance(item, Text)]
+    assert [word.text for word in words] == ["la", "la", "la"]
+    staff_top = layout.systems[0].staff_tops[0]
+    assert all(word.y > staff_top + 4 for word in words)  # under the staff
+    heads = sorted(
+        (box.left + box.right) / 2 for box, event_id, _note in layout.targets if event_id < 3
+    )
+    assert [round(word.x, 3) for word in words] == [round(x, 3) for x in heads]
+
+
+# Editing ---------------------------------------------------------------------------------
+
+from euterpes.core.lilypond.lyric_edits import set_syllable  # noqa: E402
+
+
+def _edit_syllable(text, index, word, hyphen=False):
+    document = parse(text)
+    notes = [e for e in document.score.events() if e.notes]
+    return set_syllable(document, notes[index].id, word, hyphen).apply(text)
+
+
+def test_a_syllable_is_changed_in_its_line():
+    text = r"{ c'4 d' e' } \addlyrics { one two three }"
+    assert _edit_syllable(text, 1, "deux") == r"{ c'4 d' e' } \addlyrics { one deux three }"
+
+
+def test_a_voice_without_lyrics_gets_a_line_with_skips_before_the_note():
+    text = r"\relative c' { c4 d e( f) g }"
+    edited = _edit_syllable(text, 2, "la", hyphen=True)
+    assert edited == r"\relative c' { c4 d e( f) g } \addlyrics { _ _ la -- }"
+    sung = _sung(edited)
+    assert sung[2][1] == [("la", True, False)]
+
+
+def test_a_note_under_a_slur_cannot_take_its_own_syllable():
+    import pytest
+
+    from euterpes.core.lilypond.note_edits import EditError
+
+    with pytest.raises(EditError):
+        _edit_syllable(r"{ c'4( d') }", 1, "la")

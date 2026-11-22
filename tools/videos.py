@@ -406,7 +406,7 @@ def update_manifest(entries: list[dict[str, Any]], order: list[str]) -> None:
 
 def script_names() -> list[str]:
     """The names of every script, in the order the clips are listed."""
-    wanted = ["tour", "edit-on-the-staff", "practise", "tuner", "library-and-import"]
+    wanted = ["tour", "edit-on-the-staff", "practice", "tuner", "library-and-import"]
     found = sorted(path.stem for path in SCRIPTS.glob("*.json"))
     return [name for name in wanted if name in found] + [n for n in found if n not in wanted]
 

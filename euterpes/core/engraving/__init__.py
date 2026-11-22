@@ -14,6 +14,7 @@ from euterpes.core.engraving.layout import (
     System,
     TimeStop,
     layout_score,
+    pinned_signs,
 )
 from euterpes.core.engraving.metrics import Box, codepoint
 from euterpes.core.engraving.options import LayoutOptions, Spacing
@@ -48,4 +49,5 @@ __all__ = [
     "TimeStop",
     "codepoint",
     "layout_score",
+    "pinned_signs",
 ]

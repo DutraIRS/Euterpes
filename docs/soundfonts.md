@@ -1,8 +1,28 @@
 # Your own soundfonts
 
 Euterpes plays with a small built-in synthesiser and needs nothing else. If you want a more
-natural sound, you can bring your own SoundFont 2 (`.sf2`) file. Euterpes bundles none and
-downloads none; free ones exist, and you choose where to get yours.
+natural sound, you can bring your own SoundFont 2 (`.sf2`) file. The program bundles none and
+never downloads one by itself.
+
+## From the installer
+
+The Windows installer has a Sound page that offers one of three free General MIDI soundfonts,
+or none:
+
+| Choice | Soundfont | Size | Licence |
+|---|---|---|---|
+| None | the built-in pure tones | nothing to download | |
+| Light | TimGM6mb | about 6 MB | GPL 2 |
+| Standard (recommended) | GeneralUser GS 2.0.3 | about 32 MB | GeneralUser GS licence |
+| Best | MuseScore General | about 216 MB | MIT |
+
+The file is downloaded while installing, with a progress bar, from an address that names one
+fixed version of it, and checked against that version's SHA-256 checksum; a file that does not
+match is refused. It is kept in the `Soundfonts` folder of Euterpes's local data, chosen for the
+music and the tuner's tone (its grand piano), and listed under Installed soundfonts in Options.
+If the download fails or is cancelled, Euterpes is installed with its built-in sound.
+
+A silent install downloads nothing unless asked: `/SOUNDFONT=light`, `standard` or `best`.
 
 ## Adding one
 
@@ -37,3 +57,6 @@ file you name). The metronome click is always the built-in one.
 ## Privacy
 
 Nothing is sent anywhere. The path to your file is kept in your preferences on this computer.
+The installer's download, when you choose one, only fetches the file from where it is published
+(GitHub for the light and standard ones, the MuseScore mirror at OSU Open Source Lab for the
+best one).

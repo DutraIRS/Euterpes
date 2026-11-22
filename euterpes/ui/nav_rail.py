@@ -9,10 +9,10 @@ from euterpes import APP_NAME
 from euterpes.i18n import N_, _
 from euterpes.ui import icons, theme
 
-WRITE, PRACTISE, TUNER, METRONOME, COMPOSITION, LIBRARY = range(6)
+WRITE, PRACTICE, TUNER, METRONOME, COMPOSITION, LIBRARY = range(6)
 PAGES = (
     (N_("Write"), "write", N_("Write and edit the score")),
-    (N_("Practise"), "piano", N_("Play your part while the program plays the rest")),
+    (N_("Practice"), "piano", N_("Play your part while the program plays the rest")),
     (N_("Tuner"), "fork", N_("Tune your instrument with the microphone")),
     (N_("Metronome"), "metronome", N_("A metronome with a swinging pendulum")),
     (N_("Composition"), "composition", N_("Add instrument staves, check their range")),

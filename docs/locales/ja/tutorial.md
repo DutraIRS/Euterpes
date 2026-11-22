@@ -9,7 +9,7 @@
 1. [最新リリース](https://github.com/DutraIRS/Euterpes/releases/latest)から **Euterpes-Setup.exe** をダウンロードして実行します。
 2. Euterpes を起動します。
 
-**次のように表示されます。** クリスティアン・ペツォールト作 *Minuet in G* が開いた Write ページ。左に LilyPond テキスト、右に五線があります。ライブラリの場所を尋ねるウィンドウが出たら、今は提案どおりにしてください。
+**次のように表示されます。** 現存する最古の完全な歌 *Song of Seikilos* が開いた Write ページ。左に LilyPond テキスト、右に五線があります。ライブラリの場所を尋ねるウィンドウが出たら、今は提案どおりにしてください。
 
 ![Write ページ](../../../website/assets/screenshots/write-light.png)
 
@@ -23,9 +23,9 @@ Play の隣の **Tempo** 欄を試してください。50 なら半分の速さ�
 
 ## 3. 拍を刻む
 
-下のバーの **Click** ボタンを押します。
+下のバーの **Metronome** ボタンを押します。メトロノームのページが開くので、*With the score* の **Click along with the music** にチェックを入れ、**Count-in** を 1 にします。**Write** に戻って Play を押します。
 
-**次のように表示されます。** 再生中、小さな振り子が揺れ、拍ごとにクリックが聞こえます。**Count-in** を 1 にして Play を押すと、先に 1 小節分のクリックが鳴ります。
+**次のように聞こえます。** 先に 1 小節分のクリックが鳴り、そのあと拍ごとにクリックが聞こえます。再生中は Metronome ボタンの横で小さな振り子が揺れます。
 
 ## 4. テキストの音符を変える
 
@@ -82,9 +82,9 @@ Play の隣の **Tempo** 欄を試してください。50 なら半分の速さ�
 
 ## 12. 練習する
 
-**Practise**（**Ctrl+2**）を開きます。*Right hand* など自分のパートを選び、入力は *On-screen and computer keys* のままにして **Start practising** を押します。
+**Practice**（**Ctrl+2**）を開きます。*Right hand* など自分のパートを選び、入力は *On-screen and computer keys* のままにして **Start practicing** を押します。
 
-![Practise ページ](../../../website/assets/screenshots/practise-light.png)
+![Practice ページ](../../../website/assets/screenshots/practice-light.png)
 
 強調された音符を画面のキーボード（またはコンピューターの A、S、D、F… の列）で弾きます。*Wait for me* では、正しい音を弾くまで音楽が待ちます。
 
@@ -108,7 +108,7 @@ Play の隣の **Tempo** 欄を試してください。50 なら半分の速さ�
 
 - **Metronome**（**Ctrl+4**）: タップテンポ付きの単独のクリック。
 - **Composition**（**Ctrl+5**）: フルートやチェロなどの五線を追加。
-- **Library**（**Ctrl+6**）: 保存した曲。*Open to practise* で開きます。
+- **Library**（**Ctrl+6**）: 保存した曲。*Open to practice* で開きます。
 - *View ▸ Theme*: Dark や Sepia を試してください。
 
 ## 次は

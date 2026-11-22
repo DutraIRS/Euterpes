@@ -36,7 +36,7 @@ VSVersionInfo(
         StringTable(
           '040904B0',
           [StringStruct('CompanyName', 'Euterpes contributors'),
-           StringStruct('FileDescription', '{APP_NAME} - write, hear and practise music'),
+           StringStruct('FileDescription', '{APP_NAME} - write, hear and practice music'),
            StringStruct('FileVersion', '{__version__}'),
            StringStruct('InternalName', 'euterpes'),
            StringStruct('LegalCopyright', 'Dedicated to the public domain via the Unlicense'),

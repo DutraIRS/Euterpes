@@ -17,11 +17,11 @@ O Euterpes não precisa de conta nem de internet.
 
 ## A primeira abertura
 
-**Você deve ver** a página Write com *Minuet in G* aberta: o texto LilyPond à esquerda, a pauta à direita e a barra de reprodução embaixo.
+**Você deve ver** a página Write com a *Song of Seikilos* aberta: o texto LilyPond à esquerda, a pauta à direita e a barra de reprodução embaixo.
 
 Uma única vez, duas coisas podem ser oferecidas:
 
-- **Choose your library.** Escolha uma pasta para sua [biblioteca](library.md). O padrão é *Documents\Euterpes\Library*. Seis peças para experimentar são colocadas lá.
+- **Choose your library.** Escolha uma pasta para sua [biblioteca](library.md). O padrão é *Documents\Euterpes\Library*. Sete peças para experimentar são colocadas lá.
 - **Orpheus Prepares.** Uma breve aventura que ensina o programa, habilidade por habilidade. Escolha *Begin the adventure* ou *Not now*. Ela fica no menu **Help**.
 
 ## A janela
@@ -31,7 +31,7 @@ Uma barra à esquerda escolhe a página:
 | Página | Atalho | Para |
 |---|---|---|
 | Write | Ctrl+1 | O texto e a pauta. |
-| Practise | Ctrl+2 | Tocar sua parte. |
+| Practice | Ctrl+2 | Tocar sua parte. |
 | Tuner | Ctrl+3 | Afinar um instrumento. |
 | Metronome | Ctrl+4 | Um clique com pêndulo oscilante. |
 | Composition | Ctrl+5 | Adicionar pautas de instrumentos. |
@@ -39,7 +39,7 @@ Uma barra à esquerda escolhe a página:
 
 Abaixo ficam **Donate** (o Euterpes é gratuito; Donate abre o Ko-fi) e **Options** (Ctrl+,).
 
-A barra inferior tem Play, Stop, o andamento, o clique, a contagem inicial, as chaves de microfone e som e um contador de problemas do texto.
+A barra inferior tem Play, Stop, o andamento, um botão para o metrônomo, as chaves de microfone e som e um contador de problemas do texto.
 
 ## Abrir uma partitura
 

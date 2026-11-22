@@ -2,7 +2,7 @@
 
 Only counts are stored: how many notes of each kind were tried and how many went wrong, in all
 and bar by bar, per piece. A piece is known by a hash of its notes, never by its name or where
-its file is. The file holds a bounded number of pieces; the least recently practised are
+its file is. The file holds a bounded number of pieces; the least recently practiced are
 dropped. Nothing is sent anywhere, and :meth:`Progress.forget` deletes the file.
 """
 
@@ -26,7 +26,7 @@ _VERSION = 1
 
 
 class Progress:
-    """The statistics of every piece practised, in a JSON file inside ``folder``."""
+    """The statistics of every piece practiced, in a JSON file inside ``folder``."""
 
     def __init__(self, folder: Path) -> None:
         self._path = folder / FILE_NAME
@@ -48,7 +48,7 @@ class Progress:
         self._save()
 
     def suggestions(self, score: Score | None, limit: int = 3) -> list[Suggestion]:
-        """What to practise next: about this piece first, then about any piece.
+        """What to practice next: about this piece first, then about any piece.
 
         Advice about the same kind of note is given once, from the piece when it has any.
         """

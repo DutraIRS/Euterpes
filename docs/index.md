@@ -1,6 +1,6 @@
 # Euterpes documentation
 
-Euterpes is a free program for Windows to write, hear and practise music. A score is a plain LilyPond text file. You can edit that text, or click and drag on the staff; both change the same text.
+Euterpes is a free program for Windows to write, hear and practice music. A score is a plain LilyPond text file. You can edit that text, or click and drag on the staff; both change the same text.
 
 Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy of scores you care about.
 
@@ -8,7 +8,7 @@ Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy
 
 ## Start here
 
-- [Tutorial: your first 30 minutes](tutorial.md): install, play a piece, edit it, practise it, tune an instrument.
+- [Tutorial: your first 30 minutes](tutorial.md): install, play a piece, edit it, practice it, tune an instrument.
 - [Getting started](getting-started.md): install, the first start, updates, uninstalling.
 - [Keyboard shortcuts](keyboard-shortcuts.md): every key, checked against the program.
 
@@ -19,7 +19,7 @@ Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy
 - [Playback and metronome](playback.md): hear the score, tempo, count-in, your own soundfont.
 - [Your own soundfonts](soundfonts.md): add an SF2 file for music and the tuner's tone.
 - [LilyPond engraving](lilypond.md): optional print-quality PDF and preview, when LilyPond is installed.
-- [Practising](practice.md): play your part, get judged, loop hard bars, find out what to practise next.
+- [Practicing](practice.md): play your part, get judged, loop hard bars, find out what to practice next.
 - [The tuner](tuner.md): tune by ear or by needle.
 - [The library](library.md): keep your pieces together.
 - [Composition](composition.md): add instrument staves and check their range.

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
-from euterpes.core.engraving.analysis import Analysis, Column
+from euterpes.core.engraving.analysis import Analysis, Column, clef_before, key_before
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.model import Bar, Barline
@@ -106,6 +106,8 @@ class Planner:
 
     def _break_lines(self) -> list[list[int]]:
         """Fill lines with whole bars while they fit; a bar too wide stands alone."""
+        if self._options.single_line:
+            return [[bar.index for bar in self._score.bars]]
         lines: list[list[int]] = []
         current: list[int] = []
         used = 0.0
@@ -173,13 +175,13 @@ class Planner:
         if bar.start in self._time_changes and bar.index > 0:
             time = self._score.time_at(bar.start)
             width += time_width(time.numerator, time.denominator) + PREFIX_GAP
-        before = self._score.bars[bar.index - 1].start if bar.index > 0 else bar.start
         for staff in self._score.staves:
-            if staff.key_at(bar.start) != staff.key_at(before):
-                old = len(key_positions(staff.key_at(before), staff.clef_at(bar.start)))
+            old_key = key_before(staff, bar.start)
+            if staff.key_at(bar.start) != old_key:
+                old = len(key_positions(old_key, staff.clef_at(bar.start)))
                 new = len(key_positions(staff.key_at(bar.start), staff.clef_at(bar.start)))
                 width = max(width, (old + new) * KEY_STEP + PREFIX_GAP)
-            if staff.clef_at(bar.start) != staff.clef_at(before):
+            if staff.clef_at(bar.start) != clef_before(staff, bar.start):
                 width += metrics.advance(CLEF_GLYPHS[staff.clef_at(bar.start)][1]) + PREFIX_GAP
         return width
 
@@ -187,6 +189,8 @@ class Planner:
 
     def _justify(self, plan: Plan, last: bool) -> float:
         """The factor that stretches a line's spacing to the full width."""
+        if self._options.single_line:
+            return 1.0
         natural = self._engraved_width(plan, 1.0)
         target = self._options.width
         if natural >= target or (last and natural < STRETCH_LIMIT * target):
@@ -236,11 +240,8 @@ class Planner:
         origin = plan.prefix + BAR_PADDING + self._analysis.columns[first.index][0].lead
         seconds = self._seconds(last.end) - self._seconds(first.start)
         room = max(self._options.width - origin - BARLINE_WIDTHS[last.barline], 0.0)
-        speed = max(
-            self._options.speed,
-            room / seconds if seconds > 0 else self._options.speed,
-            self.MIN_SPEED,
-        )
+        filling = room / seconds if seconds > 0 and not self._options.single_line else 0.0
+        speed = max(self._options.speed, filling, self.MIN_SPEED)
         start_seconds = self._seconds(first.start)
 
         def x_of(position: Fraction) -> float:
