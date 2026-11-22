@@ -327,10 +327,12 @@ Bugs that stop real use first, then what the user asked for most recently.
   sides, in the page view and the PDF; the paper's default is "fit the window" and must become
   A4. A paper already chosen is kept. *Done when* a fresh start shows A4 sheets with 2 cm
   margins and the PDF matches.
-- [ ] **G8 Open in a layout that fits the screen.** Qt reports each screen's free area and
+- [x] **G8 Open in a layout that fits the screen.** Qt reports each screen's free area and
   scale: open maximised, or at a size that fits that area, remember the last size and place,
   and choose the score's zoom so a sheet fits. *Done when* a test with a small and a large
-  screen opens fitted.
+  screen opens fitted. *Done 2026-11-22: maximised on a screen smaller than 1360 by
+  860, the comfortable size centred on a larger one, the last size and place after that; the
+  zoom fits a sheet to the view until it is zoomed by hand.*
 - [ ] **G9 Options has every option.** Themes (now only in View ▸ Theme), the score's theme and
   every other preference belong in Options too. *Done when* a test finds each setting of
   `settings.py` shown in Options.

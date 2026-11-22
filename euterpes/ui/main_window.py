@@ -15,13 +15,14 @@ from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QByteArray, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QCloseEvent,
     QDesktopServices,
     QKeySequence,
+    QResizeEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -167,6 +168,23 @@ EDIT_TABS = (0, 1, 2)
 """The ribbon's Write, Marks and Score tabs: put away while practicing."""
 
 
+COMFORTABLE = QSize(1360, 860)
+"""The window's size where the screen has room for it."""
+
+SHEET_FILL = 0.92
+"""The share of the view a fitted sheet's width takes, leaving a rim on each side."""
+
+
+def fitted_size(available: QSize) -> QSize | None:
+    """The window's first size on a screen with this free area; None to open maximised.
+
+    A screen with room for the comfortable size gets it; a smaller one is filled.
+    """
+    if COMFORTABLE.width() <= available.width() and COMFORTABLE.height() <= available.height():
+        return COMFORTABLE
+    return None
+
+
 class PageScroller(QScrollArea):
     """A page of the main stack, scrollable when the window is smaller than it needs.
 
@@ -279,6 +297,8 @@ class MainWindow(QMainWindow):
         self.note_click_count = 0
         """Notes clicked in the score, which the tutorial watches for."""
         self.save_count = 0
+        self._fitting = False
+        """Whether the zoom follows the window so a sheet fits, until zoomed by hand."""
         """Scores saved, which the tutorial watches for."""
         self.staff_edit_count = 0
         """Edits made on the staff, which the tutorial watches for."""
@@ -381,17 +401,49 @@ class MainWindow(QMainWindow):
 
     def _initial_size(self) -> QSize:
         """A comfortable size that always fits the screen the window opens on."""
-        wanted = QSize(1360, 860)
         screen = self.screen() or QApplication.primaryScreen()
         if screen is None:
-            return wanted
-        available = screen.availableGeometry()
-        if wanted.width() <= available.width() and wanted.height() <= available.height():
-            return wanted
-        return QSize(
-            max(min(wanted.width(), available.width() - 16), 800),
-            max(min(wanted.height(), available.height() - 16), 600),
+            return COMFORTABLE
+        available = screen.availableGeometry().size()
+        return fitted_size(available) or QSize(
+            max(available.width() - 16, 800), max(available.height() - 16, 600)
         )
+
+    def show_fitted(self) -> None:
+        """Show the window where it was last, or fitted to its screen: maximised on a small one.
+
+        Until the score is zoomed by hand, the zoom is chosen so a sheet fits the view.
+        """
+        place = settings.get(settings.WINDOW_PLACE)
+        screen = self.screen() or QApplication.primaryScreen()
+        if place and self.restoreGeometry(QByteArray.fromBase64(place.encode("ascii"))):
+            self.show()
+        elif screen is not None and fitted_size(screen.availableGeometry().size()) is None:
+            self.showMaximized()
+        else:
+            if screen is not None:
+                frame = self.frameGeometry()
+                frame.moveCenter(screen.availableGeometry().center())
+                self.move(frame.topLeft())
+            self.show()
+        self._fitting = not settings.has(settings.SCORE_ZOOM)
+        if self._fitting:
+            QTimer.singleShot(0, self.fit_sheet)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep a sheet fitted to the view while the zoom has not been chosen by hand."""
+        super().resizeEvent(event)
+        if self._fitting:
+            QTimer.singleShot(0, self.fit_sheet)
+
+    def fit_sheet(self) -> None:
+        """Zoom so the width of a sheet of the chosen paper fits the view."""
+        width, _height = self._paper_spaces()
+        bar = self._scroll.verticalScrollBar()
+        # The sheets are taller than the view, so leave room for the scroll bar they bring.
+        room = self._scroll.viewport().width() - (0 if bar.isVisible() else bar.sizeHint().width())
+        if width > 0 and room > 0:
+            self._view.set_zoom(room * SHEET_FILL / width)  # within the view's own limits
 
     def _ribbon_bar(self) -> Ribbon:
         """The tools of the Write page in tabs of captioned groups, as a word processor has."""
@@ -1452,6 +1504,7 @@ class MainWindow(QMainWindow):
         )
 
     def _zoom(self, factor: float) -> None:
+        self._fitting = False
         self._view.set_zoom(self._view.zoom * factor)
         settings.put(settings.SCORE_ZOOM, self._view.zoom)
 
@@ -1505,4 +1558,5 @@ class MainWindow(QMainWindow):
         self._player.stop()
         self._metronome.stop()
         wait_for_background()  # never leave a library file half written
+        settings.put(settings.WINDOW_PLACE, bytes(self.saveGeometry().toBase64()).decode("ascii"))
         event.accept()

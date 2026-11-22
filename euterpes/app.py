@@ -140,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     path = next((arg for arg in args if not arg.startswith("-")), None)
     if path:
         window.open_path(Path(path))
-    window.show()
+    window.show_fitted()
     window.tutorial.start_up()
     window.offer_library_setup()
     QTimer.singleShot(4000, window.check_for_updates)

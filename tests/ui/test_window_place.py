@@ -1,0 +1,69 @@
+"""The main window opens fitted to its screen, where it was last, with a sheet that fits."""
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtCore import QSize
+
+from euterpes import settings
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.main_window import COMFORTABLE, MainWindow, fitted_size
+from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
+from tests.fakes import FakeClock, RecordingSynth
+
+
+def _window():
+    return MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+
+
+def test_a_large_screen_opens_at_the_comfortable_size():
+    assert fitted_size(QSize(2560, 1400)) == COMFORTABLE
+    assert fitted_size(COMFORTABLE) == COMFORTABLE
+
+
+def test_a_small_screen_opens_maximised():
+    assert fitted_size(QSize(1280, 680)) is None
+    assert fitted_size(QSize(1366, 728)) is None
+
+
+def test_the_window_comes_back_where_it_was(qt):
+    first = _window()
+    first.show_fitted()
+    first.showNormal()
+    first.setGeometry(37, 61, 720, 640)  # the test screen is 800 by 800
+    qt.processEvents()
+    first._session.set_text(first._session._saved)
+    first.close()
+    assert settings.get(settings.WINDOW_PLACE)
+    again = _window()
+    again.show_fitted()
+    qt.processEvents()
+    try:
+        assert again.size() == QSize(720, 640)
+    finally:
+        again.close()
+
+
+def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
+    settings.put(settings.SCORE_PAGE_MODE, True)
+    shown = _window()
+    shown.show_fitted()
+    for _ in range(3):
+        qt.processEvents()
+    shown._splitter.setSizes([0, 800, 0])  # the score alone: room for a sheet above the least zoom
+    qt.processEvents()
+    shown.fit_sheet()
+    try:
+        assert not settings.has(settings.SCORE_ZOOM)
+        width, _height = shown._paper_spaces()
+        room = shown._scroll.viewport().width()  # with the scroll bar the sheet brings
+        assert shown._view.zoom * width == pytest.approx(room * 0.92, rel=0.02)
+        shown._zoom(1.25)
+        assert settings.has(settings.SCORE_ZOOM)
+    finally:
+        shown.close()

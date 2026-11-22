@@ -25,6 +25,7 @@ RECENT_FILES = "files/recent"
 EDITOR_FONT_SIZE = "editor/fontSize"  # points
 EDITOR_WRAP = "editor/wrapLongLines"  # break long lines at the window's edge
 SCORE_ZOOM = "score/zoom"  # pixels per staff space
+WINDOW_PLACE = "window/place"  # the main window's last size and place, from saveGeometry
 SCORE_PAGE_MODE = "score/pageMode"  # show the score one page at a time
 SCORE_PAPER = "score/paper"  # the paper of the pages: A3..A5, Letter, Legal, Tabloid, custom, fit
 SCORE_PAPER_LANDSCAPE = "score/paperLandscape"  # lay the sheet out sideways
@@ -92,6 +93,7 @@ DEFAULTS: dict[str, Any] = {
     EDITOR_FONT_SIZE: 11,
     EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,
+    WINDOW_PLACE: "",
     SCORE_PAGE_MODE: True,
     SCORE_PAPER: "A4",
     SCORE_PAPER_LANDSCAPE: False,
@@ -184,6 +186,11 @@ def put(key: str, value: Any) -> None:
     settings = store()
     settings.setValue(key, value)
     settings.sync()
+
+
+def has(key: str) -> bool:
+    """Whether a preference was ever stored, rather than left at its default."""
+    return store().contains(key)
 
 
 def get_list(key: str) -> list[str]:
