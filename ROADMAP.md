@@ -176,13 +176,15 @@ Bugs that stop real use first, then what the user asked for most recently.
   hearts burst from each note you hit (green in time, amber early or late), large enough to
   see, on every page; follow mode centres its one line like a game's track. *Checked
   2026-11-21.* The sparks crash was fixed before.
-- [ ] **B8 The practice panel disappears after opening a library piece** (user, 2026-11-22:
+- [x] **B8 The practice panel disappears after opening a library piece** (user, 2026-11-22:
   the score and the piano show, the panel does not). An offscreen probe of the same steps (open
   a library piece, go to Practice) showed the panel at 290 px, so the user's exact steps are
   needed (window size, Pages mode, a dragged divider). The title also reads "*Untitled": a
   library piece opens as an unsaved copy by design, but it should carry the piece's name and
   not be marked changed. *Done when* a UI test of the user's steps finds the panel shown and
-  the title right.
+  the title right. *Fixed 2026-11-22:* reproduced after a dragged divide or the text hidden and
+  shown on Write (the splitter kept 0 for the hidden panel); the panel gets its width back on
+  the Practice page, and a library piece opens named after itself and unchanged.
 - [ ] **B9 Constant speed without clutter.** Spacing by time must not crush notes, lyrics and
   marks together or collapse the interface (`image-2.png`: the first bar's notes, ghosts and
   ornament piled up). *Done when* screenshots of the Seikilos and the Beethoven in constant

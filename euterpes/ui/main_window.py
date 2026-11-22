@@ -150,6 +150,12 @@ MP3_MISSING = N_(
     "Export as WAV instead, or reinstall Euterpes."
 )
 _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
+
+PANEL_WIDTH = 290
+"""The practice panel's width when it comes back with none, in pixels."""
+
+PANEL_LEAST = 120
+"""Narrower than this, the practice panel is taken to have been squeezed away."""
 log = logging.getLogger(__name__)
 
 EDIT_TABS = (0, 1, 2)
@@ -295,8 +301,7 @@ class MainWindow(QMainWindow):
 
     def _open_from_library(self, text: str, name: str) -> None:
         """Open a library piece's text as a new, unsaved score, without touching the library."""
-        self._session.new("")
-        self._session.set_text(text)
+        self._session.new(text, title=name)  # an unsaved copy, named after the piece
         self._show_text(text)
         self._bar.flash(_("Opened {name}: save it to keep your changes").format(name=name))
         self.show_page(WRITE)
@@ -823,7 +828,21 @@ class MainWindow(QMainWindow):
                 self._toolbar.set_tab_shown(tab, True)
             self._toolbar.tabs.setCurrentIndex(0)
         if practicing:
+            self._give_panel_room()
             self._practice.activate()
+
+    def _give_panel_room(self) -> None:
+        """Give the practice panel its width back if the splitter kept none for it.
+
+        Sizes set while the panel was hidden (a dragged divide, the text hidden or shown on the
+        Write page) store 0 for it, and it came back visible but no wider than nothing.
+        """
+        sizes = self._splitter.sizes()
+        if len(sizes) < 3 or sizes[2] >= PANEL_LEAST:
+            return
+        width = max(self._panel.sizeHint().width(), PANEL_WIDTH)
+        total = sum(sizes)
+        self._splitter.setSizes([sizes[0], max(total - sizes[0] - width, 200), width])
 
     def show_text_panel(self, visible: bool | None = None) -> None:
         """Slide the text of the score away to the left, or bring it back; None switches."""
