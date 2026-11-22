@@ -123,3 +123,71 @@ def test_a_drag_starts_the_metronome_and_its_tempo_is_kept(qt):
         page.stop()
     finally:
         page.deleteLater()
+
+
+@pytest.fixture
+def page(qt):
+    from euterpes.services.player import Player
+    from euterpes.ui.metronome_page import MetronomePage
+    from tests.fakes import FakeClock, RecordingSynth
+
+    clock = FakeClock(0.0)
+    player = Player(clock, RecordingSynth())
+    shown = MetronomePage(player)
+    shown.resize(400, 500)
+    shown.show()
+    qt.processEvents()
+    yield shown, clock, player
+    shown.stop()
+    shown.deleteLater()
+
+
+def _pivot(view):
+    box = view._geometry
+    return QPoint(round(box.center().x()), round(box.top() + box.height() * 0.8))
+
+
+def test_let_go_on_the_left_it_swings_from_the_left_towards_the_right(page, qt):
+    shown, clock, _player = page
+    stick = shown.pendulum
+    pivot = _pivot(stick)
+    left = pivot + QPoint(-60, -120)
+    QTest.mousePress(stick, Qt.MouseButton.LeftButton, pos=pivot + QPoint(0, -120))
+    QTest.mouseMove(stick, left)
+    QTest.mouseRelease(stick, Qt.MouseButton.LeftButton, pos=left)
+    shown.refresh()
+    first = stick.angle()
+    assert first < 0, "it starts on the left, where it was let go"
+    clock.advance(0.05 + 0.1)  # past the pulse's start, a short way into its first swing
+    shown.refresh()
+    assert stick.angle() > first, "and moves right, towards the centre"
+
+
+def test_let_go_on_the_right_it_swings_from_the_right(page, qt):
+    shown, _clock, _player = page
+    stick = shown.pendulum
+    pivot = _pivot(stick)
+    right = pivot + QPoint(60, -120)
+    QTest.mousePress(stick, Qt.MouseButton.LeftButton, pos=pivot + QPoint(0, -120))
+    QTest.mouseMove(stick, right)
+    QTest.mouseRelease(stick, Qt.MouseButton.LeftButton, pos=right)
+    shown.refresh()
+    assert stick.angle() > 0
+
+
+def test_a_click_on_the_swinging_stick_stops_it(page, qt):
+    shown, clock, player = page
+    shown.set_on(True)
+    clock.advance(0.3)
+    shown.refresh()
+    assert stick_swinging(shown)
+    tempo = shown.per_minute
+    QTest.mouseClick(
+        shown.pendulum, Qt.MouseButton.LeftButton, pos=_pivot(shown.pendulum) - QPoint(0, 100)
+    )
+    assert not shown.on and not player.pulse_running
+    assert shown.per_minute == tempo, "a click changes no tempo"
+
+
+def stick_swinging(shown):
+    return shown.on and shown.pendulum._swing is not None

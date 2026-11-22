@@ -265,11 +265,13 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **C8 The Metronome page.** Tap tempo, beats per bar, accents, the stick dragged to start
   it and to set the tempo, 30 to 250 a minute. *Checked 2026-11-21.*
 
-- [ ] **C9 The pendulum starts from where it is let go** (user, 2026-11-22): pulled and
+- [x] **C9 The pendulum starts from where it is let go** (user, 2026-11-22): pulled and
   released, it always starts from the right; it should swing from where it was released,
-  towards the centre. *Done when* a test releases it on the left and it moves right.
-- [ ] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
-  UI test clicks it and the metronome (one switch, C3) is off everywhere.
+  towards the centre. *Done when* a test releases it on the left and it moves right. *Done
+  2026-11-22.*
+- [x] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
+  UI test clicks it and the metronome (one switch, C3) is off everywhere. *Done 2026-11-22: a
+  click stops it; a press that moves still takes hold of the stick.*
 - [ ] **C11 More ways to see the beat on the Metronome page** (user, 2026-11-22): besides the
   pendulum, a bar that fills up with the bar's beats as vertical marks, a ball going left and
   right, a slice growing into a full circle over the bar. Chosen on the page and remembered.

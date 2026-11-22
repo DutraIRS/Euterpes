@@ -135,3 +135,15 @@ def test_the_slider_and_the_stick_share_one_range_of_tempos(window):
     shown, _clock, _synth = window
     slider = shown._metronome._slider
     assert (slider.minimum(), slider.maximum()) == (pendulum.SLOWEST, pendulum.FASTEST)
+
+
+def test_a_click_on_the_swinging_pendulum_stops_it_everywhere(window):
+    from euterpes.ui.main_window import METRONOME
+
+    shown, clock, _synth = window
+    shown.show_page(METRONOME)
+    shown._metronome.set_on(True)
+    _run(shown, clock, 0.3)
+    stick = shown._metronome.pendulum
+    QTest.mouseClick(stick, Qt.MouseButton.LeftButton, pos=stick.rect().center())
+    assert not shown.metronome_on and not shown._bar.metronome_on

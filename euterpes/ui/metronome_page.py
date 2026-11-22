@@ -91,6 +91,7 @@ class MetronomePage(QWidget):
         column.addLayout(self._score_row())
         self.pendulum.dragged.connect(self._dragged)
         self.pendulum.released.connect(self._released)
+        self.pendulum.stopped.connect(self.stop)
 
     def _tempo_row(self) -> QHBoxLayout:
         tempo = QHBoxLayout()
@@ -167,8 +168,9 @@ class MetronomePage(QWidget):
         self.set_on(True)
 
     def _released(self, tempo: float) -> None:
-        """A stick let go: the tempo it was dragged to is kept."""
+        """A stick let go: the tempo it was dragged to is kept, the swing starts from here."""
         self._set_tempo(int(tempo))
+        self._restart()
 
     @property
     def per_minute(self) -> int:

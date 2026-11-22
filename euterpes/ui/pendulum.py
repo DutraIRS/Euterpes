@@ -18,6 +18,7 @@ from euterpes.core.metronome import Swing
 from euterpes.ui import theme
 
 SWING_DEGREES = 28.0
+DRAG_START = 4.0  # pixels the mouse moves before a press on a swinging stick becomes a drag
 """How far the stick leans at each end of its swing."""
 
 SLOWEST, FASTEST = 30.0, 250.0
@@ -33,6 +34,9 @@ class PendulumView(QWidget):
     released = Signal(float)
     """The stick was let go at a tempo, in beats a minute."""
 
+    stopped = Signal()
+    """The swinging stick was clicked without being dragged: stop the metronome."""
+
     def __init__(self, compact: bool = False, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._compact = compact
@@ -42,6 +46,10 @@ class PendulumView(QWidget):
         """The tempo a drag is at, while the stick is held; None when it is not."""
         self._held_angle = 0.0
         """The lean the stick is drawn at while held: the mouse's angle about the pivot."""
+        self._side = 1.0
+        """Which end the swing starts from: 1 the right, -1 the left, where it was let go."""
+        self._pressed: QPointF | None = None
+        """Where a swinging stick was pressed, until the mouse moves enough to drag it."""
         self._geometry = QRectF()
         if compact:
             self.setFixedSize(26, 30)
@@ -63,7 +71,7 @@ class PendulumView(QWidget):
             return self._held_angle
         if self._swing is None:
             return 0.0
-        return SWING_DEGREES * math.cos(math.pi * self._swing.beats)
+        return self._side * SWING_DEGREES * math.cos(math.pi * self._swing.beats)
 
     # Dragging the stick ------------------------------------------------------------------
 
@@ -71,13 +79,24 @@ class PendulumView(QWidget):
         """Take hold of the stick: the metronome starts, at the tempo the press points at."""
         if self._compact or event.button() is not Qt.MouseButton.LeftButton:
             return
-        self._held_angle = self._angle_at(event.position())
-        self._drag_to(event.position())
+        if self._swing is not None:  # swinging: a click stops it, a drag takes hold of it
+            self._pressed = event.position()
+            return
+        self._take_hold(event.position())
+
+    def _take_hold(self, position: QPointF) -> None:
+        self._pressed = None
+        self._held_angle = self._angle_at(position)
+        self._drag_to(position)
         if self._held is not None:
             self.dragged.emit(self._held)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While the stick is held, the mouse's angle about the pivot is the tempo."""
+        pressed = self._pressed
+        if pressed is not None and (event.position() - pressed).manhattanLength() > DRAG_START:
+            self._take_hold(event.position())
+            return
         if self._held is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._held_angle = self._angle_at(event.position())
             self._drag_to(event.position())
@@ -85,10 +104,17 @@ class PendulumView(QWidget):
                 self.dragged.emit(self._held)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Let go: the tempo the stick was dragged to is settled."""
-        if self._held is None or event.button() is not Qt.MouseButton.LeftButton:
+        """Let go: the tempo is settled and the swing starts from that side; a click stops it."""
+        if event.button() is not Qt.MouseButton.LeftButton:
+            return
+        if self._pressed is not None:
+            self._pressed = None
+            self.stopped.emit()
+            return
+        if self._held is None:
             return
         tempo, self._held = self._held, None
+        self._side = -1.0 if self._held_angle < 0.0 else 1.0
         self._held_angle = 0.0
         self.update()
         self.released.emit(tempo)
