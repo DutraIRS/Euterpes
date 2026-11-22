@@ -47,7 +47,7 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     VoiceNumberNode,
 )
-from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TimeSignature
+from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TextMark, TimeSignature
 from euterpes.core.text import N_
 
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
@@ -109,6 +109,48 @@ HARMLESS_AFTER_NOTE = frozenset(
     | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
     | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
 )
+
+MARKUP_ARGUMENTS = {
+    "general-align": 2,
+    "halign": 1,
+    "fontsize": 1,
+    "abs-fontsize": 1,
+    "magnify": 1,
+    "hspace": 1,
+    "vspace": 1,
+    "raise": 1,
+    "lower": 1,
+    "translate": 1,
+    "translate-scaled": 1,
+    "rotate": 1,
+    "scale": 1,
+    "pad-markup": 1,
+    "pad-around": 1,
+    "with-color": 1,
+    "with-url": 1,
+    "override": 1,
+    "musicglyph": 1,
+    "char": 1,
+    "fret-diagram": 1,
+    "note-by-number": 3,
+    "note": 2,
+    "draw-line": 1,
+    "draw-circle": 3,
+    "epsfile": 3,
+}
+"""Markup commands and the arguments they take that are not words to show: numbers, glyph
+names, colours. Their arguments are skipped; the glyphs they draw are not shown."""
+
+_MARKUP_DEPTH = {
+    TokenKind.OPEN_BRACE: 1,
+    TokenKind.OPEN_SIMULTANEOUS: 1,
+    TokenKind.CLOSE_BRACE: -1,
+    TokenKind.CLOSE_SIMULTANEOUS: -1,
+}
+_MARKUP_SILENT = frozenset({*_MARKUP_DEPTH, TokenKind.SCHEME})
+
+NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
+"""The note of a metronome mark in a markup (``\\note-by-number #2``), by its duration log."""
 LAYOUT_ONLY = frozenset(
     {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"stemUp", "stemDown", "stemNeutral", "slurUp", "slurDown", "slurNeutral", "tieUp"}
@@ -614,13 +656,13 @@ class _Parser:
             return True
         if token.kind is TokenKind.DIRECTION:
             self._take()
-            self._directed_mark(collected)
+            self._directed_mark(collected, below=token.text == "_")
             return True
         if token.kind is TokenKind.COMMAND:
             return self._command_mark(token.text[1:], collected)
         return False
 
-    def _directed_mark(self, collected: _MarkCollector) -> None:
+    def _directed_mark(self, collected: _MarkCollector, below: bool = False) -> None:
         """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text."""
         token = self._peek()
         if token is None:
@@ -628,13 +670,21 @@ class _Parser:
         if token.text in SHORTHANDS:
             self._take()
             collected.articulations.append(SHORTHANDS[token.text])
-        elif token.kind in (TokenKind.NUMBER, TokenKind.STRING):
+        elif token.kind is TokenKind.STRING:
+            self._take()
+            words = _unquoted(token.text)
+            if words.strip():
+                collected.texts.append(TextMark(words, below))
+        elif token.kind is TokenKind.NUMBER:
             self._take()
         elif token.kind is TokenKind.COMMAND:
             name = token.text[1:]
             if name == "markup":
                 self._take()
-                self._skip_markup()
+                found = self._markup_words()
+                if found is not None:
+                    words, italic, bold = found
+                    collected.texts.append(TextMark(words, below, italic, bold))
             elif name in self._variables:
                 self._take()  # a text kept in a variable, such as  ^\pedalMark
             else:
@@ -1072,6 +1122,59 @@ class _Parser:
                 self._take()
             return
 
+    def _markup_words(self) -> tuple[str, bool, bool] | None:
+        """Read a markup for its words, and whether it asks for italics or bold.
+
+        The shaping commands are noted, not drawn as they would be; words in nested blocks are
+        joined with spaces. None for a markup with no words, such as one built by Scheme.
+        """
+        words: list[str] = []
+        styles: set[str] = set()
+        depth = 0
+        while self._peek() is not None:
+            token = self._take()
+            if token.kind is TokenKind.COMMAND:
+                name = self._markup_command(token)
+                styles.add(name)
+                words.extend(self._markup_arguments(name))
+                # \markup \italic "x": the shaping goes on to what follows; a glyph ends it.
+                if depth <= 0 and name in MARKUP_ARGUMENTS:
+                    break
+                continue
+            depth += _MARKUP_DEPTH.get(token.kind, 0)
+            if token.kind is TokenKind.STRING:
+                words.append(_unquoted(token.text))
+            elif token.kind not in _MARKUP_SILENT:  # a word, a number, an emoji
+                words.append(token.text)
+            if depth <= 0:
+                break
+        text = " ".join(word for word in words if word).replace("( ", "(").replace(" )", ")")
+        if not text.strip():
+            return None
+        return text, "italic" in styles, "bold" in styles
+
+    def _markup_command(self, token: Token) -> str:
+        r"""A markup command's name, its hyphenated parts joined: ``\general-align``."""
+        name = token.text[1:]
+        end = token.end
+        while True:
+            dash, word = self._peek(), self._peek(1)
+            if dash is None or word is None or dash.start != end or dash.text != "-":
+                return name
+            if word.kind is not TokenKind.WORD or word.start != dash.end:
+                return name
+            self._take()
+            self._take()
+            name, end = f"{name}-{word.text}", word.end
+
+    def _markup_arguments(self, name: str) -> list[str]:
+        """Take the arguments a markup command needs; a metronome note becomes its sign."""
+        taken = [self._take().text for _ in range(MARKUP_ARGUMENTS.get(name, 0)) if self._peek()]
+        if name in ("note-by-number", "note") and taken:
+            log = taken[0].lstrip("#").strip('"').split(".")[0]
+            return [NOTE_SIGNS.get(log, "♩")]
+        return []
+
     def _skip_argument(self) -> None:
         if self._at_command("markup"):
             self._take()
@@ -1120,6 +1223,7 @@ class _MarkCollector:
     rest: bool = False
     hairpin_start: str = ""
     hairpin_end: bool = False
+    texts: list[TextMark] = field(default_factory=list)
 
     def merge(self, other: _MarkCollector) -> None:
         """Add the articulations and the dynamic of marks kept in a variable."""
@@ -1158,7 +1262,14 @@ class _MarkCollector:
             self.beam,
             self.hairpin_start,
             self.hairpin_end,
+            tuple(self.texts),
         )
+
+
+def _unquoted(text: str) -> str:
+    """A LilyPond string without its quotes, with its escaped quotes and backslashes undone."""
+    inner = text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
+    return inner.replace('\\"', '"').replace("\\\\", "\\")
 
 
 def _set_tie(collected: _MarkCollector) -> None:

@@ -106,3 +106,49 @@ def test_a_clef_change_inside_a_bar_governs_only_the_notes_after_it():
     assert heads[3].y == pytest.approx(y_of(0, top))  # D3 after the change: the bass middle line
     small = next(i for i in items if isinstance(i, Glyph) and i.name == "fClefChange")
     assert heads[2].x < small.x < heads[3].x  # the small clef stands between the two
+
+
+# Words at notes: directions, expressions, comments, emoji ------------------------------------
+
+
+def test_words_written_at_notes_are_read_with_their_side_and_style():
+    from euterpes.core.model import TextMark
+
+    score = parse(
+        r"""\relative c'' { c4^"Allegro" d-\markup { \italic dolce }
+        e_\markup \bold "cresc." f-\markup { 🎵 } g^\markup \musicglyph #"scripts.trill"
+        a^\markup { Andante ( \note-by-number #2 #0 #1 = 132 ) } }"""
+    ).score
+    texts = [event.texts for event in score.events()]
+    assert texts[0] == (TextMark("Allegro"),)
+    assert texts[1] == (TextMark("dolce", italic=True),)
+    assert texts[2] == (TextMark("cresc.", below=True, bold=True),)
+    assert texts[3] == (TextMark("🎵"),)
+    assert texts[4] == ()  # a glyph alone is not words
+    assert texts[5] == (TextMark("Andante (♩ = 132)"),)
+
+
+def test_words_are_drawn_above_or_below_the_staff_in_their_style():
+    from euterpes.core.engraving import Text
+    from euterpes.core.engraving.primitives import TextStyle
+
+    layout = layout_score(
+        parse(r"""{ c''4^"Allegro" d''4_\markup \italic "dolce" }""").score,
+        LayoutOptions(width=120.0, title=False),
+    )
+    (system,) = layout.systems
+    top = system.staff_tops[0]
+    words = {item.text: item for item in system.items if isinstance(item, Text)}
+    assert words["Allegro"].y < top  # above the top line
+    assert words["dolce"].y > top + 4  # below the bottom line
+    assert words["dolce"].style is TextStyle.ITALIC
+
+
+def test_words_that_would_run_into_each_other_take_another_line():
+    from euterpes.core.engraving import Text
+
+    items = _items(r"""{ c''8^"Allegro con brio" d''8^"dolce" e''2. }""", width=60)
+    first, second = (
+        item for item in items if isinstance(item, Text) and item.text in ("Allegro con brio", "dolce")
+    )
+    assert first.y != second.y

@@ -144,6 +144,23 @@ class Syllable:
 
 
 @dataclass(frozen=True, slots=True)
+class TextMark:
+    """Words written at a note: a direction, an expression, a comment, an emoji.
+
+    Attributes:
+        text: The words, as they are shown.
+        below: Whether they go under the staff (``_``); otherwise above it (``^`` or ``-``).
+        italic: Whether they are set in italics, as LilyPond's ``italic`` command asks.
+        bold: Whether they are set in bold, as its ``bold`` command asks.
+    """
+
+    text: str
+    below: bool = False
+    italic: bool = False
+    bold: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Event:
     """Something that happens in a voice at one moment: a note, a chord or a rest.
 
@@ -186,6 +203,8 @@ class Event:
     """Whether a hairpin ends on this event."""
     lyrics: tuple[Syllable, ...] = ()
     """The syllables sung on this note, one per verse that gives it one."""
+    texts: tuple[TextMark, ...] = ()
+    """Words written at this event (``^"dolce"``, or a markup), in text order."""
     span: Span | None = None
 
     def __post_init__(self) -> None:

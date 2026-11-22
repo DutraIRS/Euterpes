@@ -556,6 +556,7 @@ class _Interpreter:
             dynamic=marks.dynamic,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
+            texts=marks.texts,
             span=node.span,
         )
         self._next_id += 1

@@ -83,6 +83,16 @@ LYRIC_TOP = 8.2
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
 LYRIC_LINE = 2.3
 """The distance between two lines of lyrics."""
+TEXT_SIZE = 1.6
+"""The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
+TEXT_LINE = 2.0
+"""The distance between two lines of such words, when one would run into another."""
+
+
+def text_width(text: str) -> float:
+    """About how wide words are at :data:`TEXT_SIZE`, in staff spaces: wide signs count double."""
+    return sum(TEXT_SIZE * (1.0 if ord(char) > 0x2E7F else 0.52) for char in text)
+
 
 _THIN = metrics.default("thinBarlineThickness")
 _THICK = metrics.default("thickBarlineThickness")
@@ -214,6 +224,9 @@ class SystemDrawer:
         )
         self._stems: dict[int, _Stem] = {}
         self._ends: dict[int, float] = {}
+        self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
+        self._pending: list[tuple[Event, int, float, float, float]] = []
+        """Words placed so far in this line, by staff and side: (left, right, line)."""
 
     def _visible_staves(self, all_of_them: bool) -> list[Staff]:
         """The staves with a note in this line; every one if none has, or when asked."""
@@ -238,6 +251,7 @@ class SystemDrawer:
             self._barline(self._plan.barlines[bar.index], bar.barline)
         for item in self._placed():
             self._event(item)
+        self._place_texts()
         self._clef_changes()
         self._lyrics()
         self._beams()
@@ -471,9 +485,51 @@ class SystemDrawer:
             # A breath mark follows the note, just over the top line.
             self._add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
         dynamic = DYNAMICS.get(event.dynamic)
+        low = max(max(ys) + 1.0, top + 4.0) + 3.4
         if dynamic is not None:
-            y = max(max(ys) + 1.0, top + 4.0) + 3.4
-            self._add(Glyph(centre - 0.6, y, dynamic, 1.0, event.id))
+            self._add(Glyph(centre - 0.6, low, dynamic, 1.0, event.id))
+            self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
+        self._texts(event, item.staff.number, centre, high, low)
+
+    def _texts(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
+        """Keep an event's words to place once every note and dynamic of the line is drawn."""
+        if event.texts:
+            self._pending.append((event, staff, centre, high, low))
+
+    def _place_texts(self) -> None:
+        """Words written at events: above the marks over them, or under the dynamics.
+
+        Words that would run into words or dynamics already placed in the line go a line
+        further from the staff.
+        """
+        for event, staff, centre, high, low in self._pending:
+            self._place_words(event, staff, centre, high, low)
+
+    def _place_words(
+        self, event: Event, staff: int, centre: float, high: float, low: float
+    ) -> None:
+        """Set one event's words in the first free line of their side."""
+        for mark in event.texts:
+            style = (
+                TextStyle.BOLD
+                if mark.bold
+                else TextStyle.ITALIC
+                if mark.italic
+                else TextStyle.REGULAR
+            )
+            left = centre - 0.6
+            line = self._free_line((staff, mark.below), left, left + text_width(mark.text))
+            y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
+            self._add(Text(left, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id))
+
+    def _free_line(self, lane: tuple[int, bool], left: float, right: float) -> int:
+        """The nearest line of a staff's side where nothing placed overlaps; it is taken."""
+        taken = self._lanes.setdefault(lane, [])
+        line = 0
+        while any(at == line and left < end and right > start for start, end, at in taken):
+            line += 1
+        taken.append((left, right + 0.4, line))
+        return line
 
     def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> None:
         """Accidentals left of the heads, in columns so that none overlap."""
@@ -624,8 +680,11 @@ class SystemDrawer:
             self._add(Glyph(centre - width / 2, high, glyph, 1.0, event.id))
             high -= 1.6
         dynamic = DYNAMICS.get(event.dynamic)
+        low = max(y, top + 4.0) + 3.4
         if dynamic is not None:
             self._add(Glyph(centre - 0.6, max(y, top) + 3.4, dynamic, 1.0, event.id))
+            self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
+        self._texts(event, item.staff.number, centre, min(high, top - 1.2), low)
 
     def _bar_index(self, position: Fraction) -> int:
         bar = self._score.bar_at(position)

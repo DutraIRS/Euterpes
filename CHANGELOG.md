@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Words written at notes are drawn: directions, expressions, comments and emoji, from
+  `^"Allegro"`, `-\markup { \italic dolce }` or `_\markup \bold "cresc."`, above or below the
+  staff, in italics or bold as asked; words that would collide take another line. A metronome
+  mark in a markup shows its note sign. (The palette's Text button wrote them before, but the
+  reader threw them away, so they never showed.)
 - The Song of Seikilos is the score a first start opens: the oldest whole song known, with its
   Greek words and their transliteration under the notes.
 - Lyrics: `\addlyrics`, `\lyricsto "voice"` and `\lyricmode` variables are read and sung on
