@@ -125,6 +125,16 @@ class AdditiveSynth:
             self._position += frames
         return np.tanh(block).astype(np.float32)
 
+    @property
+    def position(self) -> int:
+        """Samples rendered so far: where the stream it plays into is."""
+        return self._position
+
+    def catch_up(self, position: int) -> None:
+        """Go on from a stream position it has not rendered to, as when switched in late."""
+        with self._lock:
+            self._position = max(self._position, position)
+
     def _sample_at(self, at: float) -> int:
         """A stream time as a sample position, never before the next sample to render."""
         return max(round(at * self.sample_rate), self._position)

@@ -49,6 +49,15 @@ class _Sound(Protocol):
         """The next samples."""
         ...
 
+    @property
+    def position(self) -> int:
+        """Samples rendered so far."""
+        ...
+
+    def catch_up(self, position: int) -> None:
+        """Go on from a stream position it has not rendered to."""
+        ...
+
 
 class SwitchingSynth:
     """A synthesiser that forwards to the one in use, which can change at any time.
@@ -78,6 +87,10 @@ class SwitchingSynth:
             self._current.silence()
             if self._current is not self._default:  # the built-in one is always rendered
                 self._retiring = [*self._retiring, (self._current, RETIRE_BLOCKS)]
+            # Notes are timed in stream seconds. A synthesiser made while the stream already
+            # plays has rendered nothing: it would start every note that much later, in
+            # silence. The built-in one is always rendered, so it knows where the stream is.
+            chosen.catch_up(self._default.position)
             self._current = chosen
 
     def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:

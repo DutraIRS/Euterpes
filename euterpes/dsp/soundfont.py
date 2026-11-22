@@ -27,7 +27,10 @@ MAX_LAYERS = 64
 FADE_SECONDS = 0.01
 """How long :meth:`SoundfontSynth.silence` takes to quieten what is sounding: no pop."""
 
-_VOICE_GAIN = 0.5
+_VOICE_GAIN = 2.6
+"""The level of one note at full velocity. Measured on the installer's three soundfonts, a
+middle C then has about the loudness of the built-in sound's (0.5 left them some 15 dB softer,
+heard as next to silence); the mix's soft clipping keeps chords in bounds."""
 _SILENT = 6.9  # exp(-6.9) is a fall of 60 dB
 _PAD = 4  # zeros after the sample, for the interpolation to read past its end
 
@@ -152,6 +155,16 @@ class SoundfontSynth:
             self._clicks = [click for click in self._clicks if self._mix_click(block, click)]
             self._position += frames
         return np.tanh(block).astype(np.float32)
+
+    @property
+    def position(self) -> int:
+        """Samples rendered so far: where the stream it plays into is."""
+        return self._position
+
+    def catch_up(self, position: int) -> None:
+        """Go on from a stream position it has not rendered to, as when chosen while playing."""
+        with self._lock:
+            self._position = max(self._position, position)
 
     def _sample_at(self, at: float) -> int:
         return max(round(at * self.sample_rate), self._position)
