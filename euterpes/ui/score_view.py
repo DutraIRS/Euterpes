@@ -24,10 +24,11 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QDesktopServices,
     QDragEnterEvent,
     QDragLeaveEvent,
     QDragMoveEvent,
@@ -48,6 +49,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QSizePolicy, QStyle, QWidget
 
 from euterpes.core.engraving import (
+    Anchor,
     Box,
     CursorPlace,
     Layout,
@@ -55,6 +57,7 @@ from euterpes.core.engraving import (
     Primitive,
     Spacing,
     System,
+    Text,
     layout_score,
     pinned_signs,
 )
@@ -218,6 +221,7 @@ class ScoreView(QWidget):
         self._margin_mm = 20.0
         self._line_space = 8.0
         self._staff_space = 7.0
+        self._title_gaps = (1.2, 0.6)
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
         self._watched: QWidget | None = None
@@ -539,6 +543,8 @@ class ScoreView(QWidget):
             single_line=self._follow,
             system_distance=self._line_space,
             staff_distance=self._staff_space,
+            title_gap=self._title_gaps[0],
+            subtitle_gap=self._title_gaps[1],
         )
         self._layout = layout_score(self._score, options, self._seconds_at)
         self._arrange()
@@ -578,11 +584,21 @@ class ScoreView(QWidget):
         room = self._room().width() / self._zoom
         return max(FIT_MARGIN_SPACES, min(margin, room * FIT_MARGIN_SHARE))
 
-    def set_layout_spacing(self, margin_mm: float, line_space: float, staff_space: float) -> None:
-        """Choose the page margin (mm) and the room between lines and staves (staff spaces)."""
-        spacing = (margin_mm, line_space, staff_space)
-        if spacing != (self._margin_mm, self._line_space, self._staff_space):
-            self._margin_mm, self._line_space, self._staff_space = spacing
+    def set_layout_spacing(
+        self,
+        margin_mm: float,
+        line_space: float,
+        staff_space: float,
+        title_gaps: tuple[float, float] = (1.2, 0.6),
+    ) -> None:
+        """Choose the page margin and the room between lines, staves and title lines.
+
+        The margin is in millimetres, the rest in staff spaces; ``title_gaps`` is the room under
+        the title and the room above the composer.
+        """
+        spacing = (margin_mm, line_space, staff_space, title_gaps)
+        if spacing != (self._margin_mm, self._line_space, self._staff_space, self._title_gaps):
+            self._margin_mm, self._line_space, self._staff_space, self._title_gaps = spacing
             self._relayout()
 
     def _line_width(self) -> float:
@@ -1119,6 +1135,26 @@ class ScoreView(QWidget):
         if chosen is not None:
             self.bars_chosen.emit(*sorted(chosen))
 
+    def _words_at(self, x: float, y: float) -> Text | None:
+        """The line of words set under the music at a point of the layout, or None."""
+        assert self._layout is not None
+        last = self._layout.systems[-1] if self._layout.systems else None
+        if last is None or not last.staff_tops or y < max(last.staff_tops) + 8.0:
+            return None
+        for item in last.items:
+            if isinstance(item, Text) and item.event_id is None and item.size >= 1.0:
+                width = len(item.text) * 0.52 * item.size
+                left = item.x - (
+                    width / 2
+                    if item.anchor is Anchor.CENTRE
+                    else width
+                    if item.anchor is Anchor.RIGHT
+                    else 0.0
+                )
+                if left <= x <= left + width and item.y - item.size <= y <= item.y + 0.4:
+                    return item
+        return None
+
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
         super().mousePressEvent(event)
@@ -1133,6 +1169,11 @@ class ScoreView(QWidget):
         if found is None:
             return
         x, y = found
+        words = self._words_at(x, y)
+        if words is not None:  # words under the music: a link opens; nothing is written
+            if words.url:
+                QDesktopServices.openUrl(QUrl(words.url))
+            return
         hit = self._layout.event_at(x, y)
         if hit is not None and hit.note is None and self.writes_on_rests():
             hit = None  # writing: a click on a rest puts the note into it, at the click's pitch

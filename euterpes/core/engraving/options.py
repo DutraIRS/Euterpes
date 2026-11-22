@@ -26,8 +26,11 @@ class LayoutOptions:
         staff_distance: The room between the bottom line of a staff and the top line of the next.
         system_distance: The free room between two lines of music.
         title: Whether to set the title and composer above the music.
+        title_gap: The free room between the title and the subtitle, in staff spaces.
+        subtitle_gap: The free room between the subtitle (or the title) and the composer.
         hide_empty_staves: Leave out of a line the staves that have no note in it, as LilyPond's
-            ``\RemoveEmptyStaves`` does. The first line always shows every staff.
+            ``\RemoveEmptyStaves`` does. The first line shows every staff, but those that ask
+            to be hidden there too while empty (``remove-first``).
         single_line: Set the whole piece on one endless line at its natural spacing, for a
             view that slides the music past a fixed cursor; ``width`` is then ignored.
     """
@@ -38,6 +41,8 @@ class LayoutOptions:
     staff_distance: float = 7.0
     system_distance: float = 5.0
     title: bool = True
+    title_gap: float = 1.2
+    subtitle_gap: float = 0.6
     hide_empty_staves: bool = True
     single_line: bool = False
 

@@ -126,6 +126,11 @@ SAMPLE_RATE = 44100
 """The rate audio is exported at."""
 
 
+def _title_gaps() -> tuple[float, float]:
+    """The room under the title and above the composer chosen in Options, in staff spaces."""
+    return settings.get(settings.SCORE_TITLE_GAP), settings.get(settings.SCORE_SUBTITLE_GAP)
+
+
 def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None) -> None:
     """Render a score's performance with the built-in synthesiser and write it as WAV or MP3.
 
@@ -1290,6 +1295,7 @@ class MainWindow(QMainWindow):
                 margin_mm=settings.get(settings.SCORE_MARGIN),
                 line_space=settings.get(settings.SCORE_LINE_SPACE),
                 staff_space=settings.get(settings.SCORE_STAFF_SPACE),
+                title_gaps=_title_gaps(),
             )
         elif kind == "png":
             export_png(path, score, self._music_font)
@@ -1407,6 +1413,7 @@ class MainWindow(QMainWindow):
             settings.get(settings.SCORE_MARGIN),
             settings.get(settings.SCORE_LINE_SPACE),
             settings.get(settings.SCORE_STAFF_SPACE),
+            _title_gaps(),
         )
 
     def _paper_spaces(self) -> tuple[float, float]:

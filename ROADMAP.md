@@ -120,7 +120,10 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **A9 Title, subtitle and composer.** Change them in Write mode (on the page or from the
   ribbon), not only in the text; set the room between the title, the subtitle and the composer
   in Options, next to the margins; the page view and the PDF follow. *Done when* tests edit
-  each by the interface and show each gap following its setting.
+  each by the interface and show each gap following its setting. *2026-11-22:* the room
+  under the title and above the composer is in Options (Space between title and subtitle,
+  Space above the composer), larger by default, followed by the page view and the PDF.
+  Open: editing the titles in Write mode.
 - [ ] **A10 Directions for speed and character.** Tempo markings (Allegro, Andante, ♩ = 120,
   rit., accel., a tempo) and expression texts (dolce, espressivo, cantabile, con fuoco,
   maestoso, agitato), from the ribbon with presets and free text, written as LilyPond
@@ -341,9 +344,11 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
   2026-11-22), on the ribbon and in the Edit menu. *Done when* a UI test sees them follow
   the editor's history.
-- [ ] **G16 The Seikilos page** (user, 2026-11-22): ~~the title is not "Seikilos song" (use
-  "The Epitaph of Seikilos")~~ *done, with the user's drawing of Seikilos over the title
-  (`\image` in the header's dedication)*; under the score, the summary of the Wikipedia article with
+- [x] **G16 The Seikilos page** (user, 2026-11-22): ~~the title is not "Seikilos song" (use
+  "The Epitaph of Seikilos")~~ *done; the user's drawing of Seikilos stands over the
+  composer's name (`\image` in the composer's markup); the summary, the distich and the
+  link are `\markup` paragraphs after the music, drawn under it; one page (checked by a PDF
+  export)*; under the score, the summary of the Wikipedia article with
   the distich and a link to the article, to show what text under a score can do; all of it
   on one page. Mind the licence: write our own summary rather than copy the article.
 
@@ -390,7 +395,10 @@ Bugs that stop real use first, then what the user asked for most recently.
 The goal: an extension of LilyPond that has all of LaTeX's capabilities, some more, and
 LilyPond's own. To be designed in an ADR before code; the user decides the open questions.
 
-- [ ] **L1 The design (ADR).** Open questions: must every file stay valid LilyPond (the
+- [ ] **L1 The design (ADR).** Discussed in `docs/adr/006-score-format.md` (open; decide
+  after much thought: the text mode and CLI file may become an extended LilyPond/LaTeX type,
+  and it is not known whether LaTeX can carry everything, such as freehand scribbles). Open
+  questions: must every file stay valid LilyPond (the
   extensions in a form LilyPond ignores or understands), or is it a new format that exports
   LilyPond and LaTeX? Which LaTeX: the whole of it through a TeX engine the user installs, or a
   subset typeset by Euterpes? What is "some more" (practice notes, analysis symbols, links to

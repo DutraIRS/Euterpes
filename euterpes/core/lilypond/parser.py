@@ -47,7 +47,16 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     VoiceNumberNode,
 )
-from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TextMark, TimeSignature
+from euterpes.core.model import (
+    Barline,
+    BeamMark,
+    Clef,
+    EventKind,
+    Paragraph,
+    Span,
+    TextMark,
+    TimeSignature,
+)
 from euterpes.core.text import N_
 
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
@@ -111,6 +120,9 @@ HARMLESS_AFTER_NOTE = frozenset(
     | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
     | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
 )
+
+MARKUP_GLYPHS = frozenset({"musicglyph", "char", "note-by-number", "note", "image"})
+"""Markup commands that draw a sign of their own: at the top of a markup, one ends it."""
 
 MARKUP_ARGUMENTS = {
     "image": 2,
@@ -204,6 +216,8 @@ class ParsedFile:
     music: Node | None = None
     header: dict[str, str] = field(default_factory=dict)
     diagnostics: list[Diagnostic] = field(default_factory=list)
+    paragraphs: list[Paragraph] = field(default_factory=list)
+    """The ``\\markup`` blocks written outside the music, as words set under it."""
 
 
 def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
@@ -382,9 +396,15 @@ class _Parser:
             self._take()
             start = self._index
             self._skip_markup()
-            image = _image_of(self._tokens[start : self._index])
+            end = self._index
+            image = _image_of(self._tokens[start:end])
             if image:
                 target[IMAGE_FIELD + name.text] = image
+            self._index = start  # read it again for its words: "Seikilos" under a picture
+            found = self._markup_words()
+            self._index = end
+            if found is not None:
+                target[name.text] = found[0]
         elif self._peek() is not None:
             self._take()
 
@@ -416,9 +436,22 @@ class _Parser:
                 self._top_level_item()
 
     def _kept_markup(self) -> None:
+        r"""A ``\markup`` outside the music: words set under it, a link kept with them."""
         start = self._take().start
+        first = self._index
         self._skip_markup()
-        self._kept("markup", start)
+        end = self._index
+        tokens = self._tokens[first:end]
+        self._index = first
+        found = self._markup_words()
+        self._index = end
+        if found is None:
+            self._kept("markup", start)
+            return
+        names = {t.text for t in tokens if t.kind is TokenKind.COMMAND}
+        centred = bool(names & {"\\fill", "\\center", "\\centre"})
+        text, italic, bold = found
+        self.result.paragraphs.append(Paragraph(text, italic, bold, centred, _url_of(tokens)))
 
     # Music ---------------------------------------------------------------------------------
 
@@ -1130,7 +1163,10 @@ class _Parser:
             token = self._peek()
             assert token is not None
             if token.kind is TokenKind.COMMAND:
-                self._markup_arguments(self._markup_command(self._take()))
+                name = self._markup_command(self._take())
+                self._markup_arguments(name)
+                if name in MARKUP_GLYPHS:  # a sign of its own, \image's file and all: done
+                    return
                 continue
             if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
                 self._skip_block()
@@ -1160,7 +1196,7 @@ class _Parser:
                 styles.add(name)
                 words.extend(self._markup_arguments(name))
                 # \markup \italic "x": the shaping goes on to what follows; a glyph ends it.
-                if depth <= 0 and name in MARKUP_ARGUMENTS:
+                if depth <= 0 and name in MARKUP_GLYPHS:
                     break
                 continue
             depth += _MARKUP_DEPTH.get(token.kind, 0)
@@ -1195,6 +1231,8 @@ class _Parser:
     def _markup_arguments(self, name: str) -> list[str]:
         """Take the arguments a markup command needs; a metronome note becomes its sign."""
         taken = [self._take().text for _ in range(MARKUP_ARGUMENTS.get(name, 0)) if self._peek()]
+        if name == "image" and self._at(TokenKind.STRING):
+            self._take()  # the file: a picture has no words
         if name in ("note-by-number", "note") and taken:
             log = taken[0].lstrip("#").strip('"').split(".")[0]
             return [NOTE_SIGNS.get(log, "♩")]
@@ -1291,6 +1329,16 @@ class _MarkCollector:
             tuple(self.texts),
             tuple(self.pedal),
         )
+
+
+def _url_of(tokens: Sequence[Token]) -> str:
+    r"""The address of a ``\with-url "https://..."`` in a markup, or empty."""
+    words = [t for t in tokens if t.kind is not TokenKind.SPACE and t.text.strip()]
+    for index in range(len(words) - 3):
+        joined = "".join(t.text for t in words[index : index + 3])
+        if joined == "\\with-url" and words[index + 3].kind is TokenKind.STRING:
+            return _unquoted(words[index + 3].text)
+    return ""
 
 
 IMAGE_FIELD = "image:"

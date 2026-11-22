@@ -90,7 +90,8 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
 
     Diagnostics found while interpreting are added to ``parsed.diagnostics``.
     """
-    return _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
+    score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
+    return replace(score, paragraphs=tuple(parsed.paragraphs)), syntax
 
 
 class _Voice:

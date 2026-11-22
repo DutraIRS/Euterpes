@@ -44,10 +44,16 @@ def _layout(
     seconds_at: Callable[[Fraction], float] | None,
     line_space: float = LINE_SPACE,
     staff_space: float = STAFF_SPACE,
+    title_gaps: tuple[float, float] = (1.2, 0.6),
 ) -> Layout:
     spacing = Spacing.CONSTANT_SPEED if constant_speed else Spacing.ENGRAVED
     options = LayoutOptions(
-        width=width, spacing=spacing, system_distance=line_space, staff_distance=staff_space
+        width=width,
+        spacing=spacing,
+        system_distance=line_space,
+        staff_distance=staff_space,
+        title_gap=title_gaps[0],
+        subtitle_gap=title_gaps[1],
     )
     return layout_score(score, options, seconds_at)
 
@@ -62,6 +68,7 @@ def export_pdf(
     margin_mm: float = MARGIN_MM,
     line_space: float = LINE_SPACE,
     staff_space: float = STAFF_SPACE,
+    title_gaps: tuple[float, float] = (1.2, 0.6),
 ) -> int:
     """Write the score as a PDF of the given paper, A4 until one is chosen.
 
@@ -85,7 +92,7 @@ def export_pdf(
     area = writer.pageLayout().paintRectPixels(PDF_DPI)
     zoom = STAFF_SPACE_MM / 25.4 * PDF_DPI
     width = area.width() / zoom - 6.0
-    layout = _layout(score, width, constant_speed, seconds_at, line_space, staff_space)
+    layout = _layout(score, width, constant_speed, seconds_at, line_space, staff_space, title_gaps)
     zoom = min(zoom, area.width() / layout.width)
     page_height = area.height() / zoom - 4.0
     pages = page_breaks(layout, page_height)

@@ -8,17 +8,19 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse
 from euterpes.core.engraving.drawing import (
+    TEXT_SIZE,
     Drawn,
     Head,
     SystemDrawer,
     group_signs,
     opening_signs,
+    text_width,
 )
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
@@ -315,6 +317,12 @@ def layout_score(
         )
         boxes.update({event_id: box.moved(margin, dy) for event_id, box in lines.boxes.items()})
         y = bottom + dy + options.system_distance
+    if systems and score.paragraphs and options.title:
+        # Words written after the music are set under its last line, and travel with it.
+        last = systems[-1]
+        words, foot = _paragraphs(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
+        systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
+        y = foot + options.system_distance
     return Layout(
         width=options.width + 2 * margin,
         height=y,
@@ -425,27 +433,101 @@ PICTURE_WIDTH_RATIO = 0.75
 
 def _dedication_picture(score: Score, middle: float) -> Picture | None:
     r"""The picture of ``dedication = \markup \image #Y #16 "file.png"``, or None."""
-    written = score.header_field("image:dedication")
+    return _field_picture(score, "dedication", middle, Anchor.CENTRE)
+
+
+TITLE_SIZE, SUBTITLE_SIZE, COMPOSER_SIZE = 3.0, 1.8, 1.6
+"""The sizes of the title, the subtitle and the composer's name, in staff spaces."""
+
+ASCENT, DESCENT = 0.8, 0.25
+"""How far letters reach above and below their baseline, per unit of size."""
+
+TITLE_BASELINE = 3.5
+"""Where the title's baseline stands under the top of the header, in staff spaces."""
+
+
+def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primitive]:
+    """The title, the subtitle under it and the composer's name on the right, under both.
+
+    The free room between the title and the subtitle, and between them and the composer, is
+    the layout options' ``title_gap`` and ``subtitle_gap``.
+    """
+    items: list[Primitive] = []
+    y, size = TITLE_BASELINE - TITLE_SIZE * ASCENT, 0.0  # the foot of what is set so far
+    if score.title:
+        y, size = TITLE_BASELINE, TITLE_SIZE
+        items.append(Text(middle, y, score.title, TITLE_SIZE, Anchor.CENTRE, TextStyle.BOLD))
+    subtitle = score.header_field("subtitle")
+    if subtitle:
+        y = y + size * DESCENT + options.title_gap + SUBTITLE_SIZE * ASCENT
+        size = SUBTITLE_SIZE
+        items.append(Text(middle, y, subtitle, SUBTITLE_SIZE, Anchor.CENTRE))
+    composer = score.header_field("composer")
+    if composer:
+        right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
+        y = y + size * DESCENT + options.subtitle_gap + COMPOSER_SIZE * ASCENT
+        picture = _field_picture(score, "composer", right, Anchor.RIGHT)
+        if picture is not None:  # the picture stands over the name, which goes under it
+            items.append(picture)
+            y = max(y, picture.y + picture.height + PICTURE_GAP + COMPOSER_SIZE * ASCENT)
+        items.append(Text(right, y, composer, COMPOSER_SIZE, Anchor.RIGHT))
+    return items
+
+
+def _field_picture(score: Score, name: str, x: float, anchor: Anchor) -> Picture | None:
+    r"""The picture of a header field (``\image`` in its markup), its top at the header's top."""
+    written = score.header_field("image:" + name)
     if not written:
         return None
     axis, size, path = written.split(" ", 2)
     height = float(size) if axis == "Y" else float(size) * PICTURE_WIDTH_RATIO
-    return Picture(middle, TOP_MARGIN, height, path)
+    return Picture(x, TOP_MARGIN, height, path, anchor)
 
 
-def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primitive]:
-    """The title, the subtitle and the composer."""
+PARAGRAPH_SIZE = 1.7
+"""The size of words set under the music, in staff spaces."""
+
+PARAGRAPH_LINE = 2.4
+"""From one line of those words to the next, in staff spaces."""
+
+
+def _paragraphs(
+    score: Score, left: float, width: float, top: float
+) -> tuple[list[Primitive], float]:
+    """The words written after the music, broken into lines of ``width``; and their foot."""
     items: list[Primitive] = []
-    if score.title:
-        items.append(Text(middle, 3.5, score.title, 3.0, Anchor.CENTRE, TextStyle.BOLD))
-    subtitle = score.header_field("subtitle")
-    if subtitle:
-        items.append(Text(middle, 5.5, subtitle, 1.8, Anchor.CENTRE))
-    composer = score.header_field("composer")
-    if composer:
-        right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
-        items.append(Text(right, 7.0 if subtitle else 6.0, composer, 1.6, Anchor.RIGHT))
-    return items
+    y = top
+    for paragraph in score.paragraphs:
+        style = (
+            TextStyle.BOLD
+            if paragraph.bold
+            else TextStyle.ITALIC
+            if paragraph.italic
+            else TextStyle.REGULAR
+        )
+        for line in _broken(paragraph.text, width):
+            y += PARAGRAPH_LINE
+            x, anchor = (
+                (left + width / 2, Anchor.CENTRE) if paragraph.centred else (left, Anchor.LEFT)
+            )
+            items.append(Text(x, y, line, PARAGRAPH_SIZE, anchor, style, url=paragraph.url))
+        y += PARAGRAPH_LINE * 0.4
+    return items, y + PARAGRAPH_SIZE * DESCENT
+
+
+def _broken(text: str, width: float) -> list[str]:
+    """Words set in lines no wider than ``width``, as many on each as fit."""
+    lines: list[str] = []
+    for words in text.split("\n"):
+        line = ""
+        for word in words.split():
+            longer = f"{line} {word}" if line else word
+            if line and text_width(longer) * PARAGRAPH_SIZE / TEXT_SIZE > width:
+                lines.append(line)
+                longer = word
+            line = longer
+        lines.append(line)
+    return lines
 
 
 def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:

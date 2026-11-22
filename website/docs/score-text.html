@@ -11,7 +11,7 @@
   \layout { }
 }
 </code></pre>
-<p>The bundled <code>euterpes/resources/scores/welcome.ly</code> (<em>The Epitaph of Seikilos</em>, with a drawing over its title and its words in Greek and in Latin letters) is a larger example.</p>
+<p>The bundled <code>euterpes/resources/scores/welcome.ly</code> (<em>The Epitaph of Seikilos</em>, with a drawing over the composer's name, a page of words under the music, and its words in Greek and in Latin letters) is a larger example.</p>
 <h2 id="what-is-understood">What is understood</h2>
 <p>Euterpes reads the common part of LilyPond, including the seven pieces of the library:</p>
 <ul>
@@ -20,9 +20,10 @@
 <li>clefs, keys, metres, tempo marks and repeats,</li>
 <li>dynamics, articulations, fermatas, trills and the other common ornaments and marks,</li>
 <li>the sustain pedal (<code>\sustainOn</code>, <code>\sustainOff</code>), words at notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
-<li>a picture over the title: <code>dedication = \markup \image #Y #16 &quot;picture.png&quot;</code> in the
-<code>\header</code>, the PNG beside the score (16 is its height in staff spaces); LilyPond 2.24 and
-later print it the same way,</li>
+<li>a picture over the composer's name: <code>composer = \markup \right-column { \image #Y #12 &quot;picture.png&quot; &quot;Name&quot; }</code> in the <code>\header</code>, the PNG beside the score (12 is its height in
+staff spaces), or over the title, as a <code>dedication</code>; LilyPond 2.24 and later print it too,</li>
+<li>words under the music: each top-level <code>\markup</code> after it is a paragraph (<code>\wordwrap-string</code>,
+<code>\fill-line</code> to centre, <code>\italic</code>, <code>\bold</code>, <code>\with-url</code> for a link),</li>
 <li>staves hidden while empty, also on the first line, with
 <code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>.</li>
 </ul>

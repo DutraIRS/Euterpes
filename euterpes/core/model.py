@@ -144,6 +144,26 @@ class Syllable:
 
 
 @dataclass(frozen=True, slots=True)
+class Paragraph:
+    r"""Words set under the music, from a ``\markup`` written after it in the file.
+
+    Attributes:
+        text: The words, as they are shown.
+        italic: Whether they are set in italics.
+        bold: Whether they are set in bold.
+        centred: Whether each line is centred (``\fill-line``, ``\center-column``), not
+            set from the left.
+        url: The address of a link (``\with-url``), or empty.
+    """
+
+    text: str
+    italic: bool = False
+    bold: bool = False
+    centred: bool = False
+    url: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class TextMark:
     """Words written at a note: a direction, an expression, a comment, an emoji.
 
@@ -448,6 +468,8 @@ class Score:
     voltas: tuple[Volta, ...] = ()
     header: tuple[tuple[str, str], ...] = ()
     lyrics: tuple[LyricLine, ...] = ()
+    paragraphs: tuple[Paragraph, ...] = ()
+    """Words set under the music, in text order."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

@@ -143,7 +143,14 @@ class ScorePainter:
             return
         height = picture.height * zoom
         width = height * image.width() / image.height()
-        area = QRectF(picture.x * zoom - width / 2, picture.y * zoom, width, height)
+        left = picture.x * zoom - (
+            width
+            if picture.anchor is Anchor.RIGHT
+            else 0.0
+            if picture.anchor is Anchor.LEFT
+            else width / 2
+        )
+        area = QRectF(left, picture.y * zoom, width, height)
         # Scaled once to the pixels it covers: line art drawn far smaller in one step aliases.
         scale = painter.transform().m22() * painter.device().devicePixelRatioF()
         pixels = max(1, round(height * abs(scale)))
@@ -185,6 +192,7 @@ class ScorePainter:
         font.setPixelSize(max(int(text.size * zoom), 6))
         font.setBold(text.style is TextStyle.BOLD)
         font.setItalic(text.style is TextStyle.ITALIC)
+        font.setUnderline(bool(text.url))  # a link reads as one
         painter.setFont(font)
         painter.setPen(colour)
         width = painter.fontMetrics().horizontalAdvance(text.text)

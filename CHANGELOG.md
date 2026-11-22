@@ -8,10 +8,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
-- A picture over the title: `dedication = \markup \image #Y #16 "file.png"` in the header
-  is drawn above the title, the PNG found beside the score (LilyPond 2.24 and later print it
-  too). The opening score, now *The Epitaph of Seikilos*, has a pen drawing of Seikilos with
-  his lyre over its title.
+- More room between the title, the subtitle and the composer, and Options to set it: *Space
+  between title and subtitle* and *Space above the composer*; the page view and the PDF
+  follow.
+- Words after the music: each top-level `\markup` (a `\wordwrap-string` paragraph, a
+  `\fill-line` centred line, `\italic`, `\bold`) is set under the last line of music, and a
+  `\with-url` link is underlined and opens with a click. The opening score has a summary of
+  the epitaph, the stone's distich in Greek and English, and a link to the Wikipedia article,
+  on one page; the drawing of Seikilos stands over his name.
+- A picture in a header field: `\image #Y #12 "file.png"` in the composer's (or a
+  dedication's) `\markup` is drawn above the name (or the title), the PNG found beside the
+  score; LilyPond 2.24 and later print it the same way. The opening score is now *The
+  Epitaph of Seikilos*.
 - The sustain pedal: `\sustainOn` and `\sustainOff` are read, drawn as *Ped.* and a star
   on a line under the dynamics, and played: a note sounds on until the pedal lifts, and the
   pedal of a piano holds both of its staves (the MIDI export too). The Score tab's Pedal

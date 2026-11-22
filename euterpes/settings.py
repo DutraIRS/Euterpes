@@ -34,6 +34,8 @@ SCORE_FOLLOW = "score/follow"  # one system on show, the bars moving past a fixe
 SCORE_MARGIN = "score/marginMm"  # the blank rim of a printed page, in millimetres
 SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in staff spaces
 SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
+SCORE_TITLE_GAP = "score/titleGap"  # free room between title and subtitle, in staff spaces
+SCORE_SUBTITLE_GAP = "score/subtitleGap"  # free room above the composer, in staff spaces
 SCORE_THEME = (
     "score/theme"  # the score's own look: match | light | dark | sepia | midnight | contrast
 )
@@ -99,6 +101,8 @@ DEFAULTS: dict[str, Any] = {
     SCORE_MARGIN: 20.0,
     SCORE_LINE_SPACE: 8.0,
     SCORE_STAFF_SPACE: 7.0,
+    SCORE_TITLE_GAP: 1.2,
+    SCORE_SUBTITLE_GAP: 0.6,
     SCORE_THEME: "light",
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,

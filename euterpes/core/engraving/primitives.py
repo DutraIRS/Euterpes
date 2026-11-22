@@ -107,6 +107,8 @@ class Text:
     anchor: Anchor = Anchor.LEFT
     style: TextStyle = TextStyle.REGULAR
     event_id: int | None = None
+    url: str = ""
+    """The address the words link to, or empty."""
 
     def moved(self, dx: float, dy: float) -> Text:
         """The same text, moved."""
@@ -115,7 +117,7 @@ class Text:
 
 @dataclass(frozen=True, slots=True)
 class Picture:
-    r"""An image file, as ``\image`` puts one in a markup: centred on ``x``, its top at ``y``.
+    r"""An image file, as ``\image`` puts one in a markup: set on ``x`` by its anchor, top at ``y``.
 
     ``height`` is in staff spaces; the width follows the image's own proportions. ``path`` is
     as written: the painter finds it beside the score, or among the bundled scores.
@@ -125,6 +127,7 @@ class Picture:
     y: float
     height: float
     path: str
+    anchor: Anchor = Anchor.CENTRE
     event_id: int | None = None
 
     def moved(self, dx: float, dy: float) -> Picture:

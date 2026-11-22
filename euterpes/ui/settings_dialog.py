@@ -161,6 +161,17 @@ class OptionsDialog(QDialog):
         self.staff_space.setToolTip(
             _("The free room between the staves of one line of music, in staff spaces.")
         )
+        self.title_gap = self._measure(settings.SCORE_TITLE_GAP, 0.0, 12.0, 0.2, "")
+        self.title_gap.setToolTip(
+            _("The free room between the title and the subtitle, in staff spaces.")
+        )
+        self.subtitle_gap = self._measure(settings.SCORE_SUBTITLE_GAP, 0.0, 12.0, 0.2, "")
+        self.subtitle_gap.setToolTip(
+            _(
+                "The free room between the subtitle (or the title) and the composer, in staff "
+                "spaces."
+            )
+        )
         self.font_size = QSpinBox()
         self.font_size.setRange(8, 28)
         self.font_size.setSuffix(" pt")
@@ -182,6 +193,8 @@ class OptionsDialog(QDialog):
         form.addRow(_("Page margins"), self.margin)
         form.addRow(_("Space between lines of music"), self.line_space)
         form.addRow(_("Space between staves"), self.staff_space)
+        form.addRow(_("Space between title and subtitle"), self.title_gap)
+        form.addRow(_("Space above the composer"), self.subtitle_gap)
         form.addRow(_("Text size of the editor"), self.font_size)
         lay.addLayout(form)
         lay.addWidget(self.wrap)

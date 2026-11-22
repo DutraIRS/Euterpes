@@ -16,7 +16,7 @@ A minimal score:
 }
 ```
 
-The bundled `euterpes/resources/scores/welcome.ly` (*The Epitaph of Seikilos*, with a drawing over its title and its words in Greek and in Latin letters) is a larger example.
+The bundled `euterpes/resources/scores/welcome.ly` (*The Epitaph of Seikilos*, with a drawing over the composer's name, a page of words under the music, and its words in Greek and in Latin letters) is a larger example.
 
 ## What is understood
 
@@ -27,9 +27,11 @@ Euterpes reads the common part of LilyPond, including the seven pieces of the li
 - clefs, keys, metres, tempo marks and repeats,
 - dynamics, articulations, fermatas, trills and the other common ornaments and marks,
 - the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),
-- a picture over the title: `dedication = \markup \image #Y #16 "picture.png"` in the
-  `\header`, the PNG beside the score (16 is its height in staff spaces); LilyPond 2.24 and
-  later print it the same way,
+- a picture over the composer's name: `composer = \markup \right-column { \image #Y #12
+  "picture.png" "Name" }` in the `\header`, the PNG beside the score (12 is its height in
+  staff spaces), or over the title, as a `dedication`; LilyPond 2.24 and later print it too,
+- words under the music: each top-level `\markup` after it is a paragraph (`\wordwrap-string`,
+  `\fill-line` to centre, `\italic`, `\bold`, `\with-url` for a link),
 - staves hidden while empty, also on the first line, with
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
