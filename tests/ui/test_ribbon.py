@@ -43,6 +43,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 0) == [
         "Mouse",
         "Note",
+        "Rests",
         "Accidentals",
         "Clipboard",
         "Words",
@@ -51,6 +52,19 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 1) == ["Articulations", "Ornaments", "Dynamics", "Signs"]
     assert _captions(ribbon, 2) == ["Clef", "Time", "Transpose"]
     assert _captions(ribbon, 3) == ["Zoom", "Show the score", "Pages", "Text"]
+
+
+def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
+    """However many rows of tools a group has, its caption is at the foot, level with the rest."""
+    ribbon = window._toolbar
+    for index in range(ribbon.tabs.count()):
+        ribbon.tabs.setCurrentIndex(index)
+        qt.processEvents()
+        tops = {
+            g.caption.mapTo(window, g.caption.rect().topLeft()).y()
+            for g in ribbon.page(index).groups
+        }
+        assert len(tops) == 1, ribbon.tabs.tabText(index)
 
 
 def test_every_symbol_sits_in_its_group_on_its_tab(window):

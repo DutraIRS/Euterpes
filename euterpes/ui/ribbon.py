@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QScrollArea,
+    QSizePolicy,
     QStackedWidget,
     QStyle,
     QTabBar,
@@ -43,10 +44,12 @@ class RibbonGroup(QFrame):
         column.setSpacing(0)
         self._row = QHBoxLayout()
         self._row.setSpacing(2)
-        column.addLayout(self._row, 1)
+        column.addLayout(self._row)
+        column.addStretch(1)  # the room left over goes here, so every caption sits at the foot
         self.caption = QLabel(caption)
         self.caption.setObjectName("RibbonCaption")
-        self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
+        self.caption.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         column.addWidget(self.caption)
 
     def add_large(self, button: QToolButton) -> QToolButton:
