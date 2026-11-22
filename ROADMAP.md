@@ -166,8 +166,9 @@ Bugs that stop real use first, then what the user asked for most recently.
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
   groups that use the width, and the A11 tools where a musician looks for them. *Done when*
   screenshots at 100 % and 150 % in light and dark look orderly and every tool is reachable.
-- [ ] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
-  and drag to move the view in any direction. *Done when* a UI test pans both ways.
+- [x] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
+  and drag to move the view in any direction. *Done when* a UI test pans both ways. *Done
+  2026-11-22.*
 - [ ] **A19 Dragging sideways is hard** (user, 2026-11-22: "it's so hard to drag
   horizontally"). Ask which drag: moving a note to another beat (not offered at all
   today: notes move only up and down), or scrolling the view sideways (A18). *Done when* the

@@ -215,6 +215,8 @@ class ScoreView(QWidget):
         self._marks: Mapping[int, Verdict] = {}
         self._drag: _Drag | None = None
         self._band: tuple[QPointF, QPointF, bool] | None = None
+        self._pan: tuple[QPointF, int, int] | None = None
+        """Where the middle button was pressed, on the screen, and the scroll bars then."""
         self._hover: frozenset[int] = frozenset()
         self._loop: tuple[Fraction, Fraction] | None = None
         self._bars: tuple[int, int] | None = None
@@ -1166,6 +1168,9 @@ class ScoreView(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Select the note or rest under the mouse, ready to drag it; or report the place."""
         super().mousePressEvent(event)
+        if event.button() is Qt.MouseButton.MiddleButton:
+            self._start_pan(event)
+            return
         if self._layout is None or event.button() is not Qt.MouseButton.LeftButton:
             return
         if event.modifiers() & Qt.KeyboardModifier.AltModifier:
@@ -1208,6 +1213,9 @@ class ScoreView(QWidget):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While a note is held, move its ghost up or down the staff, a step at a time."""
+        if self._pan is not None and event.buttons() & Qt.MouseButton.MiddleButton:
+            self._move_pan(event)
+            return
         if self._bars is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._choose_bars(event, starting=False)
             return
@@ -1228,6 +1236,26 @@ class ScoreView(QWidget):
             self.setCursor(Qt.CursorShape.SizeVerCursor)
             self.drag_moved.emit(drag.event_id, drag.note, steps)
             self.update()
+
+    def _start_pan(self, event: QMouseEvent) -> None:
+        """The middle button is pressed: hold the score, ready to move it in any direction."""
+        area = self._scroll_area()
+        if area is None:
+            return
+        across, down = area.horizontalScrollBar().value(), area.verticalScrollBar().value()
+        self._pan = (event.globalPosition(), across, down)
+        self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+    def _move_pan(self, event: QMouseEvent) -> None:
+        """Move the score with the mouse while the middle button is held."""
+        area = self._scroll_area()
+        if area is None or self._pan is None:
+            return
+        start, across, down = self._pan
+        moved = event.globalPosition() - start
+        area.horizontalScrollBar().setValue(across - round(moved.x()))
+        area.verticalScrollBar().setValue(down - round(moved.y()))
+        self.page_changed.emit()
 
     def _drag_target(self, drag: _Drag, steps: int) -> tuple[int | None, int]:
         """Where a dragged note lands: the other staff of its instrument or None, and its steps.
@@ -1281,6 +1309,10 @@ class ScoreView(QWidget):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Let go: finish a dragged note, a rectangle, or a click on the bare staff."""
+        if event.button() is Qt.MouseButton.MiddleButton:
+            self._pan = None
+            self.unsetCursor()
+            return
         if self._bars is not None:
             self._finish_bars()
             return
