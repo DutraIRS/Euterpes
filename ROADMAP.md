@@ -294,7 +294,7 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **G9 Options has every option.** Themes (now only in View ▸ Theme), the score's theme and
   every other preference belong in Options too. *Done when* a test finds each setting of
   `settings.py` shown in Options.
-- [ ] **G10 The View tab's Text button on the Practice page.** It shows and hides the LilyPond
+- [x] **G10 The View tab's Text button on the Practice page.** *Done 2026-11-22:* hidden there. It shows and hides the LilyPond
   text, which cannot show while practising, so there it does nothing (`image-2.png`): hide it
   on that page.
 - [x] **G11 The score view.** Pages of real paper (A3 to Tabloid, custom, sideways) with the PDF

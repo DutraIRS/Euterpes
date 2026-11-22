@@ -98,6 +98,7 @@ def test_the_tab_and_the_sash_step_aside_on_the_practice_page(qt, shown):
     qt.processEvents()
     assert not shown._sash.isVisible()
     assert not shown._ribbon.isVisible(), "a tab that cannot show the text is not offered"
+    assert not shown._text_group.isVisibleTo(shown), "nor the View tab's Text button"
     shown.show_page(WRITE)
     qt.processEvents()
     assert shown._sash.isVisible() and shown._ribbon.isVisible()

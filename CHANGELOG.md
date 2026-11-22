@@ -53,6 +53,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - The text tab's arrow pointed the wrong way when Euterpes started with the text hidden: the
   toggle was already in that state, so the tab was never told.
+- The View tab's Text button did nothing on the Practice page, where the text cannot show; it
+  is not offered there.
 - The practice panel could come back no wider than nothing: sizes set while it was hidden (a
   dragged divide, the text hidden or shown on the Write page) kept 0 for it. It gets its width
   back when the Practice page opens. A library piece opens named after itself, not as a changed

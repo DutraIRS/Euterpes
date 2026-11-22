@@ -517,6 +517,7 @@ class MainWindow(QMainWindow):
             self._page_group.add_widget(widget)
         self._page_tools = [back, forward]
         text = page.add_group(_("Text"))
+        self._text_group = text  # put away on the Practice page, where the text cannot show
         text.add_large(
             self._tool(
                 "panel",
@@ -822,6 +823,7 @@ class MainWindow(QMainWindow):
         practicing = index == PRACTICE
         self._text_panel.setVisible(not practicing and self._text_toggle.isChecked())
         self._sash.set_available(not practicing)  # the text cannot show while practicing
+        self._text_group.setVisible(not practicing)
         self._panel.setVisible(practicing)
         self._keyboard.setVisible(practicing)
         for tab in EDIT_TABS if practicing else ():
