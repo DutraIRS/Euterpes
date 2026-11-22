@@ -45,6 +45,7 @@ ARTICULATION_FORMS = {
     "prallprall": (r"\prallprall", r"-\prallprall", r"^\prallprall", r"_\prallprall"),
     "turn": (r"\turn", r"-\turn", r"^\turn", r"_\turn"),
     "segno": (r"\segno", r"-\segno", r"^\segno", r"_\segno"),
+    "coda": (r"\coda", r"-\coda", r"^\coda", r"_\coda"),
 }
 """How each articulation the staff offers may be written; the first form is the one added."""
 
@@ -1050,7 +1051,7 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
         at, _form = existing
         brace_open = document.text.find("{", start + at)
         if brace_open >= 0:
-            brace_close = document.text.find("}", brace_open)
+            brace_close = _closing_brace(document.text, brace_open)
             if brace_close >= 0:
                 if not text:
                     edit = (start + at, brace_close + 1, "")
@@ -1061,3 +1062,112 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
         return _settle(document, [], {event_id}, span.start)
     edit = (span.end, span.end, f"{_MARKUP_START} {{ {text} }}")
     return _settle(document, [edit], {event_id}, span.start)
+
+
+def _closing_brace(text: str, opening: int) -> int:
+    """Where the brace that closes the one at ``opening`` is, or -1 if it is never closed."""
+    depth = 0
+    for index in range(opening, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return index
+    return -1
+
+
+# Repeats -----------------------------------------------------------------------------------
+
+
+def _balanced(document: Document, start: int, end: int) -> bool:
+    """Whether the text from ``start`` to ``end`` opens and closes its braces and ``<< >>``."""
+    depth = 0
+    for token in document.tokens:
+        if start <= token.start < end:
+            if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
+                depth += 1
+            elif token.kind in (TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS):
+                depth -= 1
+            if depth < 0:
+                return False
+    return depth == 0
+
+
+def _stretch(document: Document, events: Sequence[Event], low: Fraction, high: Fraction) -> Span:
+    """Where a voice's music from ``low`` to ``high`` is written, or an empty span if nowhere.
+
+    Raises:
+        EditError: If a note crosses either end, or the music is not written plainly in order.
+    """
+    inside = [e for e in events if low <= e.onset and e.onset + e.length <= high and e.length]
+    if any(
+        e.onset < low < e.onset + e.length or e.onset < high < e.onset + e.length for e in events
+    ):
+        raise EditError(N_("A note crosses the start or end of the repeat"))
+    if not inside:
+        return Span(0, 0)
+    if any(e.span is None for e in inside):
+        raise EditError(N_("Make this repeat in the text: some notes are not written on their own"))
+    start = min(e.span.start for e in inside if e.span)
+    end = max(e.span.end for e in inside if e.span)
+    if not _balanced(document, start, end):
+        raise EditError(N_("The repeat would cross a brace of the text; make it in the text"))
+    return Span(start, end)
+
+
+def _repeat_ranges(
+    document: Document, event_ids: Iterable[int], endings: bool
+) -> list[tuple[Fraction, Fraction]]:
+    """The stretches of time a repeat is made of: the body, then the two endings if asked."""
+    ids = set(event_ids)
+    chosen = [e for e in document.score.events() if e.id in ids]
+    if not chosen:
+        raise EditError(N_("Select the notes to repeat first"))
+    start = min(e.onset for e in chosen)
+    end = max(e.onset + e.length for e in chosen)
+    if not endings:
+        return [(start, end)]
+    last = document.score.bar_at(end - Fraction(1, 1024))
+    after = document.score.bar_at(end)
+    if last is None or last.start <= start:
+        raise EditError(N_("Select two bars or more: the last one becomes the first ending"))
+    if after is None or after.start != end:
+        raise EditError(N_("The second ending is the bar after the selection; there is none"))
+    return [(start, last.start), (last.start, end), (end, after.end)]
+
+
+def _joined_parts(document: Document, before: Span, after: Span, joint: str) -> _Edit:
+    """Close one part of a repeat and open the next, in place of a bar check between them."""
+    if document.text[before.end : after.start].strip() in ("", "|"):
+        return (before.end, after.start, joint)
+    return (before.end, before.end, joint.rstrip())
+
+
+def make_repeat(document: Document, event_ids: Iterable[int], endings: bool = False) -> TextEdit:
+    r"""Repeat the selected music once, in every staff: ``\repeat volta 2 { ... }``.
+
+    With ``endings``, the last selected bar becomes the first ending and the bar after the
+    selection the second: ``\repeat volta 2 { ... } \alternative { { ... } { ... } }``.
+
+    Raises:
+        EditError: If nothing is selected, a note crosses the ends of the repeat, the music
+            is not written plainly, or there is no bar for the second ending.
+    """
+    ranges = _repeat_ranges(document, event_ids, endings)
+    edits: list[_Edit] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            spans = [_stretch(document, voice.events, low, high) for low, high in ranges]
+            written = [span for span in spans if span.end]
+            if not written:
+                continue
+            if len(written) < len(spans):
+                raise EditError(N_("Every voice needs music in each part of the repeat"))
+            edits.append((spans[0].start, spans[0].start, r"\repeat volta 2 { "))
+            if endings:
+                edits.append(_joined_parts(document, spans[0], spans[1], r" } \alternative { { "))
+                edits.append(_joined_parts(document, spans[1], spans[2], " } { "))
+                edits.append((spans[2].end, spans[2].end, " } }"))
+            else:
+                edits.append((spans[0].end, spans[0].end, " }"))
+    if not edits:
+        raise EditError(N_("Select the notes to repeat first"))
+    return _settle(document, edits, set(), min(start for start, _end, _new in edits))

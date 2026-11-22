@@ -132,8 +132,9 @@ Bugs that stop real use first, then what the user asked for most recently.
     (click a note in Write mode, then the tool): the user's exact steps are needed;
   - missing: ~~double sharp and double flat; a natural on a note that is already natural (a
     reminder accidental, LilyPond's `!` and `?`); rests of every value, easy to find ("where
-    are the silence symbols?")~~ *done 2026-11-22: the Accidentals and Rests groups*; repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
-    brackets (1., 2., 3.); rehearsal marks; key and time signature changes at the selection.
+    are the silence symbols?")~~ *done 2026-11-22: the Accidentals and Rests groups*; ~~repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
+    brackets (1., 2., 3.)~~ *done 2026-11-22: the Repeats group of the Score tab; repeats and
+    endings play as written; D.C. and D.S. are drawn, not yet followed by playback*; rehearsal marks; key and time signature changes at the selection.
   *Done when* a UI test applies each from the ribbon, each is undone by one Undo, and each is
   drawn and played as written.
 - [ ] **A12 A freehand scribble tool** in Write mode: draw on the score with the mouse or a pen,

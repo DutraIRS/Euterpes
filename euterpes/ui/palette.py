@@ -182,8 +182,33 @@ GROUPS: tuple[SymbolGroup, ...] = (
         2,
         (
             Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
-            Symbol("mark segno", "", N_("Segno")),  # segno
             Symbol("text", "T", N_("Text or emoji above the note")),
+        ),
+    ),
+    SymbolGroup(
+        N_("Repeats"),
+        "score",
+        4,
+        (
+            # repeatLeft, repeatRight
+            Symbol("repeat", "", N_("Repeat the selected bars")),
+            Symbol(
+                "endings",
+                "1. 2.",
+                N_("Repeat with two endings: the last selected bar, then the bar after"),
+            ),
+            Symbol("mark segno", "", N_("Segno")),  # segno
+            Symbol("mark coda", "", N_("Coda")),  # coda
+            Symbol(
+                r"text \italic { D.C. al Fine }", "", N_("Da capo al fine: from the start to Fine")
+            ),  # daCapo
+            # dalSegno, coda
+            Symbol(
+                r"text \italic { D.S. al Coda }",
+                "",
+                N_("Dal segno al coda: from the segno, then to the coda"),
+            ),
+            Symbol(r"text \italic { Fine }", "Fine", N_("Fine: where the piece ends")),
         ),
     ),
     SymbolGroup(
@@ -233,6 +258,9 @@ def symbol_pixmap(music_font: str, symbol: Symbol, pixels: int, ratio: float) ->
         _centred(painter, top, QRectF(0, 0, pixels, pixels / 2))
         _centred(painter, bottom, QRectF(0, pixels / 2, pixels, pixels / 2))
     else:
+        if symbol.glyph.isascii():  # words such as "Fine": the interface's letters, as a direction
+            font = QFont(painter.font())
+            font.setItalic(True)
         font.setPixelSize(round(pixels * 0.72))
         painter.setFont(font)
         _centred(painter, symbol.glyph, QRectF(0, 0, pixels, pixels))

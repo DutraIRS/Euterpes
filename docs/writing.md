@@ -61,6 +61,7 @@ The palette sits above the staff. Click a symbol to apply it to the selected not
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, accent, tenuto, marcato, fermata, trill |
 | Dynamics | pp, p, mp, mf, f, ff |
+| Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
 | Clefs | treble, bass, alto |
 | Metres | 2/4, 3/4, 4/4, 6/8 |
 
