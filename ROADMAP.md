@@ -278,7 +278,8 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **G5 The score has its own theme**, apart from the program's.
 - [x] **G6a The text tab.** A rounded tab pops out of the divide halfway down, with grip dots
   and an arrow: click to hide or show the text, drag to resize. *Checked 2026-11-21.*
-- [ ] **G6 The tab's arrow faces the wrong way at start** (`image.png`). Likely cause: when the
+- [x] **G6 The tab's arrow faces the wrong way at start** (`image.png`). *Fixed 2026-11-22:*
+  the cause below was the one; the tab is told the text's state when it is restored. Likely cause: when the
   program starts with the text hidden the toggle's state does not change, so no signal reaches
   the tab and it keeps the arrow it was built with. *Done when* the arrow points where the text
   will move from the first frame, in tests starting with the text shown and hidden.

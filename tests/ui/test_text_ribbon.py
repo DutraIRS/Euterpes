@@ -142,3 +142,27 @@ def test_dragging_the_sash_follows_the_mouse(qt, shown):
     before = shown._editor.width()
     _drag(qt, sash, QPoint(3, 200), -150)
     assert shown._editor.width() == pytest.approx(before - 150, abs=2)
+
+
+@pytest.mark.parametrize("shown_at_start", [True, False])
+def test_the_arrow_points_the_right_way_from_the_first_frame(qt, shown_at_start):
+    """Started with the text hidden, the arrow points out (to show it); shown, it points in."""
+    from euterpes import settings
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    settings.put(settings.TEXT_PANEL, shown_at_start)
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    try:
+        assert window._ribbon._shown is shown_at_start
+        assert ("Hide" in window._ribbon.toolTip()) is shown_at_start
+    finally:
+        settings.put(settings.TEXT_PANEL, True)
+        window._session.set_text(window._session._saved)
+        window.close()
