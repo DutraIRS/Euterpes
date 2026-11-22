@@ -1,93 +1,86 @@
-# ADR 6: The score format, LilyPond extended towards LaTeX
+# ADR 6: The score format stays LilyPond
 
-Status: **open, under discussion** (2026-11-22). Nothing here is decided. It records the
-question, what is known, and what must be thought through before any code is written.
+Status: **accepted** (2026-11-22). The details of mathematics are still to be tried.
 
-## The question
+## Context
 
 Euterpes' text mode and command line work on a text file that is the whole truth of a score
-([ADR 3](003-text-is-truth.md)). Today that file is plain LilyPond. The goal is a file type
-that has LilyPond's capabilities, all of LaTeX's, and some more. If plain LilyPond cannot
-express all of LaTeX's features, the file becomes an extended LilyPond/LaTeX type.
+([ADR 3](003-text-is-truth.md)). The question was whether that file should grow into an
+extended LilyPond/LaTeX type, so that a score could hold everything LaTeX can.
 
-It is not yet known whether LaTeX itself can express everything we want. A freehand scribble
-over the score is the first example: it must stay attached to the music while the layout,
-the zoom and the paper change.
+Two things were mixed up in that question, and separating them answers most of it.
 
-## What each can do today
+**A score** is what is printed. Its file only has to organise and typeset music and the words
+around it: titles, annotations, simple sections, tables, headers and footers, spacing,
+margins, indentation, alignment, columns, macros, emoji, pictures and freehand scribbles.
 
-| Wanted | LilyPond | LaTeX | Notes |
-|---|---|---|---|
-| Notes, staves, lyrics, chords | yes | only through LilyPond (lilypond-book, lyluatex) or MusiXTeX | LilyPond is the engraver either way |
-| Titles, paragraphs, fonts, styles | yes, in `\markup` (wordwrap, columns, italic, bold, sizes) | yes | the Seikilos page uses `\markup` today |
-| Pictures | yes: `\image` (PNG, from 2.24) and `\epsfile` | yes: `\includegraphics` | the Seikilos drawing uses `\image` |
-| Links | yes: `\with-url` | yes: `hyperref` | |
-| Sections, lists, tables | crude, by hand in markup | yes | |
-| Mathematics | no | yes | a core LaTeX strength |
-| Footnotes, references, contents, headers and footers | page headers and footers only | yes | |
-| Macros | yes: Scheme, music and markup functions | yes | two different languages |
-| Freehand drawing | as vector paths: `\path` and `\postscript` in markup | as vector paths: TikZ | both can *draw* a scribble; neither *anchors* it to musical time across layouts |
-| Practice data, recordings, sync with audio | no | no | data, not typesetting |
-| Interactive things (playback marks, a cursor) | no | no | the program's own |
+**A library piece** is a score plus everything that is not typesetting: practice logs,
+recordings, audio, playback settings, interactivity. That is data about the score, not its
+appearance.
 
-So "can it draw it" is mostly yes for both. The hard part is meaning: where a scribble belongs
-(bar 12, beat 3, above the soprano) so that it moves with the music. Practice data and
-recordings are not typesetting at all.
+## Decision
 
-## Options
+1. **The score file is plain LilyPond.** Text markup and typesetting decide what the score
+   looks like, and that is the file's only responsibility. Every score stays a file any
+   LilyPond can read.
+2. **What LilyPond lacks is mathematics.** Everything else in the list above it already does,
+   or can do with markup and Scheme:
 
-**A. Stay valid LilyPond.** Extensions go in forms LilyPond understands or ignores: markup,
-custom `\header` fields, Scheme, or structured comments such as `%{ euterpes: ... %}`.
-- For: one file; any LilyPond renders it; nothing to install; ADR 3 holds unchanged.
-- Against: no mathematics, real tables, references or footnotes. A document is a score with
-  text around it, not text with scores in it.
+   | Wanted | In LilyPond |
+   |---|---|
+   | Titles, paragraphs, alignment, indentation, columns | `\header`, `\markup` (`\justify`, `\wordwrap`, `\fill-line`, `\column`, `\center-column`, `\hspace`, `\vspace`) |
+   | Simple sections, tables | top-level `\markup` blocks; tables as columns of columns (or a small markup function) |
+   | Headers, footers, page numbers, margins, spacing | the `\paper` block (`oddHeaderMarkup`, `top-margin`, `indent`, `markup-system-spacing` and so on) |
+   | Macros | music and markup functions |
+   | Emoji | text in a font that has them |
+   | Pictures | `\image` (PNG) and `\epsfile` (EPS) |
+   | Links | `\with-url` |
+   | Freehand scribbles | `\path` in a markup attached to a note, so the scribble moves with its note |
+   | Mathematics | **no** |
 
-**B. A LaTeX document with LilyPond inside** (lilypond-book's `.lytex`, or lyluatex under
-LuaLaTeX).
-- For: all of LaTeX, a well-trodden format, real PDFs.
-- Against: users need a TeX installation (several hundred megabytes). Euterpes would have to
-  typeset LaTeX, or a subset of it, to show it live. Text-is-truth then spans two languages
-  in one file.
+3. **Mathematics comes in as a picture.** A formula is written in TeX notation, typeset to a
+   picture, and the score places it with `\image` or `\epsfile` like any other picture. The
+   score's text keeps the TeX source beside the picture (in a markup function's argument or a
+   structured comment), so the formula can be edited and typeset again. LilyPond keeps
+   arranging everything around it.
+4. **Not all of LaTeX.** If a LaTeX feature needs major gymnastics to fit into a score, it is
+   left out. Real documents with scores inside are already served by `lilypond-book` for
+   those who want them; Euterpes does not have to become one.
+5. **Library data lives outside the score, stored as simply as possible.** A library piece is
+   a folder: the `.ly`, and beside it a `metadata.json`, the recordings, the audio and the
+   practice history. They are not part of the single source of truth for the score's
+   appearance and can change without touching it. (This is close to what the library does
+   today.)
 
-**C. A new Euterpes format, a superset, exporting `.ly` and `.tex`.**
-- For: freedom: scribbles anchored to music, practice data, recordings, anything.
-- Against: lock-in, our own specification and parser to maintain. It loses "your score is
-  just LilyPond", a promise the project makes today.
+## Every platform
 
-**D. Layers.** The `.ly` stays the score. A document file in the manner of lilypond-book
-holds text, mathematics and scores in sequence. What neither expresses (scribbles anchored by
-bar and beat, practice data) goes in a sidecar file beside it, or in structured comments.
-- For: each part in the language made for it; LilyPond and LaTeX users keep their tools.
-- Against: several files to keep together. The sidecar must survive edits that move bars.
+All of this must work on Windows, Linux, Android and iOS. That constrains the design:
 
-## What must be weighed
+- **LilyPond and TeX do not run on Android or iOS.** Euterpes' own engraver draws the score
+  on every platform, so it must read every construct the format allows. LilyPond engraving
+  stays an extra for desktops that have it ([ADR 4](004-two-engravers.md)).
+- **Mathematics therefore needs a typesetter that ships with Euterpes**, not a TeX
+  installation. A small pure-Python one that turns TeX notation into SVG paths (as `ziamath`
+  does, with its own maths font) would run everywhere. A TeX engine the user has installed can
+  be an optional, better route on desktops. To be tried before building.
+- **The picture formats must be ones both engravers can place.** PNG works in both today. A
+  vector form (EPS for LilyPond's `\epsfile`, paths for Euterpes) keeps formulas sharp when
+  printed.
+- **Nothing is downloaded behind the user's back,** on any platform.
 
-- **The promise to users:** can a score always be opened by plain LilyPond, by LaTeX, or
-  both?
-- **Live view:** Euterpes draws scores itself. Showing LaTeX live means typesetting LaTeX,
-  or a subset, ourselves, or running TeX in the background.
-- **Installation and privacy:** a TeX engine is a large install the user makes. Nothing is
-  downloaded behind their back, and nothing leaves the machine.
-- **Anchoring:** how a scribble, a comment or a practice note stays on its music when bars are
-  added, the paper changes or the score is transposed.
-- **Editing:** every graphical edit must stay a precise text edit (ADR 3) in whatever format
-  is chosen.
-- **The command line:** the same file type must be readable and writable from the CLI.
+## Consequences
 
-## Before deciding
+- ADR 3 holds unchanged: one `.ly` file is the score's truth; every graphical edit is a text
+  edit in it.
+- The roadmap's L section shrinks: no new file type. What remains is mathematics as pictures,
+  the page furniture LilyPond already has (headers, footers, tables) read by Euterpes'
+  engraver, and the Write-mode tools that write them.
+- Scribbles (A12) are written as `\path` markups on notes.
+- Practice logs, recordings and other data stay in the library folder, never in the score.
 
-1. List every feature wanted (the roadmap's L section, A12 scribbles, A13 LaTeX in Write
-   mode, practice notes), and for each say which option expresses it, and how.
-2. Small experiments, not product code:
-   - a scribble stored as a LilyPond `\path` attached to a note, re-laid on another paper;
-   - the same in TikZ through lilypond-book;
-   - a sidecar keyed by bar and beat surviving an inserted bar.
-3. Decide, write the decision here, and only then build L2 to L7.
+## Still to try
 
-## Where it stands in the program today
-
-- The file is plain LilyPond.
-- Title-page text is `\markup`: words under the music are top-level `\markup` blocks, read
-  as paragraphs. A picture in a header field is `\image`, drawn by Euterpes and printed the
-  same way by LilyPond 2.24 and later.
-- No LaTeX is read or written yet.
+1. A formula typeset by a bundled pure-Python typesetter, placed with `\image` and printed by
+   both engravers.
+2. A scribble stored as a `\path` on a note, laid out again on another paper.
+3. A table as a markup of columns, read and drawn by Euterpes.

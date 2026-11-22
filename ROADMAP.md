@@ -144,10 +144,11 @@ Bugs that stop real use first, then what the user asked for most recently.
   *Done when* a UI test applies each from the ribbon, each is undone by one Undo, and each is
   drawn and played as written.
 - [ ] **A12 A freehand scribble tool** in Write mode: draw on the score with the mouse or a pen,
-  kept with the score (decide where: a comment block in the text or a file beside it). *Done
-  when* scribbles survive saving, reopening and zooming.
-- [ ] **A13 LaTeX in Write mode.** Insert whole LaTeX sections, and use LaTeX in comments,
-  annotations and lyrics. Depends on L.
+  kept in the score as a LilyPond `\path` markup on the nearest note, so it moves with it
+  (ADR 6). *Done when* scribbles survive saving, reopening and zooming.
+- [ ] **A13 Formulas, sections and tables in Write mode.** Mathematics in TeX notation in
+  annotations and between the music, as pictures (ADR 6, L3); sections and tables as markup.
+  Depends on L.
 - [~] **A14 Engraving.** Ticked before by earlier agents: tuplets and complex rhythms (nested
   tuplets fixed), articulation and dynamics placement, slurs and ties, ornaments and grace
   notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
@@ -268,6 +269,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   towards the centre. *Done when* a test releases it on the left and it moves right.
 - [ ] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
   UI test clicks it and the metronome (one switch, C3) is off everywhere.
+- [ ] **C11 More ways to see the beat on the Metronome page** (user, 2026-11-22): besides the
+  pendulum, a bar that fills up with the bar's beats as vertical marks, a ball going left and
+  right, a slice growing into a full circle over the bar. Chosen on the page and remembered.
+  *Done when* each draws in step with the clicks and a UI test switches between them.
 
 ## D. Import and export
 
@@ -390,27 +395,23 @@ Bugs that stop real use first, then what the user asked for most recently.
   in the real window or take it out, and bring `docs/composition.md` in line. *Done when* a UI
   test drives each control and the result reads back.
 
-## L. The score format: LilyPond with LaTeX's capabilities
+## L. The score format: LilyPond, with mathematics as pictures
 
-The goal: an extension of LilyPond that has all of LaTeX's capabilities, some more, and
-LilyPond's own. To be designed in an ADR before code; the user decides the open questions.
+Decided in `docs/adr/006-score-format.md`: the score file stays plain LilyPond, whose job is
+only the score's appearance. Library data (practice logs, recordings, audio) stays outside it,
+in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 
-- [ ] **L1 The design (ADR).** Discussed in `docs/adr/006-score-format.md` (open; decide
-  after much thought: the text mode and CLI file may become an extended LilyPond/LaTeX type,
-  and it is not known whether LaTeX can carry everything, such as freehand scribbles). Open
-  questions: must every file stay valid LilyPond (the
-  extensions in a form LilyPond ignores or understands), or is it a new format that exports
-  LilyPond and LaTeX? Which LaTeX: the whole of it through a TeX engine the user installs, or a
-  subset typeset by Euterpes? What is "some more" (practice notes, analysis symbols, links to
-  recordings, translations of lyrics)?
-- [ ] **L2 A document, not only a score:** text and scores in sequence (as `lilypond-book`
-  does), with sections, paragraphs, lists, tables, fonts and styles.
-- [ ] **L3 Mathematics** in TeX notation, in text and in annotations.
-- [ ] **L4 References, footnotes, headers and footers, page numbers, a table of contents.**
-- [ ] **L5 Macros**, as LaTeX and LilyPond both have.
-- [ ] **L6 Export** to PDF with the same layout, and to LaTeX with LilyPond (`lilypond-book`)
-  for those who want real LaTeX.
-- [ ] **L7 Write mode for it:** A13.
+- [x] **L1 The design (ADR).** ADR 6, accepted 2026-11-22.
+- [ ] **L2 Page furniture Euterpes' engraver reads:** headers, footers and page numbers from
+  `\paper` (`oddHeaderMarkup`, `oddFooterMarkup`), margins and indents, simple sections and
+  tables as markup columns, emoji in text.
+- [ ] **L3 Mathematics** in TeX notation, typeset to a picture by a typesetter bundled with
+  Euterpes (pure Python, so it runs on every platform; a TeX the user installed may be an
+  optional better route), placed with `\image`/`\epsfile`, its TeX source kept in the text.
+- [ ] **L4 Macros:** music and markup functions defined in the file, read by Euterpes.
+- [ ] **L5 Export** to PDF with the same layout (done for what Euterpes draws), and the `.ly`
+  for LilyPond.
+- [ ] **L6 Write mode for it:** A13 (insert formulas, sections, tables).
 
 ## M. Other platforms and devices
 
@@ -420,8 +421,3 @@ LilyPond's own. To be designed in an ADR before code; the user decides the open 
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.
-
-
-
-
-add a few more metronome view modes, like a charging bar with fractions as vertical bars, a ball going right and left, a pizza slice growing into a full circle, etc
