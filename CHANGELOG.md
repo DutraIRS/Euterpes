@@ -42,6 +42,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The practice panel could come back no wider than nothing: sizes set while it was hidden (a
+  dragged divide, the text hidden or shown on the Write page) kept 0 for it. It gets its width
+  back when the Practice page opens. A library piece opens named after itself, not as a changed
+  "Untitled" score.
 - Practice ghosts could not be seen: a note played right was drawn as a faint grey head
   exactly under the written one, and notes played in a count-in piled onto the first note. Each
   played note is now a blue ring around its place, with a bar as long as the key was held;

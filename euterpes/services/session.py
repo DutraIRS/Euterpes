@@ -16,6 +16,8 @@ class Session:
         self._document = parse(text)
         self._saved = text
         self.path = path
+        self.title = ""
+        """What an unsaved score is called, such as the library piece it was opened from."""
 
     @property
     def document(self) -> Document:
@@ -34,8 +36,8 @@ class Session:
 
     @property
     def name(self) -> str:
-        """The file name, or "Untitled" for a score never saved."""
-        return self.path.name if self.path else UNTITLED
+        """The file name; for a score never saved its title, or "Untitled"."""
+        return self.path.name if self.path else self.title or UNTITLED
 
     def set_text(self, text: str) -> Document:
         """Change the text and read it again. Returns the new document."""
@@ -43,9 +45,10 @@ class Session:
             self._document = parse(text)
         return self._document
 
-    def new(self, text: str = "") -> Document:
-        """Start a new, unsaved score."""
+    def new(self, text: str = "", title: str = "") -> Document:
+        """Start a new, unsaved score: empty, or with a text it is not yet changed from."""
         self.path = None
+        self.title = title
         self._saved = text
         self._document = parse(text)
         return self._document
@@ -59,6 +62,7 @@ class Session:
         """
         text = path.read_text(encoding="utf-8")
         self.path = path
+        self.title = ""
         self._saved = text
         self._document = parse(text)
         return self._document

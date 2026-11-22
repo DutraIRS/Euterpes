@@ -113,7 +113,8 @@ def test_opening_a_library_piece_loads_it_as_a_new_unsaved_score(window):
     assert len(shown._document.score.staves) == 1
     assert shown.page == WRITE
     assert shown._session.path is None
-    assert shown._session.dirty
+    assert not shown._session.dirty  # the piece is safe in the library until it is edited
+    assert shown.windowTitle().startswith("A Piece")
 
 
 def test_clicking_a_note_selects_its_text(window):
@@ -190,3 +191,24 @@ def test_update_notice_is_shown_only_once_for_a_version(window, monkeypatch):
     shown._show_update_notice("0.1.1")
     assert shown._update_notice is notice
     assert not notice.isVisible()
+
+
+def test_the_practice_panel_comes_back_after_the_divide_was_dragged(window, qt):
+    """A divide dragged, or the text hidden and shown, on Write kept the panel at no width."""
+    from PySide6.QtCore import QPoint
+
+    from euterpes.ui.nav_rail import PRACTICE
+
+    shown, _clock, _synth = window
+    shown.resize(1500, 820)
+    qt.processEvents()
+    sash = shown._sash
+    sash.drag_to(sash.mapToParent(QPoint(-100, 50)))
+    sash.finish_drag()
+    shown.show_text_panel(False)
+    shown.show_text_panel(True)
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    assert shown._splitter.sizes()[2] >= 250
+    assert shown._panel.isVisible()
+    shown.show_page(WRITE)
