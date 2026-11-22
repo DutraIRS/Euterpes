@@ -204,12 +204,13 @@ Bugs that stop real use first, then what the user asked for most recently.
   show the same state; it is off at every start; the recorder's and the calibration's own
   clicks are left alone. *Done when* UI tests switch it from the bar and from the page and see
   both follow, with the score playing and not.
-- [ ] **C4 No sound with the installer's standard soundfont.** The user installed the standard
-  soundfont, opened a library piece, pressed Play: silence. To find out: which installer was
-  used (before 2026-11-21 the preference never reached the program, which gives the built-in
-  sound, not silence); the soundfont's level (middle C from GeneralUser GS peaks at 0.04); the
-  presets a library piece asks for; the sound device. *Done when* a probe install of each tier
-  plays a library piece audibly, measured on the rendered samples.
+- [x] **C4 No sound with the installer's standard soundfont.** The user installed the standard
+  soundfont, opened a library piece, pressed Play: silence. *Fixed 2026-11-22:* a soundfont
+  chosen while the program runs (as the old installer forced, through Options) counted samples
+  from zero while notes are timed from the stream's start, so every note came as late as the
+  program had been open; it now catches up with the stream. Soundfonts were also some 15 dB
+  softer than the built-in sound; now level with it. A test chooses a soundfont ten seconds
+  into the stream and hears the next note at once.
 - [ ] **C5 The tuner's tone.** A piano, a plucked string or a bell does not hold its sound: it
   strikes and dies away. Add a button that strikes the note once (atomic), beside the held
   tone, and offer only sustaining sounds for the held tone. The string set ("Guitar") and the

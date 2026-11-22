@@ -292,6 +292,21 @@ def test_the_switching_synth_changes_sound_without_a_restart(font):
     assert switch.current is built_in
 
 
+def test_a_soundfont_chosen_while_the_stream_plays_sounds_at_once(font):
+    """Ten seconds into the stream a soundfont is chosen; a note due now sounds now.
+
+    Notes are timed in stream seconds; a synthesiser made late had rendered nothing and put
+    every note ten seconds later, in silence (the "no sound with a soundfont" report).
+    """
+    switch = SwitchingSynth(AdditiveSynth(RATE))
+    for _ in range(10 * RATE // 4410):
+        switch.render(4410)  # ten seconds of stream, silence
+    switch.use(SoundfontSynth(font, font.presets[0], RATE))
+    switch.note_on(69, 100, 0, 10.0)
+    block = switch.render(RATE // 4)
+    assert np.abs(block).max() > 0.01, "the note did not sound when it was due"
+
+
 def test_the_switching_synth_clicks_with_the_built_in_sound(font):
     switch = SwitchingSynth(AdditiveSynth(RATE))
     switch.use(SoundfontSynth(font, font.presets[0], RATE))

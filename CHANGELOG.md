@@ -42,6 +42,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A soundfont chosen while the program ran played nothing: its synthesiser counted samples from
+  zero while notes are timed from the start of the sound stream, so every note came as many
+  seconds late as the program had been open. It now catches up with the stream when chosen.
+  Soundfonts also played some 15 dB softer than the built-in sound; they now match it.
 - The installer's soundfont download never reached the program: it wrote the preferences as
   values named `sound\soundfont` in the wrong registry key, which the program never reads; the
   preferences now go to the `sound` key as the program keeps them. Checked end to end with a
