@@ -96,7 +96,7 @@ Play (**Ctrl+Space**) at any time. Staves with no note in a line are left out of
 
 ## The pages of the partiture
 
-The partiture can show one page at a time (**View ▸ Show one page at a time**, Ctrl+Shift+P), turning pages with **Ctrl+Left** and **Ctrl+Right** beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: Options ▸ General chooses its paper — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. *Fit the window* gives the pages the size of the window again, as they were before a paper was chosen.
+The partiture can show one page at a time (**View ▸ Show one page at a time**, Ctrl+Shift+P), turning pages with **Ctrl+Left** and **Ctrl+Right** beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: Options ▸ General chooses its paper — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. The paper is A4 with 2 cm margins until you choose another; *Fit the window* gives the pages the size of the window instead.
 
 The screen page is a preview of the print: *Export as PDF* lays its pages out on the same paper, at the same size a printer would print it.
 

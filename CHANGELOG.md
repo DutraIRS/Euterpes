@@ -24,6 +24,8 @@ All notable changes to Euterpes are documented here. The format follows
 - The Write page has a ribbon in the manner of a word processor: Write, Marks, Score and View
   tabs of captioned groups, New, Open, Save, Import, Record and Export always at the right of
   the tabs; a double-click on a tab folds it away to the tabs, remembered.
+- A fresh start shows the score on A4 sheets with 2 cm margins on every side, as the PDF
+  prints it; a paper chosen before is kept.
 - Page margins (20 mm unless chosen), the room between lines of music and between the staves
   of a line are set in Options ▸ General; the page view and the PDF export both use them.
 - Ornaments, bowings and marks are drawn: mordent, prall, prall prall, turns, up and down bow,

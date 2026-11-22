@@ -283,7 +283,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   program starts with the text hidden the toggle's state does not change, so no signal reaches
   the tab and it keeps the arrow it was built with. *Done when* the arrow points where the text
   will move from the first frame, in tests starting with the text shown and hidden.
-- [ ] **G7 A4 paper and 2 cm margins by default.** The margins are already 20 mm on all four
+- [x] **G7 A4 paper and 2 cm margins by default.** *Done 2026-11-22.* The margins are already 20 mm on all four
   sides, in the page view and the PDF; the paper's default is "fit the window" and must become
   A4. A paper already chosen is kept. *Done when* a fresh start shows A4 sheets with 2 cm
   margins and the PDF matches.

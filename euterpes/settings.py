@@ -91,7 +91,7 @@ DEFAULTS: dict[str, Any] = {
     EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,
     SCORE_PAGE_MODE: True,
-    SCORE_PAPER: "fit",
+    SCORE_PAPER: "A4",
     SCORE_PAPER_LANDSCAPE: False,
     SCORE_PAPER_WIDTH: 210.0,
     SCORE_PAPER_HEIGHT: 297.0,
