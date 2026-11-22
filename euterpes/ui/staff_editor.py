@@ -34,6 +34,7 @@ from euterpes.core.lilypond.note_edits import (
     move_many,
     move_to_staff,
     paste_after,
+    rest_of,
     set_alteration,
     set_duration,
     set_dynamic,
@@ -42,6 +43,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_dot,
     toggle_hairpin,
     toggle_mark,
+    toggle_reminder,
 )
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff, Voice
@@ -56,6 +58,8 @@ PREVIEW_MS = 280
 
 _STEPS = {"up": 1, "down": -1, "octave up": 7, "octave down": -7}
 _ALTERS = {"sharp": 1, "flat": -1}
+_DOUBLES = {"double sharp": 2, "double flat": -2}
+_REMINDERS = {"reminder": "!", "courtesy": "?"}
 
 
 class MouseMode(Enum):
@@ -264,6 +268,8 @@ class StaffEditor(QObject):
             self._edit(delete_many, list(self.chosen), keep=True)
         elif command == "rest":
             self._edit(to_rest, event_id)
+        elif word == "rest":
+            self._apply(rest_of, Duration(int(argument)))
         elif word in ("clef", "time"):
             self._edit(insert_command, event_id, f"\\{word} {argument}")
         else:
@@ -271,8 +277,10 @@ class StaffEditor(QObject):
 
     def _marking(self, command: str, word: str, argument: str) -> None:
         """Accidentals, dots, ties, articulations and dynamics, for every selected note."""
-        if command in _ALTERS or command == "natural":
+        if command in _ALTERS or command in _DOUBLES or command == "natural":
             self._apply(_altered, command)
+        elif command in _REMINDERS:
+            self._apply(toggle_reminder, _REMINDERS[command])
         elif command == "dot":
             self._apply(toggle_dot)
         elif command == "tie":
@@ -514,12 +522,20 @@ class StaffEditor(QObject):
 
 
 def _altered(document: Document, event_id: int, command: str) -> TextEdit:
-    """A sharp, flat or natural for one note: one step more, or none."""
+    """A sharp, flat or natural for one note: one step more, a double one, or none.
+
+    A natural on a note that has no accidental prints one as a reminder (``!``), or stops.
+    """
     event = next(e for e in document.score.events() if e.id == event_id)
     if not event.notes:
         raise EditError(N_("Only a note can have an accidental"))
     current = event.notes[0].pitch.alter
-    alter = 0 if command == "natural" else max(min(current + _ALTERS[command], 2), -2)
+    if command == "natural" and current == 0:
+        return toggle_reminder(document, event_id, "!")
+    if command in _DOUBLES:
+        alter = _DOUBLES[command]
+    else:
+        alter = 0 if command == "natural" else max(min(current + _ALTERS[command], 2), -2)
     return set_alteration(document, event_id, 0, alter)
 
 
@@ -529,8 +545,11 @@ def shown(pitch: Pitch) -> str:
     return f"{STEP_NAMES[pitch.step]}{signs[pitch.alter]}{pitch.octave}"
 
 
-_ARMABLE = frozenset({"sharp", "flat", "natural", "dot", "tie"})
-_ARMABLE_WORDS = frozenset({"mark", "dynamic", "hairpin", "text", "clef", "time"})
+_ARMABLE = frozenset(
+    {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
+    | {"dot", "tie"}
+)
+_ARMABLE_WORDS = frozenset({"mark", "dynamic", "hairpin", "text", "clef", "time", "rest"})
 
 
 def _armable(command: str) -> bool:

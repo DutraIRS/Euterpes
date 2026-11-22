@@ -130,9 +130,9 @@ Bugs that stop real use first, then what the user asked for most recently.
     text and emoji fixed (written but never read, so never drawn; now read and drawn, words
     kept from colliding). Dynamics, hairpins and lyrics entry worked in a real-window probe
     (click a note in Write mode, then the tool): the user's exact steps are needed;
-  - missing: double sharp and double flat; a natural on a note that is already natural (a
+  - missing: ~~double sharp and double flat; a natural on a note that is already natural (a
     reminder accidental, LilyPond's `!` and `?`); rests of every value, easy to find ("where
-    are the silence symbols?"); repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
+    are the silence symbols?")~~ *done 2026-11-22: the Accidentals and Rests groups*; repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
     brackets (1., 2., 3.); rehearsal marks; key and time signature changes at the selection.
   *Done when* a UI test applies each from the ribbon, each is undone by one Undo, and each is
   drawn and played as written.

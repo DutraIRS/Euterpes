@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Write mode: double sharp and double flat; an accidental printed anyway (`!`), or in
+  brackets as a courtesy (`?`); Natural on a note that is natural already prints a reminder
+  natural. A Rests group has a rest of every value, from whole to thirty-second: it turns
+  the selected notes into rests of that value and keeps the bar full.
 - Words written at notes are drawn: directions, expressions, comments and emoji, from
   `^"Allegro"`, `-\markup { \italic dolce }` or `_\markup \bold "cresc."`, above or below the
   staff, in italics or bold as asked; words that would collide take another line. A metronome
