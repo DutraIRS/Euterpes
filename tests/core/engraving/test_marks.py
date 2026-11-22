@@ -151,3 +151,15 @@ def test_words_that_would_run_into_each_other_take_another_line():
     wanted = ("Allegro con brio", "dolce")
     first, second = (item for item in items if isinstance(item, Text) and item.text in wanted)
     assert first.y != second.y
+
+
+def test_a_staff_asked_to_go_even_from_the_first_line_is_left_out_while_empty():
+    from euterpes.core.engraving import layout_score
+
+    def staves(text):
+        layout = layout_score(parse(text).score, LayoutOptions(width=120, title=False))
+        return len(layout.systems[0].staff_tops)
+
+    music = r"<< \new Staff { c'1 } \new Staff %s { s1 } >>"
+    assert staves(music % "") == 2  # the first line shows every staff
+    assert staves(music % r"\with { \override VerticalAxisGroup.remove-first = ##t }") == 1

@@ -113,5 +113,24 @@ class Text:
         return replace(self, x=self.x + dx, y=self.y + dy)
 
 
-type Primitive = Glyph | Line | Polygon | Curve | Text
+@dataclass(frozen=True, slots=True)
+class Picture:
+    r"""An image file, as ``\image`` puts one in a markup: centred on ``x``, its top at ``y``.
+
+    ``height`` is in staff spaces; the width follows the image's own proportions. ``path`` is
+    as written: the painter finds it beside the score, or among the bundled scores.
+    """
+
+    x: float
+    y: float
+    height: float
+    path: str
+    event_id: int | None = None
+
+    def moved(self, dx: float, dy: float) -> Picture:
+        """The same picture, moved."""
+        return replace(self, x=self.x + dx, y=self.y + dy)
+
+
+type Primitive = Glyph | Line | Polygon | Curve | Text | Picture
 """Anything the engraver draws."""

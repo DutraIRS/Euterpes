@@ -1,6 +1,8 @@
 \version "2.26.0"
 \header {
-  title = "Song of Seikilos"
+  % A picture above the title: a PNG beside the score, as LilyPond 2.24 and later print it.
+  dedication = \markup \image #Y #16 "seikilos.png"
+  title = "The Epitaph of Seikilos"
   subtitle = "Epitaph from Tralles, first or second century"
   composer = "Seikilos"
 }

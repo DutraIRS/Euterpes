@@ -16,7 +16,7 @@ A minimal score:
 }
 ```
 
-The bundled `euterpes/resources/scores/welcome.ly` (the *Song of Seikilos*, with its words in Greek and in Latin letters) is a larger example.
+The bundled `euterpes/resources/scores/welcome.ly` (*The Epitaph of Seikilos*, with a drawing over its title and its words in Greek and in Latin letters) is a larger example.
 
 ## What is understood
 
@@ -25,7 +25,13 @@ Euterpes reads the common part of LilyPond, including the seven pieces of the li
 - relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with `\include "english.ly"`),
 - chords, ties, slurs, tuplets, grace notes, and several voices and staves (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - clefs, keys, metres, tempo marks and repeats,
-- dynamics, articulations, fermatas, trills and the other common ornaments and marks.
+- dynamics, articulations, fermatas, trills and the other common ornaments and marks,
+- the sustain pedal (`\sustainOn`, `\sustainOff`), words at notes (`^"dolce"`, `-\markup`),
+- a picture over the title: `dedication = \markup \image #Y #16 "picture.png"` in the
+  `\header`, the PNG beside the score (16 is its height in staff spaces); LilyPond 2.24 and
+  later print it the same way,
+- staves hidden while empty, also on the first line, with
+  `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
 Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.
 

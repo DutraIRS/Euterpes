@@ -57,6 +57,9 @@ Bugs that stop real use first, then what the user asked for most recently.
 6. A7 Dragging a note to the other staff; A8 seeing the notes while dragging them.
 7. G7 A4 paper and 2 cm margins by default.
 8. A11 (the rest) and A10: the missing Write symbols and directions; A9 titles.
+8b. Reported 2026-11-22 (second list): G14 bottom bar padding, G15 Undo and Redo greyed
+    out, A18 middle-click panning, C9 and C10 the pendulum, G16 the Seikilos page, A19
+    dragging sideways, A20 chord accompaniment.
 9. A16 The Write ribbon's design; G9 every option in Options.
 10. K1 The Composition page; C6 the tuner's session history (decide); C5 the tuner's tone.
 11. A5 Voices and instruments one at a time; B9 constant speed without clutter.
@@ -150,11 +153,26 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
   the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
   reported broken: see A11.
+- [x] **A21 A piano score's first line showed four staves** (user, 2026-11-22: "the first
+  row has doubled clefs"), two of them empty, in the Rachmaninoff Prelude. Its spare
+  staves ask to be hidden even on the first line (`\with { \override
+  VerticalAxisGroup.remove-first = ##t }`); that is read now. *Fixed 2026-11-22.*
 - [ ] **A16 The Write ribbon's design.** "That's some design" (`image-3.png`): small icons and
   labels squeezed into a few groups, most of the width empty, sizes uneven. Redesign it in the
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
   groups that use the width, and the A11 tools where a musician looks for them. *Done when*
   screenshots at 100 % and 150 % in light and dark look orderly and every tool is reachable.
+- [ ] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
+  and drag to move the view in any direction. *Done when* a UI test pans both ways.
+- [ ] **A19 Dragging sideways is hard** (user, 2026-11-22: "it's so hard to drag
+  horizontally"). Ask which drag: moving a note to another beat (not offered at all
+  today: notes move only up and down), or scrolling the view sideways (A18). *Done when* the
+  chosen drag works with the mouse alone.
+- [ ] **A20 Chord accompaniment** (user, 2026-11-22): chord symbols over the staff (C, Am7,
+  G/B) and, as an option, the chords written out as a part (block chords, broken chords,
+  an Alberti bass). Not there today: `\chordmode` and `ChordNames` are kept in the text but
+  neither drawn nor played. *Done when* chord symbols are read, drawn, played and entered
+  from the ribbon, and a realised part can be generated from them.
 - [x] **A17 Pedal markings.** Insert and display pedal markings in the score, with correct placement and duration. *Done when* pedal markings are correctly engraved and visible in both the score and playback. *Done 2026-11-22:* the Pedal group of the Score tab writes
   `\sustainOn`, `\sustainOff` and a change; drawn as Ped. and a star under the dynamics;
   played by holding notes until the pedal lifts, both staves of a piano together. Open: the
@@ -242,6 +260,12 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **C8 The Metronome page.** Tap tempo, beats per bar, accents, the stick dragged to start
   it and to set the tempo, 30 to 250 a minute. *Checked 2026-11-21.*
 
+- [ ] **C9 The pendulum starts from where it is let go** (user, 2026-11-22): pulled and
+  released, it always starts from the right; it should swing from where it was released,
+  towards the centre. *Done when* a test releases it on the left and it moves right.
+- [ ] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
+  UI test clicks it and the metronome (one switch, C3) is off everywhere.
+
 ## D. Import and export
 
 - [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
@@ -311,6 +335,18 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **G13 The first score is the Song of Seikilos**, with its Greek words and their
   transliteration; Petzold's Minuet is in the library.
 
+- [ ] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
+  against the left edge and the Metronome button against its menu arrow; give the bar
+  padding and centre its controls vertically. *Done when* a screenshot shows even margins.
+- [ ] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
+  2026-11-22), on the ribbon and in the Edit menu. *Done when* a UI test sees them follow
+  the editor's history.
+- [ ] **G16 The Seikilos page** (user, 2026-11-22): ~~the title is not "Seikilos song" (use
+  "The Epitaph of Seikilos")~~ *done, with the user's drawing of Seikilos over the title
+  (`\image` in the header's dedication)*; under the score, the summary of the Wikipedia article with
+  the distich and a link to the article, to show what text under a score can do; all of it
+  on one page. Mind the licence: write our own summary rather than copy the article.
+
 ## H. The adventure (tutorial)
 
 - [x] **H1 The card, as in ZettelApp**, nothing clipped at 100 % and 150 %, light and dark.
@@ -376,3 +412,8 @@ LilyPond's own. To be designed in an ADR before code; the user decides the open 
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.
+
+
+
+
+add a few more metronome view modes, like a charging bar with fractions as vertical bars, a ball going right and left, a pizza slice growing into a full circle, etc

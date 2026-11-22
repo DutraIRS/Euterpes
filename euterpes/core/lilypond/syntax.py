@@ -191,11 +191,13 @@ class ContextNode(Node):
         kind: The context type, such as ``Staff`` or ``PianoStaff``.
         name: The name given with ``= "name"``, or empty.
         body: The music inside.
+        remove_first: Its ``\with`` hides it even on the first line while it is empty.
     """
 
     kind: str
     name: str
     body: Node | None
+    remove_first: bool = False
 
 
 @dataclass(frozen=True, slots=True)

@@ -28,6 +28,7 @@ from euterpes.core.engraving.primitives import (
     Curve,
     Glyph,
     Line,
+    Picture,
     Polygon,
     Primitive,
     Text,
@@ -405,8 +406,35 @@ def _system(
 
 
 def _header(score: Score, options: LayoutOptions) -> list[Primitive]:
-    """The title in the middle and the composer on the right."""
+    """A dedication's picture on top, then the title in the middle and the composer on the right."""
     middle = options.width / 2 + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
+    picture = _dedication_picture(score, middle)
+    items = _titles(score, options, middle)
+    if picture is None:
+        return items
+    drop = picture.height + PICTURE_GAP
+    return [picture, *(item.moved(0.0, drop) for item in items)]
+
+
+PICTURE_GAP = 1.0
+"""Room between a dedication's picture and the title under it, in staff spaces."""
+
+PICTURE_WIDTH_RATIO = 0.75
+"""What a picture sized by its width (``\\image #X``) is taken to be high, per unit of width."""
+
+
+def _dedication_picture(score: Score, middle: float) -> Picture | None:
+    r"""The picture of ``dedication = \markup \image #Y #16 "file.png"``, or None."""
+    written = score.header_field("image:dedication")
+    if not written:
+        return None
+    axis, size, path = written.split(" ", 2)
+    height = float(size) if axis == "Y" else float(size) * PICTURE_WIDTH_RATIO
+    return Picture(middle, TOP_MARGIN, height, path)
+
+
+def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primitive]:
+    """The title, the subtitle and the composer."""
     items: list[Primitive] = []
     if score.title:
         items.append(Text(middle, 3.5, score.title, 3.0, Anchor.CENTRE, TextStyle.BOLD))
@@ -559,4 +587,6 @@ def _ys(item: Primitive) -> tuple[float, ...]:
         return tuple(y for _, y in item.points)
     if isinstance(item, Curve):
         return (item.start[1], item.control1[1], item.end[1])
+    if isinstance(item, Picture):
+        return (item.y, item.y + item.height)
     return (item.y - item.size * 0.8, item.y + item.size * 0.25)

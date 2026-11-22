@@ -222,7 +222,7 @@ class SystemDrawer:
         self._start = self._bars[0].start
         self._end = self._bars[-1].end
         stride = 4 + options.staff_distance
-        self._shown = self._visible_staves(first or not options.hide_empty_staves)
+        self._shown = self._visible_staves(first, options.hide_empty_staves)
         self._tops = {staff.number: place * stride for place, staff in enumerate(self._shown)}
         self._drawn = Drawn(
             staff_tops=list(self._tops.values()),
@@ -234,16 +234,22 @@ class SystemDrawer:
         self._pending: list[tuple[Event, int, float, float, float]] = []
         """Words placed so far in this line, by staff and side: (left, right, line)."""
 
-    def _visible_staves(self, all_of_them: bool) -> list[Staff]:
-        """The staves with a note in this line; every one if none has, or when asked."""
+    def _visible_staves(self, first: bool, hide: bool) -> list[Staff]:
+        """The staves with a note in this line; every one if none has, or when not hiding.
+
+        The first line shows every staff, except one whose source asks to be left out even
+        there while it is empty (``remove-first``).
+        """
         staves = list(self._score.staves)
-        if all_of_them or len(staves) < 2:
+        if not hide or len(staves) < 2:
             return staves
         sounding = {
             item.staff.number
             for item in self._analysis.placed
             if item.event.kind is EventKind.NOTE and self._start <= item.event.onset < self._end
         }
+        if first:
+            return [s for s in staves if s.number in sounding or not s.remove_first] or staves
         return [staff for staff in staves if staff.number in sounding] or staves
 
     def draw(self) -> Drawn:

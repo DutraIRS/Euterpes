@@ -113,6 +113,7 @@ HARMLESS_AFTER_NOTE = frozenset(
 )
 
 MARKUP_ARGUMENTS = {
+    "image": 2,
     "general-align": 2,
     "halign": 1,
     "fontsize": 1,
@@ -379,7 +380,11 @@ class _Parser:
             target[name.text] = value.text[1:-1]
         elif self._at_command("markup"):
             self._take()
+            start = self._index
             self._skip_markup()
+            image = _image_of(self._tokens[start : self._index])
+            if image:
+                target[IMAGE_FIELD + name.text] = image
         elif self._peek() is not None:
             self._take()
 
@@ -803,9 +808,10 @@ class _Parser:
         if kind is None:
             self._report(Severity.ERROR, N_("A context type is missing"), self._end(start))
             return None
-        name = self._context_name()
+        name, remove_first = self._context_options()
         if kind.text in MUSIC_CONTEXTS:
-            return ContextNode(self._end(start), kind.text, name, self._body())
+            body = self._body()
+            return ContextNode(self._end(start), kind.text, name, body, remove_first)
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
         self._skip_foreign_body()
@@ -921,15 +927,26 @@ class _Parser:
 
     def _context_name(self) -> str:
         r"""The optional ``= "name"`` and ``\with { }`` after a context type, in either order."""
+        return self._context_options()[0]
+
+    def _context_options(self) -> tuple[str, bool]:
+        r"""The context's name, and whether its ``\with`` hides it on the first line when empty.
+
+        ``\override VerticalAxisGroup.remove-first = ##t`` asks for that.
+        """
         name = ""
+        remove_first = False
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
                 name = token.text.strip('"') if token else ""
             elif self._at_command("with"):
                 self._take()
+                start = self._index
                 self._skip_block()
-        return name
+                words = "".join(t.text for t in self._tokens[start : self._index])
+                remove_first = "remove-first=##t" in words.replace(" ", "")
+        return name, remove_first
 
     def _repeat(self) -> Node | None:
         start = self._take().start
@@ -1113,7 +1130,7 @@ class _Parser:
             token = self._peek()
             assert token is not None
             if token.kind is TokenKind.COMMAND:
-                self._take()
+                self._markup_arguments(self._markup_command(self._take()))
                 continue
             if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
                 self._skip_block()
@@ -1274,6 +1291,24 @@ class _MarkCollector:
             tuple(self.texts),
             tuple(self.pedal),
         )
+
+
+IMAGE_FIELD = "image:"
+r"""The header key that holds a header field's picture: ``image:dedication`` for a dedication
+written ``\markup \image #Y #16 "file.png"``. Its value is ``axis size file``."""
+
+
+def _image_of(tokens: Sequence[Token]) -> str:
+    r"""The ``\image`` of a markup as ``axis size file``: ``"Y 16 seikilos.png"``; empty if none."""
+    words = [t for t in tokens if t.kind is not TokenKind.SPACE and t.text.strip()]
+    for index, token in enumerate(words[:-3]):
+        if token.text == "\\image":
+            axis, size, file = (t.text for t in words[index + 1 : index + 4])
+            axis = axis.lstrip("#'").upper()
+            size = size.lstrip("#")
+            if axis in ("X", "Y") and re.fullmatch(r"\d+(\.\d+)?", size):
+                return f"{axis} {size} {_unquoted(file)}"
+    return ""
 
 
 def _unquoted(text: str) -> str:
