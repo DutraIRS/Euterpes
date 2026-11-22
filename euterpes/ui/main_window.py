@@ -739,6 +739,9 @@ class MainWindow(QMainWindow):
         text_visible = settings.get(settings.TEXT_PANEL)
         self._text_toggle.setChecked(text_visible)
         self.show_text_panel(text_visible)
+        # A toggle already in that state sends no signal: tell the tab, or its arrow points
+        # the wrong way until the first click.
+        self._ribbon.set_text_shown(text_visible)
         sound_muted = settings.get(settings.SOUND_MUTED)
         if self._volume is not None:
             self._volume.muted = sound_muted
