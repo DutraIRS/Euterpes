@@ -119,7 +119,7 @@ class TransportBar(QWidget):
         self.pendulum.setVisible(False)
         self.pendulum.setToolTip(_("A metronome is ticking"))
         row = QHBoxLayout(self)
-        row.setContentsMargins(8, 3, 8, 3)
+        row.setContentsMargins(12, 5, 12, 5)  # room at both ends
         row.setSpacing(6)
         for widget in (self._play, self._stop, self._loop, QLabel(_("Tempo")), self._tempo):
             row.addWidget(widget)

@@ -416,6 +416,11 @@ QToolButton:checked {{ background: {accent_subtle}; }}
 QToolButton::menu-indicator {{ image: url({images}/down.png); width: 8px; height: 8px;
     subcontrol-origin: padding; subcontrol-position: right center; }}
 QToolButton[popupMode="2"] {{ padding-right: 16px; }}
+QToolButton[popupMode="1"] {{ padding-right: 20px; }}
+QToolButton::menu-button {{ border: none; border-left: 1px solid {border}; width: 16px;
+    border-top-right-radius: 4px; border-bottom-right-radius: 4px; }}
+QToolButton::menu-button:hover {{ background: {hover}; }}
+QToolButton::menu-arrow {{ image: url({images}/down.png); width: 8px; height: 8px; }}
 QToolButton#NavButton {{ border-radius: 6px; padding: 6px 2px; font-size: 8pt;
     color: {text_secondary}; }}
 QToolButton#NavButton:checked {{ background: {surface}; color: {text}; }}

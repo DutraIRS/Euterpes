@@ -343,9 +343,10 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **G13 The first score is the Song of Seikilos**, with its Greek words and their
   transliteration; Petzold's Minuet is in the library.
 
-- [ ] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
+- [x] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
   against the left edge and the Metronome button against its menu arrow; give the bar
-  padding and centre its controls vertically. *Done when* a screenshot shows even margins.
+  padding and centre its controls vertically. *Done when* a screenshot shows even margins. *Done 2026-11-22: 12 px at both ends; the
+  metronome's arrow is its own part with a divider.*
 - [x] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
   2026-11-22), on the ribbon and in the Edit menu. *Done when* a UI test sees them follow
   the editor's history. *Done 2026-11-22.*
