@@ -509,6 +509,31 @@ Log (newest last):
   notes with their lengths, panel height, mic calibration and transcription designs, M8);
   WP10 real translations; screenshots and videos redone with the new interface
   (`tools/screenshots.py`, `tools/videos.py`); `\espressivo` and trill spans.
+- 2026-11-22, the user's list at the end of ROADMAP.md, worked in the roadmap's "Next, in
+  order", one commit per task (fe51d9a .. 6991c88):
+  - Fixed: soundfont silence (a synth chosen mid-stream started at position 0; now catches up)
+    and soundfonts about 15 dB quieter; practice ghosts (rings in the theme's "shadow" colour,
+    held bars, none for count-in notes); the practice panel lost after opening a library item;
+    the text tab's arrow direction; the Text button hidden on Practice; one metronome switched
+    from the bottom bar or its page; A4 with 2 cm margins by default; words and emoji at notes
+    (`^"..."`, `-\markup`) read and drawn in lanes; a dragged treble note crosses to the bass
+    staff of its piano, and every dragged note shows mid-drag; ribbon captions on one line.
+  - Added to Write mode: double sharp and flat, reminder (`!`) and courtesy (`?`)
+    accidentals, rests of every value; Repeats (`\repeat volta`, two endings via
+    `\alternative`, in every staff), segno, coda, D.C. al Fine, D.S. al Coda, Fine; the
+    sustain pedal (read, drawn as Ped. and a star, played by holding notes until the pedal
+    lifts, a piano's staves together; the Pedal group). Pedal glyph metrics were measured
+    from the bundled Bravura.otf with QRawFont (they match the stored segno metrics to 0.01
+    staff space) rather than downloaded.
+  - Unexplained once: the Rachmaninoff golden display list failed in one combined run and
+    passed in fourteen more (several hash seeds, alone and combined). Watch for it.
+  - Gate: full suite 1247 passed; ruff, format and mypy clean.
+- Remaining from that list, in order: A11 rehearsal marks and key changes at the selection
+  (time changes exist; `\mark` is skipped by the reader today); A10 tempo and expression
+  directions (`\tempo` is not drawn at all); A9 titles in Write mode; A16 Write ribbon design;
+  G9 Options with every option; K1 Composition page; C6 tuner sessions (the user's decision);
+  C5 struck tone; A5 voices one at a time; B9 constant speed without clutter; D.C./D.S. in
+  playback.
 
 ## 5. Research notes
 
