@@ -51,6 +51,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Dragging a treble note down piled up ledger lines without end: it went to the bass staff only
+  if let go past the middle of the gap, and then at its old pitch. Now, on a piano (a braced
+  pair of staves), the note crosses to the other staff as soon as that staff shows its pitch
+  with fewer ledger lines, and lands at the pitch it was dragged to; no staff takes a note past
+  five ledger lines, and staves of different instruments do not trade notes.
+- While dragging a selection, every selected note is seen moving, with its ledger lines: a press
+  on one of its notes no longer cut the selection down to that note.
 - The text tab's arrow pointed the wrong way when Euterpes started with the text hidden: the
   toggle was already in that state, so the tab was never told.
 - The View tab's Text button did nothing on the Practice page, where the text cannot show; it

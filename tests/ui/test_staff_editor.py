@@ -74,7 +74,7 @@ def test_dragging_a_note_onto_the_other_staff_moves_it_there(qt):
     shown.show()
     qt.processEvents()
     first = _events(shown)[0]
-    shown._view.staff_dragged.emit(first.id, 1)
+    shown._view.staff_dragged.emit(first.id, 1, 0)
     qt.processEvents()
     upper = [e for v in shown._document.score.staves[0].voices for e in v.events]
     lower = [e for v in shown._document.score.staves[1].voices for e in v.events]

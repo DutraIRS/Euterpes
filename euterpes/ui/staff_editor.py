@@ -172,9 +172,9 @@ class StaffEditor(QObject):
         else:
             self._edit(move, event_id, note, steps)
 
-    def _staff_dragged(self, event_id: int, staff: int) -> None:
-        """A note dropped on another staff: it moves there and a rest takes its place."""
-        self._edit(move_to_staff, event_id, staff)
+    def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
+        """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""
+        self._edit(move_to_staff, event_id, staff, steps)
 
     def _event(self, event_id: int) -> Event | None:
         return next((e for e in self._document().score.events() if e.id == event_id), None)

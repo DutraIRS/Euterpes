@@ -99,7 +99,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   import it back as its own part.
 - [~] **A6 Bar tools.** Select whole bars, duplicate, delete and move them easily, "and other
   things". Selecting bars with Alt works; the rest is open.
-- [ ] **A7 Dragging a note to the other staff.** Pulling a treble note down adds ledger lines
+- [x] **A7 Dragging a note to the other staff.** *Done 2026-11-22* as wanted below. Pulling a treble note down adds ledger lines
   without end instead of moving it to the bass (F) staff (user, 2026-11-22). Found: a drop
   changes staff only when let go past the midpoint between the staves, and then keeps its old
   pitch; otherwise it changes the pitch on its own staff with no limit, while a fixed dot shows
@@ -110,7 +110,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   Reopens the item "uma nota da clave de sol indo para a clave de fá não precisa de linhas
   adicionais", which was ticked but does not work. *Done when* a UI test drags a treble note
   down step by step and it lands on the bass staff at the right pitch.
-- [ ] **A8 See the notes while dragging them.** After selecting one or more notes and starting
+- [x] **A8 See the notes while dragging them.** *Done 2026-11-22:* a press on a note of the selection no longer cut the selection down to that note. After selecting one or more notes and starting
   to drag, the notes themselves are seen moving (every selected head, with its accidental and
   the ledger lines it needs), not one dot. *Done when* a screenshot mid-drag of a three-note
   selection shows three ghost heads at their new places.
@@ -154,6 +154,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
   groups that use the width, and the A11 tools where a musician looks for them. *Done when*
   screenshots at 100 % and 150 % in light and dark look orderly and every tool is reachable.
+- [ ] **A17 Pedal markings.** Insert and display pedal markings in the score, with correct placement and duration. *Done when* pedal markings are correctly engraved and visible in both the score and playback.
 
 ## B. Practice (M5, M6)
 
