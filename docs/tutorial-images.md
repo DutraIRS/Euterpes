@@ -1,4 +1,4 @@
-# Illustrations for "Orpheus Prepares"
+# Illustrations for "Orpheus' Journey"
 
 The first-run adventure (`euterpes/ui/tutorial.py`) shows one picture across the top of its card for the
 prologue, each of the eleven chapters and the finale: **13 images**. This page says exactly how each one
@@ -251,7 +251,7 @@ the quiet "do not look back".
 
 1. Put the files in `euterpes/resources/quest/`.
 2. Run `python tools/screenshots.py` and look at `tutorial-light.png` and `tutorial-dark.png`, or open the
-   program and choose **Help ▸ Orpheus Prepares**.
+   program and choose **Help ▸ Orpheus' Journey**.
 3. Look at each card at 100 % and 150 % scaling, in a light and a dark theme: the subject must be clear at
    128 points tall, with nothing important in the outer sixths.
 4. Check that no picture contains letters or numbers.

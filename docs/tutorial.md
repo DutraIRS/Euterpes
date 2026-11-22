@@ -2,7 +2,7 @@
 
 A hands-on tour. Each step says what to do and what you should see. Steps marked *optional* need a MIDI keyboard, a microphone or an instrument; skip them if you have none.
 
-Prefer a game? *Help ▸ Orpheus Prepares* teaches the same skills as a short adventure.
+Prefer a game? *Help ▸ Orpheus' Journey* teaches the same skills as a short adventure.
 
 ## 1. Install and open the first score
 

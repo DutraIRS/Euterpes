@@ -370,7 +370,8 @@ Bugs that stop real use first, then what the user asked for most recently.
   page of prompts to draw better ones. The images are in `./euterpes/resources/quest`: convert
   them to PNG, rename them, and check each against what was wanted, pointing out what needs
   adjusting.
-- [ ] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey".
+- [x] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
+  program, the docs of every language and the website.*
 
 ## I. Website, docs, screenshots and videos
 

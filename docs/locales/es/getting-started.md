@@ -22,7 +22,7 @@ Euterpes no necesita cuenta ni internet.
 Una sola vez se pueden ofrecer dos cosas:
 
 - **Choose your library.** Elige una carpeta para tu [biblioteca](library.md). Por defecto es *Documents\Euterpes\Library*. Allí se ponen siete piezas para probar.
-- **Orpheus Prepares.** Una breve aventura que enseña el programa, habilidad a habilidad. Elige *Begin the adventure* o *Not now*. Queda en el menú **Help** cuando quieras.
+- **Orpheus' Journey.** Una breve aventura que enseña el programa, habilidad a habilidad. Elige *Begin the adventure* o *Not now*. Queda en el menú **Help** cuando quieras.
 
 ## La ventana
 

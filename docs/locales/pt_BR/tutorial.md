@@ -2,7 +2,7 @@
 
 Um passeio prático. Cada passo diz o que fazer e o que você deve ver. Os passos *opcionais* precisam de um teclado MIDI, um microfone ou um instrumento; pule-os se não tiver.
 
-Prefere um jogo? *Help ▸ Orpheus Prepares* ensina as mesmas habilidades como uma breve aventura.
+Prefere um jogo? *Help ▸ Orpheus' Journey* ensina as mesmas habilidades como uma breve aventura.
 
 ## 1. Instalar e abrir a primeira partitura
 

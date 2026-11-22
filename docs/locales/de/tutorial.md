@@ -2,7 +2,7 @@
 
 Eine praktische Tour. Jeder Schritt sagt, was du tun sollst und was du sehen solltest. Schritte mit *optional* brauchen ein MIDI-Keyboard, ein Mikrofon oder ein Instrument; überspringe sie, wenn du keins hast.
 
-Lieber ein Spiel? *Help ▸ Orpheus Prepares* vermittelt dieselben Fähigkeiten als kurzes Abenteuer.
+Lieber ein Spiel? *Help ▸ Orpheus' Journey* vermittelt dieselben Fähigkeiten als kurzes Abenteuer.
 
 ## 1. Installieren und die erste Partitur öffnen
 

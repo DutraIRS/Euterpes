@@ -2,7 +2,7 @@
 
 Une visite pratique. Chaque étape dit quoi faire et ce que vous devriez voir. Les étapes *facultatives* demandent un clavier MIDI, un microphone ou un instrument ; passez-les si vous n'en avez pas.
 
-Vous préférez un jeu ? *Help ▸ Orpheus Prepares* enseigne les mêmes compétences sous forme de courte aventure.
+Vous préférez un jeu ? *Help ▸ Orpheus' Journey* enseigne les mêmes compétences sous forme de courte aventure.
 
 ## 1. Installer et ouvrir la première partition
 

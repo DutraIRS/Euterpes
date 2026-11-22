@@ -1,4 +1,4 @@
-"""Orpheus Prepares: an optional adventure that teaches Euterpes.
+"""Orpheus' Journey: an optional adventure that teaches Euterpes.
 
 Orpheus means to walk into Hades to bring back Eurydice, and he asks the help of the Muse
 Euterpe. She trains him through the program itself: each chapter is one skill.
@@ -31,7 +31,7 @@ from euterpes.ui.quest_card import CardContent, QuestCard, Spotlight, Target
 OFFER_DELAY_MS = 900
 POLL_MS = 400
 
-QUEST_TITLE = N_("Orpheus Prepares")
+QUEST_TITLE = N_("Orpheus' Journey")
 
 
 # --- what the window shows now ---------------------------------------------------------------
