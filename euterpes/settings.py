@@ -41,7 +41,6 @@ TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside 
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
 CONSTANT_SPEED = "score/constantSpeed"  # lay the score out at one cursor speed
-METRONOME_ON = "playback/metronome"  # click along with the score
 COUNT_IN_BARS = "playback/countInBars"
 PULSE_PER_MINUTE = "metronome/perMinute"  # the stand-alone metronome
 PULSE_BEATS = "metronome/beatsPerBar"
@@ -105,7 +104,6 @@ DEFAULTS: dict[str, Any] = {
     TEXT_PANEL_WIDTH: 380,
     RIBBON_COLLAPSED: False,
     CONSTANT_SPEED: False,
-    METRONOME_ON: False,
     COUNT_IN_BARS: 0,
     PULSE_PER_MINUTE: 90,
     PULSE_BEATS: 4,

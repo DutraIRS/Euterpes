@@ -66,7 +66,7 @@ def test_every_key_with_a_default_reads_back_as_the_type_of_its_default():
         (settings.EDITOR_FONT_SIZE, 14),
         (settings.SCORE_ZOOM, 12.5),
         (settings.CONSTANT_SPEED, True),
-        (settings.METRONOME_ON, True),
+        (settings.SHOW_PENDULUM, False),
     ],
 )
 def test_a_stored_preference_reads_back_with_its_type(key, value):

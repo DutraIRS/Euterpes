@@ -202,7 +202,7 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **C1 Your own soundfonts** in Options ▸ Sound, switched between from a list; the built-in
   synthesiser stays the fallback. (Not re-checked as a whole.)
 - [x] **C2 Export audio** as WAV and MP3, with the chosen sound. (Not re-checked.)
-- [ ] **C3 One metronome, switched from the bottom bar.** On 2026-11-21 the bar's metronome was
+- [x] **C3 One metronome, switched from the bottom bar.** On 2026-11-21 the bar's metronome was
   made a mere way to the Metronome page, which was a misreading: the bar must turn the
   metronome on and off, and it is the same metronome as the page's, so turning it off anywhere
   turns it off everywhere. As it stands the Write page has no way to stop the click with the
@@ -211,7 +211,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   (a click switches it, the arrow opens the page and the count-in); the page's Start and Stop
   show the same state; it is off at every start; the recorder's and the calibration's own
   clicks are left alone. *Done when* UI tests switch it from the bar and from the page and see
-  both follow, with the score playing and not.
+  both follow, with the score playing and not. *Done 2026-11-22* as sketched.
 - [x] **C4 No sound with the installer's standard soundfont.** The user installed the standard
   soundfont, opened a library piece, pressed Play: silence. *Fixed 2026-11-22:* a soundfont
   chosen while the program runs (as the old installer forced, through Options) counted samples

@@ -23,9 +23,9 @@ Probiere das Feld **Tempo** neben Play: 50 spielt halb so schnell. Die Partitur 
 
 ## 3. Den Takt halten
 
-Klicke in der unteren Leiste auf **Metronome**. Die Metronom-Seite öffnet sich; setze unter *With the score* ein Häkchen bei **Click along with the music** und stelle **Count-in** auf 1. Geh zurück zu **Write** und drücke Play.
+Klicke in der unteren Leiste auf **Metronome**: Das Metronom tickt. Drücke Play: Jetzt klickt es mit der Musik. Ein weiterer Klick hält es an. Sein kleiner Pfeil öffnet die Metronom-Seite und den Einzähler.
 
-**Du solltest hören:** zuerst einen Takt Klicks, dann einen Klick auf jeden Schlag, und neben dem Metronome-Knopf schwingt während der Wiedergabe ein kleines Pendel.
+**Du solltest sehen:** ein kleines Pendel neben dem Metronome-Knopf, solange es tickt, und du hörst auf jeden Schlag einen Klick, betont auf dem ersten jedes Takts.
 
 ## 4. Eine Note im Text ändern
 

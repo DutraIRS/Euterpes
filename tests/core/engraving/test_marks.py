@@ -148,7 +148,6 @@ def test_words_that_would_run_into_each_other_take_another_line():
     from euterpes.core.engraving import Text
 
     items = _items(r"""{ c''8^"Allegro con brio" d''8^"dolce" e''2. }""", width=60)
-    first, second = (
-        item for item in items if isinstance(item, Text) and item.text in ("Allegro con brio", "dolce")
-    )
+    wanted = ("Allegro con brio", "dolce")
+    first, second = (item for item in items if isinstance(item, Text) and item.text in wanted)
     assert first.y != second.y

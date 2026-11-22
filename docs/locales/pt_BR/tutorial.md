@@ -23,9 +23,9 @@ Experimente a caixa **Tempo** ao lado de Play: 50 toca na metade da velocidade. 
 
 ## 3. Marcar o tempo
 
-Clique no botão **Metronome** da barra inferior. A página do metrônomo se abre; em *With the score*, marque **Click along with the music** e coloque **Count-in** em 1. Volte para **Write** e pressione Play.
+Clique no botão **Metronome** da barra inferior: o metrônomo começa a bater. Pressione Play: agora ele bate junto com a música. Outro clique o para. Sua setinha abre a página do metrônomo e a contagem inicial.
 
-**Você deve ouvir** primeiro um compasso de cliques e depois um clique a cada tempo, e ver um pequeno pêndulo oscilar ao lado do botão Metronome durante a reprodução.
+**Você deve ver** um pequeno pêndulo oscilar ao lado do botão Metronome enquanto ele bate, e ouvir um clique a cada tempo, acentuado no primeiro de cada compasso.
 
 ## 4. Mudar uma nota no texto
 

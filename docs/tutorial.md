@@ -23,9 +23,9 @@ Try the **Tempo** box beside Play: 50 plays at half speed. The score is unchange
 
 ## 3. Keep time
 
-Click the **Metronome** button in the bottom bar. It opens the Metronome page; under *With the score*, tick **Click along with the music** and set **Count-in** to 1. Go back to **Write** and press Play.
+Click the **Metronome** button in the bottom bar: the metronome starts ticking. Press Play: it now clicks along with the music. Click the button again to stop it. Its small arrow opens the Metronome page and sets the count-in.
 
-**You should see** one bar of clicks first, then a click on every beat, and a small pendulum swinging beside the Metronome button while the music plays.
+**You should see** a small pendulum swinging beside the Metronome button while it ticks, and hear a click on every beat, with an accent on the first beat of each bar.
 
 ## 4. Change a note in the text
 

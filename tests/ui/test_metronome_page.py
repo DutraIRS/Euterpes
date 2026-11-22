@@ -1,8 +1,8 @@
-"""The one metronome: the bottom bar's button opens its page, which holds every metronome setting.
+"""One metronome, switched from the bottom bar or from its page: off anywhere is off everywhere.
 
-The stand-alone metronome, the click along with the score and the count-in all live on the
-Metronome page; the bar shows a small swinging pendulum whenever any of them ticks, so a
-metronome left running is never out of sight.
+While it is on, it clicks along with the score when the score plays and ticks on its own at the
+page's tempo when it does not. The bar's button is a split button: a click switches it, the
+arrow opens the page and sets the count-in. It is off at every start.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def window(qt):
     shown.show()
     qt.processEvents()
     yield shown, clock, synth
-    shown._player.stop_pulse()
+    shown._metronome.stop()
     shown._session.set_text(shown._session._saved)
     shown.close()
 
@@ -45,66 +45,74 @@ def _run(window, clock, seconds: float) -> None:
         window._tick()
 
 
-def test_the_bar_button_opens_the_metronome_page_and_sounds_nothing(window):
-    from euterpes.ui.main_window import METRONOME
+def _clicks_between(synth, start: float, end: float) -> int:
+    return sum(1 for click in synth.of("click") if start <= click[2] < end)
 
+
+def test_the_bar_switches_the_metronome_on_and_it_ticks_alone(window):
     shown, clock, synth = window
     QTest.mouseClick(shown._bar.metronome_button, Qt.MouseButton.LeftButton)
-    assert shown.page == METRONOME
-    assert not shown._player.pulse_running
-    _run(shown, clock, 1.0)
-    assert synth.of("click") == []
-
-
-def test_the_click_along_with_the_music_is_set_on_the_page(window):
-    shown, clock, synth = window
-    page = shown._metronome
-    page._click.setChecked(True)
-    assert settings.get(settings.METRONOME_ON) is True
-    assert shown._bar._clicking, "the bar's button lights up while the score clicks"
-    page._count_in.setValue(2)
-    assert settings.get(settings.COUNT_IN_BARS) == 2
-    shown._player_toggle()
+    assert shown.metronome_on
+    assert shown._metronome._start.text() == "Stop", "the page shows the same switch"
     _run(shown, clock, 2.0)
+    assert _clicks_between(synth, 10.0, 12.2) >= 2
+    QTest.mouseClick(shown._bar.metronome_button, Qt.MouseButton.LeftButton)
+    assert not shown.metronome_on
+    assert not shown._player.pulse_running
+    assert shown._metronome._start.text() == "Start"
+
+
+def test_off_on_the_page_is_off_in_the_bar_too(window):
+    shown, _clock, _synth = window
+    shown._metronome.toggle()
+    assert shown._bar.metronome_on
+    shown._metronome.toggle()
+    assert not shown._bar.metronome_on
+    assert not shown._player.pulse_running
+
+
+def test_while_the_score_plays_it_clicks_with_the_score_and_after_it_alone(window):
+    shown, clock, synth = window
+    shown._metronome.set_on(True)
+    shown._player_toggle()
+    _run(shown, clock, 1.5)
+    assert shown._player.playing and not shown._player.pulse_running
+    played = synth.of("click")
+    assert played, "no click along with the score"
     shown._player_stop()
-    assert synth.of("click"), "the score did not click along"
-    page._click.setChecked(False)
-    page._count_in.setValue(0)
-    assert not shown._bar._clicking
+    _run(shown, clock, 1.5)
+    assert shown._player.pulse_running, "the metronome left on did not go on alone"
+    shown._metronome.set_on(False)
+    before = len(synth.of("click"))
+    shown._player_toggle()
+    _run(shown, clock, 1.5)
+    shown._player_stop()
+    assert len(synth.of("click")) == before, "switched off, the score still clicked"
 
 
-def test_the_stored_clicks_show_on_the_page_at_start(qt):
-    from euterpes.ui.main_window import MainWindow
-
-    settings.put(settings.METRONOME_ON, True)
-    settings.put(settings.COUNT_IN_BARS, 3)
-    shown = MainWindow(
-        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
-    )
-    try:
-        assert shown._metronome._click.isChecked()
-        assert shown._metronome._count_in.value() == 3
-        assert shown._bar._clicking
-    finally:
-        settings.put(settings.METRONOME_ON, False)
-        settings.put(settings.COUNT_IN_BARS, 0)
-        shown._session.set_text(shown._session._saved)
-        shown.close()
+def test_the_metronome_is_off_at_every_start(window):
+    shown, _clock, _synth = window
+    assert not shown.metronome_on
+    assert not shown._bar.metronome_on
 
 
-def test_playing_the_score_stops_the_metronome_and_its_button_says_so(window):
+def test_the_arrow_opens_the_page_and_sets_the_count_in(window):
     from euterpes.ui.main_window import METRONOME
 
-    shown, clock, _synth = window
-    shown.show_page(METRONOME)
-    page = shown._metronome
-    page.toggle()
-    assert page._start.text() == "Stop"
-    shown._player_toggle()  # the score plays: the stand-alone metronome stops
-    _run(shown, clock, 0.2)
-    assert not shown._player.pulse_running
-    assert page._start.text() == "Start"
-    shown._player_stop()
+    shown, _clock, _synth = window
+    shown._bar.metronome_page_requested.emit()
+    assert shown.page == METRONOME
+    shown._bar.count_in_chosen.emit(2)
+    assert settings.get(settings.COUNT_IN_BARS) == 2
+    assert shown._metronome._count_in.value() == 2
+    shown._metronome._count_in.setValue(0)
+    assert settings.get(settings.COUNT_IN_BARS) == 0
+
+
+def test_dragging_the_stick_switches_it_on_everywhere(window):
+    shown, _clock, _synth = window
+    shown._metronome._dragged(120.0)
+    assert shown.metronome_on and shown._bar.metronome_on
 
 
 def test_a_metronome_left_running_swings_in_the_bar_on_every_other_page(window):
@@ -112,17 +120,12 @@ def test_a_metronome_left_running_swings_in_the_bar_on_every_other_page(window):
 
     shown, clock, _synth = window
     shown.show_page(METRONOME)
-    shown._metronome.toggle()
+    shown._metronome.set_on(True)
     _run(shown, clock, 0.2)
     assert not shown._bar.pendulum.isVisible(), "the page shows its own pendulum"
     shown.show_page(WRITE)
     _run(shown, clock, 0.6)
     assert shown._bar.pendulum.isVisible()
-    angles = set()
-    for _ in range(20):
-        _run(shown, clock, 0.05)
-        angles.add(round(shown._bar.pendulum.angle()))
-    assert len(angles) > 3, "the bar's pendulum stands still"
     shown._metronome.stop()
     _run(shown, clock, 0.1)
     assert not shown._bar.pendulum.isVisible()

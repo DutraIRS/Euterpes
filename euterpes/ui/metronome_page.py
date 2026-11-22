@@ -1,8 +1,11 @@
 """The metronome page: the one metronome of the program.
 
-A swinging pendulum, the tempo with its Italian name and tap tempo run the stand-alone
-metronome. Below them, the clicks that go with the score: a click along with the music and the
-bars of count-in before it. The metronome button in the bottom bar only opens this page.
+There is one switch, here (Start and Stop) and on the bottom bar's metronome button alike:
+turning it off anywhere turns it off everywhere. While it is on, the metronome clicks along
+with the score when the score plays, at the score's tempo and in its metre, and ticks on its
+own at this page's tempo when the score does not play. It is off at every start. The page also
+holds the pendulum (drag its stick to start and set the tempo), the tempo's Italian name, tap
+tempo, beats per bar, and the bars of count-in before the score.
 """
 
 from __future__ import annotations
@@ -11,7 +14,6 @@ import time
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QCheckBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -48,8 +50,8 @@ def marking(per_minute: float) -> str:
 class MetronomePage(QWidget):
     """Runs the player's stand-alone metronome, shows its pendulum, and sets the score's clicks."""
 
-    click_toggled = Signal(bool)
-    """Whether the score should click along with the music when it plays."""
+    switched = Signal(bool)
+    """The one metronome was switched on or off, from this page or by :meth:`set_on`."""
 
     count_in_changed = Signal(int)
     """Bars of clicks before the music when the score plays from the top."""
@@ -65,8 +67,9 @@ class MetronomePage(QWidget):
         self._slider = QSlider(Qt.Orientation.Horizontal)
         self._beats = QSpinBox()
         self._start = QPushButton(_("Start"))
-        self._click = QCheckBox(_("Click along with the music"))
         self._count_in = QSpinBox()
+        self._on = False
+        self._was_playing = False
         self._build()
         self._set_tempo(settings.get(settings.PULSE_PER_MINUTE))
 
@@ -132,12 +135,10 @@ class MetronomePage(QWidget):
         heading.setProperty("role", "subtitle")
         row.addWidget(heading)
         row.addSpacing(6)
-        self._click.setToolTip(
-            _("Click on every beat while the score plays, at its tempo and in its metre")
-        )
-        self._click.toggled.connect(self.click_toggled)
-        row.addWidget(self._click)
-        row.addSpacing(12)
+        note = QLabel(_("it clicks along, at the score's tempo;"))
+        note.setProperty("role", "secondary")
+        row.addWidget(note)
+        row.addSpacing(6)
         self._count_in.setRange(0, 4)
         self._count_in.setPrefix(_("Count-in "))
         self._count_in.setSuffix(_(" bars"))
@@ -147,28 +148,23 @@ class MetronomePage(QWidget):
         row.addStretch(1)
         return row
 
-    def show_score_options(self, click: bool, count_in: int) -> None:
-        """Show the stored clicks of the score, without emitting signals for them."""
-        for widget, setter, value in (
-            (self._click, self._click.setChecked, click),
-            (self._count_in, self._count_in.setValue, count_in),
-        ):
-            widget.blockSignals(True)
-            setter(value)
-            widget.blockSignals(False)
+    def show_count_in(self, bars: int) -> None:
+        """Show the stored bars of count-in, without a signal."""
+        self._count_in.blockSignals(True)
+        self._count_in.setValue(bars)
+        self._count_in.blockSignals(False)
 
     @property
-    def click_box(self) -> QWidget:
-        """The Click along with the music switch, for the adventure to point at."""
-        return self._click
+    def start_button(self) -> QWidget:
+        """The Start and Stop button, for the adventure to point at."""
+        return self._start
 
     # The stand-alone metronome -----------------------------------------------------------
 
     def _dragged(self, tempo: float) -> None:
         """A held stick: the metronome starts and follows the tempo it is dragged to."""
         self._set_tempo(int(tempo))
-        if not self._player.pulse_running:
-            self.toggle()
+        self.set_on(True)
 
     def _released(self, tempo: float) -> None:
         """A stick let go: the tempo it was dragged to is kept."""
@@ -202,22 +198,40 @@ class MetronomePage(QWidget):
         if tempo is not None:
             self._set_tempo(round(tempo))
 
-    def toggle(self) -> None:
-        """Start the metronome, or stop it."""
-        if self._player.pulse_running:
+    @property
+    def on(self) -> bool:
+        """Whether the metronome is switched on."""
+        return self._on
+
+    def set_on(self, on: bool) -> None:
+        """Switch the one metronome: with the score while it plays, on its own otherwise."""
+        changed = on != self._on
+        self._on = on
+        self._player.set_metronome(on)
+        if not on:
             self._player.stop_pulse()
-        else:
+        elif not self._player.playing and not self._player.pulse_running:
             self._player.start_pulse(self.per_minute, self._beats.value())
         self._show_running()
+        if changed:
+            self.switched.emit(on)
+
+    def toggle(self) -> None:
+        """Start the metronome, or stop it."""
+        self.set_on(not self._on)
 
     def stop(self) -> None:
         """Stop the metronome if it runs."""
-        self._player.stop_pulse()
-        self._show_running()
+        self.set_on(False)
+
+    def follow(self, playing: bool) -> None:
+        """Called on every tick: when the score stops playing, a metronome left on ticks alone."""
+        if self._on and self._was_playing and not playing and not self._player.pulse_running:
+            self._player.start_pulse(self.per_minute, self._beats.value())
+        self._was_playing = playing
 
     def _show_running(self) -> None:
-        """Start or Stop, as the metronome is now: playing the score stops it, for one."""
-        text = _("Stop") if self._player.pulse_running else _("Start")
+        text = _("Stop") if self._on else _("Start")
         if self._start.text() != text:
             self._start.setText(text)
 
@@ -228,6 +242,6 @@ class MetronomePage(QWidget):
 
     def refresh(self) -> None:
         """Move the pendulum to where the metronome is now."""
-        swing = self._player.swing() if self._player.pulse_running else None
+        swing = self._player.swing() if self._on else None
         self.pendulum.set_swing(swing, self.per_minute)
         self._show_running()

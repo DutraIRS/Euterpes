@@ -23,9 +23,9 @@ Prova la casella **Tempo** accanto a Play: 50 suona a metà velocità. La partit
 
 ## 3. Tenere il tempo
 
-Fai clic sul pulsante **Metronome** nella barra in basso. Si apre la pagina del metronomo; sotto *With the score*, spunta **Click along with the music** e imposta **Count-in** a 1. Torna a **Write** e premi Play.
+Fai clic sul pulsante **Metronome** nella barra in basso: il metronomo comincia a battere. Premi Play: ora batte con la musica. Un altro clic lo ferma. La sua freccia apre la pagina del metronomo e il conteggio iniziale.
 
-**Dovresti sentire** prima una battuta di clic, poi un clic a ogni battito, e vedere un piccolo pendolo oscillare accanto al pulsante Metronome durante la riproduzione.
+**Dovresti vedere** un piccolo pendolo oscillare accanto al pulsante Metronome mentre batte, e sentire un clic a ogni battito, accentato sul primo di ogni battuta.
 
 ## 4. Cambiare una nota nel testo
 
