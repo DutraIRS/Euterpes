@@ -56,7 +56,7 @@ In **Wait for me**, the music waits at the loop's notes on every pass. In **Keep
 
 Under **On the score**, three switches, each on its own and remembered:
 
-- **Show what I played, as a shadow** draws your notes faintly on the staff, at the pitch and moment you played them, so early, late and wrong notes are easy to see.
+- **Show what I played, as a shadow** rings each note you play in blue, at the pitch and moment you played it, with a thin blue bar under it as long as you held the key. A note played right is ringed around the written head, so you see it too; early, late and wrong notes stand apart. Keys pressed during a count-in leave no shadow.
 - **Make the current note pulse** makes the note at the cursor swell and shrink once. In Wait for me, the chord the music waits for breathes until you play it.
 - **Show note lengths as bars** draws after each note a bar as long as the note lasts, like a piano roll, coloured by how you played it.
 

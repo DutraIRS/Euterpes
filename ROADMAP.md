@@ -154,9 +154,12 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## B. Practice (M5, M6)
 
-- [~] **B1 What you played, as a shadow.** The notes you play are drawn faintly on the staff
-  at the pitch and time you played them, so early, late and wrong notes can be seen. Reopened:
-  the user saw no ghosts on 2026-11-22. Found so far: a note played right leaves its ghost
+- [x] **B1 What you played, as a shadow.** The notes you play are drawn on the staff at the
+  pitch and time you played them, so early, late and wrong notes can be seen. *Fixed
+  2026-11-22:* each is a blue ring around its place (a right note shows around the written
+  head) with a bar as long as the key was held; count-in notes leave none; checked on a Wait for
+  me screenshot. Microphone notes have no release, so they show no bar. The user saw no ghosts
+  because: a note played right leaves its ghost
   exactly under the written head, hidden by it; only wrong, early or late notes can show; in
   constant speed the ghosts bunch at the start (`image-2.png`). Merges "ghost notes should also
   have the elongated duration visible". *Done when* every played note leaves a visible ghost

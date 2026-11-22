@@ -37,6 +37,21 @@ INBOX_LIMIT = 256
 """The most played notes kept between two ticks; older ones are dropped, so memory stays flat."""
 
 
+@dataclass(frozen=True, slots=True)
+class Played:
+    """A note you played, for its shadow on the score.
+
+    Attributes:
+        pitch: The MIDI number.
+        start: Where on the page it was played.
+        end: Where it was let go, or None while the key is still held.
+    """
+
+    pitch: int
+    start: Fraction
+    end: Fraction | None = None
+
+
 class PracticeMode(Enum):
     """How the music behaves while you play."""
 
@@ -70,8 +85,8 @@ class Practice:
 
     def __init__(self, player: Player) -> None:
         self._player = player
-        self._inbox: deque[tuple[int, float]] = deque(maxlen=INBOX_LIMIT)
-        self._played: deque[tuple[int, Fraction]] = deque(maxlen=PLAYED_LIMIT)
+        self._inbox: deque[tuple[int, float, bool]] = deque(maxlen=INBOX_LIMIT)
+        self._played: deque[Played] = deque(maxlen=PLAYED_LIMIT)
         self._options = PracticeOptions(frozenset())
         self._follower: Follower | None = None
         self._gate: float | None = None
@@ -151,11 +166,10 @@ class Practice:
 
         Args:
             pitch: The MIDI number.
-            velocity: How hard, 1 to 127; 0 for a release, which practice ignores.
+            velocity: How hard, 1 to 127; 0 for a release, which ends the note's shadow.
             at: When it happened on the player's clock; now if None.
         """
-        if velocity > 0:
-            self._inbox.append((pitch, self._player.now() if at is None else at))
+        self._inbox.append((pitch, self._player.now() if at is None else at, velocity > 0))
 
     def tick(self) -> list[Judgement]:
         """Judge what was played since the last tick and move the music on. Call it often."""
@@ -166,10 +180,11 @@ class Practice:
         if isinstance(follower, TempoFollower):
             follower.rate = self._player.rate
         found: list[Judgement] = []
-        for pitch, at in self._take_inbox():
+        for pitch, at, pressed in self._take_inbox():
             position = self._player.position_at(at - self._options.delay)
-            self._remember(pitch, position)
-            found += follower.play(Attempt(pitch, position))
+            self._remember(pitch, position, pressed)
+            if pressed:
+                found += follower.play(Attempt(pitch, position))
         rest: list[Judgement] = []
         if self._pass_over(follower):
             follower, rest = self._next_pass(follower)
@@ -197,18 +212,32 @@ class Practice:
         self._player.stop()
         return rest
 
-    def _remember(self, pitch: int, seconds: float) -> None:
-        """Keep a played note, with where on the page it was played, for the shadow."""
+    def _remember(self, pitch: int, seconds: float, pressed: bool) -> None:
+        """Keep a played note for the shadow: where it was pressed, then where it was let go.
+
+        A key pressed before the music starts (during a count-in) has no place on the page
+        and is left out, so such notes do not pile up on the first one.
+        """
         timeline = self._player.timeline
-        if timeline is not None:
-            self._played.append((pitch, timeline.locate(seconds).position))
+        if timeline is None:
+            return
+        position = timeline.locate(max(seconds, 0.0)).position
+        if pressed:
+            if seconds >= 0.0:
+                self._played.append(Played(pitch, position))
+            return
+        for index in range(len(self._played) - 1, -1, -1):
+            note = self._played[index]
+            if note.pitch == pitch and note.end is None:
+                self._played[index] = Played(pitch, note.start, max(position, note.start))
+                return
 
     @property
-    def played(self) -> tuple[tuple[int, Fraction], ...]:
-        """The notes played in this run (MIDI number, written position): the latest few."""
+    def played(self) -> tuple[Played, ...]:
+        """The notes played in this run, the latest few, each with where it was let go."""
         return tuple(self._played)
 
-    def _take_inbox(self) -> list[tuple[int, float]]:
+    def _take_inbox(self) -> list[tuple[int, float, bool]]:
         taken = []
         while self._inbox:
             taken.append(self._inbox.popleft())

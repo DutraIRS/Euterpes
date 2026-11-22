@@ -30,6 +30,7 @@ from euterpes.core.engraving.notation import staff_position, y_of
 from euterpes.core.model import Event, EventKind, Score, Staff
 from euterpes.core.pitch import Pitch
 from euterpes.core.practice import Judgement, Verdict
+from euterpes.services.practice import Played
 from euterpes.ui import theme
 
 PULSE_SECONDS = 0.35
@@ -44,6 +45,9 @@ BREATH_SECONDS = 0.9
 BREATH_GROWTH = 0.25
 BAR_HEIGHT = 0.5
 """The thickness of a duration bar, in staff spaces."""
+
+SHADOW_BAR = 0.3
+"""The thickness of the bar under a played note, as long as the key was held."""
 
 BURST_SECONDS = 0.7
 """How long the effects of a note you hit last."""
@@ -109,7 +113,7 @@ class PracticeDisplay:
         self._onsets: list[Fraction] = []
         self._at: dict[Fraction, list[int]] = {}
         self._events: dict[int, Event] = {}
-        self._played: tuple[tuple[int, Fraction], ...] = ()
+        self._played: tuple[Played, ...] = ()
         self._staves: frozenset[int] = frozenset()
         self._bursts: dict[int, tuple[float, str]] = {}
 
@@ -162,8 +166,8 @@ class PracticeDisplay:
                 self._at.setdefault(event.onset, []).append(event.id)
         self._onsets = sorted(self._at)
 
-    def set_played(self, played: Iterable[tuple[int, Fraction]], staves: Iterable[int]) -> None:
-        """The notes played so far (MIDI number, written position) and the staves practiced."""
+    def set_played(self, played: Iterable[Played], staves: Iterable[int]) -> None:
+        """The notes played so far, each with where it was let go, and the staves practiced."""
         self._played = tuple(played)
         self._staves = frozenset(staves)
 
@@ -247,42 +251,66 @@ class PracticeDisplay:
         return None if place is None else place.x - 0.5
 
     def _paint_shadow(self, painter: QPainter, layout: Layout, zoom: float) -> None:
+        """Every played note: a ring larger than a head, and a bar as long as it was held.
+
+        The ring is drawn around the place, not over it, so a note played right still shows
+        around the written head it lands on; the colour is the shadow's own.
+        """
         if self._score is None:
             return
-        current = theme.score_theme()
-        fill = QColor(current.q("text_muted"))
-        fill.setAlpha(110)
-        painter.setPen(QPen(QColor(current.q("text_secondary")), max(zoom * 0.08, 1.0)))
-        painter.setBrush(fill)
+        ink = QColor(theme.score_theme().q("shadow"))
         practiced = [s for s in self._score.staves if not self._staves or s.number in self._staves]
-        for midi, position in self._played:
-            self._shadow_head(painter, layout, zoom, practiced, midi, position)
+        for note in self._played:
+            self._shadow_note(painter, layout, zoom, practiced, note, ink)
 
-    def _shadow_head(
+    def _shadow_note(
         self,
         painter: QPainter,
         layout: Layout,
         zoom: float,
         staves: list[Staff],
-        midi: int,
-        position: Fraction,
+        note: Played,
+        ink: QColor,
     ) -> None:
+        position = note.start
         index = layout.system_of(position)
         place = layout.cursor(position)
-        staff = nearest_staff(midi, staves, position)
+        staff = nearest_staff(note.pitch, staves, position)
         if index is None or place is None or staff is None:
             return
         system = layout.systems[index]
         spot = self._staff_top(system, staff)
         if spot is None:
             return
-        steps = staff_position(spell_midi(midi), staff.clef_at(position))
-        y = y_of(steps, spot)
-        painter.drawEllipse(QPointF(place.x * zoom, y * zoom), 0.62 * zoom, 0.46 * zoom)
+        steps = staff_position(spell_midi(note.pitch), staff.clef_at(position))
+        y = y_of(steps, spot) * zoom
+        x = place.x * zoom
+        end = self._held_until(layout, note, index)
+        if end is not None and end - place.x > 0.4:
+            bar = QColor(ink)
+            bar.setAlpha(150)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(bar)
+            rect = QRectF(x, y + 0.42 * zoom, (end - place.x) * zoom, SHADOW_BAR * zoom)
+            painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+        fill = QColor(ink)
+        fill.setAlpha(70)
+        painter.setPen(QPen(ink, max(zoom * 0.14, 1.5)))
+        painter.setBrush(fill)
+        painter.drawEllipse(QPointF(x, y), 0.85 * zoom, 0.66 * zoom)
         if abs(steps) > 5:
-            painter.drawLine(
-                QPointF((place.x - 1.0) * zoom, y * zoom), QPointF((place.x + 1.0) * zoom, y * zoom)
-            )
+            painter.drawLine(QPointF(x - 1.1 * zoom, y), QPointF(x + 1.1 * zoom, y))
+
+    @staticmethod
+    def _held_until(layout: Layout, note: Played, system: int) -> float | None:
+        """Where a played note was let go, in staff spaces on its own line; None if not yet."""
+        if note.end is None:
+            return None
+        line = layout.systems[system]
+        if note.end >= line.end:
+            return line.stops[-1].x
+        place = layout.cursor(note.end)
+        return None if place is None else place.x
 
     @staticmethod
     def _staff_top(system: System, staff: Staff) -> float | None:

@@ -7,6 +7,7 @@ import pytest
 from euterpes import settings
 from euterpes.core.engraving import Glyph
 from euterpes.core.lilypond import parse
+from euterpes.services.practice import Played
 from euterpes.ui.practice_display import (
     BREATH_GROWTH,
     PULSE_GROWTH,
@@ -106,7 +107,7 @@ def test_painting_every_part_over_a_laid_out_score_draws_without_error(qt):
     display = PracticeDisplay()
     display.set_score(SCORE, lambda position: float(position))
     display.shadow = display.bars = True
-    display.set_played([(60, Fraction(0)), (72, Fraction(1, 4))], {0})
+    display.set_played([Played(60, Fraction(0)), Played(72, Fraction(1, 4))], {0})
     image = QImage(600, 300, QImage.Format.Format_ARGB32)
     painter = QPainter(image)
     display.paint(painter, layout, 9.0, {}, 0, 300)
@@ -115,3 +116,50 @@ def test_painting_every_part_over_a_laid_out_score_draws_without_error(qt):
         image.pixelColor(x, y).alpha() > 0 for x in range(0, 600, 2) for y in range(0, 300, 2)
     )
     assert drawn > 20  # the shadow heads and the bars left marks
+
+
+def _shadow_pixels(display, layout, zoom=9.0):
+    """How many samples of a painting carry the shadow's colour."""
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    from euterpes.ui import theme
+
+    image = QImage(700, 300, QImage.Format.Format_ARGB32)
+    image.fill(QColor("white"))
+    painter = QPainter(image)
+    display.paint(painter, layout, zoom, {}, 0, 300)
+    painter.end()
+    ink = QColor(theme.score_theme().q("shadow"))
+    return sum(
+        1
+        for x in range(0, 700, 2)
+        for y in range(0, 300, 2)
+        if abs(image.pixelColor(x, y).hue() - ink.hue()) < 15
+        and image.pixelColor(x, y).saturation() > 50
+    )
+
+
+def test_a_note_played_right_still_shows_its_shadow_around_the_written_head(qt):
+    """The ghost of a right note lands on the written head; its ring shows around it."""
+    from euterpes.core.engraving import LayoutOptions, layout_score
+
+    layout = layout_score(SCORE, LayoutOptions(width=40, title=False))
+    display = PracticeDisplay()
+    display.set_score(SCORE, lambda position: float(position))
+    display.shadow = True
+    first = next(e for e in SCORE.events() if e.notes)
+    display.set_played([Played(first.notes[0].pitch.midi, first.onset)], {0})
+    assert _shadow_pixels(display, layout) > 10
+
+
+def test_a_held_note_shows_a_bar_as_long_as_it_was_held(qt):
+    from euterpes.core.engraving import LayoutOptions, layout_score
+
+    layout = layout_score(SCORE, LayoutOptions(width=40, title=False))
+    display = PracticeDisplay()
+    display.set_score(SCORE, lambda position: float(position))
+    display.shadow = True
+    display.set_played([Played(60, Fraction(0))], {0})
+    short = _shadow_pixels(display, layout)
+    display.set_played([Played(60, Fraction(0), Fraction(3, 4))], {0})
+    assert _shadow_pixels(display, layout) > short + 10

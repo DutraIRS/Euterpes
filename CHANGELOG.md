@@ -42,6 +42,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Practice ghosts could not be seen: a note played right was drawn as a faint grey head
+  exactly under the written one, and notes played in a count-in piled onto the first note. Each
+  played note is now a blue ring around its place, with a bar as long as the key was held;
+  count-in notes leave none.
 - A soundfont chosen while the program ran played nothing: its synthesiser counted samples from
   zero while notes are timed from the start of the sound stream, so every note came as many
   seconds late as the program had been open. It now catches up with the stream when chosen.
