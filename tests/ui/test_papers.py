@@ -176,3 +176,28 @@ def test_the_options_keep_the_margin_and_the_room_between_lines(qt):
         assert len(changed) == 3
     finally:
         dialog.deleteLater()
+
+
+def test_a_fresh_start_shows_a4_sheets_with_two_centimetre_margins(qt):
+    """The defaults: A4 paper, 2 cm on every side, in the page view and in the PDF."""
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.score_view import STAFF_SPACE_MM, load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    assert settings.get(settings.SCORE_PAPER) == "A4"
+    assert settings.get(settings.SCORE_MARGIN) == 20.0
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    try:
+        view = window._view
+        assert view.page_mode
+        assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
+        assert view.sheet_margin() == pytest.approx(20.0 / STAFF_SPACE_MM)
+        assert window._export_paper().key == "A4"
+    finally:
+        window._session.set_text(window._session._saved)
+        window.close()
