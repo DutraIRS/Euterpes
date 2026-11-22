@@ -13,7 +13,7 @@ from enum import Enum
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
-from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TimeSignature
+from euterpes.core.model import Barline, BeamMark, Clef, EventKind, Span, TextMark, TimeSignature
 from euterpes.core.pitch import Interval, Pitch
 
 
@@ -95,6 +95,7 @@ class Marks:
     beam: BeamMark = BeamMark.AUTO
     hairpin_start: str = ""
     hairpin_end: bool = False
+    texts: tuple[TextMark, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
