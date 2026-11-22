@@ -417,3 +417,13 @@ def test_coda_segno_and_da_capo_go_on_a_note(window):
     window._palette.chosen.emit(r"text \italic { D.C. al Fine }")
     marks = _events(window)[0].texts
     assert [(m.text, m.italic) for m in marks] == [("D.C. al Fine", True)]
+
+
+def test_the_pedal_group_presses_changes_and_lifts_the_pedal(window):
+    _select(window, 0)
+    window._palette.chosen.emit("pedal down")
+    assert _events(window)[0].pedal == ("down",)
+    window._palette.chosen.emit("pedal change")
+    assert _events(window)[0].pedal == ("up", "down")
+    window._palette.chosen.emit("pedal change")
+    assert _events(window)[0].pedal == ()

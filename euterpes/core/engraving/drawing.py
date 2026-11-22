@@ -142,6 +142,12 @@ ARTICULATIONS = {
 """The marks always set above the note and the staff, stacked upwards in the order written."""
 
 ABOVE_ALWAYS = frozenset(ARTICULATIONS)
+PEDAL_GLYPHS = {"down": "keyboardPedalPed", "up": "keyboardPedalUp"}
+"""The sustain pedal's signs: Ped. as it goes down, a star as it comes up."""
+
+PEDAL_DROP = 2.8
+"""How far under the dynamics' line the pedal signs stand, in staff spaces."""
+
 DYNAMICS = {
     "ppp": "dynamicPPP",
     "pp": "dynamicPP",
@@ -489,7 +495,22 @@ class SystemDrawer:
         if dynamic is not None:
             self._add(Glyph(centre - 0.6, low, dynamic, 1.0, event.id))
             self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
+        self._pedal(event, item.staff.number, centre, low)
         self._texts(event, item.staff.number, centre, high, low)
+
+    def _pedal(self, event: Event, staff: int, centre: float, low: float) -> None:
+        """Ped. where the sustain pedal goes down, a star where it comes up, under the dynamics.
+
+        A change, up and down again at one note, sets the star just before the Ped.
+        """
+        x = centre - 0.8
+        y = low + PEDAL_DROP
+        for move in event.pedal:
+            glyph = PEDAL_GLYPHS[move]
+            width = metrics.box(glyph).width
+            self._add(Glyph(x, y, glyph, 1.0, event.id))
+            self._free_line((staff, True), x, x + width)
+            x += width + 0.3
 
     def _texts(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
         """Keep an event's words to place once every note and dynamic of the line is drawn."""
@@ -684,6 +705,7 @@ class SystemDrawer:
         if dynamic is not None:
             self._add(Glyph(centre - 0.6, max(y, top) + 3.4, dynamic, 1.0, event.id))
             self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
+        self._pedal(event, item.staff.number, centre, low)
         self._texts(event, item.staff.number, centre, min(high, top - 1.2), low)
 
     def _bar_index(self, position: Fraction) -> int:

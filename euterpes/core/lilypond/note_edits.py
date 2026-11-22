@@ -655,6 +655,32 @@ def toggle_mark(document: Document, event_id: int, mark: str) -> TextEdit:
     return _settle(document, [edit], {event_id}, span.start)
 
 
+PEDAL_FORMS = {"down": r"\sustainOn", "up": r"\sustainOff", "change": r"\sustainOff\sustainOn"}
+"""How each use of the sustain pedal is written after a note: a change lifts it and presses it."""
+
+_PEDAL_KINDS = {("down",): "down", ("up",): "up", ("up", "down"): "change"}
+
+
+def set_pedal(document: Document, event_id: int, kind: str) -> TextEdit:
+    """Put the sustain pedal down at a note, lift it, or change it; the same again takes it away.
+
+    Raises:
+        EditError: If the event is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    start = _duration_end(syntax)
+    region = document.text[start : span.end]
+    edits: list[_Edit] = []
+    for form in (r"\sustainOff", r"\sustainOn"):
+        at = region.find(form)
+        while at >= 0:
+            edits.append((start + at, start + at + len(form), ""))
+            at = region.find(form, at + len(form))
+    if _PEDAL_KINDS.get(event.pedal) != kind:
+        edits.append((span.end, span.end, PEDAL_FORMS[kind]))
+    return _settle(document, edits, {event_id}, span.start)
+
+
 def set_dynamic(document: Document, event_id: int, dynamic: str) -> TextEdit:
     """Put a dynamic such as ``mf`` on a note, replace the one it has, or take the same away.
 

@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The sustain pedal: `\sustainOn` and `\sustainOff` are read, drawn as *Ped.* and a star
+  on a line under the dynamics, and played: a note sounds on until the pedal lifts, and the
+  pedal of a piano holds both of its staves (the MIDI export too). The Score tab's Pedal
+  group presses, lifts and changes the pedal at the selected note.
 - Write mode, Score tab: Repeats. Repeat the selected bars, or repeat them with two
   endings (the last selected bar is the first ending, the bar after the selection the
   second). Each is written as LilyPond's `\repeat volta` and `\alternative`, in every staff,

@@ -205,6 +205,9 @@ class Event:
     """The syllables sung on this note, one per verse that gives it one."""
     texts: tuple[TextMark, ...] = ()
     """Words written at this event (``^"dolce"``, or a markup), in text order."""
+    pedal: tuple[str, ...] = ()
+    r"""The sustain pedal here, in text order: ``"down"`` for ``\sustainOn``, ``"up"`` for
+    ``\sustainOff``; up then down is a pedal change."""
     span: Span | None = None
 
     def __post_init__(self) -> None:

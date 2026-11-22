@@ -557,6 +557,7 @@ class _Interpreter:
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
             texts=marks.texts,
+            pedal=marks.pedal,
             span=node.span,
         )
         self._next_id += 1

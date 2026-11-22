@@ -101,6 +101,8 @@ SHORTHANDS = {
     "!": "staccatissimo",
     "+": "stopped",
 }
+PEDALS = {"sustainOn": "down", "sustainOff": "up"}
+r"""The sustain pedal marks read after a note: ``\sustainOn`` puts the pedal down."""
 HARMLESS_AFTER_NOTE = frozenset(
     {"<", ">", "!", "[", "]", "glissando", "arpeggio", "laissezVibrer", "repeatTie"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
@@ -700,6 +702,8 @@ class _Parser:
             collected.hairpin(name)
         elif name in ARTICULATIONS:
             collected.articulations.append(name)
+        elif name in PEDALS:
+            collected.pedal.append(PEDALS[name])
         elif name in ("(", ")"):
             collected.slur(name)
         elif name == "rest":
@@ -1228,6 +1232,7 @@ class _MarkCollector:
     hairpin_start: str = ""
     hairpin_end: bool = False
     texts: list[TextMark] = field(default_factory=list)
+    pedal: list[str] = field(default_factory=list)
 
     def merge(self, other: _MarkCollector) -> None:
         """Add the articulations and the dynamic of marks kept in a variable."""
@@ -1267,6 +1272,7 @@ class _MarkCollector:
             self.hairpin_start,
             self.hairpin_end,
             tuple(self.texts),
+            tuple(self.pedal),
         )
 
 
