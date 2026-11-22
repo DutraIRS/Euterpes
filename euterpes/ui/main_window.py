@@ -333,7 +333,10 @@ class MainWindow(QMainWindow):
         self._text_column = QVBoxLayout()
         self._text_column.setContentsMargins(0, 0, SASH_WIDTH + 2, 0)
         self._text_column.addWidget(self._editor)
-        self._text_column.addWidget(self._wrap_check)
+        wrap_row = QHBoxLayout()
+        wrap_row.setContentsMargins(10, 6, 10, 6)  # room around it, centred in its strip
+        wrap_row.addWidget(self._wrap_check, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._text_column.addLayout(wrap_row)
         self._text_panel = QWidget()
         self._text_panel.setLayout(self._text_column)
         self._splitter = QSplitter(Qt.Orientation.Horizontal)
