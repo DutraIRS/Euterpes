@@ -220,3 +220,28 @@ def test_the_pendulum_swings_with_the_music_and_the_stand_alone_metronome(player
     player.start_pulse(60, 4)
     clock.advance(1.05)
     assert player.swing().beats == pytest.approx(1.0)
+
+
+def test_a_played_note_keeps_where_it_was_let_go(player, practice, clock):
+    """Keep tempo: a key pressed on the first beat and held a crotchet leaves a crotchet shadow."""
+    practice.start(right_hand(PracticeMode.TEMPO))
+    practice.note(60, 90)
+    run(player, practice, clock, 0.5)
+    held = practice.played
+    assert len(held) == 1 and held[0].pitch == 60 and held[0].end is None
+    practice.note(60, 0)
+    run(player, practice, clock, 0.1)
+    note = practice.played[0]
+    assert note.start == 0
+    assert float(note.end) == pytest.approx(0.25, abs=1 / 32)
+
+
+def test_a_key_pressed_during_the_count_in_leaves_no_shadow(clock, synth):
+    playing = Player(clock, synth, lookahead=0.1)
+    playing.load(score(staff(melody(RIGHT)), tempo=120))
+    playing.set_count_in(1)
+    practice = Practice(playing)
+    practice.start(right_hand(PracticeMode.TEMPO))
+    practice.note(64, 90)  # before the music starts
+    run(playing, practice, clock, 0.2)
+    assert practice.played == ()

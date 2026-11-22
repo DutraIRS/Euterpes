@@ -97,6 +97,8 @@ class Theme:
     ink: str
     cursor: str
     heart: str
+    shadow: str
+    """The notes played while practicing, drawn over the score: apart from every verdict."""
     syntax: dict[str, str] = field(default_factory=dict)
 
     def q(self, name: str) -> QColor:
@@ -130,6 +132,7 @@ _LIGHT = Theme(
     ink="#1b1b1f",
     cursor="#d04a4a",
     heart="#e0457b",
+    shadow="#1f6feb",
     syntax=LIGHT_SYNTAX,
 )
 
@@ -159,6 +162,7 @@ _DARK = Theme(
     ink="#e9e7e2",
     cursor="#ff6b6b",
     heart="#ff7aa8",
+    shadow="#58a6ff",
     syntax=DARK_SYNTAX,
 )
 
@@ -183,6 +187,7 @@ _SEPIA = replace(
     ink="#33281c",
     cursor="#b8452f",
     heart="#b02d62",
+    shadow="#2b6f9e",
     syntax={**LIGHT_SYNTAX, "command": "#8a3f22", "string": "#4f7a28", "brace": "#7a5a2e"},
 )
 
@@ -207,6 +212,7 @@ _MIDNIGHT = replace(
     paper="#121c2b",
     ink="#dde6f3",
     cursor="#ff7a90",
+    shadow="#4fd1c5",
 )
 
 _CONTRAST = replace(
@@ -235,6 +241,7 @@ _CONTRAST = replace(
     ink="#ffffff",
     cursor="#00e5ff",
     heart="#ff66a3",
+    shadow="#66ccff",
     syntax={
         "comment": "#c0c0c0",
         "string": "#3ff23f",
