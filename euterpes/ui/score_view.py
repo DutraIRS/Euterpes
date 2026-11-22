@@ -58,7 +58,8 @@ from euterpes.core.engraving import (
     layout_score,
     pinned_signs,
 )
-from euterpes.core.model import Score
+from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE, y_of
+from euterpes.core.model import Event, GroupKind, Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
 from euterpes.ui import theme
@@ -85,6 +86,9 @@ STAFF_SPACE_MM = 1.75
 
 REVEAL_MARGIN = 24
 """Room kept above something scrolled into view, in pixels."""
+
+LEDGER_REACH = 14
+"""How far from the middle line a dragged note may go, in half spaces: five ledger lines."""
 
 BOUNCE_SPACES = 2.2
 """How high the bouncing cursor rises between two notes, in staff spaces."""
@@ -160,8 +164,8 @@ class ScoreView(QWidget):
     """A held note dragged by some steps, not yet let go: event, note, steps."""
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
-    staff_dragged = Signal(int, int)
-    """A note dragged past the midpoint into another staff: event, that staff's number."""
+    staff_dragged = Signal(int, int, int)
+    """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_toggled = Signal(int)
     """Shift or Ctrl and a click on an event: add it to the selection or take it out."""
     rectangle_selected = Signal(list, bool)
@@ -799,7 +803,7 @@ class ScoreView(QWidget):
         painter.drawRect(rect)
 
     def _paint_ghost(self, painter: QPainter) -> None:
-        """The head of a dragged note where it would land, and the lines it would need."""
+        """Every note being dragged, where it would land, with the ledger lines it would need."""
         drag = self._drag
         if drag is None or self._layout is None:
             return
@@ -808,25 +812,55 @@ class ScoreView(QWidget):
             return
         if not drag.steps:
             return
-        box = self._target_box(drag)
-        if box is None:
-            return
+        moving = (
+            self._selected
+            if drag.event_id in self._selected and len(self._selected) > 1
+            else frozenset({drag.event_id})
+        )
+        for box, event_id, note in self._layout.targets:
+            if event_id not in moving or note is None:
+                continue
+            if len(moving) == 1 and note != drag.note:
+                continue
+            top = self._staff_top_of(box)
+            if top is None:
+                continue
+            middle = (box.top + box.bottom) / 2
+            position = round((top + 2.0 - middle) * 2) + drag.steps
+            self._ghost_head(painter, box, top, position)
+
+    def _staff_top_of(self, box: Box) -> float | None:
+        """The top line of the staff a head's box sits on, in staff spaces."""
+        assert self._layout is not None
+        middle = (box.top + box.bottom) / 2
+        system = next(
+            (s for s in self._layout.systems if s.top - 6 <= middle <= s.bottom + 6), None
+        )
+        if system is None or not system.staff_tops:
+            return None
+        return min(system.staff_tops, key=lambda top: abs(top + 2.0 - middle))
+
+    def _ghost_head(self, painter: QPainter, box: Box, top: float, position: int) -> None:
+        """A see-through head at a staff position, and its ledger lines beyond the staff."""
         z = self._zoom
-        shift = -drag.steps * 0.5
         colour = QColor(theme.score_theme().accent)
         colour.setAlpha(150)
+        y = y_of(position, top)
+        height = box.bottom - box.top
+        width = box.right - box.left
+        painter.setPen(QPen(colour, max(z * 0.12, 1.2)))
+        outside = range(-6, position - 1, -2) if position <= -6 else range(6, position + 1, 2)
+        for line in outside if abs(position) >= 6 else ():
+            ledger = y_of(line, top) * z
+            painter.drawLine(
+                QPointF((box.left - 0.35) * z, ledger), QPointF((box.right + 0.35) * z, ledger)
+            )
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(colour)
-        painter.drawEllipse(
-            QRectF(
-                box.left * z,
-                (box.top + shift) * z,
-                (box.right - box.left) * z,
-                (box.bottom - box.top) * z,
-            )
-        )
+        painter.drawEllipse(QRectF(box.left * z, (y - height / 2) * z, width * z, height * z))
 
     def _target_box(self, drag: _Drag) -> Box | None:
+        """The box of the head being dragged."""
         assert self._layout is not None
         return next(
             (
@@ -838,7 +872,7 @@ class ScoreView(QWidget):
         )
 
     def _paint_crossing_ghost(self, painter: QPainter, drag: _Drag) -> None:
-        """The head of a note hanging over another staff, drawn there under the mouse."""
+        """The head of a note going to its other staff, drawn there at the pitch it lands on."""
         assert self._layout is not None
         box = self._target_box(drag)
         if box is None:
@@ -850,13 +884,7 @@ class ScoreView(QWidget):
         )
         if row is None:
             return
-        z = self._zoom
-        colour = QColor(theme.score_theme().accent)
-        colour.setAlpha(150)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(colour)
-        size = (box.right - box.left) * z
-        painter.drawEllipse(QRectF(box.left * z, (system.staff_tops[row] + 1.5) * z, size, size))
+        self._ghost_head(painter, box, system.staff_tops[row], drag.landing)
 
     def _bounce(self, place: CursorPlace) -> float:
         """How high the bouncing cursor is, from 0 on a note's onset to 1 between two notes."""
@@ -1144,7 +1172,7 @@ class ScoreView(QWidget):
             return
         steps = round((drag.start_y - event.position().y()) / (self._zoom / 2))
         drag.ghost_y = event.position().y()
-        cross = self._crossed_staff(drag)
+        cross, steps = self._drag_target(drag, steps)
         if steps != drag.steps or cross != drag.cross:
             drag.steps = steps
             drag.cross = cross
@@ -1152,24 +1180,55 @@ class ScoreView(QWidget):
             self.drag_moved.emit(drag.event_id, drag.note, steps)
             self.update()
 
-    def _crossed_staff(self, drag: _Drag) -> int | None:
-        """The score staff the note hangs over, or None while it is over its own.
+    def _drag_target(self, drag: _Drag, steps: int) -> tuple[int | None, int]:
+        """Where a dragged note lands: the other staff of its instrument or None, and its steps.
 
-        The nearest staff of the system, measured from the middle of its music: over
-        another staff the note changes hands, over its own it does not.
+        The pitch follows the mouse a step at a time. Once another staff under the same brace
+        (a piano's two hands) shows that pitch with fewer ledger lines than the note's own, the
+        note goes there, as written music would have it. No staff takes it further than five
+        ledger lines. Several notes dragged together stay on their staves.
         """
-        if self._layout is None or drag.pane is None:
+        event = self._event_of(drag.event_id)
+        if event is None or drag.note is None or drag.note >= len(event.notes):
+            return None, steps
+        if drag.event_id in self._selected and len(self._selected) > 1:
+            return None, steps
+        assert self._score is not None
+        staves = {staff.number: staff for staff in self._score.staves}
+        if drag.staff not in staves:
+            return None, steps
+        target = event.notes[drag.note].pitch.diatonic + steps
+
+        def middle(number: int) -> int:
+            return MIDDLE_LINE[staves[number].clef_at(event.onset)]
+
+        def ledgers(number: int) -> int:
+            return max(abs(target - middle(number)) - TOP_LINE, 0)
+
+        family = self._braced_with(drag.staff, drag.system)
+        best = min(family, key=lambda number: (ledgers(number), number != drag.staff))
+        position = target - middle(best)
+        reached = min(max(position, -LEDGER_REACH), LEDGER_REACH)
+        drag.landing = reached
+        return (best if best != drag.staff else None), steps + reached - position
+
+    def _braced_with(self, staff: int, system: int) -> list[int]:
+        """The staves of the line under the same brace as ``staff``; itself when unbraced."""
+        assert self._score is not None and self._layout is not None
+        shown = (
+            self._layout.systems[system].staff_numbers
+            if 0 <= system < len(self._layout.systems)
+            else ()
+        )
+        for group in self._score.groups:
+            if group.kind is GroupKind.BRACE and staff in group.staves:
+                return [number for number in group.staves if number in shown] or [staff]
+        return [staff]
+
+    def _event_of(self, event_id: int) -> Event | None:
+        if self._score is None:
             return None
-        if not 0 <= drag.system < len(self._layout.systems):
-            return None
-        system = self._layout.systems[drag.system]
-        tops = system.staff_tops
-        if len(tops) < 2 or not system.staff_numbers or drag.staff not in system.staff_numbers:
-            return None
-        here = system.staff_numbers.index(drag.staff)
-        y = (drag.ghost_y - drag.pane.dy) / self._zoom
-        near = min(range(len(tops)), key=lambda i: abs(tops[i] + 2.0 - y))
-        return system.staff_numbers[near] if near != here else None
+        return next((e for e in self._score.events() if e.id == event_id), None)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Let go: finish a dragged note, a rectangle, or a click on the bare staff."""
@@ -1183,7 +1242,7 @@ class ScoreView(QWidget):
         self.unsetCursor()
         if drag is not None and drag.cross is not None:
             self.update()
-            self.staff_dragged.emit(drag.event_id, drag.cross)
+            self.staff_dragged.emit(drag.event_id, drag.cross, drag.steps)
             return
         if drag is not None and drag.steps:
             self.update()
@@ -1302,7 +1361,9 @@ class _Drag:
     pane: _Pane | None = None
     """The pane the note was pressed in: its offset turns the mouse into layout points."""
     cross: int | None = None
-    """The staff the note hangs over, once the mouse passes over another one."""
+    """The other staff the note would land on, once its pitch sits better there."""
+    landing: int = 0
+    """Where the note would land on the staff it goes to: half spaces above the middle line."""
     ghost_y: float = 0.0
     """Where the mouse is, in pixels of the view: the crossing ghost follows it."""
 

@@ -370,11 +370,12 @@ def _landing_edits(
     return edits, touched, span.start
 
 
-def move_to_staff(document: Document, event_id: int, staff_index: int) -> TextEdit:
+def move_to_staff(document: Document, event_id: int, staff_index: int, steps: int = 0) -> TextEdit:
     """Move a written note to another staff: a rest takes its place, the pitch comes along.
 
-    The pitch keeps its sound and is spelled anew for the staff it lands on; the rest left
-    behind fills the bar as the notation asks. Refused when the note already lives there,
+    The pitch keeps its sound, or moves by ``steps`` (taking the key's accidental, as
+    :func:`move` does), and is spelled anew for the staff it lands on; the rest left behind
+    fills the bar as the notation asks. Refused when the note already lives there,
     when it would need more than five ledger lines on the other staff, or when the other
     staff has a note or several voices at the moment.
 
@@ -396,6 +397,9 @@ def move_to_staff(document: Document, event_id: int, staff_index: int) -> TextEd
         raise EditError(N_("The note is on this staff already"))
     position = event.onset
     pitch = event.notes[0].pitch
+    if steps:
+        diatonic = pitch.diatonic + steps
+        pitch = Pitch.from_diatonic(diatonic, target.key_at(position).alteration(diatonic % 7))
     if abs(_staff_step(pitch, target.clef_at(position))) > STAFF_REACH:
         raise EditError(N_("Too far from the staff to read; move it in two steps"))
     landed, touched, focus = _landing_edits(document, target, position, pitch, event)

@@ -922,6 +922,9 @@ class MainWindow(QMainWindow):
 
     def _note_clicked(self, event_id: int) -> None:
         self.note_click_count += 1
+        chosen = self._staff_editor.chosen
+        if event_id in chosen and len(chosen) > 1:
+            return  # a press on a note of the selection may drag them all: keep the selection
         event = next((item for item in self._document.score.events() if item.id == event_id), None)
         if event is None or event.span is None:
             return
