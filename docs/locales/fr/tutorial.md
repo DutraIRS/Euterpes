@@ -23,9 +23,9 @@ Essayez la zone **Tempo** à côté de Play : 50 joue à demi-vitesse. La partit
 
 ## 3. Garder le tempo
 
-Cliquez sur le bouton **Metronome** de la barre du bas. La page du métronome s'ouvre ; sous *With the score*, cochez **Click along with the music** et réglez **Count-in** sur 1. Revenez à **Write** et appuyez sur Play.
+Cliquez sur le bouton **Metronome** de la barre du bas : le métronome se met à battre. Appuyez sur Play : il bat maintenant avec la musique. Un nouveau clic l'arrête. Sa petite flèche ouvre la page du métronome et le décompte.
 
-**Vous devriez entendre** d'abord une mesure de clics, puis un clic à chaque temps, et voir un petit pendule osciller à côté du bouton Metronome pendant la lecture.
+**Vous devriez voir** un petit pendule osciller à côté du bouton Metronome tant qu'il bat, et entendre un clic à chaque temps, accentué sur le premier de chaque mesure.
 
 ## 4. Changer une note dans le texte
 

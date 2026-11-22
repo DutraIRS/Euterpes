@@ -23,9 +23,9 @@ Prueba el cuadro **Tempo** junto a Play: 50 suena a media velocidad. La partitur
 
 ## 3. Llevar el pulso
 
-Pulsa el botón **Metronome** de la barra inferior. Se abre la página del metrónomo; en *With the score*, marca **Click along with the music** y pon **Count-in** a 1. Vuelve a **Write** y pulsa Play.
+Pulsa el botón **Metronome** de la barra inferior: el metrónomo empieza a sonar. Pulsa Play: ahora marca el pulso con la música. Pulsa el botón otra vez para pararlo. Su flecha abre la página del metrónomo y la cuenta previa.
 
-**Deberías oír** primero un compás de clics y luego un clic en cada pulso, y ver un pequeño péndulo oscilar junto al botón Metronome mientras suena la música.
+**Deberías ver** un pequeño péndulo oscilar junto al botón Metronome mientras suena, y oír un clic en cada pulso, acentuado en el primero de cada compás.
 
 ## 4. Cambiar una nota en el texto
 

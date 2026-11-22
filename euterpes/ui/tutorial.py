@@ -58,7 +58,7 @@ def _problems(window: Any) -> int:
 
 
 def _metronome(window: Any) -> bool:
-    return bool(settings.get(settings.METRONOME_ON))
+    return bool(window.metronome_on)
 
 
 def _tempo(window: Any) -> int:
@@ -197,10 +197,10 @@ CHAPTERS: list[Chapter] = [
         "⏱",
         N_("The Heartbeat of Eurydice"),
         (N_("“Down there you will walk to a heartbeat,” says Euterpe. “Learn to keep it.”"),),
-        N_("Turn on the click of the metronome."),
+        N_("Turn on the metronome."),
         N_(
-            "The Metronome button beside the tempo, in the bottom bar, opens the metronome. "
-            "Tick Click along with the music there."
+            "The Metronome button beside the tempo, in the bottom bar, starts and stops it; "
+            "its arrow opens the Metronome page."
         ),
         (N_("Click by click, the sixth skill settles into your hands."),),
         _metronome,
@@ -316,7 +316,7 @@ def target(window: Any, key: str) -> Target | None:
         "stones": lambda: window._scroll,
         "crack": lambda: window._editor,
         "pulse": lambda: (
-            window._metronome.click_box
+            window._metronome.start_button
             if window.page == METRONOME
             else window._bar.metronome_button
         ),

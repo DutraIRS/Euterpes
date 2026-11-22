@@ -2,8 +2,9 @@
 
 Only widgets and signals: the bar knows nothing about the player, the microphone or the sound
 card it drives. The microphone button shows at a glance whether the program is listening. The
-metronome button is a way to the Metronome page, which holds every metronome setting; beside
-it a small pendulum swings whenever a metronome ticks, on whatever page.
+metronome button switches the one metronome on and off, the same as the Metronome page's
+Start and Stop; its arrow opens that page and sets the count-in. Beside it a small pendulum
+swings while the metronome ticks, on whatever page.
 """
 
 from __future__ import annotations
@@ -11,10 +12,12 @@ from __future__ import annotations
 from enum import Enum
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QSizePolicy,
     QSpinBox,
     QToolButton,
@@ -56,8 +59,12 @@ class TransportBar(QWidget):
     stop = Signal()
     tempo_changed = Signal(int)
     """The tempo in per cent of the written tempo."""
-    metronome_clicked = Signal()
-    """The metronome button was clicked: open the Metronome page."""
+    metronome_toggled = Signal(bool)
+    """The metronome button was switched: the one metronome on or off."""
+    metronome_page_requested = Signal()
+    """Open the Metronome page, from the arrow of the metronome button."""
+    count_in_chosen = Signal(int)
+    """Bars of count-in chosen from the arrow of the metronome button."""
     constant_speed_toggled = Signal(bool)
     loop_toggled = Signal(bool)
     """Repeat the chosen bars (chosen in the practice panel or with Alt on the score)."""
@@ -75,8 +82,8 @@ class TransportBar(QWidget):
         self._play = _tool("play", _("Play or pause (Ctrl+Space)"))
         self._stop = _tool("stop", _("Stop and go back to the start (Ctrl+.)"))
         self._tempo = QSpinBox()
-        self._metronome = _tool("metronome", "")
-        self._clicking = False
+        self._metronome = _tool("metronome", "", checkable=True)
+        self._count_ins: list[QAction] = []
         self._loop = _tool("loop", _("Repeat the chosen bars"), checkable=True)
         self._constant = QCheckBox(_("Constant speed"))
         self.pendulum = PendulumView(compact=True)
@@ -107,6 +114,8 @@ class TransportBar(QWidget):
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
         self._metronome.setText(_("Metronome"))
         self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self._metronome.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self._metronome.setMenu(self._metronome_menu())
         self.pendulum.setVisible(False)
         self.pendulum.setToolTip(_("A metronome is ticking"))
         row = QHBoxLayout(self)
@@ -136,7 +145,7 @@ class TransportBar(QWidget):
         self._play.clicked.connect(self.play_pause)
         self._stop.clicked.connect(self.stop)
         self._tempo.valueChanged.connect(self.tempo_changed)
-        self._metronome.clicked.connect(self.metronome_clicked)
+        self._metronome.toggled.connect(self._metronome_switched)
         self._constant.toggled.connect(self.constant_speed_toggled)
         self._loop.toggled.connect(self.loop_toggled)
         self._mic.clicked.connect(self.mic_clicked)
@@ -239,18 +248,52 @@ class TransportBar(QWidget):
         """The button to the Metronome page, for the adventure to point at."""
         return self._metronome
 
-    def show_metronome(self, clicking: bool) -> None:
-        """Show whether the score clicks along with the music: the icon lights up when it does."""
-        self._clicking = clicking
-        colour = theme.current().accent if clicking else None
+    def _metronome_menu(self) -> QMenu:
+        """The arrow of the metronome button: its page, and the bars of count-in."""
+        menu = QMenu(self)
+        page = menu.addAction(_("Open the Metronome page (Ctrl+4)"))
+        page.triggered.connect(self.metronome_page_requested)
+        bars = menu.addMenu(_("Count-in"))
+        group = QActionGroup(bars)
+        for count in range(5):
+            text = _("None") if not count else _("{bars} bar(s)").format(bars=count)
+            action = bars.addAction(text)
+            action.setCheckable(True)
+            action.triggered.connect(
+                lambda _on=False, count=count: self.count_in_chosen.emit(count)
+            )
+            group.addAction(action)
+            self._count_ins.append(action)
+        return menu
+
+    def _metronome_switched(self, on: bool) -> None:
+        self.show_metronome(on)
+        self.metronome_toggled.emit(on)
+
+    def show_metronome(self, on: bool) -> None:
+        """Show the metronome on (pressed, in the accent colour) or off, without a signal."""
+        self._metronome.blockSignals(True)
+        self._metronome.setChecked(on)
+        self._metronome.blockSignals(False)
+        colour = theme.current().accent if on else None
         self._metronome.setIcon(icons.icon("metronome", colour))
         tip = (
-            _("Metronome (Ctrl+4): the score clicks along with the music")
-            if clicking
-            else _("Metronome (Ctrl+4)")
+            _("The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)")
+            if on
+            else _("Start the metronome (its page and the count-in: the arrow, or Ctrl+4)")
         )
         self._metronome.setToolTip(tip)
         self._metronome.setAccessibleName(tip)
+
+    def show_count_in(self, bars: int) -> None:
+        """Tick the count-in the arrow's menu offers, without a signal."""
+        if 0 <= bars < len(self._count_ins):
+            self._count_ins[bars].setChecked(True)
+
+    @property
+    def metronome_on(self) -> bool:
+        """Whether the metronome button shows the metronome on."""
+        return self._metronome.isChecked()
 
     @property
     def tempo_box(self) -> QWidget:
@@ -275,7 +318,7 @@ class TransportBar(QWidget):
         self._play.setProperty("glyph", None)
         self._stop.setIcon(icons.icon("stop"))
         self._loop.setIcon(icons.icon("loop"))
-        self.show_metronome(self._clicking)
+        self.show_metronome(self._metronome.isChecked())
         self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_mic(self._mic_state)
         self.show_sound(self._sound.isChecked())

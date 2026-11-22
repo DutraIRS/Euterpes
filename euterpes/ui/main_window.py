@@ -271,7 +271,6 @@ class MainWindow(QMainWindow):
         self._text_toggle.toggled.connect(self.show_text_panel)
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
-        self._metronome_on = settings.get(settings.METRONOME_ON)
         self.note_click_count = 0
         """Notes clicked in the score, which the tutorial watches for."""
         self.save_count = 0
@@ -690,8 +689,10 @@ class MainWindow(QMainWindow):
         self._bar.play_pause.connect(self._player_toggle)
         self._bar.stop.connect(self._player_stop)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
-        self._bar.metronome_clicked.connect(lambda: self.show_page(METRONOME))
-        self._metronome.click_toggled.connect(self._set_metronome)
+        self._bar.metronome_toggled.connect(self._metronome.set_on)
+        self._bar.metronome_page_requested.connect(lambda: self.show_page(METRONOME))
+        self._bar.count_in_chosen.connect(self._choose_count_in)
+        self._metronome.switched.connect(self._bar.show_metronome)
         self._metronome.count_in_changed.connect(self._set_count_in)
         self._bar.constant_speed_toggled.connect(self._set_constant_speed)
         self._bar.mic_clicked.connect(self._mic_clicked)
@@ -717,13 +718,12 @@ class MainWindow(QMainWindow):
         self._composition.event_clicked.connect(self._composition_event_clicked)
 
     def _restore_options(self) -> None:
-        metronome = settings.get(settings.METRONOME_ON)
         count_in = settings.get(settings.COUNT_IN_BARS)
         constant = settings.get(settings.CONSTANT_SPEED)
         self._bar.show_constant_speed(constant)
-        self._bar.show_metronome(metronome)
-        self._metronome.show_score_options(metronome, count_in)
-        self._player.set_metronome(metronome)
+        self._bar.show_metronome(False)  # the metronome is off at every start
+        self._bar.show_count_in(count_in)
+        self._metronome.show_count_in(count_in)
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
@@ -939,15 +939,20 @@ class MainWindow(QMainWindow):
     def _player_stop(self) -> None:
         self._player.stop()
 
-    def _set_metronome(self, enabled: bool) -> None:
-        self._player.set_metronome(enabled)
-        self._metronome_on = enabled
-        settings.put(settings.METRONOME_ON, enabled)
-        self._bar.show_metronome(enabled)
+    @property
+    def metronome_on(self) -> bool:
+        """Whether the one metronome is switched on."""
+        return self._metronome.on
 
     def _set_count_in(self, bars: int) -> None:
         self._player.set_count_in(bars)
         settings.put(settings.COUNT_IN_BARS, bars)
+        self._bar.show_count_in(bars)
+
+    def _choose_count_in(self, bars: int) -> None:
+        """The count-in chosen from the bar: the page shows it too."""
+        self._metronome.show_count_in(bars)
+        self._set_count_in(bars)
 
     def _set_constant_speed(self, enabled: bool) -> None:
         self._view.set_constant_speed(enabled)
@@ -996,6 +1001,7 @@ class MainWindow(QMainWindow):
         self._player.tick()
         self._listen()
         self._practice.tick()
+        self._metronome.follow(self._player.playing)
         if self._page == METRONOME:
             self._metronome.refresh()
         self._follow_playback()
@@ -1016,7 +1022,7 @@ class MainWindow(QMainWindow):
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )
         self._bar.show_state(playing, where)
-        ticking = self._player.pulse_running or (playing and self._metronome_on)
+        ticking = self._player.pulse_running or (playing and self._metronome.on)
         swinging = ticking and self._show_pendulum and self._page != METRONOME
         self._bar.set_swing(self._player.swing() if swinging else None, swinging)
 
@@ -1466,6 +1472,6 @@ class MainWindow(QMainWindow):
         if self._listener is not None:
             self._listener.stop()
         self._player.stop()
-        self._player.stop_pulse()
+        self._metronome.stop()
         wait_for_background()  # never leave a library file half written
         event.accept()

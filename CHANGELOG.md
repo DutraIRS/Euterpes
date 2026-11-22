@@ -34,9 +34,11 @@ All notable changes to Euterpes are documented here. The format follows
   fetched with a progress bar from an address naming one fixed version and refused unless its
   SHA-256 matches; a failed or cancelled download leaves the built-in sound. Silent installs
   take `/SOUNDFONT=light|standard|best` and download nothing unless asked.
-- One metronome: the bottom bar's Metronome button opens the Metronome page, which now holds
-  the click along with the music and the count-in. The button lights up while the score
-  clicks along, and a small pendulum swings beside it whenever a metronome ticks, on any page.
+- One metronome, with one switch: the bottom bar's Metronome button and the Metronome page's
+  Start and Stop turn the same metronome on and off. While it is on it clicks along with the
+  score when the score plays, and ticks alone at the page's tempo when it does not; it is off at
+  every start. The button's arrow opens the page and sets the count-in. A small pendulum swings
+  beside it while it ticks, on any page.
 - Practice effects burst, as in a rhythm game, from each note you hit: green when right and in
   time, amber when early or late, nothing for a wrong note. They are large enough to see and
   fly past the lines of a sheet. Follow mode sets its one line across the middle of the view.

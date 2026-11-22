@@ -391,7 +391,6 @@ def prepare_settings(script: Script) -> None:
     settings.put(settings.PRACTICE_OCTAVE_FREE, False)
     for key in (settings.PRACTICE_SHADOW, settings.PRACTICE_PULSE, settings.PRACTICE_BARS):
         settings.put(key, False)
-    settings.put(settings.METRONOME_ON, False)
     settings.put(settings.COUNT_IN_BARS, 0)
     settings.put(settings.SOUND_MUTED, False)
     settings.put(settings.TUTORIAL_STATE, "declined")
