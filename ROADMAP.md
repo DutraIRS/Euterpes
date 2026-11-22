@@ -155,7 +155,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
   groups that use the width, and the A11 tools where a musician looks for them. *Done when*
   screenshots at 100 % and 150 % in light and dark look orderly and every tool is reachable.
-- [ ] **A17 Pedal markings.** Insert and display pedal markings in the score, with correct placement and duration. *Done when* pedal markings are correctly engraved and visible in both the score and playback.
+- [x] **A17 Pedal markings.** Insert and display pedal markings in the score, with correct placement and duration. *Done when* pedal markings are correctly engraved and visible in both the score and playback. *Done 2026-11-22:* the Pedal group of the Score tab writes
+  `\sustainOn`, `\sustainOff` and a change; drawn as Ped. and a star under the dynamics;
+  played by holding notes until the pedal lifts, both staves of a piano together. Open: the
+  bracket style (`\set Staff.pedalSustainStyle = #'bracket`), sostenuto and una corda.
 
 ## B. Practice (M5, M6)
 

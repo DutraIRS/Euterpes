@@ -13,7 +13,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
-from euterpes.core.model import Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import Event, EventKind, GroupKind, Score, Staff, Voice
 from euterpes.core.timing import Timeline
 
 VELOCITIES = {"ppp": 20, "pp": 33, "p": 49, "mp": 64, "mf": 80, "f": 96, "ff": 112, "fff": 127}
@@ -77,12 +77,55 @@ class _Sound:
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
     """Every note that sounds, in every pass of the play order, sorted by start then pitch."""
-    notes = [note for staff in score.staves for note in _staff_notes(staff, timeline)]
+    pedals = _pedals(score)
+    notes = [
+        note
+        for staff in score.staves
+        for note in _staff_notes(staff, timeline, pedals.get(staff.number, []))
+    ]
     notes.sort(key=lambda note: (note.start, note.pitch, note.staff, note.voice))
     return tuple(notes)
 
 
-def _staff_notes(staff: Staff, timeline: Timeline) -> Iterator[PlayedNote]:
+Pedalled = list[tuple[Fraction, Fraction]]
+"""When the sustain pedal is down, as written positions from and to."""
+
+
+def _pedals(score: Score) -> dict[int, Pedalled]:
+    """When the pedal is down for each staff: one instrument's braced staves share a pedal."""
+    own = {staff.number: _pedal_down(staff) for staff in score.staves}
+    shared = dict(own)
+    for group in score.groups:
+        if group.kind is GroupKind.BRACE:
+            spans = sorted(span for number in group.staves for span in own.get(number, []))
+            for number in group.staves:
+                shared[number] = spans
+    return shared
+
+
+def _pedal_down(staff: Staff) -> Pedalled:
+    r"""The stretches between each ``\sustainOn`` and the ``\sustainOff`` after it."""
+    moves = sorted((e.onset, e.pedal) for v in staff.voices for e in v.events if e.pedal)
+    spans: Pedalled = []
+    down: Fraction | None = None
+    for onset, pedal in moves:
+        for move in pedal:
+            if move == "up" and down is not None:
+                spans.append((down, onset))
+                down = None
+            elif move == "down" and down is None:
+                down = onset
+    if down is not None:  # never lifted: it holds to the end of the staff
+        spans.append((down, max(e.end for v in staff.voices for e in v.events)))
+    return spans
+
+
+def _held_until(end: Fraction, pedalled: Pedalled) -> Fraction:
+    """Where a note released at ``end`` stops sounding: when the pedal lifts, if it is down."""
+    return next((up for down, up in pedalled if down < end < up), end)
+
+
+def _staff_notes(staff: Staff, timeline: Timeline, pedalled: Pedalled) -> Iterator[PlayedNote]:
     """The notes of one staff, placed in performance time."""
     loudness = _Loudness(staff)
     for voice in staff.voices:
@@ -90,6 +133,11 @@ def _staff_notes(staff: Staff, timeline: Timeline) -> Iterator[PlayedNote]:
             velocity = loudness.at(sound.event)
             for section in timeline.sections_playing(sound.event.onset):
                 start, end = _times(sound, section, timeline)
+                if pedalled and not sound.grace_rank:
+                    written_end = sound.event.onset + sound.length
+                    held = _held_until(written_end, pedalled)
+                    if held != written_end:
+                        end = max(end, timeline.seconds_in(section, held))
                 yield PlayedNote(
                     start, end, sound.pitch, velocity, staff.number, voice.number, sound.event.id
                 )

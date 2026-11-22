@@ -879,6 +879,28 @@
    ],
    "codepoint": 57466
   },
+  "keyboardPedalPed": {
+   "advance": 4.08,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.04,
+    4.08,
+    2.22
+   ],
+   "codepoint": 58960
+  },
+  "keyboardPedalUp": {
+   "advance": 1.8,
+   "anchors": {},
+   "box": [
+    0.0,
+    -0.0,
+    1.8,
+    1.8
+   ],
+   "codepoint": 58965
+  },
   "noteheadBlack": {
    "advance": 1.18,
    "anchors": {

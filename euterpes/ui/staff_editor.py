@@ -39,6 +39,7 @@ from euterpes.core.lilypond.note_edits import (
     set_alteration,
     set_duration,
     set_dynamic,
+    set_pedal,
     set_text_mark,
     to_rest,
     toggle_dot,
@@ -294,6 +295,8 @@ class StaffEditor(QObject):
             self._apply(toggle_hairpin, argument)
         elif word == "dynamic":
             self._apply(set_dynamic, argument)
+        elif word == "pedal":
+            self._apply(set_pedal, argument)
         elif word == "text":
             self._apply(set_text_mark, argument)
 
@@ -552,7 +555,7 @@ _ARMABLE = frozenset(
     {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
     | {"dot", "tie"}
 )
-_ARMABLE_WORDS = frozenset({"mark", "dynamic", "hairpin", "text", "clef", "time", "rest"})
+_ARMABLE_WORDS = frozenset({"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal"})
 
 
 def _armable(command: str) -> bool:

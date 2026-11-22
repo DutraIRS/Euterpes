@@ -62,6 +62,7 @@ The palette sits above the staff. Click a symbol to apply it to the selected not
 | Articulations | staccato, accent, tenuto, marcato, fermata, trill |
 | Dynamics | pp, p, mp, mf, f, ff |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
+| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. |
 | Clefs | treble, bass, alto |
 | Metres | 2/4, 3/4, 4/4, 6/8 |
 

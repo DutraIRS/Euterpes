@@ -96,6 +96,7 @@ class Marks:
     hairpin_start: str = ""
     hairpin_end: bool = False
     texts: tuple[TextMark, ...] = ()
+    pedal: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

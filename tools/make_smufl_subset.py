@@ -116,6 +116,8 @@ GLYPHS = (
     "breathMarkComma",
     "segno",
     "coda",
+    "keyboardPedalPed",
+    "keyboardPedalUp",
     # Dynamics.
     "dynamicPPP",
     "dynamicPP",
