@@ -470,11 +470,12 @@ class MainWindow(QMainWindow):
         history = pages["write"].add_group(_("History"))
         history.add_rows(
             [
-                self._tool("undo", _("Undo"), self._editor.undo, _("Undo (Ctrl+Z)")),
-                self._tool("redo", _("Redo"), self._editor.redo, _("Redo (Ctrl+Y)")),
+                undo := self._tool("undo", _("Undo"), self._editor.undo, _("Undo (Ctrl+Z)")),
+                redo := self._tool("redo", _("Redo"), self._editor.redo, _("Redo (Ctrl+Y)")),
             ],
             rows=2,
         )
+        self._follow_history(undo, redo)
         transpose = pages["score"].add_group(_("Transpose"))
         transpose.add_large(
             self._tool(
@@ -578,6 +579,13 @@ class MainWindow(QMainWindow):
         self._tool_buttons.append((button, glyph))
         return button
 
+    def _follow_history(self, undo: QToolButton | QAction, redo: QToolButton | QAction) -> None:
+        """Grey Undo and Redo out while the editor has nothing to undo or redo."""
+        undo.setEnabled(self._editor.document().isUndoAvailable())
+        redo.setEnabled(self._editor.document().isRedoAvailable())
+        self._editor.undoAvailable.connect(undo.setEnabled)
+        self._editor.redoAvailable.connect(redo.setEnabled)
+
     def _action(self, menu, text: str, slot, shortcut: str | QKeySequence | None = None) -> QAction:  # type: ignore[no-untyped-def]
         action = QAction(text, self)
         if shortcut:
@@ -602,8 +610,10 @@ class MainWindow(QMainWindow):
         files.addSeparator()
         self._action(files, _("&Quit"), self.close, QKeySequence.StandardKey.Quit)
         edit = bar.addMenu(_("&Edit"))
-        self._action(edit, _("&Undo"), self._editor.undo)
-        self._action(edit, _("&Redo"), self._editor.redo)
+        self._follow_history(
+            self._action(edit, _("&Undo"), self._editor.undo),
+            self._action(edit, _("&Redo"), self._editor.redo),
+        )
         edit.addSeparator()
         for text, command in (
             (_("Select &all notes"), "select all"),

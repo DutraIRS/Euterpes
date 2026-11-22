@@ -346,9 +346,9 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
   against the left edge and the Metronome button against its menu arrow; give the bar
   padding and centre its controls vertically. *Done when* a screenshot shows even margins.
-- [ ] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
+- [x] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
   2026-11-22), on the ribbon and in the Edit menu. *Done when* a UI test sees them follow
-  the editor's history.
+  the editor's history. *Done 2026-11-22.*
 - [x] **G16 The Seikilos page** (user, 2026-11-22): ~~the title is not "Seikilos song" (use
   "The Epitaph of Seikilos")~~ *done; the user's drawing of Seikilos stands over the
   composer's name (`\image` in the composer's markup); the summary, the distich and the

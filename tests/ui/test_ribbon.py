@@ -119,3 +119,34 @@ def test_the_view_tab_switches_how_the_score_is_shown(window):
     buttons["scroll"].click()
     assert not window._view.page_mode and not window._view.follow_mode
     assert window._page_group.isHidden()
+
+
+def _history(window):
+    """The ribbon's Undo and Redo buttons and the Edit menu's Undo and Redo."""
+    buttons = {b.text(): b for b, _ in window._tool_buttons if b.text() in ("Undo", "Redo")}
+    edit = next(a.menu() for a in window.menuBar().actions() if a.text() == "&Edit")
+    menu = {a.text(): a for a in edit.actions() if a.text() in ("&Undo", "&Redo")}
+    return buttons, menu
+
+
+def test_undo_and_redo_follow_the_history(window, qt):
+    buttons, menu = _history(window)
+
+    def enabled():
+        return (
+            buttons["Undo"].isEnabled(),
+            buttons["Redo"].isEnabled(),
+            menu["&Undo"].isEnabled(),
+            menu["&Redo"].isEnabled(),
+        )
+
+    assert enabled() == (False, False, False, False)
+    window._editor.textCursor().insertText("% a note\n")
+    qt.processEvents()
+    assert enabled() == (True, False, True, False)
+    buttons["Undo"].click()
+    qt.processEvents()
+    assert enabled() == (False, True, False, True)
+    menu["&Redo"].trigger()
+    qt.processEvents()
+    assert enabled() == (True, False, True, False)
