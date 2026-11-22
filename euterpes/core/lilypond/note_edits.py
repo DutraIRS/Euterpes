@@ -421,7 +421,51 @@ def set_alteration(document: Document, event_id: int, note: int, alter: int) -> 
     return set_pitch(document, event_id, note, Pitch(current.step, alter, current.octave))
 
 
+REMINDER_SIGNS = ("!", "?")
+"""What may follow a written pitch: ``!`` prints its accidental, ``?`` prints it in brackets."""
+
+
+def toggle_reminder(document: Document, event_id: int, sign: str) -> TextEdit:
+    """Print a note's accidental even where the key or the bar implies it, or stop doing so.
+
+    ``!`` prints it plainly (a reminder natural, say), ``?`` in brackets, as a courtesy. The
+    sign is put on every note of a chord, or taken off all of them if all have it.
+
+    Raises:
+        EditError: If the event is not a written note.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or not syntax.pitches:
+        raise EditError(N_("Only a note can have an accidental"))
+    present = all((p.forced if sign == "!" else p.cautionary) for p in syntax.pitches)
+    edits: list[_Edit] = []
+    for written in syntax.pitches:
+        at = written.marks_span.end
+        signs = len(document.text[at : at + 2]) - len(document.text[at : at + 2].lstrip("!?"))
+        edits.append((at, at + signs, "" if present else sign))
+    return _settle(document, edits, {event_id}, span.start)
+
+
 # Durations --------------------------------------------------------------------------------
+
+
+def _duration_edits(
+    document: Document, event: Event, syntax: NoteSyntax, duration: Duration
+) -> list[_Edit]:
+    """Write another note value, and rests after it for what a shorter one leaves."""
+    if event.kind is EventKind.MEASURE_REST:
+        raise EditError(N_("A bar rest takes the whole bar; put a note into it instead"))
+    assert event.span is not None
+    start = syntax.duration_span.start if syntax.duration_span else syntax.duration_at
+    edits: list[_Edit] = [(start, _duration_end(syntax), duration_text(duration))]
+    left = event.duration.length - duration.length
+    if left > 0 and not event.grace:
+        word = "s" if event.kind is EventKind.SKIP else "r"
+        scale = event.length / event.duration.length if event.duration.length else Fraction(1)
+        onset = event.onset + duration.length * scale
+        rests = _rest_words(word, onset, left, event, document)
+        edits.append((event.span.end, event.span.end, " " + rests))
+    return edits
 
 
 def set_duration(document: Document, event_id: int, duration: Duration) -> TextEdit:
@@ -431,18 +475,21 @@ def set_duration(document: Document, event_id: int, duration: Duration) -> TextE
         EditError: If the note is not written on its own.
     """
     event, syntax, span = _event(document, event_id)
-    if event.kind is EventKind.MEASURE_REST:
-        raise EditError(N_("A bar rest takes the whole bar; put a note into it instead"))
-    written = duration_text(duration)
-    start = syntax.duration_span.start if syntax.duration_span else syntax.duration_at
-    edits: list[_Edit] = [(start, _duration_end(syntax), written)]
-    left = event.duration.length - duration.length
-    if left > 0 and not event.grace:
-        word = "s" if event.kind is EventKind.SKIP else "r"
-        scale = event.length / event.duration.length if event.duration.length else Fraction(1)
-        onset = event.onset + duration.length * scale
-        rests = _rest_words(word, onset, left, event, document)
-        edits.append((span.end, span.end, " " + rests))
+    return _settle(
+        document, _duration_edits(document, event, syntax, duration), {event_id}, span.start
+    )
+
+
+def rest_of(document: Document, event_id: int, duration: Duration) -> TextEdit:
+    """Turn a note or a rest into a rest of a given value; a shorter one leaves rests after it.
+
+    Raises:
+        EditError: If the event is not written on its own, or is a bar rest.
+    """
+    event, syntax, span = _event(document, event_id)
+    edits = _duration_edits(document, event, syntax, duration)
+    if event.kind is EventKind.NOTE:
+        edits.insert(0, (span.start, syntax.duration_at, "r"))
     return _settle(document, edits, {event_id}, span.start)
 
 

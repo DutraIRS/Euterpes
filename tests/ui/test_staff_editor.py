@@ -365,3 +365,27 @@ def test_a_letter_key_without_text_still_writes():
     assert key_command(int(Qt.Key.Key_G), none, "") == "add g"
     assert key_command(int(Qt.Key.Key_3), none, "") == "value 2"
     assert key_command(int(Qt.Key.Key_Escape), none, "") == "cancel"
+
+
+def test_double_accidentals_reminders_and_rests_from_the_palette(window):
+    _select(window, 0)
+    window._palette.chosen.emit("double sharp")
+    assert _names(window)[0] == "C##4"
+    window._palette.chosen.emit("double flat")
+    assert _names(window)[0] == "Cbb4"
+    window._palette.chosen.emit("natural")
+    assert _names(window)[0] == "C4"
+    window._palette.chosen.emit("natural")  # again: a reminder natural is printed
+    assert _events(window)[0].notes[0].forced_accidental
+    window._palette.chosen.emit("courtesy")
+    assert _events(window)[0].notes[0].cautionary
+    window._palette.chosen.emit("rest 3")
+    assert [e.kind.value for e in _events(window)[:2]] == ["rest", "rest"]
+    assert _events(window)[0].length == Fraction(1, 8)
+
+
+def test_every_rest_value_is_on_the_palette():
+    from euterpes.ui.palette import GROUPS
+
+    rests = next(g for g in GROUPS if g.caption == "Rests")
+    assert [s.command for s in rests][1:] == [f"rest {n}" for n in range(6)]

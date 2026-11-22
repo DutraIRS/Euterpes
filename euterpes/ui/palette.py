@@ -104,19 +104,37 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("value 3", "", N_("Eighth note (4)")),  # note8thUp
             Symbol("value 4", "", N_("Sixteenth note (5)")),  # note16thUp
             Symbol("value 5", "", N_("Thirty-second note (6)")),  # note32ndUp
-            Symbol("rest", "", N_("Rest (Delete)")),  # restQuarter
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
             Symbol("tie", "", N_("Tie to the next note")),  # textTie
         ),
     ),
     SymbolGroup(
+        N_("Rests"),
+        "write",
+        4,
+        (
+            Symbol("rest", "", N_("Rest of the same length (Delete)")),  # restQuarter
+            Symbol("rest 0", "", N_("Whole rest")),  # restWhole
+            Symbol("rest 1", "", N_("Half rest")),  # restHalf
+            Symbol("rest 2", "", N_("Quarter rest")),  # restQuarter
+            Symbol("rest 3", "", N_("Eighth rest")),  # rest8th
+            Symbol("rest 4", "", N_("Sixteenth rest")),  # rest16th
+            Symbol("rest 5", "", N_("Thirty-second rest")),  # rest32nd
+        ),
+    ),
+    SymbolGroup(
         N_("Accidentals"),
         "write",
-        2,
+        4,
         (
             Symbol("sharp", "", N_("Sharp (+)")),  # accidentalSharp
             Symbol("flat", "", N_("Flat (-)")),  # accidentalFlat
-            Symbol("natural", "", N_("Natural (=)")),  # accidentalNatural
+            Symbol("natural", "", N_("Natural (=); on a natural, a reminder")),
+            Symbol("double sharp", "", N_("Double sharp")),  # accidentalDoubleSharp
+            Symbol("double flat", "", N_("Double flat")),  # accidentalDoubleFlat
+            Symbol("reminder", "!", N_("Print the accidental anyway (!)")),
+            # accidentalParensLeft, accidentalNatural, accidentalParensRight
+            Symbol("courtesy", "", N_("Courtesy accidental, in brackets (?)")),
         ),
     ),
     SymbolGroup(

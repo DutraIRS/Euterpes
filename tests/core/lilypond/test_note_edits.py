@@ -376,3 +376,33 @@ def test_moving_one_note_of_a_chord_never_moves_another_note(chord, data):
     assert [n.pitch for i, n in enumerate(after[1].notes) if i != note] == kept
     assert after[0].notes[0].pitch == events[0].notes[0].pitch
     assert after[2].notes[0].pitch == events[2].notes[0].pitch
+
+
+def test_a_reminder_sign_is_put_on_and_taken_off():
+    from euterpes.core.lilypond.note_edits import toggle_reminder
+
+    text = r"\relative c' { \key g \major f4 <c e>8 }"
+    reminded = _edit(text, toggle_reminder, 0, "!")
+    assert reminded == r"\relative c' { \key g \major f!4 <c e>8 }"
+    assert _events(reminded)[0].notes[0].forced_accidental
+    assert _edit(reminded, toggle_reminder, 0, "!") == text
+    courtesy = _edit(reminded, toggle_reminder, 0, "?")
+    assert courtesy == r"\relative c' { \key g \major f?4 <c e>8 }"
+    assert _edit(text, toggle_reminder, 1, "?") == r"\relative c' { \key g \major f4 <c? e?>8 }"
+
+
+def test_a_reminder_goes_only_on_a_note():
+    from euterpes.core.lilypond.note_edits import toggle_reminder
+
+    with pytest.raises(EditError):
+        _edit(r"{ r4 c'4 }", toggle_reminder, 0, "!")
+
+
+def test_a_note_becomes_a_rest_of_another_value_and_the_bar_stays_full():
+    from euterpes.core.lilypond.note_edits import rest_of
+
+    text = r"\relative c' { c2 d2 }"
+    edited = _edit(text, rest_of, 0, QUARTER)
+    assert edited == r"\relative c' { r4 r4 d2 }"
+    assert _pitches(edited) == ["r", "r", "D4"]
+    assert _edit(r"{ r2 c'2 }", rest_of, 0, EIGHTH) == r"{ r8 r4. c'2 }"

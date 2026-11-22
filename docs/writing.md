@@ -56,8 +56,9 @@ The palette sits above the staff. Click a symbol to apply it to the selected not
 | Group | Symbols |
 |---|---|
 | Note values | whole, half, quarter, eighth, sixteenth, thirty-second (keys 1 to 6) |
-| Rests, dots and ties | rest (Delete), dot (.), tie to the next note |
-| Accidentals | sharp (+), flat (-), natural (=) |
+| Dots and ties | dot (.), tie to the next note |
+| Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
+| Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, accent, tenuto, marcato, fermata, trill |
 | Dynamics | pp, p, mp, mf, f, ff |
 | Clefs | treble, bass, alto |

@@ -17,6 +17,10 @@ SMUFL = {
     "sharp": 0xE262,  # accidentalSharp
     "flat": 0xE260,  # accidentalFlat
     "natural": 0xE261,  # accidentalNatural
+    "double sharp": 0xE263,  # accidentalDoubleSharp
+    "double flat": 0xE264,  # accidentalDoubleFlat
+    "rest 0": 0xE4E3,  # restWhole
+    "rest 5": 0xE4E8,  # rest32nd
     "mark staccato": 0xE4A2,  # articStaccatoAbove
     "mark staccatissimo": 0xE4A6,  # articStaccatissimoAbove
     "mark accent": 0xE4A0,  # articAccentAbove
@@ -51,7 +55,8 @@ def test_every_glyph_is_in_the_bundled_font_and_draws_ink(qt):
     for symbol in SYMBOLS.values():
         if symbol.command in ("text",) or "/" in symbol.glyph or symbol.glyph == "…":
             continue
-        assert metrics.inFontUcs4(ord(symbol.glyph)), symbol.command
+        music = [c for c in symbol.glyph if ord(c) > 127]  # a plain "!" is any font's
+        assert all(metrics.inFontUcs4(ord(c)) for c in music), symbol.command
         image = symbol_pixmap(load_music_font(), symbol, ICON_PIXELS, 1.0).toImage()
         ink = sum(
             1
