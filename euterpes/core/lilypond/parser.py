@@ -1131,6 +1131,7 @@ class _Parser:
         words: list[str] = []
         styles: set[str] = set()
         depth = 0
+        end = -1
         while self._peek() is not None:
             token = self._take()
             if token.kind is TokenKind.COMMAND:
@@ -1142,10 +1143,13 @@ class _Parser:
                     break
                 continue
             depth += _MARKUP_DEPTH.get(token.kind, 0)
-            if token.kind is TokenKind.STRING:
-                words.append(_unquoted(token.text))
-            elif token.kind not in _MARKUP_SILENT:  # a word, a number, an emoji
-                words.append(token.text)
+            if token.kind is TokenKind.STRING or token.kind not in _MARKUP_SILENT:
+                word = _unquoted(token.text) if token.kind is TokenKind.STRING else token.text
+                if token.start == end and words:  # "D.C." is read in pieces; one word
+                    words[-1] += word
+                else:
+                    words.append(word)
+                end = token.end
             if depth <= 0:
                 break
         text = " ".join(word for word in words if word).replace("( ", "(").replace(" )", ")")

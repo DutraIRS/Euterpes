@@ -30,6 +30,7 @@ from euterpes.core.lilypond.note_edits import (
     fill_rest,
     insert_after,
     insert_command,
+    make_repeat,
     move,
     move_many,
     move_to_staff,
@@ -270,6 +271,8 @@ class StaffEditor(QObject):
             self._edit(to_rest, event_id)
         elif word == "rest":
             self._apply(rest_of, Duration(int(argument)))
+        elif command in ("repeat", "endings"):
+            self._edit(make_repeat, list(self.chosen), command == "endings", keep=True)
         elif word in ("clef", "time"):
             self._edit(insert_command, event_id, f"\\{word} {argument}")
         else:

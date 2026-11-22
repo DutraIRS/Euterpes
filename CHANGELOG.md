@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Write mode, Score tab: Repeats. Repeat the selected bars, or repeat them with two
+  endings (the last selected bar is the first ending, the bar after the selection the
+  second). Each is written as LilyPond's `\repeat volta` and `\alternative`, in every staff,
+  so it is drawn with repeat signs and volta brackets and played as repeated. Segno, coda,
+  *D.C. al Fine*, *D.S. al Coda* and *Fine* go on the selected note.
 - Write mode: double sharp and double flat; an accidental printed anyway (`!`), or in
   brackets as a courtesy (`?`); Natural on a note that is natural already prints a reminder
   natural. A Rests group has a rest of every value, from whole to thirty-second: it turns
