@@ -117,19 +117,23 @@ Bugs that stop real use first, then what the user asked for most recently.
   to drag, the notes themselves are seen moving (every selected head, with its accidental and
   the ledger lines it needs), not one dot. *Done when* a screenshot mid-drag of a three-note
   selection shows three ghost heads at their new places.
-- [ ] **A9 Title, subtitle and composer.** Change them in Write mode (on the page or from the
+- [x] **A9 Title, subtitle and composer.** Change them in Write mode (on the page or from the
   ribbon), not only in the text; set the room between the title, the subtitle and the composer
   in Options, next to the margins; the page view and the PDF follow. *Done when* tests edit
   each by the interface and show each gap following its setting. *2026-11-22:* the room
   under the title and above the composer is in Options (Space between title and subtitle,
   Space above the composer), larger by default, followed by the page view and the PDF.
-  Open: editing the titles in Write mode.
-- [ ] **A10 Directions for speed and character.** Tempo markings (Allegro, Andante, ♩ = 120,
+  *Done 2026-11-22:* the Score tab's Titles button, or a double-click on the titles, opens a
+  dialog; the fields are written into the `\header` as one Undo step (a picture over the
+  composer's name stays).
+- [x] **A10 Directions for speed and character.** Tempo markings (Allegro, Andante, ♩ = 120,
   rit., accel., a tempo) and expression texts (dolce, espressivo, cantabile, con fuoco,
   maestoso, agitato), from the ribbon with presets and free text, written as LilyPond
   (`\tempo "Allegro" 4 = 120`, `^\markup \italic "dolce"`), drawn in the live view and kept in
   exports. *Done when* each is a pure text edit with tests, drawn (golden display lists), and
-  survives MusicXML export and import.
+  survives MusicXML export and import. *Done 2026-11-22: the Score tab's Tempo group (a dialog for word
+  and number; rit., accel., a tempo) and the Marks tab's Expression group; tempo marks drawn
+  over the top staff; words at notes and tempo words go out to MusicXML and come back.*
 - [ ] **A11 Every symbol a score needs, working in Write mode.** Reported on 2026-11-22:
   - not working: text and emoji annotations (A1.a claimed them), lyrics entry (Ctrl+L, the
     Lyrics button), dynamics (forte, piano, crescendo and decrescendo hairpins). *2026-11-22:*

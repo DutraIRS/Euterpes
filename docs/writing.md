@@ -61,6 +61,8 @@ The palette sits above the staff. Click a symbol to apply it to the selected not
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, accent, tenuto, marcato, fermata, trill |
 | Dynamics | pp, p, mp, mf, f, ff |
+| Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words |
+| Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
 | Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. |
 | Clefs | treble, bass, alto |
@@ -84,6 +86,7 @@ Select, then:
 | Duplicate | **Ctrl+D** pastes a copy right after the selection. |
 | Delete | **Delete** or **Backspace** turns the notes into rests. |
 | Transpose | *Edit ▸ Transpose…* (**Ctrl+Shift+T**), by an interval, up or down, or *To a key*, for the selected notes or the whole score. |
+| Titles | *Score ▸ Titles*, or double-click the titles at the head of the page: the title, the subtitle and the composer, written into the `\header`. A picture over the composer's name stays. One Undo takes the change back. |
 
 Each is one step for Undo, and no note outside the selection changes.
 

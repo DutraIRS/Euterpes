@@ -40,6 +40,7 @@ from euterpes.core.lilypond.note_edits import (
     set_duration,
     set_dynamic,
     set_pedal,
+    set_tempo,
     set_text_mark,
     to_rest,
     toggle_dot,
@@ -276,6 +277,8 @@ class StaffEditor(QObject):
             self._edit(make_repeat, list(self.chosen), command == "endings", keep=True)
         elif word in ("clef", "time"):
             self._edit(insert_command, event_id, f"\\{word} {argument}")
+        elif word == "tempo":
+            self._edit(set_tempo, event_id, *_tempo_of(argument))
         else:
             self._marking(command, word, argument)
 
@@ -555,7 +558,15 @@ _ARMABLE = frozenset(
     {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
     | {"dot", "tie"}
 )
-_ARMABLE_WORDS = frozenset({"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal"})
+_ARMABLE_WORDS = frozenset(
+    {"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal", "tempo"}
+)
+
+
+def _tempo_of(argument: str) -> tuple[str, int | None]:
+    """The word and number of a ``tempo`` command: ``132 Allegro``, ``- Allegro``, ``96``."""
+    number, _space, word = argument.partition(" ")
+    return word.strip(), int(number) if number.isdigit() else None
 
 
 def _armable(command: str) -> bool:

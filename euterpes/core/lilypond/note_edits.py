@@ -10,6 +10,7 @@ every untouched note keeps its pitch and length. An edit that cannot be settled 
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -1098,6 +1099,63 @@ def _closing_brace(text: str, opening: int) -> int:
         if depth == 0:
             return index
     return -1
+
+
+# Tempo -------------------------------------------------------------------------------------
+
+TEMPO_WORDS = (
+    "Grave",
+    "Largo",
+    "Adagio",
+    "Andante",
+    "Moderato",
+    "Allegretto",
+    "Allegro",
+    "Vivace",
+    "Presto",
+)
+"""Tempo words offered, slowest first."""
+
+CROTCHET = Duration(2)
+"""The beat a metronome mark counts unless told otherwise."""
+
+_TEMPO_BEFORE = re.compile(
+    r'\\tempo(?:\s+"(?:[^"\\]|\\.)*")?(?:\s+\d+\.*\s*=\s*\d+(?:\s*-\s*\d+)?)?\s*$'
+)
+r"""A ``\tempo`` written straight before a note: its word, its beat and number, or both."""
+
+
+def tempo_text(word: str, per_minute: int | None, beat: Duration = CROTCHET) -> str:
+    r"""A tempo mark as LilyPond writes it: ``\tempo "Allegro" 4 = 120``."""
+    parts = ["\\tempo"]
+    if word:
+        parts.append('"' + word.replace("\\", "\\\\").replace('"', '\\"') + '"')
+    if per_minute is not None:
+        parts.append(f"{duration_text(beat)} = {per_minute}")
+    return " ".join(parts)
+
+
+def set_tempo(
+    document: Document,
+    event_id: int,
+    word: str,
+    per_minute: int | None = None,
+    beat: Duration = CROTCHET,
+) -> TextEdit:
+    r"""Mark the tempo from a note on: ``\tempo`` before it, replacing one already there.
+
+    With neither a word nor a number, the mark before the note is taken away.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    span = _event(document, event_id)[2]
+    found = _TEMPO_BEFORE.search(document.text, 0, span.start)
+    start = found.start() if found else span.start
+    if not word and per_minute is None:
+        return _settle(document, [(start, span.start, "")], {event_id}, start)
+    mark = tempo_text(word, per_minute, beat) + " "
+    return _settle(document, [(start, span.start, mark)], {event_id}, start, len(mark))
 
 
 # Repeats -----------------------------------------------------------------------------------

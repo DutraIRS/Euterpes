@@ -31,6 +31,7 @@ from euterpes.core.model import (
     Staff,
     StaffGroup,
     TempoMark,
+    TextMark,
     TimeChange,
     TimeSignature,
     Tuplet,
@@ -65,6 +66,9 @@ _ARTICULATIONS = {
     "detached-legato": "portato",
 }
 _DYNAMICS = frozenset({"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp"})
+
+TEMPO_SYSTEMS = frozenset({"only-top", "also-top"})
+"""A direction marked for the top of the system: a tempo, whose words are the tempo's."""
 _BAR_STYLES = {
     "light-light": Barline.DOUBLE,
     "light-heavy": Barline.FINAL,
@@ -162,6 +166,8 @@ class _PartState:
     tuplets: list[int] = field(default_factory=list)
     """The ids of the tuplets currently open, innermost last."""
     pending_dynamic: dict[int, str] = field(default_factory=dict)
+    pending_texts: dict[int, list[TextMark]] = field(default_factory=dict)
+    """Words met in directions, waiting for the next note of their staff."""
 
 
 class _Reader:
@@ -214,7 +220,7 @@ class _Reader:
             elif child.tag == "barline":
                 self._barline(child, start)
             elif child.tag == "sound" and child.get("tempo"):
-                self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4))
+                self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4), "")
             furthest = max(furthest, position)
         self._barlines.update(self._measure_end_signs(measure, furthest))
         return furthest
@@ -285,6 +291,7 @@ class _Reader:
                 grace=grace,
                 articulations=_articulations(element),
                 dynamic=state.pending_dynamic.pop(staff, ""),
+                texts=tuple(state.pending_texts.pop(staff, ())),
             )
         )
         self._next_id += 1
@@ -315,18 +322,34 @@ class _Reader:
             for mark in dynamics:
                 if mark.tag in _DYNAMICS:
                     state.pending_dynamic[staff] = mark.tag
+        words = element.findall("direction-type/words")
         metronome = element.find("direction-type/metronome")
+        sound = element.find("sound")
+        word = " ".join((w.text or "").strip() for w in words).strip()
+        tempo_word = (
+            word
+            if words
+            and (
+                metronome is not None or sound is not None or element.get("system") in TEMPO_SYSTEMS
+            )
+            else ""
+        )
         if metronome is not None and metronome.findtext("per-minute"):
             unit = _TYPES.get(metronome.findtext("beat-unit") or "quarter", 2)
             beat = Duration(unit, 1 if metronome.find("beat-unit-dot") is not None else 0).length
-            self._tempo(position, float(metronome.findtext("per-minute") or 0), beat)
-        sound = element.find("sound")
-        if sound is not None and sound.get("tempo") and position not in self._tempos:
-            self._tempo(position, float(sound.get("tempo", "0")), Fraction(1, 4))
+            self._tempo(position, float(metronome.findtext("per-minute") or 0), beat, tempo_word)
+        elif sound is not None and sound.get("tempo") and position not in self._tempos:
+            self._tempo(position, float(sound.get("tempo", "0")), Fraction(1, 4), tempo_word)
+        elif tempo_word:
+            self._tempos[position] = TempoMark(position, Fraction(1, 4), None, tempo_word)
+        elif word:
+            state.pending_texts.setdefault(staff, []).extend(
+                _text_mark(w, element.get("placement") == "below") for w in words if w.text
+            )
 
-    def _tempo(self, position: Fraction, per_minute: float, beat: Fraction) -> None:
+    def _tempo(self, position: Fraction, per_minute: float, beat: Fraction, word: str) -> None:
         if per_minute > 0:
-            self._tempos[position] = TempoMark(position, beat, per_minute)
+            self._tempos[position] = TempoMark(position, beat, per_minute, word)
 
     def _barline(self, element: ElementTree.Element, start: Fraction) -> None:
         repeat = element.find("repeat")
@@ -440,6 +463,16 @@ def _duration(
     for tuplet in tuplets:
         plain /= tuplet.ratio
     return Duration.from_length(plain) or Duration(2, 0, plain * 4 if plain else Fraction(1))
+
+
+def _text_mark(words: ElementTree.Element, below: bool) -> TextMark:
+    """Words of a direction as words at a note, in italics or bold as they are set."""
+    return TextMark(
+        (words.text or "").strip(),
+        below=below,
+        italic=words.get("font-style") == "italic",
+        bold=words.get("font-weight") == "bold",
+    )
 
 
 def _articulations(element: ElementTree.Element) -> tuple[str, ...]:

@@ -64,6 +64,7 @@ from euterpes.core.model import (
     Score,
     Staff,
     Syllable,
+    TempoMark,
     TimeSignature,
 )
 from euterpes.core.pitch import Key
@@ -87,6 +88,31 @@ TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
 TEXT_LINE = 2.0
 """The distance between two lines of such words, when one would run into another."""
+
+
+TEMPO_SIZE = 1.8
+"""The size of a tempo mark's words, in staff spaces: a little larger than other words."""
+
+TEMPO_RISE = 2.6
+"""How far above the top staff line a tempo mark sits, in staff spaces."""
+
+BEAT_SIGNS = {
+    Fraction(1, 2): "𝅗𝅥",
+    Fraction(1, 4): "♩",
+    Fraction(3, 8): "♩.",
+    Fraction(1, 8): "♪",
+    Fraction(3, 4): "𝅗𝅥.",
+}
+"""The note a metronome mark counts, as a sign of the text font."""
+
+
+def tempo_words(mark: TempoMark) -> str:
+    """A tempo mark as it reads: ``Allegro ♩ = 120``, the word or the number alone."""
+    parts = [mark.text] if mark.text else []
+    if mark.per_minute is not None:
+        sign = BEAT_SIGNS.get(mark.beat, "♩")
+        parts.append(f"{sign} = {mark.per_minute:g}")
+    return " ".join(parts)
 
 
 def text_width(text: str) -> float:
@@ -264,6 +290,7 @@ class SystemDrawer:
         for item in self._placed():
             self._event(item)
         self._place_texts()
+        self._tempos()
         self._clef_changes()
         self._lyrics()
         self._beams()
@@ -548,6 +575,22 @@ class SystemDrawer:
             line = self._free_line((staff, mark.below), left, left + text_width(mark.text))
             y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
             self._add(Text(left, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id))
+
+    def _tempos(self) -> None:
+        """Tempo marks over the top staff, at the notes they start from, the word in bold."""
+        if not self._drawn.staff_numbers:
+            return
+        staff = self._drawn.staff_numbers[0]
+        top = self._tops[staff]
+        for mark in self._score.tempos:
+            x = self._plan.centres.get(mark.position)
+            if x is None or not self._start <= mark.position < self._end:
+                continue
+            words = tempo_words(mark)
+            left = x - 0.6
+            line = self._free_line((staff, False), left, left + text_width(words))
+            y = top - TEMPO_RISE - line * TEXT_LINE
+            self._add(Text(left, y, words, TEMPO_SIZE, Anchor.LEFT, TextStyle.BOLD))
 
     def _free_line(self, lane: tuple[int, bool], left: float, right: float) -> int:
         """The nearest line of a staff's side where nothing placed overlaps; it is taken."""

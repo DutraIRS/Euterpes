@@ -427,3 +427,38 @@ def test_the_pedal_group_presses_changes_and_lifts_the_pedal(window):
     assert _events(window)[0].pedal == ("up", "down")
     window._palette.chosen.emit("pedal change")
     assert _events(window)[0].pedal == ()
+
+
+def test_the_tempo_group_marks_the_tempo_at_a_note(window):
+    _select(window, 1)
+    window._palette.chosen.emit("tempo 132 Allegro")
+    mark = window._document.score.tempos[-1]
+    assert (mark.text, mark.per_minute, mark.position) == ("Allegro", 132, Fraction(1, 4))
+    window._palette.chosen.emit("tempo - Adagio")
+    marks = [m for m in window._document.score.tempos if m.position == Fraction(1, 4)]
+    assert [(m.text, m.per_minute) for m in marks] == [("Adagio", None)]
+    window._editor.undo()
+    window._reread_now()
+    assert window._document.score.tempos[-1].text == "Allegro"
+
+
+def test_rit_and_the_expressions_are_italic_words_at_the_note(window):
+    _select(window, 2)
+    window._palette.chosen.emit(r"text \italic { rit. }")
+    _select(window, 0)
+    window._palette.chosen.emit(r"text \italic { dolce }")
+    marks = {e.texts[0].text: e.texts[0].italic for e in _events(window) if e.texts}
+    assert marks == {"rit.": True, "dolce": True}
+
+
+def test_the_tempo_dialog_suggests_a_speed_for_the_word(qt):
+    from euterpes.ui.tempo_dialog import TempoDialog
+
+    dialog = TempoDialog()
+    dialog.word.setCurrentText("Andante")
+    assert dialog.command() == "tempo 80 Andante"
+    dialog.with_number.setChecked(False)
+    assert dialog.command() == "tempo - Andante"
+    dialog.word.setCurrentText("")
+    dialog.with_number.setChecked(True)
+    assert dialog.command() == "tempo 80"

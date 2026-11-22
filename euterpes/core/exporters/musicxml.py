@@ -31,6 +31,7 @@ from euterpes.core.model import (
     Score,
     Staff,
     TempoMark,
+    TextMark,
     TimeSignature,
 )
 from euterpes.core.pitch import Key, Pitch
@@ -416,9 +417,13 @@ class _Part:
         return target
 
     def _tempo(self, mark: TempoMark, lane: _Lane) -> Element:
-        direction = Element("direction", placement="above")
-        if mark.text:
-            _text(SubElement(direction, "direction-type"), "words", mark.text)
+        direction = Element(
+            "direction", placement="above", system="only-top"
+        )  # read back as a tempo
+        if mark.text:  # in bold, as tempo words are printed
+            words = SubElement(SubElement(direction, "direction-type"), "words")
+            words.text = mark.text
+            words.set("font-weight", "bold")
         sound = None
         if mark.per_minute is not None:
             sound = _metronome(direction, mark)
@@ -432,12 +437,26 @@ class _Part:
         elements: list[Element] = []
         if event.dynamic:
             elements.append(self._dynamic(event.dynamic, lane))
+        elements.extend(self._words(mark, lane) for mark in event.texts)
         marks = lane.slur_marks(event)
         previous = lane.tied
         for index, note in enumerate(event.notes or (None,)):
             elements.append(self._note(lane, event, note, index, previous, marks))
         lane.tied = frozenset(note.pitch for note in event.notes if note.tie)
         return elements
+
+    def _words(self, mark: TextMark, lane: _Lane) -> Element:
+        """Words at a note (dolce, rit.) as a direction, in italics or bold as written."""
+        direction = Element("direction", placement="below" if mark.below else "above")
+        words = SubElement(SubElement(direction, "direction-type"), "words")
+        words.text = mark.text
+        if mark.italic:
+            words.set("font-style", "italic")
+        if mark.bold:
+            words.set("font-weight", "bold")
+        if self._multi:
+            _text(direction, "staff", lane.staff)
+        return direction
 
     def _dynamic(self, name: str, lane: _Lane) -> Element:
         direction = Element("direction", placement="below")

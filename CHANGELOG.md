@@ -8,6 +8,23 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- *Score ▸ Titles*, or a double-click on the titles at the head of the page: change the
+  title, the subtitle and the composer, written into the `\header` as one Undo step.
+- Tempo and expression from the ribbon: the Score tab's Tempo group writes `\tempo` with a
+  word, a number or both (and *rit.*, *accel.*, *a tempo*); the Marks tab's Expression group
+  writes *dolce*, *espressivo* and others. Tempo marks are drawn over the staff, and words at
+  notes survive MusicXML export and import.
+- Pan the score with the middle mouse button, in any direction.
+- The window opens maximised on a small screen and comes back where it was; until the score
+  is zoomed by hand, the zoom fits a sheet to the view.
+- A click on the swinging pendulum stops the metronome; let go on the left, it swings from
+  the left.
+- Undo and Redo are greyed out when there is nothing to undo or redo.
+- The link under the music is a link in the exported PDF too.
+- `PRIVACY.md`: the update check is the only request Euterpes makes.
+- The adventure is called *Orpheus' Journey*. The bottom bar and the "Auto-break lines" box
+  have room at their edges. ADR 6 decides the score format: plain LilyPond, mathematics as
+  pictures, library data kept beside the score.
 - Words under the music: `\justify-string` paragraphs are justified with their first line
   indented, broken with the real widths of the font; `\center-column` keeps lines together
   as one paragraph, each with its own italics or bold; paragraphs stand further apart. The

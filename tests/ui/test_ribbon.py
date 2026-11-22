@@ -49,8 +49,22 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Words",
         "History",
     ]
-    assert _captions(ribbon, 1) == ["Articulations", "Ornaments", "Dynamics", "Signs"]
-    assert _captions(ribbon, 2) == ["Repeats", "Pedal", "Clef", "Time", "Transpose"]
+    assert _captions(ribbon, 1) == [
+        "Articulations",
+        "Ornaments",
+        "Dynamics",
+        "Signs",
+        "Expression",
+    ]
+    assert _captions(ribbon, 2) == [
+        "Tempo",
+        "Repeats",
+        "Pedal",
+        "Clef",
+        "Time",
+        "Titles",
+        "Transpose",
+    ]
     assert _captions(ribbon, 3) == ["Zoom", "Show the score", "Pages", "Text"]
 
 

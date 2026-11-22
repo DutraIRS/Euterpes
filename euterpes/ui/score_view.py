@@ -190,6 +190,8 @@ class ScoreView(QWidget):
     bars_chosen = Signal(int, int)
     """Alt and a click or drag over bars: the indices of the first and the last bar."""
     page_changed = Signal()
+    titles_requested = Signal()
+    """The titles at the head of the score were double-clicked: change them."""
     """Page mode turned to another page, or the pages were laid out again."""
 
     FOLLOW_LEAD_SPACES = 5.0
@@ -1210,6 +1212,15 @@ class ScoreView(QWidget):
             )
         else:
             self._band = (event.position(), event.position(), extend)
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """A double-click on the titles at the head of the score asks to change them."""
+        super().mouseDoubleClickEvent(event)
+        if self._layout is None or not self._layout.header or not self._layout.systems:
+            return
+        found = self._to_layout(event.position())
+        if found is not None and found[1] < self._layout.systems[0].top:
+            self.titles_requested.emit()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While a note is held, move its ghost up or down the staff, a step at a time."""

@@ -37,6 +37,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
+    QDialog,
     QInputDialog,
     QLayout,
     QLayoutItem,
@@ -48,6 +49,7 @@ from PySide6.QtWidgets import (
 from euterpes.i18n import N_, _
 from euterpes.ui import icons, theme
 from euterpes.ui.score_view import SYMBOL_MIME
+from euterpes.ui.tempo_dialog import TempoDialog
 
 if TYPE_CHECKING:
     from euterpes.ui.ribbon import RibbonPage
@@ -183,6 +185,30 @@ GROUPS: tuple[SymbolGroup, ...] = (
         (
             Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
             Symbol("text", "T", N_("Text or emoji above the note")),
+        ),
+    ),
+    SymbolGroup(
+        N_("Expression"),
+        "marks",
+        3,
+        (
+            Symbol(r"text \italic { dolce }", "dolce", N_("Dolce: sweetly")),
+            Symbol(r"text \italic { espressivo }", "espr.", N_("Espressivo: with expression")),
+            Symbol(r"text \italic { cantabile }", "cant.", N_("Cantabile: singing")),
+            Symbol(r"text \italic { con fuoco }", "fuoco", N_("Con fuoco: with fire")),
+            Symbol(r"text \italic { maestoso }", "maest.", N_("Maestoso: majestic")),
+            Symbol(r"text \italic { agitato }", "agit.", N_("Agitato: agitated")),
+        ),
+    ),
+    SymbolGroup(
+        N_("Tempo"),
+        "score",
+        2,
+        (
+            Symbol("tempo", "♩=", N_("Tempo mark: a word, a number or both…")),
+            Symbol(r"text \italic { rit. }", "rit.", N_("Ritardando: slowing down")),
+            Symbol(r"text \italic { accel. }", "accel.", N_("Accelerando: speeding up")),
+            Symbol(r"text \italic { a tempo }", "a tempo", N_("A tempo: back to the tempo")),
         ),
     ),
     SymbolGroup(
@@ -461,6 +487,8 @@ class Palette(QObject):
             command = self._ask_time() or ""
         if command == "text":
             command = self._ask_text() or ""
+        if command == "tempo":
+            command = self._ask_tempo() or ""
         if command:
             self.chosen.emit(command)
 
@@ -480,6 +508,11 @@ class Palette(QObject):
             )
             return None
         return f"time {stripped}"
+
+    def _ask_tempo(self) -> str | None:
+        """Ask for a tempo word and number, offered to the staff as ``tempo``."""
+        dialog = TempoDialog(self._dialog_parent())
+        return dialog.command() if dialog.exec() == QDialog.DialogCode.Accepted else None
 
     def _ask_text(self) -> str | None:
         """Ask for text to place above the selected note, or emoji, or an empty string to clear."""

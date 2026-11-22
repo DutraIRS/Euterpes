@@ -52,6 +52,7 @@ from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit, insert_staff, staff_text
+from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
@@ -96,6 +97,7 @@ from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.staff_editor import StaffEditor
 from euterpes.ui.text_ribbon import SASH_WIDTH, CollapseButton, PanelSash
 from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
+from euterpes.ui.titles_dialog import TitlesDialog
 from euterpes.ui.transport_bar import MicState, TransportBar
 from euterpes.ui.transpose_dialog import TransposeDialog
 from euterpes.ui.tuner import TunerPage
@@ -531,6 +533,15 @@ class MainWindow(QMainWindow):
             rows=2,
         )
         self._follow_history(undo, redo)
+        titles = pages["score"].add_group(_("Titles"))
+        titles.add_large(
+            self._tool(
+                "write",
+                _("Titles"),
+                self.titles_dialog,
+                _("Change the title, the subtitle and the composer (or double-click them)"),
+            )
+        )
         transpose = pages["score"].add_group(_("Transpose"))
         transpose.add_large(
             self._tool(
@@ -751,6 +762,7 @@ class MainWindow(QMainWindow):
         self._view.note_clicked.connect(self._note_clicked)
         self._view.zoom_requested.connect(self._zoom)
         self._view.page_changed.connect(self._update_page_label)
+        self._view.titles_requested.connect(self.titles_dialog)
         self._toolbar.collapsed_changed.connect(
             lambda collapsed: settings.put(settings.RIBBON_COLLAPSED, collapsed)
         )
@@ -1459,6 +1471,17 @@ class MainWindow(QMainWindow):
     def donate(self) -> None:
         """Open the Ko-fi page in the browser."""
         self._open_url(SPONSOR_URL)
+
+    def titles_dialog(self) -> None:
+        """Ask for the title, the subtitle and the composer, and write them as one Undo step."""
+        score = self._document.score
+        dialog = TitlesDialog({name: score.header_field(name) for name in TITLE_FIELDS}, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        edit = set_titles(self._editor.toPlainText(), dialog.values())
+        if edit is not None:
+            self._editor.apply_edit(edit)
+            self._reread_now()
 
     def transpose_dialog(self) -> None:
         """Ask how to transpose, then transpose the selected notes or the whole score."""
