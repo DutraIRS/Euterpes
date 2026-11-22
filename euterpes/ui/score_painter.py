@@ -22,6 +22,8 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPolygonF,
+    QTextCharFormat,
+    QTextLayout,
 )
 
 from euterpes.core.engraving import (
@@ -217,7 +219,26 @@ class ScorePainter:
             x -= width / 2
         elif text.anchor is Anchor.RIGHT:
             x -= width
+        if text.url:
+            _draw_link(painter, text, QPointF(x, text.y * zoom))
+            return
         painter.drawText(QPointF(x, text.y * zoom), text.text)
+
+
+def _draw_link(painter: QPainter, text: Text, baseline: QPointF) -> None:
+    """Draw a link's words with its address on them, so a PDF keeps a link one can click."""
+    link = QTextCharFormat()
+    link.setAnchor(True)
+    link.setAnchorHref(text.url)
+    link.setForeground(painter.pen().color())
+    layout = QTextLayout(text.text, painter.font())
+    words = QTextLayout.FormatRange()
+    words.start, words.length, words.format = 0, len(text.text), link
+    layout.setFormats([words])
+    layout.beginLayout()
+    line = layout.createLine()
+    layout.endLayout()
+    layout.draw(painter, QPointF(baseline.x(), baseline.y() - line.ascent()))
 
 
 _MEASURED_PIXELS = 100

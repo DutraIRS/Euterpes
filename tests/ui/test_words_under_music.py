@@ -67,3 +67,13 @@ def test_a_click_on_the_words_writes_no_note(opening):
         view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, _on_screen(view, paragraph)
     )
     assert opening._session.text == before
+
+
+def test_the_link_is_a_link_in_the_pdf(opening, tmp_path):
+    from euterpes.ui.exporting import export_pdf
+
+    out = tmp_path / "seikilos.pdf"
+    export_pdf(out, opening._session.document.score, load_music_font())
+    pdf = out.read_bytes()
+    assert b"/Subtype /Link" in pdf
+    assert f"/URI ({WIKIPEDIA})".encode() in pdf
