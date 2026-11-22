@@ -9,9 +9,19 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QImage,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPolygonF,
+)
 
 from euterpes.core.engraving import (
     Anchor,
@@ -19,6 +29,7 @@ from euterpes.core.engraving import (
     Glyph,
     Layout,
     Line,
+    Picture,
     Polygon,
     Primitive,
     System,
@@ -27,6 +38,11 @@ from euterpes.core.engraving import (
     codepoint,
     metrics,
 )
+from euterpes.paths import resource_path
+
+image_folders: list[Path] = []
+"""Where pictures named in a score are looked for first: the open score's folder. The bundled
+scores' folder is looked in after these."""
 
 FONT_PIXELS = 100
 """The size the music font is drawn at before scaling."""
@@ -71,6 +87,7 @@ class ScorePainter:
     def __init__(self, music_font: str) -> None:
         self._font = QFont(music_font)
         self._font.setPixelSize(FONT_PIXELS)
+        self._scaled: dict[tuple[str, int], QImage] = {}
 
     def paint(
         self,
@@ -116,6 +133,29 @@ class ScorePainter:
             self._curve(painter, item, zoom, colour)
         elif isinstance(item, Text):
             self._text(painter, item, zoom, colour)
+        elif isinstance(item, Picture):
+            self._picture(painter, item, zoom)
+
+    def _picture(self, painter: QPainter, picture: Picture, zoom: float) -> None:
+        """Draw a picture at its height, as wide as its proportions make it; nothing if missing."""
+        image = _image(picture.path)
+        if image is None:
+            return
+        height = picture.height * zoom
+        width = height * image.width() / image.height()
+        area = QRectF(picture.x * zoom - width / 2, picture.y * zoom, width, height)
+        # Scaled once to the pixels it covers: line art drawn far smaller in one step aliases.
+        scale = painter.transform().m22() * painter.device().devicePixelRatioF()
+        pixels = max(1, round(height * abs(scale)))
+        key = (picture.path, pixels)
+        if key not in self._scaled:
+            self._scaled[key] = image.scaledToHeight(
+                pixels, Qt.TransformationMode.SmoothTransformation
+            )
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.drawImage(area, self._scaled[key])
+        painter.restore()
 
     def _glyph(self, painter: QPainter, glyph: Glyph, zoom: float, colour: QColor) -> None:
         painter.save()
@@ -172,3 +212,19 @@ def page_breaks(
             top = system.top - 1.0
         pages[-1].append(system)
     return pages
+
+
+_images: dict[Path, QImage | None] = {}
+
+
+def _image(written: str) -> QImage | None:
+    """The image a score names, found as written, beside the score or among bundled scores."""
+    candidates = [Path(written)] if Path(written).is_absolute() else []
+    candidates += [folder / written for folder in [*image_folders, resource_path("scores")]]
+    found = next((path for path in candidates if path.is_file()), None)
+    if found is None:
+        return None
+    if found not in _images:
+        image = QImage(str(found))
+        _images[found] = None if image.isNull() else image
+    return _images[found]

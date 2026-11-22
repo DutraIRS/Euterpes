@@ -11,14 +11,20 @@
   \layout { }
 }
 </code></pre>
-<p>The bundled <code>euterpes/resources/scores/welcome.ly</code> (the <em>Song of Seikilos</em>, with its words in Greek and in Latin letters) is a larger example.</p>
+<p>The bundled <code>euterpes/resources/scores/welcome.ly</code> (<em>The Epitaph of Seikilos</em>, with a drawing over its title and its words in Greek and in Latin letters) is a larger example.</p>
 <h2 id="what-is-understood">What is understood</h2>
 <p>Euterpes reads the common part of LilyPond, including the seven pieces of the library:</p>
 <ul>
 <li>relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with <code>\include &quot;english.ly&quot;</code>),</li>
 <li>chords, ties, slurs, tuplets, grace notes, and several voices and staves (<code>\new Staff</code>, <code>\new PianoStaff</code>, <code>\parallelMusic</code>, <code>\change Staff</code>),</li>
 <li>clefs, keys, metres, tempo marks and repeats,</li>
-<li>dynamics, articulations, fermatas, trills and the other common ornaments and marks.</li>
+<li>dynamics, articulations, fermatas, trills and the other common ornaments and marks,</li>
+<li>the sustain pedal (<code>\sustainOn</code>, <code>\sustainOff</code>), words at notes (<code>^&quot;dolce&quot;</code>, <code>-\markup</code>),</li>
+<li>a picture over the title: <code>dedication = \markup \image #Y #16 &quot;picture.png&quot;</code> in the
+<code>\header</code>, the PNG beside the score (16 is its height in staff spaces); LilyPond 2.24 and
+later print it the same way,</li>
+<li>staves hidden while empty, also on the first line, with
+<code>\with { \override VerticalAxisGroup.remove-first = ##t }</code>.</li>
 </ul>
 <p>Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff.</p>
 <p>What Euterpes does not understand is kept in the text, never deleted, and listed as a problem: underlined in the text, explained when the mouse rests on it, and counted in the bottom bar. The rest of the score still shows and plays. Things the reader keeps but does not draw are not problems.</p>

@@ -332,6 +332,8 @@ class Staff:
     voices: tuple[Voice, ...] = ()
     clefs: tuple[ClefChange, ...] = (ClefChange(Fraction(0), Clef.TREBLE),)
     keys: tuple[KeyChange, ...] = (KeyChange(Fraction(0), C_MAJOR),)
+    remove_first: bool = False
+    """Whether it is left out of the first line too while it has no note there."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:

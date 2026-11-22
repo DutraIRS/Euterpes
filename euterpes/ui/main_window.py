@@ -71,7 +71,7 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons, papers, soundfonts, theme
+from euterpes.ui import icons, papers, score_painter, soundfonts, theme
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
@@ -913,6 +913,9 @@ class MainWindow(QMainWindow):
     def _update_title(self) -> None:
         mark = "*" if self._session.dirty else ""
         self.setWindowTitle(f"{mark}{self._session.name} – {APP_NAME}")
+        # Pictures a score names are looked for beside it, as LilyPond looks for them.
+        path = self._session.path
+        score_painter.image_folders[:] = [path.parent] if path is not None else []
 
     # Text and score together ----------------------------------------------------------------------
 

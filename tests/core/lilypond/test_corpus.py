@@ -39,7 +39,8 @@ def test_the_welcome_song_of_seikilos_reads_with_its_words_on_every_note():
     document = parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8"))
     assert not document.diagnostics
     score = document.score
-    assert score.title == "Song of Seikilos"
+    assert score.title == "The Epitaph of Seikilos"
+    assert score.header_field("image:dedication") == "Y 16 seikilos.png"
     assert len(score.bars) == 8
     assert (score.times[0].time.numerator, score.times[0].time.denominator) == (6, 8)
     notes = [e for e in score.events() if e.notes]

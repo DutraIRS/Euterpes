@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A picture over the title: `dedication = \markup \image #Y #16 "file.png"` in the header
+  is drawn above the title, the PNG found beside the score (LilyPond 2.24 and later print it
+  too). The opening score, now *The Epitaph of Seikilos*, has a pen drawing of Seikilos with
+  his lyre over its title.
 - The sustain pedal: `\sustainOn` and `\sustainOff` are read, drawn as *Ped.* and a star
   on a line under the dynamics, and played: a note sounds on until the pedal lifts, and the
   pedal of a piano holds both of its staves (the MIDI export too). The Score tab's Pedal
@@ -64,6 +68,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The Rachmaninoff Prelude's first line showed four staves, two of them empty: a staff that
+  asks to be hidden even on the first line while empty
+  (`\override VerticalAxisGroup.remove-first = ##t`) is now left out there.
 - Dragging a treble note down piled up ledger lines without end: it went to the bass staff only
   if let go past the middle of the gap, and then at its old pitch. Now, on a piano (a braced
   pair of staves), the note crosses to the other staff as soon as that staff shows its pitch

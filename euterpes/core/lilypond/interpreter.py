@@ -164,6 +164,7 @@ class _Staff:
     def __init__(self, name: str, implicit: bool = False) -> None:
         self.name = name
         self.implicit = implicit
+        self.remove_first = False
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
         self.default = _Voice("")
@@ -200,6 +201,7 @@ class _Staff:
         return Staff(
             number=number,
             name=self.name,
+            remove_first=self.remove_first,
             voices=tuple(voice for context in self.voices for voice in context.build()),
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
@@ -376,6 +378,7 @@ class _Interpreter:
             return position
         if node.kind in STAFF_CONTEXTS:
             staff = self._staff_named(node.name, where.group)
+            staff.remove_first = staff.remove_first or node.remove_first
             return self._walk(node.body, replace(where, staff=staff, voice=staff.default), position)
         if node.kind in GROUP_CONTEXTS:
             members: list[_Staff] = []
