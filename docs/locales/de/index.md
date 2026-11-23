@@ -38,4 +38,4 @@ Die Namen von Menüs und Schaltflächen sind in der Programmoberfläche vorerst 
 - [Architektur](architecture.md)
 - [Entwicklung](development.md)
 - [Entscheidungsprotokolle](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) und [Plan](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)
+- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)

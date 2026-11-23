@@ -1,6 +1,6 @@
 # Euterpes 문서
 
-Euterpes는 프리알파 소프트웨어입니다. 이 문서는 현재 애플리케이션을 설명하며, 동작하는 기능과 로드맵 항목을 구분합니다. 저장소의 [PLAN.md](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)는 제안서이므로 모든 기능이 완성된 사용자 매뉴얼로 읽어서는 안 됩니다.
+Euterpes는 프리알파 소프트웨어입니다. 이 문서는 현재 애플리케이션을 설명하며, 동작하는 기능과 로드맵 항목을 구분합니다.
 
 ## 사용자용
 
@@ -14,4 +14,4 @@ Euterpes는 프리알파 소프트웨어입니다. 이 문서는 현재 애플�
 - [아키텍처](architecture.md): 패키지 경계와 설계 결정.
 - [개발 환경 설정](development.md): 환경, 검사, 기여 절차.
 - [결정 기록](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): 주요 설계 결정의 배경.
-- [로드맵](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) 및 [전체 계획](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md).
+- [로드맵](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

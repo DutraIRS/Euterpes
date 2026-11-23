@@ -1,6 +1,6 @@
 # وثائق Euterpes
 
-Euterpes في مرحلة ما قبل ألفا. تصف هذه الصفحات التطبيق الحالي وتميّز الميزات العاملة عن عناصر خارطة الطريق. إن [PLAN.md](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md) في المستودع مقترح، وليس دليلاً للمستخدم يفترض اكتمال جميع الميزات.
+Euterpes في مرحلة ما قبل ألفا. تصف هذه الصفحات التطبيق الحالي وتميّز الميزات العاملة عن عناصر خارطة الطريق.
 
 ## للمستخدمين
 
@@ -14,4 +14,4 @@ Euterpes في مرحلة ما قبل ألفا. تصف هذه الصفحات ال
 - [البنية](architecture.md): حدود الحزم وقرارات التصميم.
 - [إعداد التطوير](development.md): البيئة والفحوصات وسير المساهمة.
 - [سجلات القرارات](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): أسباب خيارات التصميم الرئيسية.
-- [خارطة الطريق](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) و[الخطة الكاملة](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md).
+- [خارطة الطريق](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

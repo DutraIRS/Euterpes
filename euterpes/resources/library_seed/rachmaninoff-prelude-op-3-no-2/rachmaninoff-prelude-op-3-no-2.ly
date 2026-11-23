@@ -1831,7 +1831,7 @@ lefthand = { \relative c' {
 		
 		\set PianoStaff.connectArpeggios = ##t
 		\set PianoStaff.midiInstrument = "acoustic grand"
-		\override PianoStaff.Arpeggio.stencil = #ly:arpeggio::brew-chord-bracket
+		\override PianoStaff.Arpeggio.stencil = #ly:chord-bracket::print
 		
 		\new Staff = "upA"
 		\with { \override  VerticalAxisGroup.remove-empty = ##f } {

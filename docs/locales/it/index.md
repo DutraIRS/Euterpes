@@ -38,4 +38,4 @@ Per ora i menu e i pulsanti del programma sono in inglese; queste pagine li nomi
 - [Architettura](architecture.md)
 - [Sviluppo](development.md)
 - [Registri delle decisioni](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) e [piano](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)
+- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)

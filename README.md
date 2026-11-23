@@ -50,7 +50,7 @@ LilyPond and Audiveris are optional. Playback needs a sound device.
 .venv\Scripts\python -m mypy
 ```
 
-Read [architecture](docs/architecture.md), [development](docs/development.md), the [decision records](docs/adr/), [CONTRIBUTING.md](CONTRIBUTING.md), the [roadmap](ROADMAP.md) and [PLAN.md](PLAN.md). The code and tests define what works.
+Read [architecture](docs/architecture.md), [development](docs/development.md), the [decision records](docs/adr/), [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](ROADMAP.md). The code and tests define what works.
 
 ## Licence
 

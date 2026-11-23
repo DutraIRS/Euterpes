@@ -35,10 +35,12 @@ venv/
 # Logs
 *.log
 
-# Claude Code (local settings, worktrees)
+# Local assistant settings and notes, never published
 .claude/
+CLAUDE.md
+PLAN.md
 
-# Hermes (plans and scratch)
+# Local plans and scratch
 .hermes/
 .probe/
 

@@ -12,7 +12,7 @@
 > The installer's soundfont page is driven by `packaging\test_installer.ps1` (needs Inno Setup 6
 > at `%LOCALAPPDATA%\Programs\Inno Setup 6`).
 
-The plan, with the reasoning behind every choice, is [PLAN.md](PLAN.md). This page is the list
+The reasoning behind the main choices is in the [decision records](docs/adr/). This page is the list
 of work: each task says what it is and when it counts as done. A task is finished only when its
 tests pass, ruff and mypy are clean, it has a CHANGELOG entry, and its docs page says how to use
 it. Dates are not promised. How to check a feature in the real window, not only in tests, is
@@ -27,23 +27,13 @@ accidental, middle-click panning, the window fitted to the screen, Undo and Redo
 the history. Reported broken by the user the same day and listed below: Clair de lune
 cluttered (A22), the metronome running on into practice (C13), the count-in before playing
 (C12), the pendulum beating while held (C14), the link's mouse pointer (G18), the library's
-folders (N1), and the Composition page (K1). Everything ticked before 2026-11-21 by earlier
-agents and not re-checked since says so.
-
-# IMPORTANT
-
-Hermes tried to implement most of the things here, and most of them dont work. Re-double-triple check everything before relying on it.
-Do major ui and usage testing before considering any feature reliable.
-Try edge cases thoroughly.
-Check for regressions after every change.
-Keep an eye on performance and memory usage, especially for large scores.
-Report any inconsistencies or crashes immediately.
-Keep detailed notes on how to reproduce issues.
+folders (N1), and the Composition page (K1). Everything ticked before 2026-11-21 and not
+re-checked since says so.
 
 ## How to read this page
 
 `[✓]` done beyond doubt: driven in the real window and looked at, with tests. `[x]` done, as far as
-is known: ticked by earlier agents or not re-checked since, or fixed without the user's
+is known: ticked before 2026-11-21 and not re-checked since, or fixed without the user's
 confirmation. `[ ]` to do, including what is partly done (its notes say how far). *Checked* means
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
@@ -155,7 +145,7 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **A13 Formulas, sections and tables in Write mode.** Mathematics in TeX notation in
   annotations and between the music, as pictures (ADR 6, L3); sections and tables as markup.
   Depends on L.
-- [ ] **A14 Engraving.** Ticked before by earlier agents: tuplets and complex rhythms (nested
+- [ ] **A14 Engraving.** Ticked before 2026-11-21: tuplets and complex rhythms (nested
   tuplets fixed), articulation and dynamics placement, slurs and ties, ornaments and grace
   notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
   clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;

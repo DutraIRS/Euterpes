@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Removed
 
+- Internal working notes from the repository (the assistant's instructions and the first
+  plan); the reasoning stays in the decision records.
+- Four library PDFs (Bach, Beethoven, Mozart, Rachmaninoff) carried LilyPond's
+  point-and-click links, with a folder path of the computer they were made on. They are
+  engraved again with LilyPond 2.26 and point-and-click off.
 - The tuner's history of sessions: its chart, *Clear history* and the stored summaries
   (deleted from the settings if an older version kept any). The live chart stays.
 

@@ -37,4 +37,4 @@ Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy
 - [Architecture](architecture.md): the layers and the rules between them.
 - [Development](development.md): set up, check, build and test the installer.
 - [Decision records](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): why things are the way they are.
-- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) and [plan](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md).
+- [Roadmap](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

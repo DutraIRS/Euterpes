@@ -38,4 +38,4 @@ Euterpes находится на стадии пре-альфа. Он работ
 - [Архитектура](architecture.md)
 - [Разработка](development.md)
 - [Записи о решениях](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
-- [Дорожная карта](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) и [план](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)
+- [Дорожная карта](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)

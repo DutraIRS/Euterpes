@@ -38,4 +38,4 @@ Euterpes はプレアルファ版です。動作しますが粗い部分があ�
 - [アーキテクチャ](architecture.md)
 - [開発](development.md)
 - [設計判断の記録](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
-- [ロードマップ](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)と[計画](https://github.com/DutraIRS/Euterpes/blob/main/PLAN.md)
+- [ロードマップ](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)
