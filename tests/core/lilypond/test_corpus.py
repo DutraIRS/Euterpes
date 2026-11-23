@@ -16,7 +16,7 @@ def _read(slug):
     return parse((Path(SEED) / slug / f"{slug}.ly").read_text(encoding="utf-8"))
 
 
-EXCERPTS = {"petzold-minuet-in-g": 40}
+EXCERPTS = {"petzold-minuet-in-g": 40, "seikilos-epitaph": 30}
 """Seed pieces that are excerpts, with the events they hold at least; the editions hold 100."""
 
 
@@ -36,7 +36,11 @@ def test_the_minuet_reads_cleanly():
 def test_the_welcome_song_of_seikilos_reads_with_its_words_on_every_note():
     from euterpes.paths import resource_path
 
-    document = parse(resource_path("scores", "welcome.ly").read_text(encoding="utf-8"))
+    document = parse(
+        resource_path("library_seed", "seikilos-epitaph", "seikilos-epitaph.ly").read_text(
+            encoding="utf-8"
+        )
+    )
     assert not document.diagnostics
     score = document.score
     assert score.title == "The Epitaph of Seikilos"

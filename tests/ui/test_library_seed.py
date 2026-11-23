@@ -15,17 +15,18 @@ A_SHORT_LY = """\\version "2.24.0"
 
 def test_the_bundled_manifest_lists_the_pieces_euterpes_ships():
     pieces = library_seed.seed_pieces()
-    assert len(pieces) == 7
+    assert len(pieces) == 8
     composers = {piece.composer for piece in pieces}
     assert "Frédéric Chopin" in composers
     assert "Johann Sebastian Bach" in composers
     assert "Christian Petzold" in composers  # the Minuet stays, in the library
+    assert "Seikilos" in composers  # the opening score, under Antiquity
 
 
 def test_every_bundled_piece_has_an_era_and_its_files_on_disk():
     eras = {entry["slug"]: entry.get("era", "") for entry in library_seed._manifest_entries()}
     for piece in library_seed.seed_pieces():
-        assert eras[piece.slug] in {"Baroque", "Classical", "Romantic", "Modern"}
+        assert eras[piece.slug] in {"Antiquity", "Baroque", "Classical", "Romantic", "Modern"}
         folder = library_seed.resource_path(library_seed.SEED_DIR, piece.slug)
         for suffix in ("ly", "mid", "pdf"):
             assert (folder / f"{piece.slug}.{suffix}").is_file(), f"{piece.slug}.{suffix}"
@@ -79,3 +80,42 @@ def test_seeding_again_does_not_duplicate_a_piece_already_there(tmp_path, monkey
 
     assert added_again == []
     assert len(library.list_pieces()) == 1
+
+
+def test_seikilos_is_seeded_under_antiquity_with_its_picture(tmp_path):
+    from euterpes.services.library import Library
+
+    library = Library(tmp_path)
+    library_seed.seed_default_library(library)
+    folder = library.find("seikilos-epitaph")
+    assert folder is not None
+    assert folder.parent.name == "Antiquity"
+    assert (folder / "seikilos.png").is_file(), "the picture the score names, beside it"
+    assert (folder / "seikilos-epitaph.ly").is_file()
+
+
+def test_a_piece_opened_from_the_library_finds_its_picture_there(qt, tmp_path):
+    from euterpes.services.library import Library
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui import score_painter
+    from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    library = Library(tmp_path)
+    library_seed.seed_default_library(library)
+    folder = library.find("seikilos-epitaph")
+    text = (folder / "seikilos-epitaph.ly").read_text(encoding="utf-8")
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    try:
+        shown._open_from_library(text, "The Epitaph of Seikilos", str(folder))
+        assert folder in score_painter.image_folders
+        shown.new_file()
+        assert folder not in score_painter.image_folders, "another score does not look there"
+    finally:
+        shown._session.set_text(shown._session._saved)
+        shown.close()

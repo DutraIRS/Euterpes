@@ -3,7 +3,8 @@
 Each seed piece is bundled as LilyPond text, its MIDI and its engraved PDF, under
 ``resources/library_seed``. Its audio is rendered once, by the built-in synthesiser, the moment
 it joins the library: no external program is asked for. Pieces are placed under a folder of
-their musical era (Baroque, Classical, Romantic, Modern), so the library starts out organised.
+their musical era (Antiquity, Baroque, Classical, Romantic, Modern), so the library starts out
+organised.
 """
 
 from __future__ import annotations
@@ -60,7 +61,8 @@ def seed_default_library(library: Library) -> list[LibraryPiece]:
                 wav_path = Path(scratch) / f"{piece.slug}.wav"
                 write_wav(wav_path, render_score(document.score))
                 files["wav"] = wav_path
-            library.add_piece(piece, files, under=str(entry.get("era", "")))
+            pictures = sorted(folder.glob("*.png"))  # pictures the score names, beside it
+            library.add_piece(piece, files, under=str(entry.get("era", "")), extras=pictures)
         added.append(piece)
     return added
 

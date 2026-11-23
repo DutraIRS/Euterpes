@@ -29,8 +29,8 @@ from euterpes.ui.library_setup_dialog import LibrarySetupDialog
 class LibraryController(QObject):
     """Chooses, fills and adds to the library shown on the library page."""
 
-    opened = Signal(str, str)
-    """A piece to open as a new score: its LilyPond text and a name."""
+    opened = Signal(str, str, str)
+    """A piece to open as a new score: its LilyPond text, a name and its folder."""
     message = Signal(str)
     """Something to tell in the bottom bar."""
 

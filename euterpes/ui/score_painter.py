@@ -281,7 +281,8 @@ _images: dict[Path, QImage | None] = {}
 def _image(written: str) -> QImage | None:
     """The image a score names, found as written, beside the score or among bundled scores."""
     candidates = [Path(written)] if Path(written).is_absolute() else []
-    candidates += [folder / written for folder in [*image_folders, resource_path("scores")]]
+    opening = resource_path("library_seed", "seikilos-epitaph")  # the opening score's picture
+    candidates += [folder / written for folder in [*image_folders, opening]]
     found = next((path for path in candidates if path.is_file()), None)
     if found is None:
         return None

@@ -203,9 +203,13 @@ class PageScroller(QScrollArea):
         self.setWidget(page)
 
 
+WELCOME = ("library_seed", "seikilos-epitaph", "seikilos-epitaph.ly")
+"""The opening score: the Epitaph of Seikilos, as the library seeds it under Antiquity."""
+
+
 def welcome_text() -> str:
     """The score shown the first time: the Song of Seikilos, to listen to and play with."""
-    return resource_path("scores", "welcome.ly").read_text(encoding="utf-8")
+    return resource_path(*WELCOME).read_text(encoding="utf-8")
 
 
 class MainWindow(QMainWindow):
@@ -299,6 +303,8 @@ class MainWindow(QMainWindow):
         self.note_click_count = 0
         """Notes clicked in the score, which the tutorial watches for."""
         self.save_count = 0
+        self._picture_folder: Path | None = None
+        """Where the pictures of a score opened from the library are, besides its own folder."""
         self._fitting = False
         """Whether the zoom follows the window so a sheet fits, until zoomed by hand."""
         """Scores saved, which the tutorial watches for."""
@@ -325,9 +331,13 @@ class MainWindow(QMainWindow):
         """
         self._library.offer_setup()
 
-    def _open_from_library(self, text: str, name: str) -> None:
-        """Open a library piece's text as a new, unsaved score, without touching the library."""
+    def _open_from_library(self, text: str, name: str, folder: str = "") -> None:
+        """Open a library piece's text as a new, unsaved score, without touching the library.
+
+        Pictures the piece names are found in its folder of the library.
+        """
         self._session.new(text, title=name)  # an unsaved copy, named after the piece
+        self._picture_folder = Path(folder) if folder else None
         self._show_text(text)
         self._bar.flash(_("Opened {name}: save it to keep your changes").format(name=name))
         self.show_page(WRITE)
@@ -997,7 +1007,10 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{mark}{self._session.name} – {APP_NAME}")
         # Pictures a score names are looked for beside it, as LilyPond looks for them.
         path = self._session.path
-        score_painter.image_folders[:] = [path.parent] if path is not None else []
+        folders = [path.parent] if path is not None else []
+        if self._picture_folder is not None:
+            folders.append(self._picture_folder)  # a library piece opened as a copy
+        score_painter.image_folders[:] = folders
 
     # Text and score together ----------------------------------------------------------------------
 
@@ -1262,6 +1275,7 @@ class MainWindow(QMainWindow):
     def new_file(self) -> None:
         """Start an empty score."""
         if self._confirm_discard():
+            self._picture_folder = None
             self._session.new('\\version "2.26.0"\n\n\\relative c\' {\n  c4 d e f | g1\n}\n')
             self._show_text(self._session.text)
 
@@ -1279,6 +1293,7 @@ class MainWindow(QMainWindow):
         """Open a score file, or say why it cannot be opened."""
         try:
             self._session.open(path)
+            self._picture_folder = None
         except (OSError, UnicodeDecodeError) as error:
             QMessageBox.warning(
                 self,
@@ -1432,6 +1447,7 @@ class MainWindow(QMainWindow):
         self._imports.read(path, to_library=True)
 
     def _open_imported(self, text: str, name: str) -> None:
+        self._picture_folder = None
         self._session.new("")
         self._session.set_text(text)
         self._show_text(text)
@@ -1443,6 +1459,7 @@ class MainWindow(QMainWindow):
             self._recording.show()
 
     def _open_recorded(self, text: str, note: str) -> None:
+        self._picture_folder = None
         self._session.new("")
         self._session.set_text(text)
         self._show_text(text)

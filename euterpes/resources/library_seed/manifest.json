@@ -1,5 +1,16 @@
 [
   {
+    "slug": "seikilos-epitaph",
+    "title": "The Epitaph of Seikilos",
+    "composer": "Seikilos",
+    "catalogue": "",
+    "year": "1st or 2nd century",
+    "era": "Antiquity",
+    "character": ["Ancient", "serene", "lyrical"],
+    "source": "The tombstone from Tralles, now in the National Museum of Denmark",
+    "licence": "Public domain"
+  },
+  {
     "slug": "chopin-nocturne-op-9-no-2",
     "title": "Nocturne",
     "composer": "Frédéric Chopin",

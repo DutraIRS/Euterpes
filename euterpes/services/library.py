@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePath
 
 from euterpes.core.library import LibraryPiece
@@ -46,13 +46,18 @@ class Library:
         return self.find(slug) is not None
 
     def add_piece(
-        self, piece: LibraryPiece, files: Mapping[str, Path], under: PurePath | str = ""
+        self,
+        piece: LibraryPiece,
+        files: Mapping[str, Path],
+        under: PurePath | str = "",
+        extras: Sequence[Path] = (),
     ) -> LibraryPiece:
         """Copy ``files`` (a format suffix, without the dot, to a source path) into the library.
 
         ``under`` is a path of folders, relative to the library root, to place the piece's own
         folder inside, for example ``"Romantic/Chopin"``; the default places it directly under
-        the root. Returns the piece with its ``formats`` set to what was copied.
+        the root. ``extras`` are copied under their own names: pictures the score names.
+        Returns the piece with its ``formats`` set to what was copied.
 
         Raises:
             OSError: If a file cannot be read, or the library cannot be written to.
@@ -61,6 +66,8 @@ class Library:
         folder.mkdir(parents=True, exist_ok=True)
         for suffix, source in files.items():
             shutil.copy2(source, folder / f"{piece.slug}.{suffix}")
+        for extra in extras:
+            shutil.copy2(extra, folder / extra.name)
         stored = piece.with_formats(frozenset(files.keys()))
         (folder / METADATA_FILE).write_text(
             json.dumps(stored.to_mapping(), indent=2, ensure_ascii=False), encoding="utf-8"

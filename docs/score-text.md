@@ -16,7 +16,7 @@ A minimal score:
 }
 ```
 
-The bundled `euterpes/resources/scores/welcome.ly` (*The Epitaph of Seikilos*, with a drawing over the composer's name, a page of words under the music, and its words in Greek and in Latin letters) is a larger example.
+The bundled `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly` (*The Epitaph of Seikilos*, with a drawing over the composer's name, a page of words under the music, and its words in Greek and in Latin letters) is a larger example.
 
 ## What is understood
 

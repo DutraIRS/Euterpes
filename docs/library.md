@@ -8,8 +8,9 @@ The library is a folder where Euterpes keeps your pieces together, the way Calib
 
 The first time, Euterpes asks **Where should it live?** The suggestion is *Documents\Euterpes\Library*. Choose any folder. You can change it later with **Change library location…** on the Library page; **Choose a library…** appears when there is none yet.
 
-A fresh library is filled with seven pieces to try, sorted into folders by era:
+A fresh library is filled with eight pieces to try, sorted into folders by era:
 
+- Seikilos, *The Epitaph of Seikilos*, under *Antiquity* (the score Euterpes opens with, with its drawing of Seikilos)
 - Bach, *Polonaise in F major*
 - Petzold, *Minuet in G* (its opening eight bars: the score Euterpes used to open with)
 - Mozart, *Menuet KV 2*

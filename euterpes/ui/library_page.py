@@ -30,8 +30,8 @@ SLUG_ROLE = Qt.ItemDataRole.UserRole
 class LibraryPage(QWidget):
     """A tree of folders and pieces, with the chosen piece's details beside it."""
 
-    open_requested = Signal(str, str)
-    """Emitted with (LilyPond text, a name for the new score) when a piece is opened."""
+    open_requested = Signal(str, str, str)
+    """Emitted with (LilyPond text, a name for the new score, its folder) when a piece opens."""
 
     setup_requested = Signal()
     """Emitted when the user asks to choose or change where the library lives."""
@@ -135,7 +135,9 @@ class LibraryPage(QWidget):
         path = self._library.path_of(self._piece.slug, "ly")
         if path is None:
             return
-        self.open_requested.emit(path.read_text(encoding="utf-8"), self._piece.title)
+        self.open_requested.emit(
+            path.read_text(encoding="utf-8"), self._piece.title, str(path.parent)
+        )
 
 
 def _piece_lines(piece: LibraryPiece | None) -> str:
