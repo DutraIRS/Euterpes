@@ -51,7 +51,7 @@ repository root (`image.png` to `image-4.png`), not committed.
 Bugs that stop real use first, then what the user asked for most recently.
 
 1. C13 The metronome running on into practice, and practice not waiting; C12 no count-in
-   before playing; C14 the pendulum beats only once let go.
+   before playing; C14 the pendulum beats only once let go; B13 the cursor style.
 2. A22 Clair de lune cluttered.
 3. N1 The library as its folders, N2 Seikilos in it under Antiquity.
 4. G18 The link's mouse pointer; G17 the icon's gradient; C6 remove the tuner's sessions.
@@ -232,6 +232,11 @@ Bugs that stop real use first, then what the user asked for most recently.
   model that splits the sound into notes, and into a score.
 - [ ] **B11 Transcribe audio** (microphone, WAV, MP3) into notation, one instrument for now.
 - [ ] **B12 Follow me (M8).** Adaptive tempo, and chords checked by microphone.
+- [ ] **B13 The cursor style does nothing** (user, 2026-11-22). Options offers a bar, a dot, a
+  bouncing ball or an emoji for the cursor, and the chosen one does not show. A lead: the
+  style is given to the score view only when practice starts (`practice_controller.py`), not
+  for ordinary playback nor when Options changes it. *Done when* a UI test chooses each style
+  in Options, plays, and a screenshot shows that cursor, in playback and in practice.
 
 ## C. Sound: playback, metronome and tuner
 
