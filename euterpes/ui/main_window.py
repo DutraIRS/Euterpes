@@ -10,6 +10,7 @@ bottom holds playback and the switches of the microphone and the sound.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from collections.abc import Callable
 from fractions import Fraction
@@ -843,6 +844,25 @@ class MainWindow(QMainWindow):
             self._listener.set_muted(settings.get(settings.MIC_MUTED))
             self._listener.set_reference(self._tuner.reference)
 
+    def apply_preferences(self) -> None:
+        """Show what Options changed: the panel, the bar, the view, the mutes and the tuner."""
+        self._panel.restore()
+        self._panel.loop.restore()
+        self._tuner.show_reference(settings.get(settings.TUNER_REFERENCE))
+        if settings.get(settings.SCORE_PAGE_MODE) != self._view.page_mode:
+            self.set_page_mode(settings.get(settings.SCORE_PAGE_MODE))
+        if settings.get(settings.SCORE_FOLLOW) != self._view.follow_mode:
+            self.set_follow_mode(settings.get(settings.SCORE_FOLLOW))
+        constant = settings.get(settings.CONSTANT_SPEED)
+        self._set_constant_speed(constant)
+        self._bar.show_constant_speed(constant)
+        self._choose_count_in(settings.get(settings.COUNT_IN_BARS))
+        self._set_sound_muted(settings.get(settings.SOUND_MUTED))
+        if self._listener is not None:
+            with contextlib.suppress(RuntimeError):  # a microphone that cannot open stays shut
+                self._listener.set_muted(settings.get(settings.MIC_MUTED))
+            self._show_mic()
+
     def set_theme(self, name: str) -> None:
         """Change the theme of the whole program at once."""
         settings.put(settings.THEME, name)
@@ -1598,7 +1618,9 @@ class MainWindow(QMainWindow):
         dialog.landscape.toggled.connect(self._page_size_changed)
         dialog.spacing_changed.connect(self._spacing_changed)
         dialog.cursor_changed.connect(self._apply_cursor_style)
+        dialog.library_requested.connect(self._library.choose_location)
         dialog.exec()
+        self.apply_preferences()
         self._lilypond.refresh()
         self._tuner.refresh_sounds()  # a soundfont added, switched or removed
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)

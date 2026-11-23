@@ -1,0 +1,38 @@
+# Options
+
+**Options** (the gear at the bottom of the rail, *Help ▸ Options…* or **Ctrl+,**) holds every preference of Euterpes. A change takes effect at once and is kept; **Close** only closes the window. Choices you also find elsewhere, such as the practice switches on the practice panel or the page mode on the View tab, are the same setting: change it in either place and the other follows.
+
+## General
+
+- **Theme** of the program: follow Windows, light, dark, sepia, midnight or high contrast.
+- **Language** of the interface. It is used from the next start.
+- **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
+- **Text size of the editor**, and whether long lines **break at the window's edge**.
+- **Check for updates at startup**: the only time Euterpes uses the network (see [Privacy](privacy.md)).
+
+## Score view
+
+- **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.
+- **Paper**, sideways or not, or a **custom** size; **page margins**; the **space between lines of music**, **between staves**, **between title and subtitle** and **above the composer**. The page view and a PDF export follow them.
+- **Show the score as** one long scroll, pages one at a time, or one line with the music moving past the cursor.
+- **Space the notes by time**, so the cursor moves at one speed.
+
+## Practice
+
+- **Practice mode**: *Wait for me* (the score waits for each right note) or *Keep tempo*.
+- **Play with**: the on-screen and computer keys, the microphone, or a MIDI keyboard chosen on the practice panel.
+- **Hear my part played too**, **sound the notes I play**, **accept a right note in any octave**.
+- What the score shows while you play: the notes you played as **shadows**, the note at the cursor **throbbing**, **how long each note was held**.
+- **A loop starts slower, then speeds up**: where a slow loop begins and how much faster each pass is. The bars of the loop belong to the piece and are chosen on the practice panel.
+- **Input delay**, the **pendulum**, the **effects** when you hit a note, and the **cursor's style**.
+
+## Sound
+
+- **Silence the whole program**, and **keep the microphone closed** whatever asks for it. The two buttons at the right of the bottom bar do the same.
+- **Count-in before playing**, in bars: 0 starts the music at once.
+- **Pitch of A4 for the tuner**, from 400 to 480 Hz.
+- **Soundfonts** for the music and the tuner's tone (see [Your own soundfonts](soundfonts.md)), and where LilyPond is (see [LilyPond engraving](lilypond.md)).
+
+## Kept where you use them
+
+Some choices are remembered by the page that uses them and are not repeated in Options: the window's size and place, the recent files, the zoom, the text beside the score and its width, the folded ribbon, the bars of a loop, the Metronome page's tempo and beats, the Tuner page's instrument, note and comparison, and the adventure's progress.

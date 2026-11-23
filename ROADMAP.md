@@ -388,9 +388,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   screen opens fitted. *Done 2026-11-22: maximised on a screen smaller than 1360 by
   860, the comfortable size centred on a larger one, the last size and place after that; the
   zoom fits a sheet to the view until it is zoomed by hand.*
-- [ ] **G9 Options has every option.** Themes (now only in View ▸ Theme), the score's theme and
+- [✓] **G9 Options has every option.** Themes (now only in View ▸ Theme), the score's theme and
   every other preference belong in Options too. *Done when* a test finds each setting of
-  `settings.py` shown in Options.
+  `settings.py` shown in Options. *Done 2026-11-23:* a fourth page, Score view (the score's
+  theme, paper, spacing, scroll, pages or follow, constant speed); the language, the library,
+  every practice switch, the loop's pace, the count-in, both mutes and A4 added; the window
+  follows on closing. A test fails for any setting neither in Options nor named, with its
+  reason, as kept by the page that uses it. The custom paper's labels no longer show while
+  hidden. [docs/options.md](docs/options.md) is new.
 - [✓] **G10 The View tab's Text button on the Practice page.** *Done 2026-11-22:* hidden there. It shows and hides the LilyPond
   text, which cannot show while practising, so there it does nothing (`image-2.png`): hide it
   on that page.

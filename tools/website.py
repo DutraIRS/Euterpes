@@ -42,6 +42,7 @@ PAGES = [
     ("composition", "Composition"),
     ("import-export", "Import and export"),
     ("command-line", "Command line"),
+    ("options", "Options"),
     ("privacy", "Privacy"),
     ("keyboard-shortcuts", "Keyboard shortcuts"),
     ("faq", "FAQ"),

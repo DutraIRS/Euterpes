@@ -400,6 +400,10 @@ class TunerPage(QWidget):
         if self._play.isChecked():
             self.tone.play(frequency_of(self._target, self.reference))
 
+    def show_reference(self, hertz: float) -> None:
+        """Tune to this A4, as when Options changed it; the listener follows."""
+        self._reference.setValue(hertz)
+
     def _reference_changed(self, hertz: float) -> None:
         settings.put(settings.TUNER_REFERENCE, hertz)
         self._retune()

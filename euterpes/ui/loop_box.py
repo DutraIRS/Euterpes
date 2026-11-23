@@ -31,7 +31,7 @@ class LoopBox(QWidget):
         self._start = QSpinBox()
         self._step = QSpinBox()
         self._build()
-        self._restore()
+        self.restore()
         self._connect()
 
     def _build(self) -> None:
@@ -57,7 +57,8 @@ class LoopBox(QWidget):
         grid.addWidget(self._step, 4, 1)
         grid.addWidget(QLabel(_("each time")), 4, 2, 1, 2)
 
-    def _restore(self) -> None:
+    def restore(self) -> None:
+        """Show the choices as the settings hold them, as when Options changed them."""
         self._on.setChecked(settings.get(settings.LOOP_ON))
         self._slower.setChecked(settings.get(settings.LOOP_SLOWER))
         self._start.setValue(settings.get(settings.LOOP_START_PERCENT))

@@ -29,6 +29,7 @@ Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy
 
 ## Good to know
 
+- [Options](options.md): every preference, page by page.
 - [Privacy](privacy.md): what stays on your computer, and what is stored where.
 - [FAQ](faq.md)
 

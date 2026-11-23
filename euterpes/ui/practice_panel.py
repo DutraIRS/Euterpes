@@ -123,7 +123,7 @@ class PracticePanel(QWidget):
         self.suggestions = SuggestionsCard()
         """'What to practice next'; its ``loop_requested`` and ``forget_requested`` signals."""
         self._build()
-        self._restore()
+        self.restore()
         self._connect()
 
     def _build(self) -> None:
@@ -202,7 +202,8 @@ class PracticePanel(QWidget):
             grid.addWidget(label, row, 0)
         return card
 
-    def _restore(self) -> None:
+    def restore(self) -> None:
+        """Show the choices as the settings hold them, as when Options changed them."""
         tempo = settings.get(settings.PRACTICE_MODE) == PracticeMode.TEMPO.value
         (self._tempo if tempo else self._wait).setChecked(True)
         self._hear.setChecked(settings.get(settings.PRACTICE_HEAR_PART))

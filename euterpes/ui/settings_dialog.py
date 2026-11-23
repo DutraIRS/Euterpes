@@ -1,37 +1,90 @@
-"""Options: the look of the program, the editor, practice, sound and LilyPond."""
+"""Options: every preference of the program, on four pages.
+
+The look, the language, the editor and the library; how the score is shown; practice; sound
+and LilyPond. What a page of the program keeps for itself as it is used (the window's place,
+the zoom, the bars of a loop, the Metronome's and the Tuner's own choices) stays there:
+:data:`KEPT_ELSEWHERE` names each such setting and why.
+"""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Signal
 from PySide6.QtWidgets import (
+    QAbstractButton,
+    QButtonGroup,
     QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
     QSpinBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from euterpes import APP_NAME, settings
+from euterpes import APP_NAME, i18n, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
+from euterpes.core.looping import MAX_PERCENT, MIN_PERCENT
 from euterpes.i18n import N_, _
 from euterpes.ui import papers
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
+from euterpes.ui.loop_box import MAX_STEP
 from euterpes.ui.sound_options import SoundOptions
 from euterpes.ui.theme import SCORE_THEMES, THEMES
 
 PAGES = [
     N_("General"),
+    N_("Score view"),
     N_("Practice"),
     N_("Sound"),
+]
+
+KEPT_ELSEWHERE: dict[str, str] = {
+    settings.LAST_FOLDER: "where the file dialogs last were",
+    settings.RECENT_FILES: "the File menu's list",
+    settings.WINDOW_PLACE: "the window's last size and place",
+    settings.SCORE_ZOOM: "the zoom, set on the View tab and with Ctrl and the wheel",
+    settings.TEXT_PANEL: "the text beside the score, shown and hidden with its tab",
+    settings.TEXT_PANEL_WIDTH: "the width it was dragged to",
+    settings.RIBBON_COLLAPSED: "the ribbon folded with its arrow",
+    settings.LOOP_ON: "the loop of the piece open, on the practice panel",
+    settings.LOOP_FROM: "the loop's first bar, of the piece open",
+    settings.LOOP_TO: "the loop's last bar, of the piece open",
+    settings.PULSE_PER_MINUTE: "the Metronome page's tempo",
+    settings.PULSE_BEATS: "the Metronome page's beats in a bar",
+    settings.TUNER_TONE: "the note the Tuner page sounds",
+    settings.TUNER_INSTRUMENT: "the strings the Tuner page offers",
+    settings.TUNER_FIXED: "the Tuner page's comparison with the chosen note",
+    settings.UPDATE_NOTIFIED: "the version already announced",
+    settings.TUTORIAL_STATE: "the adventure's progress, from the Help menu",
+    settings.TUTORIAL_CHAPTER: "the adventure's chapter",
+    settings.TUTORIAL_CLUES: "the adventure's solved chapters",
+    settings.LIBRARY_AUDIO: "which renderer made the library's audio",
+}
+"""Settings not shown in Options, each kept by the part of the program that uses it."""
+
+VIEW_MODES = [
+    ("scroll", N_("One long scroll")),
+    ("pages", N_("Pages, one at a time")),
+    ("follow", N_("One line, the music moving past the cursor")),
+]
+PRACTICE_SWITCHES = [
+    (settings.PRACTICE_HEAR_PART, N_("Hear my part played too")),
+    (settings.PRACTICE_ECHO, N_("Sound the notes I play")),
+    (settings.PRACTICE_OCTAVE_FREE, N_("Accept a right note in any octave")),
+    (settings.PRACTICE_SHADOW, N_("Show the notes I played, as shadows")),
+    (settings.PRACTICE_PULSE, N_("Make the note at the cursor throb")),
+    (settings.PRACTICE_BARS, N_("Show how long each note was held")),
 ]
 NAV_WIDTH = 160
 NAV_ROW_HEIGHT = 34
@@ -60,8 +113,9 @@ class OptionsDialog(QDialog):
     spacing_changed = Signal()
     cursor_changed = Signal()
     """The cursor's style or emoji was chosen: show it at once."""
-    """The page margin or the room between lines or staves of the score changed."""
     font_size_changed = Signal(int)
+    library_requested = Signal()
+    """Asked to choose where the library lives."""
 
     def __init__(
         self,
@@ -82,7 +136,7 @@ class OptionsDialog(QDialog):
         self.nav.setAccessibleName(_("Option pages"))
         self.nav.setSpacing(1)
         self.pages = QStackedWidget()
-        builders = [self._general_page, self._practice_page, self._sound_page]
+        builders = [self._general_page, self._view_page, self._practice_page, self._sound_page]
         for name, build in zip(PAGES, builders, strict=True):
             item = QListWidgetItem(_(name))
             item.setSizeHint(QSize(0, NAV_ROW_HEIGHT))
@@ -95,14 +149,16 @@ class OptionsDialog(QDialog):
             lay.addWidget(heading)
             build(lay)
             lay.addStretch(1)
-            self.pages.addWidget(holder)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+            scroll.setWidget(holder)
+            self.pages.addWidget(scroll)
         self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
         self.nav.setCurrentRow(0)
         body = QVBoxLayout()
         row = QVBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
-        from PySide6.QtWidgets import QHBoxLayout
-
         inner = QHBoxLayout()
         inner.setContentsMargins(0, 0, 0, 0)
         inner.addWidget(self.nav)
@@ -149,7 +205,6 @@ class OptionsDialog(QDialog):
         self.landscape = QCheckBox(_("Lay the page out sideways"))
         self.landscape.setChecked(settings.get(settings.SCORE_PAPER_LANDSCAPE))
         self.landscape.toggled.connect(self._paper_turned)
-        self._custom_visible()
         self.margin = self._measure(settings.SCORE_MARGIN, 5.0, 50.0, 1.0, " mm")
         self.margin.setToolTip(_("The blank rim around the music on each page, and in a PDF."))
         self.line_space = self._measure(settings.SCORE_LINE_SPACE, 2.0, 24.0, 0.5, "")
@@ -185,18 +240,42 @@ class OptionsDialog(QDialog):
         self.updates = QCheckBox(_("Check for updates at startup"))
         self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
         self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
+        self.language = QComboBox()
+        self.language.addItem(_("The same as the system"), i18n.SYSTEM)
+        for code, name in i18n.LANGUAGES.items():
+            self.language.addItem(name, code)
+        self.language.setCurrentIndex(
+            max(self.language.findData(settings.get(settings.UI_LANGUAGE)), 0)
+        )
+        self.language.setToolTip(_("Used from the next start."))
+        self.language.currentIndexChanged.connect(
+            lambda: settings.put(settings.UI_LANGUAGE, str(self.language.currentData()))
+        )
+        self.library = QLabel(settings.get(settings.LIBRARY_PATH) or _("Not chosen yet"))
+        self.library.setWordWrap(True)
+        library_button = QPushButton(_("Change…"))
+        library_button.clicked.connect(self._library_clicked)
+        library_row = QHBoxLayout()
+        library_row.addWidget(self.library, 1)
+        library_row.addWidget(library_button)
+        self.score_form = QFormLayout()
+        """The score's theme, paper and spacing, shown on the Score view page."""
+        score = self.score_form
+        score.addRow(_("Theme of the score"), self.score_theme)
+        score.addRow(_("Paper"), self.paper)
+        score.addRow("", self.landscape)
+        score.addRow(_("Custom width"), self.paper_width)
+        score.addRow(_("Custom height"), self.paper_height)
+        score.addRow(_("Page margins"), self.margin)
+        score.addRow(_("Space between lines of music"), self.line_space)
+        score.addRow(_("Space between staves"), self.staff_space)
+        score.addRow(_("Space between title and subtitle"), self.title_gap)
+        score.addRow(_("Space above the composer"), self.subtitle_gap)
+        self._custom_visible()
         form = QFormLayout()
         form.addRow(_("Theme"), self.theme)
-        form.addRow(_("Theme of the score"), self.score_theme)
-        form.addRow(_("Paper"), self.paper)
-        form.addRow("", self.landscape)
-        form.addRow(_("Custom width"), self.paper_width)
-        form.addRow(_("Custom height"), self.paper_height)
-        form.addRow(_("Page margins"), self.margin)
-        form.addRow(_("Space between lines of music"), self.line_space)
-        form.addRow(_("Space between staves"), self.staff_space)
-        form.addRow(_("Space between title and subtitle"), self.title_gap)
-        form.addRow(_("Space above the composer"), self.subtitle_gap)
+        form.addRow(_("Language"), self.language)
+        form.addRow(_("Library"), library_row)
         form.addRow(_("Text size of the editor"), self.font_size)
         lay.addLayout(form)
         lay.addWidget(self.wrap)
@@ -210,7 +289,96 @@ class OptionsDialog(QDialog):
         privacy.setProperty("role", "caption")
         lay.addWidget(privacy)
 
+    def _view_page(self, lay: QVBoxLayout) -> None:
+        lay.addLayout(self.score_form)
+        self.view_modes = QButtonGroup(self)
+        mode = (
+            "pages"
+            if settings.get(settings.SCORE_PAGE_MODE)
+            else "follow"
+            if settings.get(settings.SCORE_FOLLOW)
+            else "scroll"
+        )
+        lay.addWidget(QLabel(_("Show the score as")))
+        for value, name in VIEW_MODES:
+            button = QRadioButton(_(name))
+            button.setProperty("mode", value)
+            button.setChecked(value == mode)
+            self.view_modes.addButton(button)
+            lay.addWidget(button)
+        self.view_modes.buttonToggled.connect(self._view_mode_chosen)
+        self.constant = self._switch(
+            settings.CONSTANT_SPEED, _("Space the notes by time, so the cursor moves at one speed")
+        )
+        lay.addWidget(self.constant)
+
+    def _view_mode_chosen(self, button: QAbstractButton, on: bool) -> None:
+        if on:
+            mode = button.property("mode")
+            settings.put(settings.SCORE_PAGE_MODE, mode == "pages")
+            settings.put(settings.SCORE_FOLLOW, mode == "follow")
+
+    def _switch(self, key: str, label: str) -> QCheckBox:
+        """A box for an on-or-off preference, kept in the settings as it changes."""
+        box = QCheckBox(label)
+        box.setChecked(bool(settings.get(key)))
+        box.toggled.connect(lambda on: settings.put(key, on))
+        return box
+
+    def _spin(self, key: str, low: int, high: int, suffix: str) -> QSpinBox:
+        """A box for a whole-number preference, kept in the settings as it changes."""
+        box = QSpinBox()
+        box.setRange(low, high)
+        box.setSuffix(suffix)
+        box.setValue(int(settings.get(key)))
+        box.valueChanged.connect(lambda value: settings.put(key, value))
+        return box
+
+    def _library_clicked(self) -> None:
+        self.library_requested.emit()
+        self.library.setText(settings.get(settings.LIBRARY_PATH) or _("Not chosen yet"))
+
+    def _practice_choices(self, lay: QVBoxLayout) -> None:
+        """How practice listens and waits, and the loop's pace: the panel's choices too."""
+        self.practice_mode = QComboBox()
+        self.practice_mode.addItem(_("Wait for me"), "wait")
+        self.practice_mode.addItem(_("Keep tempo"), "tempo")
+        self.practice_mode.setCurrentIndex(
+            max(self.practice_mode.findData(settings.get(settings.PRACTICE_MODE)), 0)
+        )
+        self.practice_mode.currentIndexChanged.connect(
+            lambda: settings.put(settings.PRACTICE_MODE, str(self.practice_mode.currentData()))
+        )
+        self.practice_input = QComboBox()
+        self.practice_input.addItem(_("On-screen and computer keys"), "keyboard")
+        self.practice_input.addItem(_("Microphone (one voice)"), "microphone")
+        stored = settings.get(settings.PRACTICE_INPUT)
+        if self.practice_input.findData(stored) < 0:
+            self.practice_input.addItem(stored.removeprefix("midi:"), stored)  # a MIDI keyboard
+        self.practice_input.setCurrentIndex(self.practice_input.findData(stored))
+        self.practice_input.currentIndexChanged.connect(
+            lambda: settings.put(settings.PRACTICE_INPUT, str(self.practice_input.currentData()))
+        )
+        self.loop_start = self._spin(settings.LOOP_START_PERCENT, MIN_PERCENT, MAX_PERCENT, " %")
+        self.loop_step = self._spin(settings.LOOP_STEP_PERCENT, 0, MAX_STEP, " %")
+        form = QFormLayout()
+        form.addRow(_("Practice mode"), self.practice_mode)
+        form.addRow(_("Play with"), self.practice_input)
+        lay.addLayout(form)
+        self.practice_switches = [self._switch(key, _(label)) for key, label in PRACTICE_SWITCHES]
+        for box in self.practice_switches:
+            lay.addWidget(box)
+        self.loop_slower = self._switch(
+            settings.LOOP_SLOWER, _("A loop starts slower, then speeds up")
+        )
+        lay.addWidget(self.loop_slower)
+        loop_form = QFormLayout()
+        loop_form.addRow(_("A slow loop begins at"), self.loop_start)
+        loop_form.addRow(_("Faster by, each pass"), self.loop_step)
+        lay.addLayout(loop_form)
+
     def _practice_page(self, lay: QVBoxLayout) -> None:
+        self._practice_choices(lay)
         self.delay = QSpinBox()
         self.delay.setRange(0, 400)
         self.delay.setSuffix(" ms")
@@ -256,6 +424,26 @@ class OptionsDialog(QDialog):
         lay.addLayout(cursor_form)
 
     def _sound_page(self, lay: QVBoxLayout) -> None:
+        self.muted = self._switch(settings.SOUND_MUTED, _("Silence the whole program"))
+        self.mic_muted = self._switch(
+            settings.MIC_MUTED, _("Keep the microphone closed, whatever asks for it")
+        )
+        self.count_in = self._spin(settings.COUNT_IN_BARS, 0, 4, "")
+        self.count_in.setToolTip(_("Bars of clicks before the music starts; 0 starts it at once."))
+        self.reference = QDoubleSpinBox()
+        self.reference.setRange(400.0, 480.0)
+        self.reference.setDecimals(1)
+        self.reference.setSuffix(" Hz")
+        self.reference.setValue(settings.get(settings.TUNER_REFERENCE))
+        self.reference.valueChanged.connect(
+            lambda hertz: settings.put(settings.TUNER_REFERENCE, float(hertz))
+        )
+        lay.addWidget(self.muted)
+        lay.addWidget(self.mic_muted)
+        form = QFormLayout()
+        form.addRow(_("Count-in before playing, in bars"), self.count_in)
+        form.addRow(_("Pitch of A4 for the tuner"), self.reference)
+        lay.addLayout(form)
         self.sound = SoundOptions()
         lay.addWidget(self.sound)
         if self._lilypond is not None:
@@ -316,8 +504,8 @@ class OptionsDialog(QDialog):
 
     def _custom_visible(self) -> None:
         custom = self.paper.currentData() == "custom"
-        self.paper_width.setVisible(custom)
-        self.paper_height.setVisible(custom)
+        self.score_form.setRowVisible(self.paper_width, custom)
+        self.score_form.setRowVisible(self.paper_height, custom)
 
     def _font_size_chosen(self, size: int) -> None:
         settings.put(settings.EDITOR_FONT_SIZE, size)

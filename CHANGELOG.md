@@ -25,6 +25,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Options holds every preference, on four pages (General, Score view, Practice, Sound): the
+  language, the library's place, how the score is shown, every practice switch, the loop's
+  pace, the count-in, the mutes and the tuner's A4 joined the theme and the paper. A new
+  docs page describes them.
 - Instrument names (`instrumentName`) are read and drawn before the first line, which is
   indented for them. `	ransposition` is read and played: a staff for a clarinet in B flat
   sounds at concert pitch, written in its own key. Lyrics get room before the staff below.
