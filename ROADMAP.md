@@ -233,11 +233,13 @@ Bugs that stop real use first, then what the user asked for most recently.
   model that splits the sound into notes, and into a score.
 - [ ] **B11 Transcribe audio** (microphone, WAV, MP3) into notation, one instrument for now.
 - [ ] **B12 Follow me (M8).** Adaptive tempo, and chords checked by microphone.
-- [ ] **B13 The cursor style does nothing** (user, 2026-11-22). Options offers a bar, a dot, a
+- [x] **B13 The cursor style does nothing** (user, 2026-11-22). Options offers a bar, a dot, a
   bouncing ball or an emoji for the cursor, and the chosen one does not show. A lead: the
   style is given to the score view only when practice starts (`practice_controller.py`), not
   for ordinary playback nor when Options changes it. *Done when* a UI test chooses each style
-  in Options, plays, and a screenshot shows that cursor, in playback and in practice.
+  in Options, plays, and a screenshot shows that cursor, in playback and in practice. *Done
+  2026-11-22:* the lead was right; the style is now given to the view at start-up and the
+  moment Options changes it, and the four styles were seen while the score plays.
 - [ ] **B14 Restart practice** (user, 2026-11-22): there is no way to start a practice run
   again from the beginning (or from the loop's start). *Done when* a visible Restart in the
   practice panel (and a shortcut) puts the cursor back, clears the shadows and the counts of

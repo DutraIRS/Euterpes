@@ -58,6 +58,8 @@ class OptionsDialog(QDialog):
     theme_changed = Signal(str)
     score_theme_changed = Signal(str)
     spacing_changed = Signal()
+    cursor_changed = Signal()
+    """The cursor's style or emoji was chosen: show it at once."""
     """The page margin or the room between lines or staves of the score changed."""
     font_size_changed = Signal(int)
 
@@ -249,9 +251,7 @@ class OptionsDialog(QDialog):
         for emoji in ("🎵", "🎶", "⭐", "💜", "🔥", "✨", "🎹", "🎤"):
             self.cursor_emoji.addItem(emoji, emoji)
         self.cursor_emoji.setCurrentText(settings.get(settings.PRACTICE_CURSOR_EMOJI))
-        self.cursor_emoji.currentTextChanged.connect(
-            lambda text: settings.put(settings.PRACTICE_CURSOR_EMOJI, text)
-        )
+        self.cursor_emoji.currentTextChanged.connect(self._cursor_emoji_chosen)
         cursor_form.addRow(_("Cursor emoji"), self.cursor_emoji)
         lay.addLayout(cursor_form)
 
@@ -269,6 +269,11 @@ class OptionsDialog(QDialog):
 
     def _cursor_style_chosen(self) -> None:
         settings.put(settings.PRACTICE_CURSOR_STYLE, str(self.cursor_style.currentData()))
+        self.cursor_changed.emit()
+
+    def _cursor_emoji_chosen(self, text: str) -> None:
+        settings.put(settings.PRACTICE_CURSOR_EMOJI, text)
+        self.cursor_changed.emit()
 
     def _theme_chosen(self) -> None:
         value = str(self.theme.currentData())

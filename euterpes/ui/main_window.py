@@ -808,6 +808,7 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        self._apply_cursor_style()
         self._view.set_page_size(*self._paper_spaces())
         self._spacing_changed()
         if settings.get(settings.SCORE_PAGE_MODE):
@@ -1037,6 +1038,13 @@ class MainWindow(QMainWindow):
             self._practice.stop()
         self._player.stop()
         self._metronome.stop()
+
+    def _apply_cursor_style(self) -> None:
+        """Show the cursor as Options says, in playback and in practice alike."""
+        self._view.set_cursor_style(
+            settings.get(settings.PRACTICE_CURSOR_STYLE),
+            settings.get(settings.PRACTICE_CURSOR_EMOJI),
+        )
 
     def _practice_running(self, running: bool) -> None:
         """A practice run started or ended: no editing during it, and its end stops the clicks."""
@@ -1557,6 +1565,7 @@ class MainWindow(QMainWindow):
         dialog.paper_height.valueChanged.connect(self._page_size_changed)
         dialog.landscape.toggled.connect(self._page_size_changed)
         dialog.spacing_changed.connect(self._spacing_changed)
+        dialog.cursor_changed.connect(self._apply_cursor_style)
         dialog.exec()
         self._lilypond.refresh()
         self._tuner.refresh_sounds()  # a soundfont added, switched or removed

@@ -62,7 +62,7 @@ Under **On the score**, three switches, each on its own and remembered:
 
 ## Like a rhythm game
 
-For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *View ▸ Follow the cursor on one line*): the piece becomes one endless line across the middle of the view, the clef, key and time stay put at the left, and the bars slide towards a cursor that stays still. With the **Bouncing dot** cursor (*Options ▸ Practice ▸ Cursor style*) a ball lands on each note as it is due.
+For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *View ▸ Follow the cursor on one line*): the piece becomes one endless line across the middle of the view, the clef, key and time stay put at the left, and the bars slide towards a cursor that stays still. With the **Bouncing dot** cursor (*Options ▸ Practice ▸ Cursor style*) a ball lands on each note as it is due. The cursor style (a bar, a dot, the bouncing dot or an emoji) applies the moment it is chosen, when the score plays as well as when you practice.
 
 *Options ▸ Practice* also chooses the **effects**. **Throb the note head** makes the note at the cursor swell, as the pulse switch above does. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars or floating hearts, alone or together. A note right and in time bursts green; a note right but early or late bursts amber; a wrong or missed note does not burst, and its colour on the score says what happened.
 
