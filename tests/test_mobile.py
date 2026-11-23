@@ -164,8 +164,11 @@ def test_midi_is_written_at_the_tempo_chosen(home, tmp_path):
 @pytest.mark.parametrize(
     ("item", "expected"),
     [
-        (Glyph(1.0, 2.0, "noteheadBlack"), ["g", 1.0, 2.0, codepoint("noteheadBlack"), 1.0]),
-        (Line(0.0, 1.0, 2.0, 1.0, 0.13), ["l", 0.0, 1.0, 2.0, 1.0, 0.13]),
+        (
+            Glyph(1.0, 2.0, "noteheadBlack", event_id=4, note=1),
+            ["g", 1.0, 2.0, codepoint("noteheadBlack"), 1.0, 4, 1],
+        ),
+        (Line(0.0, 1.0, 2.0, 1.0, 0.13), ["l", 0.0, 1.0, 2.0, 1.0, 0.13, -1]),
         (Polygon(((0.0, 0.0), (1.0, 0.5), (1.0, 1.0))), ["p", 0.0, 0.0, 1.0, 0.5, 1.0, 1.0]),
         (
             Curve((0.0, 0.0), (1.0, 1.0), (2.0, 1.0), (3.0, 0.0), 0.2),
@@ -204,3 +207,41 @@ def test_the_tuner_knows_the_open_strings():
     assert (low_e["name"], low_e["octave"]) == ("E", 2)
     assert low_e["hz"] == pytest.approx(82.407, abs=0.001)
     assert json.loads(mobile.note(69, 442.0))["hz"] == pytest.approx(442.0)
+
+
+def test_the_palette_is_the_desktop_s():
+    shown = json.loads(mobile.palette())
+    tabs = {group["tab"] for group in shown["groups"]}
+    assert tabs == {"write", "marks", "score"}
+    commands = [s[0] for g in shown["groups"] for s in g["symbols"]]
+    assert "value 2" in commands and "mark staccato" in commands and r"key d \major" in commands
+    assert len(shown["keys"]) == 30
+
+
+def _first_note():
+    return next(e.id for e in mobile._current().score.events() if e.notes)
+
+
+def test_an_edit_changes_the_text_and_keeps_the_note_chosen():
+    mobile.open_text(r"\relative c' { c4 d e f }")
+    first = _first_note()
+    done = json.loads(mobile.edit("sharp", json.dumps([first])))
+    assert done["changed"] and "cis4" in done["text"]
+    assert done["chosen"] and mobile._current().text == done["text"]
+    refused = json.loads(mobile.edit("sharp", "[]"))
+    assert not refused["changed"] and refused["message"]
+
+
+def test_copy_and_paste_through_the_facade():
+    mobile.open_text(r"\relative c' { c4 d e f }")
+    ids = [e.id for e in mobile._current().score.events()]
+    assert json.loads(mobile.edit("copy", json.dumps(ids[:2])))["message"] == "Copied 2"
+    pasted = json.loads(mobile.edit("paste", json.dumps([ids[-1]])))
+    assert "f c4 d4 }" in pasted["text"]  # the two notes again, after the last
+
+
+def test_typed_text_is_read_again():
+    mobile.open_text(r"\relative c' { c4 d }")
+    shown = json.loads(mobile.set_text(r"\relative c' { c4 d e }"))
+    assert shown["problems"] == 0
+    assert len(list(mobile._current().score.events())) == 3

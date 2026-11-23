@@ -38,10 +38,13 @@ from euterpes.core.engraving import (
 from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, slugify
 from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond.commands import run
+from euterpes.core.lilypond.note_edits import Clip, EditError
 from euterpes.core.metronome import TapTempo, marking
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score, Section
 from euterpes.core.playback import PlayedNote, performance
+from euterpes.core.symbols import GROUPS, KEYS
 from euterpes.core.timing import Timeline
 from euterpes.core.tuning import STRINGS, frequency_of, note_name
 from euterpes.paths import default_library_dir, resource_path, set_android_home
@@ -78,6 +81,8 @@ class _Open:
 
 _open: _Open | None = None
 _taps = TapTempo()
+_clips: list[Clip] = []
+"""What Copy last kept, to paste."""
 
 
 def bootstrap(files_dir: str) -> str:
@@ -270,8 +275,9 @@ def _r(value: float) -> float:
 def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | None:
     """One primitive as a short JSON list, its kind first; None for a picture not found.
 
-    - ``["g", x, y, codepoint, scale]``: a glyph of the music font, origin on the baseline.
-    - ``["l", x1, y1, x2, y2, width]``: a line with flat ends.
+    - ``["g", x, y, codepoint, scale, event, note]``: a glyph of the music font, origin on the
+      baseline; the event and note it draws (-1 for none), for taps and the selection.
+    - ``["l", x1, y1, x2, y2, width, event]``: a line with flat ends: a stem has its event.
     - ``["p", x1, y1, x2, y2, ...]``: a filled polygon.
     - ``["c", x0, y0, x1, y1, x2, y2, x3, y3, thickness]``: a tie or slur.
     - ``["t", x, y, text, size, anchor, style, justify]``: words on a baseline; anchor is
@@ -280,9 +286,12 @@ def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | N
     """
     match item:
         case Glyph():
-            return ["g", _r(item.x), _r(item.y), codepoint(item.name), _r(item.scale)]
+            event = -1 if item.event_id is None else item.event_id
+            note = -1 if item.note is None else item.note
+            return ["g", _r(item.x), _r(item.y), codepoint(item.name), _r(item.scale), event, note]
         case Line():
-            return ["l", _r(item.x1), _r(item.y1), _r(item.x2), _r(item.y2), _r(item.width)]
+            event = -1 if item.event_id is None else item.event_id
+            return ["l", _r(item.x1), _r(item.y1), _r(item.x2), _r(item.y2), _r(item.width), event]
         case Polygon():
             return ["p", *(_r(value) for point in item.points for value in point)]
         case Curve():
@@ -335,6 +344,53 @@ def _picture_ratio(opened: _Open, written: str) -> float:
         return 0.75
     width, height = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
     return width / height if height else 0.75
+
+
+# Editing ------------------------------------------------------------------------------------
+
+
+def palette() -> str:
+    """The desktop's palette: each ribbon tab's captioned groups of symbols, and every key."""
+    groups = [
+        {
+            "caption": group.caption,
+            "tab": group.tab,
+            "symbols": [[s.command, s.glyph, s.tip] for s in group.symbols],
+        }
+        for group in GROUPS
+    ]
+    return json.dumps({"groups": groups, "keys": [list(key) for key in KEYS]}, ensure_ascii=False)
+
+
+def set_text(text: str) -> str:
+    """The score's text as typed in the text panel: read it again, as :func:`open_text` does."""
+    folder = _open.folder if _open is not None else None
+    return open_text(text, str(folder) if folder is not None else "")
+
+
+def edit(command: str, chosen: str, note: int = 0) -> str:
+    """Do an editing command on the selected events (JSON list of ids, primary last).
+
+    Returns JSON with the new ``text`` (the same text when refused), the ``chosen`` events
+    afterwards, a ``message`` to show (a refusal, or "Copied 2"), and what :func:`open_text`
+    tells of the score.
+    """
+    global _clips
+    opened = _current()
+    ids = [int(i) for i in json.loads(chosen)]
+    try:
+        outcome = run(opened.text, command, ids, note, _clips)
+    except EditError as error:
+        return json.dumps(
+            {"text": opened.text, "chosen": ids, "message": str(error), "changed": False}
+        )
+    if outcome.clips:
+        _clips = outcome.clips
+    shown = json.loads(set_text(outcome.text))
+    shown.update(
+        chosen=outcome.chosen, message=outcome.message, changed=outcome.text != opened.text
+    )
+    return json.dumps(shown, ensure_ascii=False)
 
 
 # Playback -----------------------------------------------------------------------------------
