@@ -13,6 +13,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The icon wears the green gradient of Rational Web, to share one look with it.
 - On the Practice page, Play starts a run. Stop stops the score, a practice run and the
   metronome together. The pendulum starts clicking when it is let go, not while held. The cursor style
   chosen in Options shows at once, in playback too, not only in practice. **Restart**
