@@ -549,6 +549,9 @@ Warn the user when conversion would lead to loss of information.
   picture draws Orpheus twice, the crack is in a post rather than the lyre.
 - [✓] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
   program, the docs of every language and the website.*
+- [✓] **H5 The card's text justified, with space between paragraphs** (user, 2026-11-23, as
+  for ZettelApp's adventure card). *Done 2026-11-23;* to look at on each desktop, see
+  [PLATFORM_CHECKS.md](PLATFORM_CHECKS.md).
 
 ## I. Website, docs, screenshots and videos
 
@@ -578,6 +581,9 @@ Warn the user when conversion would lead to loss of information.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
+- [ ] **J5 An order-dependent test**: `tests/core/engraving/test_quality.py::test_golden_display_lists`
+  (the Rachmaninoff prelude) fails only inside the full run and passes alone (23 November 2026);
+  find what earlier test leaves behind.
 - [ ] **J6 Tidy the branches** (user, 2026-11-23: "git has become a mess"; the Linux port is
   done). End with two branches: `main` holding everything (`linux-port`, `write-titles` and
   today's Windows work merged in, the local E2 commit and the remote's two newer Linux commits
@@ -586,7 +592,7 @@ Warn the user when conversion would lead to loss of information.
   `android-port` and the full suite passes on `main`.
 - [ ] **J7 PLATFORM_CHECKS.md, the Windows items** (it replaces WINDOWS_CHECKS.md on the remote
   `linux-port`). Sections 1.1, 1.5 and 2 were done on 2026-11-23 under WINDOWS_CHECKS.md (its
-  results to be carried over); still to do on Windows: 1.2 the tutorial card's justified
+  results to be carried over into PLATFORM_CHECKS.md); still to do on Windows: 1.2 the tutorial card's justified
   paragraphs (English, Arabic, Japanese or Chinese; 100 % and 150 %; light and dark), 1.3 dark
   and light followed live (the card included), 1.4 the library chooser's Browse opening in the
   folder shown. *Done when* every Windows box there is ticked with its result.
@@ -640,6 +646,12 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   right ID and files; a Snap recipe is in `packaging/snap/`. Open: building and testing the
   Flatpak (offline, pinned sources for Flathub) and the Snap, and installing the `.deb` on a
   clean Ubuntu 24.04.
+- [ ] **M4 Linux desktops, the rest of the review** (GNOME 48 and Plasma 6.3 Wayland, 23 November
+  2026: dark style at start and live, KDE's file dialogs, the tutorial card after a theme change,
+  all fixed): fractional scaling (125-200 %), keyboard layouts and input methods, Orca, and a
+  real-hardware check of sound and MIDI on PipeWire.
+- [ ] **M5 One window at a time**: a second launch opens a second window, as there is no
+  single-instance logic; hand the file to the running window instead, as ZettelApp does.
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
   Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
   Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in

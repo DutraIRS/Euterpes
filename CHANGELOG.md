@@ -11,6 +11,7 @@ All notable changes to Euterpes are documented here. The format follows
 - `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
   `render-audio`): what a score holds, a score transposed to a key or by an interval, one
   staff as its own score, and the library's work, without the window.
+- The tutorial card sets its story in justified paragraphs with space between them (H5).
 - The Composition page's every control is tested in the window, and its documentation
   describes the page as it is (K1).
 - *D.C.* and *D.S.* play as written (A11): back to the start or the segno at the end of their

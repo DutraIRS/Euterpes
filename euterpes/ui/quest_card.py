@@ -9,6 +9,7 @@ the mouse passes through, drawing a gently pulsing outline around that control, 
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -197,6 +198,26 @@ class CardContent:
     hint_label: str = ""
 
 
+PARAGRAPH_GAP = 8  # pixels between the story's paragraphs
+
+
+def story_html(text: str) -> str:
+    """Lay a story out as justified paragraphs with a gap between them.
+
+    Args:
+        text: The story, one paragraph per line; it is text, never markup.
+
+    Returns:
+        Rich text for a label: escaped paragraphs, no gap after the last.
+    """
+    paragraphs = [html.escape(line) for line in text.split("\n") if line.strip()]
+    gaps = [PARAGRAPH_GAP] * (len(paragraphs) - 1) + [0]
+    return "".join(
+        f'<p align="justify" style="margin-top:0; margin-bottom:{gap}px">{line}</p>'
+        for line, gap in zip(paragraphs, gaps, strict=False)
+    )
+
+
 def _label(role: str | None = None) -> QLabel:
     found = QLabel()
     found.setWordWrap(True)
@@ -271,6 +292,7 @@ class QuestCard(QFrame):
         self.title = _label("heading")
         text.addWidget(self.title)
         self.story = _label("secondary")
+        self.story.setTextFormat(Qt.TextFormat.RichText)  # justified paragraphs, escaped
         text.addWidget(self.story)
         self.task_box = QFrame()
         self.task_box.setObjectName("QuestTask")
@@ -322,7 +344,7 @@ class QuestCard(QFrame):
         self.dots.set_states(content.progress or [])
         self.title.setText(content.title)
         self.setAccessibleName(content.title)
-        self.story.setText(content.story)
+        self.story.setText(story_html(content.story))
         self.story.setVisible(bool(content.story))
         self.task.setText(content.task)
         self.task_box.setVisible(bool(content.task))
