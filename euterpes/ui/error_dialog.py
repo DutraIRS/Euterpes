@@ -68,7 +68,7 @@ class ErrorDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self._title = f"{APP_NAME} {__version__}: {kind.__name__}"
-        self._traceback = full_traceback(kind, value, tb)
+        self._traceback = private(full_traceback(kind, value, tb))  # also safe to screenshot
         self.setWindowTitle(_("Something went wrong"))
         self.resize(720, 460)
         heading = QLabel(
@@ -107,7 +107,7 @@ class ErrorDialog(QDialog):
 
     def report(self) -> str:
         """The report to paste: the version, then the traceback without personal folders."""
-        return f"{APP_NAME} {__version__}\n\n```\n{private(self._traceback).rstrip()}\n```\n"
+        return f"{APP_NAME} {__version__}\n\n```\n{self._traceback.rstrip()}\n```\n"
 
     def copy_report(self) -> None:
         """Put the report on the clipboard."""

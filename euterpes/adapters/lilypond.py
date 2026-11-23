@@ -20,7 +20,7 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from euterpes.core.engraved import (
@@ -187,8 +187,13 @@ class LilyPondAdapter:
         """Whether LilyPond is installed where it was found."""
         return self._found is not None and self._found.is_file()
 
-    def engrave(self, text: str, form: str, links: bool = False) -> tuple[bytes, ...]:
+    def engrave(
+        self, text: str, form: str, links: bool = False, folders: Sequence[Path] = ()
+    ) -> tuple[bytes, ...]:
         """Set the score text as ``pdf`` (one file), or ``svg`` or ``png`` (one per page).
+
+        LilyPond runs on a copy in a temporary folder, so ``folders`` (the score's own) are
+        added to its search path: a picture beside the score is found there.
 
         Raises:
             EngravingError: If LilyPond is missing, runs over its time limit, fails, or makes
@@ -206,14 +211,18 @@ class LilyPondAdapter:
             folder = Path(temporary)
             source = folder / SOURCE_NAME
             source.write_text(text.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
-            output = self._run(self._found, source, form, links)
+            output = self._run(self._found, source, form, links, folders)
             return self._collect(folder, form, output)
 
-    def _run(self, program: Path, source: Path, form: str, links: bool) -> str:
+    def _run(
+        self, program: Path, source: Path, form: str, links: bool, folders: Sequence[Path] = ()
+    ) -> str:
         """Run LilyPond on a file and return what it said, failing with it on a bad exit."""
         command = [str(program)]
         if self.has_safe_mode(program):
             command.append("-dsafe")
+        for folder in folders:
+            command += ["-I", str(folder.resolve())]  # LilyPond works from our temporary folder
         command += ["-dpoint-and-click" if links else "-dno-point-and-click", f"--format={form}"]
         if form == "png":
             command.append(f"-dresolution={PNG_DPI}")

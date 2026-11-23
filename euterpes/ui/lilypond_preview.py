@@ -27,6 +27,7 @@ from euterpes.core.engraved import Link, nearest_link, text_links
 from euterpes.core.ports import Engraver
 from euterpes.i18n import _
 from euterpes.ui.background import run_in_background
+from euterpes.ui.score_painter import image_folders
 
 SOURCE_NAME = "score.ly"
 ZOOM_STEP = 1.25
@@ -133,7 +134,10 @@ class PreviewDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addLayout(bar)
         layout.addWidget(self.scroll, 1)
-        run_in_background(lambda: engraver.engrave(text, "svg", links=True), self._engraved)
+        folders = tuple(image_folders)
+        run_in_background(
+            lambda: engraver.engrave(text, "svg", links=True, folders=folders), self._engraved
+        )
 
     def closeEvent(self, event: object) -> None:  # type: ignore[override]  # noqa: N802
         """Ignore LilyPond's answer if it comes after the window is closed."""

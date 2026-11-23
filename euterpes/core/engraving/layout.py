@@ -552,16 +552,18 @@ def _paragraphs(
     top: float,
     measure: Callable[[str, float], float] | None = None,
 ) -> tuple[list[Primitive], float]:
-    """The words written after the music, broken into lines of ``width``; and their foot.
+    r"""The words written after the music, broken into lines of ``width``; and their foot.
 
     A justified paragraph indents its first line and spreads every line but its last over the
-    width. Paragraphs stand :data:`PARAGRAPH_GAP` apart; the lines of one stay together.
+    width. Paragraphs stand as far apart as ``\paper``'s ``markup-markup-spacing`` asks, so the
+    page and LilyPond's PDF agree; the lines of one stay together.
     """
     items: list[Primitive] = []
     y = top
+    padding = MARKUP_PADDING if score.paragraph_padding is None else score.paragraph_padding
     for number, paragraph in enumerate(score.paragraphs):
         if number:
-            y += PARAGRAPH_GAP
+            y += max(padding - MARKUP_PADDING, 0.0)  # a line's own leading already gives that
         style = (
             TextStyle.BOLD
             if paragraph.bold
@@ -590,8 +592,8 @@ def _paragraphs(
     return items, y + PARAGRAPH_SIZE * DESCENT
 
 
-PARAGRAPH_GAP = 1.6
-"""The extra room between two paragraphs under the music, in staff spaces."""
+MARKUP_PADDING = 0.5
+"""LilyPond's own ``markup-markup-spacing.padding`` between two paragraphs, in staff spaces."""
 
 PARAGRAPH_INDENT = 2.5
 """How far the first line of a justified paragraph is indented, in staff spaces."""

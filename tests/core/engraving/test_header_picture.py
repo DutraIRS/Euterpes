@@ -77,6 +77,35 @@ def test_words_after_the_music_are_set_under_it_and_a_link_is_kept():
     assert last.bottom >= link.y
 
 
+def _gap(paper):
+    text = "{ c'1 }\n" + paper + '\\markup "One"\n\\markup "Two"\n'
+    score = parse(text).score
+    words = [
+        i
+        for i in layout_score(score, LayoutOptions(width=60)).systems[-1].items
+        if isinstance(i, Text) and i.text in ("One", "Two")
+    ]
+    return score.paragraph_padding, words[1].y - words[0].y
+
+
+def test_paragraphs_stand_as_far_apart_as_the_paper_block_asks():
+    """As in LilyPond's PDF: close by default, further when \\paper asks (G19)."""
+    default, close = _gap("")
+    padding, wide = _gap("\\paper { markup-markup-spacing.padding = #2 }\n")
+    alist, same = _gap(
+        "\\paper { markup-markup-spacing = #'((basic-distance . 1) (padding . 2)) }\n"
+    )
+    assert default is None and padding == alist == 2.0
+    assert wide == same == pytest.approx(close + 1.5)
+
+
+def test_a_centred_column_inside_fill_line_keeps_its_lines():
+    text = '{ c\'1 }\n\\markup \\fill-line { \\center-column { "a" \\italic "b" } }\n'
+    (paragraph,) = parse(text).score.paragraphs
+    assert paragraph.text == "a\nb" and paragraph.centred
+    assert paragraph.line_styles == ((False, False), (True, False))
+
+
 def test_header_markups_with_pictures_read_without_problems():
     for text in (PICTURED, COMPOSER):
         assert not parse(text).diagnostics

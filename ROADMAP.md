@@ -18,17 +18,6 @@ tests pass, ruff and mypy are clean, it has a CHANGELOG entry, and its docs page
 it. Dates are not promised. How to check a feature in the real window, not only in tests, is
 in [docs/development.md](docs/development.md#check-in-the-real-window-not-only-in-tests).
 
-## Where things stand
-
-On 2026-11-22 these were done and checked in the real window: the Seikilos page (a picture
-over the composer, justified words under the music, a link that opens, also in the PDF),
-titles from the Score tab, tempo and expression marks, repeats, the pedal, every rest and
-accidental, middle-click panning, the window fitted to the screen, Undo and Redo following
-the history. Reported broken by the user the same day and listed below: Clair de lune
-cluttered (A22), the metronome running on into practice (C13), the count-in before playing
-(C12), the pendulum beating while held (C14), the link's mouse pointer (G18), the library's
-folders (N1), and the Composition page (K1). Everything ticked before 2026-11-21 and not
-re-checked since says so.
 
 ## How to read this page
 
@@ -38,25 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23, night):** 58 of 103 done beyond doubt (56 %), 13 more thought done (13 %), 32 to do (31 %). Done in all: 69 %.
-
-## Next, in order
-
-Bugs that stop real use first, then what the user asked for most recently.
-
-1. C13 The metronome running on into practice, and practice not waiting; C12 no count-in
-   before playing; C14 the pendulum beats only once let go; B13 the cursor style; B14
-   restarting practice.
-2. A22 Clair de lune cluttered.
-3. N1 The library as its folders, N2 Seikilos in it under Antiquity.
-4. G18 The link's mouse pointer; G17 the icon's gradient; C6 remove the tuner's sessions.
-5. K1 The Composition page.
-6. A11 (the rest): rehearsal marks, key changes at the selection; D.C. and D.S. in playback.
-7. A16 The Write ribbon's design; G9 every option in Options; C11 more metronome views.
-8. A19 dragging sideways (ask which drag); A20 chord accompaniment; C5 the tuner's tone.
-9. A5 Voices and instruments one at a time; B9 constant speed without clutter.
-10. J3 Audits of the areas never checked; G3 translations; I3 and I4 redone.
-11. L The score format: mathematics as pictures, page furniture (ADR 6).
+**Count (2026-11-23, night):** 63 of 122 done beyond doubt (52 %), 12 more thought done (10 %), 47 to do (39 %). Done in all: 61 %. (The user's 2026-11-23 list added ten items and reopened B6 and C14.)
 
 ## A. Writing on the staff (M4)
 
@@ -126,7 +97,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   survives MusicXML export and import. *Done 2026-11-22: the Score tab's Tempo group (a dialog for word
   and number; rit., accel., a tempo) and the Marks tab's Expression group; tempo marks drawn
   over the top staff; words at notes and tempo words go out to MusicXML and come back.*
-- [ ] **A11 Every symbol a score needs, working in Write mode.** Reported on 2026-11-22:
+- [x] **A11 Every symbol a score needs, working in Write mode.** Reported on 2026-11-22:
   - not working: text and emoji annotations (A1.a claimed them), lyrics entry (Ctrl+L, the
     Lyrics button), dynamics (forte, piano, crescendo and decrescendo hairpins). *2026-11-22:*
     text and emoji fixed (written but never read, so never drawn; now read and drawn, words
@@ -136,7 +107,7 @@ Bugs that stop real use first, then what the user asked for most recently.
     reminder accidental, LilyPond's `!` and `?`); rests of every value, easy to find ("where
     are the silence symbols?")~~ *done 2026-11-22: the Accidentals and Rests groups*; ~~repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
     brackets (1., 2., 3.)~~ *done 2026-11-22: the Repeats group of the Score tab; repeats and
-    endings play as written; D.C. and D.S. are drawn, not yet followed by playback*; ~~rehearsal marks; key and time signature changes at the selection~~ *done 2026-11-23: Score ▸ Repeats ▸ the boxed letter writes the next rehearsal mark (A, B, ... AA) as `\box \bold` markup, now drawn framed; Score ▸ Key sets a key from the bar of the selection (seven common keys and Another key… for all thirty), its signature cancelling only what the new key drops (a natural was drawn for every old sharp, kept or not); time changes were already there*. Open: D.C. and D.S. in playback.
+    endings play as written; D.C. and D.S. are drawn, not yet followed by playback*; ~~rehearsal marks; key and time signature changes at the selection~~ *done 2026-11-23: Score ▸ Repeats ▸ the boxed letter writes the next rehearsal mark (A, B, ... AA) as `\box \bold` markup, now drawn framed; Score ▸ Key sets a key from the bar of the selection (seven common keys and Another key… for all thirty), its signature cancelling only what the new key drops (a natural was drawn for every old sharp, kept or not); time changes were already there*. *Done 2026-11-23:* D.C. and D.S. play as written (the return without repeats, to *Fine*, or from the first coda sign to the second); a key or time change goes to every staff (it went to the selected staff only), a transposing staff getting its written key. Tested; D.C. and D.S. not yet heard in the window.
   *Done when* a UI test applies each from the ribbon, each is undone by one Undo, and each is
   drawn and played as written.
 - [ ] **A12 A freehand scribble tool** in Write mode: draw on the score with the mouse or a pen,
@@ -173,7 +144,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   Chopin, the Beethoven and the Rachmaninoff printed theirs twice). Still open: the long
   lines in bars 13 and 14 are not slurs but Debussy's diminuendo hairpin between the staves;
   it should keep clear of the notes that cross into that space. And the mid-bar clef against
-  the *pp*.
+  the *pp*. do other clutter prevention measures in general engraving.
 - [ ] **A16 The Write ribbon's design.** "That's some design" (`image-3.png`): small icons and
   labels squeezed into a few groups, most of the width empty, sizes uneven. Redesign it in the
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
@@ -182,10 +153,18 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [✓] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
   and drag to move the view in any direction. *Done when* a UI test pans both ways. *Done
   2026-11-22.*
-- [ ] **A19 Dragging sideways is hard** (user, 2026-11-22: "it's so hard to drag
-  horizontally"). Ask which drag: moving a note to another beat (not offered at all
-  today: notes move only up and down), or scrolling the view sideways (A18). *Done when* the
-  chosen drag works with the mouse alone.
+- [ ] **A19 Dragging a note to another beat** (user, 2026-11-22: "it's so hard to drag
+  horizontally"; on 2026-11-23 the user chose moving a note to another beat, not scrolling).
+  Notes move only up and down today. Wanted: drag a note (or the selection) sideways and it
+  lands on the beat it is dropped on, the music around it kept in time (what it leaves becomes
+  a rest; what it lands on is replaced), as a pure text edit with one Undo. *Done when* a UI
+  test drags a note one beat right and one beat left and the bar still adds up.
+- [ ] **A23 Where a click on the staff puts the cursor** (user, 2026-11-23: "it's not clear
+  when clicking somewhere in the staff will bring the cursor there"). Decide and show it: which
+  clicks move the playback cursor (bare staff, between notes, in Select or Write mode) and which
+  select or write a note; a hover hint (the pointer, or a faint cursor line where it would go),
+  and the docs saying so. *Done when* the rule is one sentence in the docs, the pointer shows it,
+  and a UI test clicks each kind of place.
 - [ ] **A20 Chord accompaniment** (user, 2026-11-22): chord symbols over the staff (C, Am7,
   G/B) and, as an option, the chords written out as a part (block chords, broken chords,
   an Alberti bass). Not there today: `\chordmode` and `ChordNames` are kept in the text but
@@ -217,8 +196,13 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **B4 Each switch on its own**, remembered, in both Wait for me and Keep tempo.
 - [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked in the window;
   its UI tests pass, 2026-11-23.)
-- [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
-  the window; its UI tests pass, 2026-11-23.)
+- [ ] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
+  the window; its UI tests pass, 2026-11-23.) *Reopened 2026-11-23* (user: "the repeat chosen
+  bars button near play and stop intrigues me, I can't discover how it decides which are the
+  selected bars"): find out and make it plain. The bars to loop must be choosable in a way one
+  can see (select notes or bars, or drag over the bar numbers), drawn on the score while looping,
+  and the button's tooltip and the docs must say how. *Done when* a UI test chooses bars the way
+  the tooltip says and hears only them, and a screenshot shows the chosen bars marked.
 - [x] **B7 Where it is hard, and what to practice**, from counts kept on this computer.
   (Not re-checked.)
 - [✓] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
@@ -237,7 +221,10 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **B9 Constant speed without clutter.** Spacing by time must not crush notes, lyrics and
   marks together or collapse the interface (`image-2.png`: the first bar's notes, ghosts and
   ornament piled up). *Done when* screenshots of the Seikilos and the Beethoven in constant
-  speed show nothing overlapping.
+  speed show nothing overlapping. *2026-11-23, user:* it "still generally crunches everything
+  together and clutters", the Beethoven sonata as evidence; as agreed before, the spacing should
+  **expand** where notes are dense (each second wide enough for its busiest bar), not squeeze
+  dense bars into the width of sparse ones.
 - [ ] **B10 Microphone calibration.** Ask the player to play a few notes and chords and build a
   model that splits the sound into notes, and into a score.
 - [ ] **B11 Transcribe audio** (microphone, WAV, MP3) into notation, one instrument for now.
@@ -343,10 +330,23 @@ Bugs that stop real use first, then what the user asked for most recently.
   2026-11-22:* Wait for me did wait when started from the panel (Clair de lune included); the
   bottom bar's Play on the Practice page only played the score. Now it starts a run; Stop
   ends the run and the metronome, and the end of a run stops the metronome.
-- [✓] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
+- [ ] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
   and holding it already starts the clicks; they should start on release, at the tempo
   it was dragged to. *Done when* a test holds the stick and hears nothing, then releases
-  it and hears the clicks. *Done 2026-11-22.*
+  it and hears the clicks. *Done 2026-11-22.* *Reopened 2026-11-23:* the user still hears it
+  start beating while held, before the release. The test passes, so it does not do what the user
+  does: drive the real mouse path (press, drag, hold still, release) and listen to the click
+  generator, not only the switch.
+- [ ] **C15 Playback tempo above 200 %** (user, 2026-11-23: "why can't it be more than
+  200 %?"). Find why the bottom bar's tempo stops at 200 % and raise it (to 400 %, or as far as
+  the scheduler keeps notes in time). *Done when* a test plays at the new top speed with every
+  note on time.
+- [ ] **C16 Choose the playback instrument from the bottom bar** (user, 2026-11-23): a drop-up
+  beside the metronome's to change the instrument heard. Open: what it does with several
+  instruments in the score (one sound for all, one per staff from each staff's
+  `instrumentName`/`midiInstrument`, or a list per staff); decide with the user before building.
+  *Done when* the chosen sound is heard, kept in the score's text where it belongs (LilyPond's
+  `midiInstrument`) or in the settings, and a UI test changes it.
 
 ## D. Import and export
 
@@ -368,6 +368,8 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [✓] **D4 LilyPond engraving, when installed:** Export ▸ PDF engraved by LilyPond, and a
   preview. *Fixed 2026-11-21:* it failed with every LilyPond from 2.23.12 on, which dropped the
   safe mode Euterpes asked for. *Checked* with LilyPond 2.26.
+- [ ] **D5 Absolute conversibility between any two formats** import/export round trips with all possible combinations of pdf, png, jpg, svg, MusicXML, MIDI, .ly, .mp3, .wav. When a format cannot handle part of the information, the round trip should still preserve everything it can.
+Warn the user when conversion would lead to loss of information.
 
 ## E. Command line (M11)
 
@@ -399,7 +401,22 @@ Bugs that stop real use first, then what the user asked for most recently.
   GS 2.0.3, 32 MB, the default) and Best (MuseScore General, 216 MB): pinned addresses,
   SHA-256 checked, a progress page, the preference written where the program reads it.
   *Checked 2026-11-21* with a probe install. See C4 for the silence reported since.
-- [ ] **F4 The Store package (MSIX).**
+- [ ] **F4 The Store package (MSIX).** *Next (user, 2026-11-23):* the user installed the
+  MSIX Packaging Tool. Add an MSIX step to `packaging/build.ps1` (from the PyInstaller folder:
+  an `AppxManifest.xml` with the identity, logos from `tools/lyre.svg`, the `.ly` file
+  association; packed by `MakeAppx`, signed for local testing with a self-signed certificate,
+  since the Store re-signs), build it and hand it to the user to install and test locally. Note:
+  an MSIX installs to a read-only folder and virtualises `%LOCALAPPDATA%`, so check settings,
+  library, soundfonts and logs land where the program reads them. *Done when* the MSIX installs
+  on this machine, starts with its icons, passes `--self-test`, opens a `.ly` file and
+  uninstalls cleanly.
+- [ ] **F5 Choose the library folder in the installer** (user, 2026-11-23): the question of
+  where the library lives belongs to the installer (a page beside the soundfont page, Documents
+  by default), not the program's first start. The installer writes the choice where the program
+  reads it; the first-start dialog stays only for the portable zip and Linux, where no installer
+  asks. *Done when* `packaging\test_installer.ps1` chooses a folder and the installed program
+  opens its library there without asking. (PLATFORM_CHECKS 1.4 checks the first-start dialog's
+  Browse, which then only the zip uses.)
 
 ## G. Interface
 
@@ -485,6 +502,28 @@ Bugs that stop real use first, then what the user asked for most recently.
   the Seikilos music the mouse pointer stays an arrow; it should become a pointing hand,
   as links do. *Done when* a UI test moves the mouse over the link and sees the hand, and
   off it the arrow again. *Done 2026-11-22.*
+- [✓] **G19 PDF export** ./euterpes\resources\library_seed\seikilos-epitaph\seikilos-epitaph.pdf
+  the spaces between paragraphs disappeared, even though they are present in the app view.
+  *Done 2026-11-23:* LilyPond sets paragraphs close by default; Euterpes spaced them on its
+  own. Now Euterpes reads `\paper`'s `markup-markup-spacing` (LilyPond's close spacing when it
+  is not set), and the Seikilos score asks for room and centres its verses in `\fill-line`.
+  The PDF is engraved again; LilyPond's page and Euterpes' were compared side by side. Found
+  on the way: LilyPond exports failed for any score with a picture beside it, and the command
+  line's own PDF, PNG and SVG drew boxes for words on Windows; both fixed.
+- [ ] **G20 Undo and Redo above the ribbon** (user, 2026-11-23: "they are very needed"). Take
+  them out of the Write tab's History group into a quick-access strip above the ribbon, as in
+  Word, always there whatever tab or page is open, still greyed out with nothing to undo (G15).
+  *Done when* a UI test finds them on every ribbon tab and they follow the history.
+- [ ] **G21 Scroll while the music plays** (user, 2026-11-23: "we cannot scroll while music is
+  playing"). The view follows the cursor and fights the wheel. Let the wheel, the scroll bars and
+  middle-click panning (A18) move the view while playing; follow the cursor again once it leaves
+  the view or after a few seconds untouched (or on a "follow" button). *Done when* a UI test
+  scrolls during playback and the view stays where it was put, then follows again.
+- [ ] **G22 Theme customisation, as in ZettelApp** (user, 2026-11-23). Study how ZettelApp lets
+  the user customise its theme (`C:\Users\quiia\Desktop\ZettelApp`) and do the same here, on top
+  of the five themes, the program's and the score's (G1, G5), with the contrast test still
+  passing. *Done when* a custom theme is made, kept and applied in a UI test, and docs/options.md
+  says how.
 
 ## H. The adventure (tutorial)
 
@@ -539,9 +578,23 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
+- [ ] **J6 Tidy the branches** (user, 2026-11-23: "git has become a mess"; the Linux port is
+  done). End with two branches: `main` holding everything (`linux-port`, `write-titles` and
+  today's Windows work merged in, the local E2 commit and the remote's two newer Linux commits
+  reconciled), and `android-port` rebased or merged onto it; the merged branches deleted locally
+  and on GitHub once the user agrees. *Done when* `git branch -a` shows only `main` and
+  `android-port` and the full suite passes on `main`.
+- [ ] **J7 PLATFORM_CHECKS.md, the Windows items** (it replaces WINDOWS_CHECKS.md on the remote
+  `linux-port`). Sections 1.1, 1.5 and 2 were done on 2026-11-23 under WINDOWS_CHECKS.md (its
+  results to be carried over); still to do on Windows: 1.2 the tutorial card's justified
+  paragraphs (English, Arabic, Japanese or Chinese; 100 % and 150 %; light and dark), 1.3 dark
+  and light followed live (the card included), 1.4 the library chooser's Browse opening in the
+  folder shown. *Done when* every Windows box there is ticked with its result.
+- [ ] **J4 Behavior tests** does the app only work on happy paths (open app, do feature, close) or does it also work when the user performs a 
+series of actions (open app, add staff, transpose, extract part, go to metronome, start practice, check library, change settings, close app)
 
 ## K. Composition
-
+- [ ] expand this section with more detailed tasks
 - [✓] **K1 The Composition page has no working features** (user, 2026-11-22, and again
   later that day: "composition still doesn't work at all"). Audit every
   control (adding instrument staves, transposing instruments, part extraction), make each work
@@ -587,7 +640,10 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   right ID and files; a Snap recipe is in `packaging/snap/`. Open: building and testing the
   Flatpak (offline, pinned sources for Flathub) and the Snap, and installing the `.deb` on a
   clean Ubuntu 24.04.
-- [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled.
+- [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
+  Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
+  Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in
+  ZettelApp, since `pyside6-android-deploy` needs a Linux or macOS host. Paused, unfinished.
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.
@@ -616,3 +672,9 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   `Antiquity/seikilos-epitaph/` for now, with its `.ly`, its picture, a PDF engraved by
   LilyPond 2.26 and a MIDI; the opening score is read from there, so there is one copy. Kept
   at `antiquity/seikilos/seikilos-epitaph/` since N1.
+- [ ] **N3 Edit folder structure directly in the app**
+- [ ] **N4 Bidirectional sync between the app and the file system**
+- [ ] **N5 The PDF in the library's preview** (user, 2026-11-23): when a library piece is
+  selected for preview, show its PDF beside what is shown now (a page, scrollable), when the
+  piece's folder has one. *Done when* a UI test selects a seed piece and sees its PDF's first
+  page, and a piece without a PDF shows none.

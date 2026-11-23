@@ -489,6 +489,9 @@ class Score:
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()
     """Words set under the music, in text order."""
+    paragraph_padding: float | None = None
+    r"""The room between two of those paragraphs, in staff spaces, as ``\paper``'s
+    ``markup-markup-spacing.padding`` asks; None for LilyPond's own."""
     tempo_shown: str = "all"
     r"""How tempo marks print: ``all``, ``words`` (``\set Score.tempoHideNote = ##t``) or
     ``none`` (the metronome mark made transparent or omitted). They play all the same."""

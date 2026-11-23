@@ -9,6 +9,8 @@ The sound comes from a built-in synthesiser, which is not a sampled orchestra. T
 
 Written positions are exact fractions of a whole note inside Euterpes; they become seconds only at the sound card, so repeats, tuplets and tempo changes stay in step.
 
+The score plays as a musician reads it: repeats and their endings, and the first *D.C.* (da capo) or *D.S.* (dal segno) written at a note. At the end of that bar the music goes back to the start or to the segno and plays on without its repeats (each once, with its last ending), stopping at the end of the bar marked *Fine* for *al Fine*, or leaving at the first coda sign for the second for *al Coda*. A *D.S.* with no segno in the score is played as written.
+
 The bar along the bottom has:
 
 | Control | What it does |

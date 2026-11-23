@@ -25,7 +25,7 @@ from euterpes.core.lilypond.interpreter import ABSOLUTE_OCTAVE, relative_pitch
 from euterpes.core.lilypond.lexer import TokenKind
 from euterpes.core.lilypond.names import DUTCH, note_name, spell
 from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
-from euterpes.core.lilypond.words import duration_text, pitch_text, tonic_of
+from euterpes.core.lilypond.words import duration_text, key_text, pitch_text, tonic_of
 from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
@@ -709,7 +709,10 @@ r"""How many words each command the staff can place takes: ``\key g \major`` tak
 def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     r"""Place ``\clef``, ``\key`` or ``\time`` before a note, replacing one of its kind there.
 
-    A time or key signature goes to the first note of the bar, where a musician looks for it.
+    A clef belongs to its staff. A time or key signature belongs to the whole score: it goes to
+    the first note of the bar, where a musician looks for it, on every staff that has one there,
+    and a transposing staff gets the key it reads (concert D major is E major for a clarinet in
+    B flat).
 
     Raises:
         EditError: If the note is not written on its own, or there is no note at the start
@@ -717,16 +720,54 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     """
     event, _syntax, span = _event(document, event_id)
     kind = command.split()[0].lstrip("\\")
-    if kind in ("time", "key"):
-        event = _bar_start(document, event, kind)
-        assert event.span is not None
-        span = event.span
-    before = _command_before(document, span.start, kind)
+    if kind not in ("time", "key"):
+        edit = _command_edit(document, span.start, kind, command)
+        return _settle(document, [edit], set(), span.start, skip=len(edit[2]))
+    event = _bar_start(document, event, kind)
+    assert event.span is not None
+    concert = _key_of(command) if kind == "key" else None
+    edits: dict[int, _Edit] = {}
+    for staff, first in _bar_starts(document.score, event):
+        assert first.span is not None
+        written = command if concert is None else key_text(_written_key(concert, staff.sounding))
+        edits.setdefault(first.span.start, _command_edit(document, first.span.start, kind, written))
+    mine = edits[event.span.start]
+    return _settle(document, sorted(edits.values()), set(), event.span.start, skip=len(mine[2]))
+
+
+def _command_edit(document: Document, offset: int, kind: str, command: str) -> _Edit:
+    """Write a command before ``offset``, replacing one of its kind already there."""
+    before = _command_before(document, offset, kind)
     if before is not None:
-        edit = (before[0], before[1], command)
-    else:
-        edit = (span.start, span.start, command + " ")
-    return _settle(document, [edit], set(), span.start, skip=len(edit[2]))
+        return (before[0], before[1], command)
+    return (offset, offset, command + " ")
+
+
+def _bar_starts(score: Score, event: Event) -> list[tuple[Staff, Event]]:
+    """The first written event of ``event``'s bar on each staff, ``event`` itself first."""
+    found: list[tuple[Staff, Event]] = []
+    for staff in score.staves:
+        firsts = [e for v in staff.voices for e in v.events if e.onset == event.onset and e.span]
+        if event in firsts:
+            found.insert(0, (staff, event))
+        elif firsts:
+            found.append((staff, firsts[0]))
+    return found
+
+
+def _key_of(command: str) -> Key:
+    r"""The key a ``\key`` command sets."""
+    staves = parse(f"{{ {command} c1 }}").score.staves
+    return staves[0].key_at(Fraction(0)) if staves else Key(0)
+
+
+def _written_key(concert: Key, sounding: int) -> Key:
+    """The key a staff reads whose notes sound ``sounding`` semitones from what is written."""
+    if not sounding:
+        return concert
+    fifths = concert.fifths + (-sounding * 7) % 12
+    fifths = min((fifths - 12, fifths, fifths + 12), key=lambda f: (abs(f), -f))
+    return Key(fifths, concert.mode)
 
 
 def _bar_start(document: Document, event: Event, kind: str = "time") -> Event:

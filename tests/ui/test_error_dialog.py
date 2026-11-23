@@ -31,6 +31,7 @@ def test_the_report_names_the_version_and_hides_the_home_folder(qt, monkeypatch)
     assert __version__ in report
     assert "orpheus" not in report
     assert r"~\score.ly" in report
+    assert "orpheus" not in dialog.details.toPlainText(), "the window shows it too"
 
 
 def test_private_shortens_both_spellings_of_the_home_folder():

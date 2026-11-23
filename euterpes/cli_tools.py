@@ -232,7 +232,7 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
             text = Importer(AudiverisEngine()).read(source).texts[0]
         except ImportFailedError as error:
             return _fail(f"could not read {source.name}: {error}", arguments.json)
-    _offscreen()
+    offscreen()
     from euterpes.ui.library_add import guess_piece, render_piece_files, unique_slug
     from euterpes.ui.score_view import load_music_font
 
@@ -321,8 +321,15 @@ def _library_setting() -> str:
     return str(settings.get(settings.LIBRARY_PATH) or "")
 
 
-def _offscreen() -> None:
+def offscreen() -> None:
+    """Start Qt without a window, able to draw text.
+
+    Offscreen Qt on Windows finds no fonts unless told where the system keeps them.
+    """
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if sys.platform == "win32":
+        fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+        os.environ.setdefault("QT_QPA_FONTDIR", str(fonts))
     from PySide6.QtWidgets import QApplication
 
     QApplication.instance() or QApplication([APP_NAME])
