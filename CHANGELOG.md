@@ -18,6 +18,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- `\stemUp`, `\stemDown` and `\stemNeutral` point the stems; rests keep clear of the other
+  voices; tempo marks rise above high notes, and a hidden metronome mark
+  (`MetronomeMark.transparent`, `\omit`, `tempoHideNote`) stays hidden. Clair de lune, the
+  Chopin and the Rachmaninoff read much more cleanly.
 - The adventure, played through: the spotlight follows you to Start practicing and Play
   tone, the zoom chapter opens the View tab, the hints name where things are now, and
   chapter 5 is *The Cracked Lyre*, as its picture shows.

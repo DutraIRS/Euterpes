@@ -166,8 +166,12 @@ Bugs that stop real use first, then what the user asked for most recently.
   note heads, stems or each other there.
   *2026-11-23, part one:* rests of one voice now move clear of the notes and stems another
   voice sounds on the staff (rest collisions 16 to 0 here, 19 to 2 in the Rachmaninoff).
-  Still open: the duplet numbers, the slurs that change staff, the mid-bar clef against the
-  *pp*, "Tempo rubato" over the notes.
+  *Part two:* `\stemUp`, `\stemDown` and `\stemNeutral` are read and point the stems
+  (they were ignored, so every voice of `\parallelMusic` guessed its stems from the pitch, and
+  rests and duplet numbers were placed against the wrong side); tempo marks rise above high
+  notes; a metronome mark made transparent or omitted, or `tempoHideNote`, is honoured (the
+  Chopin, the Beethoven and the Rachmaninoff printed theirs twice). Still open: the slurs that
+  change staff (drawn as long straight lines), the mid-bar clef against the *pp*.
 - [ ] **A16 The Write ribbon's design.** "That's some design" (`image-3.png`): small icons and
   labels squeezed into a few groups, most of the width empty, sizes uneven. Redesign it in the
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,

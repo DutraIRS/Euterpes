@@ -100,6 +100,9 @@ TEMPO_SIZE = 1.8
 TEMPO_RISE = 2.6
 """How far above the top staff line a tempo mark sits, in staff spaces."""
 
+TEMPO_GAP = 0.8
+"""The least room between a tempo mark and the notes or marks under it, in staff spaces."""
+
 BEAT_SIGNS = {
     Fraction(1, 2): "𝅗𝅥",
     Fraction(1, 4): "♩",
@@ -586,15 +589,37 @@ class SystemDrawer:
             return
         staff = self._drawn.staff_numbers[0]
         top = self._tops[staff]
-        for mark in self._score.tempos:
+        shown = self._score.tempo_shown
+        for mark in self._score.tempos if shown != "none" else ():
             x = self._plan.centres.get(mark.position)
             if x is None or not self._start <= mark.position < self._end:
                 continue
-            words = tempo_words(mark)
+            words = mark.text if shown == "words" else tempo_words(mark)
+            if not words:
+                continue
             left = x - 0.6
-            line = self._free_line((staff, False), left, left + text_width(words))
-            y = top - TEMPO_RISE - line * TEXT_LINE
+            right = left + text_width(words) * TEMPO_SIZE / TEXT_SIZE
+            line = self._free_line((staff, False), left, right)
+            above = self._ink_top(left, right, top + 4.0) - TEMPO_GAP  # over high notes too
+            y = min(top - TEMPO_RISE, above) - line * TEXT_LINE
             self._add(Text(left, y, words, TEMPO_SIZE, Anchor.LEFT, TextStyle.BOLD))
+
+    def _ink_top(self, left: float, right: float, lowest: float) -> float:
+        """The highest point drawn so far between two x, above ``lowest``; ``lowest`` if none."""
+        top = lowest
+        for item in self._drawn.items:
+            if isinstance(item, Glyph):
+                box = metrics.box(item.name)
+                if (
+                    item.x + box.right * item.scale > left
+                    and item.x + box.left * item.scale < right
+                ):
+                    top = min(top, item.y + box.top * item.scale)
+            elif (
+                isinstance(item, Text) and left < item.x + text_width(item.text) and item.x < right
+            ):
+                top = min(top, item.y - item.size * 0.8)
+        return top
 
     def _free_line(self, lane: tuple[int, bool], left: float, right: float) -> int:
         """The nearest line of a staff's side where nothing placed overlaps; it is taken."""
@@ -764,7 +789,10 @@ class SystemDrawer:
         if not sounding:
             return shift
         heads = [place for other in sounding for place in positions(other, item.staff)]
-        up = shift > 0 or (shift == 0 and sum(heads) / len(heads) < 0)
+        if event.stem:  # \stemUp or \stemDown: the voice keeps to its side
+            up = event.stem > 0
+        else:
+            up = shift > 0 or (shift == 0 and sum(heads) / len(heads) < 0)
         others = list(heads)
         for other in sounding:  # a stem pointing the rest's way reaches out to it too
             places = positions(other, item.staff)

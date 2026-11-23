@@ -41,6 +41,7 @@ from euterpes.core.lilypond.syntax import (
     SequentialNode,
     Severity,
     SimultaneousNode,
+    StemNode,
     TempoNode,
     TimeNode,
     TransposeNode,
@@ -168,7 +169,7 @@ NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
 """The note of a metronome mark in a markup (``\\note-by-number #2``), by its duration log."""
 LAYOUT_ONLY = frozenset(
     {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
-    | {"stemUp", "stemDown", "stemNeutral", "slurUp", "slurDown", "slurNeutral", "tieUp"}
+    | {"slurUp", "slurDown", "slurNeutral", "tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
     | {"tupletDown", "tupletNeutral", "phrasingSlurUp", "phrasingSlurDown", "slurDashed"}
     | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn", "cadenzaOn", "cadenzaOff"}
@@ -191,6 +192,8 @@ ONE_ARGUMENT = frozenset(
 )
 PATH_ARGUMENT = frozenset({"accidentalStyle"})
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
+STEMS = {"stemUp": 1, "stemDown": -1, "stemNeutral": 0}
+"""The commands that point the stems of the notes after them, and which way."""
 MODES = frozenset(
     {"major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian"}
     | {"locrian"}
@@ -218,6 +221,26 @@ class ParsedFile:
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
     """The ``\\markup`` blocks written outside the music, as words set under it."""
+    tempo_shown: str = "all"
+    """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
+
+
+def tempo_display(command: str, written: str) -> str | None:
+    """How tempo marks print after a setting such as ``Score.MetronomeMark.transparent=##t``.
+
+    None when the setting is about something else.
+    """
+    if "tempoHideNote" in written and command == "set":
+        return "words" if written.endswith("##t") else "all"
+    if "MetronomeMark" not in written:
+        return None
+    if command in ("omit", "hide"):
+        return "none"
+    if command == "override" and (
+        written.endswith("transparent=##t") or written.endswith("stencil=##f")
+    ):
+        return "none"
+    return None
 
 
 def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
@@ -802,6 +825,8 @@ class _Parser:
             return self._variables[name]
         if name in VOICE_NUMBERS:
             return VoiceNumberNode(self._take().span, VOICE_NUMBERS[name])
+        if name in STEMS:
+            return StemNode(self._take().span, STEMS[name])
         if name in GRACES:
             return self._grace(name in SLASHED_GRACES)
         self._other_command(name)
@@ -817,7 +842,7 @@ class _Parser:
             self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
             self._skip_block()
         elif name in PATH_COMMANDS:
-            self._skip_path_and_value(assigns=name in ("override", "set"))
+            self._skip_path_and_value(assigns=name in ("override", "set"), command=name)
         elif name in ONE_ARGUMENT:
             self._skip_argument()
         elif name in PATH_ARGUMENT:
@@ -1279,13 +1304,18 @@ class _Parser:
         elif self._peek() is not None:
             self._take()
 
-    def _skip_path_and_value(self, assigns: bool) -> None:
-        """Skip ``Staff.TimeSignature.stencil = ##f`` and the like."""
+    def _skip_path_and_value(self, assigns: bool, command: str = "") -> None:
+        """Skip ``Staff.TimeSignature.stencil = ##f`` and the like, noting how tempos print."""
+        start = self._index
         self._skip_path()
         if self._at(TokenKind.SCHEME):
             self._take()  # the old #'property spelling
         if assigns and self._accept(TokenKind.PUNCTUATION, "="):
             self._skip_argument()
+        written = "".join(token.text for token in self._tokens[start : self._index])
+        shown = tempo_display(command, written)
+        if shown is not None:
+            self.result.tempo_shown = shown
 
     def _skip_path(self) -> None:
         """Skip ``Score.RehearsalMark.break-visibility``: names joined by dots and hyphens."""

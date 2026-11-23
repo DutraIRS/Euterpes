@@ -341,6 +341,13 @@ class ChangeNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class StemNode(Node):
+    r"""``\stemUp`` (1), ``\stemDown`` (-1) or ``\stemNeutral`` (0)."""
+
+    direction: int
+
+
+@dataclass(frozen=True, slots=True)
 class VoiceNumberNode(Node):
     r"""``\voiceOne`` to ``\voiceFour``, or ``\oneVoice`` (number 0)."""
 

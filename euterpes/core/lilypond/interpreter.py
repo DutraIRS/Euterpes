@@ -40,6 +40,7 @@ from euterpes.core.lilypond.syntax import (
     SequentialNode,
     Severity,
     SimultaneousNode,
+    StemNode,
     TempoNode,
     TimeNode,
     TransposeNode,
@@ -91,7 +92,8 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
     Diagnostics found while interpreting are added to ``parsed.diagnostics``.
     """
     score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
-    return replace(score, paragraphs=tuple(parsed.paragraphs)), syntax
+    shown = replace(score, paragraphs=tuple(parsed.paragraphs), tempo_shown=parsed.tempo_shown)
+    return shown, syntax
 
 
 class _Voice:
@@ -104,6 +106,8 @@ class _Voice:
     def __init__(self, name: str) -> None:
         self.name = name
         self.number = 0
+        self.stem = 0
+        r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
     def add(self, event: Event) -> bool:
@@ -410,6 +414,10 @@ class _Interpreter:
         self._voice_for(where).number = node.number
         return position
 
+    def _stem(self, node: StemNode, where: _Where, position: Fraction) -> Fraction:
+        self._voice_for(where).stem = node.direction
+        return position
+
     # Pitch modes and transformations ------------------------------------------------------
 
     def _mode(self, node: ModeNode, where: _Where, position: Fraction) -> Fraction:
@@ -563,6 +571,7 @@ class _Interpreter:
             texts=marks.texts,
             pedal=marks.pedal,
             span=node.span,
+            stem=self._voice_for(where).stem,
         )
         self._next_id += 1
         return event
@@ -819,6 +828,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     BarNode: _Interpreter._bar,
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,
+    StemNode: _Interpreter._stem,
     ChangeNode: _Interpreter._change,
     OctaveCheckNode: _Interpreter._octave_check,
     NoteNode: _Interpreter._note,

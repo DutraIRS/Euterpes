@@ -236,6 +236,9 @@ class Event:
     r"""The sustain pedal here, in text order: ``"down"`` for ``\sustainOn``, ``"up"`` for
     ``\sustainOff``; up then down is a pedal change."""
     span: Span | None = None
+    stem: int = 0
+    r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to
+    let the voice and the pitch decide."""
 
     def __post_init__(self) -> None:
         if (self.kind is EventKind.NOTE) != bool(self.notes):
@@ -477,6 +480,9 @@ class Score:
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()
     """Words set under the music, in text order."""
+    tempo_shown: str = "all"
+    r"""How tempo marks print: ``all``, ``words`` (``\set Score.tempoHideNote = ##t``) or
+    ``none`` (the metronome mark made transparent or omitted). They play all the same."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

@@ -167,7 +167,12 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
     for voice in staff.voices:
         for group in beam_groups(voice.events, analysis.score):
             every = [position for event in group for position in positions(event, staff)]
-            up = stem_up(every, voice.number)
+            asked = {event.stem for event in group if event.kind is EventKind.NOTE}
+            up = (
+                asked.pop() > 0
+                if len(asked) == 1 and 0 not in asked
+                else stem_up(every, voice.number)
+            )
             analysis.beams.append((staff, group))
             for event in group:
                 analysis.up[event.id] = up
@@ -177,7 +182,9 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
                 # Grace notes point up, wherever they sit, unless they are a lower voice's.
                 analysis.up[event.id] = voice.number == 0 or voice.number % 2 == 1
             elif event.kind is EventKind.NOTE and event.id not in analysis.up:
-                analysis.up[event.id] = stem_up(positions(event, staff), voice.number)
+                analysis.up[event.id] = (
+                    event.stem > 0 if event.stem else stem_up(positions(event, staff), voice.number)
+                )
 
 
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
