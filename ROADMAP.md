@@ -38,7 +38,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23):** 40 of 104 done beyond doubt (38 %), 27 more thought done (26 %), 37 to do (36 %). Done in all: 64 %.
+**Count (2026-11-23, evening):** 54 of 105 done beyond doubt (51 %), 17 more thought done (16 %), 34 to do (32 %). Done in all: 68 %.
 
 ## Next, in order
 

@@ -295,7 +295,7 @@ begin
     Log('Could not create the Soundfonts folder: ' + TargetFolder);
     Exit;
   end;
-  if not FileCopy(ExpandConstant('{tmp}\') + FileName, TargetPath, False) then
+  if not CopyFile(ExpandConstant('{tmp}\') + FileName, TargetPath, False) then
   begin
     Log('The soundfont could not be saved to ' + TargetPath);
     Exit;

@@ -1,36 +1,48 @@
-# Test the installer and the uninstaller on this machine, end to end.
+# Test the installer and the uninstaller on this machine, end to end, without touching the
+# real Euterpes: its install, its settings or its data.
 #
-# Installs dist\Euterpes-Setup.exe silently into a temporary folder, runs the installed
-# program's self-test, checks the Start menu shortcut and the uninstall entry, then
-# uninstalls it silently and checks that nothing is left but what was meant to stay.
+# Builds a probe copy of the installer from dist\Euterpes with other names (the program is
+# "EuterpesProbe", its own uninstall entry, settings key and data folder), installs it silently
+# into a temporary folder, runs the installed program's self-test, checks the Start menu
+# shortcut and the uninstall entry, then uninstalls it silently and checks that nothing is left
+# but what was meant to stay. The real settings are compared before and after: the test fails
+# if they changed.
 #
 #   powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1             # keep data
 #   powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData # delete it
 #
-# With -DeleteData the uninstaller deletes the library, the settings and the local data. The
-# script first backs up the settings and the local data, points the library setting at a
-# throwaway folder (and stops unless that took), and restores everything afterwards, even if
-# a check fails. Your own library is never touched. The log is kept in the temporary folder.
+# -Interactive uninstalls through the uninstaller's own window instead: its data form must open
+# with the box to delete data clear; packaging	est_data_form.py answers it (ticking the box
+# with -DeleteData) by window messages, never moving the mouse, and saves the form's picture.
 #
-# -Soundfont light|standard|best installs that soundfont tier (/SOUNDFONT=); -DownloadSoundfont
-# is the standard one. Without either, a silent install downloads nothing.
+# With -DeleteData the probe's uninstaller deletes the probe's data: a throwaway library made
+# for the test, the probe's settings key and its data folder. -Soundfont light|standard|best
+# installs that soundfont tier (/SOUNDFONT=), downloading it into the probe's data folder.
+# Needs Inno Setup 6 and a built program folder (packaging\build.ps1 -SkipInstaller).
 param(
     [switch]$DeleteData,
-    [switch]$DownloadSoundfont,
+    [switch]$Interactive,
     [ValidateSet("", "light", "standard", "best")][string]$Soundfont = ""
 )
-if ($DownloadSoundfont -and -not $Soundfont) { $Soundfont = "standard" }
 $soundfontFiles = @{
     light = "TimGM6mb.sf2"; standard = "GeneralUser-GS.sf2"; best = "MuseScore_General.sf2"
 }
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$setup = Join-Path $root "dist\Euterpes-Setup.exe"
-if (-not (Test-Path $setup)) { throw "No installer: build it with packaging\build.ps1 first." }
+$program = Join-Path $root "dist\Euterpes"
+if (-not (Test-Path (Join-Path $program "Euterpes.exe"))) {
+    throw "No program folder: build it with packaging\build.ps1 -SkipInstaller first."
+}
+$iscc = Get-ChildItem "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue
+if (-not $iscc) { $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue }
+if (-not $iscc) { throw "Inno Setup 6 is not installed." }
 
-$appId = "{8D40A28E-6C73-4E5C-A74E-9F4A6D885C10}_is1"
-$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$appId"
-if (Test-Path $uninstallKey) { throw "Euterpes is installed on this machine; uninstall it before testing." }
+$probe = "EuterpesProbe"
+$probeGuid = "5B0E2F4C-91D7-4C1B-9E55-7A3C2D6B8F01"
+$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$probeGuid}_is1"
+$settingsPath = "HKCU:\Software\$probe"
+$local = Join-Path $env:LOCALAPPDATA $probe
+if (Test-Path $uninstallKey) { throw "A probe install is left from an earlier run; uninstall $probe first." }
 
 $work = Join-Path $env:TEMP ("euterpes-installer-test-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $work | Out-Null
@@ -49,18 +61,27 @@ function WaitUntil([scriptblock]$condition, [int]$seconds = 90) {
     }
     return $false
 }
+function RealSettings() {
+    # A read-only snapshot of the real settings, to prove the test left them alone.
+    $file = Join-Path $work ("real-" + [guid]::NewGuid().ToString("N") + ".reg")
+    if (-not (Test-Path "HKCU:\Software\Euterpes")) { return "" }
+    $ErrorActionPreference = "Continue"
+    & reg export "HKCU\Software\Euterpes" $file /y 2>$null | Out-Null
+    return (Get-Content $file -Raw)
+}
 
-$settings = "HKCU\Software\Euterpes"
-$settingsPath = "HKCU:\Software\Euterpes"
-$hadSettings = Test-Path $settingsPath
-$settingsBackup = Join-Path $work "settings.reg"
-if ($hadSettings) { & reg export $settings $settingsBackup /y | Out-Null }
-$local = Join-Path $env:LOCALAPPDATA "Euterpes"
-$localBackup = Join-Path $work "local-backup"
-if (Test-Path $local) { Copy-Item $local $localBackup -Recurse }
-Note "Testing $setup in $work (delete data: $DeleteData; soundfont: $(if ($Soundfont) { $Soundfont } else { 'none' }))"
+$before = RealSettings
+$innoBefore = @(Get-ChildItem $env:TEMP -Directory -Filter "is-*-uninstall.tmp" -ErrorAction SilentlyContinue | ForEach-Object Name)
+$realInstalled = Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8D40A28E-6C73-4E5C-A74E-9F4A6D885C10}_is1"
+Note "Testing a probe installer of $program in $work (delete data: $DeleteData; soundfont: $(if ($Soundfont) { $Soundfont } else { 'none' }))"
 
 try {
+    $env:EUTERPES_VERSION = & (Join-Path $root ".venv\Scripts\python.exe") -c "import euterpes; print(euterpes.__version__)"
+    & $iscc.FullName "/Q" "/DAppName=$probe" "/DAppGuid=$probeGuid" "/DSettingsKey=Software\$probe" `
+        "/DSourceDir=$program" "/O$work" "/F$probe-Setup" (Join-Path $PSScriptRoot "installer.iss")
+    $setup = Join-Path $work "$probe-Setup.exe"
+    Check (Test-Path $setup) "the probe installer was built"
+
     $installArgs = @(
         "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=",
         "/DIR=`"$app`"", "/LOG=`"$(Join-Path $work 'install.log')`""
@@ -69,13 +90,19 @@ try {
     $install = Start-Process $setup -Wait -PassThru -ArgumentList $installArgs
     Check ($install.ExitCode -eq 0) "the installer finished without an error"
     Check (Test-Path (Join-Path $app "Euterpes.exe")) "the program is installed in the chosen folder"
-    $selfTest = Start-Process (Join-Path $app "Euterpes.exe") -ArgumentList "--self-test" -Wait -PassThru
-    Check ($selfTest.ExitCode -eq 0) "the installed program passes its self-test"
-    $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "Euterpes\Euterpes.lnk"
-    Check (Test-Path $shortcut) "the Start menu has a shortcut"
-    Check (Test-Path $uninstallKey) "Windows lists Euterpes as installed"
 
-    $library = Join-Path $work "library"
+    # The program's own settings and data go to the test's folder, never to the real ones.
+    $env:EUTERPES_SETTINGS_FILE = Join-Path $work "program-settings.ini"
+    $savedLocal = $env:LOCALAPPDATA
+    $env:LOCALAPPDATA = Join-Path $work "program-local"
+    $selfTest = Start-Process (Join-Path $app "Euterpes.exe") -ArgumentList "--self-test" -Wait -PassThru
+    $env:LOCALAPPDATA = $savedLocal
+    Check ($selfTest.ExitCode -eq 0) "the installed program passes its self-test"
+
+    $shortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "$probe\$probe.lnk"
+    Check (Test-Path $shortcut) "the Start menu has a shortcut"
+    Check (Test-Path $uninstallKey) "Windows lists the program as installed"
+
     $soundKey = "$settingsPath\Euterpes\sound"  # QSettings reads sound/soundfont from here
     if ($Soundfont) {
         $sf = Join-Path $local ("Soundfonts\" + $soundfontFiles[$Soundfont])
@@ -85,39 +112,54 @@ try {
         Check ($sound.soundfont -eq $sf) "the soundfont setting points at the downloaded file"
         Check ($sound.playbackPreset -eq "0:0") "the music plays the soundfont's grand piano"
     } else {
-        $chosen = if (Test-Path $soundKey) { (Get-ItemProperty $soundKey).soundfont } else { $null }
-        Check (-not $chosen -or $hadSettings) "nothing was downloaded unless asked"
-    }
-    if ($DeleteData) {
-        New-Item -ItemType Directory -Force -Path $library | Out-Null
-        Set-Content -Path (Join-Path $library "piece.ly") -Value "{ c'4 }"
-        & reg add "$settings\Euterpes\library" /v path /t REG_SZ /d $library /f | Out-Null
-        $pointed = (Get-ItemProperty "$settingsPath\Euterpes\library").path
-        Check ($pointed -eq $library) "the library setting points at the throwaway library"
+        Check (-not (Test-Path $soundKey)) "nothing was downloaded unless asked"
     }
 
-    $arguments = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
-    if ($DeleteData) { $arguments += "/DELETEDATA" }
-    Start-Process (Join-Path $app "unins000.exe") -ArgumentList $arguments -Wait | Out-Null
+    $library = Join-Path $work "library"
+    New-Item -ItemType Directory -Force -Path $library | Out-Null
+    Set-Content -Path (Join-Path $library "piece.ly") -Value "{ c'4 }"
+    New-Item -ItemType Directory -Force -Path $local | Out-Null
+    Set-Content -Path (Join-Path $local "euterpes.log") -Value "a log the program would keep"
+    New-Item -Force -Path "$settingsPath\Euterpes\library" | Out-Null
+    Set-ItemProperty -Path "$settingsPath\Euterpes\library" -Name "path" -Value $library
+    Check ((Get-ItemProperty "$settingsPath\Euterpes\library").path -eq $library) "the probe's library setting points at the throwaway library"
+
+    if ($Interactive) {
+        $mode = if ($DeleteData) { "delete" } else { "keep" }
+        $python = Join-Path $root ".venv\Scripts\python.exe"
+        $form = Join-Path $work "data-form.png"
+        & $python (Join-Path $PSScriptRoot "test_data_form.py") $mode $app $local $form | ForEach-Object { Note $_ }
+        Check ($LASTEXITCODE -eq 0) "the data form opened with the box clear and did as answered"
+    } else {
+        $arguments = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+        if ($DeleteData) { $arguments += "/DELETEDATA" }
+        Start-Process (Join-Path $app "unins000.exe") -ArgumentList $arguments -Wait | Out-Null
+    }
     # The uninstaller hands over to a copy of itself; wait until it has finished.
-    Check (WaitUntil { -not (Test-Path $uninstallKey) }) "Windows no longer lists Euterpes"
+    Check (WaitUntil { -not (Test-Path $uninstallKey) }) "Windows no longer lists the program"
     Check (WaitUntil { -not (Test-Path (Join-Path $app "Euterpes.exe")) }) "the program's files are gone"
     Check (-not (Test-Path $shortcut)) "the Start menu shortcut is gone"
     if ($DeleteData) {
         Check (WaitUntil { -not (Test-Path $library) }) "the library was deleted, as asked"
         Check (-not (Test-Path $settingsPath)) "the settings were deleted, as asked"
         Check (-not (Test-Path $local)) "the logs and caches were deleted, as asked"
-    } elseif ($hadSettings) {
+    } else {
+        Check (Test-Path (Join-Path $library "piece.ly")) "the library was kept"
         Check (Test-Path $settingsPath) "the settings were kept"
+        Check (Test-Path (Join-Path $local "euterpes.log")) "the logs were kept"
     }
+    Check ((RealSettings) -eq $before) "the real Euterpes settings are untouched"
+    $stillInstalled = Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8D40A28E-6C73-4E5C-A74E-9F4A6D885C10}_is1"
+    Check ($stillInstalled -eq $realInstalled) "the real Euterpes install is untouched"
     Note "PASSED"
 }
 finally {
-    $ErrorActionPreference = "Continue"  # reg.exe reports success on its error stream
-    if ($hadSettings) {
-        if (Test-Path $settingsPath) { & reg delete $settings /f | Out-Null }
-        & reg import $settingsBackup 2>$null | Out-Null
-    }
-    if ((Test-Path $localBackup) -and -not (Test-Path $local)) { Copy-Item $localBackup $local -Recurse }
-    Note "Settings and local data restored. Log: $log"
+    $ErrorActionPreference = "Continue"
+    if (Test-Path $settingsPath) { Remove-Item $settingsPath -Recurse -Force }
+    if (Test-Path $local) { Remove-Item $local -Recurse -Force }
+    Remove-Item Env:EUTERPES_SETTINGS_FILE -ErrorAction SilentlyContinue
+    # The uninstaller's copy of itself, left behind when its closing message had to be ended.
+    Get-ChildItem $env:TEMP -Directory -Filter "is-*-uninstall.tmp" -ErrorAction SilentlyContinue |
+        Where-Object { $innoBefore -notcontains $_.Name } | Remove-Item -Recurse -Force
+    Note "The probe's settings and data folder removed. Log: $log"
 }
