@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23, night):** 63 of 122 done beyond doubt (52 %), 12 more thought done (10 %), 47 to do (39 %). Done in all: 61 %. (The user's 2026-11-23 list added ten items and reopened B6 and C14.)
+**Count (2026-11-23, night):** 66 of 127 done beyond doubt (52 %), 12 more thought done (9 %), 49 to do (39 %). Done in all: 61 %.
 
 ## A. Writing on the staff (M4)
 
@@ -536,6 +536,14 @@ Warn the user when conversion would lead to loss of information.
   of the five themes, the program's and the score's (G1, G5), with the contrast test still
   passing. *Done when* a custom theme is made, kept and applied in a UI test, and docs/options.md
   says how.
+- [✓] **G23 One top row on Windows, as GitHub Desktop's** (user, 2026-11-23, `image.png` against
+  `image-1.png`): Windows drew its own title bar (in the user's red accent colour) over the menus.
+  Now the lyre, the menus, the score's name (muted, centred) and the minimise, maximise and close
+  buttons share one row in the theme's colours. The window still snaps, resizes from every edge,
+  keeps its shadow and rounded corners, and maximises on a double click (Windows is told where
+  the caption and edges are). Linux keeps the desktop's own title bar. *Done 2026-11-23:* checked
+  on the real Windows platform (Windows' own hit tests, maximised to the screen's free area),
+  with tests.
 
 ## H. The adventure (tutorial)
 

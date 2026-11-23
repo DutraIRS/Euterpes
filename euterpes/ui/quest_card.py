@@ -391,7 +391,8 @@ class QuestCard(QFrame):
         if rail is not None and rail.isVisible():
             left_edge = rail.mapTo(window, QPoint(0, 0)).x() + rail.width()
         size = QSize(self.width(), self.height())
-        top_limit = window.menuBar().height() + 8 if window.menuBar().isVisible() else 8
+        top = window.menuWidget()  # the menu bar, or on Windows the title bar holding it
+        top_limit = top.height() + 8 if top is not None and top.isVisible() else 8
 
         def place(x: int) -> QRect:
             rect = QRect(QPoint(x, bottom - size.height()), size)

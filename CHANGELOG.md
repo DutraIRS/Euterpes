@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- On Windows, one top row as GitHub Desktop has: the icon, the menus, the score's name and the
+  window's buttons in the theme's colours, instead of Windows' own title bar above the menus
+  (G23). Snapping, resizing, the shadow and double-click to maximise work as before.
 - `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
   `render-audio`): what a score holds, a score transposed to a key or by an interval, one
   staff as its own score, and the library's work, without the window.

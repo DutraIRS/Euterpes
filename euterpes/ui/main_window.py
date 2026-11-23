@@ -16,7 +16,7 @@ from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QDesktopServices,
     QKeySequence,
     QResizeEvent,
+    QShowEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -36,6 +37,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMenu,
+    QMenuBar,
     QMessageBox,
     QScrollArea,
     QSplitter,
@@ -74,7 +76,7 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons, papers, score_painter, soundfonts, theme
+from euterpes.ui import icons, papers, score_painter, soundfonts, theme, title_bar
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
@@ -313,6 +315,9 @@ class MainWindow(QMainWindow):
         """Edits made on the staff, which the tutorial watches for."""
         self._build()
         self.tutorial = Tutorial(self)
+        self.title_bar: title_bar.TitleBar | None = None
+        """The window's own top row, on Windows; elsewhere the desktop draws one."""
+        self._frame: title_bar.WindowFrame | None = None
         self._menus()
         self._connect()
         self._restore_options()
@@ -672,8 +677,22 @@ class MainWindow(QMainWindow):
         menu.addAction(action)
         return action
 
+    def _menu_bar(self) -> QMenuBar:
+        """The bar the menus go in: in the window's own title bar on Windows, else Qt's.
+
+        Once the title bar holds the menus, ``menuBar()`` must not be called: Qt would put a new,
+        empty menu bar in its place.
+        """
+        if not title_bar.wanted():
+            return self.menuBar()
+        bar = QMenuBar()
+        self.title_bar = title_bar.TitleBar(self, bar)
+        self._frame = title_bar.WindowFrame(self, self.title_bar)
+        self.setMenuWidget(self.title_bar)
+        return bar
+
     def _menus(self) -> None:
-        bar = self.menuBar()
+        bar = self._menu_bar()
         files = bar.addMenu(_("&File"))
         self._action(files, _("&New"), self.new_file, QKeySequence.StandardKey.New)
         self._action(files, _("&Open…"), self.open_dialog, QKeySequence.StandardKey.Open)
@@ -1647,6 +1666,26 @@ class MainWindow(QMainWindow):
         box.exec()
         if box.clickedButton() is donate:
             self.donate()
+
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
+        """On first showing, give the native window back its frame's behaviour (Windows)."""
+        super().showEvent(event)
+        if self._frame is not None:
+            self._frame.restyle()
+
+    def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep the title bar's Maximise or Restore button in step with the window."""
+        super().changeEvent(event)
+        if self.title_bar is not None and event.type() == QEvent.Type.WindowStateChange:
+            self.title_bar.sync()
+
+    def nativeEvent(self, kind: bytes | str, message: object) -> tuple[bool, int]:  # noqa: N802
+        """Let the title bar answer Windows' questions about the frame."""
+        if self._frame is not None:
+            answer = self._frame.handle(message)
+            if answer is not None:
+                return True, answer
+        return super().nativeEvent(kind, message)  # type: ignore[arg-type]
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
         """Offer to save, then stop playback and close every device."""
