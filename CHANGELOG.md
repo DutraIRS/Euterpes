@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Three adventure pictures showed on the wrong chapters (the tuning fork on the last one, the
+  descent on the heartbeat); the frames drawn round three pictures no longer show on the card.
 - Empty staves were hidden after the first line in every score; now only when the score asks
   with `\RemoveEmptyStaves` or `\RemoveAllEmptyStaves`.
 

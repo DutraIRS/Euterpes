@@ -245,6 +245,31 @@ the quiet "do not look back".
 > turning towards him, Euterpe a lavender light behind him giving a small bow; the brightest picture of the
 > set.
 
+## The pictures shipped now, checked against their scenes
+
+Checked on 2026-11-23, each 1200 × 400, opaque, under 400 KB. Three files held the wrong scenes
+and were renamed (`keep.png` was the tuning fork, `pulse.png` the descent, `fork.png` a scene of
+Cerberus); the frames drawn round `crack.png`, `tempo.png` and the Cerberus picture, which showed
+as a pale or dark edge on the card, were cropped off.
+
+| File | Matches its scene? | To adjust in a better version |
+|---|---|---|
+| `prologue.png` | Yes: the cave, Orpheus with his lyre, Euterpe in light, stars. | Orpheus faces her rather than being seen from behind; the cave mouth sits left of centre. |
+| `silence.png` | Mostly: the lyre on a stone, one glowing string, Euterpe's hand. | The strings are not slack and grey, and the fallen grey notes are hard to see. |
+| `feather.png` | Mostly: notes rising, a staff in the air. | He plucks the strings; the tuning peg turned by hand, and one note nudged up, are not shown. |
+| `eye.png` | Yes: the ferryman's golden eye, the page, the spark from the water. | None. |
+| `stones.png` | Yes: the lifted stone, its dotted arc, the staff lines. | The staff lines are faint; the stones could climb more clearly. |
+| `crack.png` | Partly: a glowing crack bound with gold thread. | The crack is in a loose wooden post while Orpheus holds a whole lyre; it should be the lyre's own arm. |
+| `pulse.png` | **No.** Orpheus lulls Cerberus to sleep, a fine episode of the myth but not this chapter's. | Draw the stair of evenly spaced pink heartbeats; the only pink of the set. |
+| `tempo.png` | Partly: the slow and the fast water. | Orpheus is drawn twice; two clock faces stand where one gold half-circle dial should be. |
+| `chorus.png` | Yes: the half ring of shades, the lit gap, Orpheus stepping in. | None. |
+| `fork.png` | Yes: the golden fork, its rings, the star where the lavender ring meets them. | None. |
+| `glass.png` | Yes: the winged lamp, the music large inside the glass. | The glass is held in his hand rather than being the rim of the lamp's light. |
+| `keep.png` | Yes: the stair from behind, the glowing lyre, the scroll tied in purple. | None. |
+| `finale.png` | Yes: the ringing lyre, Eurydice far off in warm light, Euterpe behind. | None. |
+
+None of them contains letters or numbers.
+
 ## Checking them
 
 1. Put the files in `euterpes/resources/quest/`.

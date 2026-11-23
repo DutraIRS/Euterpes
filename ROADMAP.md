@@ -440,12 +440,20 @@ Bugs that stop real use first, then what the user asked for most recently.
   sight); the zoom chapter opens the ribbon's View tab; hints name the View tab and the disk at
   the top right; chapter 5 is *The Cracked Lyre*, as its picture shows (a string snaps, wood
   cracks).
-- [x] **H1 The card, as in ZettelApp**, nothing clipped at 100 % and 150 %, light and dark.
-- [x] **H2 A spotlight** around the control a chapter is about.
-- [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with a
+- [✓] **H1 The card, as in ZettelApp**, nothing clipped at 100 % and 150 %, light and dark.
+  *Checked 2026-11-23:* the offer and five chapter cards at both scales in both themes, no label
+  cut short, the card inside the window.
+- [✓] **H2 A spotlight** around the control a chapter is about. *Checked 2026-11-23* with H0
+  and on the Metronome and Tempo cards.
+- [✓] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with a
   page of prompts to draw better ones. The images are in `./euterpes/resources/quest`: convert
   them to PNG, rename them, and check each against what was wanted, pointing out what needs
-  adjusting.
+  adjusting. *Done 2026-11-23:* three files held the wrong scenes (`keep.png` was the fork,
+  `pulse.png` the descent, `fork.png` Cerberus) and are renamed; the frames round three
+  pictures are cropped off; each is checked against its scene in
+  [docs/tutorial-images.md](docs/tutorial-images.md#the-pictures-shipped-now-checked-against-their-scenes),
+  with what to redraw: the heartbeat chapter has Cerberus instead of its pink stair, the tempo
+  picture draws Orpheus twice, the crack is in a post rather than the lyre.
 - [✓] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
   program, the docs of every language and the website.*
 
