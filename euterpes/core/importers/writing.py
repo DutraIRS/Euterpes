@@ -72,7 +72,7 @@ write_key = key_text
 def write_score(score: Score) -> str:
     """The whole score as a LilyPond file."""
     lines = ['\\version "2.26.0"', ""]
-    fields = [(name, value) for name, value in score.header if value]
+    fields = [(name, value) for name, value in score.header if value and ":" not in name]
     if fields:
         lines.append("\\header {")
         lines.extend(f'  {name} = "{_escape(value)}"' for name, value in fields)
@@ -114,6 +114,8 @@ def _staff_blocks(score: Score) -> Iterator[list[str]]:
 def _staff_text(score: Score, staff: Staff) -> list[str]:
     voices = [voice for voice in staff.voices if voice.events] or [Voice(0, ())]
     name = f' = "{_escape(staff.name)}"' if staff.name else ""
+    if staff.instrument:
+        name += f' \\with {{ instrumentName = "{_escape(staff.instrument)}" }}'
     first = staff.number == 0
     if len(voices) == 1:
         body = _VoiceWriter(score, staff, voices[0], directives=True, global_marks=first).lines()

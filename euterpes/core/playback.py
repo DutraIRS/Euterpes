@@ -138,8 +138,9 @@ def _staff_notes(staff: Staff, timeline: Timeline, pedalled: Pedalled) -> Iterat
                     held = _held_until(written_end, pedalled)
                     if held != written_end:
                         end = max(end, timeline.seconds_in(section, held))
+                pitch = sound.pitch + staff.sounding
                 yield PlayedNote(
-                    start, end, sound.pitch, velocity, staff.number, voice.number, sound.event.id
+                    start, end, pitch, velocity, staff.number, voice.number, sound.event.id
                 )
 
 

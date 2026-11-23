@@ -51,7 +51,7 @@ from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
-from euterpes.core.lilypond.editing import TextEdit, insert_staff, staff_text
+from euterpes.core.lilypond.editing import TextEdit, insert_staff, part_text, staff_text
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
@@ -1470,19 +1470,28 @@ class MainWindow(QMainWindow):
     def _insert_staff(self, name: str) -> None:
         """Add a staff for an instrument to the score's text, beside the staves it has."""
         instrument = by_name(name)
-        text = staff_text(instrument.name, instrument.clef, self._document.score)
+        score = self._document.score
+        text = staff_text(instrument.name, instrument.clef, score, instrument.transposition)
         self.show_page(WRITE)
         self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
         self._reread_now()
         self._bar.flash(_("Added a staff for {name}").format(name=_(instrument.name)))
 
     def _extract_part(self, staff_number: int) -> None:
-        """Save one staff as a score of its own, as plain LilyPond text."""
+        """Save one staff as a score of its own: the score's text with the other staves cut out.
+
+        When the text's staves cannot be matched with the score's, the part is written afresh
+        from the score instead, which keeps the notes but not every mark.
+        """
+        score = self._document.score
         try:
-            part = extract_part(self._document.score, staff_number)
+            part = extract_part(score, staff_number)
         except ValueError:
             return
-        stem = part.staves[0].name or part.title or "part"
+        source = self._editor.toPlainText()
+        cut = part_text(source, staff_number, len(score.staves))
+        staff = part.staves[0]
+        stem = staff.instrument or staff.name or part.title or "part"
         suggestion = str(Path(self._folder()) / (slugify(stem) + ".ly"))
         name, _filter = QFileDialog.getSaveFileName(
             self, _("Extract this part"), suggestion, SCORE_FILTER
@@ -1491,7 +1500,7 @@ class MainWindow(QMainWindow):
             return
         path = Path(name) if Path(name).suffix else Path(name).with_suffix(".ly")
         try:
-            path.write_text(write_score(part), encoding="utf-8", newline="")
+            path.write_text(cut or write_score(part), encoding="utf-8", newline="")
         except OSError as error:
             QMessageBox.warning(
                 self,

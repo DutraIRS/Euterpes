@@ -297,7 +297,9 @@ def layout_score(
             header=tuple(header),
         )
     analysis = analyse(score)
-    plans = Planner(analysis, options, seconds_at).plans()
+    names = [] if options.single_line else instrument_names(score, options)
+    indent = max((width for _staff, _name, width in names), default=-NAME_GAP) + NAME_GAP
+    plans = Planner(analysis, options, seconds_at, indent).plans()
     drawn = [
         SystemDrawer(analysis, plan, options, number == 0).draw()
         for number, plan in enumerate(plans)
@@ -311,11 +313,13 @@ def layout_score(
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
         dy = y - top
-        systems.append(_system(number, plan.bars, lines, analysis, margin, dy, plan.right))
-        targets.extend(
-            (box.moved(margin, dy), event_id, note) for box, event_id, note in lines.targets
-        )
-        boxes.update({event_id: box.moved(margin, dy) for event_id, box in lines.boxes.items()})
+        dx = margin + (indent if number == 0 else 0.0)
+        system = _system(number, plan.bars, lines, analysis, dx, dy, plan.right)
+        if number == 0 and names:
+            system = _named(system, names, dx - NAME_GAP)
+        systems.append(system)
+        targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
+        boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
         y = bottom + dy + options.system_distance
     if systems and score.paragraphs and options.title:
         # Words written after the music are set under its last line, and travel with it.
@@ -335,6 +339,40 @@ def layout_score(
         boxes=boxes,
         stems=tuple(stem for system in systems for stem in _stems(system)),
     )
+
+
+NAME_SIZE = 1.7
+"""The size of an instrument's name at the left of the first line, in staff spaces."""
+
+NAME_GAP = 1.5
+"""The room between an instrument's name and the start of its staff, in staff spaces."""
+
+
+def instrument_names(score: Score, options: LayoutOptions) -> list[tuple[int, str, float]]:
+    r"""Each staff's instrument name (``instrumentName``) with its width: (staff, name, width)."""
+    measure = options.text_width
+    return [
+        (
+            staff.number,
+            staff.instrument,
+            measure(staff.instrument, NAME_SIZE)
+            if measure is not None
+            else len(staff.instrument) * LETTER_WIDTH * NAME_SIZE,
+        )
+        for staff in score.staves
+        if staff.instrument
+    ]
+
+
+def _named(system: System, names: list[tuple[int, str, float]], right: float) -> System:
+    """A first line with each shown staff's instrument name before it, set right."""
+    tops = dict(zip(system.staff_numbers, system.staff_tops, strict=False))
+    words = tuple(
+        Text(right, tops[number] + 2.6, name, NAME_SIZE, Anchor.RIGHT)
+        for number, name, _width in names
+        if number in tops
+    )
+    return replace(system, items=(*system.items, *words))
 
 
 def _stems(system: System) -> Iterable[tuple[Box, int]]:

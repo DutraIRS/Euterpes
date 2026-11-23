@@ -651,7 +651,7 @@ class ScoreView(QWidget):
         sheet_width = width * z
         wide = int(sheet_width + 2 * SHEET_GAP) if self._fixed_paper() else 320
         left = max((max(self.width(), wide) - sheet_width) / 2, SHEET_GAP)
-        layout_left = self._layout.systems[0].left if self._layout.systems else 0.0
+        layout_left = min((s.left for s in self._layout.systems), default=0.0)
         panes = []
         y = SHEET_GAP
         for index, systems in enumerate(self._pages):

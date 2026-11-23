@@ -82,10 +82,13 @@ class Planner:
         analysis: Analysis,
         options: LayoutOptions,
         seconds_at: Callable[[Fraction], float] | None,
+        indent: float = 0.0,
     ) -> None:
         self._analysis = analysis
         self._score = analysis.score
         self._options = options
+        self._indent = indent
+        """How much narrower the first line is: room at its left for the instruments' names."""
         self._seconds_at = seconds_at
         self._time_changes = {change.position for change in self._score.times}
 
@@ -98,11 +101,16 @@ class Planner:
             if self._options.spacing is Spacing.CONSTANT_SPEED:
                 self._place_by_time(plan)
             else:
-                self._place_engraved(plan, self._justify(plan, number == len(lines) - 1))
+                last = number == len(lines) - 1
+                self._place_engraved(plan, self._justify(plan, last, self._room(number)))
             plans.append(plan)
         return plans
 
     # Line breaking ------------------------------------------------------------------------
+
+    def _room(self, line: int) -> float:
+        """The width a line's music may fill: the first is narrower by the indent."""
+        return self._options.width - (self._indent if line == 0 else 0.0)
 
     def _break_lines(self) -> list[list[int]]:
         """Fill lines with whole bars while they fit; a bar too wide stands alone."""
@@ -115,7 +123,7 @@ class Planner:
             first = not current
             width = self._bar_width(bar, first=first)
             start = self._prefix(bar.index) + BAR_PADDING if first else 0.0
-            if current and used + width > self._options.width:
+            if current and used + width > self._room(len(lines)):
                 lines.append(current)
                 current, used = [], 0.0
                 width = self._bar_width(bar, first=True)
@@ -187,12 +195,11 @@ class Planner:
 
     # Placing columns ----------------------------------------------------------------------
 
-    def _justify(self, plan: Plan, last: bool) -> float:
-        """The factor that stretches a line's spacing to the full width."""
+    def _justify(self, plan: Plan, last: bool, target: float) -> float:
+        """The factor that stretches a line's spacing to the full ``target`` width."""
         if self._options.single_line:
             return 1.0
         natural = self._engraved_width(plan, 1.0)
-        target = self._options.width
         if natural >= target or (last and natural < STRETCH_LIMIT * target):
             return 1.0
         low, high = 1.0, 64.0

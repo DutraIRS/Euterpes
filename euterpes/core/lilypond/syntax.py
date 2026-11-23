@@ -191,13 +191,16 @@ class ContextNode(Node):
         kind: The context type, such as ``Staff`` or ``PianoStaff``.
         name: The name given with ``= "name"``, or empty.
         body: The music inside.
-        remove_first: Its ``\with`` hides it even on the first line while it is empty.
+        removal: What its ``\with`` asks while it is empty: nothing (``""``), to be hidden from
+            the second line on (``empty``), or on the first line too (``all``).
+        instrument: The ``instrumentName`` its ``\with`` gives, or empty.
     """
 
     kind: str
     name: str
     body: Node | None
-    remove_first: bool = False
+    removal: str = ""
+    instrument: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -338,6 +341,13 @@ class ChangeNode(Node):
 
     kind: str
     name: str
+
+
+@dataclass(frozen=True, slots=True)
+class TranspositionNode(Node):
+    r"""``\transposition bes``: the pitch that sounds when the staff's c' is written."""
+
+    pitch: PitchSyntax
 
 
 @dataclass(frozen=True, slots=True)

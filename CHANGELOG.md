@@ -6,6 +6,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Empty staves were hidden after the first line in every score; now only when the score asks
+  with `\RemoveEmptyStaves` or `\RemoveAllEmptyStaves`.
+
 ### Removed
 
 - Internal working notes from the repository (the assistant's instructions and the first
@@ -18,6 +23,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Instrument names (`instrumentName`) are read and drawn before the first line, which is
+  indented for them. `	ransposition` is read and played: a staff for a clarinet in B flat
+  sounds at concert pitch, written in its own key. Lyrics get room before the staff below.
+- The Composition page explains itself, checks a staff's range as soon as it is chosen, and
+  lists the notes outside it by bar. *Extract this part* keeps the staff exactly as written
+  (slurs, lyrics, header) by cutting the other staves out of the text.
 - The Library page is the library's folder tree, one to one: categories as folders, shown in
   Title Case from their kebab-case names, empty ones too. Right-click to make, rename or
   remove a category; drag pieces and categories to move them. Each change is made on disk.

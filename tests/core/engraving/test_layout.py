@@ -79,11 +79,14 @@ def test_nothing_is_found_off_the_music(laid_out):
     assert layout.place_at(-50, -50) is None
 
 
+REMOVE_EMPTY = r"\layout { \context { \Staff \RemoveEmptyStaves } }"
+
+
 def test_a_line_leaves_out_staves_with_no_note_in_it_but_the_first_line_keeps_all():
     music = " ".join(["c'1"] * 40)
     rests = " ".join(["R1"] * 40)
-    text = rf"<< \new Staff {{ {music} }} \new Staff {{ \clef bass {rests} }} >>"
-    score = parse(text).score
+    staves = rf"<< \new Staff {{ {music} }} \new Staff {{ \clef bass {rests} }} >>"
+    score = parse(rf"\score {{ {staves} {REMOVE_EMPTY} }}").score
     layout = layout_score(score, LayoutOptions(width=40, title=False))
     assert len(layout.systems) > 1
     assert len(layout.systems[0].staff_tops) == 2
@@ -92,8 +95,31 @@ def test_a_line_leaves_out_staves_with_no_note_in_it_but_the_first_line_keeps_al
     assert all(len(s.staff_tops) == 2 for s in shown_all.systems)
 
 
+def test_an_empty_staff_stays_on_every_line_unless_the_score_asks_to_hide_it():
+    music = " ".join(["c'1"] * 40)
+    rests = " ".join(["R1"] * 40)
+    text = rf"<< \new Staff {{ {music} }} \new Staff {{ \clef bass {rests} }} >>"
+    layout = layout_score(parse(text).score, LayoutOptions(width=40, title=False))
+    assert len(layout.systems) > 1
+    assert all(len(s.staff_tops) == 2 for s in layout.systems)
+
+
+def test_a_staff_asks_in_its_with_and_remove_all_hides_it_on_the_first_line_too():
+    music = " ".join(["c'1"] * 40)
+    rests = " ".join(["R1"] * 40)
+    for asked, first in (("\\RemoveEmptyStaves", 2), ("\\RemoveAllEmptyStaves", 1)):
+        text = (
+            rf"<< \new Staff {{ {music} }} "
+            rf"\new Staff \with {{ {asked} }} {{ \clef bass {rests} }} >>"
+        )
+        layout = layout_score(parse(text).score, LayoutOptions(width=40, title=False))
+        assert len(layout.systems[0].staff_tops) == first, asked
+        assert all(s.staff_numbers == (0,) for s in layout.systems[1:]), asked
+
+
 def test_clicking_a_line_with_a_hidden_staff_names_the_score_staff():
-    text = r"<< \new Staff { c'1 c'1 c'1 c'1 c'1 c'1 } \new Staff { \clef bass c1 R1*5 } >>"
+    staves = r"<< \new Staff { c'1 c'1 c'1 c'1 c'1 c'1 } \new Staff { \clef bass c1 R1*5 } >>"
+    text = rf"\score {{ {staves} {REMOVE_EMPTY} }}"
     layout = layout_score(parse(text).score, LayoutOptions(width=14, title=False))
     system = next(s for s in layout.systems if len(s.staff_numbers) == 1)
     place = layout.place_at(system.stops[0].x + 1, system.staff_tops[0] + 2)

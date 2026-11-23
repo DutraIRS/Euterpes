@@ -362,8 +362,15 @@ class Staff:
     voices: tuple[Voice, ...] = ()
     clefs: tuple[ClefChange, ...] = (ClefChange(Fraction(0), Clef.TREBLE),)
     keys: tuple[KeyChange, ...] = (KeyChange(Fraction(0), C_MAJOR),)
+    remove_empty: bool = False
+    r"""Whether it is left out of a line in which it has no note (``\RemoveEmptyStaves``)."""
     remove_first: bool = False
     """Whether it is left out of the first line too while it has no note there."""
+    instrument: str = ""
+    """The instrument's name the source gives it (``instrumentName``), or empty."""
+    sounding: int = 0
+    """Semitones from a written note to the note that sounds (``\\transposition``): -2 for a
+    clarinet in B flat. Playback sounds it; the staff shows what is written."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:

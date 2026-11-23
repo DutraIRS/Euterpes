@@ -45,6 +45,7 @@ from euterpes.core.lilypond.syntax import (
     TempoNode,
     TimeNode,
     TransposeNode,
+    TranspositionNode,
     TupletNode,
     VoiceNumberNode,
 )
@@ -59,6 +60,9 @@ from euterpes.core.model import (
     TimeSignature,
 )
 from euterpes.core.text import N_
+
+INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
+r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined together."""
 
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
@@ -223,6 +227,16 @@ class ParsedFile:
     """The ``\\markup`` blocks written outside the music, as words set under it."""
     tempo_shown: str = "all"
     """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
+    remove_empty: str = ""
+    r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
+    hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""
+
+
+def _removal(words: str) -> str:
+    r"""What a context's ``\with``, its tokens joined, asks of it while empty."""
+    if "\\RemoveAllEmptyStaves" in words or "remove-first=##t" in words.replace(" ", ""):
+        return "all"
+    return "empty" if "\\RemoveEmptyStaves" in words else ""
 
 
 def tempo_display(command: str, written: str) -> str | None:
@@ -433,7 +447,13 @@ class _Parser:
 
     def _silent_block(self) -> None:
         self._take()
+        start = self._index
         self._skip_block()
+        commands = {token.text for token in self._tokens[start : self._index]}
+        if "\\RemoveAllEmptyStaves" in commands:
+            self.result.remove_empty = "all"
+        elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
+            self.result.remove_empty = "empty"
 
     def _score(self) -> None:
         start = self._take().start
@@ -898,10 +918,10 @@ class _Parser:
         if kind is None:
             self._report(Severity.ERROR, N_("A context type is missing"), self._end(start))
             return None
-        name, remove_first = self._context_options()
+        name, removal, instrument = self._context_options()
         if kind.text in MUSIC_CONTEXTS:
             body = self._body()
-            return ContextNode(self._end(start), kind.text, name, body, remove_first)
+            return ContextNode(self._end(start), kind.text, name, body, removal, instrument)
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
         self._skip_foreign_body()
@@ -1019,13 +1039,17 @@ class _Parser:
         r"""The optional ``= "name"`` and ``\with { }`` after a context type, in either order."""
         return self._context_options()[0]
 
-    def _context_options(self) -> tuple[str, bool]:
-        r"""The context's name, and whether its ``\with`` hides it on the first line when empty.
+    def _context_options(self) -> tuple[str, str, str]:
+        r"""The context's name, whether it hides when empty, and its instrument name.
 
-        ``\override VerticalAxisGroup.remove-first = ##t`` asks for that.
+        Hiding is ``""``, ``empty`` (``\RemoveEmptyStaves`` in its ``\with``: hidden from the
+        second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``, or ``\override
+        VerticalAxisGroup.remove-first = ##t``: on the first line too).
+        ``instrumentName = "Violin"`` names its instrument.
         """
         name = ""
-        remove_first = False
+        instrument = ""
+        removal = ""
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
@@ -1035,8 +1059,10 @@ class _Parser:
                 start = self._index
                 self._skip_block()
                 words = "".join(t.text for t in self._tokens[start : self._index])
-                remove_first = "remove-first=##t" in words.replace(" ", "")
-        return name, remove_first
+                removal = _removal(words) or removal
+                found = INSTRUMENT_NAME.search(words)
+                instrument = found.group(1) if found else instrument
+        return name, removal, instrument
 
     def _repeat(self) -> Node | None:
         start = self._take().start
@@ -1118,6 +1144,14 @@ class _Parser:
             )
             return None
         return TimeNode(self._end(start), TimeSignature(*fraction))
+
+    def _transposition(self) -> Node | None:
+        start = self._take().start
+        pitch = self._pitch()
+        if pitch is None:
+            self._report(Severity.ERROR, N_("\\transposition needs a pitch"), self._end(start))
+            return None
+        return TranspositionNode(self._end(start), pitch)
 
     def _key(self) -> Node | None:
         start = self._take().start
@@ -1499,6 +1533,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "afterGrace": _Parser._after_grace,
     "time": _Parser._time,
     "key": _Parser._key,
+    "transposition": _Parser._transposition,
     "clef": _Parser._clef,
     "tempo": _Parser._tempo,
     "partial": _Parser._partial,

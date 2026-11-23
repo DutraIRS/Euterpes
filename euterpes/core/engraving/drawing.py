@@ -88,6 +88,8 @@ LYRIC_TOP = 8.2
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
 LYRIC_LINE = 2.3
 """The distance between two lines of lyrics."""
+LYRIC_CLEARANCE = 3.0
+"""The least room from the last line of lyrics under a staff to the next staff's top line."""
 TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
 TEXT_LINE = 2.0
@@ -254,9 +256,8 @@ class SystemDrawer:
         self._bars = [self._score.bars[index] for index in plan.bars]
         self._start = self._bars[0].start
         self._end = self._bars[-1].end
-        stride = 4 + options.staff_distance
         self._shown = self._visible_staves(first, options.hide_empty_staves)
-        self._tops = {staff.number: place * stride for place, staff in enumerate(self._shown)}
+        self._tops = self._staff_tops(4 + options.staff_distance)
         self._drawn = Drawn(
             staff_tops=list(self._tops.values()),
             staff_numbers=[staff.number for staff in self._shown],
@@ -267,11 +268,27 @@ class SystemDrawer:
         self._pending: list[tuple[Event, int, float, float, float]] = []
         """Words placed so far in this line, by staff and side: (left, right, line)."""
 
-    def _visible_staves(self, first: bool, hide: bool) -> list[Staff]:
-        """The staves with a note in this line; every one if none has, or when not hiding.
+    def _staff_tops(self, stride: float) -> dict[int, float]:
+        """Where each shown staff's top line is: a stride apart, more under verses of lyrics."""
+        verses: dict[int, int] = {}
+        for item in self._analysis.placed:
+            for syllable in item.event.lyrics:
+                number = item.staff.number
+                verses[number] = max(verses.get(number, 0), syllable.verse + 1)
+        tops: dict[int, float] = {}
+        y = 0.0
+        for staff in self._shown:
+            tops[staff.number] = y
+            words = verses.get(staff.number, 0)
+            under = LYRIC_TOP + (words - 1) * LYRIC_LINE + LYRIC_CLEARANCE if words else 0.0
+            y += max(stride, under)
+        return tops
 
-        The first line shows every staff, except one whose source asks to be left out even
-        there while it is empty (``remove-first``).
+    def _visible_staves(self, first: bool, hide: bool) -> list[Staff]:
+        r"""The staves to draw in this line: all but those empty here that ask to be hidden.
+
+        A staff asks with ``\RemoveEmptyStaves`` (from the second line on) or
+        ``\RemoveAllEmptyStaves`` (on the first line too); every staff shows if none would.
         """
         staves = list(self._score.staves)
         if not hide or len(staves) < 2:
@@ -281,9 +298,12 @@ class SystemDrawer:
             for item in self._analysis.placed
             if item.event.kind is EventKind.NOTE and self._start <= item.event.onset < self._end
         }
-        if first:
-            return [s for s in staves if s.number in sounding or not s.remove_first] or staves
-        return [staff for staff in staves if staff.number in sounding] or staves
+        shown = [
+            staff
+            for staff in staves
+            if staff.number in sounding or not (staff.remove_first if first else staff.remove_empty)
+        ]
+        return shown or staves
 
     def draw(self) -> Drawn:
         """Every primitive of the line, and where its notes are."""

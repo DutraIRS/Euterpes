@@ -1,16 +1,20 @@
-"""The composition page: add an instrument's staff, check its written range, extract a part.
+"""The composition page: the score's instruments, adding one, checking ranges, extracting parts.
 
 Inserting a staff and extracting a part are both text edits: a staff added to the score's text,
-or a new file written from one staff, never a silent change to the score model. Range checking
-only reads the score; clicking a result selects its note, exactly as clicking it on the staff
-would.
+or a new file cut from the score's text with every other staff taken out, never a silent change
+to the score model. Range checking only reads the score; clicking a result selects its note,
+exactly as clicking it on the staff would.
 """
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -20,15 +24,33 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from euterpes.core.instruments import INSTRUMENTS, by_name, out_of_range_notes
-from euterpes.core.model import Score
+from euterpes.core.instruments import INSTRUMENTS, Instrument, by_name, out_of_range_notes
+from euterpes.core.model import Score, Staff
 from euterpes.i18n import _
 
 EVENT_ROLE = Qt.ItemDataRole.UserRole
 
 
+def staff_label(staff: Staff) -> str:
+    """How a staff is named on the page: its instrument, its name, or its number."""
+    return staff.instrument or staff.name or _("Staff {number}").format(number=staff.number + 1)
+
+
+def guess_instrument(staff: Staff) -> Instrument | None:
+    """The instrument a staff's name or instrument name speaks of, such as "Violin I", or None."""
+    words = f"{staff.instrument} {staff.name}".lower()
+    return next(
+        (
+            instrument
+            for instrument in sorted(INSTRUMENTS, key=lambda each: -len(each.name))
+            if instrument.name.lower() in words or instrument.name.split()[0].lower() in words
+        ),
+        None,
+    )
+
+
 class CompositionPage(QWidget):
-    """Add an instrument's staff, check a staff's written range, extract a part."""
+    """The score's staves, a staff to add for an instrument, a range check and a part to save."""
 
     insert_requested = Signal(str)
     """The name of an instrument to add a staff for."""
@@ -45,17 +67,20 @@ class CompositionPage(QWidget):
         self._score: Score | None = None
         self._add_instrument = QComboBox()
         self._add_instrument.addItems([instrument.name for instrument in INSTRUMENTS])
-        self._add_button = QPushButton(_("Insert staff"))
+        self._add_button = QPushButton(_("Add staff"))
         self._add_button.clicked.connect(self._insert_clicked)
         self._staff = QComboBox()
+        self._staff.currentIndexChanged.connect(self._staff_chosen)
         self._check_instrument = QComboBox()
         self._check_instrument.addItems([instrument.name for instrument in INSTRUMENTS])
+        self._check_instrument.currentIndexChanged.connect(self._check_clicked)
         self._check_button = QPushButton(_("Check range"))
         self._check_button.clicked.connect(self._check_clicked)
         self._extract_button = QPushButton(_("Extract this part…"))
         self._extract_button.clicked.connect(self._extract_clicked)
         self._results = QListWidget()
         self._results.itemActivated.connect(self._result_activated)
+        self._results.itemClicked.connect(self._result_activated)
         self._status = QLabel()
         self._status.setWordWrap(True)
         self._build()
@@ -63,58 +88,97 @@ class CompositionPage(QWidget):
 
     def _build(self) -> None:
         column = QVBoxLayout(self)
+        column.setContentsMargins(16, 12, 16, 12)
+        column.setSpacing(12)
         title = QLabel(_("Composition"))
         title.setProperty("role", "title")
         column.addWidget(title)
-        add_row = QHBoxLayout()
-        add_row.addWidget(QLabel(_("Add a staff for")))
-        add_row.addWidget(self._add_instrument, 1)
+        intro = QLabel(
+            _(
+                "Add instruments to the score, see whether each staff fits what its instrument "
+                "can play, and save one staff as a part of its own. Every change is made in the "
+                "text, so Undo takes it back."
+            )
+        )
+        intro.setWordWrap(True)
+        intro.setProperty("role", "secondary")
+        column.addWidget(intro)
+
+        add = QGroupBox(_("Add an instrument"))
+        add_row = QHBoxLayout(add)
+        add_row.addWidget(self._add_instrument)
         add_row.addWidget(self._add_button)
-        column.addLayout(add_row)
-        staff_row = QHBoxLayout()
-        staff_row.addWidget(QLabel(_("Staff")))
-        staff_row.addWidget(self._staff, 1)
-        staff_row.addWidget(QLabel(_("is")))
-        staff_row.addWidget(self._check_instrument, 1)
-        staff_row.addWidget(self._check_button)
-        staff_row.addWidget(self._extract_button)
-        column.addLayout(staff_row)
-        column.addWidget(self._results, 1)
-        column.addWidget(self._status)
+        add_row.addStretch(1)
+        column.addWidget(add)
+
+        staves = QGroupBox(_("A staff of the score"))
+        grid = QGridLayout(staves)
+        grid.addWidget(QLabel(_("Staff")), 0, 0)
+        grid.addWidget(self._staff, 0, 1)
+        grid.addWidget(self._extract_button, 0, 2)
+        grid.addWidget(QLabel(_("Played by")), 1, 0)
+        grid.addWidget(self._check_instrument, 1, 1)
+        grid.addWidget(self._check_button, 1, 2)
+        grid.addWidget(self._status, 2, 0, 1, 4)
+        grid.addWidget(self._results, 3, 0, 1, 4)
+        grid.setColumnStretch(3, 1)
+        for combo in (self._add_instrument, self._staff, self._check_instrument):
+            combo.setMinimumWidth(260)
+        grid.setRowStretch(3, 1)
+        column.addWidget(staves, 1)
 
     def set_score(self, score: Score | None) -> None:
-        """Offer the staves of this score to check or extract."""
+        """Offer the staves of this score to check or extract, keeping the chosen one."""
+        chosen = self._staff.currentData()
         self._score = score
+        self._staff.blockSignals(True)
         self._staff.clear()
         if score is not None:
             for staff in score.staves:
-                label = staff.name or _("Staff {number}").format(number=staff.number + 1)
-                self._staff.addItem(label, staff.number)
+                self._staff.addItem(staff_label(staff), staff.number)
+        index = self._staff.findData(chosen) if chosen is not None else -1
+        self._staff.setCurrentIndex(max(index, 0) if self._staff.count() else -1)
+        self._staff.blockSignals(False)
         self._results.clear()
         self._status.clear()
         self._update_enabled()
+        if self._staff.count():
+            self._staff_chosen()
 
     def _update_enabled(self) -> None:
         has_staves = self._staff.count() > 0
         widgets = (self._staff, self._check_instrument, self._check_button, self._extract_button)
         for widget in widgets:
             widget.setEnabled(has_staves)
+        if not has_staves:
+            self._status.setText(_("This score has no staff yet. Add an instrument above."))
 
     def _insert_clicked(self) -> None:
         self.insert_requested.emit(by_name(self._add_instrument.currentText()).name)
+
+    def _chosen_staff(self) -> Staff | None:
+        number = self._chosen_staff_number()
+        if self._score is None or number is None:
+            return None
+        return next((each for each in self._score.staves if each.number == number), None)
 
     def _chosen_staff_number(self) -> int | None:
         if self._staff.currentIndex() < 0:
             return None
         return int(self._staff.currentData())
 
+    def _staff_chosen(self) -> None:
+        """A staff was chosen: guess its instrument from its name, and check its range."""
+        staff = self._chosen_staff()
+        guessed = guess_instrument(staff) if staff is not None else None
+        if guessed is not None and guessed.name != self._check_instrument.currentText():
+            self._check_instrument.setCurrentText(guessed.name)  # checks the range
+        else:
+            self._check_clicked()
+
     def _check_clicked(self) -> None:
         self._results.clear()
-        number = self._chosen_staff_number()
-        if self._score is None or number is None:
-            return
-        staves = (candidate for candidate in self._score.staves if candidate.number == number)
-        staff = next(staves, None)
+        staff = self._chosen_staff()
         if staff is None:
             return
         instrument = by_name(self._check_instrument.currentText())
@@ -124,15 +188,24 @@ class CompositionPage(QWidget):
                 _("Every note fits {instrument}'s range.").format(instrument=instrument.name)
             )
             return
-        self._status.setText(
-            _("{count} notes fall outside {instrument}'s range.").format(
-                count=len(found), instrument=instrument.name
-            )
+        message = (
+            _("One note falls outside {instrument}'s range. Click it to see it.")
+            if len(found) == 1
+            else _("{count} notes fall outside {instrument}'s range. Click one to see it.")
         )
-        for event, note in found:
-            item = QListWidgetItem(f"{note.pitch.name()} — {instrument.name}")
+        self._status.setText(message.format(count=len(found), instrument=instrument.name))
+        for event, note in sorted(found, key=lambda pair: (pair[0].onset, pair[1].pitch.midi)):
+            bar = self._bar_of(event.onset)
+            text = _("{pitch} in bar {bar}").format(pitch=note.pitch.name(), bar=bar)
+            item = QListWidgetItem(text)
             item.setData(EVENT_ROLE, event.id)
             self._results.addItem(item)
+
+    def _bar_of(self, onset: Fraction) -> int:
+        """The number of the bar, from 1, that a position falls in."""
+        bars = self._score.bars if self._score is not None else ()
+        found = (number for number, bar in enumerate(bars, 1) if bar.start <= onset < bar.end)
+        return next(found, len(bars))
 
     def _result_activated(self, item: QListWidgetItem) -> None:
         self.event_clicked.emit(int(item.data(EVENT_ROLE)))

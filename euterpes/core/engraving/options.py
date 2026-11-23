@@ -33,9 +33,9 @@ class LayoutOptions:
             whoever can open it; None to guess.
         text_width: How wide words of a size are, both in staff spaces, measured in the font
             they are drawn in; None to guess. Paragraphs under the music are broken by it.
-        hide_empty_staves: Leave out of a line the staves that have no note in it, as LilyPond's
-            ``\RemoveEmptyStaves`` does. The first line shows every staff, but those that ask
-            to be hidden there too while empty (``remove-first``).
+        hide_empty_staves: Leave out of a line the staves that have no note in it and ask to
+            be hidden then, as LilyPond's ``\RemoveEmptyStaves`` (from the second line on) and
+            ``\RemoveAllEmptyStaves`` (on the first line too) ask.
         single_line: Set the whole piece on one endless line at its natural spacing, for a
             view that slides the music past a fixed cursor; ``width`` is then ignored.
     """

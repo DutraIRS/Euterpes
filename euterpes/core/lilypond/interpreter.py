@@ -44,6 +44,7 @@ from euterpes.core.lilypond.syntax import (
     TempoNode,
     TimeNode,
     TransposeNode,
+    TranspositionNode,
     TupletNode,
     VoiceNumberNode,
 )
@@ -76,6 +77,9 @@ from euterpes.core.model import (
 from euterpes.core.pitch import C_MAJOR, STEPS_PER_OCTAVE, Interval, Key, Pitch
 from euterpes.core.text import N_
 
+MIDDLE_C_MIDI = 60
+r"""The MIDI number of c', which a staff's ``\transposition`` is measured from."""
+
 ABSOLUTE_OCTAVE = 3
 """The octave of a note name without marks: ``c`` is C3, ``c'`` middle C."""
 
@@ -93,6 +97,13 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
     """
     score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
     shown = replace(score, paragraphs=tuple(parsed.paragraphs), tempo_shown=parsed.tempo_shown)
+    if parsed.remove_empty:
+        first = parsed.remove_empty == "all"
+        staves = tuple(
+            replace(staff, remove_empty=True, remove_first=staff.remove_first or first)
+            for staff in shown.staves
+        )
+        shown = replace(shown, staves=staves)
     return shown, syntax
 
 
@@ -169,7 +180,10 @@ class _Staff:
     def __init__(self, name: str, implicit: bool = False) -> None:
         self.name = name
         self.implicit = implicit
+        self.remove_empty = False
         self.remove_first = False
+        self.instrument = ""
+        self.sounding = 0
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
         self.default = _Voice("")
@@ -206,7 +220,10 @@ class _Staff:
         return Staff(
             number=number,
             name=self.name,
+            remove_empty=self.remove_empty or self.remove_first,
             remove_first=self.remove_first,
+            instrument=self.instrument,
+            sounding=self.sounding,
             voices=tuple(voice for context in self.voices for voice in context.build()),
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
@@ -383,7 +400,9 @@ class _Interpreter:
             return position
         if node.kind in STAFF_CONTEXTS:
             staff = self._staff_named(node.name, where.group)
-            staff.remove_first = staff.remove_first or node.remove_first
+            staff.remove_empty = staff.remove_empty or bool(node.removal)
+            staff.remove_first = staff.remove_first or node.removal == "all"
+            staff.instrument = node.instrument or staff.instrument
             return self._walk(node.body, replace(where, staff=staff, voice=staff.default), position)
         if node.kind in GROUP_CONTEXTS:
             members: list[_Staff] = []
@@ -481,6 +500,12 @@ class _Interpreter:
 
     def _key(self, node: KeyNode, where: _Where, position: Fraction) -> Fraction:
         self._staff_for(where).keys[position] = Key.from_tonic(_absolute(node.tonic), node.mode)
+        return position
+
+    def _transposition(
+        self, node: TranspositionNode, where: _Where, position: Fraction
+    ) -> Fraction:
+        self._staff_for(where).sounding = _absolute(node.pitch).midi - MIDDLE_C_MIDI
         return position
 
     def _clef(self, node: ClefNode, where: _Where, position: Fraction) -> Fraction:
@@ -822,6 +847,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     GraceNode: _Interpreter._grace,
     TimeNode: _Interpreter._time,
     KeyNode: _Interpreter._key,
+    TranspositionNode: _Interpreter._transposition,
     ClefNode: _Interpreter._clef,
     TempoNode: _Interpreter._tempo,
     PartialNode: _Interpreter._partial,

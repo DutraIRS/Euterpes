@@ -361,7 +361,11 @@ Bugs that stop real use first, then what the user asked for most recently.
 ## G. Interface
 
 - [x] **G1 Colours with a meaning** in all five themes, with a contrast test.
-- [x] **G2 Empty staves hidden**, as `\RemoveEmptyStaves` asks.
+- [✓] **G2 Empty staves hidden**, as `\RemoveEmptyStaves` asks. *Fixed 2026-11-23:* every
+  score hid its empty staves after the first line, asked or not (an added instrument vanished
+  from the second line); now only `\RemoveEmptyStaves` (from the second line) and
+  `\RemoveAllEmptyStaves` (the first too), in `\layout` or a staff's `\with`, hide them.
+  Seen in the window with an empty Violin staff kept on every line.
 - [ ] **G3 Translations.** Ticked before although no interface catalogue existed (see
  ): the interface is English only. Every string in the ten other languages.
   *Done when* a test finds no untranslated string.
@@ -481,6 +485,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   control (adding instrument staves, transposing instruments, part extraction), make each work
   in the real window or take it out, and bring `docs/composition.md` in line. *Done when* a UI
   test drives each control and the result reads back.
+  *2026-11-23, part one (driven in the window):* adding a staff worked but the staff was
+  unnamed, and its instrument never drawn; a part was rewritten from the model and lost slurs
+  and lyrics, with a broken header line; the page was a bare form with an empty list. Now:
+  `instrumentName` is read and drawn at the left of an indented first line, as LilyPond does;
+  a transposing instrument's staff gets `	ransposition` (read, and played at concert pitch)
+  and its written key; a part is the score's text with the other staves cut out; the page
+  explains itself, checks the range as soon as a staff is chosen (the instrument guessed from
+  its name) and lists notes by bar. Open: a UI test of every control, and the docs page.
 
 ## L. The score format: LilyPond, with mathematics as pictures
 
