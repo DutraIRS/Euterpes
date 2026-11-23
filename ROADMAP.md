@@ -42,9 +42,13 @@ Keep detailed notes on how to reproduce issues.
 
 ## How to read this page
 
-`[ ]` to do, `[~]` partly done, `[x]` done. *Checked* means seen working in the real window
-(offscreen probe and screenshot) on the date given. Screenshots the user attached are in the
-repository root (`image.png` to `image-4.png`), not committed.
+`[✓]` done beyond doubt: driven in the real window and looked at, with tests. `[x]` done, as far as
+is known: ticked by earlier agents or not re-checked since, or fixed without the user's
+confirmation. `[ ]` to do, including what is partly done (its notes say how far). *Checked* means
+seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
+the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
+
+**Count (2026-11-22):** 39 of 103 done beyond doubt (38 %), 27 more thought done (26 %), 37 to do (36 %). Done in all: 64 %.
 
 ## Next, in order
 
@@ -76,11 +80,11 @@ Bugs that stop real use first, then what the user asked for most recently.
   command, and each is undone by one Undo. *Checked 2026-11-21:* palette glyphs, a symbol
   armed before a note is chosen, writing into rests, clicks beside a head or on a stem, chord
   notes in `\relative`. The user reports parts of the palette doing nothing: see A11.
-- [~] **A1.a Previews and modes.** Drag pixmap with a hotspot, the target note lit, a ghost
+- [ ] **A1.a Previews and modes.** Drag pixmap with a hotspot, the target note lit, a ghost
   during a pitch drag; click a tool then the staff; the cursor placed by clicking the bare
   staff; Select and Write mouse modes. Open: A8 (the whole selection seen while dragging),
   A12 (freehand), adaptive de-cluttering of the view.
-- [x] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
+- [✓] **A2 Keyboard entry.** Arrows move the selection or the note (Ctrl for an octave),
   letters A to G add a note after the selection, digits choose the note value, `.` a dot, `+`
   and `-` accidentals, Delete makes a rest. *Done when* a 16-bar melody can be entered with
   the keyboard alone in a UI test. *Checked 2026-11-21:* the arrows in music whose voices start
@@ -98,9 +102,9 @@ Bugs that stop real use first, then what the user asked for most recently.
   for multiple voices per staff" and the user's 2026-11-22 note. *Done when* UI tests write
   into a second voice, select and export one instrument of a two-instrument score, and
   import it back as its own part.
-- [~] **A6 Bar tools.** Select whole bars, duplicate, delete and move them easily, "and other
+- [ ] **A6 Bar tools.** Select whole bars, duplicate, delete and move them easily, "and other
   things". Selecting bars with Alt works; the rest is open.
-- [x] **A7 Dragging a note to the other staff.** *Done 2026-11-22* as wanted below. Pulling a treble note down adds ledger lines
+- [✓] **A7 Dragging a note to the other staff.** *Done 2026-11-22* as wanted below. Pulling a treble note down adds ledger lines
   without end instead of moving it to the bass (F) staff (user, 2026-11-22). Found: a drop
   changes staff only when let go past the midpoint between the staves, and then keeps its old
   pitch; otherwise it changes the pitch on its own staff with no limit, while a fixed dot shows
@@ -111,11 +115,11 @@ Bugs that stop real use first, then what the user asked for most recently.
   Reopens the item "uma nota da clave de sol indo para a clave de fá não precisa de linhas
   adicionais", which was ticked but does not work. *Done when* a UI test drags a treble note
   down step by step and it lands on the bass staff at the right pitch.
-- [x] **A8 See the notes while dragging them.** *Done 2026-11-22:* a press on a note of the selection no longer cut the selection down to that note. After selecting one or more notes and starting
+- [✓] **A8 See the notes while dragging them.** *Done 2026-11-22:* a press on a note of the selection no longer cut the selection down to that note. After selecting one or more notes and starting
   to drag, the notes themselves are seen moving (every selected head, with its accidental and
   the ledger lines it needs), not one dot. *Done when* a screenshot mid-drag of a three-note
   selection shows three ghost heads at their new places.
-- [x] **A9 Title, subtitle and composer.** Change them in Write mode (on the page or from the
+- [✓] **A9 Title, subtitle and composer.** Change them in Write mode (on the page or from the
   ribbon), not only in the text; set the room between the title, the subtitle and the composer
   in Options, next to the margins; the page view and the PDF follow. *Done when* tests edit
   each by the interface and show each gap following its setting. *2026-11-22:* the room
@@ -124,7 +128,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   *Done 2026-11-22:* the Score tab's Titles button, or a double-click on the titles, opens a
   dialog; the fields are written into the `\header` as one Undo step (a picture over the
   composer's name stays).
-- [x] **A10 Directions for speed and character.** Tempo markings (Allegro, Andante, ♩ = 120,
+- [✓] **A10 Directions for speed and character.** Tempo markings (Allegro, Andante, ♩ = 120,
   rit., accel., a tempo) and expression texts (dolce, espressivo, cantabile, con fuoco,
   maestoso, agitato), from the ribbon with presets and free text, written as LilyPond
   (`\tempo "Allegro" 4 = 120`, `^\markup \italic "dolce"`), drawn in the live view and kept in
@@ -151,15 +155,15 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **A13 Formulas, sections and tables in Write mode.** Mathematics in TeX notation in
   annotations and between the music, as pictures (ADR 6, L3); sections and tables as markup.
   Depends on L.
-- [~] **A14 Engraving.** Ticked before by earlier agents: tuplets and complex rhythms (nested
+- [ ] **A14 Engraving.** Ticked before by earlier agents: tuplets and complex rhythms (nested
   tuplets fixed), articulation and dynamics placement, slurs and ties, ornaments and grace
   notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
   clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;
   staccato dots of some low notes in beamed chords sit oddly (Chopin bar 7, left hand).
-- [x] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
+- [✓] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
   the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
   reported broken: see A11.
-- [x] **A21 A piano score's first line showed four staves** (user, 2026-11-22: "the first
+- [✓] **A21 A piano score's first line showed four staves** (user, 2026-11-22: "the first
   row has doubled clefs"), two of them empty, in the Rachmaninoff Prelude. Its spare
   staves ask to be hidden even on the first line (`\with { \override
   VerticalAxisGroup.remove-first = ##t }`); that is read now. *Fixed 2026-11-22.*
@@ -175,7 +179,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
   groups that use the width, and the A11 tools where a musician looks for them. *Done when*
   screenshots at 100 % and 150 % in light and dark look orderly and every tool is reachable.
-- [x] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
+- [✓] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
   and drag to move the view in any direction. *Done when* a UI test pans both ways. *Done
   2026-11-22.*
 - [ ] **A19 Dragging sideways is hard** (user, 2026-11-22: "it's so hard to drag
@@ -187,14 +191,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   an Alberti bass). Not there today: `\chordmode` and `ChordNames` are kept in the text but
   neither drawn nor played. *Done when* chord symbols are read, drawn, played and entered
   from the ribbon, and a realised part can be generated from them.
-- [x] **A17 Pedal markings.** Insert and display pedal markings in the score, with correct placement and duration. *Done when* pedal markings are correctly engraved and visible in both the score and playback. *Done 2026-11-22:* the Pedal group of the Score tab writes
+- [✓] **A17 Pedal markings.** Insert and display pedal markings in the score, with correct placement and duration. *Done when* pedal markings are correctly engraved and visible in both the score and playback. *Done 2026-11-22:* the Pedal group of the Score tab writes
   `\sustainOn`, `\sustainOff` and a change; drawn as Ped. and a star under the dynamics;
   played by holding notes until the pedal lifts, both staves of a piano together. Open: the
   bracket style (`\set Staff.pedalSustainStyle = #'bracket`), sostenuto and una corda.
 
 ## B. Practice (M5, M6)
 
-- [x] **B1 What you played, as a shadow.** The notes you play are drawn on the staff at the
+- [✓] **B1 What you played, as a shadow.** The notes you play are drawn on the staff at the
   pitch and time you played them, so early, late and wrong notes can be seen. *Fixed
   2026-11-22:* each is a blue ring around its place (a right note shows around the written
   head) with a bar as long as the key was held; count-in notes leave none; checked on a Wait for
@@ -205,14 +209,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   have the elongated duration visible". *Done when* every played note leaves a visible ghost
   (a right one too), with a bar as long as the key was held, on every page and in follow mode,
   with keyboard, MIDI and microphone input, seen on screenshots.
-- [x] **B2 The current note throbs**, and other modes in Options. *Checked 2026-11-21.*
+- [✓] **B2 The current note throbs**, and other modes in Options. *Checked 2026-11-21.*
 - [x] **B3 Duration bars**, as in a piano roll, coloured by how each note was played.
 - [x] **B4 Each switch on its own**, remembered, in both Wait for me and Keep tempo.
 - [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked.)
 - [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked.)
 - [x] **B7 Where it is hard, and what to practice**, from counts kept on this computer.
   (Not re-checked.)
-- [x] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
+- [✓] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
   hearts burst from each note you hit (green in time, amber early or late), large enough to
   see, on every page; follow mode centres its one line like a game's track. *Checked
   2026-11-21.* The sparks crash was fixed before.
@@ -233,14 +237,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   model that splits the sound into notes, and into a score.
 - [ ] **B11 Transcribe audio** (microphone, WAV, MP3) into notation, one instrument for now.
 - [ ] **B12 Follow me (M8).** Adaptive tempo, and chords checked by microphone.
-- [x] **B13 The cursor style does nothing** (user, 2026-11-22). Options offers a bar, a dot, a
+- [✓] **B13 The cursor style does nothing** (user, 2026-11-22). Options offers a bar, a dot, a
   bouncing ball or an emoji for the cursor, and the chosen one does not show. A lead: the
   style is given to the score view only when practice starts (`practice_controller.py`), not
   for ordinary playback nor when Options changes it. *Done when* a UI test chooses each style
   in Options, plays, and a screenshot shows that cursor, in playback and in practice. *Done
   2026-11-22:* the lead was right; the style is now given to the view at start-up and the
   moment Options changes it, and the four styles were seen while the score plays.
-- [x] **B14 Restart practice** (user, 2026-11-22): there is no way to start a practice run
+- [✓] **B14 Restart practice** (user, 2026-11-22): there is no way to start a practice run
   again from the beginning (or from the loop's start). *Done when* a visible Restart in the
   practice panel (and a shortcut) puts the cursor back, clears the shadows and the counts of
   the run, and a UI test restarts mid-piece. *Done 2026-11-22:* Restart beside Stop, and
@@ -251,7 +255,7 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **C1 Your own soundfonts** in Options ▸ Sound, switched between from a list; the built-in
   synthesiser stays the fallback. (Not re-checked as a whole.)
 - [x] **C2 Export audio** as WAV and MP3, with the chosen sound. (Not re-checked.)
-- [x] **C3 One metronome, switched from the bottom bar.** On 2026-11-21 the bar's metronome was
+- [✓] **C3 One metronome, switched from the bottom bar.** On 2026-11-21 the bar's metronome was
   made a mere way to the Metronome page, which was a misreading: the bar must turn the
   metronome on and off, and it is the same metronome as the page's, so turning it off anywhere
   turns it off everywhere. As it stands the Write page has no way to stop the click with the
@@ -274,7 +278,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   tone's sound ("Tubular Bells") are separate choices that can contradict each other
   (`image-1.png`): tie them, so choosing an instrument offers its sound. *Done when* each
   instrument's tone is its own and a struck note plays on demand.
-- [x] **C6 The tuner's session history: remove** (the user decided on 2026-11-22). Take out
+- [✓] **C6 The tuner's session history: remove** (the user decided on 2026-11-22). Take out
   the summaries, the chart of past sessions and their stored data, and the docs that
   describe them. *Done when* no session history is kept, shown or documented. Was: *keep,
   change or remove.* *Done 2026-11-22:* the chart of past sessions, Clear history and the
@@ -285,24 +289,24 @@ Bugs that stop real use first, then what the user asked for most recently.
   measures the time spent turning pegs. Proposal: replace it with per-note tendencies in an
   intonation practice mode (which notes you play sharp or flat, over weeks), or remove it.
   Decide with the user.
-- [x] **C7 Tuner, in depth (M13).** The reference tone in every mode, fixed mode, A4 from 400 to
+- [✓] **C7 Tuner, in depth (M13).** The reference tone in every mode, fixed mode, A4 from 400 to
   480 Hz, strings of six instruments, the tone's sound chosen on the page, a chart and summary
   of the whole session, a needle that does not cross the note's name. *Checked 2026-11-21.*
-- [x] **C8 The Metronome page.** Tap tempo, beats per bar, accents, the stick dragged to start
+- [✓] **C8 The Metronome page.** Tap tempo, beats per bar, accents, the stick dragged to start
   it and to set the tempo, 30 to 250 a minute. *Checked 2026-11-21.*
 
-- [x] **C9 The pendulum starts from where it is let go** (user, 2026-11-22): pulled and
+- [✓] **C9 The pendulum starts from where it is let go** (user, 2026-11-22): pulled and
   released, it always starts from the right; it should swing from where it was released,
   towards the centre. *Done when* a test releases it on the left and it moves right. *Done
   2026-11-22.*
-- [x] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
+- [✓] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
   UI test clicks it and the metronome (one switch, C3) is off everywhere. *Done 2026-11-22: a
   click stops it; a press that moves still takes hold of the stick.*
 - [ ] **C11 More ways to see the beat on the Metronome page** (user, 2026-11-22): besides the
   pendulum, a bar that fills up with the bar's beats as vertical marks, a ball going left and
   right, a slice growing into a full circle over the bar. Chosen on the page and remembered.
   *Done when* each draws in step with the clicks and a UI test switches between them.
-- [x] **C12 Play starts with the piece, no count-in** (user, 2026-11-22: "when i play a
+- [✓] **C12 Play starts with the piece, no count-in** (user, 2026-11-22: "when i play a
   piece, the app first gives the metronome 2 bars before starting"). The count-in
   default is already 0 bars, so find where 2 bars come from (a stored setting, the
   metronome's arrow menu, or the metronome being on) and make Play begin at once. *Done
@@ -311,7 +315,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   menu or the Metronome page; the user had not noticed what it meant). The default stays 0:
   the music starts at once; a count-in plays only when one is chosen, and its tooltip says
   so.
-- [x] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
+- [✓] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
   open Clair de lune, go to Practice and start: the piece played on without the player,
   even in Wait for me; on Stop the metronome started again at its old beat. Practice must
   wait in Wait for me whatever the metronome does, and Stop stops the metronome too.
@@ -319,7 +323,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   2026-11-22:* Wait for me did wait when started from the panel (Clair de lune included); the
   bottom bar's Play on the Practice page only played the score. Now it starts a run; Stop
   ends the run and the metronome, and the end of a run stops the metronome.
-- [x] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
+- [✓] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
   and holding it already starts the clicks; they should start on release, at the tempo
   it was dragged to. *Done when* a test holds the stick and hears nothing, then releases
   it and hears the clicks. *Done 2026-11-22.*
@@ -332,13 +336,13 @@ Bugs that stop real use first, then what the user asked for most recently.
   (Not re-checked.)
 - [x] **D3 Record into notation** from a MIDI keyboard or the microphone, quantised as the MIDI
   importer does; triplet grids are not offered yet. (Not re-checked.)
-- [x] **D4 LilyPond engraving, when installed:** Export ▸ PDF engraved by LilyPond, and a
+- [✓] **D4 LilyPond engraving, when installed:** Export ▸ PDF engraved by LilyPond, and a
   preview. *Fixed 2026-11-21:* it failed with every LilyPond from 2.23.12 on, which dropped the
   safe mode Euterpes asked for. *Checked* with LilyPond 2.26.
 
 ## E. Command line (M11)
 
-- [x] **E1 `euterpes-cli`.** `check`, `convert`, `export`, `render`, `--json` output and exit
+- [✓] **E1 `euterpes-cli`.** `check`, `convert`, `export`, `render`, `--json` output and exit
   codes. *Checked 2026-11-21:* `export` to MIDI, and to PDF through LilyPond 2.26.
 
 ## F. Installing and uninstalling
@@ -348,7 +352,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   user's real settings (a probe install under another name was run instead).
 - [x] **F2 The uninstaller asks about data** with a checkbox; the default keeps it. Its oddly
   shaped window, which hid the box, was fixed.
-- [x] **F3 Soundfonts from the installer.** None, Light (TimGM6mb, 6 MB), Standard (GeneralUser
+- [✓] **F3 Soundfonts from the installer.** None, Light (TimGM6mb, 6 MB), Standard (GeneralUser
   GS 2.0.3, 32 MB, the default) and Best (MuseScore General, 216 MB): pinned addresses,
   SHA-256 checked, a progress page, the preference written where the program reads it.
   *Checked 2026-11-21* with a probe install. See C4 for the silence reported since.
@@ -363,18 +367,18 @@ Bugs that stop real use first, then what the user asked for most recently.
   *Done when* a test finds no untranslated string.
 - [x] **G4 The text slides away** to the left and comes back at its width.
 - [x] **G5 The score has its own theme**, apart from the program's.
-- [x] **G6a The text tab.** A rounded tab pops out of the divide halfway down, with grip dots
+- [✓] **G6a The text tab.** A rounded tab pops out of the divide halfway down, with grip dots
   and an arrow: click to hide or show the text, drag to resize. *Checked 2026-11-21.*
-- [x] **G6 The tab's arrow faces the wrong way at start** (`image.png`). *Fixed 2026-11-22:*
+- [✓] **G6 The tab's arrow faces the wrong way at start** (`image.png`). *Fixed 2026-11-22:*
   the cause below was the one; the tab is told the text's state when it is restored. Likely cause: when the
   program starts with the text hidden the toggle's state does not change, so no signal reaches
   the tab and it keeps the arrow it was built with. *Done when* the arrow points where the text
   will move from the first frame, in tests starting with the text shown and hidden.
-- [x] **G7 A4 paper and 2 cm margins by default.** *Done 2026-11-22.* The margins are already 20 mm on all four
+- [✓] **G7 A4 paper and 2 cm margins by default.** *Done 2026-11-22.* The margins are already 20 mm on all four
   sides, in the page view and the PDF; the paper's default is "fit the window" and must become
   A4. A paper already chosen is kept. *Done when* a fresh start shows A4 sheets with 2 cm
   margins and the PDF matches.
-- [x] **G8 Open in a layout that fits the screen.** Qt reports each screen's free area and
+- [✓] **G8 Open in a layout that fits the screen.** Qt reports each screen's free area and
   scale: open maximised, or at a size that fits that area, remember the last size and place,
   and choose the score's zoom so a sheet fits. *Done when* a test with a small and a large
   screen opens fitted. *Done 2026-11-22: maximised on a screen smaller than 1360 by
@@ -383,10 +387,10 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **G9 Options has every option.** Themes (now only in View ▸ Theme), the score's theme and
   every other preference belong in Options too. *Done when* a test finds each setting of
   `settings.py` shown in Options.
-- [x] **G10 The View tab's Text button on the Practice page.** *Done 2026-11-22:* hidden there. It shows and hides the LilyPond
+- [✓] **G10 The View tab's Text button on the Practice page.** *Done 2026-11-22:* hidden there. It shows and hides the LilyPond
   text, which cannot show while practising, so there it does nothing (`image-2.png`): hide it
   on that page.
-- [x] **G11 The score view.** Pages of real paper (A3 to Tabloid, custom, sideways) with the PDF
+- [✓] **G11 The score view.** Pages of real paper (A3 to Tabloid, custom, sideways) with the PDF
   on the same paper; follow mode with the signs held at the left; a bouncing cursor landing on
   each note; effects on every page. *Checked 2026-11-21.*
 - [x] **G12 The Write page's ribbon** of tabs and captioned groups (its design: A16); the text
@@ -395,22 +399,22 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **G13 The first score is the Song of Seikilos**, with its Greek words and their
   transliteration; Petzold's Minuet is in the library.
 
-- [x] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
+- [✓] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
   against the left edge and the Metronome button against its menu arrow; give the bar
   padding and centre its controls vertically. *Done when* a screenshot shows even margins. *Done 2026-11-22: 12 px at both ends; the
   metronome's arrow is its own part with a divider; the text panel's "Auto-break lines"
   box padded and centred in its strip.*
-- [x] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
+- [✓] **G15 Undo and Redo greyed out when there is nothing to undo or redo** (user,
   2026-11-22), on the ribbon and in the Edit menu. *Done when* a UI test sees them follow
   the editor's history. *Done 2026-11-22.*
-- [x] **G16 The Seikilos page** (user, 2026-11-22): ~~the title is not "Seikilos song" (use
+- [✓] **G16 The Seikilos page** (user, 2026-11-22): ~~the title is not "Seikilos song" (use
   "The Epitaph of Seikilos")~~ *done; the user's drawing of Seikilos stands over the
   composer's name (`\image` in the composer's markup); the summary, the distich and the
   link are `\markup` paragraphs after the music, drawn under it; one page (checked by a PDF
   export)*; under the score, the summary of the Wikipedia article with
   the distich and a link to the article, to show what text under a score can do; all of it
   on one page. Mind the licence: write our own summary rather than copy the article.
-- [x] **G17 The icon with a gradient, as Rational Web's** (user, 2026-11-22): the idea of
+- [✓] **G17 The icon with a gradient, as Rational Web's** (user, 2026-11-22): the idea of
   the Rational Web owl's tile, not its green: Euterpes' lilac as a diagonal gradient from
   `#b19bd6` (top left) to `#6f539e` (bottom right), a white shine fading out over its top
   half (white at 18 % opacity to 0), the lyre in white on it. In `tools/make_icon.py`, the
@@ -419,7 +423,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   `tools/lyre.svg` and every icon made from it (`icon.ico` for the window, the executable
   and the installer; `icon-256.png`; the site's SVG, favicon and preview). The interface's
   and the site's purple accent are unchanged. (A green version was made first by mistake.)
-- [x] **G18 The pointer over a link** (user, 2026-11-22): over the Wikipedia link under
+- [✓] **G18 The pointer over a link** (user, 2026-11-22): over the Wikipedia link under
   the Seikilos music the mouse pointer stays an arrow; it should become a pointing hand,
   as links do. *Done when* a UI test moves the mouse over the link and sees the hand, and
   off it the arrow again. *Done 2026-11-22.*
@@ -432,7 +436,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   page of prompts to draw better ones. The images are in `./euterpes/resources/quest`: convert
   them to PNG, rename them, and check each against what was wanted, pointing out what needs
   adjusting.
-- [x] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
+- [✓] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
   program, the docs of every language and the website.*
 
 ## I. Website, docs, screenshots and videos
@@ -441,7 +445,7 @@ Bugs that stop real use first, then what the user asked for most recently.
   RationalWeb" linking to it; builds with no warnings, no broken links.
 - [x] **I2 The docs.** English complete; overview, tutorial, getting started and FAQ in every
   language.
-- [~] **I3 Screenshots** of every page, light and dark, by `tools/screenshots.py`. They show the
+- [ ] **I3 Screenshots** of every page, light and dark, by `tools/screenshots.py`. They show the
   old interface ("Practise", the old bottom bar, the round button). First a full review of the
   interface, then redo them in all languages with varied themes.
 - [ ] **I4 Videos.** Short clips of real use with narration by a local neural voice (Piper in
@@ -470,7 +474,7 @@ Decided in `docs/adr/006-score-format.md`: the score file stays plain LilyPond, 
 only the score's appearance. Library data (practice logs, recordings, audio) stays outside it,
 in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 
-- [x] **L1 The design (ADR).** ADR 6, accepted 2026-11-22.
+- [✓] **L1 The design (ADR).** ADR 6, accepted 2026-11-22.
 - [ ] **L2 Page furniture Euterpes' engraver reads:** headers, footers and page numbers from
   `\paper` (`oddHeaderMarkup`, `oddFooterMarkup`), margins and indents, simple sections and
   tables as markup columns, emoji in text.
