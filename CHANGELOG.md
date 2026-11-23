@@ -8,6 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The tutorial card sets its story in justified paragraphs with space between them (H5).
 - The Composition page's every control is tested in the window, and its documentation
   describes the page as it is (K1).
 - Rehearsal marks (Score ▸ Repeats): the next letter, bold in a box; and key changes from

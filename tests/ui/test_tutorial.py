@@ -150,3 +150,15 @@ def test_the_card_takes_the_new_theme(quest):
     shown.set_theme("light")
     assert theme.current().surface in adventure.card.styleSheet()
     assert theme._DARK.surface not in adventure.card.styleSheet()
+
+
+def test_the_story_reads_as_justified_escaped_paragraphs() -> None:
+    """H5: each line a justified paragraph, a gap between them, the text never markup."""
+    from euterpes.ui.quest_card import PARAGRAPH_GAP, story_html
+
+    shown = story_html("First <b>line</b>.\n\nSecond line.")
+    assert shown.count("<p ") == 2
+    assert shown.count('align="justify"') == 2
+    assert "&lt;b&gt;" in shown
+    assert f"margin-bottom:{PARAGRAPH_GAP}px" in shown
+    assert shown.endswith('margin-bottom:0px">Second line.</p>')

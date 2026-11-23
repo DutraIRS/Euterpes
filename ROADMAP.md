@@ -504,8 +504,9 @@ Bugs that stop real use first, then what the user asked for most recently.
   picture draws Orpheus twice, the crack is in a post rather than the lyre.
 - [✓] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
   program, the docs of every language and the website.*
-- [ ] **H5 The card's text justified, with space between paragraphs** (user, 2026-11-23, as
-  for ZettelApp's adventure card).
+- [✓] **H5 The card's text justified, with space between paragraphs** (user, 2026-11-23, as
+  for ZettelApp's adventure card). *Done 2026-11-23;* to look at on each desktop, see
+  [PLATFORM_CHECKS.md](PLATFORM_CHECKS.md).
 
 ## I. Website, docs, screenshots and videos
 
