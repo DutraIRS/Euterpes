@@ -22,7 +22,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from euterpes import APP_NAME, __version__
+from euterpes import APP_NAME, __version__, cli_tools
 from euterpes.core.lilypond import Document, Severity, parse
 
 EXPORTS = (".pdf", ".png", ".svg", ".mid", ".midi", ".wav", ".mp3", ".musicxml", ".xml", ".ly")
@@ -297,6 +297,7 @@ def parser() -> argparse.ArgumentParser:
     rendering.add_argument("-o", "--output", type=Path, required=True)
     rendering.add_argument("--soundfont", type=Path, help="play it with this SoundFont 2 file")
     rendering.add_argument("--preset", help="the soundfont's preset as bank:program; default first")
+    cli_tools.add_commands(commands)
     return found
 
 
@@ -309,6 +310,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _fail(f"no such file: {path}", arguments.json)
     if arguments.command == "check":
         return check(arguments.scores, arguments.json)
+    handled = cli_tools.run(arguments)
+    if handled is not None:
+        return handled
     if arguments.command == "convert":
         return convert(arguments.source, arguments.output, arguments.piece, arguments.json)
     if arguments.command == "export":
