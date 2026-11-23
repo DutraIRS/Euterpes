@@ -733,6 +733,7 @@ class MainWindow(QMainWindow):
         playback = bar.addMenu(_("&Playback"))
         self._action(playback, _("&Play or pause"), self._player_toggle, "Ctrl+Space")
         self._action(playback, _("&Stop"), self._player_stop, "Ctrl+.")
+        self._action(playback, _("&Restart practice"), self._restart_practice, "Ctrl+R")
         playback.addSeparator()
         self._action(
             playback, _("Mute or unmute the &sound"), self._bar_sound_toggle, "Ctrl+Shift+M"
@@ -1038,6 +1039,11 @@ class MainWindow(QMainWindow):
             self._practice.stop()
         self._player.stop()
         self._metronome.stop()
+
+    def _restart_practice(self) -> None:
+        """Begin the practice run again from the start, on the Practice page."""
+        if self._page == PRACTICE:
+            self._practice.restart()
 
     def _apply_cursor_style(self) -> None:
         """Show the cursor as Options says, in playback and in practice alike."""

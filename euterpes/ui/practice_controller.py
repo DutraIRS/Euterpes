@@ -71,6 +71,7 @@ class PracticeController(QObject):
         self._calibrating: CalibrationDialog | None = None
         panel.start_clicked.connect(self.start)
         panel.stop_clicked.connect(self.stop)
+        panel.restart_clicked.connect(self.restart)
         panel.input_chosen.connect(lambda _choice: self.open_input())
         panel.refresh_clicked.connect(self.refresh_ports)
         panel.calibrate_clicked.connect(self.calibrate)
@@ -190,6 +191,17 @@ class PracticeController(QObject):
         self._view.key_sink = self._keyboard
         self._keyboard.setFocus()
         self.running_changed.emit(True)
+
+    def restart(self) -> None:
+        """Begin the run again from the start; with no run going, start one.
+
+        The marks are cleared and the unfinished run is not counted in the history.
+        """
+        if self._practice.active:
+            self._was_running = False  # an abandoned run does not count
+            if self._listener is not None and self._panel.input() == MICROPHONE:
+                self._listener.stop()
+        self.start()
 
     def stop(self) -> None:
         """Stop the run where it is."""

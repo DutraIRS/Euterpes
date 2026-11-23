@@ -240,10 +240,11 @@ Bugs that stop real use first, then what the user asked for most recently.
   in Options, plays, and a screenshot shows that cursor, in playback and in practice. *Done
   2026-11-22:* the lead was right; the style is now given to the view at start-up and the
   moment Options changes it, and the four styles were seen while the score plays.
-- [ ] **B14 Restart practice** (user, 2026-11-22): there is no way to start a practice run
+- [x] **B14 Restart practice** (user, 2026-11-22): there is no way to start a practice run
   again from the beginning (or from the loop's start). *Done when* a visible Restart in the
   practice panel (and a shortcut) puts the cursor back, clears the shadows and the counts of
-  the run, and a UI test restarts mid-piece.
+  the run, and a UI test restarts mid-piece. *Done 2026-11-22:* Restart beside Stop, and
+  *Playback ▸ Restart practice* (Ctrl+R); the abandoned run is not counted.
 
 ## C. Sound: playback, metronome and tuner
 

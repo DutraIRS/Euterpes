@@ -33,7 +33,8 @@ Every menu also has access keys: press **Alt**, then the underlined letter. Hove
 | Action | Shortcut |
 |---|---|
 | Play or pause | Ctrl+Space |
-| Stop and go back to the start | Ctrl+. |
+| Stop and go back to the start (and stop the metronome) | Ctrl+. |
+| Restart the practice run | Ctrl+R |
 | Mute or unmute all sound | Ctrl+Shift+M |
 
 ## The score

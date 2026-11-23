@@ -103,3 +103,35 @@ def test_play_on_the_practice_page_starts_a_run_and_stop_stops_everything(window
     heard = len(synth.of("click"))
     _run(shown, clock, 2.0)
     assert len(synth.of("click")) == heard
+
+
+def test_restart_begins_the_run_again_from_the_start(window):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from euterpes.ui.main_window import PRACTICE
+
+    shown, clock, _synth = window
+    shown._metronome.set_on(True)
+    shown.show_page(PRACTICE)
+    panel = shown._practice._panel
+    assert not panel._restart.isVisible(), "no Restart before a run"
+    shown._practice.start()
+    assert panel._restart.isVisible()
+    # Play the awaited notes for a while so the run moves on.
+    for _ in range(6):
+        for pitch in sorted(shown._practice._practice.hints):
+            shown._practice._key(pitch, 90)
+            shown._practice._key(pitch, 0)
+        _run(shown, clock, 0.6)
+    moved = shown._player.position()
+    assert moved > 0.5 and shown._practice._practice.summary().expected
+    QTest.mouseClick(panel._restart, Qt.MouseButton.LeftButton)
+    _run(shown, clock, 0.1)
+    assert shown._practice.running
+    assert shown._player.position() < 0.3, "back at the start"
+    assert not shown._practice._practice.marks, "the marks are cleared"
+    assert shown.metronome_on, "a restart is not a stop"
+    shown.show_page(PRACTICE)
+    shown._restart_practice()  # Ctrl+R does the same
+    assert shown._practice.running

@@ -83,6 +83,8 @@ class PracticePanel(QWidget):
 
     start_clicked = Signal()
     stop_clicked = Signal()
+    restart_clicked = Signal()
+    """Begin the run again from the top, or from the loop's start."""
     input_chosen = Signal(str)
     """The input picked: :data:`KEYBOARD`, :data:`MICROPHONE` or a MIDI port with its prefix."""
     display_changed = Signal()
@@ -111,6 +113,7 @@ class PracticePanel(QWidget):
         self._pulse = QCheckBox(_("Make the current note pulse"))
         self._bars = QCheckBox(_("Show note lengths as bars"))
         self._start = QPushButton(_("Start practicing"))
+        self._restart = QPushButton(_("Restart"))
         self._score = QLabel("–")
         self._detail = QLabel()
         self._counts = QLabel()
@@ -171,7 +174,12 @@ class PracticePanel(QWidget):
         inner.addWidget(_section(_("Loop")))
         inner.addWidget(self.loop)
         self._start.setProperty("tone", "go")
-        inner.addWidget(self._start)
+        self._restart.setToolTip(_("Begin the run again from the start (Ctrl+R)"))
+        self._restart.setVisible(False)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self._start, 1)
+        buttons.addWidget(self._restart)
+        inner.addLayout(buttons)
         inner.addWidget(self._results())
         inner.addWidget(self.suggestions)
         inner.addStretch(1)
@@ -206,6 +214,7 @@ class PracticePanel(QWidget):
 
     def _connect(self) -> None:
         self._start.clicked.connect(self._start_or_stop)
+        self._restart.clicked.connect(self.restart_clicked)
         self._refresh.clicked.connect(self.refresh_clicked)
         self._calibrate.clicked.connect(self.calibrate_clicked)
         self.suggestions.loop_requested.connect(self.loop_requested)
@@ -308,6 +317,7 @@ class PracticePanel(QWidget):
         """Show the button as Start or Stop."""
         self._start.setProperty("running", running)
         self._start.setText(_("Stop") if running else _("Start practicing"))
+        self._restart.setVisible(running)
 
     def show_summary(self, summary: Summary) -> None:
         """Show the figures of the current or last run."""
