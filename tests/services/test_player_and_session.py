@@ -94,10 +94,18 @@ def test_the_metronome_clicks_with_the_score(player, clock, synth):
 
 def test_a_count_in_plays_a_bar_of_clicks_before_the_music(player, clock, synth):
     player.set_count_in(1)
-    player.play()
+    player.play(count_in=True)  # as a practice run starts
     run(player, clock, 2.05)
     assert [call[2] for call in synth.of("click")] == [50.0, 50.5, 51.0, 51.5]
     assert synth.of("on")[0][4] == 52.0
+
+
+def test_play_starts_straight_with_the_music_whatever_the_count_in(player, clock, synth):
+    player.set_count_in(3)
+    player.play()
+    run(player, clock, 0.1)
+    assert synth.of("on")[0][4] == 50.0, "the first note sounds at once"
+    assert not synth.of("click")
 
 
 def test_the_stand_alone_metronome_clicks_regularly_and_stops(player, clock, synth):

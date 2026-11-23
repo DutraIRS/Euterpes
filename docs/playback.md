@@ -31,7 +31,7 @@ While it is on, it clicks along with the score when the score plays, on every be
 
 **The Metronome page** has a large swinging pendulum, the tempo with its Italian name, **−** (slower) and **+** (faster), beats per bar and **Tap** (tap the tempo you want, and the metronome follows). You can also take hold of the stick: the height you drag it to sets the tempo (higher is slower, as with the weight of a clockwork metronome), and letting go starts the metronome at that tempo, swinging from the side you let go on. A click on the swinging stick stops it. Tempos go from 30 to 250 a minute.
 
-**Count-in** (on the page, or from the arrow of the bottom bar's button) sets the bars of clicks, up to four, before the music starts from the top.
+**Count-in** (on the page, or from the arrow of the bottom bar's button) sets the bars of clicks, up to four, before a practice run starts. Play always starts straight with the music.
 
 While the metronome ticks, on whatever page, a small pendulum swings beside its button in the bottom bar. Turn the small pendulum off in Options.
 

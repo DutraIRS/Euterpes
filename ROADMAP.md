@@ -297,12 +297,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   pendulum, a bar that fills up with the bar's beats as vertical marks, a ball going left and
   right, a slice growing into a full circle over the bar. Chosen on the page and remembered.
   *Done when* each draws in step with the clicks and a UI test switches between them.
-- [ ] **C12 Play starts with the piece, no count-in** (user, 2026-11-22: "when i play a
+- [x] **C12 Play starts with the piece, no count-in** (user, 2026-11-22: "when i play a
   piece, the app first gives the metronome 2 bars before starting"). The count-in
   default is already 0 bars, so find where 2 bars come from (a stored setting, the
   metronome's arrow menu, or the metronome being on) and make Play begin at once. *Done
   when* a UI test presses Play with the metronome on and off and the first note sounds at
-  the start.
+  the start. *Done 2026-11-22:* the user's stored count-in was 3 bars (set from the arrow
+  menu or the Metronome page, left as it is). Play now always starts with the music; the
+  count-in is only for practice runs, and says so.
 - [x] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
   open Clair de lune, go to Practice and start: the piece played on without the player,
   even in Wait for me; on Stop the metronome started again at its old beat. Practice must

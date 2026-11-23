@@ -154,3 +154,17 @@ def test_a_click_on_the_swinging_pendulum_stops_it_everywhere(window):
     stick = shown._metronome.pendulum
     QTest.mouseClick(stick, Qt.MouseButton.LeftButton, pos=stick.rect().center())
     assert not shown.metronome_on and not shown._bar.metronome_on
+
+
+def test_play_starts_with_the_piece_even_with_a_count_in_and_the_metronome_on(window):
+    shown, clock, synth = window
+    shown._set_count_in(3)
+    for metronome in (True, False):
+        shown._metronome.set_on(metronome)
+        start = clock.now()
+        shown._player_toggle()
+        _run(shown, clock, 0.3)
+        assert synth.of("on") and synth.of("on")[0][4] == pytest.approx(start, abs=0.1)
+        shown._player_stop()
+        synth.calls.clear()
+    shown._set_count_in(0)
