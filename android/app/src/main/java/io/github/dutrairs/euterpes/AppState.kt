@@ -376,6 +376,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         tone.strike(frequency(toneMidi))
     }
 
+    /** Leaving the app silences it: the music pauses, the metronome and the tone stop. */
+    fun pauseForBackground() {
+        if (player.playing) player.pause()
+        playing = false
+        if (metronomeOn) setMetronome(false)
+        if (toneOn) toggleTone()
+    }
+
+    /** Whether the Options dialog is open. */
+    var optionsOpen by mutableStateOf(false)
+
     fun release() {
         player.release()
         metronome.close()
