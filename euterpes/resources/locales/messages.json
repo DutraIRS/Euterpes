@@ -386,7 +386,7 @@
  "A4 =": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:267"
+   "euterpes/ui/tuner.py:248"
   ]
  },
  "About {name}": {
@@ -422,7 +422,7 @@
  "Add a soundfont under Options ▸ Sound to give the tone an instrument's sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:404"
+   "euterpes/ui/tuner.py:385"
   ]
  },
  "Add a soundfont…": {
@@ -519,7 +519,7 @@
  "Any note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:166"
+   "euterpes/ui/tuner.py:163"
   ]
  },
  "Any octave counts": {
@@ -597,7 +597,7 @@
  "Bass guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:168"
+   "euterpes/ui/tuner.py:165"
   ]
  },
  "Beats per bar": {
@@ -694,7 +694,7 @@
  "Cello": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:172"
+   "euterpes/ui/tuner.py:169"
   ]
  },
  "Change library location…": {
@@ -777,12 +777,6 @@
   "plural": null,
   "where": [
    "euterpes/core/practice/suggest.py:69"
-  ]
- },
- "Clear history": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:212"
   ]
  },
  "Clef": {
@@ -876,7 +870,7 @@
  "Compare with the chosen note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:203"
+   "euterpes/ui/tuner.py:196"
   ]
  },
  "Composer": {
@@ -1237,12 +1231,6 @@
    "euterpes/ui/practice_panel.py:173"
   ]
  },
- "Each session you tune appears here": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner_charts.py:204"
-  ]
- },
  "each time": {
   "plural": null,
   "where": [
@@ -1572,19 +1560,19 @@
  "going flat by {cents} ¢ a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:232"
+   "euterpes/ui/tuner_charts.py:161"
   ]
  },
  "going sharp by {cents} ¢ a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:236"
+   "euterpes/ui/tuner_charts.py:165"
   ]
  },
  "Guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:167"
+   "euterpes/ui/tuner.py:164"
   ]
  },
  "Half note (2)": {
@@ -1652,12 +1640,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/main_window.py:1438"
-  ]
- },
- "In tune, session by session": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:237"
   ]
  },
  "in tune, ±{cents} ¢": {
@@ -1765,7 +1747,7 @@
  "Last session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:488"
+   "euterpes/ui/tuner.py:466"
   ]
  },
  "late": {
@@ -1886,8 +1868,8 @@
  "Listen": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:202",
-   "euterpes/ui/tuner.py:443"
+   "euterpes/ui/tuner.py:195",
+   "euterpes/ui/tuner.py:424"
   ]
  },
  "Listening: click to mute the microphone": {
@@ -2007,7 +1989,7 @@
  "Measure against the note or string chosen below": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:262"
+   "euterpes/ui/tuner.py:243"
   ]
  },
  "Measure the input delay": {
@@ -2545,8 +2527,8 @@
  "Play tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:209",
-   "euterpes/ui/tuner.py:376"
+   "euterpes/ui/tuner.py:202",
+   "euterpes/ui/tuner.py:357"
   ]
  },
  "Play with": {
@@ -2627,7 +2609,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:171",
-   "euterpes/ui/tuner.py:396"
+   "euterpes/ui/tuner.py:377"
   ]
  },
  "q has no chord before it to repeat": {
@@ -3132,10 +3114,10 @@
    "euterpes/ui/sound_options.py:31"
   ]
  },
- "Sound is analysed on this computer while the tuner listens, and never stored. Only the numbers of each session are kept, here.": {
+ "Sound is analysed on this computer while the tuner listens, and never stored.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:245"
+   "euterpes/ui/tuner.py:229"
   ]
  },
  "Sound muted: click to hear it again": {
@@ -3153,7 +3135,7 @@
  "Sound of the tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:303"
+   "euterpes/ui/tuner.py:284"
   ]
  },
  "Sound of the tuner's tone": {
@@ -3171,7 +3153,7 @@
  "Sound the chosen note at the tuning of A4": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:300"
+   "euterpes/ui/tuner.py:281"
   ]
  },
  "Sound the notes I play": {
@@ -3294,7 +3276,7 @@
  "steady": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:240"
+   "euterpes/ui/tuner_charts.py:169"
   ]
  },
  "Still rendering the last export: please wait.": {
@@ -3325,7 +3307,7 @@
  "Stop listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:443"
+   "euterpes/ui/tuner.py:424"
   ]
  },
  "Stop practicing to change the score": {
@@ -3337,7 +3319,7 @@
  "Stop tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:376"
+   "euterpes/ui/tuner.py:357"
   ]
  },
  "Subtitle": {
@@ -3730,7 +3712,7 @@
  "The sound of the tone: the pure tone, or an instrument of your soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:402"
+   "euterpes/ui/tuner.py:383"
   ]
  },
  "The staff grows wide as the road to Tartarus. On it waits the tenth skill.": {
@@ -3943,8 +3925,8 @@
  "This session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:230",
-   "euterpes/ui/tuner.py:477"
+   "euterpes/ui/tuner.py:222",
+   "euterpes/ui/tuner.py:458"
   ]
  },
  "Three crotchets a bar": {
@@ -4019,7 +4001,7 @@
  "Tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:281"
+   "euterpes/ui/tuner.py:262"
   ]
  },
  "Too far from the staff to read; move it in two steps": {
@@ -4088,7 +4070,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:16",
-   "euterpes/ui/tuner.py:224"
+   "euterpes/ui/tuner.py:216"
   ]
  },
  "Turn": {
@@ -4142,7 +4124,7 @@
  "Ukulele": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:169"
+   "euterpes/ui/tuner.py:166"
   ]
  },
  "Undo": {
@@ -4214,13 +4196,13 @@
  "Viola": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:171"
+   "euterpes/ui/tuner.py:168"
   ]
  },
  "Violin": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:170"
+   "euterpes/ui/tuner.py:167"
   ]
  },
  "Wait for me": {
@@ -4456,7 +4438,7 @@
  "{date}: {minutes} min, {share} in tune, {drift}": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:241"
+   "euterpes/ui/tuner_charts.py:170"
   ]
  },
  "{found} of {expected} notes · on time {on_time} %": {

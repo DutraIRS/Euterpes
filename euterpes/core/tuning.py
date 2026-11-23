@@ -129,29 +129,6 @@ class SessionSummary:
     in_tune_share: float
     drift_per_minute: float
 
-    def to_mapping(self) -> dict[str, float]:
-        """The summary as plain numbers, for keeping between sessions."""
-        return {
-            "readings": self.readings,
-            "minutes": self.minutes,
-            "mean_cents": self.mean_cents,
-            "spread_cents": self.spread_cents,
-            "in_tune_share": self.in_tune_share,
-            "drift_per_minute": self.drift_per_minute,
-        }
-
-    @staticmethod
-    def from_mapping(data: dict[str, float]) -> SessionSummary:
-        """A summary read back from :meth:`to_mapping`."""
-        return SessionSummary(
-            int(data["readings"]),
-            float(data["minutes"]),
-            float(data["mean_cents"]),
-            float(data["spread_cents"]),
-            float(data["in_tune_share"]),
-            float(data["drift_per_minute"]),
-        )
-
 
 CHART_POINTS = 600
 """The most points a session's chart keeps: however long the session, all of it fits."""

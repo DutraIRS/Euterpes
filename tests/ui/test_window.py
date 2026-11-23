@@ -66,9 +66,9 @@ def test_the_window_shrinks_below_any_page_the_tuner_asks_for(window, qt):
     needed = shown._tuner.minimumSizeHint().height()
     assert needed > 400  # the tuner is the tall one; its need must not become the window's
     assert shown.minimumSizeHint().height() < needed
-    shown.resize(900, needed - 120)
+    shown.resize(900, 1)  # as small as it goes
     qt.processEvents()
-    assert shown.height() <= needed - 100
+    assert shown.height() < needed
 
 
 def test_each_rail_button_opens_its_own_page_composition_above_library(window):

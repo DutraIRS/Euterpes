@@ -274,10 +274,12 @@ Bugs that stop real use first, then what the user asked for most recently.
   tone's sound ("Tubular Bells") are separate choices that can contradict each other
   (`image-1.png`): tie them, so choosing an instrument offers its sound. *Done when* each
   instrument's tone is its own and a struck note plays on demand.
-- [ ] **C6 The tuner's session history: remove** (the user decided on 2026-11-22). Take out
+- [x] **C6 The tuner's session history: remove** (the user decided on 2026-11-22). Take out
   the summaries, the chart of past sessions and their stored data, and the docs that
   describe them. *Done when* no session history is kept, shown or documented. Was: *keep,
-  change or remove.* The user asked twice what it
+  change or remove.* *Done 2026-11-22:* the chart of past sessions, Clear history and the
+  stored summaries are gone (a history left by an older version is deleted when the tuner
+  opens); the live chart and summary while listening stay, in memory only. The user asked twice what it
   is for. As built, a "session" is whatever happens between Listen and Stop listening, and the
   summary is the share of readings within 5 cents and the drift; tuning a guitar mostly
   measures the time spent turning pegs. Proposal: replace it with per-note tendencies in an

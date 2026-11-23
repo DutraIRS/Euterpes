@@ -1,4 +1,4 @@
-"""The tuner page: the tone to tune by, fixed mode, and the history of sessions."""
+"""The tuner page: the tone to tune by, fixed mode, and the live summary (nothing is kept)."""
 
 import pytest
 
@@ -6,7 +6,7 @@ from euterpes import settings
 from euterpes.core.frames import PitchFrame
 from euterpes.core.tuning import frequency_of
 from euterpes.dsp.tone import ReferenceTone
-from euterpes.ui.tuner import SESSION_READINGS, TunerPage
+from euterpes.ui.tuner import OLD_HISTORY, TunerPage
 
 
 @pytest.fixture
@@ -55,22 +55,23 @@ def test_fixed_mode_measures_against_the_chosen_note(page):
     assert page.gauge.reading.name == "G"
 
 
-def test_a_session_is_summarised_and_kept_when_listening_stops(page):
+def test_listening_is_summarised_when_it_stops_and_nothing_is_kept(page):
     page._listen.setChecked(True)
-    for index in range(SESSION_READINGS + 5):
+    for index in range(25):
         page.show_frame(PitchFrame(index * 0.05, frequency_of(69) * 1.001, 0.5))
     page._listen.setChecked(False)
-    assert len(page.sessions._sessions) == 1
     assert page._summary.text().startswith("Last session")
-    page._clear_history()
-    assert page.sessions._sessions == []
+    assert not settings.store().contains(OLD_HISTORY)
+    assert not hasattr(page, "sessions"), "no chart of past sessions"
 
 
-def test_a_moment_of_listening_is_not_a_session(page):
-    page._listen.setChecked(True)
-    page.show_frame(PitchFrame(0.0, 440.0, 0.5))
-    page._listen.setChecked(False)
-    assert page.sessions._sessions == []
+def test_a_history_kept_by_an_older_version_is_removed(qt):
+    settings.store().setValue(OLD_HISTORY, '[{"date": "2026-11-01"}]')
+    shown = TunerPage()
+    try:
+        assert not settings.store().contains(OLD_HISTORY)
+    finally:
+        shown.close()
 
 
 def test_the_chart_and_the_summary_cover_the_whole_session(page):

@@ -74,7 +74,6 @@ UPDATE_NOTIFIED = "updates/notifiedVersion"
 TUNER_TONE = "tuner/toneMidi"  # the note the tuner sounds, as a MIDI number
 TUNER_INSTRUMENT = "tuner/instrument"  # whose strings the tuner offers
 TUNER_FIXED = "tuner/fixedNote"  # compare with the chosen note, not the nearest
-TUNER_SESSIONS = "tuner/sessions"  # summaries of past sessions, as JSON
 TUTORIAL_STATE = "tutorial/state"  # "" | active | paused | declined | finished
 TUTORIAL_CHAPTER = "tutorial/chapter"
 TUTORIAL_CLUES = "tutorial/clues"  # the chapters solved
@@ -140,7 +139,6 @@ DEFAULTS: dict[str, Any] = {
     TUNER_TONE: 69,
     TUNER_INSTRUMENT: "chromatic",
     TUNER_FIXED: False,
-    TUNER_SESSIONS: "[]",
     TUTORIAL_STATE: "",
     TUTORIAL_CHAPTER: "",
     TUTORIAL_CLUES: [],

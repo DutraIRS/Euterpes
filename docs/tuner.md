@@ -32,8 +32,8 @@ Tick **Compare with the chosen note** and the needle measures how far you are fr
 
 **A4 =** sets the frequency of the A above middle C, from 400 to 480 Hz. The default is 440 Hz. Use 415 Hz for many Baroque ensembles. The tone and the needle both follow it.
 
-## History
+## While you tune
 
 **This session** charts the cents off over the whole session, from its start at the left to now at the right, with the time under it, so a slow drift (a flute going flat as it warms, say) shows as a slope however long you play. Under the chart, the session in words: how long, the share in tune, and whether it is going flat or sharp, and by how many cents a minute. The summary counts every reading of the session, not only its last minutes. Readings more than 50 cents off, as when a string is still far from its note in fixed mode, are not counted as tuning.
 
-**In tune, session by session** has a bar for each past session: its share in tune. Hover over a bar for the date, the length and the drift. **Clear history** removes them. Up to 100 sessions are kept, as small summaries, in Euterpes' settings on this computer.
+When you stop listening, the summary stays as *Last session* until you listen again. Nothing about your tuning is kept: no history, not even the numbers.

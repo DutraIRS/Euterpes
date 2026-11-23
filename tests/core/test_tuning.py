@@ -76,7 +76,7 @@ def test_a_fixed_reading_measures_against_one_note_without_folding():
 
 
 def test_a_session_log_summarises_offset_spread_tuning_and_drift():
-    from euterpes.core.tuning import SessionSummary, TuningLog
+    from euterpes.core.tuning import TuningLog
 
     log = TuningLog()
     assert log.summary() is None
@@ -88,7 +88,6 @@ def test_a_session_log_summarises_offset_spread_tuning_and_drift():
     assert summary.drift_per_minute == pytest.approx(-6.0)
     assert summary.mean_cents == pytest.approx(-3.0)
     assert summary.in_tune_share == pytest.approx(51 / 61)
-    assert SessionSummary.from_mapping(summary.to_mapping()) == summary
 
 
 def test_a_long_session_is_summarised_whole_and_charted_whole_in_bounded_memory():

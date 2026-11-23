@@ -27,7 +27,7 @@ Two switches in the bottom bar override everything: the **microphone** switch ke
 |---|---|
 | Your scores | Wherever you save them. |
 | The library: LilyPond, MIDI, PDF, audio and `metadata.json` for each piece | The folder you chose, by default *Documents\Euterpes\Library*. |
-| Preferences, the tuner's session summaries, the adventure's progress | The registry, under `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
+| Preferences and the adventure's progress | The registry, under `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | What to practice next | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`. Only counts, never your notes or the piece's name. At most 200 pieces. **Forget my history** deletes it. |
 | Logs | `%LOCALAPPDATA%\Euterpes\Logs`, rotated at about 1 MB, four files. They record errors, not your music. |
 | Copies of soundfonts you added with *Keep a copy* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |

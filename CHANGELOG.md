@@ -6,6 +6,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The tuner's history of sessions: its chart, *Clear history* and the stored summaries
+  (deleted from the settings if an older version kept any). The live chart stays.
+
 ### Added
 
 - On the Practice page, Play starts a run. Stop stops the score, a practice run and the

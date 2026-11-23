@@ -1,16 +1,14 @@
 """The tuner: the note you play, how many cents it is off, and a needle to bring to the middle.
 
 It can also sound the note to tune to, alone or for each string of an instrument, and compare
-with that one note instead of the nearest. A chart follows the session, and a summary of each
-session is kept (numbers only) to show how tuning goes over time. Sound is analysed in memory,
-on this computer, while the tuner listens; no sound is stored.
+with that one note instead of the nearest. A chart and a summary follow the tuning while the
+tuner listens. Sound is analysed in memory, on this computer; nothing is stored, not even the
+numbers.
 """
 
 from __future__ import annotations
 
-import json
 import math
-from datetime import date
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QFont, QPainter, QPainterPath, QPaintEvent, QPen
@@ -33,7 +31,6 @@ from euterpes.core.tuning import (
     IN_TUNE_CENTS,
     SHARP_NAMES,
     STRINGS,
-    SessionSummary,
     TunerReading,
     TuningLog,
     frequency_of,
@@ -45,7 +42,7 @@ from euterpes.dsp.sf2 import SoundfontError
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.i18n import N_, _
 from euterpes.ui import soundfonts, theme
-from euterpes.ui.tuner_charts import SessionChart, TuningChart, session_text
+from euterpes.ui.tuner_charts import TuningChart, session_text
 
 SWEEP_DEGREES = 50.0
 """How far the needle leans at 50 cents."""
@@ -173,17 +170,14 @@ INSTRUMENTS = {
 }
 """The instruments whose strings the tuner offers, by settings value."""
 
-SESSION_LIMIT = 100
-"""The most past sessions kept."""
-
-SESSION_READINGS = 20
-"""Readings a session needs to be kept: a moment of listening is not a session."""
+OLD_HISTORY = "tuner/sessions"
+"""Where past sessions were once kept; removed when the tuner opens."""
 
 _CHART_EVERY = 4
 
 
 class TunerPage(QWidget):
-    """The gauge, listening, the tone to tune by, and how in tune each session was."""
+    """The gauge, listening, the tone to tune by, and how in tune the tuning is."""
 
     listen_toggled = Signal(bool)
     """Whether the tuner wants the microphone."""
@@ -197,7 +191,6 @@ class TunerPage(QWidget):
         self.tone = tone or ReferenceTone()
         self.gauge = TunerGauge()
         self.chart = TuningChart()
-        self.sessions = SessionChart()
         self.log = TuningLog()
         self._listen = QPushButton(_("Listen"))
         self._fixed = QCheckBox(_("Compare with the chosen note"))
@@ -209,14 +202,13 @@ class TunerPage(QWidget):
         self._play = QPushButton(_("Play tone"))
         self._sound = QComboBox()
         self._summary = QLabel()
-        self._clear = QPushButton(_("Clear history"))
         self._quiet = 0
         self._frames = 0
         self._listening = False
         self._target = int(settings.get(settings.TUNER_TONE))
         self._build()
         self._show_strings()
-        self._show_sessions()
+        settings.store().remove(OLD_HISTORY)  # the history of sessions is no more
 
     def _build(self) -> None:
         column = QVBoxLayout(self)
@@ -233,19 +225,8 @@ class TunerPage(QWidget):
         column.addWidget(self.chart, 2)
         self._summary.setProperty("role", "secondary")
         column.addWidget(self._summary)
-        past = QHBoxLayout()
-        heading = QLabel(_("In tune, session by session"))
-        heading.setProperty("role", "subtitle")
-        past.addWidget(heading, 1)
-        self._clear.clicked.connect(self._clear_history)
-        past.addWidget(self._clear)
-        column.addLayout(past)
-        column.addWidget(self.sessions, 1)
         caption = QLabel(
-            _(
-                "Sound is analysed on this computer while the tuner listens, and never stored. "
-                "Only the numbers of each session are kept, here."
-            )
+            _("Sound is analysed on this computer while the tuner listens, and never stored.")
         )
         caption.setProperty("role", "caption")
         caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -479,40 +460,9 @@ class TunerPage(QWidget):
     # Sessions ---------------------------------------------------------------------------
 
     def end_session(self) -> None:
-        """Keep the summary of the session that just ended, if it was long enough."""
+        """Listening stopped: say how it went, then start afresh. Nothing is kept."""
         summary = self.log.summary()
-        if summary is not None and summary.readings >= SESSION_READINGS:
-            kept = [*_stored_sessions(), (date.today().isoformat(), summary)][-SESSION_LIMIT:]
-            data = [{"date": day, **item.to_mapping()} for day, item in kept]
-            settings.put(settings.TUNER_SESSIONS, json.dumps(data))
+        if summary is not None:
             self._summary.setText(session_text(_("Last session"), summary))
         self.log.clear()
         self.chart.set_readings(())
-        self._show_sessions()
-
-    def _show_sessions(self) -> None:
-        stored = _stored_sessions()
-        self.sessions.set_sessions(stored)
-        self._clear.setEnabled(bool(stored))
-        self.sessions.setAccessibleDescription(
-            "; ".join(session_text(day, item) for day, item in stored[-10:])
-        )
-
-    def _clear_history(self) -> None:
-        settings.put(settings.TUNER_SESSIONS, "[]")
-        self._show_sessions()
-
-
-def _stored_sessions() -> list[tuple[str, SessionSummary]]:
-    """The past sessions kept in the settings, oldest first; damaged entries are skipped."""
-    try:
-        data = json.loads(settings.get(settings.TUNER_SESSIONS) or "[]")
-    except ValueError:
-        return []
-    sessions = []
-    for item in data if isinstance(data, list) else []:
-        try:
-            sessions.append((str(item["date"]), SessionSummary.from_mapping(item)))
-        except (KeyError, TypeError, ValueError):
-            continue
-    return sessions
