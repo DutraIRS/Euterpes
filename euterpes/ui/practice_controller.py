@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import deque
 
 from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QWidget
 
 from euterpes import settings
 from euterpes.core.model import Score
@@ -79,6 +80,11 @@ class PracticeController(QObject):
         panel.loop_requested.connect(self._loop_these)
         keyboard.note.connect(self._key)
         panel.show_summary(practice.summary())
+
+    @property
+    def start_button(self) -> QWidget:
+        """The panel's Start button, for the adventure to point at."""
+        return self._panel.start_button
 
     @property
     def running(self) -> bool:

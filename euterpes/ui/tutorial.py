@@ -181,14 +181,19 @@ CHAPTERS: list[Chapter] = [
     Chapter(
         "crack",
         "!",
-        N_("The Crack in the String"),
-        (N_("“A cracked string fails in front of the throne,” Euterpe warns. “Mend it now.”"),),
+        N_("The Cracked Lyre"),
+        (
+            N_(
+                "“A lyre cracked in its wood goes false before the throne,” Euterpe warns. "
+                "“Mend it now.”"
+            ),
+        ),
         N_("Break a note (type zz4 in the text), then mend the text again."),
         N_(
             "What cannot be read is underlined in the text; rest the mouse on it to read why. "
             "The warning sign in the bottom bar jumps to it."
         ),
-        (N_("The string rings true again, and the fifth skill is yours."),),
+        (N_("The wood closes under the golden thread, and the fifth skill is yours."),),
         _problems,
         _grew,
     ),
@@ -230,7 +235,7 @@ CHAPTERS: list[Chapter] = [
             N_("“The shades sing only with those who keep their part,” says Euterpe."),
             N_("“Let them sing the rest, and play yours.”"),
         ),
-        N_("Open Practice, choose your part and press Start."),
+        N_("Open Practice, choose your part and press Start practicing."),
         N_(
             "Practice is in the rail on the left (Ctrl+2). Play on the keys on screen, the "
             "computer keys, a MIDI keyboard or into the microphone."
@@ -256,7 +261,10 @@ CHAPTERS: list[Chapter] = [
         N_("The Lamp of Hermes"),
         (N_("“The way down is dim,” Euterpe murmurs. “Hermes lends his lamp. Look closer.”"),),
         N_("Zoom the score in or out (Ctrl+plus / Ctrl+minus)."),
-        N_("The magnifying glasses are in the toolbar; Ctrl and the mouse wheel work too."),
+        N_(
+            "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel "
+            "work too."
+        ),
         (N_("The staff grows wide as the road to Tartarus. On it waits the tenth skill."),),
         _zoom,
         _changed,
@@ -267,7 +275,10 @@ CHAPTERS: list[Chapter] = [
         N_("The Descent"),
         (N_("“The gate is open. Go,” says Euterpe, her voice thinning into song."),),
         N_("Save the score (Ctrl+S) so nothing is lost on the way down."),
-        N_("Save is in the toolbar and the File menu. Export packs the song for the road."),
+        N_(
+            "Save is the disk at the top right of the window, and in the File menu. Export "
+            "packs the song for the road."
+        ),
         (
             N_(
                 "The song is safe on the page. Night falls; the lyre hums on Orpheus' back as "
@@ -321,8 +332,14 @@ def target(window: Any, key: str) -> Target | None:
             else window._bar.metronome_button
         ),
         "tempo": lambda: window._bar.tempo_box,
-        "chorus": lambda: window._nav.button_for(PRACTICE),
-        "fork": lambda: window._nav.button_for(TUNER),
+        "chorus": lambda: (
+            window._practice.start_button
+            if window.page == PRACTICE
+            else window._nav.button_for(PRACTICE)
+        ),
+        "fork": lambda: (
+            window._tuner.play_button if window.page == TUNER else window._nav.button_for(TUNER)
+        ),
         "glass": lambda: window.tool_button("zoom_in"),
         "keep": lambda: window.tool_button("save"),
     }
@@ -331,6 +348,20 @@ def target(window: Any, key: str) -> Target | None:
         return finder() if finder is not None else None
     except (AttributeError, RuntimeError):
         return None
+
+
+def _prepare(window: Any, key: str) -> None:
+    """Make the control a chapter is about visible: the zoom buttons are on the View tab."""
+    if key != "glass":
+        return
+    button = window.tool_button("zoom_in")
+    ribbon = getattr(window, "_toolbar", None)
+    if button is None or ribbon is None:
+        return
+    for index in range(ribbon.tabs.count()):
+        if ribbon.page(index).isAncestorOf(button):
+            ribbon.tabs.setCurrentIndex(index)
+            return
 
 
 class Tutorial(QObject):
@@ -486,6 +517,7 @@ class Tutorial(QObject):
             secondary=(_("Skip this step"), self.skip),
         )
         self._show(content, self.pause)
+        _prepare(self.window, chapter.key)
         self.spotlight.point_at(lambda: target(self.window, chapter.key))
 
     def _leave_chapter(self) -> None:

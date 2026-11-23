@@ -38,7 +38,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-22):** 39 of 103 done beyond doubt (38 %), 27 more thought done (26 %), 37 to do (36 %). Done in all: 64 %.
+**Count (2026-11-23):** 40 of 104 done beyond doubt (38 %), 27 more thought done (26 %), 37 to do (36 %). Done in all: 64 %.
 
 ## Next, in order
 
@@ -420,6 +420,12 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## H. The adventure (tutorial)
 
+- [✓] **H0 The adventure played through** (2026-11-23): every chapter solved by its own task
+  in the real window, from the offer to the finale, each card looked at. Fixed: the spotlight
+  moves to Start practicing and Play tone once their page is open (the panel scrolls Start into
+  sight); the zoom chapter opens the ribbon's View tab; hints name the View tab and the disk at
+  the top right; chapter 5 is *The Cracked Lyre*, as its picture shows (a string snaps, wood
+  cracks).
 - [x] **H1 The card, as in ZettelApp**, nothing clipped at 100 % and 150 %, light and dark.
 - [x] **H2 A spotlight** around the control a chapter is about.
 - [ ] **H3 Illustrations.** One per chapter, prologue and finale, shipped in the program, with a

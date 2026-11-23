@@ -18,6 +18,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The adventure, played through: the spotlight follows you to Start practicing and Play
+  tone, the zoom chapter opens the View tab, the hints name where things are now, and
+  chapter 5 is *The Cracked Lyre*, as its picture shows.
 - The icon's lilac is a gradient with a soft shine, as Rational Web's icon has.
 - On the Practice page, Play starts a run. Stop stops the score, a practice run and the
   metronome together. The pendulum starts clicking when it is let go, not while held. The cursor style

@@ -413,6 +413,11 @@ class TunerPage(QWidget):
             self.show_frame(None)
         self.listen_toggled.emit(on)
 
+    @property
+    def play_button(self) -> QWidget:
+        """The Play tone button, for the adventure to point at."""
+        return self._play
+
     def set_listening(self, on: bool) -> None:
         """Show the button as listening or not, without asking for the microphone again."""
         self._listen.blockSignals(True)

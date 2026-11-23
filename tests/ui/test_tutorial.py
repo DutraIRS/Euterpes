@@ -107,3 +107,32 @@ def test_a_broken_and_mended_text_solves_the_crack(quest):
     shown._reread_now()
     adventure.check()
     assert "crack" in adventure.clues()
+
+
+def test_the_spotlight_moves_to_the_control_once_its_page_is_open(quest):
+    from euterpes.ui.main_window import PRACTICE, TUNER, WRITE
+    from euterpes.ui.tutorial import target
+
+    _tutorial, window = quest
+    assert target(window, "chorus") is window._nav.button_for(PRACTICE)
+    window.show_page(PRACTICE)
+    assert target(window, "chorus") is window._practice.start_button
+    window.show_page(WRITE)
+    assert target(window, "fork") is window._nav.button_for(TUNER)
+    window.show_page(TUNER)
+    assert target(window, "fork") is window._tuner.play_button
+
+
+def test_the_zoom_chapter_opens_the_ribbon_tab_with_the_zoom_buttons(quest, qt):
+    tutorial, window = quest
+    ribbon = window._toolbar
+    ribbon.tabs.setCurrentIndex(0)
+    tutorial._begin(CHAPTER_KEYS.index("glass"))
+    qt.processEvents()
+    zoom = window.tool_button("zoom_in")
+    assert ribbon.tabs.tabText(ribbon.tabs.currentIndex()) == "View"
+    assert zoom.isVisible(), "the spotlight has a button to ring"
+    from PySide6.QtTest import QTest
+
+    QTest.qWait(150)
+    assert tutorial.spotlight.rect_now is not None, "and rings it"

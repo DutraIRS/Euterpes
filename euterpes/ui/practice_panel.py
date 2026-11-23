@@ -184,6 +184,7 @@ class PracticePanel(QWidget):
         inner.addWidget(self.suggestions)
         inner.addStretch(1)
         scroll.setWidget(body)
+        self._scroll = scroll
 
     def _results(self) -> QFrame:
         card = QFrame()
@@ -312,6 +313,12 @@ class PracticePanel(QWidget):
         )
 
     # Results -----------------------------------------------------------------------------
+
+    @property
+    def start_button(self) -> QWidget:
+        """The Start and Stop button, scrolled into sight so it can be pointed at."""
+        self._scroll.ensureWidgetVisible(self._start, 0, 16)
+        return self._start
 
     def set_running(self, running: bool) -> None:
         """Show the button as Start or Stop."""

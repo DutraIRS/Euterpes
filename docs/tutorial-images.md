@@ -33,7 +33,7 @@ the same width, so nothing is lost, but a face or an object on the very edge rea
 | 3 | `feather.png` | Chapter 2, The Tuning of the Lyre | Edit the text |
 | 4 | `eye.png` | Chapter 3, The Eye of the Ferryman | Click a note |
 | 5 | `stones.png` | Chapter 4, The Stepping Stones of the Styx | Drag a note on the staff |
-| 6 | `crack.png` | Chapter 5, The Crack in the String | Break and mend the text |
+| 6 | `crack.png` | Chapter 5, The Cracked Lyre | Break and mend the text |
 | 7 | `pulse.png` | Chapter 6, The Heartbeat of Eurydice | The metronome |
 | 8 | `tempo.png` | Chapter 7, The Rivers of Time | Change the tempo |
 | 9 | `chorus.png` | Chapter 8, The Chorus of Shades | Practice |
@@ -151,17 +151,15 @@ stone and its dotted line. **Feeling:** moving something up or down with your ow
 > Orpheus in profile lifting one glowing stone to set it a step higher, a dotted line showing where it will
 > land.
 
-### 6. `crack.png`: The Crack in the String
+### 6. `crack.png`: The Cracked Lyre
 
-One lyre string, large in the picture, with a clear jagged crack in it, glowing red-orange at the break (use
-a warm terracotta, not a harsh red). Orpheus's hands hold a fine golden thread and are mending it; half of
-the crack is already closed and shining purple. A small, worried Euterpe-light looks on from the corner,
-smiling a little. **Focus:** the half-mended crack. **Feeling:** something wrong being put right, not a
-disaster.
+The wooden arm of a lyre, large in the picture, with a jagged crack in the wood glowing red-orange (use a
+warm terracotta, not a harsh red). Orpheus's hands bind it with a fine golden thread, closing the crack.
+A small, worried Euterpe-light looks on from the corner, smiling a little. **Focus:** the crack being
+bound. **Feeling:** something wrong being put right, not a disaster.
 
-> *Prompt:* a close view of one lyre string with a jagged crack glowing terracotta, hands mending it with a
-> golden thread so that half of it already shines purple, a small glow of Euterpe looking on from the
-> corner.
+> *Prompt:* a close view of the wooden arm of a lyre with a jagged crack glowing terracotta, hands binding
+> it with a golden thread, a small glow of Euterpe looking on from the corner.
 
 ### 7. `pulse.png`: The Heartbeat of Eurydice
 
