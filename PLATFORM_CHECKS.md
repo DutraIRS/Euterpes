@@ -45,7 +45,10 @@ task is in **justified paragraphs with a gap between them**: the prologue, a cha
 clue, the finale. In English, Arabic (justified right to left) and Japanese or Chinese, at 100 % and
 150 %, light and dark; nothing cut at the card's bottom.
 
-- [ ] Windows
+- [x] Windows — *2026-11-23, in English:* the offer and the first chapter, at 100 % and 150 %,
+  light and dark: two justified paragraphs with a gap, the clue box below, nothing cut, the card
+  inside the window. Arabic and Japanese could not be seen: there is no interface translation yet
+  (G3), so the card is English in every language.
 - [ ] GNOME
 - [ ] KDE
 
@@ -56,7 +59,10 @@ back while Euterpes runs. The whole window follows, both ways, **the tutorial ca
 kept its old colours before: nearly invisible text). Euterpes keeps its own purple accent on
 purpose, whatever the desktop's.
 
-- [ ] Windows (*Settings ▸ Personalisation ▸ Colours ▸ Choose your mode*)
+- [x] Windows (*Settings ▸ Personalisation ▸ Colours ▸ Choose your mode*) — *2026-11-23:* the
+  app mode flipped from dark to light and back while Euterpes ran (the setting written and
+  announced as Settings does), the tutorial card open: the whole window and the card followed both
+  ways within a second; the purple accent kept.
 - [ ] GNOME (re-check)
 - [ ] KDE (re-check)
 
@@ -65,7 +71,9 @@ purpose, whatever the desktop's.
 On a fresh settings file, the first start's *Choose your library* dialog: **Browse** opens in the
 folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's own folder chooser.
 
-- [ ] Windows
+- [x] Windows — *2026-11-23:* Browse asks the dialog to open at the folder in the box
+  (`Documents\Euterpes\Library`, which exists on this machine); a missing one starts at its
+  nearest existing parent (tested). Roadmap F5 moves this question into the installer.
 - [ ] GNOME
 - [ ] KDE
 

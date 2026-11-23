@@ -590,12 +590,13 @@ Warn the user when conversion would lead to loss of information.
   reconciled), and `android-port` rebased or merged onto it; the merged branches deleted locally
   and on GitHub once the user agrees. *Done when* `git branch -a` shows only `main` and
   `android-port` and the full suite passes on `main`.
-- [ ] **J7 PLATFORM_CHECKS.md, the Windows items** (it replaces WINDOWS_CHECKS.md on the remote
+- [✓] **J7 PLATFORM_CHECKS.md, the Windows items** (it replaces WINDOWS_CHECKS.md on the remote
   `linux-port`). Sections 1.1, 1.5 and 2 were done on 2026-11-23 under WINDOWS_CHECKS.md (its
   results to be carried over into PLATFORM_CHECKS.md); still to do on Windows: 1.2 the tutorial card's justified
   paragraphs (English, Arabic, Japanese or Chinese; 100 % and 150 %; light and dark), 1.3 dark
   and light followed live (the card included), 1.4 the library chooser's Browse opening in the
-  folder shown. *Done when* every Windows box there is ticked with its result.
+  folder shown. *Done when* every Windows box there is ticked with its result. *Done 2026-11-23:* every
+  Windows box ticked with its result (1.2 in English only: no translations yet, G3).
 - [ ] **J4 Behavior tests** does the app only work on happy paths (open app, do feature, close) or does it also work when the user performs a 
 series of actions (open app, add staff, transpose, extract part, go to metronome, start practice, check library, change settings, close app)
 
