@@ -10,12 +10,25 @@ import org.json.JSONObject
  */
 sealed interface Primitive
 
-/** A glyph of the music font (Bravura), its origin on the baseline. */
-class GlyphItem(val x: Float, val y: Float, val text: String, val scale: Float) : Primitive
+/** A glyph of the music font (Bravura), its origin on the baseline; the event and note it draws. */
+class GlyphItem(
+    val x: Float,
+    val y: Float,
+    val text: String,
+    val scale: Float,
+    val event: Int = -1,
+    val note: Int = -1,
+) : Primitive
 
 /** A straight line with flat ends: a staff line, a stem, a bar line. */
-class LineItem(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val width: Float) :
-    Primitive
+class LineItem(
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+    val width: Float,
+    val event: Int = -1,
+) : Primitive
 
 /** A filled polygon: a beam. Points as x, y, x, y... */
 class PolygonItem(val points: FloatArray) : Primitive
@@ -80,7 +93,33 @@ class Sheets(
         )
     }
 
+    /**
+     * The note nearest a point of a sheet (in staff spaces), within reach of a finger: its event
+     * and note, or null over bare paper.
+     */
+    fun noteAt(page: Int, x: Float, y: Float): Pair<Int, Int>? {
+        var best: Pair<Int, Int>? = null
+        var nearest = REACH * REACH
+        for (item in pages.getOrNull(page) ?: return null) {
+            if (item !is GlyphItem || item.event < 0) continue
+            val dx = item.x + HEAD_HALF * item.scale - x
+            val dy = item.y - y
+            val distance = dx * dx + dy * dy
+            if (distance < nearest) {
+                nearest = distance
+                best = item.event to item.note
+            }
+        }
+        return best
+    }
+
     companion object {
+        /** How far from a note a tap still chooses it, in staff spaces. */
+        const val REACH = 1.8f
+
+        /** Half a note head's width: a glyph's origin is its left edge. */
+        const val HEAD_HALF = 0.6f
+
         /** Read the facade's JSON. */
         fun parse(json: String): Sheets {
             val root = JSONObject(json)
@@ -110,8 +149,9 @@ class Sheets(
         private fun primitive(item: JSONArray): Primitive? = when (item.getString(0)) {
             "g" -> GlyphItem(
                 item.f(1), item.f(2), String(Character.toChars(item.getInt(3))), item.f(4),
+                item.optInt(5, -1), item.optInt(6, -1),
             )
-            "l" -> LineItem(item.f(1), item.f(2), item.f(3), item.f(4), item.f(5))
+            "l" -> LineItem(item.f(1), item.f(2), item.f(3), item.f(4), item.f(5), item.optInt(6, -1))
             "p" -> PolygonItem(item.floats(1))
             "c" -> CurveItem(item.floats(1, 8), item.f(9))
             "t" -> TextItem(

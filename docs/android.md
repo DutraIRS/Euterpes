@@ -16,6 +16,13 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
   program's theme, as on the desktop.
+- **Editing, as on the desktop:** tap a note to choose it (it turns the accent colour), then a
+  symbol of the ribbon: the Write tab's note values, rests and accidentals, Pitch (up or down a
+  step or an octave), *Add a note* (C to B after the chosen one) and the clipboard; the Marks tab's
+  articulations, ornaments, dynamics, hairpins and words; the Score tab's tempo, repeats, pedal,
+  clefs, keys (*Another key…* lists all thirty) and metres. A long press names a symbol. The
+  commands are the desktop's own (`euterpes/core/lilypond/commands.py`). Undo and Redo stay at
+  the top whatever the tab. The text panel is editable too: the score follows once typing pauses.
 - **Library:** the bundled pieces, copied into the app's storage on first start, as the
   desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.
 - **Metronome:** the desktop's pendulum. Drag the stick to set the tempo (silent while held,
@@ -25,7 +32,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   with A4 from 400 to 480 Hz.
 - **Options:** the six themes.
 
-Not yet on Android: editing (the Write tab's tools show but are inactive), Practice, Composition,
+Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing several notes at
+once, saving and new scores, Practice, Composition,
 listening with the microphone, the desktop's own synthesiser and soundfonts (playback uses
 Android's General MIDI synthesiser), import and export, scroll and follow modes, translations, and
 phones (see [what phones need](../android/PHONES.md)).

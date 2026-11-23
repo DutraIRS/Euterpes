@@ -62,6 +62,11 @@ def test_nothing_chosen_or_an_unknown_command_is_refused():
         run(MELODY, "tempo", [_ids(MELODY)[0]])
 
 
+def test_a_tempo_mark_from_its_word_and_number():
+    outcome = run(MELODY, "tempo 96 Andante", [_ids(MELODY)[0]])
+    assert r'\tempo "Andante" 4 = 96' in outcome.text
+
+
 def test_every_palette_symbol_is_understood_or_known_to_need_more():
     """Symbols that need a dialog (tempo, free text, other key or metre) are left to the screen."""
     needs_more = {"tempo", "text", "key other", "time other"}

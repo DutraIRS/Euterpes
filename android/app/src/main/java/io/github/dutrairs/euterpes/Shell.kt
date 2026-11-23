@@ -54,14 +54,16 @@ private val RailPages = listOf(
 @Composable
 fun App(state: AppState) {
     val palette = colours
+    // The status bar's strip, the rail and the ribbon's tab row share the sidebar's colour and
+    // frame the page as one L, as the desktop's title row and rail do.
     Row(
         Modifier
             .fillMaxSize()
-            .background(palette.window)
+            .background(palette.sidebar)
             .safeDrawingPadding(),
     ) {
         NavRail(state)
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Column(Modifier.weight(1f).fillMaxHeight().background(palette.window)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.failure != null -> Message(stringResource(R.string.something_wrong, state.failure ?: ""))
@@ -80,6 +82,7 @@ fun App(state: AppState) {
         }
     }
     if (state.optionsOpen) OptionsDialog(state)
+    AskDialog(state)
 }
 
 @Composable

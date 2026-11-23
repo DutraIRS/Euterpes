@@ -121,4 +121,25 @@
     <string name="about">%1$s %2$s for Android (alpha)</string>
     <string name="close">Close</string>
     <string name="something_wrong">Something went wrong: %1$s</string>
+
+    <!-- Editing on the staff -->
+    <string name="choose_first">Tap a note first, then choose what to do with it</string>
+    <string name="group_pitch">Pitch</string>
+    <string name="up">Up a step</string>
+    <string name="down">Down a step</string>
+    <string name="octave_up">Up an octave</string>
+    <string name="octave_down">Down an octave</string>
+    <string name="group_add">Add a note</string>
+    <string name="add_note">Write %1$s after the chosen note</string>
+    <string name="text_title">Text above the note</string>
+    <string name="text_prompt">Write text, an emoji, or leave it empty to clear:</string>
+    <string name="tempo_title">Tempo</string>
+    <string name="tempo_prompt">A word, a number or both, such as Allegro 120:</string>
+    <string name="metre_title">Metre</string>
+    <string name="metre_prompt">Two numbers, such as 3/4 or 3+2/8:</string>
+    <string name="metre_wrong">Write a metre such as 3/4 or 3+2/8.</string>
+    <string name="key_title">Key</string>
+    <string name="key_prompt">The key from the selected note on:</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
 </resources>

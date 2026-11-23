@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
@@ -96,6 +97,15 @@ class ScoreViewState {
         clamp(sheets)
     }
 
+    /** The note under a point of the view: its event and note, or null. */
+    fun noteAt(sheets: Sheets, x: Float, y: Float): Pair<Int, Int>? {
+        val page = ((y + scrollY - gap) / (sheetHeight(sheets) + gap)).toInt()
+        if (page !in sheets.pages.indices) return null
+        val sheetX = (x - sheetLeft(sheets)) / zoom
+        val sheetY = (y - sheetTop(sheets, page)) / zoom
+        return sheets.noteAt(page, sheetX, sheetY)
+    }
+
     /** The sheet in the middle of the view, from 0. */
     fun currentPage(sheets: Sheets): Int {
         val middle = scrollY + height / 2f - gap
@@ -126,7 +136,14 @@ class ScoreViewState {
 }
 
 /** The colours a score is painted with: the paper, the ink, the desk around the sheets. */
-private class Inks(val paper: Int, val ink: Int, val desk: Int, val shadow: Int, val cursor: Int)
+private class Inks(
+    val paper: Int,
+    val ink: Int,
+    val desk: Int,
+    val shadow: Int,
+    val cursor: Int,
+    val chosen: Int,
+)
 
 /** Draws engraved primitives on an Android canvas, with the Bravura font and a serif for words. */
 private class Painter(music: Typeface) {
@@ -263,6 +280,7 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
     val inks = Inks(
         score.paper.toArgb(), score.ink.toArgb(), darker(score.paper).toArgb(),
         score.textMuted.copy(alpha = 70 / 255f).toArgb(), score.cursor.copy(alpha = 210 / 255f).toArgb(),
+        score.accent.toArgb(),
     )
     LaunchedEffect(sheets, view.width, view.fitting) {
         if (sheets != null && view.fitting) view.fit(sheets)
@@ -288,12 +306,18 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
                 sheets?.let(view::clamp)
             }
             .pointerInput(sheets) { pinch(view, sheets) }
+            .pointerInput(sheets) {
+                detectTapGestures { tapped -> // a tap chooses the note under it, or none
+                    val shown = sheets ?: return@detectTapGestures
+                    state.choose(view.noteAt(shown, tapped.x, tapped.y))
+                }
+            }
             .scrollable(vertical, Orientation.Vertical)
             .scrollable(horizontal, Orientation.Horizontal),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color(inks.desk))
-            if (sheets != null) drawSheets(painter, view, sheets, inks)
+            if (sheets != null) drawSheets(painter, view, sheets, inks, state.chosen.toSet())
         }
         if (sheets != null && state.playing || state.seconds > 0f) {
             Canvas(Modifier.fillMaxSize()) {
@@ -342,7 +366,13 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pinch(
     }
 }
 
-private fun DrawScope.drawSheets(painter: Painter, view: ScoreViewState, sheets: Sheets, inks: Inks) {
+private fun DrawScope.drawSheets(
+    painter: Painter,
+    view: ScoreViewState,
+    sheets: Sheets,
+    inks: Inks,
+    chosen: Set<Int>,
+) {
     val z = view.zoom
     val left = view.sheetLeft(sheets)
     val width = view.sheetWidth(sheets)
@@ -360,8 +390,20 @@ private fun DrawScope.drawSheets(painter: Painter, view: ScoreViewState, sheets:
             painter.ink(inks.ink)
             native.save()
             native.clipRect(left, max(top, 0f), left + width, min(top + height, size.height))
-            for (item in items) painter.draw(native, item, left, top, z)
+            for (item in items) {
+                val mine = chosen.isNotEmpty() && eventOf(item) in chosen
+                if (mine) painter.ink(inks.chosen) // the chosen notes, in the accent colour
+                painter.draw(native, item, left, top, z)
+                if (mine) painter.ink(inks.ink)
+            }
             native.restore()
         }
     }
+}
+
+/** The event a drawn item belongs to, or -1. */
+private fun eventOf(item: Primitive): Int = when (item) {
+    is GlyphItem -> item.event
+    is LineItem -> item.event
+    else -> -1
 }

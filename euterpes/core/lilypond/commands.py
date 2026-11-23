@@ -33,6 +33,7 @@ from euterpes.core.lilypond.note_edits import (
     set_duration,
     set_dynamic,
     set_pedal,
+    set_tempo,
     set_text_mark,
     to_rest,
     toggle_dot,
@@ -197,13 +198,27 @@ def run(
         )
     if command in ("repeat", "endings"):
         return once(text, make_repeat, list(chosen), command == "endings", keep=chosen)
+    at_note = _at_note(text, word, argument, primary)
+    return at_note if at_note is not None else _clipboard(text, command, chosen, clips)
+
+
+def _at_note(text: str, word: str, argument: str, primary: int) -> Outcome | None:
+    """Clefs, keys, metres, tempo, rehearsal marks and new notes, at the primary note."""
     if word in ("clef", "key", "time"):
         return once(text, insert_command, primary, f"\\{word} {argument}")
-    if command == "rehearsal":
+    if word == "rehearsal":
         return once(text, set_text_mark, primary, rehearsal_markup(parse(text).score))
     if word == "add":
         return once(text, *_letter(parse(text), primary, argument))
-    return _clipboard(text, command, chosen, clips)
+    if word == "tempo" and argument:
+        return once(text, set_tempo, primary, *tempo_of(argument))
+    return None
+
+
+def tempo_of(argument: str) -> tuple[str, int | None]:
+    """The word and number of a ``tempo`` command: ``132 Allegro``, ``- Allegro``, ``96``."""
+    number, _space, word = argument.partition(" ")
+    return word.strip(), int(number) if number.isdigit() else None
 
 
 def _clipboard(text: str, command: str, chosen: Sequence[int], clips: Sequence[Clip]) -> Outcome:

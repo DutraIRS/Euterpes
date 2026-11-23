@@ -1,0 +1,130 @@
+package io.github.dutrairs.euterpes
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The metre a player may write: numbers over a number, such as 3/4 or 3+2/8. */
+private val METRE = Regex("""\d+(\+\d+)*/\d+""")
+
+/**
+ * What a command asks for before it can be done, as the desktop's palette asks: words above the
+ * note, a tempo (a word, a number or both), another metre, or another key from the full list.
+ */
+@Composable
+fun AskDialog(state: AppState) {
+    val asked = state.asking ?: return
+    val close = { state.asking = null }
+    if (asked == "key other") {
+        KeyDialog(state, close)
+        return
+    }
+    val (title, prompt) = when (asked) {
+        "text" -> R.string.text_title to R.string.text_prompt
+        "tempo" -> R.string.tempo_title to R.string.tempo_prompt
+        else -> R.string.metre_title to R.string.metre_prompt
+    }
+    var written by remember { mutableStateOf("") }
+    val palette = colours
+    val wrong = stringResource(R.string.metre_wrong)
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = palette.surface,
+        title = { Text(stringResource(title), color = palette.text) },
+        text = {
+            Column {
+                Text(stringResource(prompt), color = palette.textSecondary, fontSize = 14.sp)
+                OutlinedTextField(
+                    value = written,
+                    onValueChange = { written = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val command = commandFor(asked, written)
+                close()
+                if (command == null) state.flash(wrong) else state.command(command)
+            }) { Text(stringResource(R.string.ok), color = palette.accent) }
+        },
+        dismissButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
+}
+
+/**
+ * The command for what was written: `text dolce`, `tempo 120 Allegro`, `tempo - Allegro`,
+ * `tempo 96`, `time 3/4`; null for a metre that is not one.
+ */
+fun commandFor(asked: String, written: String): String? {
+    val words = written.trim()
+    return when (asked) {
+        "text" -> "text $words"
+        "tempo" -> {
+            val number = Regex("""\d+""").find(words)?.value
+            val word = words.replace(Regex("""\s*\d+\s*"""), " ").trim()
+            when {
+                number != null && word.isNotEmpty() -> "tempo $number $word"
+                number != null -> "tempo $number"
+                word.isNotEmpty() -> "tempo - $word"
+                else -> null
+            }
+        }
+        else -> words.replace(" ", "").takeIf { METRE.matches(it) }?.let { "time $it" }
+    }
+}
+
+@Composable
+private fun KeyDialog(state: AppState, close: () -> Unit) {
+    val palette = colours
+    val keys = state.palette?.keys.orEmpty()
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.key_title), color = palette.text) },
+        text = {
+            Column {
+                Text(stringResource(R.string.key_prompt), color = palette.textSecondary, fontSize = 14.sp)
+                LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp)) {
+                    items(keys) { (name, command) ->
+                        Text(
+                            name,
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    close()
+                                    state.command(command)
+                                }
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            color = palette.text,
+                            fontSize = 15.sp,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
+}

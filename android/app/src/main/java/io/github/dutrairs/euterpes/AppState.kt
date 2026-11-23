@@ -57,6 +57,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var scoreText by mutableStateOf("")
         private set
+
+    /** Counts changes to the text from outside the text panel (edits, Undo, a new score). */
+    var textVersion by mutableIntStateOf(0)
+        private set
     var problems by mutableIntStateOf(0)
         private set
     var sheets by mutableStateOf<Sheets?>(null)
@@ -132,6 +136,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             sponsorUrl = names.getString("sponsor")
             ready = true
             loadLibrary()
+            loadPalette()
             refreshTempoWord()
             loadStrings()
             openPiece(OPENING_PIECE, showWrite = true, announce = false)
@@ -206,6 +211,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
             title = opened.getString("title")
             scoreText = opened.getString("text")
+            textVersion++
+            undone.clear() // a new score starts a new history
+            redone.clear()
+            canUndo = false
+            canRedo = false
+            chosen = emptyList()
             problems = opened.getInt("problems")
             if (showWrite) page = Page.WRITE
             engrave()
@@ -214,16 +225,126 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             if (problems > 0) flash(context.getString(R.string.problems, problems))
         }
 
-    private suspend fun engrave() {
+    /** Engrave the open score; a new score starts fitted at its top, an edited one stays put. */
+    private suspend fun engrave(keepView: Boolean = false) {
         engraving = true
         val json = guarded { Core.call("engrave", 210.0, 297.0, 20.0, measurer) }
         if (json != null) {
             sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
-            view.fitting = true
-            view.scrollX = 0f
-            view.scrollY = 0f
+            if (!keepView) {
+                view.fitting = true
+                view.scrollX = 0f
+                view.scrollY = 0f
+            }
         }
         engraving = false
+    }
+
+    // Editing ------------------------------------------------------------------------------
+
+    /** The notes chosen on the staff, the primary one last, and which of its notes. */
+    var chosen by mutableStateOf<List<Int>>(emptyList())
+        private set
+    private var chosenNote = 0
+    var palette by mutableStateOf<PaletteData?>(null)
+        private set
+
+    /** A command that needs words, a number or a choice first: its dialog is open. */
+    var asking by mutableStateOf<String?>(null)
+    private val undone = ArrayDeque<String>()
+    private val redone = ArrayDeque<String>()
+    var canUndo by mutableStateOf(false)
+        private set
+    var canRedo by mutableStateOf(false)
+        private set
+    private var typing: Job? = null
+    private var typedFrom = ""
+
+    private suspend fun loadPalette() {
+        val json = guarded { Core.call("palette") } ?: return
+        palette = withContext(Dispatchers.Default) { PaletteData.parse(json) }
+    }
+
+    /** Choose the note tapped on the staff, or none (a tap on bare paper). */
+    fun choose(found: Pair<Int, Int>?) {
+        chosen = if (found == null) emptyList() else listOf(found.first)
+        chosenNote = found?.second?.coerceAtLeast(0) ?: 0
+    }
+
+    /** Do a palette symbol or a tool on the chosen notes, as the desktop's staff editor does. */
+    fun command(command: String) {
+        if (command in ASKED) {
+            asking = command
+            return
+        }
+        if (chosen.isEmpty()) {
+            flash(context.getString(R.string.choose_first))
+            return
+        }
+        scope.launch {
+            val json = guarded {
+                Core.call("edit", command, JSONArray(chosen).toString(), chosenNote)
+            } ?: return@launch
+            val done = JSONObject(json)
+            val message = done.optString("message")
+            if (message.isNotEmpty()) flash(message)
+            if (done.getBoolean("changed")) {
+                remember(scoreText)
+                show(done)
+            }
+            val ids = done.getJSONArray("chosen")
+            chosen = (0 until ids.length()).map { ids.getInt(it) }
+        }
+    }
+
+    private fun remember(before: String) {
+        undone.addLast(before)
+        if (undone.size > HISTORY) undone.removeFirst()
+        redone.clear()
+        canUndo = true
+        canRedo = false
+    }
+
+    /** Show a score's text the core has read again: the text, its problems, the score, sound. */
+    private suspend fun show(read: JSONObject) {
+        scoreText = read.getString("text")
+        textVersion++
+        problems = read.getInt("problems")
+        engrave(keepView = true)
+        prepareMidi()
+    }
+
+    fun undo() = step(undone, redone)
+
+    fun redo() = step(redone, undone)
+
+    private fun step(from: ArrayDeque<String>, to: ArrayDeque<String>) {
+        val text = from.removeLastOrNull() ?: return
+        to.addLast(scoreText)
+        canUndo = undone.isNotEmpty()
+        canRedo = redone.isNotEmpty()
+        chosen = emptyList()
+        scope.launch {
+            val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
+            show(read)
+        }
+    }
+
+    /** Text typed in the text panel: shown at once, read again once typing pauses. */
+    fun type(text: String) {
+        if (text == scoreText) return
+        if (typing?.isActive != true) typedFrom = scoreText // one Undo takes back the whole burst
+        scoreText = text
+        typing?.cancel()
+        typing = scope.launch {
+            delay(TYPING_PAUSE)
+            remember(typedFrom)
+            val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
+            chosen = emptyList()
+            problems = read.getInt("problems")
+            engrave(keepView = true)
+            prepareMidi()
+        }
     }
 
     // Playback ------------------------------------------------------------------------------
@@ -398,6 +519,50 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         const val OPENING_PIECE = "seikilos-epitaph"
         const val SLOWEST = 30
         const val FASTEST = 250
+
+        /** Commands that ask for something first: words, a tempo, a metre, a key. */
+        val ASKED = setOf("text", "tempo", "time other", "key other")
+
+        /** How many steps Undo goes back. */
+        const val HISTORY = 100
+
+        /** How long typing pauses before the score is read again, in milliseconds. */
+        const val TYPING_PAUSE = 600L
+    }
+}
+
+/** A palette symbol: what it does, its music-font glyph (or words), and its name. */
+class Symbol(val command: String, val glyph: String, val tip: String)
+
+/** Symbols that belong together on a ribbon tab, under a caption. */
+class SymbolGroup(val caption: String, val tab: String, val symbols: List<Symbol>)
+
+/** The desktop's palette, from the core: its groups, and every key Another key… offers. */
+class PaletteData(val groups: List<SymbolGroup>, val keys: List<Pair<String, String>>) {
+    /** The groups of a ribbon tab: "write", "marks" or "score". */
+    fun tab(name: String) = groups.filter { it.tab == name }
+
+    companion object {
+        fun parse(json: String): PaletteData {
+            val root = JSONObject(json)
+            val groups = root.getJSONArray("groups")
+            val keys = root.getJSONArray("keys")
+            return PaletteData(
+                (0 until groups.length()).map { index ->
+                    val group = groups.getJSONObject(index)
+                    val symbols = group.getJSONArray("symbols")
+                    SymbolGroup(
+                        group.getString("caption"),
+                        group.getString("tab"),
+                        (0 until symbols.length()).map {
+                            val s = symbols.getJSONArray(it)
+                            Symbol(s.getString(0), s.getString(1), s.getString(2))
+                        },
+                    )
+                },
+                (0 until keys.length()).map { keys.getJSONArray(it).let { k -> k.getString(0) to k.getString(1) } },
+            )
+        }
     }
 }
 
