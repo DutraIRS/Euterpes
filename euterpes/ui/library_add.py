@@ -58,7 +58,7 @@ def render_piece_files(
     notes = performance(score, Timeline(score))
     mid_path = scratch / f"{piece.slug}.mid"
     with mid_path.open("wb") as target:
-        write_midi(notes, target)
+        write_midi(notes, target, score=score)
     wav_path = scratch / f"{piece.slug}.wav"
     write_wav(wav_path, render_score(score, synth_factory=soundfonts.render_factory()))
     return {"ly": ly_path, "pdf": pdf_path, "mid": mid_path, "wav": wav_path}

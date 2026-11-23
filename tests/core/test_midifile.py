@@ -123,3 +123,50 @@ def test_a_real_midi_reader_agrees():
         if message.type == "note_on" and message.velocity:
             starts.append((round(seconds, 6), message.note))
     assert starts == [(0.0, 60), (0.25, 64), (1.0, 67)]
+
+
+SIX_EIGHT = r"""\relative c'' { \time 6/8 \tempo 4. = 50 a8 e'4 e4. | cis8 d e d4. |
+  \repeat volta 2 { \time 3/4 \tempo 4 = 90 c4 b a } }"""
+
+
+def _round_trip(text):
+    from euterpes.core.importers import read_midi
+    from euterpes.core.lilypond import parse
+    from euterpes.core.playback import performance
+    from euterpes.core.timing import Timeline
+
+    score = parse(text).score
+    target = io.BytesIO()
+    write_midi(performance(score, Timeline(score)), target, score=score)
+    return score, read_midi(target.getvalue())
+
+
+def test_with_its_score_a_file_keeps_the_metre_the_tempo_and_the_written_lengths():
+    score, back = _round_trip(SIX_EIGHT)
+    assert (back.times[0].time.numerator, back.times[0].time.denominator) == (6, 8)
+    assert back.tempos[0].per_minute == 75  # a dotted crotchet at 50 is 75 crotchets
+    first_bars = [
+        (event.onset, note.pitch.midi)
+        for event in back.staves[0].voices[0].events
+        for note in event.notes
+        if event.onset < 1
+    ]
+    written = [
+        (event.onset, note.pitch.midi)
+        for event in score.staves[0].voices[0].events
+        for note in event.notes
+        if event.onset < 1
+    ]
+    assert first_bars == written
+
+
+def test_tempo_and_metre_changes_are_written_each_time_the_performance_reaches_them():
+    from euterpes.core.lilypond import parse
+    from euterpes.core.midifile import TempoMap
+    from euterpes.core.timing import Timeline
+
+    score = parse(SIX_EIGHT).score
+    tempo = TempoMap.of(score, Timeline(score))
+    rates = [rate for _seconds, rate in tempo.changes]
+    assert rates == [75.0, 90.0, 90.0]  # the repeat reaches the second mark twice
+    assert tempo.beats(60 / 75 * 3) == pytest.approx(3.0)

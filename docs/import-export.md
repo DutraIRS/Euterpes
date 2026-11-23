@@ -30,7 +30,7 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 | Export as PDF | The score, engraved by Euterpes' own engraver, on the paper chosen in Options. |
 | Export as a PNG picture | The same, as a picture. |
 | Export as an SVG picture | The same, as a scalable drawing. |
-| Export as MIDI | The performance as a Standard MIDI File. |
+| Export as MIDI | The performance as a Standard MIDI File, with the score's tempo marks and time signatures, so another program (or Euterpes, importing it back) finds the metre and the written lengths. |
 | Export as WAV | The performance as 16-bit audio. |
 | Export as MP3 | The performance as mono 192 kbit/s, 44.1 kHz MP3. |
 | Export as MusicXML | The score for other notation programs. |

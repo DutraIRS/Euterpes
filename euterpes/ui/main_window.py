@@ -1444,7 +1444,7 @@ class MainWindow(QMainWindow):
             export_svg(path, score, self._music_font)
         elif kind == "midi":
             with path.open("wb") as target:
-                write_midi(self._player.notes, target)
+                write_midi(self._player.notes, target, score=score)
         elif kind == "musicxml":
             path.write_text(write_musicxml(score), encoding="utf-8", newline="")
         else:

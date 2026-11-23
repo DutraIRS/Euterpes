@@ -127,3 +127,29 @@ def test_no_notes_guess_c():
 def test_every_event_is_a_note():
     score = take_to_score(take((60, 0, 1)), 120, FOUR_FOUR)
     assert all(e.kind is EventKind.NOTE for e in events(score))
+
+
+def _lengths(notes, tempo=100):
+    beat = 60 / tempo
+    take = Take(tuple(TakenNote(p, s * beat, e * beat, 90) for p, s, e in notes))
+    score = take_to_score(take, tempo, TimeSignature(4, 4), key=Key(0))
+    return [
+        (event.onset, event.length)
+        for event in score.staves[0].voices[0].events
+        if event.kind is EventKind.NOTE
+    ]
+
+
+def test_a_note_let_go_a_little_early_lasts_until_the_next():
+    # crotchets and a minim held for nine tenths of their time, as players hold them
+    played = [(60, 0, 0.9), (62, 1, 1.9), (64, 2, 3.8), (65, 4, 4.9)]
+    assert _lengths(played)[:3] == [
+        (Fraction(0), Fraction(1, 4)),
+        (Fraction(1, 4), Fraction(1, 4)),
+        (Fraction(1, 2), Fraction(1, 2)),
+    ]
+
+
+def test_a_real_rest_before_the_next_note_is_kept():
+    played = [(60, 0, 3), (62, 4, 5)]  # a dotted minim, then a crotchet's silence
+    assert _lengths(played)[0] == (Fraction(0), Fraction(3, 4))

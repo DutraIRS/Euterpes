@@ -215,7 +215,9 @@ def _midi(document: Document, output: Path) -> None:
     from euterpes.core.timing import Timeline
 
     with output.open("wb") as target:
-        write_midi(performance(document.score, Timeline(document.score)), target)
+        write_midi(
+            performance(document.score, Timeline(document.score)), target, score=document.score
+        )
 
 
 def _picture(document: Document, output: Path, suffix: str) -> None:

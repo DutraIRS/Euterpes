@@ -37,6 +37,14 @@ from euterpes.core.pitch import Key, Pitch
 GRID = Fraction(1, 16)
 """The finest position the importer places notes on, in whole notes."""
 
+LEGATO = Fraction(3, 4)
+"""A note held for this share of the time to the next one or more, and let go less than
+:data:`EARLY` before it, is notated as lasting until it: a player lets go a little early, and a
+crotchet so played is still a crotchet."""
+
+EARLY = Fraction(1, 8)
+"""The longest silence before the next note still read as letting go early: under a quaver."""
+
 MIDDLE_C = 60
 _BASS_BELOW = 55
 _PERCUSSION = 9
@@ -344,7 +352,10 @@ def _chords(
     for index, onset in enumerate(onsets):
         end = min(end for _, end in starts[onset])
         if index + 1 < len(onsets):
-            end = min(end, onsets[index + 1])
+            following = onsets[index + 1]
+            if following - end < EARLY and end - onset >= LEGATO * (following - onset):
+                end = following  # let go a little early, as players do: held until the next
+            end = min(end, following)
         pitches = tuple(
             _spell(pitch, flats) for pitch in sorted({pitch for pitch, _ in starts[onset]})
         )
