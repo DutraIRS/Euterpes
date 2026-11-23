@@ -1,0 +1,363 @@
+package io.github.dutrairs.euterpes
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.core.content.res.ResourcesCompat
+import kotlin.math.max
+import kotlin.math.min
+
+/** A SMuFL font's em is four staff spaces. */
+private const val EM = 4f
+
+/**
+ * Where the score view stands: its zoom (pixels per staff space) and how far it is scrolled.
+ * Sheets of paper are stacked down the view with a gap of desk around them, as the desktop's page
+ * mode shows them; until the zoom is chosen by hand, a sheet's width fits the view.
+ */
+class ScoreViewState {
+    var zoom by mutableFloatStateOf(8f)
+    var scrollX by mutableFloatStateOf(0f)
+    var scrollY by mutableFloatStateOf(0f)
+    var width by mutableIntStateOf(0)
+    var height by mutableIntStateOf(0)
+    var fitting by mutableStateOf(true)
+    var gap = 18f
+
+    fun sheetWidth(sheets: Sheets) = sheets.width * zoom
+    fun sheetHeight(sheets: Sheets) = sheets.height * zoom
+    fun contentWidth(sheets: Sheets) = sheetWidth(sheets) + 2 * gap
+    fun contentHeight(sheets: Sheets) = gap + sheets.pages.size * (sheetHeight(sheets) + gap)
+
+    /** The left edge of every sheet, in pixels of the view. */
+    fun sheetLeft(sheets: Sheets) = max((width - sheetWidth(sheets)) / 2, gap) - scrollX
+
+    /** The top edge of a sheet, in pixels of the view. */
+    fun sheetTop(sheets: Sheets, page: Int) = gap + page * (sheetHeight(sheets) + gap) - scrollY
+
+    fun fit(sheets: Sheets) {
+        if (width <= 0) return
+        zoom = ((width - 2 * gap) / sheets.width).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        clamp(sheets)
+    }
+
+    fun clamp(sheets: Sheets) {
+        scrollX = scrollX.coerceIn(0f, max(contentWidth(sheets) - width, 0f))
+        scrollY = scrollY.coerceIn(0f, max(contentHeight(sheets) - height, 0f))
+    }
+
+    /** Zoom by a factor about a point of the view, keeping that point of the music under it. */
+    fun zoomBy(sheets: Sheets, factor: Float, focusX: Float, focusY: Float) {
+        val old = zoom
+        zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val scale = zoom / old
+        val left = max((width - sheets.width * old) / 2, gap)
+        val newLeft = max((width - sheets.width * zoom) / 2, gap)
+        scrollX = (scrollX + focusX - left) * scale - focusX + newLeft
+        scrollY = (scrollY + focusY) * scale - focusY
+        fitting = false
+        clamp(sheets)
+    }
+
+    /** The sheet in the middle of the view, from 0. */
+    fun currentPage(sheets: Sheets): Int {
+        val middle = scrollY + height / 2f - gap
+        return (middle / (sheetHeight(sheets) + gap)).toInt().coerceIn(0, sheets.pages.size - 1)
+    }
+
+    fun turnPage(sheets: Sheets, by: Int) {
+        val target = (currentPage(sheets) + by).coerceIn(0, sheets.pages.size - 1)
+        scrollY = target * (sheetHeight(sheets) + gap)
+        clamp(sheets)
+    }
+
+    /** Scroll just enough that the cursor shows, with some room above it. */
+    fun reveal(sheets: Sheets, row: CursorRow) {
+        val top = sheetTop(sheets, row.page) + row.top * zoom
+        val bottom = sheetTop(sheets, row.page) + row.bottom * zoom
+        if (top < 0 || bottom > height) scrollY += top - REVEAL
+        val x = sheetLeft(sheets) + row.x * zoom
+        if (x < 0 || x > width) scrollX += x - width / 4f
+        clamp(sheets)
+    }
+
+    companion object {
+        const val MIN_ZOOM = 2f
+        const val MAX_ZOOM = 40f
+        const val REVEAL = 24f
+    }
+}
+
+/** The colours a score is painted with: the paper, the ink, the desk around the sheets. */
+private class Inks(val paper: Int, val ink: Int, val desk: Int, val shadow: Int, val cursor: Int)
+
+/** Draws engraved primitives on an Android canvas, with the Bravura font and a serif for words. */
+private class Painter(music: Typeface) {
+    val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = music }
+    val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.BUTT
+    }
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val serif = Typeface.SERIF
+    private val bold = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+    private val italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+    val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif }
+    private val path = Path()
+    private val pictures = HashMap<String, Bitmap?>()
+
+    fun ink(colour: Int) {
+        glyph.color = colour
+        stroke.color = colour
+        fill.color = colour
+        words.color = colour
+    }
+
+    fun draw(canvas: android.graphics.Canvas, item: Primitive, left: Float, top: Float, z: Float) {
+        when (item) {
+            is GlyphItem -> {
+                glyph.textSize = z * EM * item.scale
+                canvas.drawText(item.text, left + item.x * z, top + item.y * z, glyph)
+            }
+            is LineItem -> {
+                stroke.strokeWidth = max(item.width * z, 0.75f)
+                canvas.drawLine(
+                    left + item.x1 * z, top + item.y1 * z, left + item.x2 * z, top + item.y2 * z,
+                    stroke,
+                )
+            }
+            is PolygonItem -> polygon(canvas, item.points, left, top, z)
+            is CurveItem -> curve(canvas, item, left, top, z)
+            is TextItem -> text(canvas, item, left, top, z)
+            is PictureItem -> picture(canvas, item, left, top, z)
+        }
+    }
+
+    private fun polygon(canvas: android.graphics.Canvas, p: FloatArray, left: Float, top: Float, z: Float) {
+        path.reset()
+        path.moveTo(left + p[0] * z, top + p[1] * z)
+        var i = 2
+        while (i + 1 < p.size) {
+            path.lineTo(left + p[i] * z, top + p[i + 1] * z)
+            i += 2
+        }
+        path.close()
+        canvas.drawPath(path, fill)
+    }
+
+    /** A tie: out along the curve and back along it lifted by its thickness, filled. */
+    private fun curve(canvas: android.graphics.Canvas, c: CurveItem, left: Float, top: Float, z: Float) {
+        val p = c.points
+        val bend = if (p[3] > p[1]) 1f else -1f
+        val inner = -bend * c.thickness
+        fun x(i: Int) = left + p[i * 2] * z
+        fun y(i: Int, lift: Float = 0f) = top + (p[i * 2 + 1] + lift) * z
+        path.reset()
+        path.moveTo(x(0), y(0))
+        path.cubicTo(x(1), y(1), x(2), y(2), x(3), y(3))
+        path.cubicTo(x(2), y(2, inner), x(1), y(1, inner), x(0), y(0))
+        path.close()
+        canvas.drawPath(path, fill)
+    }
+
+    private fun text(canvas: android.graphics.Canvas, t: TextItem, left: Float, top: Float, z: Float) {
+        words.typeface = when (t.style) {
+            'b' -> bold
+            'i' -> italic
+            else -> serif
+        }
+        words.textSize = max(t.size * z, 6f)
+        val baseline = top + t.y * z
+        val spread = t.text.trim().split(' ').filter { it.isNotEmpty() }
+        if (t.justify > 0 && spread.size > 1) {
+            val widths = spread.map { words.measureText(it) }
+            val gap = max((t.justify * z - widths.sum()) / (spread.size - 1), words.measureText(" "))
+            var x = left + t.x * z
+            spread.forEachIndexed { i, word ->
+                canvas.drawText(word, x, baseline, words)
+                x += widths[i] + gap
+            }
+            return
+        }
+        val width = words.measureText(t.text)
+        val x = left + t.x * z - when (t.anchor) {
+            'c' -> width / 2
+            'r' -> width
+            else -> 0f
+        }
+        canvas.drawText(t.text, x, baseline, words)
+    }
+
+    private fun picture(canvas: android.graphics.Canvas, p: PictureItem, left: Float, top: Float, z: Float) {
+        val bitmap = pictures.getOrPut(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
+        val height = p.height * z
+        val width = height * bitmap.width / bitmap.height
+        val x = left + p.x * z - when (p.anchor) {
+            'r' -> width
+            'l' -> 0f
+            else -> width / 2
+        }
+        val y = top + p.y * z
+        canvas.drawBitmap(bitmap, null, RectF(x, y, x + width, y + height), fill)
+    }
+}
+
+/** The colour the desk around sheets takes: the paper made darker, as Qt's darker(112). */
+private fun darker(colour: Color): Color =
+    Color(colour.red / 1.12f, colour.green / 1.12f, colour.blue / 1.12f, colour.alpha)
+
+/**
+ * The score, as Euterpes' own engraver lays it out, on A4 sheets: pinch to zoom, drag to scroll,
+ * and a cursor that follows playback.
+ */
+@Composable
+fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val palette = colours
+    val view = state.view
+    val sheets = state.sheets
+    val painter = remember {
+        Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
+    }
+    val density = LocalDensity.current
+    view.gap = with(density) { 18f * this.density }
+    val inks = Inks(
+        palette.paper.toArgb(), palette.ink.toArgb(), darker(palette.paper).toArgb(),
+        palette.textMuted.copy(alpha = 70 / 255f).toArgb(), palette.cursor.copy(alpha = 210 / 255f).toArgb(),
+    )
+    LaunchedEffect(sheets, view.width, view.fitting) {
+        if (sheets != null && view.fitting) view.fit(sheets)
+    }
+    val vertical = rememberScrollableState { delta ->
+        val shown = sheets ?: return@rememberScrollableState 0f
+        val before = view.scrollY
+        view.scrollY = (view.scrollY - delta).coerceIn(0f, max(view.contentHeight(shown) - view.height, 0f))
+        before - view.scrollY
+    }
+    val horizontal = rememberScrollableState { delta ->
+        val shown = sheets ?: return@rememberScrollableState 0f
+        val before = view.scrollX
+        view.scrollX = (view.scrollX - delta).coerceIn(0f, max(view.contentWidth(shown) - view.width, 0f))
+        before - view.scrollX
+    }
+    Box(
+        modifier
+            .onSizeChanged {
+                view.width = it.width
+                view.height = it.height
+                sheets?.let(view::clamp)
+            }
+            .pointerInput(sheets) { pinch(view, sheets) }
+            .scrollable(vertical, Orientation.Vertical)
+            .scrollable(horizontal, Orientation.Horizontal),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(Color(inks.desk))
+            if (sheets != null) drawSheets(painter, view, sheets, inks)
+        }
+        if (sheets != null && state.playing || state.seconds > 0f) {
+            Canvas(Modifier.fillMaxSize()) {
+                val shown = sheets ?: return@Canvas
+                val row = shown.cursorAt(state.writtenSeconds) ?: return@Canvas
+                if (state.playing) view.reveal(shown, row)
+                val x = view.sheetLeft(shown) + row.x * view.zoom
+                val top = view.sheetTop(shown, row.page)
+                drawLine(
+                    Color(inks.cursor),
+                    androidx.compose.ui.geometry.Offset(x, top + row.top * view.zoom),
+                    androidx.compose.ui.geometry.Offset(x, top + row.bottom * view.zoom),
+                    strokeWidth = 2.5f * density.density,
+                )
+            }
+        }
+        if (state.engraving) {
+            Box(Modifier.align(Alignment.Center)) {
+                CircularProgressIndicator(color = palette.accent)
+            }
+        } else if (sheets == null && state.ready) {
+            Text(stringResource(R.string.engraving), Modifier.align(Alignment.Center), color = palette.textMuted)
+        }
+    }
+}
+
+/** Two fingers zoom about their middle; one finger is left to the scrolling. */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pinch(
+    view: ScoreViewState,
+    sheets: Sheets?,
+) {
+    if (sheets == null) return
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val down = event.changes.count { it.pressed }
+            if (down == 0) break
+            if (down >= 2) {
+                val zoom = event.calculateZoom()
+                val centre = event.calculateCentroid(useCurrent = true)
+                if (zoom != 1f) view.zoomBy(sheets, zoom, centre.x, centre.y)
+                event.changes.forEach { it.consume() }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawSheets(painter: Painter, view: ScoreViewState, sheets: Sheets, inks: Inks) {
+    val z = view.zoom
+    val left = view.sheetLeft(sheets)
+    val width = view.sheetWidth(sheets)
+    val height = view.sheetHeight(sheets)
+    painter.ink(inks.ink)
+    drawIntoCanvas { canvas ->
+        val native = canvas.nativeCanvas
+        sheets.pages.forEachIndexed { index, items ->
+            val top = view.sheetTop(sheets, index)
+            if (top > size.height || top + height < 0) return@forEachIndexed
+            painter.fill.color = inks.shadow
+            native.drawRect(left + 3, top + 3, left + width + 3, top + height + 3, painter.fill)
+            painter.fill.color = inks.paper
+            native.drawRect(left, top, left + width, top + height, painter.fill)
+            painter.ink(inks.ink)
+            native.save()
+            native.clipRect(left, max(top, 0f), left + width, min(top + height, size.height))
+            for (item in items) painter.draw(native, item, left, top, z)
+            native.restore()
+        }
+    }
+}

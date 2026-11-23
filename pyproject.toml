@@ -127,7 +127,7 @@ exclude_also = [
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["euterpes/core", "euterpes/services"]
+files = ["euterpes/core", "euterpes/services", "euterpes/mobile.py"]
 
 [[tool.mypy.overrides]]
 module = "euterpes.core.lilypond.parser"

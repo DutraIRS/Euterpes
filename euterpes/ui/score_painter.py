@@ -41,6 +41,7 @@ from euterpes.core.engraving import (
     codepoint,
     metrics,
 )
+from euterpes.core.engraving.pages import page_breaks as page_breaks  # the views import it here
 from euterpes.paths import resource_path
 
 image_folders: list[Path] = []
@@ -255,24 +256,6 @@ def picture_ratio(written: str) -> float:
     """How wide a picture a score names is per unit of its height; 0.75 if it cannot be read."""
     image = _image(written)
     return image.width() / image.height() if image is not None and image.height() else 0.75
-
-
-def page_breaks(
-    layout: Layout, page_height: float, first_offset: float = 0.0
-) -> list[list[System]]:
-    """The systems of each page, for pages ``page_height`` staff spaces tall.
-
-    A system never splits; a page holds at least one. The first page starts at the top of the
-    layout, below the header; later pages start just above their first system.
-    """
-    pages: list[list[System]] = [[]]
-    top = first_offset
-    for system in layout.systems:
-        if pages[-1] and system.bottom - top > page_height:
-            pages.append([])
-            top = system.top - 1.0
-        pages[-1].append(system)
-    return pages
 
 
 _images: dict[Path, QImage | None] = {}

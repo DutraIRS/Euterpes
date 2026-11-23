@@ -1,0 +1,280 @@
+package io.github.dutrairs.euterpes
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The drawable of an icon, by the name the desktop gives it (euterpes/ui/icons.py). */
+@DrawableRes
+fun iconOf(name: String): Int = when (name) {
+    "new" -> R.drawable.ic_new
+    "open" -> R.drawable.ic_open
+    "save" -> R.drawable.ic_save
+    "import" -> R.drawable.ic_import
+    "record" -> R.drawable.ic_record
+    "export" -> R.drawable.ic_export
+    "undo" -> R.drawable.ic_undo
+    "redo" -> R.drawable.ic_redo
+    "zoom_in" -> R.drawable.ic_zoom_in
+    "zoom_out" -> R.drawable.ic_zoom_out
+    "play" -> R.drawable.ic_play
+    "pause" -> R.drawable.ic_pause
+    "stop" -> R.drawable.ic_stop
+    "settings" -> R.drawable.ic_settings
+    "heart" -> R.drawable.ic_heart
+    "write" -> R.drawable.ic_write
+    "mic" -> R.drawable.ic_mic
+    "mic_off" -> R.drawable.ic_mic_off
+    "speaker" -> R.drawable.ic_speaker
+    "speaker_off" -> R.drawable.ic_speaker_off
+    "loop" -> R.drawable.ic_loop
+    "warning" -> R.drawable.ic_warning
+    "panel" -> R.drawable.ic_panel
+    "library" -> R.drawable.ic_library
+    "back" -> R.drawable.ic_back
+    "forward" -> R.drawable.ic_forward
+    "cut" -> R.drawable.ic_cut
+    "copy" -> R.drawable.ic_copy
+    "paste" -> R.drawable.ic_paste
+    "metronome" -> R.drawable.ic_metronome
+    "fork" -> R.drawable.ic_fork
+    "piano" -> R.drawable.ic_piano
+    "composition" -> R.drawable.ic_composition
+    "pages" -> R.drawable.ic_pages
+    "scroll" -> R.drawable.ic_scroll
+    "follow" -> R.drawable.ic_follow
+    "transpose" -> R.drawable.ic_transpose
+    "lyrics" -> R.drawable.ic_lyrics
+    else -> R.drawable.ic_help
+}
+
+/** An icon in a colour: the theme's text colour unless another is given. */
+@Composable
+fun ToolIcon(name: String, size: Dp = 20.dp, tint: Color = colours.text) {
+    Icon(painterResource(iconOf(name)), contentDescription = null, Modifier.size(size), tint = tint)
+}
+
+/** A flat tool button, as the desktop's QToolButton: an icon, a label beside or none. */
+@Composable
+fun ToolButton(
+    icon: String,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "",
+    enabled: Boolean = true,
+    checked: Boolean = false,
+    tint: Color? = null,
+    size: Dp = 20.dp,
+) {
+    val palette = colours
+    Row(
+        modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(if (checked) palette.accentSubtle else Color.Transparent)
+            .clickable(enabled = enabled, onClick = onClick)
+            .semantics { contentDescription = description }
+            .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        ToolIcon(icon, size, if (enabled) tint ?: palette.text else palette.textMuted)
+        if (label.isNotEmpty()) {
+            Text(
+                label,
+                Modifier.padding(start = 6.dp),
+                color = if (enabled) palette.text else palette.textMuted,
+                fontSize = 14.sp,
+            )
+        }
+    }
+}
+
+/** The kinds of push button the desktop's stylesheet has. */
+enum class Tone { PLAIN, ACCENT, GO }
+
+/** A push button in the desktop's look: a light surface with a border, or filled in a colour. */
+@Composable
+fun PushButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tone: Tone = Tone.PLAIN,
+    enabled: Boolean = true,
+    checked: Boolean = false,
+) {
+    val palette = colours
+    val (fill, ink, edge) = when {
+        !enabled -> Triple(palette.surface, palette.textMuted, palette.border)
+        tone == Tone.ACCENT -> Triple(palette.accent, palette.onAccent, palette.accent)
+        tone == Tone.GO -> Triple(
+            palette.success, if (palette.dark) palette.window else Color.White, palette.success,
+        )
+        checked -> Triple(palette.accentSubtle, palette.text, palette.accent)
+        else -> Triple(palette.surface, palette.text, palette.borderStrong)
+    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(fill)
+            .border(BorderStroke(1.dp, edge), RoundedCornerShape(4.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .defaultMinSize(minHeight = 40.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            color = ink,
+            fontSize = 14.sp,
+            fontWeight = if (tone == Tone.PLAIN) FontWeight.Normal else FontWeight.SemiBold,
+        )
+    }
+}
+
+/** A number with − and + beside it, as a spin box. */
+@Composable
+fun Stepper(
+    value: String,
+    onLess: () -> Unit,
+    onMore: () -> Unit,
+    lessDescription: String,
+    moreDescription: String,
+    width: Dp = 64.dp,
+) {
+    val palette = colours
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(palette.surface)
+            .border(1.dp, palette.border, RoundedCornerShape(4.dp)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepperEnd("−", lessDescription, onLess)
+        Text(
+            value,
+            Modifier.width(width),
+            color = palette.text,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+        )
+        StepperEnd("+", moreDescription, onMore)
+    }
+}
+
+@Composable
+private fun StepperEnd(sign: String, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = description }
+            .size(40.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(sign, color = colours.textSecondary, fontSize = 18.sp)
+    }
+}
+
+/** A check box with its words, in the accent colour when ticked. */
+@Composable
+fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val palette = colours
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .clickable(enabled = enabled) { onChange(!checked) }
+            .padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onChange,
+            enabled = enabled,
+            colors = CheckboxDefaults.colors(
+                checkedColor = palette.accent,
+                checkmarkColor = palette.onAccent,
+                uncheckedColor = palette.borderStrong,
+                disabledUncheckedColor = palette.border,
+            ),
+        )
+        Text(text, color = if (enabled) palette.text else palette.textMuted, fontSize = 14.sp)
+    }
+}
+
+/** A choice from a list, as the desktop's combo box: the chosen item, opening the others. */
+@Composable
+fun Choice(
+    items: List<String>,
+    chosen: Int,
+    onChoose: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    val palette = colours
+    Box(modifier) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(palette.surface)
+                .border(1.dp, palette.border, RoundedCornerShape(4.dp))
+                .clickable { open = true }
+                .defaultMinSize(minHeight = 40.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(items.getOrElse(chosen) { "" }, color = palette.text, fontSize = 14.sp)
+            Text("  ⌄", color = palette.textSecondary, fontSize = 14.sp)
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            items.forEachIndexed { index, item ->
+                DropdownMenuItem(
+                    text = { Text(item, color = palette.text) },
+                    onClick = {
+                        open = false
+                        onChoose(index)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** A page's title, as the desktop's: large and semibold. */
+@Composable
+fun PageTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, color = colours.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+}

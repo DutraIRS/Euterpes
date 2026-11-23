@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop's drawn "lyrics" icon (euterpes/ui/icons.py), as a vector. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M11,2.5 L11,10" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M3.5,16.5 L6.5,16.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M9.0,16.5 L12.0,16.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M13.5,16.5 L16.5,16.5" />
+    <path android:fillColor="#FF000000" android:pathData="M6.500000000000001,10.5 a2.3,1.7 0 1,0 4.6,0 a2.3,1.7 0 1,0 -4.6,0 Z" />
+</vector>

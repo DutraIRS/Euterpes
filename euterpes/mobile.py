@@ -1,0 +1,464 @@
+"""A Qt-free facade over the core, for the Android app (Chaquopy calls it from Kotlin).
+
+The Android front door is a native Kotlin and Jetpack Compose screen. It drives the same core the
+desktop uses — the LilyPond reader, the live engraver, the timeline, the MIDI writer and the
+library — through this module, whose functions take and give plain values: strings, numbers and
+JSON text, which Chaquopy passes between Python and Kotlin as they are. Nothing here imports Qt
+or the interface.
+
+One score is open at a time; its parsed form and its timeline are kept here between calls.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, replace
+from fractions import Fraction
+from pathlib import Path
+from typing import Any, Protocol
+
+from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
+from euterpes.core.engraving import (
+    Anchor,
+    Curve,
+    Glyph,
+    Layout,
+    LayoutOptions,
+    Line,
+    Picture,
+    Polygon,
+    Primitive,
+    System,
+    Text,
+    TextStyle,
+    codepoint,
+    layout_score,
+)
+from euterpes.core.engraving.pages import page_breaks, page_top
+from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, slugify
+from euterpes.core.lilypond import Severity, parse
+from euterpes.core.metronome import TapTempo, marking
+from euterpes.core.midifile import write_midi
+from euterpes.core.model import Score, Section
+from euterpes.core.playback import PlayedNote, performance
+from euterpes.core.timing import Timeline
+from euterpes.core.tuning import STRINGS, frequency_of, note_name
+from euterpes.paths import default_library_dir, resource_path, set_android_home
+from euterpes.services.library import Library
+
+STAFF_SPACE_MM = 1.75
+"""A staff space on paper, as the desktop's page view and printed pages have it."""
+
+SEED_DIR = "library_seed"
+SEED_FORMATS = ("ly", "mid", "pdf")
+"""What of each bundled piece goes into a new library. Audio is left out: the phone plays the
+MIDI with the system's own synthesiser instead of rendering a recording."""
+
+_DIGITS = 3
+
+
+class Measurer(Protocol):
+    """Measures words in the font the app draws the score's text with (a Kotlin object)."""
+
+    def width(self, text: str, size: float) -> float:
+        """How wide ``text`` of a size is, both in staff spaces."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class _Open:
+    """The score shown: its text, what was read from it, and where its pictures are."""
+
+    text: str
+    score: Score
+    timeline: Timeline
+    folder: Path | None
+
+
+_open: _Open | None = None
+_taps = TapTempo()
+
+
+def bootstrap(files_dir: str) -> str:
+    """Start the facade with the app's private files folder. Returns names and addresses."""
+    set_android_home(files_dir)
+    return json.dumps(
+        {"name": APP_NAME, "version": __version__, "sponsor": SPONSOR_URL, "docs": DOCS_URL}
+    )
+
+
+# The library --------------------------------------------------------------------------------
+
+
+def library() -> Library:
+    """The library in the app's storage, filled with the bundled pieces the first time."""
+    shelf = Library(default_library_dir())
+    if not shelf.root.is_dir():
+        seed_library(shelf)
+    return shelf
+
+
+def seed_library(shelf: Library) -> int:
+    """Copy each bundled piece the library lacks under its era and author. Returns how many."""
+    manifest = resource_path(SEED_DIR, "manifest.json")
+    entries: list[dict[str, Any]] = json.loads(manifest.read_text(encoding="utf-8"))
+    added = 0
+    for entry in entries:
+        piece = LibraryPiece.from_mapping(entry)
+        if shelf.has_piece(piece.slug):
+            continue
+        folder = resource_path(SEED_DIR, piece.slug)
+        files = {
+            suffix: folder / f"{piece.slug}.{suffix}"
+            for suffix in SEED_FORMATS
+            if (folder / f"{piece.slug}.{suffix}").is_file()
+        }
+        under = "/".join(slugify(str(entry[key])) for key in ("era", "author") if entry.get(key))
+        shelf.add_piece(piece, files, under=under, extras=sorted(folder.glob("*.png")))
+        added += 1
+    return added
+
+
+def library_tree() -> str:
+    """The library's folders and pieces as one JSON tree, folders in Title Case as on desktop."""
+    shelf = library()
+    return json.dumps(_node(group_tree(shelf.entries(), folders=shelf.folders()), ()))
+
+
+def _node(node: LibraryNode, parts: tuple[str, ...]) -> dict[str, Any]:
+    return {
+        "name": display_name(node.name),
+        "path": list(parts),
+        "folders": [_node(folder, (*parts, folder.name)) for folder in node.folders],
+        "pieces": [_piece(piece) for piece in node.pieces],
+    }
+
+
+def _piece(piece: LibraryPiece) -> dict[str, Any]:
+    details = [piece.composer, piece.catalogue, piece.year, ", ".join(piece.character)]
+    details += [piece.source, piece.licence]
+    return {
+        "slug": piece.slug,
+        "title": piece.title or display_name(piece.slug),
+        "composer": piece.composer,
+        "details": [line for line in details if line],
+    }
+
+
+def open_piece(slug: str) -> str:
+    """Open a library piece's LilyPond text, as :func:`open_text` does.
+
+    Raises:
+        FileNotFoundError: If the library has no LilyPond text for the piece.
+    """
+    path = library().path_of(slug, SCORE_SUFFIX.lstrip("."))
+    if path is None:
+        raise FileNotFoundError(f"the library has no score for {slug}")
+    return open_text(path.read_text(encoding="utf-8"), str(path.parent))
+
+
+# The score ----------------------------------------------------------------------------------
+
+
+def open_text(text: str, folder: str = "") -> str:
+    """Read LilyPond text and make it the score shown. Returns what the screen shows of it.
+
+    ``folder`` is where pictures the score names are looked for.
+    """
+    global _open
+    document = parse(text)
+    score = document.score
+    _open = _Open(text, score, Timeline(score), Path(folder) if folder else None)
+    problems = sum(1 for item in document.diagnostics if item.severity is Severity.ERROR)
+    return json.dumps(
+        {
+            "title": score.title,
+            "composer": score.header_field("composer"),
+            "seconds": round(_open.timeline.duration, _DIGITS),
+            "problems": problems,
+            "text": text,
+        }
+    )
+
+
+def _current() -> _Open:
+    if _open is None:
+        raise RuntimeError("no score is open")
+    return _open
+
+
+@dataclass(frozen=True, slots=True)
+class Paper:
+    """A sheet of paper and its blank rim, in millimetres."""
+
+    width: float = 210.0
+    height: float = 297.0
+    margin: float = 20.0
+
+    def spaces(self) -> tuple[float, float, float]:
+        """Its width, height and margin in staff spaces."""
+        return (
+            self.width / STAFF_SPACE_MM,
+            self.height / STAFF_SPACE_MM,
+            self.margin / STAFF_SPACE_MM,
+        )
+
+
+def engrave(
+    width_mm: float = 210.0,
+    height_mm: float = 297.0,
+    margin_mm: float = 20.0,
+    measurer: Measurer | None = None,
+) -> str:
+    """Engrave the score shown on sheets of a paper, as the desktop's page view does.
+
+    Returns JSON with the sheet's size in staff spaces, each page's primitives in staff spaces
+    from the sheet's top left corner (see :func:`primitive_json`), and the cursor's table (see
+    :func:`cursor_table`). ``measurer`` measures the score's words in the app's font.
+    """
+    opened = _current()
+    width, height, margin = Paper(width_mm, height_mm, margin_mm).spaces()
+    text_width = None if measurer is None else _measure_with(measurer)
+    options = LayoutOptions(
+        width=max(width - 2 * margin, 20.0),
+        system_distance=8.0,
+        staff_distance=7.0,
+        text_width=text_width,
+        picture_ratio=lambda written: _picture_ratio(opened, written),
+    )
+    layout = layout_score(opened.score, options)
+    left = min((system.left for system in layout.systems), default=0.0)
+    sheets = Sheets(page_breaks(layout, height - 2 * margin), margin - left, margin)
+    placed = [
+        _page(layout, systems, number, sheets, opened.folder)
+        for number, systems in enumerate(sheets.pages)
+    ]
+    return json.dumps(
+        {
+            "width": _r(width),
+            "height": _r(height),
+            "space_mm": STAFF_SPACE_MM,
+            "pages": placed,
+            "cursor": cursor_table(opened.score, opened.timeline, layout, sheets),
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
+def _measure_with(measurer: Measurer) -> Callable[[str, float], float]:
+    return lambda text, size: float(measurer.width(text, size))
+
+
+def _page(
+    layout: Layout, systems: Sequence[System], number: int, sheets: Sheets, folder: Path | None
+) -> dict[str, Any]:
+    """One sheet's primitives, moved onto it: the header on the first, then its lines."""
+    items: list[Primitive] = list(layout.header) if number == 0 else []
+    for system in systems:
+        items.extend(system.items)
+    dy = sheets.dy(number)
+    found = (primitive_json(item.moved(sheets.dx, dy), folder) for item in items)
+    return {"items": [item for item in found if item is not None]}
+
+
+def _r(value: float) -> float:
+    return round(value, _DIGITS)
+
+
+def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | None:
+    """One primitive as a short JSON list, its kind first; None for a picture not found.
+
+    - ``["g", x, y, codepoint, scale]``: a glyph of the music font, origin on the baseline.
+    - ``["l", x1, y1, x2, y2, width]``: a line with flat ends.
+    - ``["p", x1, y1, x2, y2, ...]``: a filled polygon.
+    - ``["c", x0, y0, x1, y1, x2, y2, x3, y3, thickness]``: a tie or slur.
+    - ``["t", x, y, text, size, anchor, style, justify]``: words on a baseline; anchor is
+      ``l``, ``c`` or ``r``, style ``r``, ``b`` or ``i``.
+    - ``["i", x, y, height, path, anchor]``: a picture's file, top at y.
+    """
+    match item:
+        case Glyph():
+            return ["g", _r(item.x), _r(item.y), codepoint(item.name), _r(item.scale)]
+        case Line():
+            return ["l", _r(item.x1), _r(item.y1), _r(item.x2), _r(item.y2), _r(item.width)]
+        case Polygon():
+            return ["p", *(_r(value) for point in item.points for value in point)]
+        case Curve():
+            points = (item.start, item.control1, item.control2, item.end)
+            return ["c", *(_r(value) for point in points for value in point), _r(item.thickness)]
+        case Text():
+            return _text_json(item)
+        case Picture():
+            path = find_picture(item.path, folder)
+            if path is None:
+                return None
+            return ["i", _r(item.x), _r(item.y), _r(item.height), str(path), _ANCHORS[item.anchor]]
+    return None
+
+
+_ANCHORS = {Anchor.LEFT: "l", Anchor.CENTRE: "c", Anchor.RIGHT: "r"}
+_STYLES = {TextStyle.REGULAR: "r", TextStyle.BOLD: "b", TextStyle.ITALIC: "i"}
+
+
+def _text_json(item: Text) -> list[Any]:
+    return [
+        "t",
+        _r(item.x),
+        _r(item.y),
+        item.text,
+        _r(item.size),
+        _ANCHORS[item.anchor],
+        _STYLES[item.style],
+        _r(item.justify),
+    ]
+
+
+def find_picture(written: str, folder: Path | None) -> Path | None:
+    """The file a score's picture names: as written, beside the score, or with the seed scores."""
+    candidates = [Path(written)] if Path(written).is_absolute() else []
+    folders = [folder] if folder is not None else []
+    folders.append(resource_path(SEED_DIR, "seikilos-epitaph"))  # the opening score's picture
+    candidates += [place / written for place in folders]
+    return next((path for path in candidates if path.is_file()), None)
+
+
+def _picture_ratio(opened: _Open, written: str) -> float:
+    """How wide a picture is per unit of height, from its PNG header; 0.75 if unknown."""
+    path = find_picture(written, opened.folder)
+    if path is None:
+        return 0.75
+    with path.open("rb") as file:
+        head = file.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        return 0.75
+    width, height = int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+    return width / height if height else 0.75
+
+
+# Playback -----------------------------------------------------------------------------------
+
+
+def write_midi_file(path: str, percent: int = 100) -> str:
+    """Write the score shown as a MIDI file to play, at a tempo in per cent of the written one.
+
+    Returns JSON with the length of the performance at that tempo, in seconds.
+    """
+    opened = _current()
+    stretch = 100.0 / percent
+    notes = performance(opened.score, opened.timeline)
+    with Path(path).open("wb") as target:
+        if percent == 100:
+            write_midi(notes, target, score=opened.score)
+        else:  # stretched in time, with no tempo marks of its own to contradict it
+            write_midi([_stretched(item, stretch) for item in notes], target)
+    return json.dumps({"seconds": round(opened.timeline.duration * stretch, _DIGITS)})
+
+
+def _stretched(played: PlayedNote, factor: float) -> PlayedNote:
+    return replace(played, start=played.start * factor, end=played.end * factor)
+
+
+@dataclass(frozen=True, slots=True)
+class Sheets:
+    """Lines of music placed on sheets: which lines each sheet holds and how they are moved.
+
+    Attributes:
+        pages: The lines of each sheet.
+        dx: What is added to a layout x to place it on its sheet, in staff spaces.
+        margin: The sheet's blank rim, in staff spaces.
+    """
+
+    pages: Sequence[Sequence[System]]
+    dx: float
+    margin: float
+
+    def dy(self, number: int) -> float:
+        """What is added to a layout y to place it on sheet ``number``."""
+        return self.margin - page_top(list(self.pages[number]), number)
+
+
+def cursor_table(
+    score: Score, timeline: Timeline, layout: Layout, sheets: Sheets
+) -> list[list[float]]:
+    """Where the playback cursor is through the performance.
+
+    One row ``[seconds, page, line, x, top, bottom, bar]`` for every moment of every line each
+    time it is played, in time order, in staff spaces on its sheet, with the number of the bar
+    it is in. Between two rows of the same line the cursor moves evenly; from one line to the
+    next it jumps.
+    """
+    page_of = {
+        system.index: number for number, systems in enumerate(sheets.pages) for system in systems
+    }
+    last_bar = score.bars[-1].number if score.bars else 0
+    rows = []
+    for index, section in enumerate(_sections(score)):
+        for system, position, x in _stops(layout, section):
+            place = layout.cursor(system.start)
+            if place is None:
+                continue
+            number = page_of[system.index]
+            dy = sheets.dy(number)
+            bar = score.bar_at(position)
+            rows.append(
+                [
+                    _r(timeline.seconds_in(index, position)),
+                    float(number),
+                    float(system.index),
+                    _r(x + sheets.dx),
+                    _r(place.top + dy),
+                    _r(place.bottom + dy),
+                    float(bar.number if bar is not None else last_bar),
+                ]
+            )
+    return rows
+
+
+def _sections(score: Score) -> tuple[Section, ...]:
+    """The sections in play order; a piece without any is one section from start to end."""
+    if score.play_order:
+        return score.play_order
+    return (Section(Fraction(0), score.length),) if score.length else ()
+
+
+def _stops(layout: Layout, section: Section) -> Iterator[tuple[System, Fraction, float]]:
+    """Each moment of the lines that a section plays, with its line and its x, in order."""
+    for system in layout.systems:
+        if system.end < section.start or system.start > section.end:
+            continue
+        for stop in system.stops:
+            if section.start <= stop.position <= section.end:
+                yield system, stop.position, stop.x
+
+
+# The metronome and the tuner ----------------------------------------------------------------
+
+
+def tap(seconds: float) -> float:
+    """Record a tap on the Tap button at a time in seconds; the tempo found, or 0 after one."""
+    return _taps.tap(seconds) or 0.0
+
+
+def tempo_word(per_minute: float) -> str:
+    """The Italian word for a tempo, such as ``Andante``."""
+    return marking(per_minute)
+
+
+def tuner_strings(reference: float = 440.0) -> str:
+    """Each instrument's open strings, with their names and frequencies at a tuning of A4."""
+    return json.dumps(
+        {key: [_note(midi, reference) for midi in strings] for key, strings in STRINGS.items()},
+        ensure_ascii=False,
+    )
+
+
+def note(midi: int, reference: float = 440.0) -> str:
+    """A note's name, octave and frequency at a tuning of A4, as JSON."""
+    return json.dumps(_note(midi, reference), ensure_ascii=False)
+
+
+def _note(midi: int, reference: float) -> dict[str, Any]:
+    name, octave = note_name(midi)
+    return {"midi": midi, "name": name, "octave": octave, "hz": _r(frequency_of(midi, reference))}

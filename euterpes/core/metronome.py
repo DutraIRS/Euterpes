@@ -156,6 +156,25 @@ class Pulse:
         return Click(number * self.period, index == 0, bar, index + 1)
 
 
+MARKINGS = (
+    (40, "Grave"),
+    (60, "Largo"),
+    (66, "Larghetto"),
+    (76, "Adagio"),
+    (108, "Andante"),
+    (120, "Moderato"),
+    (156, "Allegro"),
+    (176, "Vivace"),
+    (200, "Presto"),
+)
+"""Each Italian tempo word with the tempo it reaches up to (not included), in beats a minute."""
+
+
+def marking(per_minute: float) -> str:
+    """The Italian tempo word musicians use for a tempo, such as ``Andante``."""
+    return next((name for limit, name in MARKINGS if per_minute < limit), "Prestissimo")
+
+
 class TapTempo:
     """Finds a tempo from taps on a key or a button.
 

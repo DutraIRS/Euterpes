@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop's drawn "pages" icon (euterpes/ui/icons.py), as a vector. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.5,2.5 L16.5,2.5 L16.5,15.5 L6.5,15.5 Z" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M13.5,15.5 L13.5,17.5 L3.5,17.5 L3.5,4.5 L6.5,4.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.5,6.0 L14.5,6.0" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.5,8.5 L14.5,8.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8.5,11.0 L14.5,11.0" />
+</vector>
