@@ -330,12 +330,16 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## D. Import and export
 
-- [x] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
-  notes for the corpus.
+- [✓] **D1 MusicXML export.** *Done when* exporting and importing again gives back the same
+  notes for the corpus. *Checked 2026-11-23* in the window: the Seikilos, the Petzold and the
+  Chopin (1241 notes) exported and imported back with every note at its time.
 - [x] **D2 MusicXML import, and PDF, PNG, JPG and SVG scans read through Audiveris.**
   (Not re-checked.)
-- [x] **D3 Record into notation** from a MIDI keyboard or the microphone, quantised as the MIDI
-  importer does; triplet grids are not offered yet. (Not re-checked.)
+- [✓] **D3 Record into notation** from a MIDI keyboard or the microphone, quantised as the MIDI
+  importer does; triplet grids are not offered yet. *Checked 2026-11-23* in the window with the
+  recording window's keys, played up to 40 ms off the beat: every note on its beat. Fixed: a
+  note let go a little early came out a value short with a rest. No MIDI keyboard is attached
+  here and the microphone was not opened; both feed the same recorder (tests, and J3).
 - [✓] **D4 LilyPond engraving, when installed:** Export ▸ PDF engraved by LilyPond, and a
   preview. *Fixed 2026-11-21:* it failed with every LilyPond from 2.23.12 on, which dropped the
   safe mode Euterpes asked for. *Checked* with LilyPond 2.26.

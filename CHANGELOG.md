@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A MIDI export ran at 120 crotchets a minute in 4/4 whatever the score said, so imported
+  back (or opened elsewhere) every length was wrong; it now carries the score's tempo marks and
+  time signatures, repeats included.
+- A recorded or imported note let go a little early came out a value shorter with a short
+  rest; a crotchet held for nine tenths of its time is a crotchet again.
 - The text beside the score, hidden before it was ever resized, came back at another width.
 - Three adventure pictures showed on the wrong chapters (the tuning fork on the last one, the
   descent on the heartbeat); the frames drawn round three pictures no longer show on the card.
