@@ -111,10 +111,15 @@ def test_the_arrow_opens_the_page_and_sets_the_count_in(window):
     assert settings.get(settings.COUNT_IN_BARS) == 0
 
 
-def test_dragging_the_stick_switches_it_on_everywhere(window):
-    shown, _clock, _synth = window
+def test_letting_go_of_the_stick_switches_it_on_everywhere(window):
+    shown, clock, synth = window
     shown._metronome._dragged(120.0)
+    _run(shown, clock, 1.0)
+    assert not shown.metronome_on and not synth.of("click"), "held, nothing clicks"
+    shown._metronome._released(120.0)
     assert shown.metronome_on and shown._bar.metronome_on
+    _run(shown, clock, 1.0)
+    assert synth.of("click")
 
 
 def test_a_metronome_left_running_swings_in_the_bar_on_every_other_page(window):

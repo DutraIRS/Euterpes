@@ -104,7 +104,7 @@ def test_the_stick_leans_where_the_drag_pulls(qt):
         view.close()
 
 
-def test_a_drag_starts_the_metronome_and_its_tempo_is_kept(qt):
+def test_the_metronome_starts_when_the_stick_is_let_go_at_its_tempo(qt):
     from euterpes.services.player import Player
     from euterpes.ui.metronome_page import MetronomePage
     from tests.fakes import FakeClock, RecordingSynth
@@ -115,8 +115,9 @@ def test_a_drag_starts_the_metronome_and_its_tempo_is_kept(qt):
     qt.processEvents()
     try:
         QTest.mousePress(page.pendulum, Qt.MouseButton.LeftButton, pos=QPoint(100, 220))
-        assert player.pulse_running
         QTest.mouseMove(page.pendulum, QPoint(100, 120))
+        assert not player.pulse_running, "held, the stick does not click yet"
+        assert not page.on
         QTest.mouseRelease(page.pendulum, Qt.MouseButton.LeftButton, pos=QPoint(100, 120))
         assert page.per_minute == pytest.approx(page.pendulum._held or page.per_minute)
         assert player.pulse_running

@@ -311,10 +311,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   2026-11-22:* Wait for me did wait when started from the panel (Clair de lune included); the
   bottom bar's Play on the Practice page only played the score. Now it starts a run; Stop
   ends the run and the metronome, and the end of a run stops the metronome.
-- [ ] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
+- [x] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
   and holding it already starts the clicks; they should start on release, at the tempo
   it was dragged to. *Done when* a test holds the stick and hears nothing, then releases
-  it and hears the clicks.
+  it and hears the clicks. *Done 2026-11-22.*
 
 ## D. Import and export
 
