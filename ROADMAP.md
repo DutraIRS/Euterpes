@@ -164,6 +164,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   chords of bars 16 to 18 are crammed. *Done when* a screenshot of that page shows no
   collisions, and a test asserts that tuplet numbers, words and dynamics do not overlap
   note heads, stems or each other there.
+  *2026-11-23, part one:* rests of one voice now move clear of the notes and stems another
+  voice sounds on the staff (rest collisions 16 to 0 here, 19 to 2 in the Rachmaninoff).
+  Still open: the duplet numbers, the slurs that change staff, the mid-bar clef against the
+  *pp*, "Tempo rubato" over the notes.
 - [ ] **A16 The Write ribbon's design.** "That's some design" (`image-3.png`): small icons and
   labels squeezed into a few groups, most of the width empty, sizes uneven. Redesign it in the
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,

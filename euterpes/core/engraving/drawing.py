@@ -80,6 +80,10 @@ GRACE_SCALE = 0.65
 GRACE_STEM = 2.5
 REST_SHIFT = 4
 """How far the rests of an upper or lower voice move away from the middle, in half spaces."""
+STEM_REACH = 6
+"""How far past its end note a stem reaches, in half spaces, for keeping rests off it."""
+REST_GAP = 0.7
+"""The least room between a rest and a note of another voice, in staff spaces, past its head."""
 LYRIC_TOP = 8.2
 """How far below a staff's top line the first line of lyrics stands: under the dynamics."""
 LYRIC_LINE = 2.3
@@ -729,6 +733,7 @@ class SystemDrawer:
     def _rest(self, item: Placed, centre: float, glyph: str, position: int) -> None:
         number = item.voice.number
         shift = 0 if number == 0 else (REST_SHIFT if number % 2 else -REST_SHIFT)
+        shift = self._rest_clear_of_notes(item, glyph, position, shift)
         box = metrics.box(glyph)
         x = centre - box.width / 2 - box.left
         y = y_of(position + shift, self._top(item.staff))
@@ -736,6 +741,46 @@ class SystemDrawer:
         self._record(item.event, box.moved(x, y), None)
         self._dots(item.event, [position + shift + 1], x + box.right, self._top(item.staff))
         self._rest_marks(item, centre, position + shift, box)
+
+    def _rest_clear_of_notes(self, item: Placed, glyph: str, position: int, shift: int) -> int:
+        """How far a rest moves, in half spaces, to stay clear of the other voices' notes.
+
+        The notes of other voices sounding on the same staff while the rest lasts push it
+        away, a whole space at a time so it stays on a line: an upper voice's rest above
+        them, a lower voice's below. A rest of the only voice sounding stays where it was.
+        """
+        event = item.event
+        end = event.onset + event.length
+        sounding = [
+            other.event
+            for other in self._placed()
+            if other.staff.number == item.staff.number
+            and other.voice is not item.voice
+            and other.event.kind is EventKind.NOTE
+            and not other.event.grace
+            and other.event.onset < end
+            and other.event.onset + other.event.length > event.onset
+        ]
+        if not sounding:
+            return shift
+        heads = [place for other in sounding for place in positions(other, item.staff)]
+        up = shift > 0 or (shift == 0 and sum(heads) / len(heads) < 0)
+        others = list(heads)
+        for other in sounding:  # a stem pointing the rest's way reaches out to it too
+            places = positions(other, item.staff)
+            stem_up = self._analysis.up.get(other.id, True)
+            if stem_up and up and other.duration.log2 >= 1:
+                others.append(max(places) + STEM_REACH)
+            elif not stem_up and not up and other.duration.log2 >= 1:
+                others.append(min(places) - STEM_REACH)
+        box = metrics.box(glyph)
+        while True:
+            y = y_of(position + shift, 0.0)
+            if up and y + box.bottom <= y_of(max(others), 0.0) - REST_GAP:
+                return shift
+            if not up and y + box.top >= y_of(min(others), 0.0) + REST_GAP:
+                return shift
+            shift += 2 if up else -2
 
     def _rest_marks(self, item: Placed, centre: float, position: float, box: Box) -> None:
         """The marks a rest can carry: a fermata above it, a dynamic below the staff."""
