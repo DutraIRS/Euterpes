@@ -787,9 +787,7 @@ class MainWindow(QMainWindow):
         self._tuner.reference_changed.connect(self._set_reference)
         self._tuner.tone_toggled.connect(self._tone_toggled)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
-        self._practice.running_changed.connect(
-            lambda running: setattr(self._staff_editor, "locked", running)
-        )
+        self._practice.running_changed.connect(self._practice_running)
         self._library.opened.connect(self._open_from_library)
         self._library.message.connect(self._bar.flash)
         self._imports.opened.connect(self._open_imported)
@@ -1025,12 +1023,26 @@ class MainWindow(QMainWindow):
     # Playback ---------------------------------------------------------------------------------
 
     def _player_toggle(self) -> None:
+        """Play or pause; on the Practice page, Play starts a practice run."""
         if self._reread.isActive():
             self._reread_now()
+        if self._page == PRACTICE and not self._practice.running:
+            self._practice.start()
+            return
         self._player.toggle()
 
     def _player_stop(self) -> None:
+        """Stop everything: the score, a practice run and the metronome."""
+        if self._practice.running:
+            self._practice.stop()
         self._player.stop()
+        self._metronome.stop()
+
+    def _practice_running(self, running: bool) -> None:
+        """A practice run started or ended: no editing during it, and its end stops the clicks."""
+        self._staff_editor.locked = running
+        if not running:
+            self._metronome.stop()
 
     @property
     def metronome_on(self) -> bool:

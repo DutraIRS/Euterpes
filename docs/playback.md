@@ -27,7 +27,7 @@ Unsupported score syntax, articulations or dynamics may not sound as you expect.
 
 There is one metronome, with one switch: the **Metronome** button in the bottom bar, and **Start** and **Stop** on the **Metronome** page (**Ctrl+4**, or the button's arrow), are the same switch. Turn it off in one place and it is off everywhere. It is off whenever Euterpes starts.
 
-While it is on, it clicks along with the score when the score plays, on every beat with the accent on the first of each bar, following the score's metre, pickups and tempo changes. When the score does not play, it ticks on its own at the Metronome page's tempo.
+While it is on, it clicks along with the score when the score plays, on every beat with the accent on the first of each bar, following the score's metre, pickups and tempo changes. When the score reaches its end, it ticks on its own at the Metronome page's tempo. **Stop** stops the score and the metronome together, and so does the end of a practice run.
 
 **The Metronome page** has a large swinging pendulum, the tempo with its Italian name, **−** (slower) and **+** (faster), beats per bar and **Tap** (tap the tempo you want, and the metronome follows). You can also take hold of the stick: pressing it starts the metronome, the height you drag it to sets the tempo (higher is slower, as with the weight of a clockwork metronome), and letting go keeps that tempo. Tempos go from 30 to 250 a minute.
 

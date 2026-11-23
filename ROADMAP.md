@@ -303,11 +303,14 @@ Bugs that stop real use first, then what the user asked for most recently.
   metronome's arrow menu, or the metronome being on) and make Play begin at once. *Done
   when* a UI test presses Play with the metronome on and off and the first note sounds at
   the start.
-- [ ] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
+- [x] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
   open Clair de lune, go to Practice and start: the piece played on without the player,
   even in Wait for me; on Stop the metronome started again at its old beat. Practice must
   wait in Wait for me whatever the metronome does, and Stop stops the metronome too.
-  *Done when* a UI test does exactly those steps and the score waits, then all is silent.
+  *Done when* a UI test does exactly those steps and the score waits, then all is silent. *Done
+  2026-11-22:* Wait for me did wait when started from the panel (Clair de lune included); the
+  bottom bar's Play on the Practice page only played the score. Now it starts a run; Stop
+  ends the run and the metronome, and the end of a run stops the metronome.
 - [ ] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
   and holding it already starts the clicks; they should start on release, at the tempo
   it was dragged to. *Done when* a test holds the stick and hears nothing, then releases

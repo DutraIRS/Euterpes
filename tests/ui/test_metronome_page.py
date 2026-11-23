@@ -71,7 +71,7 @@ def test_off_on_the_page_is_off_in_the_bar_too(window):
     assert not shown._player.pulse_running
 
 
-def test_while_the_score_plays_it_clicks_with_the_score_and_after_it_alone(window):
+def test_it_clicks_with_the_score_then_alone_and_stop_stops_it(window):
     shown, clock, synth = window
     shown._metronome.set_on(True)
     shown._player_toggle()
@@ -79,10 +79,12 @@ def test_while_the_score_plays_it_clicks_with_the_score_and_after_it_alone(windo
     assert shown._player.playing and not shown._player.pulse_running
     played = synth.of("click")
     assert played, "no click along with the score"
-    shown._player_stop()
+    shown._player.stop()  # the score ends, not Stop: the metronome left on goes on alone
     _run(shown, clock, 1.5)
     assert shown._player.pulse_running, "the metronome left on did not go on alone"
-    shown._metronome.set_on(False)
+    shown._player_stop()  # Stop stops the metronome too
+    _run(shown, clock, 0.5)
+    assert not shown.metronome_on and not shown._player.pulse_running
     before = len(synth.of("click"))
     shown._player_toggle()
     _run(shown, clock, 1.5)
