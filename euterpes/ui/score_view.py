@@ -219,6 +219,9 @@ class ScoreView(QWidget):
         self._band: tuple[QPointF, QPointF, bool] | None = None
         self._pan: tuple[QPointF, int, int] | None = None
         """Where the middle button was pressed, on the screen, and the scroll bars then."""
+        self._on_link = False
+        """Whether the mouse rests on a link, showing the pointing hand."""
+        self.setMouseTracking(True)  # to show the hand over a link without a button held
         self._hover: frozenset[int] = frozenset()
         self._loop: tuple[Fraction, Fraction] | None = None
         self._bars: tuple[int, int] | None = None
@@ -1224,6 +1227,9 @@ class ScoreView(QWidget):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While a note is held, move its ghost up or down the staff, a step at a time."""
+        if event.buttons() == Qt.MouseButton.NoButton:
+            self._point_at_links(event.position())
+            return
         if self._pan is not None and event.buttons() & Qt.MouseButton.MiddleButton:
             self._move_pan(event)
             return
@@ -1247,6 +1253,18 @@ class ScoreView(QWidget):
             self.setCursor(Qt.CursorShape.SizeVerCursor)
             self.drag_moved.emit(drag.event_id, drag.note, steps)
             self.update()
+
+    def _point_at_links(self, point: QPointF) -> None:
+        """Show a pointing hand while the mouse rests on a link, the usual arrow off it."""
+        found = self._to_layout(point) if self._layout is not None else None
+        words = self._words_at(*found) if found is not None else None
+        on_link = bool(words is not None and words.url)
+        if on_link != self._on_link:
+            self._on_link = on_link
+            if on_link:
+                self.setCursor(Qt.CursorShape.PointingHandCursor)
+            else:
+                self.unsetCursor()
 
     def _start_pan(self, event: QMouseEvent) -> None:
         """The middle button is pressed: hold the score, ready to move it in any direction."""

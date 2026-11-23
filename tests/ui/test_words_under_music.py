@@ -77,3 +77,31 @@ def test_the_link_is_a_link_in_the_pdf(opening, tmp_path):
     pdf = out.read_bytes()
     assert b"/Subtype /Link" in pdf
     assert f"/URI ({WIKIPEDIA})".encode() in pdf
+
+
+def test_the_pointer_is_a_hand_over_the_link(opening, qt):
+    view = opening._view
+    link = next(i for i in _words(view) if i.url)
+    pane, z = view._panes[0], view.zoom
+    over = QPoint(round(link.x * z + pane.dx), round((link.y - 0.6) * z + pane.dy))
+    _hover(view, over)
+    assert view.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    _hover(view, QPoint(5, 5))
+    assert view.cursor().shape() == Qt.CursorShape.ArrowCursor
+
+
+def _hover(view, point):
+    """The mouse moves to a point with no button held (QTest's move does not reach it offscreen)."""
+    from PySide6.QtCore import QEvent, QPointF
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtWidgets import QApplication
+
+    event = QMouseEvent(
+        QEvent.Type.MouseMove,
+        QPointF(point),
+        QPointF(view.mapToGlobal(point)),
+        Qt.MouseButton.NoButton,
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    QApplication.sendEvent(view, event)

@@ -413,10 +413,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   half (white at 18 % opacity to 0), the lyre in white on it. In `tools/make_icon.py`, the
   installer, the website's favicon and the window. *Done when* the icon files are rebuilt
   and shown in a screenshot of the window, the installer and the site.
-- [ ] **G18 The pointer over a link** (user, 2026-11-22): over the Wikipedia link under
+- [x] **G18 The pointer over a link** (user, 2026-11-22): over the Wikipedia link under
   the Seikilos music the mouse pointer stays an arrow; it should become a pointing hand,
   as links do. *Done when* a UI test moves the mouse over the link and sees the hand, and
-  off it the arrow again.
+  off it the arrow again. *Done 2026-11-22.*
 
 ## H. The adventure (tutorial)
 
