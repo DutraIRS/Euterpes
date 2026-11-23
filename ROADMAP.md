@@ -377,6 +377,12 @@ Bugs that stop real use first, then what the user asked for most recently.
   suffix, LilyPond's PDF, PNG and SVG (no file paths in them), WAV and MP3, `--json`, exit
   codes 0, 1 and 2. Fixed: a misspelt command (`ogus`) passed `check`; it is a warning now
   in a file that includes no other.
+- [✓] **E2 The rest of the window's work from the command line** (user, 2026-11-23: "do we
+  have cli commands for everything that's reasonably doable via cli?"). `info`, `transpose`
+  (`--to` a key or by an `--interval`), `part` (list the staves, or cut one out as its own
+  score) and `library` (`list`, `add`, `move`, `render-audio`, on the program's library or
+  `--root`). Practice, the tuner, the metronome and recording stay in the window: they are
+  live. *Done 2026-11-23:* each tried on the seed pieces and a scratch library, with tests.
 
 ## F. Installing and uninstalling
 

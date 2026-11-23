@@ -49,7 +49,7 @@ def parse_interval(written: str) -> Interval:
         raise ValueError(f"{written!r}: an interval counts from 1, the unison")
     steps = number - 1
     perfect = steps % 7 in _PERFECT
-    if (quality in "Mm") == perfect:
+    if (quality in "Mm" and perfect) or (quality == "P" and not perfect):
         raise ValueError(f"{written!r}: a {number} is {'perfect' if perfect else 'major or minor'}")
     base = _MAJOR_SEMITONES[steps % 7] + 12 * (steps // 7)
     shift = QUALITIES[quality] + (-1 if quality == "d" and not perfect else 0)

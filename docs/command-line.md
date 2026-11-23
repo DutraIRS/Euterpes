@@ -11,6 +11,11 @@ euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX or a sc
 euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .svg .mid .wav .mp3 .musicxml or .ly
 euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
 euterpes-cli --json check *.ly                   # answers in JSON, for scripts
+euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
+euterpes-cli transpose piece.ly --to Bb -o b.ly  # to a key, or --interval "up M3"
+euterpes-cli part piece.ly --staff cello -o c.ly # one staff as its own score; no --staff lists them
+euterpes-cli library list                        # the library, under its folders
+euterpes-cli library add song.musicxml --folder romantic/chopin
 ```
 
 ## Commands
@@ -31,6 +36,24 @@ euterpes-cli --json check *.ly                   # answers in JSON, for scripts
   program; if it is missing the command says so and exits with 1. `--soundfont FILE.sf2`
   plays it with your own [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, default the
   first); an unusable file is reported and exits with 1.
+
+- **info** tells what a score holds: its title and composer, the number of bars, the time
+  signatures, the key, the tempo marks, its length in seconds, the problems `check` would
+  list, and for each staff its name, its lowest and highest notes and, when it is named after
+  an instrument, how many notes fall outside that instrument's range.
+- **transpose** writes the score transposed `--to` a key (`D`, `Bb`, `F#m`, `c minor`) or by
+  an `--interval`: quality and number, up or down, as `"up M3"`, `"down P5"`, `+m2` or
+  `--interval=-A4` (P perfect, M major, m minor, A augmented, d diminished). The key
+  signatures move too; everything else in the text is kept as written.
+- **part** lists the staves of a score, or, with `--staff` and a staff's number or name,
+  writes that staff as a score of its own: the text with the other staves taken out, so its
+  slurs, lyrics and header are kept, as *Extract this part* does on the Composition page.
+- **library** works on the [library](library.md), the program's own unless `--root FOLDER`
+  names another. `list` shows every piece under its folders; `add FILE` adds a `.ly` file, or
+  anything `convert` reads, with its PDF, MIDI and audio, `--folder` placing it
+  (`romantic/chopin`, written in kebab-case) and `--title` and `--composer` overriding what
+  the file says; `move PIECE-OR-FOLDER INTO` moves a piece (by its slug) or a folder, `/`
+  being the top; `render-audio` renders every piece's audio again.
 
 `--version` prints the version and exits. `--json` goes before the command. Every command answers with an object such as
 `{"ok": true, "written": "piece.pdf"}`, or `{"ok": false, "error": "..."}`; `check` answers

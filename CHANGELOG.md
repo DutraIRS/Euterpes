@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
+  `render-audio`): what a score holds, a score transposed to a key or by an interval, one
+  staff as its own score, and the library's work, without the window.
 - The Composition page's every control is tested in the window, and its documentation
   describes the page as it is (K1).
 - Rehearsal marks (Score ▸ Repeats): the next letter, bold in a box; and key changes from
