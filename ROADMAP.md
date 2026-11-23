@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23, night):** 63 of 122 done beyond doubt (52 %), 12 more thought done (10 %), 47 to do (39 %). Done in all: 61 %. (The user's 2026-11-23 list added ten items and reopened B6 and C14.)
+**Count (2026-11-23, night):** 66 of 127 done beyond doubt (52 %), 12 more thought done (9 %), 49 to do (39 %). Done in all: 61 %.
 
 ## A. Writing on the staff (M4)
 
@@ -341,12 +341,24 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   200 %?"). Find why the bottom bar's tempo stops at 200 % and raise it (to 400 %, or as far as
   the scheduler keeps notes in time). *Done when* a test plays at the new top speed with every
   note on time.
-- [ ] **C16 Choose the playback instrument from the bottom bar** (user, 2026-11-23): a drop-up
-  beside the metronome's to change the instrument heard. Open: what it does with several
-  instruments in the score (one sound for all, one per staff from each staff's
-  `instrumentName`/`midiInstrument`, or a list per staff); decide with the user before building.
-  *Done when* the chosen sound is heard, kept in the score's text where it belongs (LilyPond's
-  `midiInstrument`) or in the settings, and a UI test changes it.
+- [ ] **C16 A sound for each instrument: labels in the score, sounds in Options** (decided with
+  the user, 2026-11-23).
+  - *The label is LilyPond's own `midiInstrument`*, in a staff's or voice's `\with` or as
+    `\set Staff.midiInstrument = "violin"`: read per staff and voice. A staff without one falls
+    back to its `instrumentName`, then to piano. Any text may be a label; one that is not a General
+    MIDI name plays as a piano in LilyPond's own MIDI (say so in the docs).
+  - *Options ▸ Sound: a table from label to sound*, listing the open score's labels and every
+    General MIDI name. Each label gets the built-in synthesiser or one or more presets from any of
+    the user's soundfonts, **layered** (played together, each with its own level). Kept in the
+    settings, not the score: the score names "violin", this computer decides what a violin sounds
+    like. A General MIDI label with no row plays the matching preset of the playback soundfont.
+  - *The bottom bar's drop-up*, beside the metronome's, **changes the score**: with one
+    instrument, choosing a sound writes its `midiInstrument` in the text (one Undo); with several,
+    it offers only "All staves as…" and a link, "Voicing options…", to the table.
+  *Done when* two staves labelled differently play their own mapped sounds (one of them two
+  layered presets) in playback and in WAV and MP3 export; the drop-up rewrites the label in the
+  text and Undo takes it back; UI tests cover the table and the drop-up; docs/soundfonts.md and
+  docs/playback.md say how.
 
 ## D. Import and export
 
@@ -524,6 +536,14 @@ Warn the user when conversion would lead to loss of information.
   of the five themes, the program's and the score's (G1, G5), with the contrast test still
   passing. *Done when* a custom theme is made, kept and applied in a UI test, and docs/options.md
   says how.
+- [✓] **G23 One top row on Windows, as GitHub Desktop's** (user, 2026-11-23, `image.png` against
+  `image-1.png`): Windows drew its own title bar (in the user's red accent colour) over the menus.
+  Now the lyre, the menus, the score's name (muted, centred) and the minimise, maximise and close
+  buttons share one row in the theme's colours. The window still snaps, resizes from every edge,
+  keeps its shadow and rounded corners, and maximises on a double click (Windows is told where
+  the caption and edges are). Linux keeps the desktop's own title bar. *Done 2026-11-23:* checked
+  on the real Windows platform (Windows' own hit tests, maximised to the screen's free area),
+  with tests.
 
 ## H. The adventure (tutorial)
 

@@ -101,6 +101,11 @@ def _icon_family() -> str | None:
     return None
 
 
+def font_family() -> str | None:
+    """Windows' icon font (Segoe Fluent Icons or Segoe MDL2 Assets), or None where it is missing."""
+    return _icon_family()
+
+
 def _pen(colour: QColor, size: int) -> QPen:
     pen = QPen(colour, max(1.0, size / 13), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
     pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)

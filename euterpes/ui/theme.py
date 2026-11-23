@@ -573,6 +573,13 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QMenuBar {{ background: {window}; padding: 2px 4px; }}
 QMenuBar::item {{ padding: 4px 10px; border-radius: 4px; background: transparent; }}
 QMenuBar::item:selected {{ background: {hover}; }}
+QWidget#TitleBar {{ background: {sidebar}; }}
+QWidget#TitleBar QMenuBar {{ background: transparent; padding: 0; }}
+QLabel#TitleText {{ color: {text_muted}; }}
+QWidget#TitleBar QToolButton {{ border: none; border-radius: 0; background: transparent;
+    color: {text}; padding: 0; }}
+QWidget#TitleBar QToolButton:hover {{ background: {hover}; }}
+QToolButton#TitleButton_close:hover {{ background: #c42b1c; color: #ffffff; }}
 QMenu {{ background: {surface}; border: 1px solid {border}; border-radius: 8px; padding: 4px; }}
 QMenu::item {{ padding: 6px 28px 6px 12px; border-radius: 4px; }}
 QMenu::item:selected {{ background: {hover}; color: {text}; }}
