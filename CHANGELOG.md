@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- `euterpes-cli check` passed a score with a misspelt command; it warns now, unless the file
+  includes another that could define it.
 - A MIDI export ran at 120 crotchets a minute in 4/4 whatever the score said, so imported
   back (or opened elsewhere) every length was wrong; it now carries the score's tempo marks and
   time signatures, repeats included.

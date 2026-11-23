@@ -16,7 +16,8 @@ euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 ## Commands
 
 - **check** reads each score and lists what it could not understand, with line and column.
-  Things the reader keeps but does not draw are not problems.
+  Things the reader keeps but does not draw are not problems. A command it does not know is a
+  warning, unless the file `\include`s another that could define it.
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
   output. `--piece N` chooses one fragment of a LaTeX file that holds several. Scans (PDF,
   PNG, JPG, TIFF) need [Audiveris](https://audiveris.github.io/audiveris/) installed.

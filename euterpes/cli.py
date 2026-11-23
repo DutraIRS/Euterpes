@@ -29,19 +29,32 @@ EXPORTS = (".pdf", ".png", ".svg", ".mid", ".midi", ".wav", ".mp3", ".musicxml",
 """The suffixes ``export`` can write."""
 
 
+UNKNOWN_COMMAND = r"Unknown command \{name}, read as taking no arguments"
+"""The reader's note about a command it does not know, which may come from an included file."""
+
+
 def _read(path: Path) -> Document:
     return parse(path.read_text(encoding="utf-8"))
 
 
 def _problems(document: Document) -> list[dict[str, Any]]:
+    """What is wrong with a score: its errors and warnings, not what the reader only notes.
+
+    A command the reader does not know is a warning in a file that includes no other, where it
+    cannot be defined elsewhere and is most likely a typing mistake.
+    """
+    includes = "\\include" in document.text
     found = []
     for diagnostic in document.diagnostics:
-        if diagnostic.severity is Severity.INFO:
+        severity = diagnostic.severity
+        if severity is Severity.INFO and diagnostic.message == UNKNOWN_COMMAND and not includes:
+            severity = Severity.WARNING
+        if severity is Severity.INFO:
             continue
         line, column = document.line_column(diagnostic.span.start)
         found.append(
             {
-                "severity": diagnostic.severity.value,
+                "severity": severity.value,
                 "line": line,
                 "column": column + 1,
                 "message": diagnostic.text(),

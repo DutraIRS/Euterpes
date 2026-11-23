@@ -348,6 +348,10 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 - [✓] **E1 `euterpes-cli`.** `check`, `convert`, `export`, `render`, `--json` output and exit
   codes. *Checked 2026-11-21:* `export` to MIDI, and to PDF through LilyPond 2.26.
+  *Checked again 2026-11-23* with the built `euterpes-cli.exe`: every command, every export
+  suffix, LilyPond's PDF, PNG and SVG (no file paths in them), WAV and MP3, `--json`, exit
+  codes 0, 1 and 2. Fixed: a misspelt command (`ogus`) passed `check`; it is a warning now
+  in a file that includes no other.
 
 ## F. Installing and uninstalling
 

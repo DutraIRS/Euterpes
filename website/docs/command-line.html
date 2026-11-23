@@ -12,7 +12,8 @@ euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 <h2 id="commands">Commands</h2>
 <ul>
 <li><strong>check</strong> reads each score and lists what it could not understand, with line and column.
-Things the reader keeps but does not draw are not problems.</li>
+Things the reader keeps but does not draw are not problems. A command it does not know is a
+warning, unless the file <code>\include</code>s another that could define it.</li>
 <li><strong>convert</strong> imports a file of another kind and writes LilyPond text, to <code>-o</code> or to standard
 output. <code>--piece N</code> chooses one fragment of a LaTeX file that holds several. Scans (PDF,
 PNG, JPG, TIFF) need <a href="https://audiveris.github.io/audiveris/">Audiveris</a> installed.</li>

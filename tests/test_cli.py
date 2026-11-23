@@ -34,6 +34,16 @@ def test_check_reports_problems_with_their_place_and_fails(tmp_path, capsys):
     assert "x is not a note name" in problem["message"]
 
 
+def test_an_unknown_command_is_a_warning_unless_another_file_could_define_it(tmp_path, capsys):
+    typo = tmp_path / "typo.ly"
+    typo.write_text("{ c4 \\bogus d }", encoding="utf-8")
+    assert cli.main(["check", str(typo)]) == 1
+    assert "warning: Unknown command \\bogus" in capsys.readouterr().out
+    included = tmp_path / "included.ly"
+    included.write_text('\\include "macros.ly"\n{ c4 \\bogus d }', encoding="utf-8")
+    assert cli.main(["check", str(included)]) == 0
+
+
 def test_convert_turns_musicxml_into_lilypond(tmp_path, capsys):
     output = tmp_path / "minuet.ly"
     assert (
