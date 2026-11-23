@@ -106,7 +106,7 @@ private fun NavRail(state: AppState) {
     val context = LocalContext.current
     Column(
         Modifier
-            .width(84.dp)
+            .width(96.dp)
             .fillMaxHeight()
             .background(palette.sidebar)
             .padding(horizontal = 6.dp, vertical = 10.dp),
@@ -140,7 +140,7 @@ private fun RailButton(
     val palette = colours
     Column(
         Modifier
-            .width(72.dp)
+            .width(84.dp)
             .height(62.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(if (selected) palette.surface else androidx.compose.ui.graphics.Color.Transparent)

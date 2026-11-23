@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -257,9 +258,11 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
     }
     val density = LocalDensity.current
     view.gap = with(density) { 18f * this.density }
+    // The score has its own theme, light by default whatever the program's, as on the desktop.
+    val score = Light
     val inks = Inks(
-        palette.paper.toArgb(), palette.ink.toArgb(), darker(palette.paper).toArgb(),
-        palette.textMuted.copy(alpha = 70 / 255f).toArgb(), palette.cursor.copy(alpha = 210 / 255f).toArgb(),
+        score.paper.toArgb(), score.ink.toArgb(), darker(score.paper).toArgb(),
+        score.textMuted.copy(alpha = 70 / 255f).toArgb(), score.cursor.copy(alpha = 210 / 255f).toArgb(),
     )
     LaunchedEffect(sheets, view.width, view.fitting) {
         if (sheets != null && view.fitting) view.fit(sheets)
@@ -278,6 +281,7 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
     }
     Box(
         modifier
+            .clipToBounds()
             .onSizeChanged {
                 view.width = it.width
                 view.height = it.height

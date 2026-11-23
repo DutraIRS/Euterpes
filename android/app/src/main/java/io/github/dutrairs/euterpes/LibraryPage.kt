@@ -49,8 +49,11 @@ fun LibraryPage(state: AppState) {
     val root = state.library
     val open = remember { mutableStateListOf<List<String>>() }
     if (root != null && open.isEmpty()) {
-        open.add(root.path)
-        root.folders.forEach { open.add(it.path) } // eras open, as the desktop starts
+        fun openAll(folder: LibraryFolder) { // every folder open, so the pieces show at once
+            open.add(folder.path)
+            folder.folders.forEach(::openAll)
+        }
+        openAll(root)
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 22.dp)) {
         PageTitle(stringResource(R.string.page_library))

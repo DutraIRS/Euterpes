@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -109,22 +111,31 @@ private fun noteName(midi: Int) = "${Names[midi % 12]}${midi / 12 - 1}"
 @Composable
 private fun Gauge(modifier: Modifier) {
     val palette = colours
+    val labels = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = android.graphics.Paint.Align.CENTER
+        color = palette.textSecondary.toArgb()
+    }
     Canvas(modifier.padding(vertical = 12.dp)) {
-        val radius = min(size.width * 0.32f, size.height * 0.85f)
-        val centre = Offset(size.width / 2, size.height * 0.5f + radius * 0.45f)
-        for (step in -5..5) {
-            val angle = Math.toRadians((step * 10.0) * 0.9)
-            val outer = Offset(centre.x + radius * sin(angle).toFloat(), centre.y - radius * cos(angle).toFloat())
-            val inner = Offset(centre.x + radius * 0.82f * sin(angle).toFloat(), centre.y - radius * 0.82f * cos(angle).toFloat())
-            if (step != 0) drawLine(palette.textSecondary, inner, outer, 1.5.dp.toPx())
-        }
-        val band = radius * 0.1f
-        drawRect(
-            palette.success.copy(alpha = 0.85f),
-            Offset(centre.x - band * 1.3f, centre.y - radius - band * 0.2f),
-            Size(band * 2.6f, band * 0.9f),
+        // As the desktop draws it: an arc of ticks above a pivot, the in-tune band at the top.
+        val radius = min(size.width * 0.17f, size.height * 0.62f)
+        val centre = Offset(size.width / 2, size.height * 0.12f + radius)
+        fun at(degrees: Double, share: Float) = Offset(
+            centre.x + radius * share * sin(Math.toRadians(degrees)).toFloat(),
+            centre.y - radius * share * cos(Math.toRadians(degrees)).toFloat(),
         )
-        drawLine(palette.textMuted, centre, Offset(centre.x, centre.y - radius * 0.95f), 4.dp.toPx(), StrokeCap.Round)
-        drawCircle(palette.textMuted, 6.dp.toPx(), centre)
+        for (step in -5..5) {
+            if (step == 0) continue
+            val degrees = step * 10.0
+            drawLine(palette.textSecondary, at(degrees, 0.78f), at(degrees, 1f), 1.5.dp.toPx())
+        }
+        val top = at(0.0, 1f)
+        drawRect(palette.success, Offset(top.x - radius * 0.11f, top.y - radius * 0.02f), Size(radius * 0.22f, radius * 0.08f))
+        drawLine(palette.textMuted, centre, at(0.0, 0.92f), 3.dp.toPx(), StrokeCap.Round)
+        drawCircle(palette.textMuted, 5.dp.toPx(), centre)
+        labels.textSize = 15.sp.toPx()
+        val left = at(-58.0, 1.08f)
+        val right = at(58.0, 1.08f)
+        drawContext.canvas.nativeCanvas.drawText("−50", left.x, left.y, labels)
+        drawContext.canvas.nativeCanvas.drawText("+50", right.x, right.y, labels)
     }
 }

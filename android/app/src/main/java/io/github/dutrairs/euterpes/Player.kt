@@ -8,20 +8,22 @@ import java.io.File
  * synthesiser sounds it. Times are seconds of the file, at the tempo it was written at.
  */
 class Player {
-    private var media: MediaPlayer? = null
-    private var file: File? = null
+    // Loaded on a background thread while the screen reads it every frame: the new player is
+    // made ready before it replaces the old one, and a player released meanwhile reads as idle.
+    @Volatile private var media: MediaPlayer? = null
 
     /** Get ready to play a MIDI file from its start; nothing sounds until [play]. */
     fun load(midi: File) {
-        release()
-        file = midi
-        media = MediaPlayer().apply {
+        val made = MediaPlayer().apply {
             setDataSource(midi.absolutePath)
             prepare()
             setOnCompletionListener { finished = true }
         }
+        val old = media
+        media = made
         finished = false
         applyVolume()
+        old?.release()
     }
 
     /** Whether playback reached the end since it last started. */
@@ -30,10 +32,16 @@ class Player {
 
     val loaded: Boolean get() = media != null
 
-    val playing: Boolean get() = media?.isPlaying == true
+    val playing: Boolean get() = safely(false) { it.isPlaying }
 
     /** Where playback is, in seconds of the file. */
-    val seconds: Float get() = (media?.currentPosition ?: 0) / 1000f
+    val seconds: Float get() = safely(0) { it.currentPosition } / 1000f
+
+    private fun <T> safely(idle: T, read: (MediaPlayer) -> T): T = try {
+        media?.let(read) ?: idle
+    } catch (_: IllegalStateException) { // released by a load on another thread
+        idle
+    }
 
     fun play() {
         val player = media ?: return
