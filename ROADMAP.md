@@ -466,7 +466,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   welcome or words_under or header_picture or window or titles or tutorial"` aborts in
   `wait_for_background` during `test_library_controller`, also without the day's changes; the
   full suite in its normal order passes. A background thread from an earlier test outlives it.
-  *Done when* that subset passes.
+  Also: the golden display lists failed once in a full run (2026-11-22, and again
+  2026-11-23) and passed alone, after `tests/core`, and after `tests/ui`; some earlier test
+  changes state the layout reads. *Done when* that subset passes and the cause of the golden
+  failure is found.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
