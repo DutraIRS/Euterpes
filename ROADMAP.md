@@ -51,7 +51,8 @@ repository root (`image.png` to `image-4.png`), not committed.
 Bugs that stop real use first, then what the user asked for most recently.
 
 1. C13 The metronome running on into practice, and practice not waiting; C12 no count-in
-   before playing; C14 the pendulum beats only once let go; B13 the cursor style.
+   before playing; C14 the pendulum beats only once let go; B13 the cursor style; B14
+   restarting practice.
 2. A22 Clair de lune cluttered.
 3. N1 The library as its folders, N2 Seikilos in it under Antiquity.
 4. G18 The link's mouse pointer; G17 the icon's gradient; C6 remove the tuner's sessions.
@@ -237,6 +238,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   style is given to the score view only when practice starts (`practice_controller.py`), not
   for ordinary playback nor when Options changes it. *Done when* a UI test chooses each style
   in Options, plays, and a screenshot shows that cursor, in playback and in practice.
+- [ ] **B14 Restart practice** (user, 2026-11-22): there is no way to start a practice run
+  again from the beginning (or from the loop's start). *Done when* a visible Restart in the
+  practice panel (and a shortcut) puts the cursor back, clears the shadows and the counts of
+  the run, and a UI test restarts mid-piece.
 
 ## C. Sound: playback, metronome and tuner
 
