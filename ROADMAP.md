@@ -511,7 +511,7 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 
 ## N. The library
 
-- [ ] **N1 The library is its folders, one to one** (user, told before and lost; again
+- [✓] **N1 The library is its folders, one to one** (user, told before and lost; again
   2026-11-22). The tree on the Library page is exactly the folder tree:
   `library/<any number of categories the user makes>/<author>/<piece>/` holding that
   piece's files (`.ly`, `.pdf`, `.wav`, `.mid`, `metadata.json`), for example
@@ -521,11 +521,15 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   renaming and moving categories on the page renames and moves the folders. The seed
   pieces move into this shape (by era, then author, then piece). *Done when* tests build a
   library of nested categories on disk and the page shows the same tree with Title Case
-  names, and a move on the page is a move on disk.
+  names, and a move on the page is a move on disk. *Done 2026-11-23:* the page draws the
+  folder tree (empty categories too) in Title Case; right-click makes, renames and removes
+  categories and dragging moves pieces and categories, each on disk; the seed sits under era
+  and author, and an older library's `<Era>/<piece>` is rearranged when it opens (checked on
+  such a library in the window: every seed piece moved, the user's own folder kept).
 - [✓] **N2 Seikilos in the library, under Antiquity** (user, 2026-11-22):
   `antiquity/seikilos/seikilos-epitaph/` with the `.ly` (the opening score, its picture
   beside it), a PDF and the audio, seeded like the other pieces. *Done when* a fresh
   library shows *Antiquity ▸ Seikilos ▸ Seikilos Epitaph* and it opens with its picture. *Done 2026-11-23:* seeded as
   `Antiquity/seikilos-epitaph/` for now, with its `.ly`, its picture, a PDF engraved by
-  LilyPond 2.26 and a MIDI; the opening score is read from there, so there is one copy. The
-  author level (`antiquity/seikilos/seikilos-epitaph/`) comes with N1.
+  LilyPond 2.26 and a MIDI; the opening score is read from there, so there is one copy. Kept
+  at `antiquity/seikilos/seikilos-epitaph/` since N1.

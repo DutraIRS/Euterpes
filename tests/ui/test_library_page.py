@@ -90,3 +90,81 @@ def test_double_clicking_a_folder_does_not_open_anything(tmp_path, qt):
     page._double_clicked(page._tree.topLevelItem(0), 0)
 
     assert received == []
+
+
+def _tree_names(page):
+    """The tree's labels, nested as on the page."""
+
+    def names(item):
+        return (item.text(0), [names(item.child(i)) for i in range(item.childCount())])
+
+    return [names(page._tree.topLevelItem(i)) for i in range(page._tree.topLevelItemCount())]
+
+
+def test_the_tree_is_the_folder_tree_in_title_case(tmp_path, qt):
+    library = Library(tmp_path / "library")
+    ly = tmp_path / "source.ly"
+    ly.write_text("{ c'4 }", encoding="utf-8")
+    piece = LibraryPiece(slug="seikilos-epitaph", title="", composer="Seikilos")
+    library.add_piece(piece, {"ly": ly}, under="antiquity/seikilos")
+    (library.root / "late-romantic").mkdir()
+    page = LibraryPage()
+    page.set_library(library)
+
+    assert _tree_names(page) == [
+        ("Antiquity", [("Seikilos", [("Seikilos Epitaph", [])])]),
+        ("Late Romantic", []),
+    ]
+
+
+def _seed_apart(tmp_path):
+    library = Library(tmp_path / "library")
+    ly = tmp_path / "source.ly"
+    ly.write_text("{ c'4 }", encoding="utf-8")
+    library.add_piece(LibraryPiece(slug="a-piece", title="A Piece", composer="A"), {"ly": ly})
+    return library
+
+
+def test_categories_made_renamed_and_moved_on_the_page_change_the_folders(tmp_path, qt):
+    library = _seed_apart(tmp_path)
+    root = library.root
+    page = LibraryPage()
+    page.set_library(library)
+
+    page.make_category((), "Late Romantic")
+    assert (root / "late-romantic").is_dir()
+    page.rename_category(("late-romantic",), "Favourites")
+    assert (root / "favourites").is_dir()
+    page.move(("a-piece",), ("favourites",))
+
+    assert library.find("a-piece") == root / "favourites" / "a-piece"
+    assert _tree_names(page) == [("Favourites", [("A Piece", [])])]
+    page.move(("favourites", "a-piece"), ())
+    page.remove_category(("favourites",))
+    assert _tree_names(page) == [("A Piece", [])]
+
+
+def test_dropping_a_piece_on_a_category_moves_it_there(tmp_path, qt):
+    from PySide6.QtCore import QMimeData, QPointF, Qt
+    from PySide6.QtGui import QDropEvent
+
+    library = _seed_apart(tmp_path)
+    library.make_folder((), "baroque")
+    page = LibraryPage()
+    page.resize(600, 400)
+    page.set_library(library)
+    page.show()
+    target = page.find_item(("baroque",))
+    page._tree.setCurrentItem(page.find_item(("a-piece",)))
+    where = QPointF(page._tree.visualItemRect(target).center())
+    drop = QDropEvent(
+        where,
+        Qt.DropAction.MoveAction,
+        QMimeData(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    page._tree.dropEvent(drop)
+
+    assert library.find("a-piece") == library.root / "baroque" / "a-piece"
+    assert _tree_names(page) == [("Baroque", [("A Piece", [])])]

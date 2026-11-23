@@ -465,19 +465,19 @@
  "Added {name} to the library": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:104"
+   "euterpes/ui/library_controller.py:108"
   ]
  },
  "Adding the pieces Euterpes comes with…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:82"
+   "euterpes/ui/library_controller.py:86"
   ]
  },
  "Adding {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:101"
+   "euterpes/ui/library_controller.py:105"
   ]
  },
  "Agitato: agitated": {
@@ -700,7 +700,7 @@
  "Change library location…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:87"
+   "euterpes/ui/library_page.py:138"
   ]
  },
  "Change the pedal: lift it and press it again": {
@@ -750,8 +750,8 @@
  "Choose a library…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:56",
-   "euterpes/ui/library_page.py:87"
+   "euterpes/ui/library_page.py:100",
+   "euterpes/ui/library_page.py:138"
   ]
  },
  "Choose how to play, then press Start.": {
@@ -2163,6 +2163,13 @@
    "euterpes/ui/main_window.py:749"
   ]
  },
+ "Name": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:217",
+   "euterpes/ui/library_page.py:223"
+  ]
+ },
  "Natural (=); on a natural, a reminder": {
   "plural": null,
   "where": [
@@ -2175,10 +2182,22 @@
    "euterpes/ui/tutorial.py:515"
   ]
  },
+ "New category": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:217"
+  ]
+ },
+ "New category…": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:207"
+  ]
+ },
  "No library yet. Choose a folder to keep your pieces in.": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:58"
+   "euterpes/ui/library_page.py:102"
   ]
  },
  "No soundfont: the built-in sound is used. You can add one of your own.": {
@@ -2363,7 +2382,7 @@
  "Open to practice": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:53"
+   "euterpes/ui/library_page.py:97"
   ]
  },
  "Opened {name}: save it to keep your changes": {
@@ -2378,7 +2397,7 @@
    "euterpes/ui/settings_dialog.py:82"
   ]
  },
- "optional, for instance Romantic/Chopin": {
+ "optional, for instance romantic/chopin": {
   "plural": null,
   "where": [
    "euterpes/ui/library_add_dialog.py:39"
@@ -2714,10 +2733,28 @@
    "euterpes/ui/sound_options.py:34"
   ]
  },
+ "Remove category": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:212"
+  ]
+ },
+ "Rename category": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:223"
+  ]
+ },
+ "Rename category…": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:211"
+  ]
+ },
  "Rendering the audio of your pieces again…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:60"
+   "euterpes/ui/library_controller.py:64"
   ]
  },
  "Rendering {name}: this can take a few seconds…": {
@@ -2826,6 +2863,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:58"
+  ]
+ },
+ "Right-click to make or rename categories; drag pieces and categories to move them.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_page.py:109"
   ]
  },
  "Ritardando: slowing down": {
@@ -3541,13 +3584,14 @@
  "The library could not be changed: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:124"
+   "euterpes/ui/library_controller.py:128",
+   "euterpes/ui/library_page.py:198"
   ]
  },
  "The library is ready": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:84"
+   "euterpes/ui/library_controller.py:88"
   ]
  },
  "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": {

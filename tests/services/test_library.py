@@ -1,5 +1,7 @@
 """The piece library on disk: pieces kept together, under any folders the user likes."""
 
+import contextlib
+
 from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
 
@@ -105,3 +107,57 @@ def test_a_folder_with_bad_metadata_is_skipped(tmp_path):
     bad.mkdir(parents=True)
     (bad / "metadata.json").write_text("not json", encoding="utf-8")
     assert library.list_pieces() == []
+
+
+def test_folders_lists_categories_with_or_without_pieces_but_not_pieces(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {}, under="romantic/chopin")
+    (tmp_path / "empty").mkdir()
+    assert library.folders() == [("empty",), ("romantic",), ("romantic", "chopin")]
+
+
+def test_a_category_is_made_and_renamed_in_kebab_case(tmp_path):
+    library = Library(tmp_path)
+    assert library.make_folder((), "Late Romantic") == ("late-romantic",)
+    made = library.make_folder(("late-romantic",), "Rachmaninoff")
+    assert made == ("late-romantic", "rachmaninoff")
+    assert library.rename_folder(("late-romantic",), "Post Romantic") == ("post-romantic",)
+    assert (tmp_path / "post-romantic" / "rachmaninoff").is_dir()
+
+
+def test_renaming_only_the_case_of_a_folder_works(tmp_path):
+    library = Library(tmp_path)
+    (tmp_path / "Baroque").mkdir()
+    library.rename_folder(("Baroque",), "Baroque")
+    assert [p.name for p in tmp_path.iterdir()] == ["baroque"]
+
+
+def test_a_piece_or_a_category_moves_on_disk(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {}, under="romantic/chopin")
+    library.make_folder((), "favourites")
+
+    moved = library.move(("romantic", "chopin", "chopin-nocturne"), ("favourites",))
+    assert moved == ("favourites", "chopin-nocturne")
+    assert library.find("chopin-nocturne") == tmp_path / "favourites" / "chopin-nocturne"
+    assert library.move(("romantic",), ("favourites",)) == ("favourites", "romantic")
+    assert (tmp_path / "favourites" / "romantic" / "chopin").is_dir()
+
+
+def test_a_folder_does_not_move_into_itself(tmp_path):
+    library = Library(tmp_path)
+    library.make_folder((), "a")
+    library.make_folder(("a",), "b")
+    assert library.move(("a",), ("a", "b")) == ("a",)
+    assert (tmp_path / "a" / "b").is_dir()
+
+
+def test_only_an_empty_category_is_removed(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {}, under="romantic")
+    library.make_folder((), "empty")
+    library.remove_folder(("empty",))
+    assert not (tmp_path / "empty").exists()
+    with contextlib.suppress(OSError):
+        library.remove_folder(("romantic",))
+    assert library.has_piece("chopin-nocturne")

@@ -18,6 +18,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The Library page is the library's folder tree, one to one: categories as folders, shown in
+  Title Case from their kebab-case names, empty ones too. Right-click to make, rename or
+  remove a category; drag pieces and categories to move them. Each change is made on disk.
+  The pieces Euterpes ships sit under their era and author
+  (`antiquity/seikilos/seikilos-epitaph/`), and an older library is rearranged that way.
 - `\stemUp`, `\stemDown` and `\stemNeutral` point the stems; rests keep clear of the other
   voices; tempo marks rise above high notes, and a hidden metronome mark
   (`MetronomeMark.transparent`, `\omit`, `tempoHideNote`) stays hidden. Clair de lune, the

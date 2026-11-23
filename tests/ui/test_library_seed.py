@@ -32,13 +32,15 @@ def test_every_bundled_piece_has_an_era_and_its_files_on_disk():
             assert (folder / f"{piece.slug}.{suffix}").is_file(), f"{piece.slug}.{suffix}"
 
 
-def _fake_seed(monkeypatch, seed_root: Path, piece: LibraryPiece, era: str = "") -> None:
+def _fake_seed(
+    monkeypatch, seed_root: Path, piece: LibraryPiece, era: str = "", author: str = ""
+) -> None:
     folder = seed_root / piece.slug
     folder.mkdir(parents=True)
     (folder / f"{piece.slug}.ly").write_text(A_SHORT_LY, encoding="utf-8")
     (folder / f"{piece.slug}.mid").write_bytes(b"MThd")
     (folder / f"{piece.slug}.pdf").write_bytes(b"%PDF-1.4")
-    entry = {**piece.to_mapping(), "era": era}
+    entry = {**piece.to_mapping(), "era": era, "author": author}
     monkeypatch.setattr(library_seed, "_manifest_entries", lambda: [entry])
 
     def fake_resource_path(*parts: str) -> Path | None:
@@ -60,14 +62,30 @@ def test_seeding_renders_audio_and_adds_every_bundled_format(tmp_path, monkeypat
     assert (library.find("a-tune") / "a-tune.wav").stat().st_size > 0
 
 
-def test_seeding_places_each_piece_under_a_folder_of_its_era(tmp_path, monkeypatch):
+def test_seeding_places_each_piece_under_its_era_then_its_author_in_kebab_case(
+    tmp_path, monkeypatch
+):
     piece = LibraryPiece(slug="a-tune", title="A Tune", composer="Nobody")
-    _fake_seed(monkeypatch, tmp_path / "seed", piece, era="Baroque")
+    _fake_seed(monkeypatch, tmp_path / "seed", piece, era="Baroque", author="nobody")
     library = Library(tmp_path / "library")
 
     library_seed.seed_default_library(library)
 
-    assert library.find("a-tune") == library.root / "Baroque" / "a-tune"
+    assert library.find("a-tune") == library.root / "baroque" / "nobody" / "a-tune"
+
+
+def test_an_older_library_of_era_folders_is_tidied_into_era_and_author(tmp_path, monkeypatch):
+    piece = LibraryPiece(slug="a-tune", title="A Tune", composer="Nobody")
+    _fake_seed(monkeypatch, tmp_path / "seed", piece, era="Baroque", author="nobody")
+    library = Library(tmp_path / "library")
+    library.add_piece(piece, {}, under="Baroque")  # as an older version seeded it
+    library.add_piece(LibraryPiece(slug="mine", title="Mine", composer="Me"), {}, under="Baroque")
+
+    assert library_seed.tidy_seed(library) == 1
+
+    assert [p.name for p in library.root.iterdir()] == ["baroque"]  # renamed to kebab-case
+    assert library.find("a-tune") == library.root / "baroque" / "nobody" / "a-tune"
+    assert library.find("mine") == library.root / "baroque" / "mine", "the user's own stays"
 
 
 def test_seeding_again_does_not_duplicate_a_piece_already_there(tmp_path, monkeypatch):
@@ -89,7 +107,8 @@ def test_seikilos_is_seeded_under_antiquity_with_its_picture(tmp_path):
     library_seed.seed_default_library(library)
     folder = library.find("seikilos-epitaph")
     assert folder is not None
-    assert folder.parent.name == "Antiquity"
+    parts = folder.relative_to(library.root).parts
+    assert parts == ("antiquity", "seikilos", "seikilos-epitaph")
     assert (folder / "seikilos.png").is_file(), "the picture the score names, beside it"
     assert (folder / "seikilos-epitaph.ly").is_file()
 

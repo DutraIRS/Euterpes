@@ -36,7 +36,7 @@ class LibraryPieceDialog(QDialog):
         self._source = QLineEdit(piece.source)
         self._licence = QLineEdit(piece.licence)
         self._folder = QLineEdit()
-        self._folder.setPlaceholderText(_("optional, for instance Romantic/Chopin"))
+        self._folder.setPlaceholderText(_("optional, for instance romantic/chopin"))
         self._buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )

@@ -1,6 +1,6 @@
 """The piece library model: slugs, the piece record, and the folder tree."""
 
-from euterpes.core.library import LibraryPiece, group_tree, slug_for, slugify
+from euterpes.core.library import LibraryPiece, display_name, group_tree, slug_for, slugify
 
 
 def test_slugify_keeps_only_letters_and_digits_lower_case():
@@ -91,3 +91,19 @@ def test_folders_are_sorted_by_name_and_pieces_by_composer_then_title():
     )
     assert [folder.name for folder in root.folders] == ["A", "Z"]
     assert [piece.slug for piece in root.pieces] == ["earlier", "later"]
+
+
+def test_empty_folders_are_part_of_the_tree():
+    root = group_tree(
+        [(("baroque",), _piece("bach"))], folders=[("baroque",), ("modern", "minimal"), ("new",)]
+    )
+    assert [folder.name for folder in root.folders] == ["baroque", "modern", "new"]
+    assert [folder.name for folder in root.folders[1].folders] == ["minimal"]
+    assert root.folders[2].pieces == ()
+
+
+def test_a_kebab_case_folder_shows_in_title_case():
+    assert display_name("seikilos-epitaph") == "Seikilos Epitaph"
+    assert display_name("antiquity") == "Antiquity"
+    assert display_name("Romantic") == "Romantic"
+    assert display_name("op-9_no-2") == "Op 9 No 2"

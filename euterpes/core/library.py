@@ -108,21 +108,42 @@ class LibraryNode:
 
 
 def group_tree(
-    entries: Sequence[tuple[tuple[str, ...], LibraryPiece]], name: str = ""
+    entries: Sequence[tuple[tuple[str, ...], LibraryPiece]],
+    name: str = "",
+    folders: Sequence[tuple[str, ...]] = (),
 ) -> LibraryNode:
     """The pieces of a library, from (folder parts, piece) pairs, as one tree from the root.
 
     ``entries`` pairs a piece with the folders that hold it, outermost first, relative to the
     library root and not including the piece's own folder. An empty tuple of parts means the
-    piece sits directly in this folder.
+    piece sits directly in this folder. ``folders`` names folders to show even when they hold
+    no piece, such as a category just made.
     """
     here: list[LibraryPiece] = []
     by_first: dict[str, list[tuple[tuple[str, ...], LibraryPiece]]] = {}
+    empty_by_first: dict[str, list[tuple[str, ...]]] = {}
     for parts, piece in entries:
         if parts:
             by_first.setdefault(parts[0], []).append((parts[1:], piece))
         else:
             here.append(piece)
-    folders = tuple(group_tree(rest, folder_name) for folder_name, rest in sorted(by_first.items()))
+    for parts in folders:
+        if parts:
+            by_first.setdefault(parts[0], [])
+            empty_by_first.setdefault(parts[0], []).append(parts[1:])
+    nodes = tuple(
+        group_tree(rest, folder_name, empty_by_first.get(folder_name, ()))
+        for folder_name, rest in sorted(by_first.items(), key=lambda pair: pair[0].lower())
+    )
     pieces = tuple(sorted(here, key=lambda piece: (piece.composer, piece.title)))
-    return LibraryNode(name=name, folders=folders, pieces=pieces)
+    return LibraryNode(name=name, folders=nodes, pieces=pieces)
+
+
+def display_name(folder: str) -> str:
+    """A folder's name as the library shows it: kebab-case read as Title Case words.
+
+    ``seikilos-epitaph`` shows as *Seikilos Epitaph*; a name already written with capitals or
+    spaces keeps them, only its first letters raised.
+    """
+    words = re.split(r"[-_\s]+", folder.strip())
+    return " ".join(word[:1].upper() + word[1:] for word in words if word)

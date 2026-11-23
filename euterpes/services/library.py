@@ -14,7 +14,7 @@ import shutil
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePath
 
-from euterpes.core.library import LibraryPiece
+from euterpes.core.library import LibraryPiece, slugify
 
 METADATA_FILE = "metadata.json"
 
@@ -106,8 +106,92 @@ class Library:
                 found.append((parts, piece))
         return sorted(found, key=lambda pair: (pair[0], pair[1].composer, pair[1].title))
 
+    def folders(self) -> list[tuple[str, ...]]:
+        """Every folder that is not a piece nor inside one, relative to the root, as parts.
+
+        Includes empty folders, so a category just made shows before anything is put in it.
+        """
+        found: list[tuple[str, ...]] = []
+        if not self.root.is_dir():
+            return found
+        pending = [self.root]
+        while pending:
+            folder = pending.pop()
+            for child in sorted(folder.iterdir()):
+                if child.is_dir() and not (child / METADATA_FILE).is_file():
+                    found.append(child.relative_to(self.root).parts)
+                    pending.append(child)
+        return sorted(found)
+
+    def make_folder(self, parts: Sequence[str], name: str) -> tuple[str, ...]:
+        """Make a category named ``name`` (written in kebab-case) inside the folder ``parts``.
+
+        Returns the new folder's parts. Raises:
+            OSError: If it cannot be made, or a folder of that name is already there.
+        """
+        made = (*parts, slugify(name))
+        self.root.joinpath(*made).mkdir(parents=True, exist_ok=False)
+        return made
+
+    def rename_folder(self, parts: Sequence[str], name: str) -> tuple[str, ...]:
+        """Rename the category ``parts`` to ``name``, written in kebab-case. Returns its parts.
+
+        Raises:
+            OSError: If the folder cannot be renamed, or the name is taken.
+        """
+        source = self.root.joinpath(*parts)
+        renamed = (*parts[:-1], slugify(name))
+        target = self.root.joinpath(*renamed)
+        if target.exists() and not _same_place(source, target):
+            raise FileExistsError(target)
+        _rename(source, target)
+        return renamed
+
+    def move(self, parts: Sequence[str], into: Sequence[str]) -> tuple[str, ...]:
+        """Move the folder ``parts`` (a category or a piece) inside the category ``into``.
+
+        Returns its new parts; moving a folder where it already is, or inside itself, leaves it.
+
+        Raises:
+            OSError: If it cannot be moved, or the place already holds a folder of that name.
+        """
+        parts, into = tuple(parts), tuple(into)
+        if into[: len(parts)] == parts or parts[:-1] == into:
+            return parts
+        target = self.root.joinpath(*into, parts[-1])
+        if target.exists():
+            raise FileExistsError(target)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(self.root.joinpath(*parts)), str(target))
+        return (*into, parts[-1])
+
+    def remove_folder(self, parts: Sequence[str]) -> None:
+        """Delete an empty category.
+
+        Raises:
+            OSError: If the folder still holds anything.
+        """
+        self.root.joinpath(*parts).rmdir()
+
     def remove_piece(self, slug: str) -> None:
         """Delete a piece's folder and everything in it. Harmless if it is not there."""
         folder = self.find(slug)
         if folder is not None:
             shutil.rmtree(folder, ignore_errors=True)
+
+
+def _same_place(first: Path, second: Path) -> bool:
+    """Whether two paths name one folder, as on a file system that ignores letter case."""
+    try:
+        return first.samefile(second)
+    except OSError:
+        return False
+
+
+def _rename(source: Path, target: Path) -> None:
+    """Rename a folder, also when only the case of its letters changes."""
+    if _same_place(source, target):
+        step = source.with_name(source.name + ".renaming")
+        source.rename(step)
+        source = step
+    source.rename(target)

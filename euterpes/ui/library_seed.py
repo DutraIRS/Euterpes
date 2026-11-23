@@ -3,8 +3,9 @@
 Each seed piece is bundled as LilyPond text, its MIDI and its engraved PDF, under
 ``resources/library_seed``. Its audio is rendered once, by the built-in synthesiser, the moment
 it joins the library: no external program is asked for. Pieces are placed under a folder of
-their musical era (Antiquity, Baroque, Classical, Romantic, Modern), so the library starts out
-organised.
+their musical era (antiquity, baroque, classical, romantic, modern), then one of their author,
+so the library starts out organised: ``antiquity/seikilos/seikilos-epitaph/``. Folder names are
+kebab-case; the library page shows them in Title Case.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from euterpes.core.library import LibraryPiece
+from euterpes.core.library import LibraryPiece, slugify
 from euterpes.core.lilypond import parse
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.paths import resource_path
@@ -37,11 +38,41 @@ def seed_pieces() -> tuple[LibraryPiece, ...]:
     return tuple(LibraryPiece.from_mapping(entry) for entry in _manifest_entries())
 
 
+def seed_place(entry: dict[str, Any]) -> tuple[str, ...]:
+    """The folders a seed piece is kept under: its era, then its author, in kebab-case."""
+    return tuple(slugify(str(entry[key])) for key in ("era", "author") if entry.get(key))
+
+
+def tidy_seed(library: Library) -> int:
+    """Move seed pieces an older version kept as ``<Era>/<piece>`` to ``era/author/piece``.
+
+    Only pieces still right under their era's folder are moved: anything the user placed
+    elsewhere stays. An era folder left with a capital is renamed to kebab-case. Returns how
+    many pieces moved.
+    """
+    moved = 0
+    eras = set()
+    for entry in _manifest_entries():
+        folder = library.find(str(entry["slug"]))
+        place = seed_place(entry)
+        if folder is None or len(place) < 2:
+            continue
+        parts = folder.relative_to(library.root).parts
+        if len(parts) == 2 and parts[0].lower() == place[0]:
+            library.move(parts, (parts[0], *place[1:]))
+            eras.add(parts[0])
+            moved += 1
+    for era in eras:
+        if era != slugify(era):
+            library.rename_folder((era,), era)
+    return moved
+
+
 def seed_default_library(library: Library) -> list[LibraryPiece]:
     """Add every bundled piece the library does not already have. Returns what was added.
 
     A piece's audio is rendered from its bundled LilyPond text by the built-in synthesiser, so
-    no external program is needed to hear it. Each is placed under a folder of its era.
+    no external program is needed to hear it. Each is placed under its era and author.
     """
     added = []
     for entry in _manifest_entries():
@@ -62,7 +93,8 @@ def seed_default_library(library: Library) -> list[LibraryPiece]:
                 write_wav(wav_path, render_score(document.score))
                 files["wav"] = wav_path
             pictures = sorted(folder.glob("*.png"))  # pictures the score names, beside it
-            library.add_piece(piece, files, under=str(entry.get("era", "")), extras=pictures)
+            under = "/".join(seed_place(entry))
+            library.add_piece(piece, files, under=under, extras=pictures)
         added.append(piece)
     return added
 

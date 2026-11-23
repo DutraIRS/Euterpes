@@ -7,6 +7,7 @@ doing. Nothing here touches the score open in the editor.
 
 from __future__ import annotations
 
+import contextlib
 import tempfile
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
-from euterpes.core.library import LibraryPiece
+from euterpes.core.library import LibraryPiece, slugify
 from euterpes.i18n import _
 from euterpes.paths import ensure_dir
 from euterpes.services.library import Library
@@ -51,6 +52,9 @@ class LibraryController(QObject):
     def load(self) -> None:
         """Show the library chosen before, and refresh audio an older version rendered."""
         library = self.library
+        if library is not None:
+            with contextlib.suppress(OSError):  # left as it was, shown as it is
+                library_seed.tidy_seed(library)  # an older version's <Era>/<piece> layout
         self.page.set_library(library)
         if (
             library is not None
@@ -96,7 +100,7 @@ class LibraryController(QObject):
             return
         piece = dialog.piece().with_formats(frozenset())
         piece = piece.with_slug(unique_slug(library, piece.slug))
-        folder = dialog.folder()
+        folder = "/".join(slugify(name) for name in dialog.folder().split("/") if name.strip())
         self._work(
             _("Adding {name}…").format(name=piece.title),
             lambda: self._store(library, piece, text, folder),
