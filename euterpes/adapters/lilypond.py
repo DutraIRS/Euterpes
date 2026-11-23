@@ -46,6 +46,7 @@ _INSTALL_PATTERNS = (
     "LilyPond*/bin/" + EXECUTABLE,
     "LilyPond*/*/bin/" + EXECUTABLE,
     "LilyPond*/usr/bin/" + EXECUTABLE,
+    "lilypond-*/bin/" + EXECUTABLE,  # the official Linux download (Linux names are case-sensitive)
 )
 _FOLDER_PATTERNS = (EXECUTABLE, "bin/" + EXECUTABLE, "usr/bin/" + EXECUTABLE)
 
@@ -87,18 +88,20 @@ def _in_folder(folder: Path) -> Path | None:
     return None
 
 
+def _install_places() -> list[Path]:
+    """The folders LilyPond is usually installed in, on this system."""
+    if sys.platform != "win32":
+        return [Path.home(), Path.home() / ".local", Path("/opt")]
+    roots = [
+        os.environ.get(name, "") for name in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)")
+    ]
+    local = os.environ.get("LOCALAPPDATA")
+    return [Path(root) for root in roots if root] + ([Path(local) / "Programs"] if local else [])
+
+
 def _installed() -> Iterator[Path]:
-    """The newest LilyPond in each of the usual Windows install places."""
-    for name, tail in (
-        ("ProgramFiles", ""),
-        ("ProgramW6432", ""),
-        ("ProgramFiles(x86)", ""),
-        ("LOCALAPPDATA", "Programs"),
-    ):
-        root = os.environ.get(name)
-        if not root:
-            continue
-        place = Path(root) / tail
+    """The newest LilyPond in each of the usual install places."""
+    for place in _install_places():
         found = {p for pattern in _INSTALL_PATTERNS for p in place.glob(pattern) if p.is_file()}
         if found:
             yield max(found, key=_version)

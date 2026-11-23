@@ -136,7 +136,7 @@ def _title_gaps() -> tuple[float, float]:
 
 
 def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None) -> None:
-    """Render a score's performance with the built-in synthesiser and write it as WAV or MP3.
+    """Render a score's performance with the chosen sound and write it as WAV or MP3.
 
     The file is written only once the whole performance is ready.
 

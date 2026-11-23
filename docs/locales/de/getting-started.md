@@ -2,7 +2,7 @@
 
 ## Voraussetzungen
 
-- Windows 10 oder neuer, 64-Bit.
+- Windows 10 oder neuer, 64-Bit, oder ein 64-Bit-Linux-Desktop: getestet unter Debian 13; Ubuntu 24.04 oder neuer und andere Distributionen mit glibc 2.39 oder neuer sollten funktionieren.
 - Ein Audioausgabegerät.
 - Optional: ein MIDI-Keyboard oder ein Mikrofon zum [Üben](practice.md) und [Aufnehmen](recording.md).
 - Optional: [LilyPond](https://lilypond.org/) 2.24 oder neuer für druckreifen Notensatz.
@@ -12,6 +12,8 @@
 
 1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie. Oder entpacke **Euterpes-Portable.zip** und starte `Euterpes.exe`.
 2. Das Installationsprogramm kann auch ein Desktopsymbol anlegen und `.ly`-Dateien mit Euterpes verknüpfen, sodass ein Doppelklick sie öffnet.
+
+Unter Linux installierst du **Euterpes-Linux-amd64.deb** unter Debian oder Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`) oder entpackst **Euterpes-Linux-x86_64.tar.gz** an einem beliebigen Ort und startest `Euterpes/Euterpes`. Für Ton wird PortAudio (`libportaudio2`) benötigt, das die .deb mitinstalliert; für druckreifen Notensatz `sudo apt install lilypond`.
 
 Euterpes braucht kein Konto und kein Internet.
 
@@ -49,7 +51,7 @@ Mit **Strg+S** speicherst du. Euterpes speichert genau den Text, den du siehst.
 
 ## Designs
 
-*View ▸ Theme* (oder Options) bietet Follow Windows, Light, Dark, Sepia, Midnight und High contrast. Die Wahl wird gespeichert.
+*View ▸ Theme* (oder Options) bietet Follow Windows (unter Linux Follow the system), Light, Dark, Sepia, Midnight und High contrast. Die Wahl wird gespeichert.
 
 ## Updates
 

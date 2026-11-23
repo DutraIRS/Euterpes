@@ -1,5 +1,5 @@
 {
-  "app-id": "io.github.dutraairs.Euterpes",
+  "app-id": "io.github.dutrairs.euterpes",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "24.08",
   "sdk": "org.freedesktop.Sdk",
@@ -23,8 +23,11 @@
         "install -Dm755 dist/Euterpes/Euterpes ${FLATPAK_DEST}/bin/Euterpes",
         "install -Dm755 dist/Euterpes/euterpes-cli ${FLATPAK_DEST}/bin/euterpes-cli",
         "cp -r dist/Euterpes/_internal ${FLATPAK_DEST}/bin/_internal",
-        "install -Dm644 euterpes/resources/icon-256.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/euterpes.png",
-        "install -Dm644 packaging/Euterpes.desktop ${FLATPAK_DEST}/share/applications/euterpes.desktop"
+        "install -Dm644 euterpes/resources/icon-256.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/io.github.dutrairs.euterpes.png",
+        "install -Dm644 website/assets/lyre.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.dutrairs.euterpes.svg",
+        "install -Dm644 packaging/io.github.dutrairs.euterpes.desktop ${FLATPAK_DEST}/share/applications/io.github.dutrairs.euterpes.desktop",
+        "install -Dm644 packaging/io.github.dutrairs.euterpes.metainfo.xml ${FLATPAK_DEST}/share/metainfo/io.github.dutrairs.euterpes.metainfo.xml",
+        "ln -s Euterpes ${FLATPAK_DEST}/bin/euterpes"
       ],
       "sources": [
         {

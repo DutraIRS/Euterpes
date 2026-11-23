@@ -54,6 +54,67 @@ def choose_preset(font: SoundFont, key: str) -> PresetInfo | None:
     return font.find_preset(bank, program)
 
 
+SUSTAINING_PROGRAMS = frozenset(
+    [*range(16, 24), *range(40, 45), *range(48, 56), *range(56, 80), *range(80, 96)]
+)
+"""General MIDI programs that hold their sound while a key is down: organs, bowed strings,
+ensembles, brass, reeds, pipes, leads and pads. Pianos, plucked strings, bells and drums die
+away."""
+
+INSTRUMENT_PROGRAMS = {
+    "chromatic": 0,  # Acoustic Grand Piano
+    "guitar": 25,  # Acoustic Guitar (steel)
+    "bass": 33,  # Electric Bass (finger)
+    "ukulele": 24,  # Acoustic Guitar (nylon), the nearest General MIDI has
+    "violin": 40,
+    "viola": 41,
+    "cello": 42,
+}
+"""The General MIDI sound of each instrument the tuner offers strings for."""
+
+
+def sustaining(preset: PresetInfo) -> bool:
+    """Whether a preset can hold a tone.
+
+    General MIDI's sustaining sounds can, and any preset of a font that is not General MIDI;
+    bank 128 is drums, which never can.
+    """
+    if preset.bank == 0:
+        return preset.program in SUSTAINING_PROGRAMS
+    return preset.bank != 128
+
+
+def instrument_key(font: SoundFont, instrument: str) -> str:
+    """The preset key of an instrument's own sound in ``font``, or "" when the font has none."""
+    program = INSTRUMENT_PROGRAMS.get(instrument)
+    preset = font.find_preset(0, program) if program is not None else None
+    return preset_key(preset) if preset else ""
+
+
+def strike_tone(instrument: str, sample_rate: int) -> SoundfontTone | None:
+    """A tone in the instrument's own sound, from the chosen soundfont, or None for the pure one."""
+    try:
+        font = chosen_font()
+    except SoundfontError:
+        return None
+    key = instrument_key(font, instrument) if font else ""
+    synth = _synth_for(font, key, sample_rate) if font and key else None
+    return SoundfontTone(synth) if synth else None
+
+
+def in_order(font: SoundFont) -> list[PresetInfo]:
+    """The soundfont's presets by bank and program: General MIDI's order, piano first."""
+    return sorted(font.presets, key=lambda preset: (preset.bank, preset.program))
+
+
+def first_choice(font: SoundFont) -> PresetInfo:
+    """The preset a newly added soundfont plays.
+
+    The piano of a General MIDI font (bank 0, program 0), else the first one the file lists.
+    """
+    return font.find_preset(0, 0) or font.presets[0]
+
+
 def open_font(path: Path) -> SoundFont:
     """Open a soundfont, reusing the last one if the file is unchanged.
 

@@ -1,9 +1,10 @@
 """Icons: the Windows icon fonts for common actions, drawn paths for musical ones.
 
 Segoe Fluent Icons (Windows 11) or Segoe MDL2 Assets (Windows 10) give the common actions the
-look of Windows itself at any size, as in ZettelApp. A metronome, a tuning fork and piano keys
-have no glyph there, so they are drawn here as paths in the same light stroke. Every icon
-follows the colour of the current theme. Without the fonts, buttons fall back to their text.
+look of Windows itself at any size, as in ZettelApp. Where those fonts are missing (Linux), the
+matching Fluent UI System Icons, bundled by ``tools/fetch_icons.py``, draw the same actions. A
+metronome, a tuning fork and piano keys have no glyph in either, so they are drawn here as paths
+in the same light stroke. Every icon follows the colour of the current theme.
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ from functools import cache
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtSvg import QSvgRenderer
 
+from euterpes.paths import resource_path
 from euterpes.ui import theme
 
 GLYPHS = {
@@ -49,6 +52,44 @@ GLYPHS = {
     "copy": 0xE8C8,
     "paste": 0xE77F,
 }
+
+FLUENT = {
+    "new": "add_20_regular",
+    "open": "folder_open_20_regular",
+    "save": "save_20_regular",
+    "import": "arrow_import_20_regular",
+    "record": "record_20_regular",
+    "export": "arrow_export_ltr_20_regular",
+    "undo": "arrow_undo_20_regular",
+    "redo": "arrow_redo_20_regular",
+    "zoom_in": "zoom_in_20_regular",
+    "zoom_out": "zoom_out_20_regular",
+    "play": "play_20_regular",
+    "pause": "pause_20_regular",
+    "stop": "stop_20_regular",
+    "settings": "settings_20_regular",
+    "heart": "heart_20_regular",
+    "write": "edit_20_regular",
+    "help": "question_20_regular",
+    "mic": "mic_20_regular",
+    "speaker": "speaker_2_20_regular",
+    "speaker_off": "speaker_mute_20_regular",
+    "loop": "arrow_repeat_all_20_regular",
+    "refresh": "arrow_clockwise_20_regular",
+    "clear": "dismiss_20_regular",
+    "warning": "warning_20_regular",
+    "panel": "panel_left_20_regular",
+    "library": "folder_20_regular",
+    "back": "arrow_left_20_regular",
+    "forward": "arrow_right_20_regular",
+    "cut": "cut_20_regular",
+    "copy": "copy_20_regular",
+    "paste": "clipboard_paste_20_regular",
+}
+"""The Fluent UI System Icon for each glyph, used where the Segoe icon fonts are missing."""
+
+SMALL = 18
+"""Below this size, the 16 px Fluent design is drawn: its 1 px strokes stay sharp."""
 
 
 @cache
@@ -225,7 +266,10 @@ def _draw(painter: QPainter, name: str, colour: QColor, size: int) -> None:
         DRAWN[name](painter, size)
         return
     family = _icon_family()
-    if family is None or name not in GLYPHS:
+    if family is None:
+        _draw_fluent(painter, name, colour, size)
+        return
+    if name not in GLYPHS:
         return
     font = QFont(family)
     font.setPixelSize(round(size * 0.8))
@@ -234,10 +278,44 @@ def _draw(painter: QPainter, name: str, colour: QColor, size: int) -> None:
     painter.drawText(QRect(0, 0, size, size), Qt.AlignmentFlag.AlignCenter, chr(GLYPHS[name]))
 
 
+def _fluent_file(name: str, size: int) -> str | None:
+    """The bundled SVG for an icon at a size: its 16 px design when small and there is one."""
+    if name not in FLUENT:
+        return None
+    stems = [FLUENT[name]]
+    if size < SMALL:
+        stems.insert(0, FLUENT[name].replace("_20_", "_16_", 1))
+    for stem in stems:
+        path = resource_path("icons", "fluent", f"{stem}.svg")
+        if path.is_file():
+            return str(path)
+    return None
+
+
+def _draw_fluent(painter: QPainter, name: str, colour: QColor, size: int) -> None:
+    file = _fluent_file(name, size)
+    if file is None:
+        return
+    shape = QPixmap(painter.device().size())
+    shape.setDevicePixelRatio(painter.device().devicePixelRatio())
+    shape.fill(Qt.GlobalColor.transparent)
+    inner = QPainter(shape)
+    inner.setRenderHint(QPainter.RenderHint.Antialiasing)
+    QSvgRenderer(file).render(inner, QRectF(0, 0, size, size))
+    inner.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    inner.fillRect(QRectF(0, 0, size, size), colour)  # tint the shape, keep its edges
+    inner.end()
+    painter.drawPixmap(0, 0, shape)
+
+
 def available(name: str) -> bool:
-    """Whether the icon can be shown here: drawn icons always, font icons when the font exists."""
+    """Whether the icon can be shown here: drawn icons always, others from a font or a file."""
     base = SLASHED.get(name, name)
-    return base in DRAWN or (base in GLYPHS and _icon_family() is not None)
+    if base in DRAWN:
+        return True
+    if _icon_family() is not None:
+        return base in GLYPHS
+    return _fluent_file(base, 20) is not None
 
 
 def icon(name: str, colour: str | None = None, size: int = 20) -> QIcon:

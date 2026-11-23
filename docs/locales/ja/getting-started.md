@@ -2,7 +2,7 @@
 
 ## 必要なもの
 
-- Windows 10 以降の 64 ビット版。
+- Windows 10 以降の 64 ビット版、または 64 ビットの Linux デスクトップ (Debian 13 で確認済み。Ubuntu 24.04 以降や、glibc 2.39 以降のほかのディストリビューションでも動作するはずです)。
 - 音声出力デバイス。
 - 任意: [練習](practice.md)や[録音](recording.md)に使う MIDI キーボードまたはマイク。
 - 任意: 印刷品質の浄書用に [LilyPond](https://lilypond.org/) 2.24 以降。
@@ -12,6 +12,8 @@
 
 1. [最新リリース](https://github.com/DutraIRS/Euterpes/releases/latest)から **Euterpes-Setup.exe** をダウンロードして実行します。または **Euterpes-Portable.zip** を展開して `Euterpes.exe` を実行します。
 2. インストーラーでは、デスクトップアイコンの作成や、`.ly` ファイルを Euterpes に関連付けてダブルクリックで開けるようにすることもできます。
+
+Linux では、Debian や Ubuntu に **Euterpes-Linux-amd64.deb** をインストールする (`sudo apt install ./Euterpes-Linux-amd64.deb`) か、**Euterpes-Linux-x86_64.tar.gz** を好きな場所に展開して `Euterpes/Euterpes` を実行します。音の再生には PortAudio (`libportaudio2`) が必要で、.deb が一緒にインストールします。印刷品質の浄書には `sudo apt install lilypond`。
 
 Euterpes にアカウントもインターネットも必要ありません。
 
@@ -49,7 +51,7 @@ Euterpes にアカウントもインターネットも必要ありません。
 
 ## テーマ
 
-*View ▸ Theme*（または Options）で Follow Windows、Light、Dark、Sepia、Midnight、High contrast を選べます。選択は記憶されます。
+*View ▸ Theme*（または Options）で Follow Windows (Linux では Follow the system)、Light、Dark、Sepia、Midnight、High contrast を選べます。選択は記憶されます。
 
 ## 更新
 

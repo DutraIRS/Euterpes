@@ -17,6 +17,20 @@ BLOCK_FRAMES = 256
 """Samples per callback: about 6 ms at 44.1 kHz."""
 
 
+def _sounddevice() -> Any:
+    """The sounddevice module, or a RuntimeError saying PortAudio is missing.
+
+    The Windows wheels carry PortAudio; on Linux it is the system's (the libportaudio2 package).
+    """
+    try:
+        import sounddevice
+    except (OSError, ImportError) as error:  # OSError: sounddevice found no PortAudio
+        raise RuntimeError(
+            f"PortAudio is not installed (libportaudio2 on Linux): {error}"
+        ) from error
+    return sounddevice
+
+
 class PortAudioOutput:
     """An ``AudioOutput`` that plays through ``sounddevice`` (PortAudio)."""
 
@@ -36,8 +50,7 @@ class PortAudioOutput:
         """
         if self._stream is not None:
             return
-        import sounddevice
-
+        sounddevice = _sounddevice()
         try:
             stream = sounddevice.OutputStream(
                 samplerate=self.sample_rate,
@@ -116,8 +129,7 @@ class PortAudioInput:
         """
         if self._stream is not None:
             return
-        import sounddevice
-
+        sounddevice = _sounddevice()
         received = 0
 
         def take(indata: Any, frames: int, _time: Any, _status: Any) -> None:

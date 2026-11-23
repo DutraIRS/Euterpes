@@ -2,11 +2,12 @@
 <p>Euterpes 是一款处于早期阶段的桌面软件。目前它通过 Python 环境运行；尚无稳定的公开安装程序。请经常保存工作，并备份乐谱文件。</p>
 <h2 id="要求">要求</h2>
 <ul>
-<li>Windows 10 或更高版本，64 位。</li>
+<li>Windows 10 或更高版本,64 位;或 64 位 Linux 桌面(已在 Debian 13 上测试;Ubuntu 24.04 及更高版本,以及 glibc 2.39 或更高版本的其他发行版应可运行)。</li>
 <li>Python 3.12 或更高版本。</li>
 <li>用于播放的音频输出设备。</li>
 <li>LilyPond 2.24 或更高版本为可选项，仅在需要 LilyPond 排版/预览时使用。请谨慎处理来自不可信来源的乐谱文件：LilyPond 文件可能包含可执行的 Scheme 表达式。</li>
 </ul>
+<p>在 Linux 上,可在 Debian 或 Ubuntu 中安装 <strong>Euterpes-Linux-amd64.deb</strong>(<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>),或将 <strong>Euterpes-Linux-x86_64.tar.gz</strong> 解压到任意位置并运行 <code>Euterpes/Euterpes</code>。声音需要 PortAudio(<code>libportaudio2</code>),.deb 会一并安装;如需印刷品质的刻谱,请运行 <code>sudo apt install lilypond</code>。</p>
 <h2 id="从源代码运行">从源代码运行</h2>
 <p>在检出的仓库目录中创建环境并安装声明的依赖：</p>
 <pre><code class="language-powershell">py -3.12 -m venv .venv

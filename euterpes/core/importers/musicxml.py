@@ -455,13 +455,22 @@ def _pitch(element: ElementTree.Element) -> Pitch | None:
 def _duration(
     element: ElementTree.Element, length: Fraction, tuplets: tuple[Tuplet, ...]
 ) -> Duration:
-    """The notated duration: from the note type and dots, else from the length."""
-    written = element.findtext("type")
-    if written in _TYPES:
-        return Duration(_TYPES[written], len(element.findall("dot")))
+    """The notated duration: from the note type and dots, else from the length.
+
+    The type and dots are what the note looks like; ``length`` (from ``<duration>``) is how long
+    it lasts, and places everything after it. A file whose two disagree (a dotted sixteenth that
+    lasts two sixteenths, from too coarse ``<divisions>``) gets a multiplier, so that the text
+    lasts what the file says and the staves stay together.
+    """
     plain = length
     for tuplet in tuplets:
         plain /= tuplet.ratio
+    written = element.findtext("type")
+    if written in _TYPES:
+        shown = Duration(_TYPES[written], len(element.findall("dot")))
+        if plain and shown.length != plain:
+            return Duration(shown.log2, shown.dots, plain / shown.length)
+        return shown
     return Duration.from_length(plain) or Duration(2, 0, plain * 4 if plain else Fraction(1))
 
 

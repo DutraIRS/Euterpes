@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for software centres (GNOME Software, KDE Discover, Flathub).
+     Add a <release> entry with every release, mirroring CHANGELOG.md.
+     Validate with: appstreamcli validate packaging/io.github.dutrairs.euterpes.metainfo.xml -->
+<component type="desktop-application">
+  <id>io.github.dutrairs.euterpes</id>
+  <name>Euterpes</name>
+  <summary>Write, hear and practice music</summary>
+  <developer id="io.github.dutrairs">
+    <name>Euterpes contributors</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Unlicense</project_license>
+  <description>
+    <p>
+      Euterpes is a free score editor. A score is a plain LilyPond text file: edit the text, or
+      click and drag on the staff, and both change the same text.
+    </p>
+    <ul>
+      <li>Playback with a built-in synthesiser or a SoundFont of your own;</li>
+      <li>practice tools: play your part while Euterpes plays the rest, with a metronome and a
+        tuner that listens through the microphone;</li>
+      <li>MIDI keyboards for entering notes;</li>
+      <li>a library of pieces kept as folders on your computer;</li>
+      <li>export to PDF, MusicXML, WAV and MP3, and engraving by LilyPond when it is installed.</li>
+    </ul>
+    <p>Everything stays on your computer.</p>
+  </description>
+  <launchable type="desktop-id">io.github.dutrairs.euterpes.desktop</launchable>
+  <icon type="remote" width="512" height="512">https://dutrairs.github.io/Euterpes/assets/icon-512.png</icon>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://dutrairs.github.io/Euterpes/assets/screenshots/practice-light.png</image>
+      <caption>Practising a piece with the score and the keyboard</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://dutrairs.github.io/Euterpes/assets/screenshots/tuner-dark.png</image>
+      <caption>The tuner, in the dark theme</caption>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://dutrairs.github.io/Euterpes/</url>
+  <url type="bugtracker">https://github.com/DutraIRS/Euterpes/issues</url>
+  <url type="help">https://dutrairs.github.io/Euterpes/docs/</url>
+  <url type="donation">https://ko-fi.com/dutrairs</url>
+  <provides>
+    <binary>euterpes</binary>
+    <binary>euterpes-cli</binary>
+    <mediatype>text/x-lilypond</mediatype>
+  </provides>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Music</category>
+  </categories>
+  <keywords>
+    <keyword>music</keyword>
+    <keyword>score</keyword>
+    <keyword>notation</keyword>
+    <keyword>lilypond</keyword>
+  </keywords>
+  <releases>
+    <release version="0.1.0" date="2026-11-23" type="development">
+      <description>
+        <p>Pre-alpha: the first Linux build.</p>
+      </description>
+    </release>
+  </releases>
+</component>

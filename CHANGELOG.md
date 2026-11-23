@@ -6,10 +6,42 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The Composition page's every control is tested in the window, and its documentation
+  describes the page as it is (K1).
+- Rehearsal marks (Score ▸ Repeats): the next letter, bold in a box; and key changes from
+  the Score tab's Key group, at the start of the selection's bar (A11).
+- The Metronome page shows the beat four ways: the pendulum, a bar of beats, a swinging ball
+  or a circle filling over the bar; the choice is remembered (C11).
+- The tuner's **Strike** sounds the note once and lets it die away, in the instrument's own
+  sound when the soundfont has it; the held tone offers only sounds that hold, and choosing a
+  violin, viola or cello chooses its sound (C5).
+- Linux (M1, in part): a `.deb`, a portable `.tar.gz` and the AppImage, built by
+  `packaging/build-linux.sh` with a desktop entry, AppStream data and icons; `.ly` files open in
+  Euterpes from the file manager. Tested on Debian 13; Ubuntu 24.04 or newer should work.
+- Where the Windows icon fonts are missing (Linux), the same actions are drawn with Microsoft's
+  Fluent UI System Icons, bundled; the desktop's own font is used instead of Noto Sans.
+- The Documents folder on Linux is the one the desktop names (it may be translated, such as
+  `~/Documentos`), and LilyPond is also found where the official Linux download is unpacked.
+
 ### Fixed
 
+- A key change drew a natural for every accidental of the old key, even those the new key
+  keeps (G major to D major showed a natural on F); only what is dropped is cancelled now.
+- A newly added soundfont played whichever instrument its file lists first (often not a
+  piano); a General MIDI font now starts on its piano, and its instruments are listed in order.
+- MusicXML from other programs: a note lasting other than it looks (a dotted sixteenth that
+  lasts two sixteenths, written with too few divisions) put its staff out of step with the others
+  for the rest of the piece; it now gets a multiplier and every bar stays in place.
 - `euterpes-cli check` passed a score with a misspelt command; it warns now, unless the file
   includes another that could define it.
+- Without PortAudio, Play and the tuner reported no sound instead of an unexpected error.
+- The error report hid the home folder only when written with the system's own slashes.
+- The rail's labels were cut short ("Comp…tion") with a wider font; the rail now fits its
+  longest label.
+- Linux CI never ran its tests: `python-rtmidi` has no Linux wheel and needs the ALSA headers.
+
 - A MIDI export ran at 120 crotchets a minute in 4/4 whatever the score said, so imported
   back (or opened elsewhere) every length was wrong; it now carries the score's tempo marks and
   time signatures, repeats included.

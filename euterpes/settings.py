@@ -47,6 +47,7 @@ CONSTANT_SPEED = "score/constantSpeed"  # lay the score out at one cursor speed
 COUNT_IN_BARS = "playback/countInBars"
 PULSE_PER_MINUTE = "metronome/perMinute"  # the stand-alone metronome
 PULSE_BEATS = "metronome/beatsPerBar"
+PULSE_VIEW = "metronome/view"  # how the page shows the beat: a key of beat_views.VIEWS
 SHOW_PENDULUM = "playback/showPendulum"  # swing a small pendulum while the score plays
 SOUND_MUTED = "sound/muted"  # the whole program is silent
 MIC_MUTED = "sound/microphoneMuted"  # the microphone stays closed, whatever asks for it
@@ -112,6 +113,7 @@ DEFAULTS: dict[str, Any] = {
     COUNT_IN_BARS: 0,
     PULSE_PER_MINUTE: 90,
     PULSE_BEATS: 4,
+    PULSE_VIEW: "pendulum",
     SHOW_PENDULUM: True,
     SOUND_MUTED: False,
     MIC_MUTED: False,

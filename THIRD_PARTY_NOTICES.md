@@ -14,6 +14,7 @@ licence texts are in the repositories linked from each entry.
 | mido | MIT | Bundled |
 | lameenc and LAME | LGPL v2.1 or later (LAME and lameenc's bindings) | Bundled as a separate compiled module, loaded at run time, used only for MP3 export. Its source is at <https://github.com/chrisstaite/lameenc> and <https://lame.sourceforge.io/>; you may replace the module with your own build |
 | Bravura music font | SIL Open Font License 1.1 | Bundled as a font file |
+| Fluent UI System Icons (Microsoft), a subset | MIT | Bundled as SVG files with their licence (`euterpes/resources/icons/fluent/`); drawn where the Windows icon fonts are missing |
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
 | Audiveris, homr, oemer | AGPL v3 (Audiveris, homr); MIT (oemer) | Never bundled. Run as separate programs the user installs |

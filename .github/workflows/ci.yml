@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
       - run: pip install pip-audit
       - run: pip-audit -r requirements.txt -r requirements-dev.txt --strict
 
@@ -45,12 +46,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: System packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libportaudio2  # python-rtmidi builds from source
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Install LilyPond (oracle tests)
         if: matrix.lilypond
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y lilypond
+        run: sudo apt-get install -y lilypond
       - run: python -m pytest --cov --cov-fail-under=85
       - name: Core coverage gate (90%)
         run: python -m coverage report --include="euterpes/core/*" --fail-under=90

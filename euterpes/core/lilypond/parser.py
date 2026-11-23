@@ -493,7 +493,7 @@ class _Parser:
             return
         names = {t.text for t in tokens if t.kind is TokenKind.COMMAND}
         centred = bool(names & {"\\fill", "\\center", "\\centre"})
-        text, italic, bold = found
+        text, italic, bold, _boxed = found
         lines = self._column_lines(first, end)
         if lines:
             text = "\n".join(line[0] for line in lines)
@@ -503,7 +503,7 @@ class _Parser:
             Paragraph(text, italic, bold, centred, _url_of(tokens), justified, styles)
         )
 
-    def _column_lines(self, first: int, end: int) -> list[tuple[str, bool, bool]]:
+    def _column_lines(self, first: int, end: int) -> list[tuple[str, bool, bool, bool]]:
         r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none."""
         self._index = first
         column = False
@@ -511,7 +511,7 @@ class _Parser:
             name = self._markup_command(self._take())
             column = column or name in ("column", "center-column", "left-column")
             self._markup_arguments(name)
-        lines: list[tuple[str, bool, bool]] = []
+        lines: list[tuple[str, bool, bool, bool]] = []
         if column and self._accept(TokenKind.OPEN_BRACE):
             while self._index < end and not self._accept(TokenKind.CLOSE_BRACE):
                 item = self._index
@@ -798,8 +798,8 @@ class _Parser:
                 self._take()
                 found = self._markup_words()
                 if found is not None:
-                    words, italic, bold = found
-                    collected.texts.append(TextMark(words, below, italic, bold))
+                    words, italic, bold, boxed = found
+                    collected.texts.append(TextMark(words, below, italic, bold, boxed))
             elif name in self._variables:
                 self._take()  # a text kept in a variable, such as  ^\pedalMark
             else:
@@ -1270,8 +1270,8 @@ class _Parser:
                 self._take()
             return
 
-    def _markup_words(self) -> tuple[str, bool, bool] | None:
-        """Read a markup for its words, and whether it asks for italics or bold.
+    def _markup_words(self) -> tuple[str, bool, bool, bool] | None:
+        """Read a markup for its words, and whether it asks for italics, bold or a box.
 
         The shaping commands are noted, not drawn as they would be; words in nested blocks are
         joined with spaces. None for a markup with no words, such as one built by Scheme.
@@ -1303,7 +1303,7 @@ class _Parser:
         text = " ".join(word for word in words if word).replace("( ", "(").replace(" )", ")")
         if not text.strip():
             return None
-        return text, "italic" in styles, "bold" in styles
+        return text, "italic" in styles, "bold" in styles, "box" in styles
 
     def _markup_command(self, token: Token) -> str:
         r"""A markup command's name, its hyphenated parts joined: ``\general-align``."""

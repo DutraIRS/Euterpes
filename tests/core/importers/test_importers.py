@@ -143,6 +143,37 @@ def test_a_pickup_bar_is_written_as_partial():
 # MusicXML ---------------------------------------------------------------------------------------
 
 
+def _bar(notes: str, number: int) -> str:
+    return f'<measure number="{number}">{notes}</measure>'
+
+
+def _sixteenth(step: str, duration: int = 1, dot: bool = False) -> str:
+    dotted = "<dot/>" if dot else ""
+    return (
+        f"<note><pitch><step>{step}</step><octave>5</octave></pitch>"
+        f"<duration>{duration}</duration><type>16th</type>{dotted}</note>"
+    )
+
+
+def test_a_note_lasting_other_than_it_looks_keeps_the_staves_together():
+    """Written by other programs: a dotted sixteenth that lasts two sixteenths, because four
+    divisions per crotchet cannot say one and a half. The file's durations place the music."""
+    first = "".join(_sixteenth("C") for _ in range(9)) + _sixteenth("D", 2, dot=True)
+    first += _sixteenth("E")
+    second = "<note><pitch><step>G</step><octave>5</octave></pitch><duration>12</duration>"
+    second += "<type>half</type><dot/></note>"
+    attributes = (
+        "<attributes><divisions>4</divisions><time><beats>3</beats>"
+        "<beat-type>4</beat-type></time></attributes>"
+    )
+    xml = (
+        '<?xml version="1.0"?><score-partwise><part-list><score-part id="P1"/></part-list>'
+        f'<part id="P1">{_bar(attributes + first, 1)}{_bar(second, 2)}</part></score-partwise>'
+    )
+    events = sounding(write_score(read_musicxml(xml.encode())))  # no failed bar check
+    assert events[-1] == (F(3, 4), F(3, 4), ["G5"])  # the second bar starts on time
+
+
 def test_the_minuet_fixture_reads_with_everything_in_place():
     found = read_musicxml(MINUET.read_bytes())
     assert found.title == "Little Minuet"

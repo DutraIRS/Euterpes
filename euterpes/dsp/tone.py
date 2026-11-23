@@ -20,6 +20,11 @@ LEVEL = 0.25
 FADE_SECONDS = 0.03
 """How long the tone takes to start and to stop."""
 
+STRIKE_SECONDS = 2.5
+"""How long a struck tone takes to die away (to a thousandth of its start)."""
+
+_SILENT = 1e-3
+
 _PARTIALS = (1.0, 0.45, 0.25, 0.12)
 _NYQUIST_SHARE = 0.45
 
@@ -37,6 +42,7 @@ class ReferenceTone:
         self._sounding = 0.0  # the frequency of the last block, kept while fading out
         self._phase = 0.0
         self._gain = 0.0
+        self._decay: float | None = None  # per sample, while a struck tone dies away
 
     @property
     def frequency(self) -> float | None:
@@ -57,13 +63,28 @@ class ReferenceTone:
         if frequency <= 0:
             raise ValueError(f"a tone needs a positive frequency, got {frequency}")
         self._frequency = float(frequency)
+        self._decay = None
+
+    def strike(self, frequency: float) -> None:
+        """Sound a frequency once, as a plucked or struck string: at once, dying away.
+
+        Raises:
+            ValueError: If the frequency is not positive.
+        """
+        self.play(frequency)
+        self._sounding = self._frequency or 0.0
+        self._gain = 1.0
+        self._decay = _SILENT ** (1.0 / (STRIKE_SECONDS * self.sample_rate))
 
     def stop(self) -> None:
         """Fade the tone out."""
         self._frequency = None
+        self._decay = None
 
     def render(self, frames: int) -> np.ndarray:
         """The next ``frames`` samples of the tone, as float32."""
+        if self._decay is not None:
+            return self._render_struck(frames)
         asked = self._frequency
         target = 0.0 if asked is None else 1.0
         if asked is not None:
@@ -76,12 +97,25 @@ class ReferenceTone:
             min(self._gain, target),
             max(self._gain, target),
         )
-        phases = self._phase + 2.0 * np.pi * self._sounding / self.sample_rate * np.arange(frames)
-        self._phase = float(
-            (self._phase + 2.0 * np.pi * self._sounding / self.sample_rate * frames) % (2 * np.pi)
-        )
+        phases = self._phases(frames)
         self._gain = float(gains[-1])
         return (LEVEL * gains * self._wave(phases)).astype(np.float32)
+
+    def _render_struck(self, frames: int) -> np.ndarray:
+        decay = self._decay or 1.0
+        gains = self._gain * decay ** np.arange(1, frames + 1)
+        samples = (LEVEL * gains * self._wave(self._phases(frames))).astype(np.float32)
+        self._gain = float(gains[-1])
+        if self._gain < _SILENT:  # died away: as if stopped
+            self._frequency, self._decay, self._gain = None, None, 0.0
+        return samples
+
+    def _phases(self, frames: int) -> np.ndarray:
+        """The phase of each sample of the next block, carrying it on after the block."""
+        step = 2.0 * np.pi * self._sounding / self.sample_rate
+        phases = self._phase + step * np.arange(frames)
+        self._phase = float((self._phase + step * frames) % (2 * np.pi))
+        return phases
 
     def _wave(self, phases: np.ndarray) -> np.ndarray:
         """The partials that fit below the Nyquist frequency, at a peak near 1."""

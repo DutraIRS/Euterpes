@@ -105,7 +105,8 @@ class SoundOptions(QGroupBox):
         if old and Path(old) != kept:
             soundfonts.forget(Path(old))
         settings.put(settings.SOUNDFONT_PATH, str(kept))
-        settings.put(settings.SOUNDFONT_PLAYBACK, soundfonts.preset_key(font.presets[0]))
+        first = soundfonts.preset_key(soundfonts.first_choice(font))
+        settings.put(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
         self._changed()
         return True
@@ -134,7 +135,8 @@ class SoundOptions(QGroupBox):
             self.status.setText(_("Could not use this file: {reason}").format(reason=error))
             return
         settings.put(settings.SOUNDFONT_PATH, str(path))
-        settings.put(settings.SOUNDFONT_PLAYBACK, soundfonts.preset_key(font.presets[0]))
+        first = soundfonts.preset_key(soundfonts.first_choice(font))
+        settings.put(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
         self._changed()
 
@@ -178,7 +180,7 @@ class SoundOptions(QGroupBox):
                     presets=len(font.presets), instruments=len(font.instruments)
                 )
             )
-            for preset in font.presets:
+            for preset in soundfonts.in_order(font):
                 self.presets.addItem(
                     _("{name} (bank {bank}, program {program})").format(
                         name=preset.name, bank=preset.bank, program=preset.program
@@ -216,7 +218,7 @@ class SoundOptions(QGroupBox):
         box.blockSignals(True)
         box.clear()
         box.addItem(plain, "")
-        for preset in font.presets if font else ():
+        for preset in soundfonts.in_order(font) if font else ():
             box.addItem(preset.name, soundfonts.preset_key(preset))
         box.setCurrentIndex(max(box.findData(current), 0))
         box.setEnabled(font is not None)

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build the Linux AppImage from the PyInstaller folder.
-# Usage: packaging/make_appimage.sh [--appimagetool PATH]
+# Usage: packaging/make_appimage.sh
 # Requires: a PyInstaller build on Linux (python -m PyInstaller packaging/euterpes.spec),
-# an appimagetool on the PATH or given by --appimagetool, and linuxdeploy if icons are missing.
+# and an appimagetool on the PATH or in ~/.local/bin.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
@@ -17,36 +17,14 @@ mkdir -p "$stage/usr/bin" dist
 cp -r dist/Euterpes/. "$stage/usr/bin/"
 chmod +x "$stage/usr/bin/Euterpes" "$stage/usr/bin/euterpes-cli" 2>/dev/null || true
 
-# The desktop entry and the icons. make_icon.py has no size flag; the 256 pixel
-# icon is the source, scaled down here.
-cat > "$stage/Euterpes.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=Euterpes
-GenericName=Score writer
-Comment=A score writer that plays, listens and teaches
-Exec=Euterpes
-Icon=euterpes
-Categories=Audio;Music;Education;AudioVideo;
-Terminal=false
-StartupWMClass=Euterpes
-DESKTOP
-
-mkdir -p "$stage/usr/share/icons/hicolor"
-python - <<PYICON
-from pathlib import Path
-from PySide6.QtGui import QImage
-
-source = Path("euterpes/resources/icon-256.png")
-base = QImage(str(source))
-assert not base.isNull(), "icon-256.png is unreadable"
-root = Path("$stage/usr/share/icons/hicolor")
-for size in (16, 24, 32, 48, 64, 128, 256):
-    target = root / f"{size}x{size}" / "apps" / "euterpes.png"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    scaled = base.scaled(size, size)
-    assert scaled.save(str(target), "PNG")
-PYICON
+# The desktop entry, the AppStream data and the icons, the same as the .deb's.
+app_id="$(python -c 'import euterpes; print(euterpes.APP_ID)')"
+ln -sf Euterpes "$stage/usr/bin/euterpes"  # the desktop entry runs "euterpes"
+cp "packaging/$app_id.desktop" "$stage/"
+install -Dm644 "packaging/$app_id.metainfo.xml" "$stage/usr/share/metainfo/$app_id.appdata.xml"
+install -Dm644 euterpes/resources/icon-256.png "$stage/usr/share/icons/hicolor/256x256/apps/$app_id.png"
+install -Dm644 website/assets/lyre.svg "$stage/usr/share/icons/hicolor/scalable/apps/$app_id.svg"
+cp euterpes/resources/icon-256.png "$stage/$app_id.png"
 
 # The AppRun wrapper: PyInstaller's binary already relocates itself.
 cat > "$stage/AppRun" <<'WRAPPER'

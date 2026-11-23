@@ -2,11 +2,12 @@
 <p>Euterpes برنامج مكتبي في مرحلة مبكرة. يعمل حالياً ضمن بيئة Python؛ ولا يتوفر مثبّت عام مستقر. احفظ عملك باستمرار واحتفظ بنسخة احتياطية من ملفات النوتات.</p>
 <h2 id="المتطلبات">المتطلبات</h2>
 <ul>
-<li>Windows 10 أو أحدث، 64 بت.</li>
+<li>Windows 10 أو أحدث، 64 بت، أو سطح مكتب Linux بنظام 64 بت (اختُبر على Debian 13، ويُفترض أن يعمل على Ubuntu 24.04 أو أحدث وعلى التوزيعات الأخرى التي فيها glibc 2.39 أو أحدث).</li>
 <li>Python 3.12 أو أحدث.</li>
 <li>جهاز إخراج صوتي للتشغيل.</li>
 <li>تثبيت LilyPond 2.24 أو أحدث اختياري، ولا يلزم إلا لتنضيد LilyPond أو معاينته. تعامل بحذر مع ملفات النوتات من مصادر غير موثوقة: فقد تحتوي ملفات LilyPond على تعبيرات Scheme قابلة للتنفيذ.</li>
 </ul>
+<p>على Linux، ثبّت <strong>Euterpes-Linux-amd64.deb</strong> على Debian أو Ubuntu (<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>)، أو فكّ ضغط <strong>Euterpes-Linux-x86_64.tar.gz</strong> في أي مكان وشغّل <code>Euterpes/Euterpes</code>. يحتاج الصوت إلى PortAudio (<code>libportaudio2</code>) الذي تثبّته حزمة .deb؛ وللنقش بجودة الطباعة: <code>sudo apt install lilypond</code>.</p>
 <h2 id="التشغيل-من-المصدر">التشغيل من المصدر</h2>
 <p>من نسخة مستنسخة من المستودع، أنشئ بيئة وثبّت المتطلبات المعلنة:</p>
 <pre><code class="language-powershell">py -3.12 -m venv .venv

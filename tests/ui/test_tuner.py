@@ -143,9 +143,9 @@ def test_the_tone_takes_an_instrument_of_the_soundfont_from_the_page(page, tmp_p
     try:
         page.refresh_sounds()
         names = [page._sound.itemText(i) for i in range(page._sound.count())]
-        assert names == ["Pure tone", "Test Piano", "Test Organ"]
-        page._sound.setCurrentIndex(2)
-        page._sound.activated.emit(2)
+        assert names == ["Pure tone", "Test Organ"]  # a piano dies away: it only strikes
+        page._sound.setCurrentIndex(1)
+        page._sound.activated.emit(1)
         assert settings.get(settings.SOUNDFONT_TUNER) == "0:19"
         assert announced == ["0:19"], "the tone was not told to change its sound"
     finally:
@@ -153,3 +153,54 @@ def test_the_tone_takes_an_instrument_of_the_soundfont_from_the_page(page, tmp_p
         settings.put(settings.SOUNDFONT_PATH, "")
         settings.put(settings.SOUNDFONT_TUNER, "")
         soundfonts._opened = None
+
+
+def test_strike_sounds_the_note_once_and_lets_it_die_away(page):
+    page.choose(69)
+    page.strike()
+    assert page.tone.playing and page.striking
+    assert abs(page.tone.frequency - frequency_of(69, page.reference)) < 0.01
+    page._struck.timeout.emit()
+    assert not page.tone.playing
+
+
+def test_holding_the_tone_ends_a_strike(page):
+    page.strike()
+    page._play.setChecked(True)
+    assert not page.striking and page.tone.playing
+
+
+@pytest.fixture
+def font(tmp_path, monkeypatch):
+    from euterpes.ui import soundfonts
+    from tests.dsp.sf2_builder import Preset, Zone, sine_sample, write_sf2
+
+    monkeypatch.setattr(soundfonts, "_opened", None)
+    path = write_sf2(
+        tmp_path / "gm.sf2",
+        [sine_sample()],
+        [
+            Preset("Test Piano", 0, 0, (Zone(0),)),
+            Preset("Test Guitar", 0, 25, (Zone(0),)),
+            Preset("Test Violin", 0, 40, (Zone(0),)),
+            Preset("Test Organ", 0, 19, (Zone(0),)),
+        ],
+    )
+    settings.put(settings.SOUNDFONT_PATH, str(path))
+    yield path
+    settings.put(settings.SOUNDFONT_PATH, "")
+    settings.put(settings.SOUNDFONT_TUNER, "")
+
+
+def test_the_held_tone_offers_only_sounds_that_hold(page, font):
+    page.refresh_sounds()
+    offered = [page._sound.itemText(i) for i in range(page._sound.count())]
+    assert offered == ["Pure tone", "Test Organ", "Test Violin"]  # no piano, no guitar
+
+
+def test_a_bowed_instrument_brings_its_own_sound_and_a_plucked_one_keeps_the_held_one(page, font):
+    page._instrument.setCurrentIndex(page._instrument.findData("violin"))
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:40"
+    assert page._sound.currentText() == "Test Violin"
+    page._instrument.setCurrentIndex(page._instrument.findData("guitar"))
+    assert settings.get(settings.SOUNDFONT_TUNER) == "0:40"  # a guitar's sound only strikes

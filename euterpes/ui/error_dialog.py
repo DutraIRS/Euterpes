@@ -46,7 +46,9 @@ def full_traceback(
 def private(text: str, home: Path | None = None) -> str:
     """The text with the user's home folder written as ``~``, so no names are shared."""
     folder = str(home or Path.home())
-    return text.replace(folder, "~").replace(folder.replace("\\", "/"), "~")
+    for spelling in (folder.replace("/", "\\"), folder.replace("\\", "/")):
+        text = text.replace(spelling, "~")
+    return text
 
 
 def report_url(title: str) -> str:

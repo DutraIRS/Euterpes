@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QFont, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -39,7 +39,7 @@ from euterpes.core.tuning import (
     reading_against,
 )
 from euterpes.dsp.sf2 import SoundfontError
-from euterpes.dsp.tone import ReferenceTone
+from euterpes.dsp.tone import STRIKE_SECONDS, ReferenceTone
 from euterpes.i18n import N_, _
 from euterpes.ui import soundfonts, theme
 from euterpes.ui.tuner_charts import TuningChart, session_text
@@ -200,6 +200,8 @@ class TunerPage(QWidget):
         self._note = QComboBox()
         self._octave = QSpinBox()
         self._play = QPushButton(_("Play tone"))
+        self._strike = QPushButton(_("Strike"))
+        self._struck = QTimer(self)
         self._sound = QComboBox()
         self._summary = QLabel()
         self._quiet = 0
@@ -281,6 +283,12 @@ class TunerPage(QWidget):
         self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
         self._play.toggled.connect(self._play_toggled)
         row.addWidget(self._play)
+        self._strike.setToolTip(_("Sound the chosen note once, as the instrument does, dying away"))
+        self._strike.clicked.connect(self.strike)
+        self._struck.setSingleShot(True)
+        self._struck.setInterval(round(STRIKE_SECONDS * 1000))
+        self._struck.timeout.connect(self._strike_done)
+        row.addWidget(self._strike)
         self._sound.setAccessibleName(_("Sound of the tone"))
         self._sound.activated.connect(self._sound_chosen)
         row.addWidget(self._sound)
@@ -311,8 +319,28 @@ class TunerPage(QWidget):
         return self._listening
 
     def _instrument_changed(self) -> None:
-        settings.put(settings.TUNER_INSTRUMENT, self._instrument.currentData())
+        instrument = self._instrument.currentData() or ""
+        settings.put(settings.TUNER_INSTRUMENT, instrument)
         self._show_strings()
+        self._tie_sound(instrument)
+
+    def _tie_sound(self, instrument: str) -> None:
+        """A bowed instrument holds its own sound: choose it for the tone when the soundfont has it.
+
+        Plucked instruments die away: their sound is the Strike button's, and the held tone keeps
+        the sound already chosen.
+        """
+        try:
+            font = soundfonts.chosen_font()
+        except SoundfontError:
+            return
+        key = soundfonts.instrument_key(font, instrument) if font else ""
+        preset = soundfonts.choose_preset(font, key) if font and key else None
+        if preset is None or not soundfonts.sustaining(preset):
+            return
+        settings.put(settings.SOUNDFONT_TUNER, key)
+        soundfonts.notify()
+        self.refresh_sounds()
 
     def _show_strings(self) -> None:
         """A button for each string of the instrument, or note and octave for any note."""
@@ -356,6 +384,7 @@ class TunerPage(QWidget):
     def _play_toggled(self, on: bool) -> None:
         self._play.setText(_("Stop tone") if on else _("Play tone"))
         if on:
+            self._end_strike()
             self._retune()
         else:
             self.tone.stop()
@@ -364,6 +393,31 @@ class TunerPage(QWidget):
     def stop_tone(self) -> None:
         """Silence the tone, as when leaving the page."""
         self._play.setChecked(False)
+        self._end_strike()
+
+    def strike(self) -> None:
+        """Sound the chosen note once, in the instrument's own sound when the soundfont has it."""
+        self._play.setChecked(False)
+        use = getattr(self.tone, "use", None)  # the app's tone can change its sound
+        if use is not None:
+            use(soundfonts.strike_tone(self._instrument.currentData() or "", self.tone.sample_rate))
+        self.tone.strike(frequency_of(self._target, self.reference))
+        self._struck.start()
+
+    @property
+    def striking(self) -> bool:
+        """Whether a struck note is still dying away."""
+        return self._struck.isActive()
+
+    def _strike_done(self) -> None:
+        self.tone.stop()
+        if getattr(self.tone, "use", None) is not None:
+            soundfonts.notify()  # the held tone's own sound again
+
+    def _end_strike(self) -> None:
+        if self._struck.isActive():
+            self._struck.stop()
+            self._strike_done()
 
     def refresh_sounds(self) -> None:
         """Offer the pure tone and every instrument of the chosen soundfont, the tone's ticked."""
@@ -375,8 +429,9 @@ class TunerPage(QWidget):
         box.blockSignals(True)
         box.clear()
         box.addItem(_("Pure tone"), "")
-        for preset in font.presets if font else ():
-            box.addItem(preset.name, soundfonts.preset_key(preset))
+        for preset in soundfonts.in_order(font) if font else ():
+            if soundfonts.sustaining(preset):  # a held tone needs a sound that holds
+                box.addItem(preset.name, soundfonts.preset_key(preset))
         box.setCurrentIndex(max(box.findData(settings.get(settings.SOUNDFONT_TUNER)), 0))
         box.setEnabled(font is not None)
         box.setToolTip(

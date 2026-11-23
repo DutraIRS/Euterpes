@@ -4,6 +4,10 @@
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
 <p>(On Linux and macOS: <code>.venv/bin/python</code>.) Python 3.12 or later. Everything installs inside <code>.venv</code>; nothing goes into the system Python.</p>
+<p>On Linux, two system packages come first: the ALSA headers, because <code>python-rtmidi</code> has no Linux
+wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
+<code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> builds the app
+folder, the <code>.tar.gz</code> and the <code>.deb</code>; <code>packaging/make_appimage.sh</code> turns the folder into an AppImage.</p>
 <h2 id="run">Run</h2>
 <pre><code>.venv\Scripts\python -m euterpes            # the app
 .venv\Scripts\python -m euterpes piece.ly   # open a file

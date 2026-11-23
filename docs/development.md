@@ -9,6 +9,11 @@ py -3.12 -m venv .venv
 
 (On Linux and macOS: `.venv/bin/python`.) Python 3.12 or later. Everything installs inside `.venv`; nothing goes into the system Python.
 
+On Linux, two system packages come first: the ALSA headers, because `python-rtmidi` has no Linux
+wheel and is compiled during the install, and PortAudio for sound (Debian and Ubuntu:
+`sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` builds the app
+folder, the `.tar.gz` and the `.deb`; `packaging/make_appimage.sh` turns the folder into an AppImage.
+
 ## Run
 
 ```

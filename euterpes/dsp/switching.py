@@ -169,6 +169,10 @@ class SoundfontTone:
         self._frequency = None
         self._release()
 
+    def strike(self, frequency: float) -> None:
+        """Sound the note once; the preset's own envelope lets it die away until it is stopped."""
+        self.play(frequency)
+
     def render(self, frames: int) -> np.ndarray:
         """The next ``frames`` samples of the tone, as float32."""
         return np.asarray(self._synth.render(frames) * _TONE_GAIN, dtype=np.float32)
@@ -219,6 +223,10 @@ class SwitchingTone:
     def stop(self) -> None:
         """Fade the tone out."""
         self._current.stop()
+
+    def strike(self, frequency: float) -> None:
+        """Sound a frequency once, dying away."""
+        self._current.strike(frequency)
 
     def render(self, frames: int) -> np.ndarray:
         """The next ``frames`` samples of the tone and of any tone still fading out."""

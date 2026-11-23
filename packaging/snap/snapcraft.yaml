@@ -1,0 +1,53 @@
+name: euterpes
+base: core24
+adopt-info: euterpes # version, summary and description come from the AppStream metainfo
+title: Euterpes
+grade: devel # pre-alpha: stable once there is a stable release
+confinement: strict
+website: https://dutrairs.github.io/Euterpes/
+contact: https://github.com/DutraIRS/Euterpes/issues
+issues: https://github.com/DutraIRS/Euterpes/issues
+summary: Write, hear and practice music
+description: |
+  Euterpes is a free score editor. A score is a plain LilyPond text file: edit the text, or click
+  and drag on the staff, and both change the same text. It plays scores, has a metronome and a
+  tuner, lets you practise your part on a MIDI keyboard or the microphone, and exports PDF,
+  MusicXML, MIDI, WAV and MP3.
+
+apps:
+  euterpes:
+    command: bin/euterpes
+    extensions: [gnome]
+    plugs:
+      - home
+      - removable-media
+      - network # the optional update check
+      - audio-playback
+      - audio-record # the tuner and practice listen through the microphone
+      - alsa # MIDI keyboards (ALSA sequencer)
+  euterpes-cli:
+    command: bin/euterpes-cli
+    plugs:
+      - home
+
+parts:
+  euterpes:
+    plugin: python
+    source: .
+    python-requirements: [requirements.txt]
+    build-packages:
+      - libasound2-dev # python-rtmidi has no Linux wheel and is compiled against ALSA
+    stage-packages:
+      - libportaudio2 # sounddevice loads the system's PortAudio on Linux
+      - libasound2t64
+    override-build: |
+      craftctl default
+      install -Dm644 packaging/io.github.dutrairs.euterpes.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/io.github.dutrairs.euterpes.desktop"
+      install -Dm644 packaging/io.github.dutrairs.euterpes.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.dutrairs.euterpes.metainfo.xml"
+      install -Dm644 euterpes/resources/icon-256.png \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/256x256/apps/io.github.dutrairs.euterpes.png"
+      install -Dm644 website/assets/lyre.svg \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/io.github.dutrairs.euterpes.svg"
+    parse-info: [usr/share/metainfo/io.github.dutrairs.euterpes.metainfo.xml]

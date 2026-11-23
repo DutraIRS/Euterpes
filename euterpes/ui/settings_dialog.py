@@ -62,6 +62,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.LOOP_TO: "the loop's last bar, of the piece open",
     settings.PULSE_PER_MINUTE: "the Metronome page's tempo",
     settings.PULSE_BEATS: "the Metronome page's beats in a bar",
+    settings.PULSE_VIEW: "how the Metronome page shows the beat",
     settings.TUNER_TONE: "the note the Tuner page sounds",
     settings.TUNER_INSTRUMENT: "the strings the Tuner page offers",
     settings.TUNER_FIXED: "the Tuner page's comparison with the chosen note",

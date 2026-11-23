@@ -462,3 +462,29 @@ def test_the_tempo_dialog_suggests_a_speed_for_the_word(qt):
     dialog.word.setCurrentText("")
     dialog.with_number.setChecked(True)
     assert dialog.command() == "tempo 80"
+
+
+def test_a_key_change_goes_to_the_start_of_the_bar_and_one_undo_takes_it_back(window):
+    event = _select(window, 2)
+    window._palette.chosen.emit("key d \\major")
+    window._reread_now()
+    staff = window._document.score.staves[0]
+    bar = window._document.score.bar_at(event.onset)
+    assert any(change.position == bar.start and change.key.fifths == 2 for change in staff.keys)
+    window._editor.undo()
+    window._reread_now()
+    assert not any(change.key.fifths == 2 for change in window._document.score.staves[0].keys)
+
+
+def test_rehearsal_marks_take_the_next_letter_in_a_box(window):
+    _select(window, 0)
+    window._palette.chosen.emit("rehearsal")
+    window._reread_now()
+    _select(window, 4)
+    window._palette.chosen.emit("rehearsal")
+    window._reread_now()
+    marks = [mark for e in _events(window) for mark in e.texts if mark.boxed]
+    assert [mark.text for mark in marks] == ["A", "B"]
+    window._editor.undo()
+    window._reread_now()
+    assert [m.text for e in _events(window) for m in e.texts if m.boxed] == ["A"]

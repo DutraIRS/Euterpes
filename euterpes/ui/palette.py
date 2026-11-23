@@ -235,6 +235,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
                 N_("Dal segno al coda: from the segno, then to the coda"),
             ),
             Symbol(r"text \italic { Fine }", "Fine", N_("Fine: where the piece ends")),
+            Symbol("rehearsal", "A", N_("Rehearsal mark: the next letter, in a box")),
         ),
     ),
     SymbolGroup(
@@ -259,6 +260,21 @@ GROUPS: tuple[SymbolGroup, ...] = (
         ),
     ),
     SymbolGroup(
+        N_("Key"),
+        "score",
+        4,
+        (
+            Symbol("key c \\major", "C", N_("C major or A minor: no sharps or flats")),
+            Symbol("key g \\major", "G", N_("G major or E minor: one sharp")),
+            Symbol("key d \\major", "D", N_("D major or B minor: two sharps")),
+            Symbol("key a \\major", "A", N_("A major or F♯ minor: three sharps")),
+            Symbol("key f \\major", "F", N_("F major or D minor: one flat")),
+            Symbol("key bes \\major", "B♭", N_("B♭ major or G minor: two flats")),
+            Symbol("key es \\major", "E♭", N_("E♭ major or C minor: three flats")),
+            Symbol("key other", "…", N_("Another key…")),
+        ),
+    ),
+    SymbolGroup(
         N_("Time"),
         "score",
         4,
@@ -274,6 +290,54 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
 )
 """The palette's symbols, in the captioned groups of the ribbon's tabs."""
+
+KEYS = tuple(
+    (name, f"key {tonic} \\{mode}")
+    for mode, tonics in (
+        (
+            "major",
+            (
+                ("C", "c"),
+                ("G", "g"),
+                ("D", "d"),
+                ("A", "a"),
+                ("E", "e"),
+                ("B", "b"),
+                ("F♯", "fis"),
+                ("C♯", "cis"),
+                ("F", "f"),
+                ("B♭", "bes"),
+                ("E♭", "es"),
+                ("A♭", "as"),
+                ("D♭", "des"),
+                ("G♭", "ges"),
+                ("C♭", "ces"),
+            ),
+        ),
+        (
+            "minor",
+            (
+                ("A", "a"),
+                ("E", "e"),
+                ("B", "b"),
+                ("F♯", "fis"),
+                ("C♯", "cis"),
+                ("G♯", "gis"),
+                ("D♯", "dis"),
+                ("A♯", "ais"),
+                ("D", "d"),
+                ("G", "g"),
+                ("C", "c"),
+                ("F", "f"),
+                ("B♭", "bes"),
+                ("E♭", "es"),
+                ("A♭", "as"),
+            ),
+        ),
+    )
+    for name, tonic in ((f"{letter} {mode}", tonic) for letter, tonic in tonics)
+)
+"""Every key the Key group's Another key… offers: its name, then the command for the staff."""
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
@@ -485,6 +549,8 @@ class Palette(QObject):
             self.set_value(int(command.split()[1]))
         if command == "time other":
             command = self._ask_time() or ""
+        if command == "key other":
+            command = self._ask_key() or ""
         if command == "text":
             command = self._ask_text() or ""
         if command == "tempo":
@@ -508,6 +574,21 @@ class Palette(QObject):
             )
             return None
         return f"time {stripped}"
+
+    def _ask_key(self) -> str | None:
+        """Ask for any major or minor key, offered to the staff as ``key``."""
+        names = [name for name, _command in KEYS]  # note names read the same in most languages
+        chosen, accepted = QInputDialog.getItem(
+            self._dialog_parent(),
+            _("Key"),
+            _("The key from the selected note on:"),
+            names,
+            0,
+            False,
+        )
+        if not accepted:
+            return None
+        return dict(zip(names, (command for _name, command in KEYS), strict=True))[chosen]
 
     def _ask_tempo(self) -> str | None:
         """Ask for a tempo word and number, offered to the staff as ``tempo``."""

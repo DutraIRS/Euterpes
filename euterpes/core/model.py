@@ -179,12 +179,14 @@ class TextMark:
         below: Whether they go under the staff (``_``); otherwise above it (``^`` or ``-``).
         italic: Whether they are set in italics, as LilyPond's ``italic`` command asks.
         bold: Whether they are set in bold, as its ``bold`` command asks.
+        boxed: Whether they are framed, as its ``box`` command asks: a rehearsal mark.
     """
 
     text: str
     below: bool = False
     italic: bool = False
     bold: bool = False
+    boxed: bool = False
 
 
 @dataclass(frozen=True, slots=True)

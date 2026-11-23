@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from euterpes.adapters import audio
-from euterpes.adapters.audio import PortAudioOutput, SilentOutput
+from euterpes.adapters.audio import PortAudioInput, PortAudioOutput, SilentOutput
 from euterpes.adapters.clock import StreamClock, SystemClock
 
 
@@ -178,3 +178,10 @@ def test_a_missing_microphone_is_reported(monkeypatch):
     monkeypatch.setitem(sys.modules, "sounddevice", module)
     with pytest.raises(RuntimeError, match="no sound input"):
         PortAudioInput().start(lambda *_: None)
+
+
+@pytest.mark.parametrize("device", [PortAudioOutput, PortAudioInput])
+def test_missing_portaudio_is_a_sound_error_not_a_crash(device, monkeypatch):
+    monkeypatch.setitem(sys.modules, "sounddevice", None)  # as when the library cannot load
+    with pytest.raises(RuntimeError, match="PortAudio is not installed"):
+        device().start(lambda *_args: None)

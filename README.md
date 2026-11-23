@@ -1,6 +1,6 @@
 # Euterpes
 
-**Write, hear and practice music.** Euterpes is a free score editor for Windows. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
+**Write, hear and practice music.** Euterpes is a free score editor for Windows and Linux. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
 > Pre-alpha software. It works, but there is no stable release yet. Keep a copy of scores you care about.
 
@@ -27,7 +27,16 @@ Nothing leaves your computer except one optional update check. The microphone is
 
 ## Install
 
-Download **Euterpes-Setup.exe** (or the portable zip) from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest). Windows 10 or later, 64-bit. See [Getting started](docs/getting-started.md).
+From the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest):
+
+- **Windows** 10 or later, 64-bit: **Euterpes-Setup.exe**, or the portable zip.
+- **Linux**, 64-bit: **Euterpes-Linux-amd64.deb** for Debian, Ubuntu and their relatives
+  (`sudo apt install ./Euterpes-Linux-amd64.deb`), or the portable **Euterpes-Linux-x86_64.tar.gz**
+  (unpack it and run `Euterpes/Euterpes`), or the AppImage. Tested on Debian 13; Ubuntu 24.04 or
+  newer and other distributions with glibc 2.39 or newer should work. Sound needs PortAudio
+  (`libportaudio2`), which the .deb installs.
+
+See [Getting started](docs/getting-started.md).
 
 ## Try from source
 
@@ -37,6 +46,15 @@ Requires Python 3.12 or later. From the repository root:
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 .venv\Scripts\python -m euterpes
+```
+
+On Linux, the MIDI library is compiled during the install and sound uses the system's PortAudio:
+
+```bash
+sudo apt install libasound2-dev libportaudio2   # Debian and Ubuntu
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+.venv/bin/python -m euterpes
 ```
 
 LilyPond and Audiveris are optional. Playback needs a sound device.

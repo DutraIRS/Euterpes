@@ -8,9 +8,10 @@
 | services   | core                                                              |
 | ui         | anything                                                          |
 
-Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``, and ``euterpes.cli`` (with ``cli_tools``),
-which paints pictures (PDF, PNG, SVG) with the engraver's painter, offscreen. Any layer may import
-the bare ``euterpes`` package, which holds only names and addresses.
+Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``, and ``euterpes.cli``
+(with ``cli_tools``), which paints pictures (PDF, PNG, SVG) with the engraver's painter,
+offscreen. Any layer may import the bare ``euterpes`` package, which holds only names and
+addresses.
 """
 
 from __future__ import annotations

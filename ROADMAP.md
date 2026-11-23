@@ -38,7 +38,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23, evening):** 54 of 105 done beyond doubt (51 %), 17 more thought done (16 %), 34 to do (32 %). Done in all: 68 %.
+**Count (2026-11-23, night):** 58 of 103 done beyond doubt (56 %), 13 more thought done (13 %), 32 to do (31 %). Done in all: 69 %.
 
 ## Next, in order
 
@@ -136,7 +136,7 @@ Bugs that stop real use first, then what the user asked for most recently.
     reminder accidental, LilyPond's `!` and `?`); rests of every value, easy to find ("where
     are the silence symbols?")~~ *done 2026-11-22: the Accidentals and Rests groups*; ~~repeat signs (coda, segno, ritornello, D.C. and D.S.); volta
     brackets (1., 2., 3.)~~ *done 2026-11-22: the Repeats group of the Score tab; repeats and
-    endings play as written; D.C. and D.S. are drawn, not yet followed by playback*; rehearsal marks; key and time signature changes at the selection.
+    endings play as written; D.C. and D.S. are drawn, not yet followed by playback*; ~~rehearsal marks; key and time signature changes at the selection~~ *done 2026-11-23: Score ▸ Repeats ▸ the boxed letter writes the next rehearsal mark (A, B, ... AA) as `\box \bold` markup, now drawn framed; Score ▸ Key sets a key from the bar of the selection (seven common keys and Another key… for all thirty), its signature cancelling only what the new key drops (a natural was drawn for every old sharp, kept or not); time changes were already there*. Open: D.C. and D.S. in playback.
   *Done when* a UI test applies each from the ribbon, each is undone by one Undo, and each is
   drawn and played as written.
 - [ ] **A12 A freehand scribble tool** in Write mode: draw on the score with the mouse or a pen,
@@ -210,10 +210,15 @@ Bugs that stop real use first, then what the user asked for most recently.
   (a right one too), with a bar as long as the key was held, on every page and in follow mode,
   with keyboard, MIDI and microphone input, seen on screenshots.
 - [✓] **B2 The current note throbs**, and other modes in Options. *Checked 2026-11-21.*
-- [x] **B3 Duration bars**, as in a piano roll, coloured by how each note was played.
+- [✓] **B3 Duration bars**, as in a piano roll, coloured by how each note was played.
+  *Checked 2026-11-23* in the window: the minuet's right hand played on the on-screen keys in
+  Keep tempo (some notes 50 to 60 ms early or late), every note with its bar, coloured, and
+  the card counting 14 right, none wrong; in Wait for me the run waited for each note.
 - [x] **B4 Each switch on its own**, remembered, in both Wait for me and Keep tempo.
-- [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked.)
-- [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked.)
+- [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked in the window;
+  its UI tests pass, 2026-11-23.)
+- [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
+  the window; its UI tests pass, 2026-11-23.)
 - [x] **B7 Where it is hard, and what to practice**, from counts kept on this computer.
   (Not re-checked.)
 - [✓] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
@@ -252,9 +257,15 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## C. Sound: playback, metronome and tuner
 
-- [x] **C1 Your own soundfonts** in Options ▸ Sound, switched between from a list; the built-in
-  synthesiser stays the fallback. (Not re-checked as a whole.)
-- [x] **C2 Export audio** as WAV and MP3, with the chosen sound. (Not re-checked.)
+- [✓] **C1 Your own soundfonts** in Options ▸ Sound, switched between from a list; the built-in
+  synthesiser stays the fallback. *Checked 2026-11-23* with a real General MIDI font (TimGM6mb,
+  136 presets) through the Sound page: added, the violin chosen from the list and heard in the
+  export, the built-in sound chosen again and the export identical to the built-in one. Fixed: a
+  new font played whichever preset its file lists first (a flute here); now the piano of a
+  General MIDI font, and the lists are in bank and program order.
+- [✓] **C2 Export audio** as WAV and MP3, with the chosen sound. *Checked 2026-11-23* through the
+  window's export: the minuet as a 14.9 s WAV (44.1 kHz, 16-bit) and a 192 kbit/s MP3 of the same
+  length, with the built-in sound and with a soundfont's.
 - [✓] **C3 One metronome, switched from the bottom bar.** On 2026-11-21 the bar's metronome was
   made a mere way to the Metronome page, which was a misreading: the bar must turn the
   metronome on and off, and it is the same metronome as the page's, so turning it off anywhere
@@ -272,12 +283,18 @@ Bugs that stop real use first, then what the user asked for most recently.
   program had been open; it now catches up with the stream. Soundfonts were also some 15 dB
   softer than the built-in sound; now level with it. A test chooses a soundfont ten seconds
   into the stream and hears the next note at once.
-- [ ] **C5 The tuner's tone.** A piano, a plucked string or a bell does not hold its sound: it
+- [✓] **C5 The tuner's tone.** A piano, a plucked string or a bell does not hold its sound: it
   strikes and dies away. Add a button that strikes the note once (atomic), beside the held
   tone, and offer only sustaining sounds for the held tone. The string set ("Guitar") and the
   tone's sound ("Tubular Bells") are separate choices that can contradict each other
   (`image-1.png`): tie them, so choosing an instrument offers its sound. *Done when* each
-  instrument's tone is its own and a struck note plays on demand.
+  instrument's tone is its own and a struck note plays on demand. *Done 2026-11-23:* a
+  Strike button sounds the note once and lets it die away (the pure tone fades over 2.5 s; a
+  soundfont instrument by its own envelope), in the chosen instrument's General MIDI sound when
+  the soundfont has it; the held tone's list offers only sounds that hold (General MIDI's organs,
+  bowed strings, winds and pads, every preset of other fonts); choosing the violin, viola or cello
+  chooses its sound for the held tone. *Checked* with TimGM6mb: the guitar's A2 struck at 110 Hz
+  and dying away, the violin's sound following the instrument.
 - [✓] **C6 The tuner's session history: remove** (the user decided on 2026-11-22). Take out
   the summaries, the chart of past sessions and their stored data, and the docs that
   describe them. *Done when* no session history is kept, shown or documented. Was: *keep,
@@ -302,10 +319,13 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [✓] **C10 A click on the swinging pendulum stops it** (user, 2026-11-22). *Done when* a
   UI test clicks it and the metronome (one switch, C3) is off everywhere. *Done 2026-11-22: a
   click stops it; a press that moves still takes hold of the stick.*
-- [ ] **C11 More ways to see the beat on the Metronome page** (user, 2026-11-22): besides the
+- [✓] **C11 More ways to see the beat on the Metronome page** (user, 2026-11-22): besides the
   pendulum, a bar that fills up with the bar's beats as vertical marks, a ball going left and
   right, a slice growing into a full circle over the bar. Chosen on the page and remembered.
-  *Done when* each draws in step with the clicks and a UI test switches between them.
+  *Done when* each draws in step with the clicks and a UI test switches between them. *Done 2026-11-23:* the
+  page's View chooses the pendulum, a bar of beats, a swinging ball or a circle, remembered; each
+  draws the same swing as the pendulum, and UI tests switch between them and follow a bar of
+  clicks through each. *Checked* in screenshots, light and dark.
 - [✓] **C12 Play starts with the piece, no count-in** (user, 2026-11-22: "when i play a
   piece, the app first gives the metronome 2 bars before starting"). The count-in
   default is already 0 bars, so find where 2 bars come from (a stored setting, the
@@ -334,7 +354,12 @@ Bugs that stop real use first, then what the user asked for most recently.
   notes for the corpus. *Checked 2026-11-23* in the window: the Seikilos, the Petzold and the
   Chopin (1241 notes) exported and imported back with every note at its time.
 - [x] **D2 MusicXML import, and PDF, PNG, JPG and SVG scans read through Audiveris.**
-  (Not re-checked.)
+  *MusicXML checked 2026-11-23* with files written by other programs (music21's corpus: two Bach
+  chorales, Beethoven's quartet op. 18 no. 1 and a Clara Schumann trio movement, 6,800 notes): every
+  note and grace note arrives, every bar check holds, and the quartet opens right in the window.
+  Fixed: a note whose `<duration>` disagrees with its type (a dotted sixteenth lasting two
+  sixteenths) put its staff out of step for the rest of the piece. Scans not re-checked: Audiveris
+  is not installed on the machine that checked this.
 - [✓] **D3 Record into notation** from a MIDI keyboard or the microphone, quantised as the MIDI
   importer does; triplet grids are not offered yet. *Checked 2026-11-23* in the window with the
   recording window's keys, played up to 40 ms off the beat: every note on its beat. Fixed: a
@@ -511,7 +536,7 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## K. Composition
 
-- [ ] **K1 The Composition page has no working features** (user, 2026-11-22, and again
+- [✓] **K1 The Composition page has no working features** (user, 2026-11-22, and again
   later that day: "composition still doesn't work at all"). Audit every
   control (adding instrument staves, transposing instruments, part extraction), make each work
   in the real window or take it out, and bring `docs/composition.md` in line. *Done when* a UI
@@ -523,7 +548,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   a transposing instrument's staff gets `	ransposition` (read, and played at concert pitch)
   and its written key; a part is the score's text with the other staves cut out; the page
   explains itself, checks the range as soon as a staff is chosen (the instrument guessed from
-  its name) and lists notes by bar. Open: a UI test of every control, and the docs page.
+  its name) and lists notes by bar. *Done 2026-11-23:* a UI test drives every control in the
+  window (a clarinet staff added, named and transposing, and undone; a range checked against a
+  tuba and a violin, a result clicked to the note; a part extracted to a file and read back with
+  its notes and marks), and `docs/composition.md` describes the page as it is.
 
 ## L. The score format: LilyPond, with mathematics as pictures
 
@@ -546,7 +574,13 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 ## M. Other platforms and devices
 
 - [ ] **M1 Linux packages (M9):** .tar.gz, .deb, flatpak, snap, with every dependency and asset
-  bundled.
+  bundled. *2026-11-23, part one:* `packaging/build-linux.sh` builds the app folder, a
+  portable `.tar.gz` and a `.deb` (desktop entry, AppStream data, icons, `.ly` files opening in
+  Euterpes; Depends on PortAudio and ALSA), checked with the packaged self-test on Debian 13; CI
+  builds them and the AppImage, installs the `.deb` and starts it. The Flatpak manifest has its
+  right ID and files; a Snap recipe is in `packaging/snap/`. Open: building and testing the
+  Flatpak (offline, pinned sources for Flathub) and the Snap, and installing the `.deb` on a
+  clean Ubuntu 24.04.
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled.
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,

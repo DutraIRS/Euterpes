@@ -1,7 +1,8 @@
 """Where the program keeps its files, on each platform.
 
 - Scores are the user's documents. They default to a folder inside Documents, which on
-  Windows may be redirected to OneDrive, so it is asked of the system and not guessed.
+  Windows may be redirected to OneDrive and on Linux may have a translated name, so it is
+  asked of the system and not guessed.
 - Logs and caches are local to the machine: ``%LOCALAPPDATA%`` on Windows, the XDG data
   folder elsewhere.
 - Preferences are not files of ours: :mod:`euterpes.settings` gives them to QSettings.
@@ -53,9 +54,26 @@ def _windows_documents() -> Path | None:
             ctypes.windll.ole32.CoTaskMemFree(found)
 
 
+def _xdg_documents() -> Path | None:
+    """The XDG Documents folder from ``user-dirs.dirs``, or None when it names none."""
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    try:
+        lines = (config / "user-dirs.dirs").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        key, _, value = line.partition("=")
+        if key.strip() == "XDG_DOCUMENTS_DIR":
+            folder = value.strip().strip('"').replace("$HOME", str(Path.home()))
+            # A folder set to the home itself means "no Documents folder" in the spec.
+            return Path(folder) if folder and Path(folder) != Path.home() else None
+    return None
+
+
 def documents_dir() -> Path:
     """The user's Documents folder."""
-    return _windows_documents() or Path.home() / "Documents"
+    found = _windows_documents() if sys.platform == "win32" else _xdg_documents()
+    return found or Path.home() / "Documents"
 
 
 def default_scores_dir() -> Path:

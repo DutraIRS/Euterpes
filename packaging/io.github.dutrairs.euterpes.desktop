@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Euterpes
+GenericName=Score Editor
+Comment=Write, hear and practice music
+Exec=euterpes %f
+Icon=io.github.dutrairs.euterpes
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+MimeType=text/x-lilypond;
+StartupWMClass=Euterpes
+StartupNotify=true
+Keywords=music;score;notation;lilypond;sheet music;tuner;metronome;practice;

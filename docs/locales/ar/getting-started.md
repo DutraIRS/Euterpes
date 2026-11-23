@@ -4,10 +4,12 @@ Euterpes برنامج مكتبي في مرحلة مبكرة. يعمل حاليا
 
 ## المتطلبات
 
-- Windows 10 أو أحدث، 64 بت.
+- Windows 10 أو أحدث، 64 بت، أو سطح مكتب Linux بنظام 64 بت (اختُبر على Debian 13، ويُفترض أن يعمل على Ubuntu 24.04 أو أحدث وعلى التوزيعات الأخرى التي فيها glibc 2.39 أو أحدث).
 - Python 3.12 أو أحدث.
 - جهاز إخراج صوتي للتشغيل.
 - تثبيت LilyPond 2.24 أو أحدث اختياري، ولا يلزم إلا لتنضيد LilyPond أو معاينته. تعامل بحذر مع ملفات النوتات من مصادر غير موثوقة: فقد تحتوي ملفات LilyPond على تعبيرات Scheme قابلة للتنفيذ.
+
+على Linux، ثبّت **Euterpes-Linux-amd64.deb** على Debian أو Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`)، أو فكّ ضغط **Euterpes-Linux-x86_64.tar.gz** في أي مكان وشغّل `Euterpes/Euterpes`. يحتاج الصوت إلى PortAudio (`libportaudio2`) الذي تثبّته حزمة .deb؛ وللنقش بجودة الطباعة: `sudo apt install lilypond`.
 
 ## التشغيل من المصدر
 

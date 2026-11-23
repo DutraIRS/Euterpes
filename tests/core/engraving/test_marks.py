@@ -163,3 +163,39 @@ def test_a_staff_asked_to_go_even_from_the_first_line_is_left_out_while_empty():
     music = r"<< \new Staff { c'1 } \new Staff %s { s1 } >>"
     assert staves(music % "") == 2  # the first line shows every staff
     assert staves(music % r"\with { \override VerticalAxisGroup.remove-first = ##t }") == 1
+
+
+def test_a_rehearsal_mark_is_its_letter_in_bold_inside_a_frame():
+    from euterpes.core.engraving import Text
+    from euterpes.core.engraving.primitives import TextStyle
+
+    text = r"""{ c''4-\markup { \box \bold { B } } d''4 e''2 }"""
+    (event, *_rest) = parse(text).score.events()
+    assert event.texts[0].boxed and event.texts[0].bold
+    items = _items(text)
+    letter = next(item for item in items if isinstance(item, Text) and item.text == "B")
+    assert letter.style is TextStyle.BOLD
+    from euterpes.core.engraving.drawing import BOX_LINE
+
+    frame = [
+        item
+        for item in items
+        if isinstance(item, Line) and item.width == BOX_LINE and item.event_id == event.id
+    ]
+    assert len(frame) == 4
+    xs = {round(x, 3) for line in frame for x in (line.x1, line.x2)}
+    assert min(xs) < letter.x < max(xs)  # the letter is inside the box
+
+
+@pytest.mark.parametrize(
+    ("change", "naturals"),
+    [
+        (r"\key g \major g'1 \key d \major g'1", 0),  # a sharp added: nothing cancelled
+        (r"\key d \major g'1 \key g \major g'1", 1),  # the C sharp dropped
+        (r"\key d \major g'1 \key f \major g'1", 2),  # sharps to flats: both cancelled
+        (r"\key g \major g'1 \key c \major g'1", 1),
+    ],
+)
+def test_a_key_change_cancels_only_what_the_new_key_drops(change, naturals):
+    glyphs = _glyphs(_items("{ " + change + " }", width=200))
+    assert glyphs.count("accidentalNatural") == naturals

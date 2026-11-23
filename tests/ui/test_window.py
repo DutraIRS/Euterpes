@@ -76,9 +76,11 @@ def test_the_window_shrinks_below_any_page_the_tuner_asks_for(window, qt):
     page: that page scrolls instead of sizing the window.
     """
     shown, _clock, _synth = window
-    needed = shown._tuner.minimumSizeHint().height()
-    assert needed > 400  # the tuner is the tall one; its need must not become the window's
-    assert shown.minimumSizeHint().height() < needed
+    floor = shown.minimumSizeHint().height()
+    needed = floor + 400  # taller than the window needs, whatever the fonts make of it
+    shown._tuner.setMinimumHeight(needed)
+    qt.processEvents()
+    assert shown.minimumSizeHint().height() == floor
     shown.resize(900, 1)  # as small as it goes
     qt.processEvents()
     assert shown.height() < needed

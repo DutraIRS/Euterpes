@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from euterpes.adapters import lilypond
 from euterpes.adapters.lilypond import EXECUTABLE, LilyPondAdapter, find_lilypond
 from euterpes.core.engraved import EngravingError
 from tests.fake_lilypond import make_fake_lilypond, runs
@@ -60,7 +61,7 @@ def test_the_usual_install_folders_are_searched_newest_first(tmp_path, monkeypat
         program = root / f"LilyPond {version}" / "bin" / EXECUTABLE
         program.parent.mkdir(parents=True)
         program.write_text("", encoding="utf-8")
-    monkeypatch.setenv("ProgramFiles", str(root))
+    monkeypatch.setattr(lilypond, "_install_places", lambda: [root])
     assert find_lilypond().parent.parent.name == "LilyPond 2.24.3"
 
 
@@ -69,7 +70,27 @@ def test_the_local_app_data_install_is_searched(tmp_path, monkeypatch):
     program = local / "Programs" / "LilyPond" / "lilypond-2.24.1" / "bin" / EXECUTABLE
     program.parent.mkdir(parents=True)
     program.write_text("", encoding="utf-8")
-    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    monkeypatch.setattr(lilypond, "_install_places", lambda: [local / "Programs"])
+    assert find_lilypond() == program
+
+
+def test_windows_searches_program_files_and_local_app_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(lilypond.sys, "platform", "win32")
+    monkeypatch.setenv("ProgramFiles", str(tmp_path / "pf"))
+    monkeypatch.delenv("ProgramW6432", raising=False)
+    monkeypatch.delenv("ProgramFiles(x86)", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    assert lilypond._install_places() == [tmp_path / "pf", tmp_path / "local" / "Programs"]
+
+
+def test_linux_finds_the_official_download_unpacked_in_the_home_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(lilypond.sys, "platform", "linux")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert lilypond._install_places() == [tmp_path, tmp_path / ".local", Path("/opt")]
+    program = tmp_path / "lilypond-2.24.4" / "bin" / EXECUTABLE
+    program.parent.mkdir(parents=True)
+    program.write_text("", encoding="utf-8")
+    monkeypatch.setattr(lilypond, "_install_places", lambda: [tmp_path])
     assert find_lilypond() == program
 
 

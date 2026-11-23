@@ -12,6 +12,8 @@ APP_NAME = "Euterpes"
 ORG_NAME = "Euterpes"
 APP_USER_MODEL_ID = "Euterpes.Desktop"
 """Groups windows and pinned shortcuts on the Windows taskbar."""
+APP_ID = "io.github.dutrairs.euterpes"
+"""The Linux application ID: the desktop entry, AppStream and Flatpak names, and the window's."""
 
 SCORE_SUFFIX = ".ly"
 """The file type of a score: plain LilyPond text."""

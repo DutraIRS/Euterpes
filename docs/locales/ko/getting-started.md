@@ -4,10 +4,12 @@ Euterpes는 초기 단계의 데스크톱 소프트웨어입니다. 현재 Pytho
 
 ## 요구 사항
 
-- Windows 10 이상, 64비트.
+- Windows 10 이상, 64비트, 또는 64비트 Linux 데스크톱(Debian 13에서 확인함. Ubuntu 24.04 이상과 glibc 2.39 이상의 다른 배포판에서도 동작할 것입니다).
 - Python 3.12 이상.
 - 재생을 위한 오디오 출력 장치.
 - LilyPond 2.24 이상은 선택 사항이며 LilyPond 기보 렌더링/미리보기에만 필요합니다. 신뢰할 수 없는 출처의 악보 파일은 주의해서 다루세요. LilyPond 파일에는 실행 가능한 Scheme 표현식이 포함될 수 있습니다.
+
+Linux에서는 Debian이나 Ubuntu에 **Euterpes-Linux-amd64.deb**를 설치하거나(`sudo apt install ./Euterpes-Linux-amd64.deb`), **Euterpes-Linux-x86_64.tar.gz**를 원하는 곳에 풀고 `Euterpes/Euterpes`를 실행합니다. 소리를 내려면 PortAudio(`libportaudio2`)가 필요하며 .deb가 함께 설치합니다. 인쇄 품질의 악보 조판에는 `sudo apt install lilypond`.
 
 ## 소스에서 실행
 

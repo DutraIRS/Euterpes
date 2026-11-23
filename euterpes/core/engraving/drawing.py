@@ -94,6 +94,12 @@ TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
 TEXT_LINE = 2.0
 """The distance between two lines of such words, when one would run into another."""
+TEXT_CAP = 1.15
+"""How far a capital letter of such words rises above their baseline, in staff spaces."""
+BOX_PAD = 0.35
+"""The room between a rehearsal mark's letters and its frame, in staff spaces."""
+BOX_LINE = 0.16
+"""The thickness of a rehearsal mark's frame, in staff spaces."""
 
 
 TEMPO_SIZE = 1.8
@@ -599,9 +605,26 @@ class SystemDrawer:
                 else TextStyle.REGULAR
             )
             left = centre - 0.6
-            line = self._free_line((staff, mark.below), left, left + text_width(mark.text))
+            right = left + text_width(mark.text)
+            line = self._free_line((staff, mark.below), left, right)
             y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
+            if mark.boxed and not mark.below:
+                y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
             self._add(Text(left, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id))
+            if mark.boxed:
+                self._frame(left, right, y, event.id)
+
+    def _frame(self, left: float, right: float, baseline: float, event_id: int) -> None:
+        """A box around words set on ``baseline`` from ``left`` to ``right``: a rehearsal mark."""
+        top, bottom = baseline - TEXT_CAP - BOX_PAD, baseline + BOX_PAD
+        west, east = left - BOX_PAD, right + BOX_PAD
+        for x1, y1, x2, y2 in (
+            (west, top, east, top),
+            (east, top, east, bottom),
+            (east, bottom, west, bottom),
+            (west, bottom, west, top),
+        ):
+            self._add(Line(x1, y1, x2, y2, BOX_LINE, event_id))
 
     def _tempos(self) -> None:
         """Tempo marks over the top staff, at the notes they start from, the word in bold."""
@@ -1074,16 +1097,28 @@ def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
 def key_signature(
     key: Key, clef: Clef, x: float, top: float, cancel: Key | None = None
 ) -> tuple[list[Primitive], float]:
-    """A key signature at ``x``, after naturals cancelling the old one, and where it ends."""
+    """A key signature at ``x``, after naturals cancelling the old one, and where it ends.
+
+    Only what the new key drops is cancelled, as LilyPond does: from G major to D major the F
+    sharp stays and nothing is cancelled; from D major to F major both sharps are.
+    """
     items: list[Primitive] = []
     if cancel is not None:
-        for position in key_positions(cancel, clef):
+        for position in _cancelled(cancel, key, clef):
             items.append(Glyph(x, y_of(position, top), "accidentalNatural"))
             x += KEY_STEP
     for position in key_positions(key, clef):
         items.append(Glyph(x, y_of(position, top), key_glyph(key)))
         x += KEY_STEP
     return items, x
+
+
+def _cancelled(old: Key, new: Key, clef: Clef) -> tuple[int, ...]:
+    """The positions of the old key's accidentals that the new key does not keep."""
+    positions = key_positions(old, clef)
+    if old.fifths * new.fifths > 0:  # the same kind of accidental: the new key keeps the first
+        return positions[abs(new.fifths) :]
+    return positions
 
 
 def time_signature(time: TimeSignature, x: float, top: float) -> list[Primitive]:

@@ -26,7 +26,7 @@ from euterpes.core.lilypond.lexer import TokenKind
 from euterpes.core.lilypond.names import DUTCH, note_name, spell
 from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
 from euterpes.core.lilypond.words import duration_text, pitch_text, tonic_of
-from euterpes.core.model import Clef, Event, EventKind, Span, Staff
+from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
@@ -709,7 +709,7 @@ r"""How many words each command the staff can place takes: ``\key g \major`` tak
 def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     r"""Place ``\clef``, ``\key`` or ``\time`` before a note, replacing one of its kind there.
 
-    A time signature goes to the first note of the bar.
+    A time or key signature goes to the first note of the bar, where a musician looks for it.
 
     Raises:
         EditError: If the note is not written on its own, or there is no note at the start
@@ -717,8 +717,8 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     """
     event, _syntax, span = _event(document, event_id)
     kind = command.split()[0].lstrip("\\")
-    if kind == "time":
-        event = _bar_start(document, event)
+    if kind in ("time", "key"):
+        event = _bar_start(document, event, kind)
         assert event.span is not None
         span = event.span
     before = _command_before(document, span.start, kind)
@@ -729,13 +729,15 @@ def insert_command(document: Document, event_id: int, command: str) -> TextEdit:
     return _settle(document, [edit], set(), span.start, skip=len(edit[2]))
 
 
-def _bar_start(document: Document, event: Event) -> Event:
+def _bar_start(document: Document, event: Event, kind: str = "time") -> Event:
     bar = document.score.bar_at(event.onset)
     if bar is None or bar.start == event.onset:
         return event
     voice = next(v for s in document.score.staves for v in s.voices if event in v.events)
     first = next((e for e in voice.events if e.onset == bar.start and e.span), None)
     if first is None:
+        if kind == "key":
+            raise EditError(N_("A key signature goes at the start of a bar"))
         raise EditError(N_("A time signature goes at the start of a bar"))
     return first
 
@@ -1089,6 +1091,22 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
         return _settle(document, [], {event_id}, span.start)
     edit = (span.end, span.end, f"{_MARKUP_START} {{ {text} }}")
     return _settle(document, [edit], {event_id}, span.start)
+
+
+def rehearsal_markup(score: Score) -> str:
+    r"""The markup of the next rehearsal mark: the letter after those already boxed in the score.
+
+    A, B, ... Z, then AA, AB: ``\box \bold { C }`` for a score with two marks.
+    """
+    count = sum(1 for event in score.events() for mark in event.texts if mark.boxed)
+    letters = ""
+    while True:
+        count, index = divmod(count, 26)
+        letters = chr(ord("A") + index) + letters
+        if count == 0:
+            break
+        count -= 1
+    return f"\\box \\bold {{ {letters} }}"
 
 
 def _closing_brace(text: str, opening: int) -> int:

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from euterpes.dsp.tone import FADE_SECONDS, LEVEL, ReferenceTone, mix
+from euterpes.dsp.tone import FADE_SECONDS, LEVEL, STRIKE_SECONDS, ReferenceTone, mix
 
 RATE = 44100
 
@@ -130,3 +130,26 @@ def test_the_mixer_clips_the_sum_to_avoid_clipping():
     samples = mixed(100)
     assert np.all(samples <= 1.0)
     assert np.all(samples >= -1.0)
+
+
+def test_a_struck_tone_starts_at_once_dies_away_and_stops_by_itself():
+    tone = ReferenceTone(RATE)
+    tone.strike(440.0)
+    start = render(tone, 0.1)
+    assert abs(start[:64]).max() > 0.5 * LEVEL  # no fade in: struck
+    assert abs(peak_hertz(start) - 440.0) < 15
+    later = render(tone, 1.0)
+    assert loudness(later) < loudness(start)
+    render(tone, STRIKE_SECONDS)
+    assert not tone.playing  # died away
+    assert not render(tone, 0.05).any()
+
+
+def test_playing_after_a_strike_holds_the_tone_again():
+    tone = ReferenceTone(RATE)
+    tone.strike(440.0)
+    render(tone, 0.2)
+    tone.play(440.0)
+    render(tone, STRIKE_SECONDS + 0.5)
+    assert tone.playing
+    assert loudness(render(tone, 0.2)) > 0.5 * LEVEL / 2

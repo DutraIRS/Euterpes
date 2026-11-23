@@ -35,7 +35,9 @@ def test_the_window_comes_back_where_it_was(qt):
     first = _window()
     first.show_fitted()
     first.showNormal()
-    first.setGeometry(37, 61, 720, 640)  # the test screen is 800 by 800
+    # The test screen is 800 by 800; stay above the window's floor, which the fonts decide.
+    size = first.minimumSizeHint().expandedTo(QSize(720, 640)) + QSize(10, 10)
+    first.setGeometry(37, 61, size.width(), size.height())
     qt.processEvents()
     first._session.set_text(first._session._saved)
     first.close()
@@ -44,7 +46,7 @@ def test_the_window_comes_back_where_it_was(qt):
     again.show_fitted()
     qt.processEvents()
     try:
-        assert again.size() == QSize(720, 640)
+        assert again.size() == size
     finally:
         again.close()
 

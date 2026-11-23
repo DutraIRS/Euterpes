@@ -14,11 +14,13 @@ import time
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QComboBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QSlider,
     QSpinBox,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -27,6 +29,7 @@ from euterpes import settings
 from euterpes.core.metronome import TapTempo
 from euterpes.i18n import _
 from euterpes.services.player import Player
+from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView
 from euterpes.ui.pendulum import FASTEST, SLOWEST, PendulumView
 
 MARKINGS = (
@@ -62,6 +65,13 @@ class MetronomePage(QWidget):
         self._player = player
         self._taps = TapTempo()
         self.pendulum = PendulumView()
+        self.views: dict[str, BeatView] = {
+            "bar": BarView(),
+            "ball": BallView(),
+            "circle": CircleView(),
+        }
+        self._shown = QStackedWidget()
+        self._view = QComboBox()
         self._number = QLabel()
         self._word = QLabel()
         self._slider = QSlider(Qt.Orientation.Horizontal)
@@ -79,7 +89,10 @@ class MetronomePage(QWidget):
         title = QLabel(_("Metronome"))
         title.setProperty("role", "title")
         column.addWidget(title)
-        column.addWidget(self.pendulum, 1)
+        self._shown.addWidget(self.pendulum)
+        for view in self.views.values():
+            self._shown.addWidget(view)
+        column.addWidget(self._shown, 1)
         self._number.setProperty("role", "hero")
         self._word.setProperty("role", "secondary")
         for label in (self._number, self._word):
@@ -118,6 +131,14 @@ class MetronomePage(QWidget):
         self._beats.setValue(settings.get(settings.PULSE_BEATS))
         self._beats.valueChanged.connect(self._beats_changed)
         row.addWidget(self._beats)
+        row.addWidget(QLabel(_("View")))
+        for key, name in VIEWS.items():
+            self._view.addItem(_(name), key)
+        self._view.setAccessibleName(_("How the beat is shown"))
+        self._view.currentIndexChanged.connect(self._view_chosen)
+        self._view.setCurrentIndex(max(self._view.findData(settings.get(settings.PULSE_VIEW)), 0))
+        self._view_chosen()
+        row.addWidget(self._view)
         tap = QPushButton(_("Tap"))
         tap.setToolTip(_("Tap at the tempo you want"))
         tap.clicked.connect(self._tap)
@@ -244,8 +265,24 @@ class MetronomePage(QWidget):
         self._show_running()
         super().showEvent(event)
 
+    @property
+    def view(self) -> str:
+        """How the beat is shown: a key of :data:`~euterpes.ui.beat_views.VIEWS`."""
+        return self._view.currentData() or "pendulum"
+
+    def choose_view(self, key: str) -> None:
+        """Show the beat another way."""
+        self._view.setCurrentIndex(max(self._view.findData(key), 0))
+
+    def _view_chosen(self) -> None:
+        settings.put(settings.PULSE_VIEW, self.view)
+        self._shown.setCurrentWidget(self.views.get(self.view, self.pendulum))
+        self.refresh()
+
     def refresh(self) -> None:
-        """Move the pendulum to where the metronome is now."""
+        """Move the pendulum, or the view shown, to where the metronome is now."""
         swing = self._player.swing() if self._on else None
         self.pendulum.set_swing(swing, self.per_minute)
+        if self.view in self.views:
+            self.views[self.view].set_swing(swing, self._beats.value())
         self._show_running()

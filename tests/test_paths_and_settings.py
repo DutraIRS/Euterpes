@@ -34,7 +34,31 @@ def test_the_library_defaults_to_a_folder_of_ours_in_documents():
 
 def test_documents_falls_back_to_the_home_folder_when_the_system_gives_none(monkeypatch):
     monkeypatch.setattr(paths, "_windows_documents", lambda: None)
+    monkeypatch.setattr(paths, "_xdg_documents", lambda: None)
     assert paths.documents_dir() == Path.home() / "Documents"
+
+
+def test_linux_documents_follow_the_translated_xdg_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "user-dirs.dirs").write_text(
+        '# written by xdg-user-dirs-update\nXDG_DOCUMENTS_DIR="$HOME/Documentos"\n',
+        encoding="utf-8",
+    )
+    assert paths._xdg_documents() == tmp_path / "Documentos"
+
+
+def test_an_xdg_documents_folder_set_to_home_means_none(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    (tmp_path / "user-dirs.dirs").write_text('XDG_DOCUMENTS_DIR="$HOME/"\n', encoding="utf-8")
+    assert paths._xdg_documents() is None
+
+
+def test_no_xdg_file_means_no_xdg_documents(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert paths._xdg_documents() is None
 
 
 def test_ensure_dir_creates_missing_parents_and_returns_the_path(tmp_path):

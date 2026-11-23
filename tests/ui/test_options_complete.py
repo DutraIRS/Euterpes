@@ -33,8 +33,7 @@ def test_every_setting_is_in_options_or_named_as_kept_elsewhere():
     missing = [
         name
         for name, key in _names_of_settings().items()
-        if key not in KEPT_ELSEWHERE
-        and f"settings.{name}" not in shown_in
+        if key not in KEPT_ELSEWHERE and f"settings.{name}" not in shown_in
     ]
     assert missing == []
 

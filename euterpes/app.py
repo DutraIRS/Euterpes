@@ -14,7 +14,7 @@ import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from euterpes import APP_NAME, ORG_NAME, __version__
+from euterpes import APP_ID, APP_NAME, ORG_NAME, __version__
 
 log = logging.getLogger("euterpes")
 
@@ -111,6 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORG_NAME)
     app.setApplicationVersion(__version__)
+    app.setDesktopFileName(APP_ID)  # Linux: the window belongs to its desktop entry
     app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))

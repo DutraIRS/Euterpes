@@ -20,6 +20,12 @@ PAGES = (
 )
 """The pages in order: name, icon and tooltip (translated on display)."""
 
+BUTTON_WIDTH = 66
+"""The narrowest a rail button gets; a longer label (wider font, translation) widens them all."""
+BUTTON_HEIGHT = 58
+LABEL_ROOM = 10
+"""The button's padding and border around its label, in pixels."""
+
 
 class NavRail(QWidget):
     """Buttons for the pages, with Donate and Options at the bottom."""
@@ -32,7 +38,6 @@ class NavRail(QWidget):
         super().__init__(parent)
         self.setObjectName("NavRail")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setFixedWidth(78)
         self._group = QButtonGroup(self)
         self._buttons: list[tuple[QToolButton, str]] = []
         column = QVBoxLayout(self)
@@ -57,6 +62,7 @@ class NavRail(QWidget):
         options.clicked.connect(self.options_clicked)
         column.addWidget(options)
         self._group.idClicked.connect(self.page_chosen)
+        self._fit_labels()
         self.refresh_icons()
 
     def _button(self, glyph: str, text: str) -> QToolButton:
@@ -66,10 +72,20 @@ class NavRail(QWidget):
         button.setText(text)
         button.setAccessibleName(text)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        button.setFixedSize(66, 58)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._buttons.append((button, glyph))
         return button
+
+    def _fit_labels(self) -> None:
+        """Make every button wide enough for the longest label, so none is cut short."""
+        widest = BUTTON_WIDTH
+        for button, _glyph in self._buttons:
+            button.ensurePolished()  # the stylesheet's smaller font, not the default one
+            widest = max(widest, button.fontMetrics().horizontalAdvance(button.text()) + LABEL_ROOM)
+        for button, _glyph in self._buttons:
+            button.setFixedSize(widest, BUTTON_HEIGHT)
+        margins = self.layout().contentsMargins()
+        self.setFixedWidth(widest + margins.left() + margins.right())
 
     def button_for(self, index: int) -> QToolButton | None:
         """The button of a page, for the adventure to point at."""

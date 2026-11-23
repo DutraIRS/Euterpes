@@ -66,6 +66,7 @@ euterpes = [
     "resources/*",
     "resources/fonts/*",
     "resources/smufl/*",
+    "resources/icons/fluent/*",
     "resources/locales/*.json",
     "resources/quest/*",
     "resources/library_seed/*",

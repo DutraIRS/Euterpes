@@ -61,6 +61,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Repeats",
         "Pedal",
         "Clef",
+        "Key",
         "Time",
         "Titles",
         "Transpose",

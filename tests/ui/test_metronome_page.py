@@ -7,6 +7,8 @@ arrow opens the page and sets the count-in. It is off at every start.
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
@@ -169,3 +171,38 @@ def test_by_default_play_starts_with_the_piece_metronome_on_or_off(window):
         assert synth.of("on") and synth.of("on")[0][4] == pytest.approx(start, abs=0.1)
         shown._player_stop()
         synth.calls.clear()
+
+
+def test_the_beat_can_be_shown_four_ways_and_the_choice_is_remembered(window, qt):
+    from euterpes.ui.beat_views import VIEWS
+
+    shown, _clock, _synth = window
+    page = shown._metronome
+    assert page.view == "pendulum"
+    for key in VIEWS:
+        page.choose_view(key)
+        qt.processEvents()
+        assert settings.get(settings.PULSE_VIEW) == key
+        expected = page.views.get(key, page.pendulum)
+        assert page._shown.currentWidget() is expected and expected.isVisibleTo(page)
+    page.choose_view("pendulum")
+
+
+@pytest.mark.parametrize("key", ["bar", "ball", "circle"])
+def test_each_view_keeps_step_with_the_clicks(window, qt, key):
+    shown, clock, _synth = window
+    page = shown._metronome
+    page.choose_view(key)
+    view = page.views[key]
+    page.set_on(True)
+    seen = []
+    for _ in range(int(60 * 60 / page.per_minute * 4)):  # a bar of 4 beats, sixty frames a second
+        clock.advance(1 / 60)
+        page.refresh()
+        seen.append((view._swing.beat, round(view.through_bar, 3)))
+    page.stop()
+    page.choose_view("pendulum")
+    assert {beat for beat, _ in seen} == {1, 2, 3, 4}  # every beat of the bar was shown
+    for (_, before), (beat, share) in pairwise(seen):
+        assert share >= before or beat == 1  # it fills steadily, and starts again with the bar
+    view.grab()  # paints without error

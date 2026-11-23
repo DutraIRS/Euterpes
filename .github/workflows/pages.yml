@@ -26,6 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
       - run: pip install -r requirements-dev.txt
       - run: python tools/build_site.py
       - uses: actions/configure-pages@v5

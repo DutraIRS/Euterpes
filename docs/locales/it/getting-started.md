@@ -2,7 +2,7 @@
 
 ## Requisiti
 
-- Windows 10 o successivo, a 64 bit.
+- Windows 10 o successivo, a 64 bit, oppure un desktop Linux a 64 bit: provato su Debian 13; Ubuntu 24.04 o successivo e le altre distribuzioni con glibc 2.39 o successiva dovrebbero funzionare.
 - Un dispositivo di uscita audio.
 - Facoltativo: una tastiera MIDI o un microfono, per [esercitarsi](practice.md) e [registrare](recording.md).
 - Facoltativo: [LilyPond](https://lilypond.org/) 2.24 o successivo, per un'incisione di qualità tipografica.
@@ -12,6 +12,8 @@
 
 1. Scarica **Euterpes-Setup.exe** dall'[ultima versione](https://github.com/DutraIRS/Euterpes/releases/latest) ed eseguilo. Oppure decomprimi **Euterpes-Portable.zip** ed esegui `Euterpes.exe`.
 2. Il programma di installazione può anche creare un'icona sul desktop e associare i file `.ly` a Euterpes, così un doppio clic li apre.
+
+Su Linux, installa **Euterpes-Linux-amd64.deb** su Debian o Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), oppure decomprimi **Euterpes-Linux-x86_64.tar.gz** dove vuoi ed esegui `Euterpes/Euterpes`. Il suono richiede PortAudio (`libportaudio2`), che il .deb installa; per un'incisione di qualità tipografica, `sudo apt install lilypond`.
 
 Euterpes non richiede account né internet.
 
@@ -49,7 +51,7 @@ Premi **Ctrl+S** per salvare. Euterpes salva esattamente il testo che vedi.
 
 ## Temi
 
-*View ▸ Theme* (oppure Options) offre Follow Windows, Light, Dark, Sepia, Midnight e High contrast. La scelta viene ricordata.
+*View ▸ Theme* (oppure Options) offre Follow Windows (su Linux, Follow the system), Light, Dark, Sepia, Midnight e High contrast. La scelta viene ricordata.
 
 ## Aggiornamenti
 

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Windows 10 or later, 64-bit.
+- Windows 10 or later, 64-bit, or a 64-bit Linux desktop: tested on Debian 13; Ubuntu 24.04 or newer, and other distributions with glibc 2.39 or newer, should work.
 - A sound output device.
 - Optional: a MIDI keyboard or a microphone, for [practicing](practice.md) and [recording](recording.md).
 - Optional: [LilyPond](https://lilypond.org/) 2.24 or later, for print-quality engraving.
@@ -12,6 +12,8 @@
 
 1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it. Or unzip **Euterpes-Portable.zip** and run `Euterpes.exe`.
 2. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them.
+
+On Linux, install **Euterpes-Linux-amd64.deb** on Debian or Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), or unpack **Euterpes-Linux-x86_64.tar.gz** anywhere and run `Euterpes/Euterpes`. Sound needs PortAudio (`libportaudio2`), which the .deb installs; for print-quality engraving, `sudo apt install lilypond`.
 
 Euterpes needs no account and no internet.
 
@@ -49,7 +51,7 @@ Press **Ctrl+S** to save. Euterpes saves exactly the text you see.
 
 ## Themes and language
 
-*View ▸ Theme* (or Options) offers Follow Windows, Light, Dark, Sepia, Midnight and High contrast. The choice is remembered. Options also has *Break long lines in the editor at the window's edge*: off by default, so a long bar stays on one line of the text; tick it to wrap the text at the panel's width instead.
+*View ▸ Theme* (or Options) offers Follow Windows (on Linux, Follow the system), Light, Dark, Sepia, Midnight and High contrast. The choice is remembered. Options also has *Break long lines in the editor at the window's edge*: off by default, so a long bar stays on one line of the text; tick it to wrap the text at the panel's width instead.
 
 ## Updates
 

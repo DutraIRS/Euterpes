@@ -8,6 +8,7 @@ and :func:`current` tells widgets which one is in use, so they paint with it.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontDatabase,
     QGuiApplication,
     QImage,
     QPainter,
@@ -27,7 +29,7 @@ from PySide6.QtWidgets import QApplication
 from euterpes.i18n import N_
 
 THEMES: dict[str, str] = {
-    "system": N_("Follow Windows"),
+    "system": N_("Follow Windows") if sys.platform == "win32" else N_("Follow the system"),
     "light": N_("Light"),
     "dark": N_("Dark"),
     "sepia": N_("Sepia"),
@@ -36,7 +38,8 @@ THEMES: dict[str, str] = {
 }
 """The themes by setting value, with their names for the interface (translate on display)."""
 
-UI_FONTS = ["Segoe UI Variable Text", "Segoe UI", "Noto Sans", "Arial"]
+UI_FONTS = ["Segoe UI Variable Text", "Segoe UI"]
+"""Windows' interface fonts. Elsewhere the desktop's own font follows them."""
 
 SCORE_THEMES: dict[str, str] = {
     "match": N_("Match the program"),
@@ -290,7 +293,9 @@ def build_theme(name: str) -> Theme:
 def ui_font(point_size: float = 10.0, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
     """The interface font at a size."""
     font = QFont()
-    font.setFamilies(UI_FONTS)
+    font.setFamilies(
+        [*UI_FONTS, QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont).family()]
+    )
     font.setPointSizeF(point_size)
     font.setWeight(weight)
     return font
