@@ -656,7 +656,12 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
   Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
   Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in
-  ZettelApp, since `pyside6-android-deploy` needs a Linux or macOS host. Paused, unfinished.
+  ZettelApp, since `pyside6-android-deploy` needs a Linux or macOS host (ADR 7).
+  *Tablets, part one (checked on a tablet-sized emulator, light and dark):* the desktop's window
+  (rail, bottom bar), the Write page (ribbon, coloured text panel, the score engraved on A4
+  with playback and its cursor), the Library, the Metronome and the Tuner's tone, Options'
+  themes; see [docs/android.md](docs/android.md). Open: editing, Practice, Composition,
+  listening, the desktop's synthesiser, import and export; phones ([android/PHONES.md](android/PHONES.md)).
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.

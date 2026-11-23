@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Android, for tablets (alpha, M2): the desktop's window on a tablet, with the score engraved
+  by Euterpes' own engraver, playback, the library, the metronome and the tuner's tone
+  ([docs/android.md](docs/android.md)).
 - `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
   `render-audio`): what a score holds, a score transposed to a key or by an interval, one
   staff as its own score, and the library's work, without the window.
