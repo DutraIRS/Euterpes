@@ -156,9 +156,11 @@ def test_a_click_on_the_swinging_pendulum_stops_it_everywhere(window):
     assert not shown.metronome_on and not shown._bar.metronome_on
 
 
-def test_play_starts_with_the_piece_even_with_a_count_in_and_the_metronome_on(window):
+def test_by_default_play_starts_with_the_piece_metronome_on_or_off(window):
+    from euterpes import settings
+
     shown, clock, synth = window
-    shown._set_count_in(3)
+    assert settings.get(settings.COUNT_IN_BARS) == 0, "no count-in unless one is chosen"
     for metronome in (True, False):
         shown._metronome.set_on(metronome)
         start = clock.now()
@@ -167,4 +169,3 @@ def test_play_starts_with_the_piece_even_with_a_count_in_and_the_metronome_on(wi
         assert synth.of("on") and synth.of("on")[0][4] == pytest.approx(start, abs=0.1)
         shown._player_stop()
         synth.calls.clear()
-    shown._set_count_in(0)

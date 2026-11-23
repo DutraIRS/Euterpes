@@ -306,8 +306,9 @@ Bugs that stop real use first, then what the user asked for most recently.
   metronome's arrow menu, or the metronome being on) and make Play begin at once. *Done
   when* a UI test presses Play with the metronome on and off and the first note sounds at
   the start. *Done 2026-11-22:* the user's stored count-in was 3 bars (set from the arrow
-  menu or the Metronome page, left as it is). Play now always starts with the music; the
-  count-in is only for practice runs, and says so.
+  menu or the Metronome page; the user had not noticed what it meant). The default stays 0:
+  the music starts at once; a count-in plays only when one is chosen, and its tooltip says
+  so.
 - [x] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
   open Clair de lune, go to Practice and start: the piece played on without the player,
   even in Wait for me; on Stop the metronome started again at its old beat. Practice must

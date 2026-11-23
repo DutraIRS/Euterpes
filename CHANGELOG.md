@@ -8,8 +8,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
-- Play always starts straight with the music; the count-in is for practice runs only. On
-  the Practice page, Play starts a run. Stop stops the score, a practice run and the
+- On the Practice page, Play starts a run. Stop stops the score, a practice run and the
   metronome together. The pendulum starts clicking when it is let go, not while held. The cursor style
   chosen in Options shows at once, in playback too, not only in practice. **Restart**
   (Ctrl+R) begins a practice run again from the start.

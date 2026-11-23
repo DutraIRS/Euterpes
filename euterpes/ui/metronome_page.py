@@ -143,9 +143,7 @@ class MetronomePage(QWidget):
         self._count_in.setRange(0, 4)
         self._count_in.setPrefix(_("Count-in "))
         self._count_in.setSuffix(_(" bars"))
-        self._count_in.setToolTip(
-            _("Bars of clicks before a practice run starts; Play starts straight with the music")
-        )
+        self._count_in.setToolTip(_("Bars of clicks before the music starts; 0 starts it at once"))
         self._count_in.valueChanged.connect(self.count_in_changed)
         row.addWidget(self._count_in)
         row.addStretch(1)

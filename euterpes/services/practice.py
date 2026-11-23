@@ -122,7 +122,7 @@ class Practice:
         self._player.set_muted_staves(() if options.hear_part else options.staves)
         self._gate = follower.gate()
         self._player.hold_at(self._gate)
-        self._player.play(count_in=True)
+        self._player.play()
 
     def _new_pass(self) -> tuple[Follower, int]:
         """A follower for one pass over the notes to play, and how many notes that is.

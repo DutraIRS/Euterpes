@@ -103,10 +103,10 @@ class Player:
         """Whether it is playing now."""
         return self.state is TransportState.PLAYING
 
-    def play(self, count_in: bool = False) -> None:
-        """Start or resume, straight with the music; a practice run asks for the count-in."""
+    def play(self) -> None:
+        """Start or resume. From a stop, a count-in comes first if one is set (none by default)."""
         self.stop_pulse()
-        if count_in and self.state is TransportState.STOPPED and self._transport.position() <= 0:
+        if self.state is TransportState.STOPPED and self._transport.position() <= 0:
             self._transport.seek(-self._count_in_seconds())
         self._transport.play()
 

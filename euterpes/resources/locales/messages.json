@@ -576,10 +576,10 @@
    "euterpes/ui/main_window.py:1140"
   ]
  },
- "Bars of clicks before a practice run starts; Play starts straight with the music": {
+ "Bars of clicks before the music starts; 0 starts it at once": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:147"
+   "euterpes/ui/metronome_page.py:146"
   ]
  },
  "Bass clef": {
@@ -3262,7 +3262,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:69",
-   "euterpes/ui/metronome_page.py:240",
+   "euterpes/ui/metronome_page.py:238",
    "euterpes/ui/recording_dialog.py:90"
   ]
  },
@@ -3306,7 +3306,7 @@
  "Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:240",
+   "euterpes/ui/metronome_page.py:238",
    "euterpes/ui/practice_panel.py:319"
   ]
  },
@@ -4534,7 +4534,7 @@
  "{tempo} a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:189"
+   "euterpes/ui/metronome_page.py:187"
   ]
  },
  "{value} is not a note value": {
