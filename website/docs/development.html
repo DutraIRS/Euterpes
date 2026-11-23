@@ -25,6 +25,14 @@
 </ul>
 <p>Marks: <code>-m &quot;not lilypond&quot;</code> skips tests that need LilyPond; <code>-m hardware</code> runs only the tests that need a real device.</p>
 <p><code>tests/test_architecture.py</code> enforces the layers. Run it after adding any import.</p>
+<h3 id="check-in-the-real-window-not-only-in-tests">Check in the real window, not only in tests</h3>
+<p>A green suite proves little about what a person sees: many UI tests check numbers, not the screen. A feature counts as working once it has been driven in the real window and looked at.</p>
+<ul>
+<li><strong>Readable offscreen screenshots</strong> need both <code>QT_QPA_PLATFORM=offscreen</code> and <code>QT_QPA_FONTDIR=C:/Windows/Fonts</code>; without the second, every letter is an empty box.</li>
+<li><strong>Never touch your own preferences:</strong> set <code>EUTERPES_SETTINGS_FILE=&lt;scratch&gt;/settings.ini</code> and <code>LOCALAPPDATA=&lt;scratch&gt;/local</code> before importing Qt. The test suite and <code>tools/screenshots.py</code> already do.</li>
+<li><strong>Drive it as a person would:</strong> build <code>MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())</code>, show it, and use <code>QTest</code> clicks and keys on the real widgets. Advance playback with <code>clock.advance(dt)</code> and <code>window._tick()</code>. Read back the session's text and what <code>RecordingSynth</code> was asked to play, then save <code>window.grab()</code> and look at it.</li>
+<li><strong>Try the edges:</strong> two staves, chords, rests, ties, tuplets, the first and last note, page, scroll and follow modes, zoom, another theme, a large library piece, Undo and Redo.</li>
+</ul>
 <h2 id="tools">Tools</h2>
 <div class="table-wrap"><table>
 <thead>

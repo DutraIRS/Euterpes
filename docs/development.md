@@ -39,6 +39,15 @@ Marks: `-m "not lilypond"` skips tests that need LilyPond; `-m hardware` runs on
 
 `tests/test_architecture.py` enforces the layers. Run it after adding any import.
 
+### Check in the real window, not only in tests
+
+A green suite proves little about what a person sees: many UI tests check numbers, not the screen. A feature counts as working once it has been driven in the real window and looked at.
+
+- **Readable offscreen screenshots** need both `QT_QPA_PLATFORM=offscreen` and `QT_QPA_FONTDIR=C:/Windows/Fonts`; without the second, every letter is an empty box.
+- **Never touch your own preferences:** set `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` and `LOCALAPPDATA=<scratch>/local` before importing Qt. The test suite and `tools/screenshots.py` already do.
+- **Drive it as a person would:** build `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, show it, and use `QTest` clicks and keys on the real widgets. Advance playback with `clock.advance(dt)` and `window._tick()`. Read back the session's text and what `RecordingSynth` was asked to play, then save `window.grab()` and look at it.
+- **Try the edges:** two staves, chords, rests, ties, tuplets, the first and last note, page, scroll and follow modes, zoom, another theme, a large library piece, Undo and Redo.
+
 ## Tools
 
 | Tool | Does |

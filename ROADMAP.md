@@ -15,19 +15,20 @@
 The plan, with the reasoning behind every choice, is [PLAN.md](PLAN.md). This page is the list
 of work: each task says what it is and when it counts as done. A task is finished only when its
 tests pass, ruff and mypy are clean, it has a CHANGELOG entry, and its docs page says how to use
-it. Dates are not promised. [DIAGNOSTICS.md](DIAGNOSTICS.md) holds the findings behind the
-tasks and how to test the real window.
+it. Dates are not promised. How to check a feature in the real window, not only in tests, is
+in [docs/development.md](docs/development.md#check-in-the-real-window-not-only-in-tests).
 
 ## Where things stand
 
-Checked in the real window on 2026-11-21: the page view (real paper, every gesture on every
-sheet), follow mode, the bouncing cursor, palette marks, writing into rests, ornaments and grace
-notes, the ribbon, lyrics in the score, the Seikilos opening score, margins and line spacing, the
-installer's soundfont tiers (with a probe install), LilyPond engraving with LilyPond 2.26, the
-tuner and the metronome pages. Reported broken by the user on 2026-11-22 and listed below: sound
-with the installer's soundfont, practice ghosts, the practice panel, several Write tools (text,
-lyrics, dynamics), dragging a note to the other staff, the metronome switch, the Composition
-page. Everything ticked before 2026-11-21 by earlier agents and not re-checked since says so.
+On 2026-11-22 these were done and checked in the real window: the Seikilos page (a picture
+over the composer, justified words under the music, a link that opens, also in the PDF),
+titles from the Score tab, tempo and expression marks, repeats, the pedal, every rest and
+accidental, middle-click panning, the window fitted to the screen, Undo and Redo following
+the history. Reported broken by the user the same day and listed below: Clair de lune
+cluttered (A22), the metronome running on into practice (C13), the count-in before playing
+(C12), the pendulum beating while held (C14), the link's mouse pointer (G18), the library's
+folders (N1), and the Composition page (K1). Everything ticked before 2026-11-21 by earlier
+agents and not re-checked since says so.
 
 # IMPORTANT
 
@@ -43,28 +44,24 @@ Keep detailed notes on how to reproduce issues.
 
 `[ ]` to do, `[~]` partly done, `[x]` done. *Checked* means seen working in the real window
 (offscreen probe and screenshot) on the date given. Screenshots the user attached are in the
-repository root (`image.png`, `image-1.png`, `image-2.png`, `image-3.png`).
+repository root (`image.png` to `image-4.png`), not committed.
 
 ## Next, in order
 
 Bugs that stop real use first, then what the user asked for most recently.
 
-1. C4 No sound with the installer's standard soundfont.
-2. B1 Practice ghosts not showing; B8 the practice panel disappearing.
-3. A11 Write tools that do nothing: text and emoji, lyrics, dynamics.
-4. C3 One metronome, switched on and off from the bottom bar.
-5. G6 The text tab's arrow facing the wrong way at start.
-6. A7 Dragging a note to the other staff; A8 seeing the notes while dragging them.
-7. G7 A4 paper and 2 cm margins by default.
-8. A11 (the rest) and A10: the missing Write symbols and directions; A9 titles.
-8b. Reported 2026-11-22 (second list): G14 bottom bar padding, G15 Undo and Redo greyed
-    out, A18 middle-click panning, C9 and C10 the pendulum, G16 the Seikilos page, A19
-    dragging sideways, A20 chord accompaniment.
-9. A16 The Write ribbon's design; G9 every option in Options.
-10. K1 The Composition page; C6 the tuner's session history (decide); C5 the tuner's tone.
-11. A5 Voices and instruments one at a time; B9 constant speed without clutter.
-12. J3 Audits of the areas never checked; G3 translations; I3 and I4 redone.
-13. L The score format: LilyPond with LaTeX's capabilities (the long-term goal).
+1. C13 The metronome running on into practice, and practice not waiting; C12 no count-in
+   before playing; C14 the pendulum beats only once let go.
+2. A22 Clair de lune cluttered.
+3. N1 The library as its folders, N2 Seikilos in it under Antiquity.
+4. G18 The link's mouse pointer; G17 the icon's gradient; C6 remove the tuner's sessions.
+5. K1 The Composition page.
+6. A11 (the rest): rehearsal marks, key changes at the selection; D.C. and D.S. in playback.
+7. A16 The Write ribbon's design; G9 every option in Options; C11 more metronome views.
+8. A19 dragging sideways (ask which drag); A20 chord accompaniment; C5 the tuner's tone.
+9. A5 Voices and instruments one at a time; B9 constant speed without clutter.
+10. J3 Audits of the areas never checked; G3 translations; I3 and I4 redone.
+11. L The score format: mathematics as pictures, page furniture (ADR 6).
 
 ## A. Writing on the staff (M4)
 
@@ -165,6 +162,13 @@ Bugs that stop real use first, then what the user asked for most recently.
   row has doubled clefs"), two of them empty, in the Rachmaninoff Prelude. Its spare
   staves ask to be hidden even on the first line (`\with { \override
   VerticalAxisGroup.remove-first = ##t }`); that is read now. *Fixed 2026-11-22.*
+- [ ] **A22 Clair de lune is heavily cluttered** (user, 2026-11-22, a screenshot of bars
+  9 to 20 in page mode): the duplet numbers ("2") and their brackets sit on notes, slurs
+  and each other; "Tempo rubato" is drawn through the top of the notes of bar 16; the
+  bass clef change in bar 16 overlaps the *pp*; long slurs cross stems and beams; the
+  chords of bars 16 to 18 are crammed. *Done when* a screenshot of that page shows no
+  collisions, and a test asserts that tuplet numbers, words and dynamics do not overlap
+  note heads, stems or each other there.
 - [ ] **A16 The Write ribbon's design.** "That's some design" (`image-3.png`): small icons and
   labels squeezed into a few groups, most of the width empty, sizes uneven. Redesign it in the
   manner of Word: big buttons for the main tools, small ones in tidy rows, readable captions,
@@ -257,7 +261,10 @@ Bugs that stop real use first, then what the user asked for most recently.
   tone's sound ("Tubular Bells") are separate choices that can contradict each other
   (`image-1.png`): tie them, so choosing an instrument offers its sound. *Done when* each
   instrument's tone is its own and a struck note plays on demand.
-- [ ] **C6 The tuner's session history: keep, change or remove.** The user asked twice what it
+- [ ] **C6 The tuner's session history: remove** (the user decided on 2026-11-22). Take out
+  the summaries, the chart of past sessions and their stored data, and the docs that
+  describe them. *Done when* no session history is kept, shown or documented. Was: *keep,
+  change or remove.* The user asked twice what it
   is for. As built, a "session" is whatever happens between Listen and Stop listening, and the
   summary is the share of readings within 5 cents and the drift; tuning a guitar mostly
   measures the time spent turning pegs. Proposal: replace it with per-note tendencies in an
@@ -280,6 +287,21 @@ Bugs that stop real use first, then what the user asked for most recently.
   pendulum, a bar that fills up with the bar's beats as vertical marks, a ball going left and
   right, a slice growing into a full circle over the bar. Chosen on the page and remembered.
   *Done when* each draws in step with the clicks and a UI test switches between them.
+- [ ] **C12 Play starts with the piece, no count-in** (user, 2026-11-22: "when i play a
+  piece, the app first gives the metronome 2 bars before starting"). The count-in
+  default is already 0 bars, so find where 2 bars come from (a stored setting, the
+  metronome's arrow menu, or the metronome being on) and make Play begin at once. *Done
+  when* a UI test presses Play with the metronome on and off and the first note sounds at
+  the start.
+- [ ] **C13 The metronome and practice** (user, 2026-11-22): with the metronome running,
+  open Clair de lune, go to Practice and start: the piece played on without the player,
+  even in Wait for me; on Stop the metronome started again at its old beat. Practice must
+  wait in Wait for me whatever the metronome does, and Stop stops the metronome too.
+  *Done when* a UI test does exactly those steps and the score waits, then all is silent.
+- [ ] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
+  and holding it already starts the clicks; they should start on release, at the tempo
+  it was dragged to. *Done when* a test holds the stick and hears nothing, then releases
+  it and hears the clicks.
 
 ## D. Import and export
 
@@ -316,7 +338,7 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [x] **G1 Colours with a meaning** in all five themes, with a contrast test.
 - [x] **G2 Empty staves hidden**, as `\RemoveEmptyStaves` asks.
 - [ ] **G3 Translations.** Ticked before although no interface catalogue existed (see
-  DIAGNOSTICS.md 4.7): the interface is English only. Every string in the ten other languages.
+ ): the interface is English only. Every string in the ten other languages.
   *Done when* a test finds no untranslated string.
 - [x] **G4 The text slides away** to the left and comes back at its width.
 - [x] **G5 The score has its own theme**, apart from the program's.
@@ -367,6 +389,16 @@ Bugs that stop real use first, then what the user asked for most recently.
   export)*; under the score, the summary of the Wikipedia article with
   the distich and a link to the article, to show what text under a score can do; all of it
   on one page. Mind the licence: write our own summary rather than copy the article.
+- [ ] **G17 The icon in the Rational Web gradient** (user, 2026-11-22), to keep one visual
+  identity with the Rational Web owl: a rounded tile filled with a diagonal gradient from
+  `#5ad991` (top left) to `#109868` (bottom right), a white shine fading out over its top
+  half (white at 18 % opacity to 0), the lyre in white on it. In `tools/make_icon.py`, the
+  installer, the website's favicon and the window. *Done when* the icon files are rebuilt
+  and shown in a screenshot of the window, the installer and the site.
+- [ ] **G18 The pointer over a link** (user, 2026-11-22): over the Wikipedia link under
+  the Seikilos music the mouse pointer stays an arrow; it should become a pointing hand,
+  as links do. *Done when* a UI test moves the mouse over the link and sees the hand, and
+  off it the arrow again.
 
 ## H. The adventure (tutorial)
 
@@ -396,13 +428,14 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
   than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
 - [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
-- [ ] **J3 Audit what was never checked** (WP8 in DIAGNOSTICS.md): the sound devices, import
+- [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
 
 ## K. Composition
 
-- [ ] **K1 The Composition page has no working features** (user, 2026-11-22). Audit every
+- [ ] **K1 The Composition page has no working features** (user, 2026-11-22, and again
+  later that day: "composition still doesn't work at all"). Audit every
   control (adding instrument staves, transposing instruments, part extraction), make each work
   in the real window or take it out, and bring `docs/composition.md` in line. *Done when* a UI
   test drives each control and the result reads back.
@@ -433,3 +466,21 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.
+
+## N. The library
+
+- [ ] **N1 The library is its folders, one to one** (user, told before and lost; again
+  2026-11-22). The tree on the Library page is exactly the folder tree:
+  `library/<any number of categories the user makes>/<author>/<piece>/` holding that
+  piece's files (`.ly`, `.pdf`, `.wav`, `.mid`, `metadata.json`), for example
+  `library/antiquity/seikilos/seikilos-epitaph/`. Folder and file names are kebab-case;
+  the page shows them in Title Case (`antiquity` is *Antiquity*, `seikilos-epitaph` is
+  *Seikilos Epitaph*), or the title from `metadata.json` where there is one. Making,
+  renaming and moving categories on the page renames and moves the folders. The seed
+  pieces move into this shape (by era, then author, then piece). *Done when* tests build a
+  library of nested categories on disk and the page shows the same tree with Title Case
+  names, and a move on the page is a move on disk.
+- [ ] **N2 Seikilos in the library, under Antiquity** (user, 2026-11-22):
+  `antiquity/seikilos/seikilos-epitaph/` with the `.ly` (the opening score, its picture
+  beside it), a PDF and the audio, seeded like the other pieces. *Done when* a fresh
+  library shows *Antiquity ▸ Seikilos ▸ Seikilos Epitaph* and it opens with its picture.
