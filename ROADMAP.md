@@ -360,7 +360,8 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## G. Interface
 
-- [x] **G1 Colours with a meaning** in all five themes, with a contrast test.
+- [✓] **G1 Colours with a meaning** in all five themes, with a contrast test. *Checked
+  2026-11-23:* the window in each theme, and back to light from each.
 - [✓] **G2 Empty staves hidden**, as `\RemoveEmptyStaves` asks. *Fixed 2026-11-23:* every
   score hid its empty staves after the first line, asked or not (an added instrument vanished
   from the second line); now only `\RemoveEmptyStaves` (from the second line) and
@@ -369,8 +370,11 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **G3 Translations.** Ticked before although no interface catalogue existed (see
  ): the interface is English only. Every string in the ten other languages.
   *Done when* a test finds no untranslated string.
-- [x] **G4 The text slides away** to the left and comes back at its width.
-- [x] **G5 The score has its own theme**, apart from the program's.
+- [✓] **G4 The text slides away** to the left and comes back at its width. *Fixed 2026-11-23:*
+  text hidden before it was ever dragged came back at the stored 380 px, not its own width;
+  the width is kept on hiding. A test hides and shows it.
+- [✓] **G5 The score has its own theme**, apart from the program's. *Checked 2026-11-23:* a
+  midnight score in a light program, and the light score under all five program themes.
 - [✓] **G6a The text tab.** A rounded tab pops out of the divide halfway down, with grip dots
   and an arrow: click to hide or show the text, drag to resize. *Checked 2026-11-21.*
 - [✓] **G6 The tab's arrow faces the wrong way at start** (`image.png`). *Fixed 2026-11-22:*
@@ -402,11 +406,13 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [✓] **G11 The score view.** Pages of real paper (A3 to Tabloid, custom, sideways) with the PDF
   on the same paper; follow mode with the signs held at the left; a bouncing cursor landing on
   each note; effects on every page. *Checked 2026-11-21.*
-- [x] **G12 The Write page's ribbon** of tabs and captioned groups (its design: A16); the text
+- [✓] **G12 The Write page's ribbon** of tabs and captioned groups (its design: A16); the text
   panel can break long lines; a double click opens a library item; the program follows the
-  system's theme and the score is light by default.
-- [x] **G13 The first score is the Song of Seikilos**, with its Greek words and their
-  transliteration; Petzold's Minuet is in the library.
+  system's theme and the score is light by default. *Checked 2026-11-23:* a fresh start
+  follows the system with a light score; the ribbon and the auto-break box in every theme;
+  double-click opening a piece is tested with N1.
+- [✓] **G13 The first score is the Song of Seikilos**, with its Greek words and their
+  transliteration; Petzold's Minuet is in the library. *Checked 2026-11-23* (G16, N1).
 
 - [✓] **G14 Room in the bottom bar** (user, 2026-11-22, `image-4.png`): the play buttons sit
   against the left edge and the Metronome button against its menu arrow; give the bar

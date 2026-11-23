@@ -969,6 +969,9 @@ class MainWindow(QMainWindow):
             self._text_toggle.setChecked(visible)  # comes back here through its signal
             return
         settings.put(settings.TEXT_PANEL, visible)
+        sizes = self._splitter.sizes()
+        if not visible and sizes and sizes[0] >= 80:
+            settings.put(settings.TEXT_PANEL_WIDTH, sizes[0])  # to come back at this width
         self._text_panel.setVisible(visible and self._page != PRACTICE)
         sizes = self._splitter.sizes()
         if visible and sizes and sizes[0] < 80:

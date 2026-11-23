@@ -56,6 +56,19 @@ def test_the_text_slides_away_and_comes_back_and_is_remembered(window, qt):
     assert shown._splitter.sizes()[0] >= 80
 
 
+def test_the_text_comes_back_at_the_width_it_left_with(window, qt):
+    shown, _clock, _synth = window
+    sizes = shown._splitter.sizes()
+    shown._splitter.setSizes([300, sum(sizes[:2]) - 300, *sizes[2:]])
+    qt.processEvents()
+    left_with = shown._splitter.sizes()[0]
+    shown.show_text_panel(False)
+    qt.processEvents()
+    shown.show_text_panel(True)
+    qt.processEvents()
+    assert abs(shown._splitter.sizes()[0] - left_with) <= 2
+
+
 def test_the_window_shrinks_below_any_page_the_tuner_asks_for(window, qt):
     """The regression: the tuner's 726px minimum flowed through the stack into the window.
 
