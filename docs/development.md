@@ -73,9 +73,11 @@ After building:
 ```
 powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
 powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
 ```
 
-The script installs silently into a temporary folder, runs the installed program's self-test, checks the Start menu shortcut and the uninstall entry, uninstalls, and checks that nothing is left but what was meant to stay. With `-DeleteData` it also tests the uninstaller deleting the library, the settings and the local data. It backs up your own settings and data first, points the library setting at a throwaway folder, and restores everything afterwards, even if a check fails. The log stays in the temporary folder.
+The script never touches your own Euterpes. It builds a probe installer from `dist\Euterpes` under another name (*EuterpesProbe*: its own uninstall entry, settings key and data folder), installs it silently into a temporary folder, runs the installed program's self-test with its settings in that folder, checks the Start menu shortcut and the uninstall entry, uninstalls, and checks that nothing is left but what was meant to stay. With `-DeleteData` the uninstaller deletes a throwaway library, the probe's settings and its data folder. With `-Interactive` the uninstall goes through the uninstaller's own windows: `packaging\test_data_form.py` answers "remove completely?", checks that the data form opens with its box clear, ticks it for `-DeleteData`, presses OK, saves the form's picture and closes the final message. It sends window messages and never moves the mouse, though the windows show for a moment. At the end the script compares your real settings with a copy taken at the start and fails if they changed. The log and the form's picture stay in the temporary folder. `-Soundfont light|standard|best` also tests a soundfont download.
 
 ## A module walkthrough
 

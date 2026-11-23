@@ -65,8 +65,10 @@
 <p>After building:</p>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
 powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
 </code></pre>
-<p>The script installs silently into a temporary folder, runs the installed program's self-test, checks the Start menu shortcut and the uninstall entry, uninstalls, and checks that nothing is left but what was meant to stay. With <code>-DeleteData</code> it also tests the uninstaller deleting the library, the settings and the local data. It backs up your own settings and data first, points the library setting at a throwaway folder, and restores everything afterwards, even if a check fails. The log stays in the temporary folder.</p>
+<p>The script never touches your own Euterpes. It builds a probe installer from <code>dist\Euterpes</code> under another name (<em>EuterpesProbe</em>: its own uninstall entry, settings key and data folder), installs it silently into a temporary folder, runs the installed program's self-test with its settings in that folder, checks the Start menu shortcut and the uninstall entry, uninstalls, and checks that nothing is left but what was meant to stay. With <code>-DeleteData</code> the uninstaller deletes a throwaway library, the probe's settings and its data folder. With <code>-Interactive</code> the uninstall goes through the uninstaller's own windows: <code>packaging\test_data_form.py</code> answers &quot;remove completely?&quot;, checks that the data form opens with its box clear, ticks it for <code>-DeleteData</code>, presses OK, saves the form's picture and closes the final message. It sends window messages and never moves the mouse, though the windows show for a moment. At the end the script compares your real settings with a copy taken at the start and fails if they changed. The log and the form's picture stay in the temporary folder. <code>-Soundfont light|standard|best</code> also tests a soundfont download.</p>
 <h2 id="a-module-walkthrough">A module walkthrough</h2>
 <p>Adding a feature usually touches, in order:</p>
 <ol>

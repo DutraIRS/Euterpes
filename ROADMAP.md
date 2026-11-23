@@ -351,11 +351,15 @@ Bugs that stop real use first, then what the user asked for most recently.
 
 ## F. Installing and uninstalling
 
-- [x] **F1 Test the installer and the uninstaller** with `packaging\test_installer.ps1`.
-  Updated 2026-11-21 for the soundfont tiers; not re-run, because it backs up and restores the
-  user's real settings (a probe install under another name was run instead).
-- [x] **F2 The uninstaller asks about data** with a checkbox; the default keeps it. Its oddly
-  shaped window, which hid the box, was fixed.
+- [✓] **F1 Test the installer and the uninstaller** with `packaging\test_installer.ps1`.
+  *Done 2026-11-23:* the script builds and tests a probe installer under another name, so it
+  never touches the real install or settings (it compares them before and after); it passed
+  keeping data and deleting it, silently and through the uninstaller's windows, with a build
+  of that day.
+- [✓] **F2 The uninstaller asks about data** with a checkbox; the default keeps it. Its oddly
+  shaped window, which hid the box, was fixed. *Checked 2026-11-23:* the form opens with the
+  box clear and its text whole (picture kept by the test); OK as it opens keeps the library,
+  the settings and the logs; ticked, it deletes them.
 - [✓] **F3 Soundfonts from the installer.** None, Light (TimGM6mb, 6 MB), Standard (GeneralUser
   GS 2.0.3, 32 MB, the default) and Best (MuseScore General, 216 MB): pinned addresses,
   SHA-256 checked, a progress page, the preference written where the program reads it.
