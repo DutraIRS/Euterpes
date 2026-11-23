@@ -10,7 +10,7 @@ A port is added here together with its first user, not before.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -152,10 +152,13 @@ class Engraver(Protocol):
         """Whether the program is installed and can be run."""
         ...
 
-    def engrave(self, text: str, form: str, links: bool = False) -> tuple[bytes, ...]:
+    def engrave(
+        self, text: str, form: str, links: bool = False, folders: Sequence[Path] = ()
+    ) -> tuple[bytes, ...]:
         """Set the score text as ``pdf`` (one file), or ``svg`` or ``png`` (one per page).
 
-        With ``links`` the SVG pages carry point-and-click links into the text.
+        With ``links`` the SVG pages carry point-and-click links into the text. ``folders`` are
+        where the files the score names (pictures, includes) are looked for: its own folder.
 
         Raises:
             EngravingError: If the program is missing, too slow or rejects the text.

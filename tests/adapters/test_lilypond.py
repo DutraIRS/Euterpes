@@ -112,6 +112,14 @@ def test_engraving_returns_the_pdf(tmp_path, monkeypatch):
     assert "-dno-point-and-click" in arguments
 
 
+def test_the_score_s_folder_is_searched_for_its_pictures(tmp_path, monkeypatch):
+    """LilyPond runs on a copy elsewhere, so a picture beside the score needs its folder."""
+    program, log = make_fake_lilypond(tmp_path / "bin", monkeypatch)
+    LilyPondAdapter(str(program)).engrave(SCORE, "pdf", folders=(tmp_path / "piece",))
+    arguments = runs(log)[0]["args"]
+    assert arguments[arguments.index("-I") + 1] == str((tmp_path / "piece").resolve())
+
+
 def test_an_older_lilypond_still_runs_in_its_safe_mode(tmp_path, monkeypatch):
     program, log = make_fake_lilypond(tmp_path / "bin", monkeypatch)
     monkeypatch.setenv("FAKE_LILYPOND_VERSION", "2.22.2")

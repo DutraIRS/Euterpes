@@ -23,6 +23,7 @@ from euterpes.ui.background import run_in_background
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.engraving_errors import EngravingErrorDialog
 from euterpes.ui.lilypond_preview import PreviewDialog
+from euterpes.ui.score_painter import image_folders
 
 FORMS = {
     "pdf": (N_("Export as PDF with LilyPond"), "PDF (*.pdf)", ".pdf"),
@@ -137,8 +138,10 @@ class LilyPondController(QObject):
         self._flash(
             _("Engraving {name} with LilyPond: this can take a minute…").format(name=path.name)
         )
+        folders = tuple(image_folders)  # the score's own folder: pictures beside it
         run_in_background(
-            lambda: engraver.engrave(text, form), lambda result: self._finished(result, path)
+            lambda: engraver.engrave(text, form, folders=folders),
+            lambda result: self._finished(result, path),
         )
 
     def _finished(self, result: object, path: Path) -> None:

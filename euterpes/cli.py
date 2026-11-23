@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -101,8 +100,13 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
     return _done({"written": str(output), "pieces": len(imported.texts)}, as_json)
 
 
-def _engrave_with_lilypond(document: Document, output: Path, program: str, as_json: bool) -> int:
-    """Write a PDF, PNG or SVG engraved by LilyPond, which must be installed."""
+def _engrave_with_lilypond(
+    document: Document, output: Path, program: str, as_json: bool, folders: tuple[Path, ...] = ()
+) -> int:
+    """Write a PDF, PNG or SVG engraved by LilyPond, which must be installed.
+
+    ``folders`` are where pictures the score names are found: the score's own folder.
+    """
     from euterpes.adapters.lilypond import LilyPondAdapter
     from euterpes.core.engraved import EngravingError
 
@@ -113,7 +117,7 @@ def _engrave_with_lilypond(document: Document, output: Path, program: str, as_js
     if not engraver.available():
         return _fail("LilyPond was not found: install it or give --lilypond", as_json)
     try:
-        pages = engraver.engrave(document.text, form)
+        pages = engraver.engrave(document.text, form, folders=folders)
         names = [output]
         if len(pages) > 1:
             names = [
@@ -145,7 +149,7 @@ def export(
         return _fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
     document = _read(source)
     if engraver == "lilypond":
-        return _engrave_with_lilypond(document, output, lilypond, as_json)
+        return _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
     try:
         if suffix in (".pdf", ".png", ".svg"):
             _picture(document, output, suffix)
@@ -235,7 +239,7 @@ def _midi(document: Document, output: Path) -> None:
 
 def _picture(document: Document, output: Path, suffix: str) -> None:
     """Paint the score with the program's engraver, offscreen."""
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    cli_tools.offscreen()
     from PySide6.QtWidgets import QApplication
 
     from euterpes.ui.exporting import export_pdf, export_png, export_svg

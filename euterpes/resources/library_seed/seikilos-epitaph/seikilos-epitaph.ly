@@ -38,23 +38,33 @@
   tò té -- los ho khró -- nos ap -- ai -- teî.
 }
 
-% Words under the music: each \markup after the score is a paragraph. A \center-column
-% keeps its lines together; \justify-string fills the width, its first line indented.
+% Words under the music: each \markup after the score is a paragraph, set apart by the
+% padding in \paper. A \center-column keeps its lines together (\fill-line centres it on
+% the page); \justify-string fills the width, its first line indented.
 
-\markup \center-column {
-  \italic "As long as you live, shine; let nothing grieve you at all."
-  \italic "Life is short, and time asks for its due."
+\paper {
+  score-markup-spacing.padding = #3
+  markup-markup-spacing.padding = #2
+}
+
+\markup \fill-line {
+  \center-column {
+    \italic "As long as you live, shine; let nothing grieve you at all."
+    \italic "Life is short, and time asks for its due."
+  }
 }
 
 \markup \justify-string "The epitaph of Seikilos is the oldest whole piece of music that has come down to us with its notation. It is carved on a small marble column, a gravestone, found in 1883 near Aydın in Turkey, where the city of Tralles stood. Signs above the letters of the song give the pitch of each note, and marks over the signs give its length. The stone is now in the National Museum of Denmark, in Copenhagen."
 
 \markup \justify-string "Before the song, the stone speaks for itself in a couplet, an elegiac distich:"
 
-\markup \center-column {
-  "Εἰκὼν ἡ λίθος εἰμί. τίθησί με Σεικίλος ἔνθα"
-  "μνήμης ἀθανάτου σῆμα πολυχρόνιον."
-  \italic "I am a stone, an image: Seikilos sets me here,"
-  \italic "a lasting sign of undying remembrance."
+\markup \fill-line {
+  \center-column {
+    "Εἰκὼν ἡ λίθος εἰμί. τίθησί με Σεικίλος ἔνθα"
+    "μνήμης ἀθανάτου σῆμα πολυχρόνιον."
+    \italic "I am a stone, an image: Seikilos sets me here,"
+    \italic "a lasting sign of undying remembrance."
+  }
 }
 
 \markup \justify-string "After the song comes a dedication, read “Seikilos to Euterpe”: Euterpe is perhaps his wife; she is also the muse of music and lyric poetry, after whom this program is named."

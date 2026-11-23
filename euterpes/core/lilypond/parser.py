@@ -230,6 +230,14 @@ class ParsedFile:
     remove_empty: str = ""
     r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
     hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""
+    paragraph_padding: float | None = None
+    r"""``\paper``'s ``markup-markup-spacing`` padding, or None when it is not set."""
+
+
+_PARAGRAPH_PADDING = re.compile(
+    r"markup-markup-spacing(?:\.padding=#?|=#?'?\(.*?\(padding\.)(?P<value>-?\d+(?:\.\d+)?)"
+)
+"""``markup-markup-spacing.padding = #2`` or its padding in the alist form, tokens joined."""
 
 
 def _removal(words: str) -> str:
@@ -450,6 +458,10 @@ class _Parser:
         start = self._index
         self._skip_block()
         commands = {token.text for token in self._tokens[start : self._index]}
+        words = "".join(token.text for token in self._tokens[start : self._index])
+        padding = _PARAGRAPH_PADDING.search(words.replace(" ", ""))
+        if padding is not None:
+            self.result.paragraph_padding = float(padding["value"])
         if "\\RemoveAllEmptyStaves" in commands:
             self.result.remove_empty = "all"
         elif "\\RemoveEmptyStaves" in commands and not self.result.remove_empty:
@@ -509,6 +521,8 @@ class _Parser:
         column = False
         while self._at(TokenKind.COMMAND):
             name = self._markup_command(self._take())
+            if name == "fill-line" and self._accept(TokenKind.OPEN_BRACE):
+                continue  # \fill-line { \center-column { ... } }: a column centred on the page
             column = column or name in ("column", "center-column", "left-column")
             self._markup_arguments(name)
         lines: list[tuple[str, bool, bool, bool]] = []

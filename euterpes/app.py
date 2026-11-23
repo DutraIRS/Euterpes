@@ -106,8 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     from euterpes.ui.error_dialog import ErrorReporter
     from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
+    from euterpes.ui.theme import kde_file_dialogs, watch_gnome_dark_style
 
-    app = QApplication(sys.argv[:1])
+    with kde_file_dialogs():
+        app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(ORG_NAME)
     app.setApplicationVersion(__version__)
@@ -141,6 +143,17 @@ def main(argv: list[str] | None = None) -> int:
     path = next((arg for arg in args if not arg.startswith("-")), None)
     if path:
         window.open_path(Path(path))
+
+    def follow_the_desktop() -> None:
+        if settings.get(settings.THEME) == "system":
+            window.set_theme("system")  # the desktop switched between light and dark
+
+    # Qt and (on GNOME) the settings portal both announce a switch, the portal twice: one
+    # re-theme for them all.
+    theme_switch = QTimer(window, singleShot=True, interval=150)
+    theme_switch.timeout.connect(follow_the_desktop)
+    app.styleHints().colorSchemeChanged.connect(lambda *_args: theme_switch.start())
+    watch_gnome_dark_style(theme_switch.start, window)
     window.show_fitted()
     window.tutorial.start_up()
     window.offer_library_setup()

@@ -1,6 +1,7 @@
 """The command line's info, transpose, part and library commands."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -117,3 +118,25 @@ def test_the_library_is_listed_added_to_moved_and_rendered(tmp_path, capsys):
     assert cli.main(["library", "--root", str(root), "render-audio"]) == 0
     assert (root / "someone-duo" / "someone-duo.wav").stat().st_size > 0
     assert cli.main(["library", "--root", str(root), "move", "nowhere", "duets"]) == 1
+
+
+class _AnyApplication:
+    """Stands in for QApplication, so the test starts no Qt."""
+
+    @staticmethod
+    def instance():
+        return object()
+
+
+def test_offscreen_qt_on_windows_is_told_where_the_fonts_are(monkeypatch):
+    """Without it every word of a PDF, PNG or SVG made from the command line is a box."""
+    from PySide6 import QtWidgets
+
+    from euterpes import cli_tools
+
+    monkeypatch.setattr(cli_tools.sys, "platform", "win32")
+    monkeypatch.setenv("WINDIR", "D:/Win")
+    monkeypatch.delenv("QT_QPA_FONTDIR", raising=False)
+    monkeypatch.setattr(QtWidgets, "QApplication", _AnyApplication)
+    cli_tools.offscreen()
+    assert Path(os.environ["QT_QPA_FONTDIR"]) == Path("D:/Win") / "Fonts"

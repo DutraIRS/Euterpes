@@ -51,7 +51,13 @@ class LibrarySetupDialog(QDialog):
         layout.addWidget(buttons)
 
     def _browse(self) -> None:
-        chosen = QFileDialog.getExistingDirectory(self, _("Choose your library"), self._path.text())
+        # The suggested folder doesn't exist yet on a first run, and file dialogs given a
+        # missing folder open somewhere else (KDE's in the working folder): start at the
+        # nearest folder that exists.
+        start = Path(self._path.text()).expanduser()
+        while not start.is_dir() and start != start.parent:
+            start = start.parent
+        chosen = QFileDialog.getExistingDirectory(self, _("Choose your library"), str(start))
         if chosen:
             self._path.setText(chosen)
 

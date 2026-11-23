@@ -15,6 +15,7 @@ from typing import Any
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
+from euterpes.core.jumps import find_jump, with_jump
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, ParsedFile
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
@@ -96,7 +97,12 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
     Diagnostics found while interpreting are added to ``parsed.diagnostics``.
     """
     score, syntax = _Interpreter(parsed.diagnostics).run(parsed.music, parsed.header)
-    shown = replace(score, paragraphs=tuple(parsed.paragraphs), tempo_shown=parsed.tempo_shown)
+    shown = replace(
+        score,
+        paragraphs=tuple(parsed.paragraphs),
+        paragraph_padding=parsed.paragraph_padding,
+        tempo_shown=parsed.tempo_shown,
+    )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"
         staves = tuple(
@@ -272,6 +278,11 @@ class _Repeat:
         """
         spare = self.passes - len(self.endings)
         return min(max(number - spare, 0), len(self.endings) - 1)
+
+    def once(self) -> list[Section]:
+        """The sections played when the repeat is not taken, after a da capo: the last ending."""
+        last = [Section(*self.endings[-1])] if self.endings else []
+        return [Section(self.start, self.body_end), *last]
 
     def sections(self) -> list[Section]:
         """The sections this repeat plays, in order."""
@@ -711,9 +722,11 @@ class _Interpreter:
             default=Fraction(0),
         )
         times = self._time_changes()
-        sections, voltas, signs = self._repeat_structure(length)
+        sections, straight, voltas, signs = self._repeat_structure(length)
         bars = build_bars(times, length, self._pickup, {**signs, **self._barlines})
         self._check_bars(bars, length)
+        events = [event for staff in built for voice in staff.voices for event in voice.events]
+        sections = with_jump(sections, straight, find_jump(events, bars, length))
         numbers = {id(staff): number for number, staff in enumerate(staves)}
         groups = tuple(
             StaffGroup(
@@ -741,23 +754,29 @@ class _Interpreter:
 
     def _repeat_structure(
         self, length: Fraction
-    ) -> tuple[tuple[Section, ...], tuple[Volta, ...], dict[Fraction, Barline]]:
-        """The play order, the volta brackets and the repeat signs of the whole piece."""
+    ) -> tuple[
+        tuple[Section, ...], tuple[Section, ...], tuple[Volta, ...], dict[Fraction, Barline]
+    ]:
+        """The play order, the same without repeats, the volta brackets and the repeat signs."""
         sections: list[Section] = []
+        straight: list[Section] = []
         voltas: list[Volta] = []
         signs: dict[Fraction, Barline] = {}
         cursor = Fraction(0)
         for repeat in self._outer_repeats():
             if repeat.start > cursor:
                 sections.append(Section(cursor, repeat.start))
+                straight.append(Section(cursor, repeat.start))
             sections.extend(repeat.sections())
+            straight.extend(repeat.once())
             voltas.extend(repeat.voltas())
             for position, sign in repeat.barlines().items():
                 signs[position] = _combined(signs.get(position), sign)
             cursor = repeat.end
         if cursor < length:
             sections.append(Section(cursor, length))
-        return _joined(sections), tuple(voltas), signs
+            straight.append(Section(cursor, length))
+        return _joined(sections), _joined(straight), tuple(voltas), signs
 
     def _outer_repeats(self) -> list[_Repeat]:
         """The repeats that are not inside another, in order. Inner ones are played once."""

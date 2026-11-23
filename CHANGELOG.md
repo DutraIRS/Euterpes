@@ -11,8 +11,12 @@ All notable changes to Euterpes are documented here. The format follows
 - `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
   `render-audio`): what a score holds, a score transposed to a key or by an interval, one
   staff as its own score, and the library's work, without the window.
+- The tutorial card sets its story in justified paragraphs with space between them (H5).
 - The Composition page's every control is tested in the window, and its documentation
   describes the page as it is (K1).
+- *D.C.* and *D.S.* play as written (A11): back to the start or the segno at the end of their
+  bar, the return without repeats, stopping at *Fine* or going on from the first coda sign to
+  the second. The play order changes for playback, practice and audio and MIDI export alike.
 - Rehearsal marks (Score ▸ Repeats): the next letter, bold in a box; and key changes from
   the Score tab's Key group, at the start of the selection's bar (A11).
 - The Metronome page shows the beat four ways: the pendulum, a bar of beats, a swinging ball
@@ -30,6 +34,23 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A key or time change from the Score tab went to the selected note's staff only, so a piano
+  score had its treble in the new key and its bass in the old; it now goes to every staff at
+  the start of that bar, and a transposing staff gets the key it reads (concert D major is E
+  major for a clarinet in B flat). A clef still changes one staff.
+- The words under the music stood apart on the page but ran together in LilyPond's PDF
+  (G19). Euterpes now spaces them as `\paper`'s `markup-markup-spacing` asks, LilyPond's own
+  close spacing when nothing is asked; the Seikilos score asks for room, and its centred
+  verses sit in `\fill-line` so LilyPond centres them too. Its PDF is engraved again.
+- Export ▸ PDF engraved by LilyPond, its preview and `euterpes-cli export --engraver lilypond`
+  failed for a score with a picture beside it (the Seikilos opening score among them):
+  LilyPond ran on a copy elsewhere and did not look in the score's folder. It does now.
+- On Windows, a PDF, PNG or SVG made by `euterpes-cli export` with the built-in engraver drew
+  every word as a box: offscreen Qt found no fonts. It is told where Windows keeps them.
+- The error window showed the traceback with the home folder, and so the user's name, in
+  full; only the copied report hid it. The window now shows the same private text.
+- The website's language redirect (`assets/lang.js`) listed its languages in a different
+  order on every build, so a rebuild with no change showed a difference.
 - A key change drew a natural for every accidental of the old key, even those the new key
   keeps (G major to D major showed a natural on F); only what is dropped is cancelled now.
 - A newly added soundfont played whichever instrument its file lists first (often not a

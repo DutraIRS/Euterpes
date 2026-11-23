@@ -155,6 +155,31 @@ def test_clefs_replace_the_one_before_a_note_and_times_go_to_the_bar():
     assert timed.startswith(r"{ \time 3/4 c'4")
 
 
+PIANO = r"<< \new Staff { g'2 a' | b'1 } \new Staff { \clef bass g2 a | b1 } >>"
+
+
+def test_a_key_or_time_change_goes_to_every_staff_and_a_clef_to_one():
+    keyed = _edit(PIANO, insert_command, 2, r"\key d \major")
+    assert keyed.count(r"\key d \major b") == 2
+    assert all(staff.key_at(Fraction(1)).fifths == 2 for staff in parse(keyed).score.staves)
+    timed = _edit(PIANO, insert_command, 3, r"\time 3/4")
+    assert timed.count(r"\time 3/4") == 2
+    clefed = _edit(PIANO, insert_command, 2, r"\clef alto")
+    assert clefed.count(r"\clef alto") == 1
+
+
+def test_a_transposing_staff_gets_the_key_it_reads():
+    text = (
+        r"<< \new Staff { c''1 | d''1 } "
+        r"\new Staff { \transposition bes d''1 | e''1 } "
+        r"\new Staff { \transposition es a''1 | b''1 } >>"
+    )
+    keyed = _edit(text, insert_command, 1, r"\key d \major")
+    assert r"\key d \major d''1" in keyed  # concert pitch
+    assert r"\key e \major e''1" in keyed  # a clarinet in B flat reads a tone higher
+    assert r"\key b \major b''1" in keyed  # an alto saxophone a major sixth higher
+
+
 NAMES = st.sampled_from(["c", "d", "e", "f", "g", "a", "b"])
 MARKS = st.sampled_from(["", "", "'", ","])
 VALUES = st.sampled_from(["", "", "4", "8", "2"])

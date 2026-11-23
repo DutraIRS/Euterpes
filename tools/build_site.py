@@ -229,7 +229,8 @@ def lang_script(docs: dict[tuple[str, str], Doc]) -> str:
     config = {
         "prefixes": {"": ["en"], **{f: v[3] for f, v in LANGS.items()}},
         "docs": {
-            folder: sorted(s for (f, s) in docs if f == folder) for folder in {f for f, _ in docs}
+            folder: sorted(s for (f, s) in docs if f == folder)
+            for folder in sorted({f for f, _ in docs})
         },
     }
     template = (TOOLS / "site_lang.js").read_text(encoding="utf-8")
