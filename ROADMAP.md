@@ -410,15 +410,15 @@ Bugs that stop real use first, then what the user asked for most recently.
   export)*; under the score, the summary of the Wikipedia article with
   the distich and a link to the article, to show what text under a score can do; all of it
   on one page. Mind the licence: write our own summary rather than copy the article.
-- [x] **G17 The icon in the Rational Web gradient** (user, 2026-11-22), to keep one visual
-  identity with the Rational Web owl: a rounded tile filled with a diagonal gradient from
-  `#5ad991` (top left) to `#109868` (bottom right), a white shine fading out over its top
+- [x] **G17 The icon with a gradient, as Rational Web's** (user, 2026-11-22): the idea of
+  the Rational Web owl's tile, not its green: Euterpes' lilac as a diagonal gradient from
+  `#b19bd6` (top left) to `#6f539e` (bottom right), a white shine fading out over its top
   half (white at 18 % opacity to 0), the lyre in white on it. In `tools/make_icon.py`, the
   installer, the website's favicon and the window. *Done when* the icon files are rebuilt
   and shown in a screenshot of the window, the installer and the site. *Done 2026-11-22:*
   `tools/lyre.svg` and every icon made from it (`icon.ico` for the window, the executable
   and the installer; `icon-256.png`; the site's SVG, favicon and preview). The interface's
-  and the site's purple accent are unchanged.
+  and the site's purple accent are unchanged. (A green version was made first by mistake.)
 - [x] **G18 The pointer over a link** (user, 2026-11-22): over the Wikipedia link under
   the Seikilos music the mouse pointer stays an arrow; it should become a pointing hand,
   as links do. *Done when* a UI test moves the mouse over the link and sees the hand, and
