@@ -504,6 +504,8 @@ Bugs that stop real use first, then what the user asked for most recently.
   picture draws Orpheus twice, the crack is in a post rather than the lyre.
 - [✓] **H4 Rename "Orpheus prepares"** to "Orpheus' Journey". *Done 2026-11-22: in the
   program, the docs of every language and the website.*
+- [ ] **H5 The card's text justified, with space between paragraphs** (user, 2026-11-23, as
+  for ZettelApp's adventure card).
 
 ## I. Website, docs, screenshots and videos
 
@@ -533,6 +535,9 @@ Bugs that stop real use first, then what the user asked for most recently.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
+- [ ] **J5 An order-dependent test**: `tests/core/engraving/test_quality.py::test_golden_display_lists`
+  (the Rachmaninoff prelude) fails only inside the full run and passes alone (23 November 2026);
+  find what earlier test leaves behind.
 
 ## K. Composition
 
@@ -581,6 +586,12 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   right ID and files; a Snap recipe is in `packaging/snap/`. Open: building and testing the
   Flatpak (offline, pinned sources for Flathub) and the Snap, and installing the `.deb` on a
   clean Ubuntu 24.04.
+- [ ] **M4 Linux desktops, the rest of the review** (GNOME 48 and Plasma 6.3 Wayland, 23 November
+  2026: dark style at start and live, KDE's file dialogs, the tutorial card after a theme change,
+  all fixed): fractional scaling (125-200 %), keyboard layouts and input methods, Orca, and a
+  real-hardware check of sound and MIDI on PipeWire.
+- [ ] **M5 One window at a time**: a second launch opens a second window, as there is no
+  single-instance logic; hand the file to the running window instead, as ZettelApp does.
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled.
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,

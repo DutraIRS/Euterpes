@@ -136,3 +136,17 @@ def test_the_zoom_chapter_opens_the_ribbon_tab_with_the_zoom_buttons(quest, qt):
 
     QTest.qWait(150)
     assert tutorial.spotlight.rect_now is not None, "and rings it"
+
+
+def test_the_card_takes_the_new_theme(quest):
+    """A theme change (chosen, or the desktop's while following it) recolours the open card,
+    whose own stylesheet would otherwise keep the old theme's colours."""
+    from euterpes.ui import theme
+
+    adventure, shown = quest
+    adventure.offer()
+    shown.set_theme("dark")
+    assert theme.current().surface in adventure.card.styleSheet()
+    shown.set_theme("light")
+    assert theme.current().surface in adventure.card.styleSheet()
+    assert theme._DARK.surface not in adventure.card.styleSheet()

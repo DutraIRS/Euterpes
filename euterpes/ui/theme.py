@@ -8,11 +8,15 @@ and :func:`current` tells widgets which one is in use, so they paint with it.
 
 from __future__ import annotations
 
+import os
 import sys
+from collections.abc import Callable, Iterator, MutableMapping
+from contextlib import contextmanager
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import SLOT, QObject, QPointF, Qt, Slot
+from PySide6.QtDBus import QDBusConnection, QDBusMessage
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -278,8 +282,123 @@ def apply_score_theme(name: str) -> None:
     _score_theme = None if name in ("match", "") or name not in _BY_NAME else _BY_NAME[name]
 
 
+_NO_DESKTOP = {"offscreen", "minimal", "minimalegl"}  # Qt platforms without a desktop
+
+
+def _gnome_dark_style() -> bool | None:
+    """GNOME's dark style setting: True dark, False light, None without an answer.
+
+    The settings portal first (color-scheme: 1 dark; 0, GNOME's "default", and 2 light), then
+    gsettings. GNOME's Qt
+    platform theme guesses from the GTK theme at start (light for Adwaita, whatever the style)
+    and only catches up when the setting changes, so it can't be trusted there.
+    """
+    import os
+    import re
+    import subprocess
+
+    desktops = {d.strip().casefold() for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")}
+    if sys.platform != "linux" or "gnome" not in desktops:
+        return None
+    if QGuiApplication.instance() is None or QGuiApplication.platformName() in _NO_DESKTOP:
+        return None
+
+    def run(argv: list[str]) -> str:
+        try:
+            done = subprocess.run(argv, capture_output=True, text=True, timeout=2, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        return done.stdout if done.returncode == 0 else ""
+
+    reply = run(
+        [
+            "gdbus",
+            "call",
+            "--session",
+            "--timeout=1",
+            "--dest=org.freedesktop.portal.Desktop",
+            "--object-path=/org/freedesktop/portal/desktop",
+            "--method=org.freedesktop.portal.Settings.ReadOne",
+            "org.freedesktop.appearance",
+            "color-scheme",
+        ]
+    )
+    match = re.search(r"uint32 (\d+)", reply)
+    if match:
+        return int(match.group(1)) == 1  # GNOME's "default" (0) is its light style
+    key = run(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"])
+    value = key.strip().strip("'\"")
+    return value == "prefer-dark" if value else None
+
+
+class _GnomeStyleWatch(QObject):
+    """Calls back when GNOME's dark style changes, as the settings portal announces it."""
+
+    def __init__(self, callback: Callable[[], None], parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.callback = callback
+
+    @Slot(QDBusMessage)
+    def changed(self, message: QDBusMessage) -> None:
+        """A portal setting changed: call back for the colour scheme only."""
+        if message.arguments()[:2] == ["org.freedesktop.appearance", "color-scheme"]:
+            self.callback()
+
+
+def watch_gnome_dark_style(callback: Callable[[], None], parent: QObject) -> bool:
+    """On GNOME, call *callback* whenever the dark style is switched; False elsewhere.
+
+    Qt's own colorSchemeChanged misses the switch to light when it started out guessing light
+    (see _gnome_dark_style), so the settings portal is listened to directly.
+    """
+    import os
+
+    desktops = {d.strip().casefold() for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")}
+    if sys.platform != "linux" or "gnome" not in desktops:
+        return False
+    if QGuiApplication.instance() is None or QGuiApplication.platformName() in _NO_DESKTOP:
+        return False
+    watch = _GnomeStyleWatch(callback, parent)
+    connected = QDBusConnection.sessionBus().connect(  # type: ignore[call-overload]
+        "org.freedesktop.portal.Desktop",
+        "/org/freedesktop/portal/desktop",
+        "org.freedesktop.portal.Settings",
+        "SettingChanged",
+        watch,
+        SLOT("changed(QDBusMessage)"),  # PySide6 takes the signature as text; its stubs say bytes
+    )
+    return bool(connected)
+
+
+@contextmanager
+def kde_file_dialogs(environ: MutableMapping[str, str] | None = None) -> Iterator[None]:
+    """Create the QApplication inside this on KDE Plasma to get KDE's file dialogs.
+
+    Qt's KDE platform theme isn't part of PySide6, and without it Qt shows its own dialog. Qt's
+    portal theme asks xdg-desktop-portal-kde instead, and keeps the colour scheme, fonts and
+    icons Qt reads from KDE. A platform theme the user chose wins. The variable is removed
+    again once Qt has read it, so programs the app starts keep their own platform theme.
+    """
+    environ = os.environ if environ is None else environ
+    desktops = {d.strip().casefold() for d in environ.get("XDG_CURRENT_DESKTOP", "").split(":")}
+    chosen = sys.platform == "linux" and "kde" in desktops and "QT_QPA_PLATFORMTHEME" not in environ
+    if chosen:
+        environ["QT_QPA_PLATFORMTHEME"] = "xdgdesktopportal"
+    try:
+        yield
+    finally:
+        if chosen:
+            environ.pop("QT_QPA_PLATFORMTHEME", None)
+
+
 def system_prefers_dark() -> bool:
-    """Whether the operating system is set to a dark appearance."""
+    """Whether the operating system is set to a dark appearance.
+
+    On GNOME its dark style setting, elsewhere what Qt's platform theme reports.
+    """
+    dark = _gnome_dark_style()
+    if dark is not None:
+        return dark
     return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
 

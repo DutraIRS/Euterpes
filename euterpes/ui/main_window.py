@@ -876,6 +876,7 @@ class MainWindow(QMainWindow):
             button.setIcon(icons.icon(glyph))
         self._editor.refresh_colours()
         self._palette.refresh_icons()
+        self.tutorial.card.restyle()  # its own stylesheet holds the old theme's colours
         for widget in (self._view, self._keyboard, self._tuner, self._metronome):
             widget.update()
 
