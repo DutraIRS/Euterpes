@@ -9,10 +9,12 @@ the zoom, the bars of a loop, the Metronome's and the Tuner's own choices) stays
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Signal
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractButton,
     QButtonGroup,
     QCheckBox,
+    QColorDialog,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -36,6 +38,7 @@ from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.core.looping import MAX_PERCENT, MIN_PERCENT
 from euterpes.i18n import N_, _
 from euterpes.ui import papers
+from euterpes.ui import theme as themes
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
 from euterpes.ui.loop_box import MAX_STEP
@@ -104,6 +107,62 @@ CURSOR_STYLES = [
     ("bounce", N_("Bouncing dot")),
     ("emoji", N_("Emoji")),
 ]
+
+
+COLOUR_CHOICES = (
+    ("accent", N_("Accent colour"), N_("Buttons, tabs, check boxes and the other accents")),
+    ("text", N_("Text colour"), N_("The text of the whole program")),
+)
+"""The colours a person may choose over the theme: setting name, label, what it colours (G22)."""
+
+
+class ColourChoice(QWidget):
+    """A swatch that opens a colour picker, and a button back to the theme's own colour."""
+
+    changed = Signal(str, str)
+    """A colour was chosen (its name, and ``#rrggbb``), or put back to the theme's (empty)."""
+
+    def __init__(self, name: str, title: str, value: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.name = name
+        self.title = title
+        self.value = ""
+        self.swatch = QPushButton()
+        self.swatch.setAccessibleName(title)
+        self.swatch.clicked.connect(self._pick)
+        self.reset = QPushButton(_("Use the theme's colour"))
+        self.reset.setFlat(True)
+        self.reset.clicked.connect(lambda: self.choose(""))
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.swatch)
+        row.addWidget(self.reset)
+        row.addStretch(1)
+        self._show(value)
+
+    def shown(self) -> str:
+        """The colour the swatch shows: the chosen one, or the theme's own."""
+        return self.value or str(getattr(themes.current(), self.name))
+
+    def choose(self, value: str) -> None:
+        """Take a colour (or "" for the theme's), show it and say so."""
+        if value != self.value:
+            self._show(value)
+            self.changed.emit(self.name, value)
+
+    def _show(self, value: str) -> None:
+        self.value = value
+        swatch = QPixmap(28, 16)
+        swatch.fill(QColor(self.shown()))
+        self.swatch.setIcon(QIcon(swatch))
+        self.swatch.setIconSize(QSize(28, 16))
+        self.swatch.setText(value.upper() if value else _("The theme's"))
+        self.reset.setVisible(bool(value))
+
+    def _pick(self) -> None:
+        colour = QColorDialog.getColor(QColor(self.shown()), self, self.title)
+        if colour.isValid():
+            self.choose(colour.name())
 
 
 class OptionsDialog(QDialog):
@@ -177,6 +236,13 @@ class OptionsDialog(QDialog):
             self.theme.addItem(_(name), value)
         self.theme.setCurrentIndex(max(self.theme.findData(settings.get(settings.THEME)), 0))
         self.theme.currentIndexChanged.connect(self._theme_chosen)
+        chosen = settings.theme_colours()
+        self.colours: list[ColourChoice] = []
+        for key, title, tip in COLOUR_CHOICES:
+            choice = ColourChoice(key, _(title), chosen.get(key, ""))
+            choice.setToolTip(_(tip))
+            choice.changed.connect(self._colour_chosen)
+            self.colours.append(choice)
         self.score_theme = QComboBox()
         for value, name in SCORE_THEMES.items():
             self.score_theme.addItem(_(name), value)
@@ -275,6 +341,8 @@ class OptionsDialog(QDialog):
         self._custom_visible()
         form = QFormLayout()
         form.addRow(_("Theme"), self.theme)
+        for choice in self.colours:
+            form.addRow(choice.title, choice)
         form.addRow(_("Language"), self.language)
         form.addRow(_("Library"), library_row)
         form.addRow(_("Text size of the editor"), self.font_size)
@@ -468,6 +536,13 @@ class OptionsDialog(QDialog):
         value = str(self.theme.currentData())
         settings.put(settings.THEME, value)
         self.theme_changed.emit(value)
+
+    def _colour_chosen(self, name: str, value: str) -> None:
+        """Keep a colour chosen over the theme, and show the theme with it at once."""
+        settings.put(settings.THEME_COLOUR + name, value)
+        self.theme_changed.emit(str(self.theme.currentData()))
+        for choice in self.colours:
+            choice._show(choice.value)  # the swatches of the theme's own colours follow it
 
     def _score_theme_chosen(self) -> None:
         value = str(self.score_theme.currentData())

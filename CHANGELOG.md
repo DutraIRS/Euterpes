@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Options ▸ General: an accent colour and a text colour of your own over any theme, kept between
+  sessions, with the text on the accent made black or white to stay readable (G22).
 - `\espressivo` is drawn on the staff, as LilyPond draws it: a little crescendo and diminuendo
   by the note head (A14).
 - Trill lines: `\startTrillSpan` and `\stopTrillSpan` are read and drawn, "tr" and a wave

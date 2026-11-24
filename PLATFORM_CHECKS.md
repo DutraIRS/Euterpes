@@ -140,6 +140,11 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   PDF export.
 - **Staccato dots by their notes (A14):** the Chopin nocturne's left hand, bars 6 to 10: each dot
   just above its low note, not over the staff; dots inside the staff sit in a space, not on a line.
+- **Colours of your own (G22):** Options ▸ General ▸ Accent colour: pick a green; tabs, checked
+  boxes, accent buttons turn green at once; switch theme (light, dark, sepia, midnight, contrast):
+  the green stays; Text colour likewise; close and restart: kept; **Use the theme's colour**
+  undoes it. The colour picker is the desktop's own (Windows, GNOME, KDE) and opens on the
+  current colour; a very light accent gets black text on it, a dark one white.
 
 - [ ] Windows
 - [ ] GNOME

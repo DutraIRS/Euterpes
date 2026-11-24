@@ -19,6 +19,9 @@ from euterpes import APP_NAME, ORG_NAME
 
 # Keys -----------------------------------------------------------------------
 THEME = "ui/theme"  # system | light | dark | sepia | midnight | contrast
+THEME_COLOUR = "ui/colour/"  # + a name from THEME_COLOURS: "#rrggbb", or "" for the theme's own
+THEME_COLOURS = ("accent", "text")
+"""The colours a person may choose over any theme (G22)."""
 UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
 RECENT_FILES = "files/recent"
@@ -186,6 +189,12 @@ def put(key: str, value: Any) -> None:
     settings = store()
     settings.setValue(key, value)
     settings.sync()
+
+
+def theme_colours() -> dict[str, str]:
+    """The colours chosen over the theme, by name (THEME_COLOURS); unset ones left out."""
+    chosen = {name: str(store().value(THEME_COLOUR + name, "") or "") for name in THEME_COLOURS}
+    return {name: value for name, value in chosen.items() if value}
 
 
 def has(key: str) -> bool:

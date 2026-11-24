@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 23 more thought done (18 %), 37 to do (30 %). Done in all: 70 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 24 more thought done (19 %), 36 to do (29 %). Done in all: 71 %.
 
 ## A. Writing on the staff (M4)
 
@@ -574,11 +574,19 @@ Warn the user when conversion would lead to loss of information.
   after the last move, or until the cursor is in sight again. Window tests scroll by the bar
   and by the wheel while playing, and the view stays, then follows. No "follow" button: it was
   not needed with the hold. Not yet tried by hand (PLATFORM_CHECKS 1.6).
-- [ ] **G22 Theme customisation, as in ZettelApp** (user, 2026-11-23). Study how ZettelApp lets
+- [x] **G22 Theme customisation, as in ZettelApp** (user, 2026-11-23). Study how ZettelApp lets
   the user customise its theme (`C:\Users\quiia\Desktop\ZettelApp`) and do the same here, on top
   of the five themes, the program's and the score's (G1, G5), with the contrast test still
   passing. *Done when* a custom theme is made, kept and applied in a UI test, and docs/options.md
   says how.
+  *Done 2026-11-24:* as ZettelApp does it, colours of one's own over the theme: Options ▸
+  General ▸ *Accent colour* and *Text colour* (a swatch opening the colour picker, and *Use the
+  theme's colour*), kept in settings (`ui/colour/accent`, `ui/colour/text`) and put over any of
+  the five themes; the hover, the pale tint, black or white on the accent and the greys of the
+  text are worked out from them. The built-in themes are unchanged, so the contrast test still
+  passes; a test checks the text on any chosen accent reads at 4.5:1. A window test makes a
+  colour in Options, sees it applied and kept across a theme switch and a new dialog, and
+  resets it. Not yet tried by hand (PLATFORM_CHECKS 1.6).
 
 ## H. The adventure (tutorial)
 
