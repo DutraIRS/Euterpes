@@ -10,6 +10,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - `\espressivo` is drawn on the staff, as LilyPond draws it: a little crescendo and diminuendo
   by the note head (A14).
+- Trill lines: `\startTrillSpan` and `\stopTrillSpan` are read and drawn, "tr" and a wave
+  from the one note to the other, carried across a line break (A14).
 - `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
   `render-audio`): what a score holds, a score transposed to a key or by an interval, one
   staff as its own score, and the library's work, without the window.

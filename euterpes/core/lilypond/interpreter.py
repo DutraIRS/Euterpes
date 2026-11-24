@@ -606,6 +606,7 @@ class _Interpreter:
             hairpin_end=marks.hairpin_end,
             texts=marks.texts,
             pedal=marks.pedal,
+            trill_span=marks.trill_span,
             span=node.span,
             stem=self._voice_for(where).stem,
         )

@@ -122,7 +122,9 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;
   staccato dots of some low notes in beamed chords sit oddly (Chopin bar 7, left hand).
   *2026-11-24:* `\espressivo` is drawn, as LilyPond does, a little crescendo and diminuendo
-  (`<>`) in the head-side stack of marks; tested. Still open: trill spans, the Chopin dots.
+  (`<>`) in the head-side stack of marks; tested. Trill spans too: "tr" over the note of
+  `\startTrillSpan` and a wave to the note of `\stopTrillSpan`, going on across a line break
+  without a second "tr" (Chopin bar 7 checked in an offscreen render). Still open: the Chopin dots.
 - [✓] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
   the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
   reported broken: see A11.

@@ -134,6 +134,10 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   and Play starts from it. Choose a note value (Write mode): the pointer is a cross on the staff
   and a click writes. While playing, a click on the bare staff does not jump. Pointer shapes as
   the desktop draws them (Windows, GNOME, KDE cursor themes).
+- **Espressivo and trill lines drawn (A14):** open the Chopin nocturne from the library: bar 7
+  (and 23) shows "tr" with a wavy line up to the grace notes; type `c''4\espressivo` in a score:
+  a small `<>` by the head. Both clear and crisp at 100 % and 150 %, light and dark, and in the
+  PDF export.
 
 - [ ] Windows
 - [ ] GNOME

@@ -182,6 +182,13 @@ ARTICULATIONS = {
 }
 """The marks always set above the note and the staff, stacked upwards in the order written."""
 
+TRILL_RISE = 1.6
+"""How far above the highest note or the staff a trill line sits, in staff spaces."""
+TRILL_WAVE = 0.35
+"""The length of each stroke of a trill line's wave, in staff spaces."""
+TRILL_DEPTH = 0.3
+"""How far each stroke of the wave climbs or falls."""
+
 ESPRESSIVO_WIDTH = 2.4
 """How wide the espressivo's two little hairpins are together, in staff spaces."""
 ESPRESSIVO_HALF = 0.4
@@ -334,6 +341,7 @@ class SystemDrawer:
         self._beams()
         self._tuplets()
         self._hairpins()
+        self._trill_spans()
         self._voltas()
         self._bar_number()
         self._drawn.stops = [
@@ -1035,6 +1043,57 @@ class SystemDrawer:
             gap = 0.7
             self._add(Line(left, near, right - gap, y, _HAIRPIN, event.id))
             self._add(Line(left, far, right - gap, y, _HAIRPIN, event.id))
+
+    def _trill_spans(self) -> None:
+        r"""Draw each trill line of this line of music.
+
+        "tr" over the note of ``\startTrillSpan``, then a wavy line that runs to the note of
+        ``\stopTrillSpan``, or across the line break and on from the start of the next.
+        """
+        placed = self._placed()
+        for number, item in enumerate(placed):
+            starts = "start" in item.event.trill_span
+            if not starts and "stop" not in item.event.trill_span:
+                continue
+            run = [item]
+            if starts:
+                for other in placed[number + 1 :]:
+                    if other.voice is not item.voice:
+                        continue
+                    run.append(other)
+                    if "stop" in other.event.trill_span:
+                        break
+                if "stop" not in run[-1].event.trill_span:
+                    run.append(item)  # the line goes on to the end of this line
+            elif any(
+                "start" in o.event.trill_span for o in placed[:number] if o.voice is item.voice
+            ):
+                continue  # drawn from its start, on this line
+            self._trill_line(run, starts)
+
+    def _trill_line(self, run: list[Placed], starts: bool) -> None:
+        first, last = run[0], run[-1]
+        top = self._top(first.staff)
+        heads = [
+            y_of(position, top)
+            for member in run
+            for position in positions(member.event, first.staff)
+        ]
+        y = min([top, *heads]) - TRILL_RISE
+        left = self._plan.centres.get(first.event.onset, self._plan.prefix) - 0.6
+        if starts:
+            self._add(Glyph(left, y, "ornamentTrill", 1.0, first.event.id))
+            left += metrics.advance("ornamentTrill") + 0.2
+        else:
+            left = self._plan.prefix  # going on from the line before
+        ends = last is not first and "stop" in last.event.trill_span
+        right = self._plan.centres.get(last.event.onset, self._plan.right) if ends else None
+        right = (right - 0.8) if right is not None else self._plan.right - 0.4
+        x, up = left, True
+        while x + TRILL_WAVE <= right:
+            rise = -TRILL_DEPTH if up else TRILL_DEPTH
+            self._add(Line(x, y - 0.5, x + TRILL_WAVE, y - 0.5 + rise, _HAIRPIN, first.event.id))
+            x, up = x + TRILL_WAVE, not up
 
     def _voltas(self) -> None:
         y = -3.0

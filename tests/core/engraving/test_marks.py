@@ -231,3 +231,43 @@ def test_espressivo_sits_on_the_head_side_clear_of_the_heads():
     down, heads_down = _espressivo_lines(r"{ c'''4\espressivo }")  # stem down: above
     assert min(min(i.y1, i.y2) for i in up) > max(h.y for h in heads_up)
     assert max(max(i.y1, i.y2) for i in down) < min(h.y for h in heads_down)
+
+
+def _systems(text, width=120.0):
+    layout = layout_score(parse(text).score, LayoutOptions(width=width, title=False))
+    return [list(system.items) for system in layout.systems]
+
+
+def _wave(items, event_id):
+    return [
+        i
+        for i in items
+        if isinstance(i, Line) and i.event_id == event_id and i.x1 != i.x2 and i.y1 != i.y2
+    ]
+
+
+def test_a_trill_span_is_tr_and_a_wave_to_the_note_where_it_stops():
+    """A14: \\startTrillSpan and \\stopTrillSpan were read and dropped; now drawn."""
+    text = r"{ c''2\startTrillSpan d''4 e''4\stopTrillSpan f''1 }"
+    events = list(parse(text).score.events())
+    assert [e.trill_span for e in events] == [("start",), (), ("stop",), ()]
+    (items,) = _systems(text)
+    assert _glyphs(items).count("ornamentTrill") == 1
+    wave = _wave(items, events[0].id)
+    assert len(wave) >= 6
+    heads = {round(i.y, 3): i.x for i in items if isinstance(i, Glyph) and "notehead" in i.name}
+    stop_x = sorted(heads.values())[2]  # the third note, where the trill stops
+    assert max(max(i.x1, i.x2) for i in wave) < stop_x, "the wave ends before the stop note"
+    assert max(max(i.y1, i.y2) for i in wave) < min(heads), "and runs above the notes"
+
+
+def test_a_trill_span_over_a_line_break_goes_on_without_another_tr():
+    long = "c''4\\startTrillSpan " + "d''4 " * 30 + "e''4\\stopTrillSpan"
+    systems = _systems("{ " + long + " }", width=40)
+    assert len(systems) >= 2
+    start_id = next(e.id for e in parse("{ " + long + " }").score.events() if e.trill_span)
+    assert _glyphs(systems[0]).count("ornamentTrill") == 1
+    assert _wave(systems[0], start_id)
+    later = [i for s in systems[1:] for i in s]
+    assert _glyphs(later).count("ornamentTrill") == 0
+    assert any(isinstance(i, Line) and i.x1 != i.x2 and i.y1 != i.y2 for i in later)
