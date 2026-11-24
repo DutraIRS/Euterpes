@@ -26,7 +26,9 @@ from euterpes.core.lilypond.note_edits import (
     add_to_chord,
     clips_text,
     copy_events,
+    delete_bars,
     delete_many,
+    duplicate_bars,
     fill_rest,
     insert_after,
     insert_command,
@@ -183,6 +185,42 @@ class StaffEditor(QObject):
             self._edit(move_many, list(self.chosen), steps, keep=True)
         else:
             self._edit(move, event_id, note, steps)
+
+    # Bars (A6) -----------------------------------------------------------------------------
+
+    def chosen_bars(self) -> tuple[int, int] | None:
+        """The first and last bar (indices) the selected notes are in, or None."""
+        score = self._document().score
+        onsets = [e.onset for e in score.events() if e.id in set(self.chosen)]
+        found = [i for i, bar in enumerate(score.bars) for o in onsets if bar.start <= o < bar.end]
+        return (min(found), max(found)) if found else None
+
+    def select_bars(self) -> None:
+        """Select every note and rest of the bars the selection is in, on every staff."""
+        bars = self.chosen_bars()
+        if bars is None:
+            self._flash(_("Select a note in each bar first"))
+            return
+        score = self._document().score
+        begin, finish = score.bars[bars[0]].start, score.bars[bars[1]].end
+        self._choose([e.id for e in score.events() if begin <= e.onset < finish])
+
+    def duplicate_bars(self) -> None:
+        """Write the bars of the selection again after themselves, on every staff."""
+        bars = self.chosen_bars()
+        if bars is None:
+            self._flash(_("Select a note in each bar first"))
+            return
+        self._edit(duplicate_bars, *bars)
+
+    def delete_bars(self) -> None:
+        """Take the bars of the selection out of the score, on every staff."""
+        bars = self.chosen_bars()
+        if bars is None:
+            self._flash(_("Select a note in each bar first"))
+            return
+        self._edit(delete_bars, *bars)
+        self._choose([])
 
     def _shifted(self, event_id: int, position: Fraction) -> None:
         """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""

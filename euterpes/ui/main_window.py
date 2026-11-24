@@ -547,6 +547,30 @@ class MainWindow(QMainWindow):
                 _("Type the words under the selected note, note by note (Ctrl+L)"),
             )
         )
+        bars = pages["score"].add_group(_("Bars"))
+        bars.add_rows(
+            [
+                self._tool(
+                    "select",
+                    _("Select bars"),
+                    self._staff_editor.select_bars,
+                    _("Select whole bars: those of the selected notes, on every staff"),
+                ),
+                self._tool(
+                    "copy",
+                    _("Duplicate bars"),
+                    self._staff_editor.duplicate_bars,
+                    _("Write the bars of the selected notes again after them, on every staff"),
+                ),
+                self._tool(
+                    "clear",
+                    _("Delete bars"),
+                    self._staff_editor.delete_bars,
+                    _("Take the bars of the selected notes out, on every staff"),
+                ),
+            ],
+            rows=3,
+        )
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
             self._tool(

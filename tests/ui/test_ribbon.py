@@ -62,6 +62,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Clef",
         "Key",
         "Time",
+        "Bars",
         "Titles",
         "Transpose",
     ]
