@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 72 of 128 done beyond doubt (56 %), 25 more thought done (20 %), 31 to do (24 %). Done in all: 76 %.
+**Count (2026-11-24):** 72 of 128 done beyond doubt (56 %), 27 more thought done (21 %), 29 to do (23 %). Done in all: 77 %.
 
 ## A. Writing on the staff (M4)
 
@@ -491,7 +491,7 @@ Warn the user when conversion would lead to loss of information.
   GS 2.0.3, 32 MB, the default) and Best (MuseScore General, 216 MB): pinned addresses,
   SHA-256 checked, a progress page, the preference written where the program reads it.
   *Checked 2026-11-21* with a probe install. See C4 for the silence reported since.
-- [ ] **F4 The Store package (MSIX).** *Next (user, 2026-11-23):* the user installed the
+- [x] **F4 The Store package (MSIX).** *Next (user, 2026-11-23):* the user installed the
   MSIX Packaging Tool. Add an MSIX step to `packaging/build.ps1` (from the PyInstaller folder:
   an `AppxManifest.xml` with the identity, logos from `tools/lyre.svg`, the `.ly` file
   association; packed by `MakeAppx`, signed for local testing with a self-signed certificate,
@@ -500,6 +500,16 @@ Warn the user when conversion would lead to loss of information.
   library, soundfonts and logs land where the program reads them. *Done when* the MSIX installs
   on this machine, starts with its icons, passes `--self-test`, opens a `.ly` file and
   uninstalls cleanly.
+  *Done 2026-11-24:* `packaging/make_msix.ps1` fixed and finished (the identity had no
+  publisher, the certificate the wrong usage, the mapping listed folders, the logos were one
+  256-pixel picture): a `-Publisher`, logos at each size from `tools/lyre.svg`, a resources
+  index, a `euterpes` alias, `-Sign` with a self-signed certificate. Windows will not install an
+  unsigned package that starts a program, and trusts a self-signed one only on the local
+  machine, so `packaging/test_msix.ps1` trusts it with a UAC prompt, installs, checks the logos
+  and the Start menu, runs `--self-test` through the alias, opens the Seikilos `.ly` (its name in
+  the window's title), uninstalls, checks the files and private copies are gone, and takes the
+  trust back. Passed on this machine. The tiles not yet looked at by eye; the Store upload
+  needs the publisher from Partner Center.
 - [x] **F5 Choose the library folder in the installer** (user, 2026-11-23): the question of
   where the library lives belongs to the installer (a page beside the soundfont page, Documents
   by default), not the program's first start. The installer writes the choice where the program

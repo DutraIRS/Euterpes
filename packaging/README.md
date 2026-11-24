@@ -6,3 +6,29 @@
 3. Install `dist\Euterpes-Setup.exe` on a clean machine (or a VM) and open a `.ly` file.
 4. Tag `vX.Y.Z` and push; `release.yml` builds again on the runner and publishes the
    artefacts with their checksums.
+
+## The installer's own test
+
+`powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1` builds a probe copy of
+the installer under other names, installs it silently (with `/LIBRARY=` for a throwaway
+library), checks the self-test, the shortcut, the library and soundfont settings, uninstalls it
+and checks what is left. `-DeleteData` deletes the data on uninstalling, `-Soundfont light`
+downloads a soundfont, `-Interactive` drives the uninstaller's window.
+
+## The Microsoft Store package (MSIX)
+
+1. Build the folder (`build.ps1 -SkipInstaller -SkipZip`), then
+   `powershell -ExecutionPolicy Bypass -File packaging\make_msix.ps1 -Sign`: the package in
+   `dist\msix\`, signed with a self-signed certificate made once in the current user's store,
+   its tile logos drawn from `tools\lyre.svg` (`packaging\msix_logos.py`).
+2. `powershell -ExecutionPolicy Bypass -File packaging\test_msix.ps1` (with Euterpes closed)
+   trusts the certificate on the local machine (a UAC prompt), installs the package, checks its
+   logos and Start menu entry, runs the packaged program's self-test through its `euterpes`
+   alias, opens a `.ly` file in it, uninstalls it, checks nothing is left and takes the trust
+   back (a second UAC prompt).
+3. For the Store, build with the publisher Partner Center gives under *Product identity*
+   (`make_msix.ps1 -Publisher "CN=..."`, without `-Sign`) and upload it; the Store signs it.
+
+An MSIX installs to a read-only folder and keeps what the program writes to `%LOCALAPPDATA%`
+and to the registry in private copies of its own, removed when it is uninstalled; the library,
+in Documents, is not redirected and stays.

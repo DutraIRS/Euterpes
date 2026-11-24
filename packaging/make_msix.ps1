@@ -1,17 +1,32 @@
 # Build the Microsoft Store package (MSIX) from the PyInstaller folder.
-# Usage: powershell -ExecutionPolicy Bypass -File packaging\make_msix.ps1 [-Sign]
+# Usage: powershell -ExecutionPolicy Bypass -File packaging\make_msix.ps1 [-Sign] [-Publisher "CN=..."]
+#
+#   -Publisher  The publisher the package is made for. For the Store, the "CN=..." Partner Center
+#               shows under Product identity (the Store signs the package itself). The default
+#               names Euterpes, for a package tested on this machine.
+#   -Sign       Sign it with a self-signed certificate for that publisher, made once in the
+#               current user's store, to install it for testing (test_msix.ps1 trusts it for the
+#               test and takes the trust back). Windows installs no unsigned package that starts
+#               a program, so a package to install must be signed, by this or by the Store.
+#
 # Requires: dist\Euterpes (build.ps1 first), Windows SDK (makeappx, makepri, signtool).
+# The package installs to a read-only folder and redirects writes to %LOCALAPPDATA% and to the
+# registry into its own private copies, which go when it is uninstalled; the library, in
+# Documents, is not redirected. packaging\test_msix.ps1 installs one and checks it.
 param(
-    [switch]$Sign
+    [switch]$Sign,
+    [string]$Publisher = "CN=Euterpes, O=Iago Dutra, C=BR"
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-$version = & .\.venv\Scripts\python.exe -c "import euterpes; print(euterpes.__version__)"
+$python = Join-Path $root ".venv\Scripts\python.exe"
+$version = & $python -c "import euterpes; print(euterpes.__version__)"
 $identity = "31733IagoDutra.Euterpes"
-$folder = "dist\msix-staging\Euterpes"
-$packages = "dist\msix"
+$folder = Join-Path $root "dist\msix-staging\Euterpes"
+$packages = Join-Path $root "dist\msix"
+$package = Join-Path $packages "Euterpes-$version.msix"
 
 if (-not (Test-Path "dist\Euterpes\Euterpes.exe")) {
     throw "dist\Euterpes is missing; run packaging\build.ps1 first"
@@ -27,112 +42,102 @@ foreach ($dir in Get-ChildItem $sdkRoot -Directory | Sort-Object Name -Descendin
 if (-not $tool) { throw "Windows SDK not found (makeappx.exe)" }
 Write-Host "SDK tools: $tool"
 
+# The program, copied afresh into the layout an MSIX expects, with its tile logos.
+if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $folder, $packages | Out-Null
-
-# The program, copied into the flat layout an MSIX expects, with its tile icons.
 Copy-Item "dist\Euterpes\*" $folder -Recurse -Force
-New-Item -ItemType Directory -Force -Path "$folder\assets" | Out-Null
-Copy-Item "euterpes\resources\icon-256.png" "$folder\assets\icon-256.png" -Force
-Copy-Item "euterpes\resources\icon.ico" "$folder\assets\icon.ico" -Force
+& $python (Join-Path $PSScriptRoot "msix_logos.py") (Join-Path $folder "assets")
+if ($LASTEXITCODE -ne 0) { throw "the logos could not be drawn" }
 
-# The package manifest. The capabilities are only the ones the program uses:
-# microphone (practice and tuner), musicLibrary and picturesLibrary (import and export).
+# The package manifest. The only capabilities are the microphone (practice and the tuner) and
+# full trust, which a desktop program needs. The alias lets "euterpes" run from a terminal.
+$escapedPublisher = [System.Security.SecurityElement]::Escape($Publisher)
 $manifest = @"
 <?xml version="1.0" encoding="utf-8"?>
 <Package
     xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
     xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
-    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+    xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap uap3 uap5 rescap">
 
-  <Identity Name="$identity" Version="$version.0" ProcessorArchitecture="x64"/>
+  <Identity Name="$identity" Publisher="$escapedPublisher" Version="$version.0" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>Euterpes</DisplayName>
     <PublisherDisplayName>Iago Dutra</PublisherDisplayName>
-    <Logo>assets\icon-256.png</Logo>
+    <Logo>assets\StoreLogo.png</Logo>
   </Properties>
   <Resources>
-    <Resource Language="en"/>
-    <Resource Language="ar"/>
-    <Resource Language="de"/>
-    <Resource Language="es"/>
-    <Resource Language="fr"/>
-    <Resource Language="it"/>
-    <Resource Language="ja"/>
-    <Resource Language="ko"/>
-    <Resource Language="pt-BR"/>
-    <Resource Language="ru"/>
-    <Resource Language="zh-CN"/>
+    <Resource Language="en-us"/>
   </Resources>
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/>
   </Dependencies>
   <Capabilities>
-    <DeviceCapability Name="microphone"/>
     <rescap:Capability Name="runFullTrust"/>
+    <DeviceCapability Name="microphone"/>
   </Capabilities>
   <Applications>
     <Application Id="Euterpes" Executable="Euterpes.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Euterpes" Description="A score writer that plays, listens and teaches."
-        BackgroundColor="transparent" Square150x150Logo="assets\icon-256.png" Square44x44Logo="assets\icon-256.png">
-        <uap:DefaultTile Wide310x150Logo="assets\icon-256.png" Square310x310Logo="assets\icon-256.png"/>
+        BackgroundColor="transparent" Square150x150Logo="assets\Square150x150Logo.png"
+        Square44x44Logo="assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="assets\Wide310x150Logo.png"
+          Square310x310Logo="assets\Square310x310Logo.png"/>
       </uap:VisualElements>
       <Extensions>
         <uap3:Extension Category="windows.fileTypeAssociation">
           <uap3:FileTypeAssociation Name="lilypond">
+            <uap:DisplayName>LilyPond score</uap:DisplayName>
+            <uap:Logo>assets\Square44x44Logo.png</uap:Logo>
             <uap:SupportedFileTypes>
               <uap:FileType>.ly</uap:FileType>
             </uap:SupportedFileTypes>
           </uap3:FileTypeAssociation>
         </uap3:Extension>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="Euterpes.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="euterpes.exe"/>
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
       </Extensions>
     </Application>
   </Applications>
 </Package>
 "@
-$manifest | Out-File -FilePath "$folder\AppxManifest.xml" -Encoding utf8
+[System.IO.File]::WriteAllText((Join-Path $folder "AppxManifest.xml"), $manifest)
 
-# A mapping file, so makeappx takes only what the package needs.
-$map = @"
-[Files]
-"$folder\AppxManifest.xml"     "AppxManifest.xml"
-"$folder\resources.pri"        "resources.pri"
-"$folder\assets\icon-256.png"  "assets\icon-256.png"
-"$folder\assets\icon.ico"      "assets\icon.ico"
-"@
-Get-ChildItem $folder -Exclude AppxManifest.xml, resources.pri, assets |
-    ForEach-Object { $map += "`n`"$($_.FullName)`" `"$($_.Name)`"" }
-Get-ChildItem "$folder\_internal" -ErrorAction SilentlyContinue |
-    ForEach-Object { $map += "`n`"$($_.FullName)`" `"_internal\$($_.Name)`"" }
-$mapPath = "build\msix-mapping.txt"
-$map | Out-File -FilePath $mapPath -Encoding ascii
-
-# MakePri: the resources index (languages, tiles).
+# MakePri: the resources index, which picks the right logo for each size and scale.
 $pri = Join-Path $tool "makepri.exe"
-$prifile = Join-Path $tool "makepri.exe.config"
-& $pri new /pr $folder /cf $prifile /of (Join-Path $folder "resources.pri") /mf appx /o
-if ($LASTEXITCODE -ne 0) { Write-Warning "makepri failed ($LASTEXITCODE); continuing without a resources index" }
+$priConfig = Join-Path $root "build\priconfig.xml"
+New-Item -ItemType Directory -Force -Path (Split-Path $priConfig) | Out-Null
+& $pri createconfig /cf $priConfig /dq en-US /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makepri createconfig failed ($LASTEXITCODE)" }
+& $pri new /pr $folder /cf $priConfig /of (Join-Path $folder "resources.pri") /mn (Join-Path $folder "AppxManifest.xml") /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makepri failed ($LASTEXITCODE)" }
 
-# MakeAppx: the package itself.
-& (Join-Path $tool "makeappx.exe") pack /o /f $mapPath /p "$packages\Euterpes-$version.msix"
+# MakeAppx: the package itself, from the whole folder.
+& (Join-Path $tool "makeappx.exe") pack /o /d $folder /p $package | Select-Object -Last 3
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE)" }
 
 # A self-signed certificate, so the package can be installed for testing.
 if ($Sign) {
+    $pfx = Join-Path $packages "Euterpes.pfx"
     $cert = Get-ChildItem Cert:\CurrentUser\My |
-        Where-Object { $_.Subject -match "Euterpes" -and $_.HasPrivateKey } | Select-Object -First 1
+        Where-Object { $_.Subject -eq $Publisher -and $_.HasPrivateKey } | Select-Object -First 1
     if (-not $cert) {
-        $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Euterpes, O=Iago Dutra, C=BR" `
+        $cert = New-SelfSignedCertificate -Type Custom -Subject $Publisher `
             -KeyUsage DigitalSignature -FriendlyName "Euterpes Packaging" `
             -CertStoreLocation "Cert:\CurrentUser\My" `
-            -TextExtension @("2.5.29.37={text}1.3.6.1.4.1.311.10.3.13", "2.5.29.19={text}")
-        $password = ConvertTo-SecureString -String "euterpes" -Force -AsPlainText
-        Export-PfxCertificate -Cert $cert -FilePath "$packages\Euterpes.pfx" -Password $password
-        Write-Host "Made a self-signed certificate; import dist\msix\Euterpes.pfx (Local Machine, Trusted People) to install."
+            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")  # code signing
+        Write-Host "Made a self-signed certificate for $Publisher in the current user's store."
     }
-    & (Join-Path $tool "signtool.exe") sign /fd SHA256 /a /f "$packages\Euterpes.pfx" /p "euterpes" `
-        "$packages\Euterpes-$version.msix"
+    $password = ConvertTo-SecureString -String "euterpes" -Force -AsPlainText
+    Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $password | Out-Null
+    & (Join-Path $tool "signtool.exe") sign /fd SHA256 /f $pfx /p "euterpes" $package
     if ($LASTEXITCODE -ne 0) { throw "signtool failed ($LASTEXITCODE)" }
 }
 
-Write-Host "Package: $packages\Euterpes-$version.msix"
+Write-Host "Package: $package"

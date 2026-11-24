@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A Microsoft Store package (MSIX, F4): `packaging/make_msix.ps1` builds it from the program
+  folder with its own tile logos and a `euterpes` command alias, and `packaging/test_msix.ps1`
+  installs it, runs its self-test, opens a score in it and uninstalls it.
 - The Windows installer asks where to keep the library, on a page after the soundfonts (or
   `/LIBRARY=` in a silent install), and the program fills it with the bundled pieces at its
   first start without asking again; reinstalling keeps the library as it is (F5).
