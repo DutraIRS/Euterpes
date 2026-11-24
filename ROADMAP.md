@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 13 more thought done (10 %), 47 to do (38 %). Done in all: 62 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 14 more thought done (11 %), 46 to do (37 %). Done in all: 63 %.
 
 ## A. Writing on the staff (M4)
 
@@ -526,10 +526,14 @@ Warn the user when conversion would lead to loss of information.
   The PDF is engraved again; LilyPond's page and Euterpes' were compared side by side. Found
   on the way: LilyPond exports failed for any score with a picture beside it, and the command
   line's own PDF, PNG and SVG drew boxes for words on Windows; both fixed.
-- [ ] **G20 Undo and Redo above the ribbon** (user, 2026-11-23: "they are very needed"). Take
+- [x] **G20 Undo and Redo above the ribbon** (user, 2026-11-23: "they are very needed"). Take
   them out of the Write tab's History group into a quick-access strip above the ribbon, as in
   Word, always there whatever tab or page is open, still greyed out with nothing to undo (G15).
   *Done when* a UI test finds them on every ribbon tab and they follow the history.
+  *Done 2026-11-24:* they sit as icons in the quick-tools strip at the right of the tabs, after
+  New, Open and Save (Word's own quick-access set), shown on every tab and on the Practice
+  page; the History group is gone. A window test visits every tab and the Practice page and
+  sees them follow the history. Not yet looked at in the window (PLATFORM_CHECKS 1.6).
 - [ ] **G21 Scroll while the music plays** (user, 2026-11-23: "we cannot scroll while music is
   playing"). The view follows the cursor and fights the wheel. Let the wheel, the scroll bars and
   middle-click panning (A18) move the view while playing; follow the cursor again once it leaves

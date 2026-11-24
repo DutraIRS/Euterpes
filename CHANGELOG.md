@@ -34,6 +34,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Undo and Redo moved from the Write tab's History group to the quick tools at the right of the
+  ribbon's tabs, beside New, Open and Save, so every tab has them (also while practising);
+  greyed out with nothing to undo or redo, as before (G20).
 - The bottom bar's Tempo goes up to 400 % of the written tempo (it stopped at 200 %); every note
   is still sent with its exact time (C15).
 

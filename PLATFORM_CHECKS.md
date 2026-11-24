@@ -107,6 +107,10 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
 
 - **Tempo up to 400 %:** the bottom bar's Tempo box reaches 400 %; play the minuet there and the
   notes stay even, none dropped or bunched (C15).
+- **Undo and Redo with the quick tools:** two arrows right of Save at the top right of the
+  ribbon, on every tab (Write, Marks, Score, View) and on the Practice page; greyed out until a
+  change, then each takes one step. The History group is gone from the Write tab. Icons crisp at
+  100 % and 150 %, light and dark (G20).
 
 - [ ] Windows
 - [ ] GNOME

@@ -47,7 +47,6 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Accidentals",
         "Clipboard",
         "Words",
-        "History",
     ]
     assert _captions(ribbon, 1) == [
         "Articulations",
@@ -138,7 +137,12 @@ def test_the_view_tab_switches_how_the_score_is_shown(window):
 
 def _history(window):
     """The ribbon's Undo and Redo buttons and the Edit menu's Undo and Redo."""
-    buttons = {b.text(): b for b, _ in window._tool_buttons if b.text() in ("Undo", "Redo")}
+    buttons = {
+        b.accessibleName(): b
+        for b, _ in window._tool_buttons
+        if b.accessibleName() in ("Undo (Ctrl+Z)", "Redo (Ctrl+Y)")
+    }
+    buttons = {name.split(" ")[0]: button for name, button in buttons.items()}
     edit = next(a.menu() for a in window.menuBar().actions() if a.text() == "&Edit")
     menu = {a.text(): a for a in edit.actions() if a.text() in ("&Undo", "&Redo")}
     return buttons, menu
@@ -165,3 +169,23 @@ def test_undo_and_redo_follow_the_history(window, qt):
     menu["&Redo"].trigger()
     qt.processEvents()
     assert enabled() == (True, False, True, False)
+
+
+def test_undo_and_redo_are_on_every_tab_and_page_with_the_ribbon(window, qt):
+    """G20: Undo and Redo sit with the quick tools above the groups, whatever the tab."""
+    buttons, _menu = _history(window)
+    assert set(buttons) == {"Undo", "Redo"}
+    ribbon = window._toolbar
+    for index in range(ribbon.tabs.count()):
+        ribbon.tabs.setCurrentIndex(index)
+        qt.processEvents()
+        assert all(button.isVisible() for button in buttons.values()), ribbon.tabs.tabText(index)
+        for group in ribbon.page(index).groups:
+            assert group.caption.text() != "History"
+    window.show_page(PRACTICE)
+    qt.processEvents()
+    assert all(button.isVisible() for button in buttons.values())
+    window._editor.textCursor().insertText("% a note\n")
+    qt.processEvents()
+    assert buttons["Undo"].isEnabled() and not buttons["Redo"].isEnabled()
+    window.show_page(WRITE)

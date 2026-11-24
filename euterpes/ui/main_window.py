@@ -475,25 +475,31 @@ class MainWindow(QMainWindow):
             ("new", "", self.new_file, _("Start a new score (Ctrl+N)")),
             ("open", "", self.open_dialog, _("Open a score (Ctrl+O)")),
             ("save", "", self.save, _("Save the score (Ctrl+S)")),
+            ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
+            ("redo", "", self._editor.redo, _("Redo (Ctrl+Y)")),
             None,
             ("import", _("Import"), self.import_dialog, _("Bring in MusicXML, MIDI or a scan")),
             ("record", _("Record"), self.record_dialog, _("Play and get the notes written")),
             ("export", _("Export"), None, _("Save as PDF, a picture, MIDI or LilyPond")),
         ]
+        corner: dict[str, QToolButton] = {}
         for tool in quick:
             if tool is None:
                 line = QFrame()
                 line.setFrameShape(QFrame.Shape.VLine)
                 ribbon.add_corner(line)
             else:
-                ribbon.add_corner(self._tool(*tool))
+                corner[tool[0]] = self._tool(*tool)
+                ribbon.add_corner(corner[tool[0]])
+        # Undo and Redo sit with the quick tools, so every tab has them, as in a word processor.
+        self._follow_history(corner["undo"], corner["redo"])
         self._palette.fill(pages)
         self._edit_groups(pages)
         self._view_groups(pages["view"])
         return ribbon
 
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
-        """The clipboard and undo groups of the Write tab, and transposing on the Score tab."""
+        """The Write tab's clipboard and words; the Score tab's titles and transposing."""
         clipboard = pages["write"].add_group(_("Clipboard"))
         clipboard.add_large(
             self._tool(
@@ -535,15 +541,6 @@ class MainWindow(QMainWindow):
                 _("Type the words under the selected note, note by note (Ctrl+L)"),
             )
         )
-        history = pages["write"].add_group(_("History"))
-        history.add_rows(
-            [
-                undo := self._tool("undo", _("Undo"), self._editor.undo, _("Undo (Ctrl+Z)")),
-                redo := self._tool("redo", _("Redo"), self._editor.redo, _("Redo (Ctrl+Y)")),
-            ],
-            rows=2,
-        )
-        self._follow_history(undo, redo)
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
             self._tool(

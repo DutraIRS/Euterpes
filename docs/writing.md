@@ -8,7 +8,7 @@ A score in Euterpes is a LilyPond `.ly` text file. You write it in two ways, sid
 
 Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.
 
-This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action.
+This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action. The **Undo** and **Redo** arrows sit at the right of the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.
 
 ## Writing in the text
 
