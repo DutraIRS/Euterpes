@@ -61,8 +61,34 @@ class SheetWriter(music: Typeface) {
         val bytes = ByteArrayOutputStream()
         document.writeTo(bytes)
         document.close()
-        return bytes.toByteArray()
+        val links = sheets.pages.map { items -> items.filterIsInstance<TextItem>().filter { it.url.isNotEmpty() }.map { link(it, z) } }
+        return PdfLinks.add(bytes.toByteArray(), links)
     }
+
+    /** Where linked words stand on a page, in points from its bottom left, as drawn at [z]. */
+    private fun link(t: TextItem, z: Float): PdfLink {
+        measure.typeface = when (t.style) {
+            'b' -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
+            'i' -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+            else -> Typeface.SERIF
+        }
+        measure.textSize = maxOf(t.size * z, 6f)
+        val width = if (t.justify > 0) t.justify * z else measure.measureText(t.text)
+        val left = t.x * z - if (t.justify > 0) 0f else when (t.anchor) {
+            'c' -> width / 2
+            'r' -> width
+            else -> 0f
+        }
+        val baseline = t.y * z
+        val metrics = measure.fontMetrics
+        val height = A4_POINTS.second.toFloat()
+        return PdfLink(
+            left / FINER, height - (baseline + metrics.descent) / FINER,
+            (left + width) / FINER, height - (baseline + metrics.ascent) / FINER, t.url,
+        )
+    }
+
+    private val measure = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** The whole score as one tall PNG, 20 pixels to the staff space unless it grows too big. */
     fun png(sheets: Sheets): ByteArray {

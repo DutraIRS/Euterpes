@@ -45,6 +45,7 @@ class TextItem(
     val anchor: Char,
     val style: Char,
     val justify: Float,
+    val url: String = "",
 ) : Primitive
 
 /** A picture a score names, top at y, set on x by its anchor. */
@@ -156,7 +157,7 @@ class Sheets(
             "c" -> CurveItem(item.floats(1, 8), item.f(9))
             "t" -> TextItem(
                 item.f(1), item.f(2), item.getString(3), item.f(4),
-                item.getString(5)[0], item.getString(6)[0], item.f(7),
+                item.getString(5)[0], item.getString(6)[0], item.f(7), item.optString(8, ""),
             )
             "i" -> PictureItem(
                 item.f(1), item.f(2), item.f(3), item.getString(4), item.getString(5)[0],

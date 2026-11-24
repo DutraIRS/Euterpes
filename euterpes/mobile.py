@@ -345,8 +345,8 @@ def primitive_json(item: Primitive, folder: Path | None = None) -> list[Any] | N
     - ``["l", x1, y1, x2, y2, width, event]``: a line with flat ends: a stem has its event.
     - ``["p", x1, y1, x2, y2, ...]``: a filled polygon.
     - ``["c", x0, y0, x1, y1, x2, y2, x3, y3, thickness]``: a tie or slur.
-    - ``["t", x, y, text, size, anchor, style, justify]``: words on a baseline; anchor is
-      ``l``, ``c`` or ``r``, style ``r``, ``b`` or ``i``.
+    - ``["t", x, y, text, size, anchor, style, justify, url]``: words on a baseline; anchor is
+      ``l``, ``c`` or ``r``, style ``r``, ``b`` or ``i``; the address it links to, or empty.
     - ``["i", x, y, height, path, anchor]``: a picture's file, top at y.
     """
     match item:
@@ -386,6 +386,7 @@ def _text_json(item: Text) -> list[Any]:
         _ANCHORS[item.anchor],
         _STYLES[item.style],
         _r(item.justify),
+        item.url,
     ]
 
 

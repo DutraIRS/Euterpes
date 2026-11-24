@@ -177,7 +177,7 @@ def test_midi_is_written_at_the_tempo_chosen(home, tmp_path):
         ),
         (
             Text(5.0, 6.0, "Minuet", 3.0, Anchor.CENTRE, TextStyle.BOLD),
-            ["t", 5.0, 6.0, "Minuet", 3.0, "c", "b", 0.0],
+            ["t", 5.0, 6.0, "Minuet", 3.0, "c", "b", 0.0, ""],
         ),
     ],
 )
