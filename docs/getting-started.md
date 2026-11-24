@@ -11,7 +11,7 @@
 ## Install
 
 1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it. Or unzip **Euterpes-Portable.zip** and run `Euterpes.exe`.
-2. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them.
+2. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them. Euterpes keeps one window: a file opened while it runs goes to that window, which asks to save your changes first and comes to the front.
 
 On Linux, install **Euterpes-Linux-amd64.deb** on Debian or Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), or unpack **Euterpes-Linux-x86_64.tar.gz** anywhere and run `Euterpes/Euterpes`. Sound needs PortAudio (`libportaudio2`), which the .deb installs; for print-quality engraving, `sudo apt install lilypond`.
 

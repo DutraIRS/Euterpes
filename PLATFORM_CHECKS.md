@@ -111,6 +111,12 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   ribbon, on every tab (Write, Marks, Score, View) and on the Practice page; greyed out until a
   change, then each takes one step. The History group is gone from the Write tab. Icons crisp at
   100 % and 150 %, light and dark (G20).
+- **One window at a time (M5):** with Euterpes open (and minimised once, behind another window
+  once), double-click a `.ly` file in the file manager (Explorer, Nautilus, Dolphin): no second
+  window or second sound; the running window comes to the front and opens the file, asking
+  first if the score has unsaved changes. Launching Euterpes from the menu again only brings it
+  forward. On GNOME and KDE Wayland, check it really comes to the front (activation token). Also
+  the built program (installer or `.deb`), and on Windows two accounts at once do not share it.
 
 - [ ] Windows
 - [ ] GNOME

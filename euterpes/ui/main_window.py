@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
+import sys
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -95,6 +97,7 @@ from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.ribbon import Ribbon, RibbonPage
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
+from euterpes.ui.single_instance import valid_token
 from euterpes.ui.staff_editor import StaffEditor
 from euterpes.ui.text_ribbon import SASH_WIDTH, CollapseButton, PanelSash
 from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
@@ -1309,6 +1312,20 @@ class MainWindow(QMainWindow):
         )
         if name:
             self.open_path(Path(name))
+
+    def handle_launch(self, message: dict[str, object]) -> None:
+        """Another launch of Euterpes asked for this window: come forward, open its file."""
+        token = message.get("activation_token")
+        if sys.platform.startswith("linux") and valid_token(token):
+            os.environ["XDG_ACTIVATION_TOKEN"] = str(token)  # Qt shows it to Wayland once
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        path = message.get("open")
+        if isinstance(path, str) and path and self._confirm_discard():
+            self.open_path(Path(path))
 
     def open_path(self, path: Path) -> None:
         """Open a score file, or say why it cannot be opened."""

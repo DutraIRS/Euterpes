@@ -34,6 +34,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- One window at a time (M5): opening a `.ly` file, or Euterpes itself, while it runs hands the
+  file to the running window, which asks to save unsaved changes, opens it and comes forward
+  (with the desktop's activation token on Wayland). A second program no longer starts with its
+  own sound stream. The socket is per user, in the private runtime folder on Linux.
 - Undo and Redo moved from the Write tab's History group to the quick tools at the right of the
   ribbon's tabs, beside New, Open and Save, so every tab has them (also while practising);
   greyed out with nothing to undo or redo, as before (G20).

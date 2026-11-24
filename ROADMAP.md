@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 14 more thought done (11 %), 46 to do (37 %). Done in all: 63 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 15 more thought done (12 %), 45 to do (36 %). Done in all: 64 %.
 
 ## A. Writing on the staff (M4)
 
@@ -671,8 +671,15 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   2026: dark style at start and live, KDE's file dialogs, the tutorial card after a theme change,
   all fixed): fractional scaling (125-200 %), keyboard layouts and input methods, Orca, and a
   real-hardware check of sound and MIDI on PipeWire.
-- [ ] **M5 One window at a time**: a second launch opens a second window, as there is no
+- [x] **M5 One window at a time**: a second launch opens a second window, as there is no
   single-instance logic; hand the file to the running window instead, as ZettelApp does.
+  *Done 2026-11-24:* `euterpes/ui/single_instance.py`, after ZettelApp's: a per-user local
+  socket (in `$XDG_RUNTIME_DIR/Euterpes`, or the Flatpak's share of it, on Linux); a launch
+  first offers its file and the Wayland activation token there and quits if a window answers.
+  The window asks to save unsaved changes, opens the file and comes forward. Tests: the
+  message, the socket's folder, a real socket round trip, junk ignored, the window opening it
+  and asking first; two real launches handed over (Debian 13, offscreen). Not yet tried from a
+  file manager (PLATFORM_CHECKS 1.6).
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
   Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
   Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in
