@@ -30,6 +30,9 @@ BARLINE_GAP = 0.9
 STRETCH_LIMIT = 0.6
 """The last line is stretched to the full width only if it is fuller than this."""
 
+COLUMN_GAP = 0.4
+"""At constant speed, the least free room between two neighbouring columns."""
+
 _THIN = 0.16
 _THICK = 0.5
 _SEPARATION = 0.4
@@ -91,15 +94,17 @@ class Planner:
         """How much narrower the first line is: room at its left for the instruments' names."""
         self._seconds_at = seconds_at
         self._time_changes = {change.position for change in self._score.times}
+        self._needs: dict[int, float] = {}
 
     def plans(self) -> list[Plan]:
         """The lines of music, each with its columns placed."""
-        lines = self._break_lines()
+        by_time = self._options.spacing is Spacing.CONSTANT_SPEED
+        lines = self._break_by_time() if by_time else self._break_lines()
         plans = []
         for number, bars in enumerate(lines):
             plan = Plan(bars, self._prefix(bars[0]), self._time_starts(bars[0]))
-            if self._options.spacing is Spacing.CONSTANT_SPEED:
-                self._place_by_time(plan)
+            if by_time:
+                self._place_by_time(plan, self._room(number))
             else:
                 last = number == len(lines) - 1
                 self._place_engraved(plan, self._justify(plan, last, self._room(number)))
@@ -137,9 +142,6 @@ class Planner:
     def _bar_width(self, bar: Bar, first: bool) -> float:
         """The natural width of a bar: what it needs at its natural spacing."""
         columns = self._analysis.columns[bar.index]
-        if self._options.spacing is Spacing.CONSTANT_SPEED:
-            seconds = self._seconds(bar.end) - self._seconds(bar.start)
-            return self._options.speed * seconds + (columns[0].lead if first else 0.0)
         changes = 0.0 if first else self._changes_width(bar)
         lead = changes + (0.0 if first else BAR_PADDING) + columns[0].lead
         return lead + _gaps(columns, 1.0) + BARLINE_WIDTHS[bar.barline]
@@ -236,19 +238,99 @@ class Planner:
         plan.right = x
         plan.final_x = plan.barlines[plan.bars[-1]]
 
-    def _place_by_time(self, plan: Plan) -> None:
+    # Constant speed ------------------------------------------------------------------------
+
+    def _speed_floor(self, index: int) -> float:
+        """The least speed a line holding this bar may have: its need, or the nominal speed."""
+        return max(self._need(index), self._options.speed, self.MIN_SPEED)
+
+    def _break_by_time(self) -> list[list[int]]:
+        """Fill lines with whole bars while they fit at the speed their busiest bar needs."""
+        bars = [bar.index for bar in self._score.bars]
+        if self._options.single_line:
+            return [bars]
+        lines: list[list[int]] = []
+        current: list[int] = []
+        speed = 0.0
+        for index in bars:
+            floor = self._speed_floor(index)
+            wide = self._time_width(current[0], index, max(speed, floor)) if current else 0.0
+            if wide > self._room(len(lines)):
+                lines.append(current)
+                current, speed = [], 0.0
+            current.append(index)
+            speed = max(speed, floor)
+        if current:
+            lines.append(current)
+        return lines
+
+    def _need(self, index: int) -> float:
+        """The speed at which no two columns of a bar touch, nor its last column the bar line.
+
+        Dense bars ask for more staff spaces a second, so a line holding one spreads out
+        instead of crushing its notes into the room a sparse bar would take.
+        """
+        if index not in self._needs:
+            bar = self._score.bars[index]
+            columns = self._analysis.columns[index]
+            need = 0.0
+            for column, following in zip(columns, [*columns[1:], None], strict=True):
+                if following is None:
+                    after = self._after(index)
+                    room = column.tail + (COLUMN_GAP + after if after else BARLINE_GAP)
+                    end = bar.end
+                else:
+                    room, end = column.tail + following.lead + COLUMN_GAP, following.onset
+                seconds = self._seconds(end) - self._seconds(column.onset)
+                if seconds > 0:
+                    need = max(need, room / seconds)
+            self._needs[index] = need
+        return self._needs[index]
+
+    def _after(self, index: int) -> float:
+        """The room from a bar line to the time it stands for: the next bar's first head.
+
+        The first note of a bar sits at the bar's own time, so its bar line, the signs a bar
+        starts with and the note's own room to the left come before that time. A bar line takes
+        no time, so it is given only the gap two notes keep, not the engraved padding. Zero
+        after the last bar.
+        """
+        if index + 1 >= len(self._score.bars):
+            return 0.0
+        following = self._score.bars[index + 1]
+        return (
+            BARLINE_WIDTHS[self._score.bars[index].barline]
+            + self._changes_width(following)
+            + COLUMN_GAP
+            + self._analysis.columns[following.index][0].lead
+        )
+
+    def _origin(self, index: int) -> float:
+        """Where the first head of a line starting with this bar stands."""
+        return self._prefix(index) + BAR_PADDING + self._analysis.columns[index][0].lead
+
+    def _time_width(self, first: int, last: int, speed: float) -> float:
+        """How wide a line from one bar to another is at a speed."""
+        start, end = self._score.bars[first], self._score.bars[last]
+        seconds = self._seconds(end.end) - self._seconds(start.start)
+        return self._origin(first) + speed * seconds + BARLINE_WIDTHS[end.barline]
+
+    def _place_by_time(self, plan: Plan, target: float) -> None:
         """Place columns so that x grows with seconds at one speed along the line.
 
-        The speed is the greatest of the nominal speed and the one that fills the line's
-        width, so a line with little music spreads out instead of contracting to the left.
+        The speed is the greatest of what the line's busiest bar needs and the one that fills
+        the line's width, so a line with little music spreads out instead of contracting to
+        the left, and one with dense music is given the room its notes take.
         """
         first = self._score.bars[plan.bars[0]]
         last = self._score.bars[plan.bars[-1]]
-        origin = plan.prefix + BAR_PADDING + self._analysis.columns[first.index][0].lead
+        origin = self._origin(first.index)
         seconds = self._seconds(last.end) - self._seconds(first.start)
-        room = max(self._options.width - origin - BARLINE_WIDTHS[last.barline], 0.0)
+        room = max(target - origin - BARLINE_WIDTHS[last.barline], 0.0)
         filling = room / seconds if seconds > 0 and not self._options.single_line else 0.0
-        speed = max(self._options.speed, filling, self.MIN_SPEED)
+        speed = max(filling, *(self._speed_floor(index) for index in plan.bars))
+        if filling:  # a lone bar too dense for any line is squeezed rather than cut off
+            speed = min(speed, max(filling, self.MIN_SPEED))
         start_seconds = self._seconds(first.start)
 
         def x_of(position: Fraction) -> float:
@@ -256,12 +338,16 @@ class Planner:
 
         for index in plan.bars:
             bar = self._score.bars[index]
-            plan.bar_starts[index] = (
-                x_of(bar.start) - BAR_PADDING - self._analysis.columns[index][0].lead
-            )
+            lead = self._analysis.columns[index][0].lead
+            if index == first.index:
+                plan.bar_starts[index] = x_of(bar.start) - BAR_PADDING - lead
+            else:
+                padding = COLUMN_GAP + self._changes_width(bar)
+                plan.bar_starts[index] = x_of(bar.start) - padding - lead
             for column in self._analysis.columns[index]:
                 plan.centres[column.onset] = x_of(column.onset)
-            plan.barlines[index] = x_of(bar.end) - BARLINE_GAP
+            after = BARLINE_GAP if index == last.index else self._after(index)
+            plan.barlines[index] = x_of(bar.end) - after
         plan.final_x = x_of(last.end)
         plan.right = max(plan.final_x, plan.barlines[last.index] + BARLINE_WIDTHS[last.barline])
 

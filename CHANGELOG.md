@@ -82,6 +82,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Constant speed crushed dense music: lines were cut at one speed for every bar, so fast notes,
+  their lyrics and the bar lines piled up (a bar line stood just before the next note's head,
+  across its accidental). Now each line moves as fast as its busiest bar needs for every note,
+  syllable and bar line to keep clear of the next, and a line ends when that no longer fits;
+  only a single bar denser than a whole line is still squeezed onto the page (B9).
 - On narrow paper, the composer's picture stands under the title and the subtitle instead of
   covering them.
 - Lyrics stand under the pedal signs, as in LilyPond, instead of among them.

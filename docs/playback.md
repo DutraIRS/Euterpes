@@ -19,7 +19,7 @@ The bar along the bottom has:
 | Tempo | The speed as a per cent of the written tempo, 25 to 400. The score is unchanged. |
 | Metronome | Starts and stops the metronome. Its arrow opens the Metronome page and sets the count-in. A small pendulum swings beside it while the metronome ticks. |
 | Loop | Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded. See [Practicing](practice.md#loop). |
-| Constant speed | Space the notes by time, so the cursor moves at one speed. |
+| Constant speed | Space the notes by time, so the cursor moves at one speed along each line. A line is as fast as its busiest bar needs, so dense passages spread out over more lines instead of crowding together. |
 | Microphone | Keep the microphone closed, whatever asks for it. |
 | Sound | Silence the whole program. |
 

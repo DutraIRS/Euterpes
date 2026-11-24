@@ -248,13 +248,22 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   the title right. *Fixed 2026-11-22:* reproduced after a dragged divide or the text hidden and
   shown on Write (the splitter kept 0 for the hidden panel); the panel gets its width back on
   the Practice page, and a library piece opens named after itself and unchanged.
-- [ ] **B9 Constant speed without clutter.** Spacing by time must not crush notes, lyrics and
+- [✓] **B9 Constant speed without clutter.** Spacing by time must not crush notes, lyrics and
   marks together or collapse the interface (`image-2.png`: the first bar's notes, ghosts and
   ornament piled up). *Done when* screenshots of the Seikilos and the Beethoven in constant
   speed show nothing overlapping. *2026-11-23, user:* it "still generally crunches everything
   together and clutters", the Beethoven sonata as evidence; as agreed before, the spacing should
   **expand** where notes are dense (each second wide enough for its busiest bar), not squeeze
   dense bars into the width of sparse ones.
+  *Done 2026-11-24:* each bar asks for the speed at which its neighbouring columns (heads,
+  accidentals, flags, dots, syllables, grace notes) keep 0.4 staff spaces apart and its bar
+  line clears the heads either side; a line takes its busiest bar's speed, and lines are cut
+  by it (`core/engraving/planning.py`). Collisions in constant speed went from 852 to none in
+  the Beethoven, 11 to none in the Seikilos (Chopin, Rachmaninoff, Debussy likewise, but for a
+  lone cadenza bar denser than any line, which is squeezed to stay on the page). The cost:
+  more lines (the Beethoven 68, against 35 engraved). Tests in
+  `tests/core/engraving/test_planning.py`; checked in the real window with the box ticked,
+  screenshots of both pieces from start to bar 104.
 - [ ] **B10 Microphone calibration.** Ask the player to play a few notes and chords and build a
   model that splits the sound into notes, and into a score.
 - [ ] **B11 Transcribe audio** (microphone, WAV, MP3) into notation, one instrument for now.
