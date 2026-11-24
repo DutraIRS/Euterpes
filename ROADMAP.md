@@ -376,6 +376,35 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   a window test (Automatic until chosen, a value applied at once); on Android checked on the
   emulator with each view. Open: an automatic value on Android, which reports no output delay
   through its public interface (`AudioTrack.getTimestamp` could time the metronome's own clicks).
+- [✓] **C18 Soundfonts downloaded, used and deleted from Options** (user, 2026-11-24:
+  "soundfont download/deletion and management in options"; downloads allowed for the presets the
+  installer offers, and "if the user has downloaded a soundfont online and wants to use it, are we
+  going to stop him?" no: any `.sf2` stays welcome). *Options ▸ Sound ▸ Free soundfonts to
+  download*: Light, Standard and Best, each with Download (progress, Cancel; streamed to disk,
+  SHA-256 checked, used at once), Use (switching keeps the others) and Delete (asks first; the
+  built-in sound takes over if it was playing); the installed list shows sizes; *Open the
+  soundfonts folder*. The addresses live in `euterpes/__init__.py` (`SOUNDFONT_DOWNLOADS`), the
+  download in `euterpes/adapters/downloads.py`; PRIVACY.md and docs/privacy.md list the request.
+  *Done 2026-11-24:* adapter tests (hash, cancel, failure, nothing left behind), window tests
+  (download, use, switch, delete, refusal, failure), and a real download of Light checked and
+  opened. Android: decided below (C19).
+- [ ] **C19 Soundfonts on Android: render first, then play** (decided with the user, 2026-11-24;
+  the alternatives are in the history of `discussion_topics.md`). Android plays through its own
+  MIDI synthesiser, which loads no soundfonts; instead of a real-time sequencer, the performance
+  is rendered with the soundfont (the desktop's `dsp/sf2.py` and `dsp/soundfont.py` carried into
+  Kotlin, as the WAV export's synthesiser was) and the recording played with `AudioTrack`.
+  *When it renders* (the user): not at every edit, only when the score is **saved** (in the
+  background, so playing after saving starts at once) or when **Play** is pressed after an
+  unsaved edit (a few seconds' wait, shown); also when the tempo is let go at a new value. *Kept
+  apart, mixed while playing*, so switching them is instant: the metronome's clicks (and, with
+  Practice, each staff). *What it costs*, accepted: a held note falls silent while Practice's
+  wait mode holds; an edit is heard after the next save or play; about 5 MB a minute of music
+  (a long piece streamed from the cache). *Later, with Practice:* a small real-time player for
+  single notes (the on-screen keyboard, the tuner's tone in a soundfont's instrument). Options on
+  Android: the three downloads (see `discussion_topics.md` on Best's size), any `.sf2` through
+  Android's file picker, Use and Delete. *Done when* a piece plays in a downloaded soundfont with
+  the cursor exact, saving then playing starts at once, an unsaved edit renders before playing,
+  and the metronome switches mid-play without a render.
 
 ## D. Import and export
 
@@ -552,7 +581,13 @@ Warn the user when conversion would lead to loss of information.
   the user customise its theme (`C:\Users\quiia\Desktop\ZettelApp`) and do the same here, on top
   of the five themes, the program's and the score's (G1, G5), with the contrast test still
   passing. *Done when* a custom theme is made, kept and applied in a UI test, and docs/options.md
-  says how.
+  says how. *Asked again 2026-11-24, with an OLED black theme* ("we need an oled black theme and
+  custom themes"), on the desktop and on Android. ZettelApp's way, to follow: a **Black** theme
+  (the dark one on true #000, for OLED screens, which then light no pixel there) beside the
+  others, and four **colours of one's own** over whatever theme is chosen (primary: buttons,
+  check boxes and accents; secondary: links; highlight: the selection; text), each a swatch
+  opening a colour picker with *Use the theme's colour* to go back; text on a chosen colour
+  stays readable (black or white, whichever contrasts more).
 - [✓] **G23 One top row on Windows, as GitHub Desktop's** (user, 2026-11-23, `image.png` against
   `image-1.png`): Windows drew its own title bar (in the user's red accent colour) over the menus.
   Now the lyre, the menus, the score's name (muted, centred) and the minimise, maximise and close

@@ -148,7 +148,9 @@
     <string name="about">%1$s %2$s for Android (alpha)</string>
     <string name="close">Close</string>
     <string name="save_title">Save the score</string>
-    <string name="save_prompt">Its title, as the library will show it under My Scores:</string>
+    <string name="save_prompt">Its title, as the library will show it:</string>
+    <string name="save_folder">In the library\'s folder:</string>
+    <string name="library_top">None: at the top of the library</string>
     <string name="saved">Saved %1$s</string>
     <string name="untitled">Untitled</string>
     <string name="confirm_title">Save the changes to %1$s?</string>

@@ -1,8 +1,8 @@
 # Your own soundfonts
 
 Euterpes plays with a small built-in synthesiser and needs nothing else. If you want a more
-natural sound, you can bring your own SoundFont 2 (`.sf2`) file. The program bundles none and
-never downloads one by itself.
+natural sound, download one of three free soundfonts from Options, or bring any SoundFont 2
+(`.sf2`) file you have. The program bundles none and downloads one only when you ask.
 
 ## From the installer
 
@@ -24,7 +24,27 @@ If the download fails or is cancelled, Euterpes is installed with its built-in s
 
 A silent install downloads nothing unless asked: `/SOUNDFONT=light`, `standard` or `best`.
 
+## Downloading one from Options
+
+Open Options and find Sound. Under *Free soundfonts to download* are the installer's three
+(Light, Standard and Best, as in the table above), each with its size and licence.
+
+- **Download** fetches it, with a progress bar and **Cancel**, from the same fixed address as the
+  installer, and keeps it only if its SHA-256 checksum is right. It plays the music at once
+  (its grand piano); the button then says *In use*.
+- **Use** switches back to one downloaded before, with nothing downloaded again. Switching never
+  deletes the others.
+- **Delete** removes it from the computer, after asking. If it was playing, the built-in sound
+  takes over.
+
+Downloaded soundfonts are kept in the `Soundfonts` folder of Euterpes's local data, beside any
+copy you added, and are listed under Installed soundfonts too. **Open the soundfonts folder**
+shows that folder, to see the files or to put others there by hand.
+
 ## Adding one
+
+Any SoundFont 2 file you have is welcome, from wherever you found it.
+
 
 Open Options and find Sound.
 
@@ -57,6 +77,7 @@ file you name). The metronome click is always the built-in one.
 ## Privacy
 
 Nothing is sent anywhere. The path to your file is kept in your preferences on this computer.
-The installer's download, when you choose one, only fetches the file from where it is published
+A download, from the installer or from Options and only when you choose one, only fetches the
+file from where it is published
 (GitHub for the light and standard ones, the MuseScore mirror at OSU Open Source Lab for the
 best one).

@@ -425,6 +425,12 @@
    "euterpes/ui/tuner.py:250"
   ]
  },
+ "about {megabytes} MB · {licence}": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:97"
+  ]
+ },
  "About {name}": {
   "plural": null,
   "where": [
@@ -458,7 +464,7 @@
  "Add a soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:83"
+   "euterpes/ui/sound_options.py:95"
   ]
  },
  "Add a soundfont under Options ▸ Sound to give the tone an instrument's sound": {
@@ -470,7 +476,7 @@
  "Add a soundfont…": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:33"
+   "euterpes/ui/sound_options.py:37"
   ]
  },
  "Add an instrument": {
@@ -586,6 +592,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:111"
+  ]
+ },
+ "Any SoundFont 2 file you have, from anywhere.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/sound_options.py:57"
   ]
  },
  "Apollo's Tuning Fork": {
@@ -742,7 +754,7 @@
  "Built-in sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:172"
+   "euterpes/ui/sound_options.py:204"
   ]
  },
  "Bursting from each note you hit, as in a rhythm game:": {
@@ -767,6 +779,12 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:221"
+  ]
+ },
+ "Cancel": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:80"
   ]
  },
  "Cantabile: singing": {
@@ -1048,7 +1066,19 @@
  "Could not copy this file: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:102"
+   "euterpes/ui/sound_options.py:114"
+  ]
+ },
+ "Could not delete it: {reason}": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:205"
+  ]
+ },
+ "Could not download it: {reason}": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:188"
   ]
  },
  "Could not import the music: {error}": {
@@ -1079,10 +1109,10 @@
  "Could not use this file: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:158",
-   "euterpes/ui/sound_options.py:98",
-   "euterpes/ui/sound_options.py:135",
-   "euterpes/ui/sound_options.py:191"
+   "euterpes/ui/sound_options.py:189",
+   "euterpes/ui/sound_options.py:110",
+   "euterpes/ui/sound_options.py:150",
+   "euterpes/ui/sound_options.py:224"
   ]
  },
  "Could not write {name}: {error}": {
@@ -1221,10 +1251,28 @@
    "euterpes/core/symbols.py:132"
   ]
  },
+ "Delete": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:104"
+  ]
+ },
  "Delete the counts kept on this computer about where practice went wrong": {
   "plural": null,
   "where": [
    "euterpes/ui/suggestions.py:48"
+  ]
+ },
+ "Delete the soundfont": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:215"
+  ]
+ },
+ "Delete {name} ({megabytes} MB) from this computer? It can be downloaded again.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:216"
   ]
  },
  "Demisemiquavers (1/32)": {
@@ -1314,7 +1362,26 @@
  "Download": {
   "plural": null,
   "where": [
+   "euterpes/ui/soundfont_downloads.py:137",
    "euterpes/ui/update_notice.py:60"
+  ]
+ },
+ "Download cancelled.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:186"
+  ]
+ },
+ "Downloading {name}…": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:157"
+  ]
+ },
+ "Downloading…": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:133"
   ]
  },
  "Drag a note up or down on the staff to change it.": {
@@ -1673,6 +1740,18 @@
    "euterpes/ui/main_window.py:1676"
   ]
  },
+ "Free General MIDI soundfonts, for a fuller sound than the built-in one. They are downloaded only when you ask, and checked before they are kept.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:86"
+  ]
+ },
+ "Free soundfonts to download": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:71"
+  ]
+ },
  "From bar": {
   "plural": null,
   "where": [
@@ -1824,6 +1903,12 @@
    "euterpes/ui/tuner_charts.py:103"
   ]
  },
+ "In use": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:135"
+  ]
+ },
  "Input delay when practicing": {
   "plural": null,
   "where": [
@@ -1845,13 +1930,13 @@
  "Installed soundfonts": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:67"
+   "euterpes/ui/sound_options.py:78"
   ]
  },
  "Instruments in the soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:58"
+   "euterpes/ui/sound_options.py:68"
   ]
  },
  "Interval": {
@@ -1869,7 +1954,7 @@
  "Keep a copy in this program's own folder": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:35"
+   "euterpes/ui/sound_options.py:39"
   ]
  },
  "Keep practicing and suggestions will appear here.": {
@@ -2402,7 +2487,7 @@
  "No soundfont: the built-in sound is used. You can add one of your own.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:168"
+   "euterpes/ui/sound_options.py:200"
   ]
  },
  "None": {
@@ -2415,7 +2500,7 @@
  "None (built-in sound)": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:207"
+   "euterpes/ui/sound_options.py:240"
   ]
  },
  "Not a duration multiplier": {
@@ -2598,6 +2683,12 @@
    "euterpes/ui/transport_bar.py:254"
   ]
  },
+ "Open the soundfonts folder": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/sound_options.py:45"
+  ]
+ },
  "Open the Tuner and play its tone, or let it listen to you.": {
   "plural": null,
   "where": [
@@ -2668,7 +2759,7 @@
  "Otherwise the file stays where it is, and is read from there when it is needed.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:48"
+   "euterpes/ui/sound_options.py:54"
   ]
  },
  "Page margins": {
@@ -2889,7 +2980,7 @@
  "Pure tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:173",
+   "euterpes/ui/sound_options.py:205",
    "euterpes/ui/tuner.py:431"
   ]
  },
@@ -2998,7 +3089,7 @@
  "Remove": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:34"
+   "euterpes/ui/sound_options.py:38"
   ]
  },
  "Remove category": {
@@ -3464,7 +3555,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/settings_dialog.py:49",
-   "euterpes/ui/sound_options.py:31"
+   "euterpes/ui/sound_options.py:35"
   ]
  },
  "Sound is analysed on this computer while the tuner listens, and never stored.": {
@@ -3482,7 +3573,7 @@
  "Sound of the music": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:68"
+   "euterpes/ui/sound_options.py:79"
   ]
  },
  "Sound of the tone": {
@@ -3494,7 +3585,7 @@
  "Sound of the tuner's tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:69"
+   "euterpes/ui/sound_options.py:80"
   ]
  },
  "Sound on: click to mute": {
@@ -3525,7 +3616,7 @@
  "SoundFont 2 files (*.sf2)": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:83"
+   "euterpes/ui/sound_options.py:95"
   ]
  },
  "Source": {
@@ -4567,6 +4658,12 @@
    "euterpes/ui/update_notice.py:133"
   ]
  },
+ "Use": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:137"
+  ]
+ },
  "Used from the next start.": {
   "plural": null,
   "where": [
@@ -4847,10 +4944,22 @@
    "euterpes/ui/practice_panel.py:339"
   ]
  },
+ "{megabytes:.0f} MB": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:181"
+  ]
+ },
  "{name} (bank {bank}, program {program})": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:185"
+   "euterpes/ui/sound_options.py:218"
+  ]
+ },
+ "{name} ({megabytes:.0f} MB)": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/sound_options.py:243"
   ]
  },
  "{name} hit an error it does not know how to handle.": {
@@ -4871,6 +4980,12 @@
    "euterpes/core/lilypond/parser.py:365"
   ]
  },
+ "{name} is ready, and plays from now on.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:191"
+  ]
+ },
  "{name} keeps a small library of pieces to try: the LilyPond source, MIDI, audio and engraved PDF of each, kept together, one folder per piece.": {
   "plural": null,
   "where": [
@@ -4881,6 +4996,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/settings_dialog.py:292"
+  ]
+ },
+ "{name} was deleted.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/soundfont_downloads.py:207"
   ]
  },
  "{name} {version} is available": {
@@ -4916,7 +5037,7 @@
  "{presets} presets, {instruments} instruments.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:179"
+   "euterpes/ui/sound_options.py:212"
   ]
  },
  "{tempo} a minute": {

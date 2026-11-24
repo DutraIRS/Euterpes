@@ -257,35 +257,47 @@ def test_new_starts_from_the_desktop_s_blank_score(home):
         mobile.save_score(BLANK_SCORE)  # a new score has no place yet: it needs a title
 
 
-def test_a_new_score_saved_under_a_title_becomes_the_player_s_own_and_saves_back(home):
+def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_back(home):
     mobile.new_score()
     saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))
     assert saved == {"slug": "my-first-song", "title": "My First Song"}
-    path = home / "Euterpes" / "Library" / "my-scores" / "my-first-song" / "my-first-song.ly"
+    path = home / "Euterpes" / "Library" / "my-first-song" / "my-first-song.ly"
     assert path.read_text(encoding="utf-8") == "{ c'1 }"
     mobile.save_score("{ d'1 }")
     assert path.read_text(encoding="utf-8") == "{ d'1 }"
     tree = json.loads(mobile.library_tree())
-    mine = tree["folders"][0]  # the player's own shelf heads the tree, before the eras
-    assert mine["name"] == "My Scores"
-    assert mine["pieces"][0]["title"] == "My First Song"
+    assert "My First Song" in [piece["title"] for piece in tree["pieces"]]
+    assert "My Scores" not in [folder["name"] for folder in tree["folders"]]  # no such shelf
     # Opened again from the library, it still saves back where it is.
     assert json.loads(mobile.open_piece("my-first-song"))["own"] is True
     mobile.save_score("{ e'1 }")
     assert path.read_text(encoding="utf-8") == "{ e'1 }"
 
 
-def test_a_bundled_piece_opens_as_a_copy_and_keeps_its_pictures_when_saved(home):
-    assert json.loads(mobile.open_piece("seikilos-epitaph"))["own"] is False
+def test_a_new_score_goes_in_the_folder_chosen(home):
+    mobile.new_score()
+    saved = json.loads(mobile.save_new("{ c'1 }", "Étude", "Romantic/My Études"))
+    folder = home / "Euterpes" / "Library" / "romantic" / "my-etudes" / saved["slug"]
+    assert (folder / f"{saved['slug']}.ly").is_file()
+
+
+def test_the_library_is_the_player_s_own_so_a_piece_saves_back(home):
+    opened = json.loads(mobile.open_piece("seikilos-epitaph"))
+    assert opened["own"] is True
+    mobile.save_score(opened["text"] + "% mine\n")
+    path = mobile.library().path_of("seikilos-epitaph", "ly")
+    assert path.read_text(encoding="utf-8").endswith("% mine\n")
+    assert (path.parent / "seikilos.png").is_file()  # its picture stays beside it
+
+
+def test_a_new_score_cannot_be_saved_back_before_it_has_a_title(home):
+    mobile.new_score()
     with pytest.raises(RuntimeError):
-        mobile.save_score("{ c'1 }")  # the bundled original is never written over
-    text = json.loads(mobile.open_piece("seikilos-epitaph"))["text"]
-    saved = json.loads(mobile.save_new(text, "The Epitaph of Seikilos"))
-    assert saved["slug"] == "the-epitaph-of-seikilos"
-    folder = home / "Euterpes" / "Library" / "my-scores" / saved["slug"]
-    assert (folder / "seikilos.png").is_file()
-    again = json.loads(mobile.save_new(text, "The Epitaph of Seikilos"))
-    assert again["slug"] == "the-epitaph-of-seikilos-2"  # a second copy keeps the first
+        mobile.save_score("{ c'1 }")
+    first = json.loads(mobile.save_new("{ c'1 }", "Song"))
+    mobile.new_score()
+    again = json.loads(mobile.save_new("{ d'1 }", "Song"))
+    assert (first["slug"], again["slug"]) == ("song", "song-2")  # the first is kept
 
 
 class _Squares:

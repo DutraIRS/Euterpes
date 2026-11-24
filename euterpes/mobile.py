@@ -85,8 +85,8 @@ class _Open:
 
 _open: _Open | None = None
 _own: str | None = None
-"""The slug of the player's own piece that is open, which Save writes back to; None for a new
-score or a bundled piece, which are saved as a new piece under a title."""
+"""The slug of the library piece that is open, which Save writes back to; None for a new score,
+which is saved as a new piece under a title."""
 _taps = TapTempo()
 _clips: list[Clip] = []
 """What Copy last kept, to paste."""
@@ -135,9 +135,7 @@ def seed_library(shelf: Library) -> int:
 def library_tree() -> str:
     """The library's folders and pieces as one JSON tree, folders in Title Case as on desktop."""
     shelf = library()
-    tree = _node(group_tree(shelf.entries(), folders=shelf.folders()), ())
-    tree["folders"].sort(key=lambda folder: folder["path"] != [MY_SCORES])  # the player's own first
-    return json.dumps(tree)
+    return json.dumps(_node(group_tree(shelf.entries(), folders=shelf.folders()), ()))
 
 
 def _node(node: LibraryNode, parts: tuple[str, ...]) -> dict[str, Any]:
@@ -160,16 +158,13 @@ def _piece(piece: LibraryPiece) -> dict[str, Any]:
     }
 
 
-MY_SCORES = "my-scores"
-"""The library folder the player's own scores are saved in: "My Scores" on the screen."""
-
-
 def open_piece(slug: str) -> str:
     """Open a library piece's LilyPond text, as :func:`open_text` does.
 
-    A piece of the player's own (under :data:`MY_SCORES`) is saved back where it is; a bundled
-    piece opens as a copy, as on the desktop, so saving it keeps the original. The JSON says
-    which, as ``own``.
+    The library is the player's own, the pieces it began with included: a piece opened from it
+    is saved back where it is. (The desktop opens a copy instead, since its Save can write
+    anywhere on the computer; a phone keeps its scores in the library.) The JSON says so, as
+    ``own``.
 
     Raises:
         FileNotFoundError: If the library has no LilyPond text for the piece.
@@ -180,8 +175,8 @@ def open_piece(slug: str) -> str:
     if path is None:
         raise FileNotFoundError(f"the library has no score for {slug}")
     shown = json.loads(open_text(path.read_text(encoding="utf-8"), str(path.parent)))
-    _own = slug if MY_SCORES in path.relative_to(shelf.root).parts else None
-    return json.dumps({**shown, "own": _own is not None})
+    _own = slug
+    return json.dumps({**shown, "own": True})
 
 
 def new_score() -> str:
@@ -192,22 +187,23 @@ def new_score() -> str:
 
 
 def save_score(text: str) -> str:
-    """Save the text over the player's own piece that is open. Returns JSON with its slug.
+    """Save the text over the library piece that is open. Returns JSON with its slug.
 
     Raises:
-        RuntimeError: If the score is new or a bundled piece: it needs :func:`save_new` first.
+        RuntimeError: If the score is new: it needs :func:`save_new` first.
     """
     path = library().path_of(_own, SCORE_SUFFIX.lstrip(".")) if _own else None
     if path is None:
-        raise RuntimeError("the score is not one of the player's own yet")
+        raise RuntimeError("the score is not in the library yet")
     path.write_text(text, encoding="utf-8")
     return json.dumps({"slug": _own})
 
 
-def save_new(text: str, title: str) -> str:
-    """Save the text as a new piece of the player's own, under :data:`MY_SCORES`.
+def save_new(text: str, title: str, folder: str = "") -> str:
+    """Save the text as a new piece of the library, in ``folder`` or at its top.
 
-    The pictures beside the score come too, so a copy of a bundled piece still shows them.
+    ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
+    (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too.
     Later saves go to the new piece. Returns JSON with its slug and title.
     """
     global _own, _open
@@ -218,12 +214,13 @@ def save_new(text: str, title: str) -> str:
         title=name,
         composer=parse(text).score.header_field("composer"),
     )
-    folder = _open.folder if _open is not None else None
-    pictures = sorted(folder.glob("*.png")) if folder is not None else []
+    beside = _open.folder if _open is not None else None
+    pictures = sorted(beside.glob("*.png")) if beside is not None else []
+    under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
     with tempfile.TemporaryDirectory(prefix="euterpes-save-") as scratch:
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
-        shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, MY_SCORES, pictures)
+        shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, under, pictures)
     _own = piece.slug
     if _open is not None:  # its pictures are now looked for in the new piece's folder
         _open = replace(_open, folder=shelf.find(piece.slug))

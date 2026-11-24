@@ -266,6 +266,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
 
+    /** Every folder of the library, depth first: its path (`romantic/chopin`) and its name shown. */
+    fun libraryFolders(): List<Pair<String, String>> {
+        val found = mutableListOf<Pair<String, String>>()
+        fun walk(folder: LibraryFolder, names: List<String>) {
+            for (inner in folder.folders) {
+                val shown = names + inner.name
+                found += inner.path.joinToString("/") to shown.joinToString(" › ")
+                walk(inner, shown)
+            }
+        }
+        library?.let { walk(it, emptyList()) }
+        return found
+    }
+
     /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
     fun openPiece(slug: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
         scope.launch {
@@ -309,7 +323,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** The text as last opened or saved: the score has changes while its text differs. */
     private var savedText by mutableStateOf("")
 
-    /** Whether the open score is one of the player's own, which Save writes back to. */
+    /** Whether the open score is in the library, which Save writes back to; false for a new one. */
     private var ownPiece = false
     val dirty: Boolean get() = scoreText != savedText
 
@@ -349,13 +363,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    /** Save the score as a new piece of the player's own, under "My Scores", with a title. */
-    fun saveAs(name: String) {
+    /** Save a new score into the library under a title, in a folder of it (a path) or at its top. */
+    fun saveAs(name: String, folder: String = "") {
         val text = scoreText
         val then = afterSave
         afterSave = null
         scope.launch {
-            val saved = guarded { JSONObject(Core.call("save_new", text, name)) } ?: return@launch
+            val saved = guarded { JSONObject(Core.call("save_new", text, name, folder)) } ?: return@launch
             savedText = text
             ownPiece = true
             title = saved.getString("title")

@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Free soundfonts in *Options ▸ Sound* (C18): download Light, Standard or Best with a progress
+  bar (checked against its SHA-256, used at once), switch between them, delete them; your own
+  `.sf2` files stay as welcome as before. The only network request besides the update check, and
+  only when you press Download.
 - *Picture behind the sound* in Options ▸ Sound, on the desktop and on Android (C17): the
   cursor, the pendulums and every other view of the beat wait for the sound to be heard, since
   a sound card plays it a little after it is handed over. Automatic on the desktop (as long as

@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -135,11 +136,17 @@ private fun KeyDialog(state: AppState, close: () -> Unit) {
     )
 }
 
-/** Save's question for a score not yet the player's own: the title it is kept under. */
+/**
+ * Save's question for a new score: the title it is kept under, and the folder of the library
+ * it joins (as the desktop's "add to library" asks), the library's top unless one is chosen.
+ */
 @Composable
 private fun SaveDialog(state: AppState, close: () -> Unit) {
     val palette = colours
     var written by remember { mutableStateOf(state.title) }
+    val folders = remember(state.library) { state.libraryFolders() }
+    var folder by remember { mutableIntStateOf(0) }
+    val top = stringResource(R.string.library_top)
     val cancel = {
         close()
         state.cancelSaveAs()
@@ -157,13 +164,20 @@ private fun SaveDialog(state: AppState, close: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                Text(
+                    stringResource(R.string.save_folder),
+                    color = palette.textSecondary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+                )
+                Choice(listOf(top) + folders.map { it.second }, folder, { folder = it })
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     close()
-                    state.saveAs(written)
+                    state.saveAs(written, folders.getOrNull(folder - 1)?.first.orEmpty())
                 },
                 enabled = written.isNotBlank(),
             ) { Text(stringResource(R.string.save_score), color = palette.accent) }

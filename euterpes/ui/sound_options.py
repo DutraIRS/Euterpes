@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -21,7 +23,9 @@ from PySide6.QtWidgets import (
 from euterpes import settings
 from euterpes.dsp.sf2 import SoundFont, SoundfontError
 from euterpes.i18n import _
+from euterpes.paths import ensure_dir
 from euterpes.ui import soundfonts
+from euterpes.ui.soundfont_downloads import SoundfontDownloads
 
 
 class SoundOptions(QGroupBox):
@@ -38,6 +42,8 @@ class SoundOptions(QGroupBox):
         self.tuner = QComboBox()
         self.presets = QListWidget()
         self.status = QLabel()
+        self.folder_button = QPushButton(_("Open the soundfonts folder"))
+        self.downloads = SoundfontDownloads()
         self._build()
         self.refresh()
 
@@ -48,7 +54,11 @@ class SoundOptions(QGroupBox):
             _("Otherwise the file stays where it is, and is read from there when it is needed.")
         )
         self.add_button.clicked.connect(self._ask_for_file)
+        self.add_button.setToolTip(_("Any SoundFont 2 file you have, from anywhere."))
         self.remove_button.clicked.connect(self.remove)
+        self.folder_button.clicked.connect(self._open_folder)
+        self.downloads.use_requested.connect(self.use_font)
+        self.downloads.deleted.connect(self._deleted)
         self.installed.activated.connect(self._switch_font)
         self.playback.activated.connect(
             lambda: self._chosen(settings.SOUNDFONT_PLAYBACK, self.playback)
@@ -62,6 +72,7 @@ class SoundOptions(QGroupBox):
         buttons = QHBoxLayout()
         buttons.addWidget(self.add_button)
         buttons.addWidget(self.remove_button)
+        buttons.addWidget(self.folder_button)
         buttons.addStretch(1)
         form = QFormLayout()
         form.addRow(_("Installed soundfonts"), self.installed)
@@ -69,6 +80,7 @@ class SoundOptions(QGroupBox):
         form.addRow(_("Sound of the tuner's tone"), self.tuner)
         column = QVBoxLayout(self)
         column.addWidget(self.file_name)
+        column.addWidget(self.downloads)  # the easy way first, then a file of one's own
         column.addLayout(buttons)
         column.addWidget(self.copy)
         column.addWidget(self.presets)
@@ -127,10 +139,13 @@ class SoundOptions(QGroupBox):
     def _switch_font(self) -> None:
         """Switch to a different installed soundfont without re-adding it."""
         path = self.installed.currentData()
-        if not path:
-            return
+        if path:
+            self.use_font(Path(path))
+
+    def use_font(self, path: Path) -> None:
+        """Play an installed or downloaded soundfont, keeping every other one on the disk."""
         try:
-            font = soundfonts.open_font(Path(path))
+            font = soundfonts.open_font(path)
         except SoundfontError as error:
             self.status.setText(_("Could not use this file: {reason}").format(reason=error))
             return
@@ -139,6 +154,22 @@ class SoundOptions(QGroupBox):
         settings.put(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
         self._changed()
+
+    def _deleted(self, path: Path) -> None:
+        """A downloaded soundfont was deleted: if it was playing, the built-in sound takes over."""
+        if settings.get(settings.SOUNDFONT_PATH) == str(path):
+            for key in (
+                settings.SOUNDFONT_PATH,
+                settings.SOUNDFONT_PLAYBACK,
+                settings.SOUNDFONT_TUNER,
+            ):
+                settings.put(key, "")
+        self._changed()
+
+    def _open_folder(self) -> None:
+        """Show the program's soundfont folder, to see, add or delete files by hand."""
+        folder = ensure_dir(soundfonts.copies_dir())
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def _keep_tuner_preset(self, font: SoundFont) -> None:
         """Keep the tuner's preset across a font change: the same one, else the playback one.
@@ -164,6 +195,7 @@ class SoundOptions(QGroupBox):
         path = settings.get(settings.SOUNDFONT_PATH)
         font, problem = self._read(path)
         self._fill_installed(path)
+        self.downloads.refresh(path)
         self.file_name.setText(
             path or _("No soundfont: the built-in sound is used. You can add one of your own.")
         )
@@ -174,6 +206,7 @@ class SoundOptions(QGroupBox):
         ):
             self._fill(box, font, plain, settings.get(key))
         self.presets.clear()
+        self.presets.setVisible(font is not None)  # an empty list says nothing
         if font is not None:
             self.status.setText(
                 _("{presets} presets, {instruments} instruments.").format(
@@ -206,7 +239,11 @@ class SoundOptions(QGroupBox):
         self.installed.clear()
         self.installed.addItem(_("None (built-in sound)"), "")
         for font_path in soundfonts.installed_fonts():
-            self.installed.addItem(font_path.name, str(font_path))
+            megabytes = font_path.stat().st_size / 1_000_000
+            label = _("{name} ({megabytes:.0f} MB)").format(
+                name=font_path.name, megabytes=megabytes
+            )
+            self.installed.addItem(label, str(font_path))
         if current_path:
             index = self.installed.findData(current_path)
             if index >= 0:
