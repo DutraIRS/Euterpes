@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23, night):** 63 of 122 done beyond doubt (52 %), 12 more thought done (10 %), 47 to do (39 %). Done in all: 61 %. (The user's 2026-11-23 list added ten items and reopened B6 and C14.)
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 13 more thought done (10 %), 47 to do (38 %). Done in all: 62 %.
 
 ## A. Writing on the staff (M4)
 
@@ -337,10 +337,14 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   start beating while held, before the release. The test passes, so it does not do what the user
   does: drive the real mouse path (press, drag, hold still, release) and listen to the click
   generator, not only the switch.
-- [ ] **C15 Playback tempo above 200 %** (user, 2026-11-23: "why can't it be more than
+- [x] **C15 Playback tempo above 200 %** (user, 2026-11-23: "why can't it be more than
   200 %?"). Find why the bottom bar's tempo stops at 200 % and raise it (to 400 %, or as far as
   the scheduler keeps notes in time). *Done when* a test plays at the new top speed with every
   note on time.
+  *Done 2026-11-24:* only the spin box stopped it; the scheduler's look-ahead is in clock time
+  and gives each cue its exact time, so 400 % is safe. A scheduler test plays a scale at 400 %
+  with every note at a quarter of its written time; a window test sets the box to 400 %. Not yet
+  heard in the window (PLATFORM_CHECKS 1.6).
 - [ ] **C16 A sound for each instrument: labels in the score, sounds in Options** (decided with
   the user, 2026-11-23).
   - *The label is LilyPond's own `midiInstrument`*, in a staff's or voice's `\with` or as

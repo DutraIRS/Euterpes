@@ -5,8 +5,7 @@ platform session can be done start to finish without asking what to look at. It 
 `WINDOWS_CHECKS.md` and is kept up to date with every change that touches the interface, theming,
 files, sound or packaging. Checked items are removed once the release they belong to ships.
 
-Last updated: 23 November 2026 (the Linux port, the GNOME and KDE fixes, the tutorial card's
-paragraphs).
+Last updated: 24 November 2026 (small roadmap items, section 1.6).
 
 ## How to work through it
 
@@ -101,6 +100,15 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   mark boxed and bold. TimGM6mb starts on Piano 1, in General MIDI order. MusicXML written by
   Audiveris (no MuseScore here) from three seed PDFs: every staff in time to the end. Composition:
   its window test passes and the page draws right.
+- [ ] GNOME
+- [ ] KDE
+
+### 1.6 Since 24 November (branch `roadmap-small-items`)
+
+- **Tempo up to 400 %:** the bottom bar's Tempo box reaches 400 %; play the minuet there and the
+  notes stay even, none dropped or bunched (C15).
+
+- [ ] Windows
 - [ ] GNOME
 - [ ] KDE
 

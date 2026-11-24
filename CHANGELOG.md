@@ -32,6 +32,11 @@ All notable changes to Euterpes are documented here. The format follows
 - The Documents folder on Linux is the one the desktop names (it may be translated, such as
   `~/Documentos`), and LilyPond is also found where the official Linux download is unpacked.
 
+### Changed
+
+- The bottom bar's Tempo goes up to 400 % of the written tempo (it stopped at 200 %); every note
+  is still sent with its exact time (C15).
+
 ### Fixed
 
 - A key or time change from the Score tab went to the selected note's staff only, so a piano

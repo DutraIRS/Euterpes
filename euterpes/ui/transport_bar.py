@@ -52,6 +52,11 @@ def _tool(name: str, tip: str, checkable: bool = False) -> QToolButton:
     return button
 
 
+TEMPO_RANGE = (25, 400)
+"""The slowest and fastest playing, in per cent of the written tempo. Every cue is given its
+exact clock time ahead of playing, so the fastest is limited by ears, not by the scheduler."""
+
+
 class TransportBar(QWidget):
     """The row of controls at the bottom of the window."""
 
@@ -106,7 +111,7 @@ class TransportBar(QWidget):
         self.show_metronome(False)
 
     def _build(self) -> None:
-        self._tempo.setRange(25, 200)
+        self._tempo.setRange(*TEMPO_RANGE)
         self._tempo.setSingleStep(5)
         self._tempo.setValue(100)
         self._tempo.setSuffix(" %")
