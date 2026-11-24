@@ -32,6 +32,7 @@ from euterpes.core.lilypond.note_edits import (
     insert_command,
     make_repeat,
     move,
+    move_in_time,
     move_many,
     move_to_staff,
     paste_after,
@@ -119,6 +120,7 @@ class StaffEditor(QObject):
         view.drag_moved.connect(self._dragging)
         view.note_dragged.connect(self._dragged)
         view.staff_dragged.connect(self._staff_dragged)
+        view.note_shifted.connect(self._shifted)
         view.place_clicked.connect(self._place_clicked)
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
@@ -181,6 +183,37 @@ class StaffEditor(QObject):
             self._edit(move_many, list(self.chosen), steps, keep=True)
         else:
             self._edit(move, event_id, note, steps)
+
+    def _shifted(self, event_id: int, position: Fraction) -> None:
+        """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""
+        score = self._document().score
+        home = next(
+            (
+                (staff_index, voice_index)
+                for staff_index, staff in enumerate(score.staves)
+                for voice_index, voice in enumerate(staff.voices)
+                if any(e.id == event_id for e in voice.events)
+            ),
+            None,
+        )
+        if home is None:
+            return
+        events = score.staves[home[0]].voices[home[1]].events
+        target = next(
+            (e for e in events if not e.grace and e.onset <= position < e.onset + e.length), None
+        )
+        if target is None or target.id == event_id:
+            return
+        self._edit(move_in_time, event_id, target.id)
+        after = self._document().score
+        if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):
+            landed = [
+                e.id
+                for e in after.staves[home[0]].voices[home[1]].events
+                if e.onset == target.onset and e.notes
+            ]
+            if landed:
+                self._choose(landed[:1])  # the moved note stays selected, where it went
 
     def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
         """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""

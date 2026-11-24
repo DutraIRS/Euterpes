@@ -50,6 +50,7 @@ Stop typing for a moment and the staff follows. The bottom bar plays the music y
 
 - Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
 - **Up** and **Down** move the selection a step. **Ctrl+Up** and **Ctrl+Down** move it an octave.
+- Drag a note **sideways** to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.
 
 ### The palette
 

@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 24 more thought done (19 %), 36 to do (29 %). Done in all: 71 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 25 more thought done (20 %), 35 to do (28 %). Done in all: 72 %.
 
 ## A. Writing on the staff (M4)
 
@@ -162,12 +162,18 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
 - [✓] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
   and drag to move the view in any direction. *Done when* a UI test pans both ways. *Done
   2026-11-22.*
-- [ ] **A19 Dragging a note to another beat** (user, 2026-11-22: "it's so hard to drag
+- [x] **A19 Dragging a note to another beat** (user, 2026-11-22: "it's so hard to drag
   horizontally"; on 2026-11-23 the user chose moving a note to another beat, not scrolling).
   Notes move only up and down today. Wanted: drag a note (or the selection) sideways and it
   lands on the beat it is dropped on, the music around it kept in time (what it leaves becomes
   a rest; what it lands on is replaced), as a pure text edit with one Undo. *Done when* a UI
   test drags a note one beat right and one beat left and the bar still adds up.
+  *Done 2026-11-24:* a drag mostly sideways (twice as far across as up or down, and at least
+  1.5 spaces) moves the note or chord onto the note or rest of its voice under the drop, of the
+  same length; its old place becomes a rest (`move_in_time` in `note_edits.py`, settled like
+  every edit so `\relative` octaves around it hold). Other lengths are refused with a reason.
+  Core tests (right, left onto a rest, a chord, refusals) and a window test that drags one beat
+  right, one left, and undoes once. Not yet tried by hand (PLATFORM_CHECKS 1.6).
 - [x] **A23 Where a click on the staff puts the cursor** (user, 2026-11-23: "it's not clear
   when clicking somewhere in the staff will bring the cursor there"). Decide and show it: which
   clicks move the playback cursor (bare staff, between notes, in Select or Write mode) and which

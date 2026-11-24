@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Drag a note sideways to move it to another beat of its voice: it replaces the note or rest of
+  the same length there and leaves a rest, as one text edit and one Undo (A19).
 - Options ▸ General: an accent colour and a text colour of your own over any theme, kept between
   sessions, with the text on the accent made black or white to stay readable (G22).
 - `\espressivo` is drawn on the staff, as LilyPond draws it: a little crescendo and diminuendo

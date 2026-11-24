@@ -104,6 +104,8 @@ BOUNCE_SPACES = 2.2
 """How high the bouncing cursor rises between two notes, in staff spaces."""
 
 FOLLOW_TOP = 12.0
+SHIFT_MINIMUM = 1.5
+"""How far sideways, in staff spaces, a drag must go to move a note to another beat."""
 HAND_SCROLL_HOLD = 4.0
 """Seconds a hand scroll keeps playback from moving the view, unless the cursor comes back."""
 """Follow mode: the least room above the line, in pixels, when the view cannot centre it."""
@@ -177,6 +179,8 @@ class ScoreView(QWidget):
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
     staff_dragged = Signal(int, int, int)
+    note_shifted = Signal(int, object)
+    """A note dragged sideways and let go: its event id, and the written position it landed on."""
     """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_toggled = Signal(int)
     """Shift or Ctrl and a click on an event: add it to the selection or take it out."""
@@ -1246,6 +1250,7 @@ class ScoreView(QWidget):
                 hit.event_id,
                 hit.note,
                 event.position().y(),
+                start_x=event.position().x(),
                 system=place.system if place else -1,
                 staff=place.staff if place else -1,
                 pane=self._pane_at(event.position()),
@@ -1406,6 +1411,8 @@ class ScoreView(QWidget):
             self._finish_band(*band)
         drag, self._drag = self._drag, None
         self.unsetCursor()
+        if drag is not None and self._shifted(drag, event.position()):
+            return
         if drag is not None and drag.cross is not None:
             self.update()
             self.staff_dragged.emit(drag.event_id, drag.cross, drag.steps)
@@ -1413,6 +1420,20 @@ class ScoreView(QWidget):
         if drag is not None and drag.steps:
             self.update()
             self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
+
+    def _shifted(self, drag: _Drag, end: QPointF) -> bool:
+        """A drag mostly sideways, of more than a note's width: move the note in time (A19)."""
+        across = end.x() - drag.start_x
+        down = end.y() - drag.start_y
+        if abs(across) < SHIFT_MINIMUM * self._zoom or abs(across) < 2 * abs(down):
+            return False
+        found = self._to_layout(end)
+        place = self._layout.place_at(*found) if found is not None and self._layout else None
+        if place is None:
+            return False
+        self.update()
+        self.note_shifted.emit(drag.event_id, place.position)
+        return True
 
     def _finish_band(self, start: QPointF, end: QPointF, extend: bool) -> None:
         """A rectangle selects the events it touches; a mere click reports its place."""
@@ -1532,6 +1553,8 @@ class _Drag:
     """Where the note would land on the staff it goes to: half spaces above the middle line."""
     ghost_y: float = 0.0
     """Where the mouse is, in pixels of the view: the crossing ghost follows it."""
+    start_x: float = 0.0
+    """Where the press was across, in pixels: a drag mostly sideways moves the note in time."""
 
 
 _KEYS = {

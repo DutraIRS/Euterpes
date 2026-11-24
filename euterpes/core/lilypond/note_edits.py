@@ -262,6 +262,47 @@ def set_pitch(document: Document, event_id: int, note: int, pitch: Pitch) -> Tex
     return _settle(document, edits, {event_id}, written.name_span.start)
 
 
+def move_in_time(document: Document, event_id: int, target_id: int) -> TextEdit:
+    """Move a note or chord onto another beat of its voice, in place of what is there (A19).
+
+    The target is the note or rest of the same voice and length that the note is dropped on: it
+    is replaced, and the note's old place becomes a rest, so every bar still adds up.
+
+    Raises:
+        EditError: If the two are not in one voice, are of different lengths, or are not
+            written on their own.
+    """
+    if event_id == target_id:
+        raise EditError(N_("Drop the note on another beat"))
+    event, syntax, span = _event(document, event_id)
+    target, target_syntax, target_span = _event(document, target_id)
+    if event.kind is not EventKind.NOTE or not event.notes:
+        raise EditError(N_("Only a written note can be moved"))
+    if target.kind not in (EventKind.NOTE, EventKind.REST):
+        raise EditError(N_("Drop the note on a note or a rest"))
+    if not any(
+        event in voice.events and target in voice.events
+        for staff in document.score.staves
+        for voice in staff.voices
+    ):
+        raise EditError(N_("A note moves along its own voice only"))
+    if event.length != target.length or event.tuplets != target.tuplets:
+        raise EditError(N_("Drop the note on a note or rest as long as itself"))
+    if any(written.check is not None for written in syntax.pitches):
+        raise EditError(N_("This note has an octave check; change it in the text"))
+    reference = target_syntax.reference
+    words = []
+    for note in event.notes:
+        words.append(_spelled(note.pitch, target_syntax, reference))
+        reference = _written(note.pitch, target_syntax)
+    pitch = words[0] if len(words) == 1 else "<" + " ".join(words) + ">"
+    edits: list[_Edit] = [
+        (span.start, syntax.duration_at, "r"),
+        (target_span.start, target_syntax.duration_at, pitch),
+    ]
+    return _settle(document, edits, {event_id, target_id}, target_span.start)
+
+
 def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:
     """Move a note up or down the staff by steps, taking the accidental of the key signature.
 

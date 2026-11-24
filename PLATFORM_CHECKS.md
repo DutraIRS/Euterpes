@@ -145,6 +145,10 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   the green stays; Text colour likewise; close and restart: kept; **Use the theme's colour**
   undoes it. The colour picker is the desktop's own (Windows, GNOME, KDE) and opens on the
   current colour; a very light accent gets black text on it, a dark one white.
+- **Drag a note to another beat (A19):** Select mode, the minuet's bar 2: drag the D sideways onto
+  the next G: the D is on beat 2, a rest on beat 1, the text changed to match; drag it back; Ctrl+Z
+  undoes one move. A drag of different lengths says why it is refused. With a touchpad and a
+  mouse; a slightly slanted drag should still count as sideways.
 
 - [ ] Windows
 - [ ] GNOME
