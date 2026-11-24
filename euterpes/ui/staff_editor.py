@@ -19,6 +19,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.engraving import Place
 from euterpes.core.engraving.notation import pitch_at
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.commands import altered as _altered
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
     Clip,
@@ -40,7 +41,6 @@ from euterpes.core.lilypond.note_edits import (
     paste_after,
     rehearsal_markup,
     rest_of,
-    set_alteration,
     set_duration,
     set_dynamic,
     set_pedal,
@@ -55,7 +55,7 @@ from euterpes.core.lilypond.note_edits import (
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff, Voice
 from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
-from euterpes.i18n import N_, _
+from euterpes.i18n import _
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import Palette
 from euterpes.ui.score_view import ScoreView
@@ -605,24 +605,6 @@ class StaffEditor(QObject):
         midi = pitch.midi
         self._sound(midi, 90)
         QTimer.singleShot(PREVIEW_MS, lambda: self._sound(midi, 0) if self._sound else None)
-
-
-def _altered(document: Document, event_id: int, command: str) -> TextEdit:
-    """A sharp, flat or natural for one note: one step more, a double one, or none.
-
-    A natural on a note that has no accidental prints one as a reminder (``!``), or stops.
-    """
-    event = next(e for e in document.score.events() if e.id == event_id)
-    if not event.notes:
-        raise EditError(N_("Only a note can have an accidental"))
-    current = event.notes[0].pitch.alter
-    if command == "natural" and current == 0:
-        return toggle_reminder(document, event_id, "!")
-    if command in _DOUBLES:
-        alter = _DOUBLES[command]
-    else:
-        alter = 0 if command == "natural" else max(min(current + _ALTERS[command], 2), -2)
-    return set_alteration(document, event_id, 0, alter)
 
 
 def shown(pitch: Pitch) -> str:

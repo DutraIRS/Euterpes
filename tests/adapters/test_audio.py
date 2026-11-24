@@ -185,3 +185,12 @@ def test_missing_portaudio_is_a_sound_error_not_a_crash(device, monkeypatch):
     monkeypatch.setitem(sys.modules, "sounddevice", None)  # as when the library cannot load
     with pytest.raises(RuntimeError, match="PortAudio is not installed"):
         device().start(lambda *_args: None)
+
+
+def test_the_output_reports_the_device_s_latency(fake_sounddevice):
+    output = PortAudioOutput()
+    assert output.latency() == 0.0  # nothing open yet
+    output.start(tone)
+    output._stream.latency = 0.085
+    assert output.latency() == pytest.approx(0.085)
+    assert SilentOutput().latency() == 0.0

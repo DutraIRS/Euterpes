@@ -26,3 +26,38 @@ RELEASES_URL = REPO_URL + "/releases/latest"
 SPONSOR_URL = "https://ko-fi.com/dutrairs"
 AUDIVERIS_URL = "https://audiveris.github.io/audiveris/"
 """Where to get Audiveris, the free program that reads printed music for the import."""
+
+SOUNDFONT_DOWNLOADS = (
+    (
+        "light",
+        "Light: TimGM6mb",
+        6,
+        "GPL 2",
+        "TimGM6mb.sf2",
+        "https://raw.githubusercontent.com/craffel/pretty-midi/"
+        "c58acefd146c2c6f33c4436d2d66859032bf3956/pretty_midi/TimGM6mb.sf2",
+        "82475b91a76de15cb28a104707d3247ba932e228bada3f47bba63c6b31aaf7a1",
+    ),
+    (
+        "standard",
+        "Standard: GeneralUser GS 2.0.3",
+        32,
+        "GeneralUser GS licence",
+        "GeneralUser-GS.sf2",
+        "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/"
+        "97049183643d5fc5a9322a69c5b09efb667c6c3a/GeneralUser-GS.sf2",
+        "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+    ),
+    (
+        "best",
+        "Best: MuseScore General",
+        216,
+        "MIT",
+        "MuseScore_General.sf2",
+        "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2",
+        "ee51d2c4b1525e70f19a45909c4fd7a2e26d91d115fa89dbf5a6bc413d8b9bf3",
+    ),
+)
+"""The free General MIDI soundfonts Options offers to download, lightest first: key, name, size
+in MB, licence, file name, pinned address and SHA-256. The installer offers the same three
+(packaging/installer.iss keeps its own copy of this list: Inno Setup cannot read Python)."""

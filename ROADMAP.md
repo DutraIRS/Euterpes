@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 66 of 126 done beyond doubt (52 %), 25 more thought done (20 %), 35 to do (28 %). Done in all: 72 %.
+**Count (2026-11-24):** 68 of 128 done beyond doubt (53 %), 25 more thought done (20 %), 35 to do (27 %). Done in all: 73 %.
 
 ## A. Writing on the staff (M4)
 
@@ -399,6 +399,35 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   layered presets) in playback and in WAV and MP3 export; the drop-up rewrites the label in the
   text and Undo takes it back; UI tests cover the table and the drop-up; docs/soundfonts.md and
   docs/playback.md say how.
+- [✓] **C17 The picture waits for the sound** (user, 2026-11-24: "it always seems that the audio
+  is behind the cursor/metronome… the click plays when [the stick is] already midway to the other
+  side"; an option on the desktop and on Android, "special attention to alternative metronome
+  animations"). Why: the clock everything follows counts the sound handed to the sound card, which
+  plays it after its own output delay, so the picture ran early by that much. Now *Options ▸ Sound
+  ▸ Picture behind the sound* holds back what is seen (the cursor, the bar's place and time, the
+  bar's small pendulum, the Metronome page's pendulum and every other view of the beat: bar of
+  beats, swinging ball, circle) while the timing of notes and the judging of played notes stay on
+  the clock. Desktop: *Automatic* by default, as long as the sound card reports (PortAudio's
+  output latency), or 0 to 500 ms, applied at once so it can be set by ear while the music plays.
+  Android: 0 to 500 ms in steps of 10 on the Options page, with a button that starts the metronome
+  to set it by ear; Android's Metronome page also gained the desktop's three other views of the
+  beat, all following the delay. *Done 2026-11-24:* player tests (the cursor, the music's pendulum
+  and the stand-alone one late by the delay, never before playing began), the adapter's latency,
+  a window test (Automatic until chosen, a value applied at once); on Android checked on the
+  emulator with each view. Open: an automatic value on Android, which reports no output delay
+  through its public interface (`AudioTrack.getTimestamp` could time the metronome's own clicks).
+- [✓] **C18 Soundfonts downloaded, used and deleted from Options** (user, 2026-11-24:
+  "soundfont download/deletion and management in options"; downloads allowed for the presets the
+  installer offers, and "if the user has downloaded a soundfont online and wants to use it, are we
+  going to stop him?" no: any `.sf2` stays welcome). *Options ▸ Sound ▸ Free soundfonts to
+  download*: Light, Standard and Best, each with Download (progress, Cancel; streamed to disk,
+  SHA-256 checked, used at once), Use (switching keeps the others) and Delete (asks first; the
+  built-in sound takes over if it was playing); the installed list shows sizes; *Open the
+  soundfonts folder*. The addresses live in `euterpes/__init__.py` (`SOUNDFONT_DOWNLOADS`), the
+  download in `euterpes/adapters/downloads.py`; PRIVACY.md and docs/privacy.md list the request.
+  *Done 2026-11-24:* adapter tests (hash, cancel, failure, nothing left behind), window tests
+  (download, use, switch, delete, refusal, failure), and a real download of Light checked and
+  opened. Android: in the mobile roadmap (C19).
 
 ## D. Import and export
 
@@ -601,6 +630,15 @@ Warn the user when conversion would lead to loss of information.
   the caption and edges are). Linux keeps the desktop's own title bar. *Done 2026-11-23:* checked
   on the real Windows platform (Windows' own hit tests, maximised to the screen's free area),
   with tests.
+- [ ] **G24 A Black theme and two more colours of one's own** (user, 2026-11-24: "we need an
+  oled black theme and custom themes", on the desktop and on Android; G22 did the accent and text
+  colours). ZettelApp's way, to follow: a **Black** theme (the dark one on true #000, for OLED
+  screens, which then light no pixel there) beside the others, and the two colours G22 left out,
+  *secondary* (links) and *highlight* (the selection), each a swatch opening a colour picker with
+  *Use the theme's colour* to go back; text on a chosen colour stays readable. Android: the
+  themes and all four colours. *Done when* the Black theme and the four colours are chosen, kept
+  and applied in a UI test on the desktop and seen on the Android emulator, and docs/options.md
+  says how.
 
 ## H. The adventure (tutorial)
 
@@ -680,6 +718,14 @@ Warn the user when conversion would lead to loss of information.
   reconciled), and `android-port` rebased or merged onto it; the merged branches deleted locally
   and on GitHub once the user agrees. *Done when* `git branch -a` shows only `main` and
   `android-port` and the full suite passes on `main`.
+  *Done 2026-11-24:* `main` took the remote's Linux work (A19, G22, the trill lines, J5 and the
+  rest) beside G23. The two branches are merged both
+  ways but kept apart: `main` holds the desktop and the shared core, `euterpes/mobile.py`
+  included, so a core change that breaks the Android facade fails on `main` too;
+  `android-port` holds that plus the Android app (`android/`), its docs (`docs/android.md`,
+  ADR 7) and `MOBILE_ROADMAP.md`. The archive branches (`archive/main-local`,
+  `archive/rebuild-core-local`, early histories of 16 and 17 November) deleted on GitHub at
+  the user's word. Open: the full suite on `main` (left for later at the user's word).
 - [✓] **J7 PLATFORM_CHECKS.md, the Windows items** (it replaces WINDOWS_CHECKS.md on the remote
   `linux-port`). Sections 1.1, 1.5 and 2 were done on 2026-11-23 under WINDOWS_CHECKS.md (its
   results to be carried over into PLATFORM_CHECKS.md); still to do on Windows: 1.2 the tutorial card's justified
@@ -729,6 +775,9 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 
 ## M. Other platforms and devices
 
+The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.md`, on
+the `android-port` branch with the app.
+
 - [ ] **M1 Linux packages (M9):** .tar.gz, .deb, flatpak, snap, with every dependency and asset
   bundled. *2026-11-23, part one:* `packaging/build-linux.sh` builds the app folder, a
   portable `.tar.gz` and a `.deb` (desktop entry, AppStream data, icons, `.ly` files opening in
@@ -750,10 +799,6 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   message, the socket's folder, a real socket round trip, junk ignored, the window opening it
   and asking first; two real launches handed over (Debian 13, offscreen). Not yet tried from a
   file manager (PLATFORM_CHECKS 1.6).
-- [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
-  Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
-  Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in
-  ZettelApp, since `pyside6-android-deploy` needs a Linux or macOS host. Paused, unfinished.
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.

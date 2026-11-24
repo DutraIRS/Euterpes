@@ -6,6 +6,8 @@
 - Logs and caches are local to the machine: ``%LOCALAPPDATA%`` on Windows, the XDG data
   folder elsewhere.
 - Preferences are not files of ours: :mod:`euterpes.settings` gives them to QSettings.
+- On Android everything lives in the app's private storage, which the Android shell hands over
+  at start-up with :func:`set_android_home`: Python inside the app cannot find it on its own.
 
 Nothing is created at import time. Callers use :func:`ensure_dir` when they need a folder.
 """
@@ -17,6 +19,17 @@ import sys
 from pathlib import Path
 
 from euterpes import APP_NAME
+
+IS_ANDROID = sys.platform == "android" or hasattr(sys, "getandroidapilevel")
+"""Whether the program runs inside the Android app (Python 3.12 there still says ``linux``)."""
+
+_android_home: Path | None = None
+
+
+def set_android_home(folder: str | Path | None) -> None:
+    """Register the Android app's private files folder, or forget it with None."""
+    global _android_home
+    _android_home = Path(folder) if folder else None
 
 
 def _windows_documents() -> Path | None:
@@ -71,7 +84,9 @@ def _xdg_documents() -> Path | None:
 
 
 def documents_dir() -> Path:
-    """The user's Documents folder."""
+    """The user's Documents folder; the app's private folder on Android."""
+    if _android_home is not None:
+        return _android_home
     found = _windows_documents() if sys.platform == "win32" else _xdg_documents()
     return found or Path.home() / "Documents"
 
@@ -88,6 +103,8 @@ def default_library_dir() -> Path:
 
 def local_data_dir() -> Path:
     """The folder for files that belong to this machine: logs and caches."""
+    if _android_home is not None:
+        return _android_home / "Local"
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA")
         root = Path(base) if base else Path.home() / "AppData" / "Local"

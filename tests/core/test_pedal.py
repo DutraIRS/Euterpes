@@ -47,6 +47,35 @@ def test_ped_and_the_star_are_drawn():
     assert metrics.box("keyboardPedalPed").width > 3
 
 
+def _sung(text):
+    """The pedal signs' baselines, the lyrics' baselines and the next staff's top, in one line."""
+    from euterpes.core.engraving import Glyph, LayoutOptions, Text, layout_score
+
+    (system,) = layout_score(parse(text).score, LayoutOptions(width=120, title=False)).systems
+    pedals = [i.y for i in system.items if isinstance(i, Glyph) and i.name.startswith("keyboard")]
+    words = [i.y for i in system.items if isinstance(i, Text) and i.text in ("la", "lo")]
+    return pedals, words, system.staff_tops
+
+
+SUNG = (
+    r"<< \new Staff \new Voice = v { c'4\sustainOn d' e'\sustainOff f' }"
+    r" \new Lyrics \lyricsto v { la la la la } \new Staff { c'1 } >>"
+)
+
+
+def test_lyrics_stand_under_the_pedal_signs_and_push_the_next_staff_down():
+    """As in LilyPond: the pedal line between the staff and its lyrics, never among them."""
+    pedals, words, tops = _sung(SUNG)
+    plain_pedals, plain_words, plain_tops = _sung(
+        SUNG.replace(r"\sustainOn", "").replace(r"\sustainOff", "")
+    )
+    assert pedals and not plain_pedals
+    assert min(words) > max(pedals) + 1.5  # the syllables' tops clear the signs' feet
+    assert min(words) - min(plain_words) > 3.0
+    assert max(words) + 1.5 < tops[1]  # the lowered lyrics keep clear of the next staff
+    assert tops[1] - plain_tops[1] > 3.0
+
+
 def _pedal(text, index, kind):
     document = parse(text)
     event = list(document.score.events())[index]

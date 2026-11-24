@@ -8,6 +8,27 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Free soundfonts in *Options ▸ Sound* (C18): download Light, Standard or Best with a progress
+  bar (checked against its SHA-256, used at once), switch between them, delete them; your own
+  `.sf2` files stay as welcome as before. The only network request besides the update check, and
+  only when you press Download.
+- *Picture behind the sound* in Options ▸ Sound, on the desktop and on Android (C17): the
+  cursor, the pendulums and every other view of the beat wait for the sound to be heard, since
+  a sound card plays it a little after it is handed over. Automatic on the desktop (as long as
+  the sound card reports), or set by ear while the music or the metronome plays. Android's
+  Metronome page also shows the beat as the desktop's bar of beats, swinging ball or circle.
+
+- Android, for tablets (alpha, M2): the desktop's window on a tablet, with the score engraved
+  by Euterpes' own engraver, playback, the library, the metronome and the tuner's tone
+  (`docs/android.md` on the `android-port` branch). Editing on the staff with the desktop's palette, and
+  phones in portrait: the pages along the bottom, the ribbon's tabs as a panel, and the score
+  reflowed on narrow paper. Edit switches between choosing notes and reading the score (drag
+  any way, fling, pinch, double-tap to zoom); the bottom bar's small pendulum swings while the
+  metronome ticks; the icon is adaptive, so every launcher's shape fits it. The tuner listens
+  (the desktop's YIN tracker), and the bar has the microphone's global mute. New and Save:
+  scores are kept in the library under *My Scores*, a bundled piece saved as a copy. Export
+  as on the desktop, through Android's file picker: PDF, PNG, SVG, MIDI, WAV, MusicXML and a
+  LilyPond copy (not MP3: Android has no encoder for it).
 - Drag a note sideways to move it to another beat of its voice: it replaces the note or rest of
   the same length there and leaves a rest, as one text edit and one Undo (A19).
 - Options ▸ General: an accent colour and a text colour of your own over any theme, kept between
@@ -60,6 +81,10 @@ All notable changes to Euterpes are documented here. The format follows
   is still sent with its exact time (C15).
 
 ### Fixed
+
+- On narrow paper, the composer's picture stands under the title and the subtitle instead of
+  covering them.
+- Lyrics stand under the pedal signs, as in LilyPond, instead of among them.
 
 - Staccato, staccatissimo, tenuto and portato marks were always pushed outside the staff, so a
   dot on a low note with its stem down floated over the top line, far from it (the Chopin's left

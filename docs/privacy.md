@@ -2,14 +2,15 @@
 
 ## What leaves your computer
 
-**Nothing, apart from one small update check, and only what you ask for.** Euterpes has no accounts, no telemetry and no ads, and it loads nothing from the internet while you work. These are all the network requests it can make:
+**Nothing, apart from one small update check and the downloads you ask for.** Euterpes has no accounts, no telemetry and no ads, and it loads nothing from the internet while you work. These are all the network requests it can make:
 
 | When | Euterpes contacts | What is sent |
 |---|---|---|
 | About 4 seconds after it starts (can be turned off) | `https://dutrairs.github.io/Euterpes/version.json` | One HTTPS request for that file, with the header `User-Agent: Euterpes/<version>`. No scores, settings or identifiers. Failures are silent. |
 | You click a web link, **Donate**, *Help ▸ Documentation*, the update notice's **Download**, or **Get Audiveris** | Your web browser opens the page | Nothing from Euterpes. |
 | You choose **Report on GitHub…** in the error window | Your web browser opens a new, empty issue form with a title | Nothing until you paste the report and submit it yourself. |
-| While installing, if you chose a soundfont on the installer's Sound page | GitHub, or the MuseScore mirror at OSU Open Source Lab for the best one | One HTTPS download of that file. Nothing about you or your computer. The program itself never downloads soundfonts. |
+| While installing, if you chose a soundfont on the installer's Sound page | GitHub, or the MuseScore mirror at OSU Open Source Lab for the best one | One HTTPS download of that file. Nothing about you or your computer. |
+| You press **Download** beside a free soundfont in *Options ▸ Sound* | The same addresses as the installer's | One HTTPS download of that file, with the header `User-Agent: Euterpes/<version>`, kept only if its SHA-256 checksum is right. Nothing about you or your computer. |
 
 To stop the update check, untick *Help ▸ Check for updates at startup* (or the same box in Options). Euterpes then makes no network request of its own.
 

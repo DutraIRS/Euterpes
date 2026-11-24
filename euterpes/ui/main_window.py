@@ -56,6 +56,7 @@ from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.lilypond.editing import TextEdit, insert_staff, part_text, staff_text
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.midifile import write_midi
@@ -236,8 +237,10 @@ class MainWindow(QMainWindow):
         mp3: Mp3Encoder | None = None,
         progress: Progress | None = None,
         engraver: Engraver | None = None,
+        output_latency: Callable[[], float] | None = None,
     ) -> None:
         super().__init__()
+        self._output_latency = output_latency or (lambda: 0.0)
         self._mp3 = mp3
         self._rendering = False
         self._session = session
@@ -309,6 +312,7 @@ class MainWindow(QMainWindow):
         self._text_toggle.toggled.connect(self.show_text_panel)
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self.apply_picture_delay()
         self.note_click_count = 0
         """Notes clicked in the score, which the tutorial watches for."""
         self.save_count = 0
@@ -1214,8 +1218,14 @@ class MainWindow(QMainWindow):
         self._show_mic()
         self._update_page_label()
 
+    def apply_picture_delay(self) -> None:
+        """Hold the cursor and every pendulum back by the chosen delay, or the sound card's own."""
+        ms = settings.get(settings.PICTURE_DELAY_MS)
+        self._player.set_picture_delay(self._output_latency() if ms < 0 else ms / 1000)
+
     def _follow_playback(self) -> None:
-        position = self._player.written_position()
+        # What is seen waits for what is heard: the sound card plays the clock's time late.
+        position = self._player.shown_written_position()
         self._view.set_cursor(position)
         playing = self._player.state is TransportState.PLAYING
         if playing:
@@ -1223,7 +1233,7 @@ class MainWindow(QMainWindow):
             if rect is not None and not self._view.follow_held(rect):
                 self._view.reveal(rect)  # not while the person looks elsewhere (G21)
         bar = self._document.score.bar_at(position)
-        seconds = max(self._player.position(), 0.0)
+        seconds = max(self._player.shown_position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
             bar=bar.number if bar else "–", minutes=int(seconds // 60), seconds=seconds % 60
         )
@@ -1350,7 +1360,7 @@ class MainWindow(QMainWindow):
         """Start an empty score."""
         if self._confirm_discard():
             self._picture_folder = None
-            self._session.new('\\version "2.26.0"\n\n\\relative c\' {\n  c4 d e f | g1\n}\n')
+            self._session.new(BLANK_SCORE)
             self._show_text(self._session.text)
 
     def open_dialog(self) -> None:
@@ -1680,8 +1690,12 @@ class MainWindow(QMainWindow):
         """Open the options."""
         found = self._lilypond.engraver
         dialog = OptionsDialog(
-            self, found if isinstance(found, LilyPondAdapter) else None, self._editor
+            self,
+            found if isinstance(found, LilyPondAdapter) else None,
+            self._editor,
+            device_latency=self._output_latency(),
         )
+        dialog.picture_delay_changed.connect(self.apply_picture_delay)
         dialog.theme_changed.connect(self.set_theme)
         dialog.score_theme_changed.connect(self.set_score_theme)
         dialog.font_size_changed.connect(self._editor.set_font_size)

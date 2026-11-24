@@ -89,3 +89,19 @@ def test_the_view_mode_buttons_are_one_choice(qt):
     scroll = next(b for b in dialog.view_modes.buttons() if b.property("mode") == "scroll")
     scroll.setChecked(True)
     assert not settings.get(settings.SCORE_PAGE_MODE) and not settings.get(settings.SCORE_FOLLOW)
+
+
+def test_the_picture_delay_is_automatic_until_chosen_and_applies_at_once(qt, monkeypatch, tmp_path):
+    monkeypatch.setenv(settings.SETTINGS_FILE_VARIABLE, str(tmp_path / "settings.ini"))
+    player = Player(FakeClock(1.0), RecordingSynth())
+    window = MainWindow(Session(minuet()), player, load_music_font(), output_latency=lambda: 0.08)
+    assert player.picture_delay == pytest.approx(0.08)  # the sound card's own, by default
+    dialog = OptionsDialog(window, device_latency=0.08)
+    dialog.picture_delay_changed.connect(window.apply_picture_delay)
+    assert dialog.picture_delay.specialValueText() == "Automatic (80 ms)"
+    dialog.picture_delay.setValue(150)
+    assert player.picture_delay == pytest.approx(0.15)
+    dialog.picture_delay.setValue(dialog.picture_delay.minimum())
+    assert player.picture_delay == pytest.approx(0.08)
+    dialog.close()
+    window.close()

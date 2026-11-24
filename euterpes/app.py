@@ -135,6 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         mp3=LameEncoder(),
         progress=Progress(local_data_dir()),
         engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
+        output_latency=output.latency,
     )
     listen(window, window.handle_launch)
     reporter = ErrorReporter(window)

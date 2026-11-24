@@ -11,7 +11,8 @@
 Only ``euterpes.app`` and ``euterpes.__main__`` may import ``euterpes.ui``, and ``euterpes.cli``
 (with ``cli_tools``), which paints pictures (PDF, PNG, SVG) with the engraver's painter,
 offscreen. Any layer may import the bare ``euterpes`` package, which holds only names and
-addresses.
+addresses. ``euterpes.mobile``, the Android app's facade, may import core, dsp, services and
+``paths``, and never Qt nor the interface.
 """
 
 from __future__ import annotations
@@ -33,6 +34,12 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
     "services": ({"core", "services"}, set()),
 }
 MAY_IMPORT_UI = {"app", "__main__", "cli", "cli_tools"}
+
+# module at the root of the package -> the same kind of rule as a layer's
+MODULE_RULES: dict[str, tuple[set[str], set[str]]] = {
+    # The Android app's facade: what Chaquopy can load, never Qt nor the desktop interface.
+    "mobile": ({"core", "dsp", "services", "paths"}, {"numpy"}),
+}
 
 
 def imported_modules(path: Path, package_root: Path) -> set[str]:
@@ -80,9 +87,10 @@ def violations(package_root: Path) -> list[str]:
 def _allowed(layer: str, stem: str, top: str, target_layer: str | None, internal: bool) -> bool:
     if internal and target_layer == "ui":
         return layer == "ui" or (layer == "" and stem in MAY_IMPORT_UI)
-    if layer not in RULES:
+    rules = MODULE_RULES.get(stem) if layer == "" else RULES.get(layer)
+    if rules is None:
         return True  # ui and the modules at the root of the package may import anything else
-    layers, third_party = RULES[layer]
+    layers, third_party = rules
     if internal:
         return target_layer == "" or target_layer in layers
     return top in sys.stdlib_module_names or top in third_party
@@ -131,6 +139,13 @@ def test_the_check_catches_each_kind_of_forbidden_import(tmp_path):
     )
     _write(package, "settings.py", "from euterpes.ui import theme\n")
     _write(package, "app.py", "from euterpes.ui import main_window\nimport PySide6\n")
+    _write(
+        package,
+        "mobile.py",
+        "import json\nimport numpy\nfrom euterpes.core import model\nfrom euterpes import paths\n"
+        "from euterpes.ui import theme\nimport PySide6.QtCore\nfrom euterpes import settings\n"
+        "from euterpes.adapters import audio\n",
+    )
 
     found = {problem.replace("\\", "/") for problem in violations(package)}
 
@@ -145,4 +160,8 @@ def test_the_check_catches_each_kind_of_forbidden_import(tmp_path):
         "euterpes/services/uses_settings.py: imports euterpes.settings",
         "euterpes/adapters/uses_qt.py: imports PySide6.QtCore",
         "euterpes/settings.py: imports euterpes.ui",
+        "euterpes/mobile.py: imports euterpes.ui",
+        "euterpes/mobile.py: imports PySide6.QtCore",
+        "euterpes/mobile.py: imports euterpes.settings",
+        "euterpes/mobile.py: imports euterpes.adapters",
     }

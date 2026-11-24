@@ -13,6 +13,7 @@ pieces and their folders into that tree, for the library's navigation to draw.
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -21,8 +22,12 @@ _SLUG_UNSAFE = re.compile(r"[^A-Za-z0-9]+")
 
 
 def slugify(text: str) -> str:
-    """A lower-case, filesystem-safe name for a piece of text, with no repeated separators."""
-    return _SLUG_UNSAFE.sub("-", text).strip("-").lower() or "untitled"
+    """A lower-case, filesystem-safe name for a piece of text, with no repeated separators.
+
+    Accents are folded rather than dropped: *Étude* becomes ``etude``, not ``tude``.
+    """
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    return _SLUG_UNSAFE.sub("-", plain).strip("-").lower() or "untitled"
 
 
 def slug_for(composer: str, title: str) -> str:

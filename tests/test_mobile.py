@@ -1,0 +1,328 @@
+"""The Android app's facade: plain values and JSON in and out of the core."""
+
+from __future__ import annotations
+
+import json
+from fractions import Fraction
+from itertools import pairwise
+from pathlib import Path
+
+import pytest
+
+from euterpes import mobile, paths
+from euterpes.core.engraving import (
+    Anchor,
+    Curve,
+    Glyph,
+    LayoutOptions,
+    Line,
+    Picture,
+    Polygon,
+    Text,
+    TextStyle,
+    codepoint,
+    layout_score,
+)
+from euterpes.core.engraving.pages import page_breaks
+from euterpes.core.model import Section
+from euterpes.core.timing import Timeline
+from tests.builders import minuet, simple_score
+
+
+@pytest.fixture
+def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """The app's private folder in a temporary place, and no score open."""
+    monkeypatch.setattr(mobile, "_open", None)
+    monkeypatch.setattr(mobile, "_own", None)
+    names = json.loads(mobile.bootstrap(str(tmp_path)))
+    assert names["name"] == "Euterpes"
+    yield tmp_path
+    paths.set_android_home(None)
+
+
+def test_bootstrap_puts_the_library_in_the_private_folder(home):
+    assert paths.default_library_dir() == home / "Euterpes" / "Library"
+    assert paths.local_data_dir() == home / "Local"
+
+
+def test_the_first_library_holds_the_seed_in_title_case_folders(home):
+    tree = json.loads(mobile.library_tree())
+
+    eras = {folder["name"]: folder for folder in tree["folders"]}
+    assert {"Antiquity", "Baroque", "Romantic"} <= set(eras)
+    seikilos = eras["Antiquity"]["folders"][0]
+    assert seikilos["name"] == "Seikilos"
+    assert seikilos["path"] == ["antiquity", "seikilos"]
+    piece = seikilos["pieces"][0]
+    assert piece["slug"] == "seikilos-epitaph"
+    assert piece["title"] == "The Epitaph of Seikilos"
+    assert "Public domain" in piece["details"]
+    folder = home / "Euterpes" / "Library" / "antiquity" / "seikilos" / "seikilos-epitaph"
+    assert (folder / "seikilos-epitaph.ly").is_file()
+    assert (folder / "seikilos.png").is_file()  # the picture the score names
+    assert not (folder / "seikilos-epitaph.wav").exists()
+
+
+def test_seeding_again_adds_nothing(home):
+    mobile.library_tree()
+    assert mobile.seed_library(mobile.library()) == 0
+
+
+def test_opening_a_library_piece_reads_its_text(home):
+    opened = json.loads(mobile.open_piece("petzold-minuet-in-g"))
+
+    assert opened["title"]
+    assert opened["text"].lstrip().startswith(("\\", "%"))
+    assert opened["seconds"] > 0
+    assert opened["problems"] == 0
+
+
+def test_opening_a_missing_piece_says_so(home):
+    with pytest.raises(FileNotFoundError):
+        mobile.open_piece("no-such-piece")
+
+
+def test_engraving_needs_an_open_score(home):
+    with pytest.raises(RuntimeError):
+        mobile.engrave()
+
+
+def test_an_a4_sheet_holds_the_music_inside_its_margins(home):
+    mobile.open_text(minuet())
+
+    sheets = json.loads(mobile.engrave(210, 297, 20))
+
+    assert sheets["width"] == pytest.approx(120.0)
+    assert sheets["height"] == pytest.approx(297 / 1.75, abs=0.01)
+    margin = 20 / 1.75
+    glyphs = [item for page in sheets["pages"] for item in page["items"] if item[0] == "g"]
+    assert glyphs
+    assert all(margin - 2 <= item[1] <= 120 - margin for item in glyphs)  # a brace pokes out
+    assert all(0 < item[2] < sheets["height"] for item in glyphs)
+    assert codepoint("gClef") in {item[3] for item in glyphs}
+
+
+def test_the_measurer_sets_the_width_of_words(home):
+    class Wide:
+        def __init__(self) -> None:
+            self.asked: list[str] = []
+
+        def width(self, text: str, size: float) -> float:
+            self.asked.append(text)
+            return len(text) * size
+
+    measurer = Wide()
+    mobile.open_text("\\new Staff \\with { instrumentName = \"Flute\" } { c'4 d'4 e'2 }\n")
+    mobile.engrave(measurer=measurer)
+
+    assert "Flute" in measurer.asked
+
+
+def test_the_cursor_runs_through_the_piece_in_time_order(home):
+    opened = json.loads(mobile.open_text(minuet()))
+
+    rows = json.loads(mobile.engrave())["cursor"]
+
+    times = [row[0] for row in rows]
+    assert times == sorted(times)
+    assert times[0] == 0
+    assert times[-1] == pytest.approx(opened["seconds"], abs=0.01)
+    for before, after in pairwise(rows):
+        if before[2] == after[2]:  # the same line: the cursor moves right
+            assert after[3] >= before[3]
+
+
+def test_a_repeat_brings_the_cursor_back():
+    score = simple_score(
+        "C4:1/4 D4:1/4 E4:1/4 F4:1/4 G4:1",
+        play_order=(Section(Fraction(0), Fraction(1)), Section(Fraction(0), Fraction(2))),
+        tempo=60,
+    )
+    layout = layout_score(score, LayoutOptions(width=80))
+    sheets = mobile.Sheets(page_breaks(layout, 150), 0.0, 10.0)
+
+    rows = mobile.cursor_table(score, Timeline(score), layout, sheets)
+
+    times = [row[0] for row in rows]
+    assert times == sorted(times)
+    starts = [row for row in rows if row[3] == rows[0][3]]
+    assert [row[0] for row in starts] == [0.0, 4.0]  # the start, then again after one bar
+    assert times[-1] == pytest.approx(12.0)
+
+
+def test_midi_is_written_at_the_tempo_chosen(home, tmp_path):
+    mobile.open_text(minuet())
+    target = tmp_path / "played.mid"
+
+    whole = json.loads(mobile.write_midi_file(str(target), 100))
+    assert target.read_bytes()[:4] == b"MThd"
+    half = json.loads(mobile.write_midi_file(str(target), 50))
+
+    assert half["seconds"] == pytest.approx(whole["seconds"] * 2, abs=0.01)
+    assert target.read_bytes()[:4] == b"MThd"
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        (
+            Glyph(1.0, 2.0, "noteheadBlack", event_id=4, note=1),
+            ["g", 1.0, 2.0, codepoint("noteheadBlack"), 1.0, 4, 1],
+        ),
+        (Line(0.0, 1.0, 2.0, 1.0, 0.13), ["l", 0.0, 1.0, 2.0, 1.0, 0.13, -1]),
+        (Polygon(((0.0, 0.0), (1.0, 0.5), (1.0, 1.0))), ["p", 0.0, 0.0, 1.0, 0.5, 1.0, 1.0]),
+        (
+            Curve((0.0, 0.0), (1.0, 1.0), (2.0, 1.0), (3.0, 0.0), 0.2),
+            ["c", 0.0, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 0.0, 0.2],
+        ),
+        (
+            Text(5.0, 6.0, "Minuet", 3.0, Anchor.CENTRE, TextStyle.BOLD),
+            ["t", 5.0, 6.0, "Minuet", 3.0, "c", "b", 0.0, ""],
+        ),
+    ],
+)
+def test_each_primitive_becomes_a_short_list(item, expected):
+    assert mobile.primitive_json(item) == expected
+
+
+def test_a_picture_is_found_beside_the_score_or_left_out(tmp_path):
+    (tmp_path / "drawing.png").write_bytes(b"png")
+    found = mobile.primitive_json(Picture(1.0, 2.0, 4.0, "drawing.png"), tmp_path)
+    missing = mobile.primitive_json(Picture(1.0, 2.0, 4.0, "nowhere.png"), tmp_path)
+
+    assert found == ["i", 1.0, 2.0, 4.0, str(tmp_path / "drawing.png"), "c"]
+    assert missing is None
+
+
+def test_tap_tempo_and_its_word(monkeypatch):
+    monkeypatch.setattr(mobile, "_taps", mobile.TapTempo())
+    assert mobile.tap(10.0) == 0.0
+    assert mobile.tap(10.5) == pytest.approx(120.0)
+    assert mobile.tempo_word(120) == "Allegro"
+
+
+def test_the_tuner_knows_the_open_strings():
+    strings = json.loads(mobile.tuner_strings(440.0))
+
+    low_e = strings["guitar"][0]
+    assert (low_e["name"], low_e["octave"]) == ("E", 2)
+    assert low_e["hz"] == pytest.approx(82.407, abs=0.001)
+    assert json.loads(mobile.note(69, 442.0))["hz"] == pytest.approx(442.0)
+
+
+def test_the_palette_is_the_desktop_s():
+    shown = json.loads(mobile.palette())
+    tabs = {group["tab"] for group in shown["groups"]}
+    assert tabs == {"write", "marks", "score"}
+    commands = [s[0] for g in shown["groups"] for s in g["symbols"]]
+    assert "value 2" in commands and "mark staccato" in commands and r"key d \major" in commands
+    assert len(shown["keys"]) == 30
+
+
+def _first_note():
+    return next(e.id for e in mobile._current().score.events() if e.notes)
+
+
+def test_an_edit_changes_the_text_and_keeps_the_note_chosen():
+    mobile.open_text(r"\relative c' { c4 d e f }")
+    first = _first_note()
+    done = json.loads(mobile.edit("sharp", json.dumps([first])))
+    assert done["changed"] and "cis4" in done["text"]
+    assert done["chosen"] and mobile._current().text == done["text"]
+    refused = json.loads(mobile.edit("sharp", "[]"))
+    assert not refused["changed"] and refused["message"]
+
+
+def test_copy_and_paste_through_the_facade():
+    mobile.open_text(r"\relative c' { c4 d e f }")
+    ids = [e.id for e in mobile._current().score.events()]
+    assert json.loads(mobile.edit("copy", json.dumps(ids[:2])))["message"] == "Copied 2"
+    pasted = json.loads(mobile.edit("paste", json.dumps([ids[-1]])))
+    assert "f c4 d4 }" in pasted["text"]  # the two notes again, after the last
+
+
+def test_typed_text_is_read_again():
+    mobile.open_text(r"\relative c' { c4 d }")
+    shown = json.loads(mobile.set_text(r"\relative c' { c4 d e }"))
+    assert shown["problems"] == 0
+    assert len(list(mobile._current().score.events())) == 3
+
+
+def test_new_starts_from_the_desktop_s_blank_score(home):
+    from euterpes.core.lilypond.blank import BLANK_SCORE
+
+    shown = json.loads(mobile.new_score())
+    assert shown["text"] == BLANK_SCORE and shown["problems"] == 0
+    with pytest.raises(RuntimeError):
+        mobile.save_score(BLANK_SCORE)  # a new score has no place yet: it needs a title
+
+
+def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_back(home):
+    mobile.new_score()
+    saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))
+    assert saved == {"slug": "my-first-song", "title": "My First Song"}
+    path = home / "Euterpes" / "Library" / "my-first-song" / "my-first-song.ly"
+    assert path.read_text(encoding="utf-8") == "{ c'1 }"
+    mobile.save_score("{ d'1 }")
+    assert path.read_text(encoding="utf-8") == "{ d'1 }"
+    tree = json.loads(mobile.library_tree())
+    assert "My First Song" in [piece["title"] for piece in tree["pieces"]]
+    assert "My Scores" not in [folder["name"] for folder in tree["folders"]]  # no such shelf
+    # Opened again from the library, it still saves back where it is.
+    assert json.loads(mobile.open_piece("my-first-song"))["own"] is True
+    mobile.save_score("{ e'1 }")
+    assert path.read_text(encoding="utf-8") == "{ e'1 }"
+
+
+def test_a_new_score_goes_in_the_folder_chosen(home):
+    mobile.new_score()
+    saved = json.loads(mobile.save_new("{ c'1 }", "Étude", "Romantic/My Études"))
+    folder = home / "Euterpes" / "Library" / "romantic" / "my-etudes" / saved["slug"]
+    assert (folder / f"{saved['slug']}.ly").is_file()
+
+
+def test_the_library_is_the_player_s_own_so_a_piece_saves_back(home):
+    opened = json.loads(mobile.open_piece("seikilos-epitaph"))
+    assert opened["own"] is True
+    mobile.save_score(opened["text"] + "% mine\n")
+    path = mobile.library().path_of("seikilos-epitaph", "ly")
+    assert path.read_text(encoding="utf-8").endswith("% mine\n")
+    assert (path.parent / "seikilos.png").is_file()  # its picture stays beside it
+
+
+def test_a_new_score_cannot_be_saved_back_before_it_has_a_title(home):
+    mobile.new_score()
+    with pytest.raises(RuntimeError):
+        mobile.save_score("{ c'1 }")
+    first = json.loads(mobile.save_new("{ c'1 }", "Song"))
+    mobile.new_score()
+    again = json.loads(mobile.save_new("{ d'1 }", "Song"))
+    assert (first["slug"], again["slug"]) == ("song", "song-2")  # the first is kept
+
+
+class _Squares:
+    """Every glyph a unit square, for the SVG export."""
+
+    def outline(self, point: int) -> str:
+        return "M0 0L1 0L1 -1L0 -1Z"
+
+
+def test_the_whole_score_as_one_picture_for_a_png(home):
+    mobile.open_text(minuet())
+    picture = json.loads(mobile.engrave_picture())
+    assert picture["width"] >= mobile.PICTURE_WIDTH - 1
+    assert len(picture["pages"]) == 1 and picture["pages"][0]["items"]
+    assert all(
+        0 <= item[2] <= picture["height"] for item in picture["pages"][0]["items"] if item[0] == "g"
+    )
+
+
+def test_svg_musicxml_and_the_notes_to_render(home):
+    json.loads(mobile.open_piece("seikilos-epitaph"))
+    svg = mobile.export_svg(_Squares())
+    assert svg.startswith("<?xml") and 'd="M0 0L1 0L1 -1L0 -1Z"' in svg
+    assert "data:image/png;base64," in svg  # the bust, inside the file
+    assert "<score-partwise" in mobile.export_musicxml()
+    notes = json.loads(mobile.performance_notes())
+    assert notes and all(row[0] < row[1] and 0 < row[3] <= 127 for row in notes)
+    assert [row[0] for row in notes] == sorted(row[0] for row in notes)

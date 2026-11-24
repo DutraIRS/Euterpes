@@ -90,6 +90,9 @@ PRACTICE_SWITCHES = [
     (settings.PRACTICE_PULSE, N_("Make the note at the cursor throb")),
     (settings.PRACTICE_BARS, N_("Show how long each note was held")),
 ]
+AUTOMATIC_DELAY = -1
+"""The picture delay's value meaning "as long as the sound card reports"."""
+MAX_PICTURE_DELAY_MS = 500
 NAV_WIDTH = 160
 NAV_ROW_HEIGHT = 34
 
@@ -176,16 +179,20 @@ class OptionsDialog(QDialog):
     font_size_changed = Signal(int)
     library_requested = Signal()
     """Asked to choose where the library lives."""
+    picture_delay_changed = Signal()
+    """The picture's delay behind the sound was changed: apply it at once."""
 
     def __init__(
         self,
         parent: QWidget | None = None,
         lilypond: LilyPondAdapter | None = None,
         editor: LilyPondEditor | None = None,
+        device_latency: float = 0.0,
     ) -> None:
         super().__init__(parent)
         self._lilypond = lilypond
         self._editor = editor
+        self._device_latency = device_latency
         self.setWindowTitle(_("Options"))
         self.setMinimumSize(640, 480)
         self._build()
@@ -509,15 +516,48 @@ class OptionsDialog(QDialog):
         )
         lay.addWidget(self.muted)
         lay.addWidget(self.mic_muted)
+        self.picture_delay = self._picture_delay_box()
         form = QFormLayout()
         form.addRow(_("Count-in before playing, in bars"), self.count_in)
         form.addRow(_("Pitch of A4 for the tuner"), self.reference)
+        form.addRow(_("Picture behind the sound"), self.picture_delay)
         lay.addLayout(form)
+        hint = QLabel(
+            _(
+                "If the notes or clicks are heard after the cursor or the pendulum passes them, "
+                "raise it while the music plays until they meet. Automatic waits as long as "
+                "the sound card says it takes."
+            )
+        )
+        hint.setWordWrap(True)
+        hint.setProperty("role", "caption")
+        lay.addWidget(hint)
         self.sound = SoundOptions()
         lay.addWidget(self.sound)
         if self._lilypond is not None:
             self.lilypond = LilyPondOptions(self._lilypond)
             lay.addWidget(self.lilypond)
+
+    def _picture_delay_box(self) -> QSpinBox:
+        """How long the cursor, the pendulums and the beat views wait for the sound to be heard.
+
+        Its lowest value is Automatic: as long as the sound card reports. Changes apply at once,
+        so it can be set by ear while the music or the metronome plays.
+        """
+        box = QSpinBox()
+        box.setRange(AUTOMATIC_DELAY, MAX_PICTURE_DELAY_MS)
+        box.setSingleStep(10)
+        box.setSuffix(" ms")
+        automatic = round(self._device_latency * 1000)
+        box.setSpecialValueText(_("Automatic ({ms} ms)").format(ms=automatic))
+        box.setValue(int(settings.get(settings.PICTURE_DELAY_MS)))
+        box.setToolTip(_("How long the cursor and the pendulum wait for the sound to be heard."))
+        box.valueChanged.connect(self._picture_delay_chosen)
+        return box
+
+    def _picture_delay_chosen(self, ms: int) -> None:
+        settings.put(settings.PICTURE_DELAY_MS, ms)
+        self.picture_delay_changed.emit()
 
     def _toggle_effect(self, key: str, on: bool) -> None:
         effects = set(settings.get(settings.PRACTICE_EFFECTS))

@@ -107,3 +107,8 @@ def test_a_kebab_case_folder_shows_in_title_case():
     assert display_name("antiquity") == "Antiquity"
     assert display_name("Romantic") == "Romantic"
     assert display_name("op-9_no-2") == "Op 9 No 2"
+
+
+def test_accents_are_folded_not_dropped():
+    assert slugify("Étude in C") == "etude-in-c"
+    assert slugify("Dvořák: Humoreske") == "dvorak-humoreske"

@@ -1,13 +1,18 @@
 # Privacy
 
-**Euterpes makes one network request of its own: the update check. Nothing else.**
+**Euterpes makes one network request of its own, the update check, and downloads a free
+soundfont when you ask for one. Nothing else.**
 
 - About 4 seconds after it starts, Euterpes fetches
   `https://dutrairs.github.io/Euterpes/version.json` to see whether a newer version exists.
   The request carries only the header `User-Agent: Euterpes/<version>`. It sends no scores,
   settings, identifiers or anything about you or your computer. If it fails, nothing happens.
 - To turn it off, untick *Help ▸ Check for updates at startup*. Euterpes then makes no network
-  request at all.
+  request unless you ask it to.
+- When you press **Download** beside one of the free soundfonts in *Options ▸ Sound*, Euterpes
+  downloads that file from its fixed address (GitHub, or the MuseScore mirror at OSU Open
+  Source Lab) with the same header, and keeps it only if its SHA-256 checksum is right. It
+  sends nothing about you. Without a press, it downloads nothing.
 
 There are no accounts, no telemetry, no analytics, no ads and no crash uploads. Your scores,
 library, recordings and settings stay on your computer. The microphone is analysed as it
@@ -17,5 +22,6 @@ Links you click (Donate, the documentation, Report on GitHub) open in your own w
 Euterpes sends nothing with them.
 
 The details, where your data lives and how to remove it all, are in
-[docs/privacy.md](docs/privacy.md). The code that makes the request is
-[euterpes/adapters/updates.py](euterpes/adapters/updates.py).
+[docs/privacy.md](docs/privacy.md). The code that makes the requests is
+[euterpes/adapters/updates.py](euterpes/adapters/updates.py) and
+[euterpes/adapters/downloads.py](euterpes/adapters/downloads.py).
