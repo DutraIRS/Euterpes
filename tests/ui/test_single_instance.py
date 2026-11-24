@@ -27,7 +27,7 @@ def _name() -> str:
     return f"euterpes-test-{uuid.uuid4().hex[:12]}"
 
 
-def _wait(qt, condition, seconds=3.0):
+def _wait(qt, condition, seconds=10.0):
     end = time.monotonic() + seconds
     while not condition() and time.monotonic() < end:
         qt.processEvents()

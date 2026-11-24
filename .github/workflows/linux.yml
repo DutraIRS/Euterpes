@@ -16,9 +16,9 @@ jobs:
       - name: System packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y libasound2-dev libportaudio2 libgl1 mesa-common-dev libxkbcommon0 \
+          sudo apt-get install -y libasound2-dev libportaudio2 libgl1 libegl1 mesa-common-dev libxkbcommon0 \
             libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 \
-            libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0
+            libxcb-xinerama0 libxcb-xinput0 libxkbcommon-x11-0 xvfb
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest -m "not lilypond and not hardware"
       - name: App folder, .tar.gz and .deb (with the packaged self-test)

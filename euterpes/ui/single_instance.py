@@ -19,6 +19,7 @@ from typing import Any
 
 from PySide6.QtCore import QByteArray, QObject
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
+from shiboken6 import isValid
 
 from euterpes import APP_NAME
 from euterpes.paths import runtime_dir
@@ -74,6 +75,8 @@ def send_to_running(message: Message, name: str | None = None, wait: int = 400) 
     socket.flush()
     socket.waitForBytesWritten(1000)
     socket.disconnectFromServer()
+    if socket.state() != QLocalSocket.LocalSocketState.UnconnectedState:
+        socket.waitForDisconnected(1000)
     return True
 
 
@@ -90,27 +93,36 @@ def listen(
 
     def connected() -> None:
         socket = server.nextPendingConnection()
-        if socket is None:
-            return
-        received = bytearray()
-        done = False
-
-        def read() -> None:
-            nonlocal done
-            received.extend(bytes(socket.readAll().data())[: MAX_MESSAGE - len(received)])
-            if done:
-                return
-            try:
-                message = json.loads(bytes(received).decode("utf-8"))
-            except (ValueError, UnicodeDecodeError):
-                return  # not all here yet, or not a message at all
-            done = True
-            if isinstance(message, dict):
-                handle(message)
-
-        socket.readyRead.connect(read)
-        socket.disconnected.connect(socket.deleteLater)
-        read()  # what came before the connection was taken
+        if socket is not None:
+            _receive(socket, handle)
 
     server.newConnection.connect(connected)
     return server
+
+
+def _receive(socket: QLocalSocket, handle: Callable[[Message], None]) -> None:
+    """Read one launch's message as it comes, and hand it on once it is whole."""
+    received = bytearray()
+    done = False
+
+    def read() -> None:
+        nonlocal done
+        if done or not isValid(socket):
+            return  # handled, or Qt deleted the socket already, as when the program closes
+        received.extend(bytes(socket.readAll().data())[: MAX_MESSAGE - len(received)])
+        try:
+            message = json.loads(bytes(received).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return  # not all here yet, or not a message at all
+        done = True
+        if isinstance(message, dict):
+            handle(message)
+
+    def closed() -> None:
+        read()  # anything left when the launch hung up
+        if isValid(socket):
+            socket.deleteLater()
+
+    socket.readyRead.connect(read)
+    socket.disconnected.connect(closed)
+    read()  # what came before the connection was taken
