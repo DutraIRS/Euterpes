@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- `\espressivo` is drawn on the staff, as LilyPond draws it: a little crescendo and diminuendo
+  by the note head (A14).
 - `euterpes-cli info`, `transpose`, `part` and `library` (`list`, `add`, `move`,
   `render-audio`): what a score holds, a score transposed to a key or by an interval, one
   staff as its own score, and the library's work, without the window.

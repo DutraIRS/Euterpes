@@ -199,3 +199,35 @@ def test_a_rehearsal_mark_is_its_letter_in_bold_inside_a_frame():
 def test_a_key_change_cancels_only_what_the_new_key_drops(change, naturals):
     glyphs = _glyphs(_items("{ " + change + " }", width=200))
     assert glyphs.count("accidentalNatural") == naturals
+
+
+def _espressivo_lines(text):
+    layout = layout_score(parse(text).score, LayoutOptions(width=120.0, title=False))
+    events = {e.id: e for e in parse(text).score.events()}
+    marked = {i for i, e in events.items() if "espressivo" in e.articulations}
+    items = [i for system in layout.systems for i in system.items]
+    lines = [i for i in items if isinstance(i, Line) and i.event_id in marked and i.x1 != i.x2]
+    heads = [i for i in items if isinstance(i, Glyph) and "notehead" in i.name]
+    return lines, heads
+
+
+def test_espressivo_is_drawn_as_a_little_crescendo_and_diminuendo():
+    """A14: \\espressivo was read but not drawn; LilyPond draws it as <> by the head."""
+    lines, heads = _espressivo_lines(r"{ c''4\espressivo d'' e'' f'' }")
+    assert len(lines) == 4
+    left = min(min(i.x1, i.x2) for i in lines)
+    right = max(max(i.x1, i.x2) for i in lines)
+    middle = (left + right) / 2
+    ends = [y for i in lines for x, y in ((i.x1, i.y1), (i.x2, i.y2)) if abs(x - left) < 1e-9]
+    widest = [y for i in lines for x, y in ((i.x1, i.y1), (i.x2, i.y2)) if abs(x - middle) < 1e-9]
+    assert len(set(ends)) == 1, "both lines start at one point: it opens"
+    assert max(widest) - min(widest) > 0.5, "and is widest in the middle"
+    head = heads[0]
+    assert left < head.x + 1.2 < right, "centred on its note"
+
+
+def test_espressivo_sits_on_the_head_side_clear_of_the_heads():
+    up, heads_up = _espressivo_lines(r"{ c'4\espressivo }")  # stem up: below
+    down, heads_down = _espressivo_lines(r"{ c'''4\espressivo }")  # stem down: above
+    assert min(min(i.y1, i.y2) for i in up) > max(h.y for h in heads_up)
+    assert max(max(i.y1, i.y2) for i in down) < min(h.y for h in heads_down)

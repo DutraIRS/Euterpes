@@ -182,6 +182,11 @@ ARTICULATIONS = {
 }
 """The marks always set above the note and the staff, stacked upwards in the order written."""
 
+ESPRESSIVO_WIDTH = 2.4
+"""How wide the espressivo's two little hairpins are together, in staff spaces."""
+ESPRESSIVO_HALF = 0.4
+"""Half the espressivo's opening, in staff spaces."""
+
 ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 PEDAL_GLYPHS = {"down": "keyboardPedalPed", "up": "keyboardPedalUp"}
 """The sustain pedal's signs: Ped. as it goes down, a star as it comes up."""
@@ -545,6 +550,10 @@ class SystemDrawer:
                 reach += towards * max(0.9, last + 0.2)
                 self._add(Glyph(centre - glyph_box.width / 2, reach, side[name], 1.0, event.id))
                 last = glyph_box.height
+            elif name == "espressivo":
+                reach += towards * max(0.9, last + 0.2)
+                self._espressivo(centre, reach - towards * ESPRESSIVO_HALF, event.id)
+                last = 2 * ESPRESSIVO_HALF
         high = min(min(ys), top, reach) - 1.2  # above the head-side stack, never inside it
         for name in event.articulations:
             if name in ABOVE_ALWAYS:
@@ -563,6 +572,13 @@ class SystemDrawer:
             self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
         self._pedal(event, item.staff.number, centre, low)
         self._texts(event, item.staff.number, centre, high, low)
+
+    def _espressivo(self, centre: float, y: float, event_id: int) -> None:
+        """LilyPond's espressivo: a little crescendo and diminuendo, ``<>``, at the head side."""
+        left, right, half = centre - ESPRESSIVO_WIDTH / 2, centre + ESPRESSIVO_WIDTH / 2, centre
+        for edge in (-ESPRESSIVO_HALF, ESPRESSIVO_HALF):
+            self._add(Line(left, y, half, y + edge, _HAIRPIN, event_id))
+            self._add(Line(half, y + edge, right, y, _HAIRPIN, event_id))
 
     def _pedal(self, event: Event, staff: int, centre: float, low: float) -> None:
         """Ped. where the sustain pedal goes down, a star where it comes up, under the dynamics.

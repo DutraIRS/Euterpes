@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 20 more thought done (16 %), 40 to do (32 %). Done in all: 68 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 21 more thought done (17 %), 39 to do (31 %). Done in all: 69 %.
 
 ## A. Writing on the staff (M4)
 
@@ -121,6 +121,8 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
   clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;
   staccato dots of some low notes in beamed chords sit oddly (Chopin bar 7, left hand).
+  *2026-11-24:* `\espressivo` is drawn, as LilyPond does, a little crescendo and diminuendo
+  (`<>`) in the head-side stack of marks; tested. Still open: trill spans, the Chopin dots.
 - [✓] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
   the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
   reported broken: see A11.
@@ -616,7 +618,7 @@ Warn the user when conversion would lead to loss of information.
 - [ ] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
   than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
 - [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
-- [ ] **J4 A test run that aborts** (2026-11-23): `pytest -k "library or seed or corpus or
+- [x] **J4 A test run that aborts** (2026-11-23): `pytest -k "library or seed or corpus or
   welcome or words_under or header_picture or window or titles or tutorial"` aborts in
   `wait_for_background` during `test_library_controller`, also without the day's changes; the
   full suite in its normal order passes. A background thread from an earlier test outlives it.
@@ -624,6 +626,10 @@ Warn the user when conversion would lead to loss of information.
   2026-11-23) and passed alone, after `tests/core`, and after `tests/ui`; some earlier test
   changes state the layout reads. *Done when* that subset passes and the cause of the golden
   failure is found.
+  *Done 2026-11-24:* the subset passes, twice in a row (166 passed, no abort; Debian 13), and
+  the golden failure's cause is found and fixed (J5: tuplets sorted by memory address). The
+  abort itself did not come back, so its thread was not caught in the act; if it returns,
+  `wait_for_background` in `euterpes/ui/background.py` is where to start.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
