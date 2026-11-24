@@ -237,6 +237,8 @@ class Event:
     pedal: tuple[str, ...] = ()
     r"""The sustain pedal here, in text order: ``"down"`` for ``\sustainOn``, ``"up"`` for
     ``\sustainOff``; up then down is a pedal change."""
+    trill_span: tuple[str, ...] = ()
+    r"""Trill lines here: ``"start"`` for ``\startTrillSpan``, ``"stop"`` for ``\stopTrillSpan``."""
     span: Span | None = None
     stem: int = 0
     r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to

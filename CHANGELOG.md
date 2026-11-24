@@ -8,6 +8,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- Drag a note sideways to move it to another beat of its voice: it replaces the note or rest of
+  the same length there and leaves a rest, as one text edit and one Undo (A19).
+- Options ▸ General: an accent colour and a text colour of your own over any theme, kept between
+  sessions, with the text on the accent made black or white to stay readable (G22).
+- `\espressivo` is drawn on the staff, as LilyPond draws it: a little crescendo and diminuendo
+  by the note head (A14).
+- Trill lines: `\startTrillSpan` and `\stopTrillSpan` are read and drawn, "tr" and a wave
+  from the one note to the other, carried across a line break (A14).
 - On Windows, one top row as GitHub Desktop has: the icon, the menus, the score's name and the
   window's buttons in the theme's colours, instead of Windows' own title bar above the menus
   (G23). Snapping, resizing, the shadow and double-click to maximise work as before.
@@ -35,8 +43,39 @@ All notable changes to Euterpes are documented here. The format follows
 - The Documents folder on Linux is the one the desktop names (it may be translated, such as
   `~/Documentos`), and LilyPond is also found where the official Linux download is unpacked.
 
+### Changed
+
+- The Loop button repeats the bars of the selected notes when notes are selected, and otherwise
+  the bars chosen with Alt and a drag or in the Practice panel; its tooltip and the docs say so,
+  and the bars are shaded. Play with a loop on starts at the loop when it would start outside
+  it, so only the looped bars are heard (B6).
+- One window at a time (M5): opening a `.ly` file, or Euterpes itself, while it runs hands the
+  file to the running window, which asks to save unsaved changes, opens it and comes forward
+  (with the desktop's activation token on Wayland). A second program no longer starts with its
+  own sound stream. The socket is per user, in the private runtime folder on Linux.
+- Undo and Redo moved from the Write tab's History group to the quick tools at the right of the
+  ribbon's tabs, beside New, Open and Save, so every tab has them (also while practising);
+  greyed out with nothing to undo or redo, as before (G20).
+- The bottom bar's Tempo goes up to 400 % of the written tempo (it stopped at 200 %); every note
+  is still sent with its exact time (C15).
+
 ### Fixed
 
+- Staccato, staccatissimo, tenuto and portato marks were always pushed outside the staff, so a
+  dot on a low note with its stem down floated over the top line, far from it (the Chopin's left
+  hand); they now sit by the head, inside the staff in a space. Accents stay outside (A14).
+- Tuplet numbers were drawn in an order that depended on memory addresses (sorted by `id()` of
+  their voice), so the engraver's display list, and the golden-list test, changed with what had
+  run before; they are now sorted by staff and voice (J5).
+- A click on the bare staff drew the playback cursor there for a moment, then the next tick put
+  it back where the player was; it now moves where Play starts (stopped or paused). The pointer
+  shows what a click will do: a text cursor (moves the cursor), a cross (writes a note), the arrow
+  over a note (selects) (A23).
+- Taking hold of the Metronome page's swinging stick kept it beating while held, restarting at
+  each tempo it passed; now a held stick is silent and starts at the new tempo when let go (C14).
+- The view could not be scrolled while the music played: every tick pulled it back to the
+  cursor. A hand scroll (wheel, scroll bars, middle button, page arrows) now holds the view until
+  the cursor is in sight again or four seconds pass untouched (G21).
 - A key or time change from the Score tab went to the selected note's staff only, so a piano
   score had its treble in the new key and its bass in the old; it now goes to every staff at
   the start of that bar, and a transposing staff gets the key it reads (concert D major is E

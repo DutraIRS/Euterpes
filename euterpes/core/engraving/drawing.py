@@ -182,6 +182,21 @@ ARTICULATIONS = {
 }
 """The marks always set above the note and the staff, stacked upwards in the order written."""
 
+TRILL_RISE = 1.6
+"""How far above the highest note or the staff a trill line sits, in staff spaces."""
+TRILL_WAVE = 0.35
+"""The length of each stroke of a trill line's wave, in staff spaces."""
+TRILL_DEPTH = 0.3
+"""How far each stroke of the wave climbs or falls."""
+
+INSIDE_STAFF = frozenset({"staccato", "staccatissimo", "tenuto", "portato"})
+"""Marks that sit by the head even inside the staff, in a space, as LilyPond sets them."""
+
+ESPRESSIVO_WIDTH = 2.4
+"""How wide the espressivo's two little hairpins are together, in staff spaces."""
+ESPRESSIVO_HALF = 0.4
+"""Half the espressivo's opening, in staff spaces."""
+
 ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 PEDAL_GLYPHS = {"down": "keyboardPedalPed", "up": "keyboardPedalUp"}
 """The sustain pedal's signs: Ped. as it goes down, a star as it comes up."""
@@ -329,6 +344,7 @@ class SystemDrawer:
         self._beams()
         self._tuplets()
         self._hairpins()
+        self._trill_spans()
         self._voltas()
         self._bar_number()
         self._drawn.stops = [
@@ -536,15 +552,24 @@ class SystemDrawer:
         ys = [y_of(position, top) for position in positions(event, item.staff)]
         side = ARTICULATION_SIDES["below" if up else "above"]
         reach = max(ys) if up else min(ys)
-        reach = max(reach, top + 4.0) if up else min(reach, top)  # clear the staff itself
+        inside = all(name in INSIDE_STAFF for name in event.articulations if name in side)
+        if not inside:  # accents and the like stand clear of the staff itself
+            reach = max(reach, top + 4.0) if up else min(reach, top)
         towards = 1.0 if up else -1.0
         last = 0.0  # the height of the previous mark on the head side
         for name in event.articulations:
             if name in side:
                 glyph_box = metrics.box(side[name])
                 reach += towards * max(0.9, last + 0.2)
+                on_line = abs((reach - top) - round(reach - top)) < 0.2
+                if inside and top < reach < top + 4.0 and on_line:
+                    reach += towards * 0.5  # inside the staff, in a space, never on a line
                 self._add(Glyph(centre - glyph_box.width / 2, reach, side[name], 1.0, event.id))
                 last = glyph_box.height
+            elif name == "espressivo":
+                reach += towards * max(0.9, last + 0.2)
+                self._espressivo(centre, reach - towards * ESPRESSIVO_HALF, event.id)
+                last = 2 * ESPRESSIVO_HALF
         high = min(min(ys), top, reach) - 1.2  # above the head-side stack, never inside it
         for name in event.articulations:
             if name in ABOVE_ALWAYS:
@@ -563,6 +588,13 @@ class SystemDrawer:
             self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
         self._pedal(event, item.staff.number, centre, low)
         self._texts(event, item.staff.number, centre, high, low)
+
+    def _espressivo(self, centre: float, y: float, event_id: int) -> None:
+        """LilyPond's espressivo: a little crescendo and diminuendo, ``<>``, at the head side."""
+        left, right, half = centre - ESPRESSIVO_WIDTH / 2, centre + ESPRESSIVO_WIDTH / 2, centre
+        for edge in (-ESPRESSIVO_HALF, ESPRESSIVO_HALF):
+            self._add(Line(left, y, half, y + edge, _HAIRPIN, event_id))
+            self._add(Line(half, y + edge, right, y, _HAIRPIN, event_id))
 
     def _pedal(self, event: Event, staff: int, centre: float, low: float) -> None:
         """Ped. where the sustain pedal goes down, a star where it comes up, under the dynamics.
@@ -952,7 +984,16 @@ class SystemDrawer:
             for depth, tuplet in enumerate(item.event.tuplets):
                 if not item.event.grace:
                     groups[(id(item.voice), depth, tuplet.id)].append(item)
-        for (_voice, depth, _id), members in sorted(groups.items()):
+        # Sorted by staff, voice, depth and tuplet, never by id(): an address would make the
+        # order, and so the display list, depend on what was allocated before (roadmap J5).
+        seen = {key: order for order, key in enumerate(groups)}
+
+        def stable(entry: tuple[tuple[int, int, int], list[Placed]]) -> tuple[int, ...]:
+            (_voice, depth, tuplet_id), members = entry
+            first = members[0]
+            return (first.staff.number, first.voice.number, seen[entry[0]], depth, tuplet_id)
+
+        for (_voice, depth, _id), members in sorted(groups.items(), key=stable):
             self._tuplet(members, depth)
 
     def _tuplet(self, members: list[Placed], depth: int) -> None:
@@ -1010,6 +1051,57 @@ class SystemDrawer:
             gap = 0.7
             self._add(Line(left, near, right - gap, y, _HAIRPIN, event.id))
             self._add(Line(left, far, right - gap, y, _HAIRPIN, event.id))
+
+    def _trill_spans(self) -> None:
+        r"""Draw each trill line of this line of music.
+
+        "tr" over the note of ``\startTrillSpan``, then a wavy line that runs to the note of
+        ``\stopTrillSpan``, or across the line break and on from the start of the next.
+        """
+        placed = self._placed()
+        for number, item in enumerate(placed):
+            starts = "start" in item.event.trill_span
+            if not starts and "stop" not in item.event.trill_span:
+                continue
+            run = [item]
+            if starts:
+                for other in placed[number + 1 :]:
+                    if other.voice is not item.voice:
+                        continue
+                    run.append(other)
+                    if "stop" in other.event.trill_span:
+                        break
+                if "stop" not in run[-1].event.trill_span:
+                    run.append(item)  # the line goes on to the end of this line
+            elif any(
+                "start" in o.event.trill_span for o in placed[:number] if o.voice is item.voice
+            ):
+                continue  # drawn from its start, on this line
+            self._trill_line(run, starts)
+
+    def _trill_line(self, run: list[Placed], starts: bool) -> None:
+        first, last = run[0], run[-1]
+        top = self._top(first.staff)
+        heads = [
+            y_of(position, top)
+            for member in run
+            for position in positions(member.event, first.staff)
+        ]
+        y = min([top, *heads]) - TRILL_RISE
+        left = self._plan.centres.get(first.event.onset, self._plan.prefix) - 0.6
+        if starts:
+            self._add(Glyph(left, y, "ornamentTrill", 1.0, first.event.id))
+            left += metrics.advance("ornamentTrill") + 0.2
+        else:
+            left = self._plan.prefix  # going on from the line before
+        ends = last is not first and "stop" in last.event.trill_span
+        right = self._plan.centres.get(last.event.onset, self._plan.right) if ends else None
+        right = (right - 0.8) if right is not None else self._plan.right - 0.4
+        x, up = left, True
+        while x + TRILL_WAVE <= right:
+            rise = -TRILL_DEPTH if up else TRILL_DEPTH
+            self._add(Line(x, y - 0.5, x + TRILL_WAVE, y - 0.5 + rise, _HAIRPIN, first.event.id))
+            x, up = x + TRILL_WAVE, not up
 
     def _voltas(self) -> None:
         y = -3.0

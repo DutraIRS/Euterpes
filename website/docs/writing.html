@@ -3,7 +3,7 @@
 <p><img loading="lazy" src="../assets/screenshots/write-light.png" alt="The Write page" /></p>
 <h2 id="the-text-is-the-truth">The text is the truth</h2>
 <p>Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.</p>
-<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action.</p>
+<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit at the right of the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
 <h2 id="writing-in-the-text">Writing in the text</h2>
 <p>Type LilyPond. A minimal score:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -29,10 +29,12 @@
 <li><strong>Ctrl+A</strong> selects every note and rest (<em>Edit ▸ Select all notes</em>).</li>
 <li>Click on bare staff, with no note value chosen in the palette, to deselect.</li>
 </ul>
+<p><strong>Where Play starts.</strong> While the music is stopped or paused, a click on a note, or on the bare staff when the click does not write a note (Select mode, or no note value chosen), moves the playback cursor there, and Play starts from it. The pointer shows what a click will do: a text cursor where it moves the playback cursor, a cross where it writes a note, the arrow over a note to select.</p>
 <h3 id="move">Move</h3>
 <ul>
 <li>Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.</li>
 <li><strong>Up</strong> and <strong>Down</strong> move the selection a step. <strong>Ctrl+Up</strong> and <strong>Ctrl+Down</strong> move it an octave.</li>
+<li>Drag a note <strong>sideways</strong> to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.</li>
 </ul>
 <h3 id="the-palette">The palette</h3>
 <p>The palette sits above the staff. Click a symbol to apply it to the selected notes, or drag it onto a note.</p>

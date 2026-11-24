@@ -151,6 +151,21 @@ def test_a_loop_wraps_and_each_pass_is_faster_up_to_the_written_tempo(clock, syn
     assert 2.0 <= looping.position() < 6.0
 
 
+def test_play_outside_the_loop_starts_at_the_loop(clock, synth):
+    """B6: with a loop on, only its bars are heard, even when stopped at the very start."""
+    looping = Player(clock, synth, lookahead=0.1)
+    looping.load(simple_score(SIXTEEN, tempo=120))
+    looping.set_loop(LoopRegion(Fraction(1), Fraction(3)))
+    assert looping.position() == 0
+    looping.play()
+    looping.tick()
+    assert looping.position() == pytest.approx(2.0)
+    looping.pause()
+    looping.set_loop(None)
+    looping.play()  # no loop: playing resumes where it was
+    assert looping.position() == pytest.approx(2.0)
+
+
 def test_clearing_the_loop_gives_back_the_chosen_tempo(clock, synth):
     looping = Player(clock, synth)
     looping.load(simple_score(SIXTEEN, tempo=120))

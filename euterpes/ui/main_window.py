@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
+import sys
 from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
@@ -97,6 +99,7 @@ from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.ribbon import Ribbon, RibbonPage
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
+from euterpes.ui.single_instance import valid_token
 from euterpes.ui.staff_editor import StaffEditor
 from euterpes.ui.text_ribbon import SASH_WIDTH, CollapseButton, PanelSash
 from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
@@ -265,6 +268,7 @@ class MainWindow(QMainWindow):
             self.flash,
             player.sound,
         )
+        self._staff_editor.seek = self._seek_unless_playing
         self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
         self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
@@ -283,7 +287,9 @@ class MainWindow(QMainWindow):
             listener,
             progress,
         )
-        self._loop = LoopController(self._panel.loop, player, self._view, self._bar)
+        self._loop = LoopController(
+            self._panel.loop, player, self._view, self._bar, self._selected_onsets
+        )
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._export_menu = QMenu(_("Export"), self)
@@ -480,25 +486,31 @@ class MainWindow(QMainWindow):
             ("new", "", self.new_file, _("Start a new score (Ctrl+N)")),
             ("open", "", self.open_dialog, _("Open a score (Ctrl+O)")),
             ("save", "", self.save, _("Save the score (Ctrl+S)")),
+            ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
+            ("redo", "", self._editor.redo, _("Redo (Ctrl+Y)")),
             None,
             ("import", _("Import"), self.import_dialog, _("Bring in MusicXML, MIDI or a scan")),
             ("record", _("Record"), self.record_dialog, _("Play and get the notes written")),
             ("export", _("Export"), None, _("Save as PDF, a picture, MIDI or LilyPond")),
         ]
+        corner: dict[str, QToolButton] = {}
         for tool in quick:
             if tool is None:
                 line = QFrame()
                 line.setFrameShape(QFrame.Shape.VLine)
                 ribbon.add_corner(line)
             else:
-                ribbon.add_corner(self._tool(*tool))
+                corner[tool[0]] = self._tool(*tool)
+                ribbon.add_corner(corner[tool[0]])
+        # Undo and Redo sit with the quick tools, so every tab has them, as in a word processor.
+        self._follow_history(corner["undo"], corner["redo"])
         self._palette.fill(pages)
         self._edit_groups(pages)
         self._view_groups(pages["view"])
         return ribbon
 
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
-        """The clipboard and undo groups of the Write tab, and transposing on the Score tab."""
+        """The Write tab's clipboard and words; the Score tab's titles and transposing."""
         clipboard = pages["write"].add_group(_("Clipboard"))
         clipboard.add_large(
             self._tool(
@@ -540,15 +552,30 @@ class MainWindow(QMainWindow):
                 _("Type the words under the selected note, note by note (Ctrl+L)"),
             )
         )
-        history = pages["write"].add_group(_("History"))
-        history.add_rows(
+        bars = pages["score"].add_group(_("Bars"))
+        bars.add_rows(
             [
-                undo := self._tool("undo", _("Undo"), self._editor.undo, _("Undo (Ctrl+Z)")),
-                redo := self._tool("redo", _("Redo"), self._editor.redo, _("Redo (Ctrl+Y)")),
+                self._tool(
+                    "select",
+                    _("Select bars"),
+                    self._staff_editor.select_bars,
+                    _("Select whole bars: those of the selected notes, on every staff"),
+                ),
+                self._tool(
+                    "copy",
+                    _("Duplicate bars"),
+                    self._staff_editor.duplicate_bars,
+                    _("Write the bars of the selected notes again after them, on every staff"),
+                ),
+                self._tool(
+                    "clear",
+                    _("Delete bars"),
+                    self._staff_editor.delete_bars,
+                    _("Take the bars of the selected notes out, on every staff"),
+                ),
             ],
-            rows=2,
+            rows=3,
         )
-        self._follow_history(undo, redo)
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
             self._tool(
@@ -1061,6 +1088,11 @@ class MainWindow(QMainWindow):
         self.staff_edit_count += 1
         self._update_title()
 
+    def _seek_unless_playing(self, position: Fraction) -> None:
+        """Stopped or paused, a click moves where Play starts; playing, it does not jump."""
+        if not self._player.playing:
+            self._player.seek(position)
+
     def _note_clicked(self, event_id: int) -> None:
         self.note_click_count += 1
         chosen = self._staff_editor.chosen
@@ -1071,8 +1103,7 @@ class MainWindow(QMainWindow):
             return
         self._editor.select_span(event.span.start, event.span.end)
         self._view.select([event_id])
-        if not self._player.playing:
-            self._player.seek(event.onset)
+        self._seek_unless_playing(event.onset)
 
     def _follow_text_cursor(self) -> None:
         event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))
@@ -1189,8 +1220,8 @@ class MainWindow(QMainWindow):
         playing = self._player.state is TransportState.PLAYING
         if playing:
             rect = self._view.cursor_rect()
-            if rect is not None:
-                self._view.reveal(rect)
+            if rect is not None and not self._view.follow_held(rect):
+                self._view.reveal(rect)  # not while the person looks elsewhere (G21)
         bar = self._document.score.bar_at(position)
         seconds = max(self._player.position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(
@@ -1331,6 +1362,25 @@ class MainWindow(QMainWindow):
         )
         if name:
             self.open_path(Path(name))
+
+    def _selected_onsets(self) -> list[Fraction]:
+        """Where the notes selected on the staff are written, for the Loop button."""
+        chosen = set(self._staff_editor.chosen)
+        return [event.onset for event in self._document.score.events() if event.id in chosen]
+
+    def handle_launch(self, message: dict[str, object]) -> None:
+        """Another launch of Euterpes asked for this window: come forward, open its file."""
+        token = message.get("activation_token")
+        if sys.platform.startswith("linux") and valid_token(token):
+            os.environ["XDG_ACTIVATION_TOKEN"] = str(token)  # Qt shows it to Wayland once
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        path = message.get("open")
+        if isinstance(path, str) and path and self._confirm_discard():
+            self.open_path(Path(path))
 
     def open_path(self, path: Path) -> None:
         """Open a score file, or say why it cannot be opened."""

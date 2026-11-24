@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable, Iterator, MutableMapping
+from collections.abc import Callable, Iterator, Mapping, MutableMapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
@@ -30,6 +30,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication
 
+from euterpes import settings
 from euterpes.i18n import N_
 
 THEMES: dict[str, str] = {
@@ -402,11 +403,70 @@ def system_prefers_dark() -> bool:
     return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
 
 
-def build_theme(name: str) -> Theme:
-    """The theme for a setting value; ``system`` follows the operating system's appearance."""
+def build_theme(name: str, colours: Mapping[str, str] | None = None) -> Theme:
+    """The theme for a setting value; ``system`` follows the operating system's appearance.
+
+    ``colours`` are the person's own over it (G22): ``accent`` and ``text``, as ``#rrggbb``.
+    """
     if name == "system" or name not in _BY_NAME:
-        return _DARK if system_prefers_dark() else _LIGHT
-    return _BY_NAME[name]
+        base = _DARK if system_prefers_dark() else _LIGHT
+    else:
+        base = _BY_NAME[name]
+    return customised(base, colours or {})
+
+
+def customised(theme: Theme, colours: Mapping[str, str]) -> Theme:
+    """The theme with chosen colours over its own; empty or invalid ones are ignored.
+
+    The shades that go with each are worked out from it: the accent's hover and pale tint, and
+    black or white on the accent, whichever reads better; the text's secondary and muted greys.
+    """
+    chosen = {k: v for k, v in colours.items() if v and QColor.isValidColorName(v)}
+    if "accent" in chosen:
+        accent = QColor(chosen["accent"]).name()
+        theme = replace(
+            theme,
+            accent=accent,
+            accent_hover=_mix(accent, theme.window, 0.85),
+            accent_subtle=_mix(accent, theme.window, 0.2),
+            on_accent=_readable_on(accent),
+        )
+    if "text" in chosen:
+        text = QColor(chosen["text"]).name()
+        theme = replace(
+            theme,
+            text=text,
+            text_secondary=_mix(text, theme.window, 0.75),
+            text_muted=_mix(text, theme.window, 0.55),
+        )
+    return theme
+
+
+def _mix(colour: str, under: str, share: float) -> str:
+    """``share`` of ``colour`` over ``under``, as ``#rrggbb``."""
+    top, bottom = QColor(colour), QColor(under)
+    channels = (
+        round(a * share + b * (1 - share))
+        for a, b in zip(top.getRgb()[:3], bottom.getRgb()[:3], strict=True)
+    )
+    return "#{:02x}{:02x}{:02x}".format(*channels)
+
+
+def luminance(colour: str) -> float:
+    """The relative luminance of a colour, as WCAG measures it."""
+
+    def linear(channel: int) -> float:
+        value = channel / 255
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = QColor(colour).getRgb()[:3]
+    return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+
+
+def _readable_on(colour: str) -> str:
+    """Black or white, whichever stands out more on ``colour``."""
+    light = luminance(colour)
+    return "#000000" if (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) else "#ffffff"
 
 
 def ui_font(point_size: float = 10.0, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
@@ -647,10 +707,18 @@ def palette(theme: Theme) -> QPalette:
     return result
 
 
-def apply_theme(app: QApplication, name: str = "system", font_size: float = 10.0) -> Theme:
-    """Put a theme on the application and make it the current one. Returns it."""
+def apply_theme(
+    app: QApplication,
+    name: str = "system",
+    font_size: float = 10.0,
+    colours: Mapping[str, str] | None = None,
+) -> Theme:
+    """Put a theme on the application and make it the current one. Returns it.
+
+    Without ``colours``, the ones chosen in Options are put over the theme.
+    """
     global _current
-    theme = build_theme(name)
+    theme = build_theme(name, settings.theme_colours() if colours is None else colours)
     _current = theme
     app.setStyle("Fusion")
     app.setPalette(palette(theme))

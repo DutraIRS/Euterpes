@@ -188,3 +188,14 @@ def test_irregular_ticks_neither_lose_nor_double_a_cue(intervals):
 
 def test_a_cue_is_a_plain_value():
     assert Cue(1.0, CueKind.CLICK, accent=True) == Cue(1.0, CueKind.CLICK, 0, 0, 0, True)
+
+
+def test_four_times_the_speed_keeps_every_note_on_time():
+    """C15: at 400 % each cue still gets its exact clock time, a quarter of the written one."""
+    clock, transport, synth, scheduler = make(cues(SCALE))
+    transport.set_rate(4.0)
+    transport.play()
+    run(clock, scheduler, 1.5)
+    starts = [(call[1], call[4]) for call in synth.of("on")]
+    assert starts == [(60 + index, pytest.approx(1000.0 + index * 0.125)) for index in range(8)]
+    assert len(synth.of("off")) == 8

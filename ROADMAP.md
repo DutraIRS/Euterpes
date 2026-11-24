@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-23, night):** 66 of 127 done beyond doubt (52 %), 12 more thought done (9 %), 49 to do (39 %). Done in all: 61 %.
+**Count (2026-11-24):** 66 of 126 done beyond doubt (52 %), 25 more thought done (20 %), 35 to do (28 %). Done in all: 72 %.
 
 ## A. Writing on the staff (M4)
 
@@ -116,11 +116,20 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
 - [ ] **A13 Formulas, sections and tables in Write mode.** Mathematics in TeX notation in
   annotations and between the music, as pictures (ADR 6, L3); sections and tables as markup.
   Depends on L.
-- [ ] **A14 Engraving.** Ticked before 2026-11-21: tuplets and complex rhythms (nested
+- [x] **A14 Engraving.** Ticked before 2026-11-21: tuplets and complex rhythms (nested
   tuplets fixed), articulation and dynamics placement, slurs and ties, ornaments and grace
   notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
   clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;
   staccato dots of some low notes in beamed chords sit oddly (Chopin bar 7, left hand).
+  *2026-11-24:* `\espressivo` is drawn, as LilyPond does, a little crescendo and diminuendo
+  (`<>`) in the head-side stack of marks; tested. Trill spans too: "tr" over the note of
+  `\startTrillSpan` and a wave to the note of `\stopTrillSpan`, going on across a line break
+  without a second "tr" (Chopin bar 7 checked in an offscreen render). And the Chopin dots: every
+  head-side mark was pushed outside the staff, so a dot on a low stem-down note floated over the
+  top line; now staccato, staccatissimo, tenuto and portato sit by the head, inside the staff in
+  a space (as LilyPond sets them), accents still outside. Checked in an offscreen render of bars
+  6 to 10; tested; the Chopin and Rachmaninoff golden hashes regenerated on purpose.
+  *Done 2026-11-24* as far as this item lists; not yet looked at by hand (PLATFORM_CHECKS 1.6).
 - [✓] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
   the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
   reported broken: see A11.
@@ -153,18 +162,31 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
 - [✓] **A18 Pan the score with the middle mouse button** (user, 2026-11-22): press the wheel
   and drag to move the view in any direction. *Done when* a UI test pans both ways. *Done
   2026-11-22.*
-- [ ] **A19 Dragging a note to another beat** (user, 2026-11-22: "it's so hard to drag
+- [x] **A19 Dragging a note to another beat** (user, 2026-11-22: "it's so hard to drag
   horizontally"; on 2026-11-23 the user chose moving a note to another beat, not scrolling).
   Notes move only up and down today. Wanted: drag a note (or the selection) sideways and it
   lands on the beat it is dropped on, the music around it kept in time (what it leaves becomes
   a rest; what it lands on is replaced), as a pure text edit with one Undo. *Done when* a UI
   test drags a note one beat right and one beat left and the bar still adds up.
-- [ ] **A23 Where a click on the staff puts the cursor** (user, 2026-11-23: "it's not clear
+  *Done 2026-11-24:* a drag mostly sideways (twice as far across as up or down, and at least
+  1.5 spaces) moves the note or chord onto the note or rest of its voice under the drop, of the
+  same length; its old place becomes a rest (`move_in_time` in `note_edits.py`, settled like
+  every edit so `\relative` octaves around it hold). Other lengths are refused with a reason.
+  Core tests (right, left onto a rest, a chord, refusals) and a window test that drags one beat
+  right, one left, and undoes once. Not yet tried by hand (PLATFORM_CHECKS 1.6).
+- [x] **A23 Where a click on the staff puts the cursor** (user, 2026-11-23: "it's not clear
   when clicking somewhere in the staff will bring the cursor there"). Decide and show it: which
   clicks move the playback cursor (bare staff, between notes, in Select or Write mode) and which
   select or write a note; a hover hint (the pointer, or a faint cursor line where it would go),
   and the docs saying so. *Done when* the rule is one sentence in the docs, the pointer shows it,
   and a UI test clicks each kind of place.
+  *Done 2026-11-24:* the rule (docs/writing.md, *Where Play starts*): stopped or paused, a click
+  on a note, or on the bare staff when it does not write, moves the playback cursor there and
+  Play starts from it. Found: a bare-staff click drew the cursor but never moved the player, so
+  the next tick put it back, which is why it seemed random. The pointer is an I-beam where a
+  click moves the cursor, a cross where it writes, the arrow on a note. Window tests click the
+  bare staff, a note and the staff while playing, and check each pointer; the first fails
+  without the fix. Not yet seen by hand (PLATFORM_CHECKS 1.6).
 - [ ] **A20 Chord accompaniment** (user, 2026-11-22): chord symbols over the staff (C, Am7,
   G/B) and, as an option, the chords written out as a part (block chords, broken chords,
   an Alberti bass). Not there today: `\chordmode` and `ChordNames` are kept in the text but
@@ -196,13 +218,21 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
 - [x] **B4 Each switch on its own**, remembered, in both Wait for me and Keep tempo.
 - [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked in the window;
   its UI tests pass, 2026-11-23.)
-- [ ] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
+- [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
   the window; its UI tests pass, 2026-11-23.) *Reopened 2026-11-23* (user: "the repeat chosen
   bars button near play and stop intrigues me, I can't discover how it decides which are the
   selected bars"): find out and make it plain. The bars to loop must be choosable in a way one
   can see (select notes or bars, or drag over the bar numbers), drawn on the score while looping,
   and the button's tooltip and the docs must say how. *Done when* a UI test chooses bars the way
   the tooltip says and hears only them, and a screenshot shows the chosen bars marked.
+  *Done 2026-11-24:* it used the Practice panel's *From bar* and *to* (bars 1 to 4 at first),
+  set there or by Alt and a drag, and nothing said so. Now the Loop button, switched on with
+  notes selected, repeats their bars; otherwise the bars chosen before. The tooltip and the
+  docs (Practicing ▸ Loop, Playback) say both, the bars are shaded, and Play starts at the
+  loop when it would start outside it (it played from bar 1 to the loop first). A window test
+  selects notes in bars 2 and 3, presses Loop and hears only their pitches, a player test starts
+  at the loop; an offscreen screenshot shows bars 2 and 3 shaded. Not yet tried by hand
+  (PLATFORM_CHECKS 1.6).
 - [x] **B7 Where it is hard, and what to practice**, from counts kept on this computer.
   (Not re-checked.)
 - [✓] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
@@ -330,17 +360,27 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   2026-11-22:* Wait for me did wait when started from the panel (Clair de lune included); the
   bottom bar's Play on the Practice page only played the score. Now it starts a run; Stop
   ends the run and the metronome, and the end of a run stops the metronome.
-- [ ] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
+- [x] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
   and holding it already starts the clicks; they should start on release, at the tempo
   it was dragged to. *Done when* a test holds the stick and hears nothing, then releases
   it and hears the clicks. *Done 2026-11-22.* *Reopened 2026-11-23:* the user still hears it
   start beating while held, before the release. The test passes, so it does not do what the user
   does: drive the real mouse path (press, drag, hold still, release) and listen to the click
   generator, not only the switch.
-- [ ] **C15 Playback tempo above 200 %** (user, 2026-11-23: "why can't it be more than
+  *Done 2026-11-24:* the test only took hold of a still stick. Taking hold of a *swinging*
+  one (the user's case: the metronome running, then dragged) left the pulse running, restarted
+  at every tempo passed. Now the hold stops the pulse (the metronome stays on) and the release
+  starts it again. A test presses the swinging stick, drags, holds still for two seconds of
+  ticks hearing no click, lets go and hears the clicks; it fails without the fix. Not yet
+  heard in the window (PLATFORM_CHECKS 1.6).
+- [x] **C15 Playback tempo above 200 %** (user, 2026-11-23: "why can't it be more than
   200 %?"). Find why the bottom bar's tempo stops at 200 % and raise it (to 400 %, or as far as
   the scheduler keeps notes in time). *Done when* a test plays at the new top speed with every
   note on time.
+  *Done 2026-11-24:* only the spin box stopped it; the scheduler's look-ahead is in clock time
+  and gives each cue its exact time, so 400 % is safe. A scheduler test plays a scale at 400 %
+  with every note at a quarter of its written time; a window test sets the box to 400 %. Not yet
+  heard in the window (PLATFORM_CHECKS 1.6).
 - [ ] **C16 A sound for each instrument: labels in the score, sounds in Options** (decided with
   the user, 2026-11-23).
   - *The label is LilyPond's own `midiInstrument`*, in a staff's or voice's `\with` or as
@@ -522,20 +562,37 @@ Warn the user when conversion would lead to loss of information.
   The PDF is engraved again; LilyPond's page and Euterpes' were compared side by side. Found
   on the way: LilyPond exports failed for any score with a picture beside it, and the command
   line's own PDF, PNG and SVG drew boxes for words on Windows; both fixed.
-- [ ] **G20 Undo and Redo above the ribbon** (user, 2026-11-23: "they are very needed"). Take
+- [x] **G20 Undo and Redo above the ribbon** (user, 2026-11-23: "they are very needed"). Take
   them out of the Write tab's History group into a quick-access strip above the ribbon, as in
   Word, always there whatever tab or page is open, still greyed out with nothing to undo (G15).
   *Done when* a UI test finds them on every ribbon tab and they follow the history.
-- [ ] **G21 Scroll while the music plays** (user, 2026-11-23: "we cannot scroll while music is
+  *Done 2026-11-24:* they sit as icons in the quick-tools strip at the right of the tabs, after
+  New, Open and Save (Word's own quick-access set), shown on every tab and on the Practice
+  page; the History group is gone. A window test visits every tab and the Practice page and
+  sees them follow the history. Not yet looked at in the window (PLATFORM_CHECKS 1.6).
+- [x] **G21 Scroll while the music plays** (user, 2026-11-23: "we cannot scroll while music is
   playing"). The view follows the cursor and fights the wheel. Let the wheel, the scroll bars and
   middle-click panning (A18) move the view while playing; follow the cursor again once it leaves
   the view or after a few seconds untouched (or on a "follow" button). *Done when* a UI test
   scrolls during playback and the view stays where it was put, then follows again.
-- [ ] **G22 Theme customisation, as in ZettelApp** (user, 2026-11-23). Study how ZettelApp lets
+  *Done 2026-11-24:* a hand scroll (the scroll bars' own actions, which the wheel goes
+  through, the middle-button pan and the page turns) holds the following for four seconds
+  after the last move, or until the cursor is in sight again. Window tests scroll by the bar
+  and by the wheel while playing, and the view stays, then follows. No "follow" button: it was
+  not needed with the hold. Not yet tried by hand (PLATFORM_CHECKS 1.6).
+- [x] **G22 Theme customisation, as in ZettelApp** (user, 2026-11-23). Study how ZettelApp lets
   the user customise its theme (`C:\Users\quiia\Desktop\ZettelApp`) and do the same here, on top
   of the five themes, the program's and the score's (G1, G5), with the contrast test still
   passing. *Done when* a custom theme is made, kept and applied in a UI test, and docs/options.md
   says how.
+  *Done 2026-11-24:* as ZettelApp does it, colours of one's own over the theme: Options ▸
+  General ▸ *Accent colour* and *Text colour* (a swatch opening the colour picker, and *Use the
+  theme's colour*), kept in settings (`ui/colour/accent`, `ui/colour/text`) and put over any of
+  the five themes; the hover, the pale tint, black or white on the accent and the greys of the
+  text are worked out from them. The built-in themes are unchanged, so the contrast test still
+  passes; a test checks the text on any chosen accent reads at 4.5:1. A window test makes a
+  colour in Options, sees it applied and kept across a theme switch and a new dialog, and
+  resets it. Not yet tried by hand (PLATFORM_CHECKS 1.6).
 - [✓] **G23 One top row on Windows, as GitHub Desktop's** (user, 2026-11-23, `image.png` against
   `image-1.png`): Windows drew its own title bar (in the user's red accent colour) over the menus.
   Now the lyre, the menus, the score's name (muted, centred) and the minimise, maximise and close
@@ -587,10 +644,13 @@ Warn the user when conversion would lead to loss of information.
 
 ## J. Quality
 
-- [ ] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
+- [x] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
   than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
+  *Done (found 2026-11-24):* `tests/core/engraving/test_quality.py` has each property over five
+  real pieces (the minuet, Mozart, Chopin, Bach, Rachmaninoff) and their golden display lists;
+  all pass, and since J5 the golden test passes in any order.
 - [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
-- [ ] **J4 A test run that aborts** (2026-11-23): `pytest -k "library or seed or corpus or
+- [x] **J4 A test run that aborts** (2026-11-23): `pytest -k "library or seed or corpus or
   welcome or words_under or header_picture or window or titles or tutorial"` aborts in
   `wait_for_background` during `test_library_controller`, also without the day's changes; the
   full suite in its normal order passes. A background thread from an earlier test outlives it.
@@ -598,12 +658,22 @@ Warn the user when conversion would lead to loss of information.
   2026-11-23) and passed alone, after `tests/core`, and after `tests/ui`; some earlier test
   changes state the layout reads. *Done when* that subset passes and the cause of the golden
   failure is found.
+  *Done 2026-11-24:* the subset passes, twice in a row (166 passed, no abort; Debian 13), and
+  the golden failure's cause is found and fixed (J5: tuplets sorted by memory address). The
+  abort itself did not come back, so its thread was not caught in the act; if it returns,
+  `wait_for_background` in `euterpes/ui/background.py` is where to start.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
-- [ ] **J5 An order-dependent test**: `tests/core/engraving/test_quality.py::test_golden_display_lists`
+- [x] **J5 An order-dependent test**: `tests/core/engraving/test_quality.py::test_golden_display_lists`
   (the Rachmaninoff prelude) fails only inside the full run and passes alone (23 November 2026);
   find what earlier test leaves behind.
+  *Done 2026-11-24:* nothing was left behind: `drawing.py` sorted tuplet groups by
+  `id(voice)`, a memory address, so the order of tuplet numbers in the display list followed
+  what had been allocated before. Running `test_quality.py` alone reproduced it every time (the
+  constant-speed test before it was enough). Now sorted by staff, voice and first appearance;
+  the Rachmaninoff's system 15 hash was regenerated (the same primitives in the new order), and
+  the golden test passes alone, in its file and after the constant-speed test.
 - [ ] **J6 Tidy the branches** (user, 2026-11-23: "git has become a mess"; the Linux port is
   done). End with two branches: `main` holding everything (`linux-port`, `write-titles` and
   today's Windows work merged in, the local E2 commit and the remote's two newer Linux commits
@@ -671,8 +741,15 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   2026: dark style at start and live, KDE's file dialogs, the tutorial card after a theme change,
   all fixed): fractional scaling (125-200 %), keyboard layouts and input methods, Orca, and a
   real-hardware check of sound and MIDI on PipeWire.
-- [ ] **M5 One window at a time**: a second launch opens a second window, as there is no
+- [x] **M5 One window at a time**: a second launch opens a second window, as there is no
   single-instance logic; hand the file to the running window instead, as ZettelApp does.
+  *Done 2026-11-24:* `euterpes/ui/single_instance.py`, after ZettelApp's: a per-user local
+  socket (in `$XDG_RUNTIME_DIR/Euterpes`, or the Flatpak's share of it, on Linux); a launch
+  first offers its file and the Wayland activation token there and quits if a window answers.
+  The window asks to save unsaved changes, opens the file and comes forward. Tests: the
+  message, the socket's folder, a real socket round trip, junk ignored, the window opening it
+  and asking first; two real launches handed over (Debian 13, offscreen). Not yet tried from a
+  file manager (PLATFORM_CHECKS 1.6).
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
   Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
   Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in

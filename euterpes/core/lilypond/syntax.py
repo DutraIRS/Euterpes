@@ -97,6 +97,7 @@ class Marks:
     hairpin_end: bool = False
     texts: tuple[TextMark, ...] = ()
     pedal: tuple[str, ...] = ()
+    trill_span: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

@@ -5,6 +5,7 @@
 ## General
 
 - **Theme** of the program: follow Windows, light, dark, sepia, midnight or high contrast.
+- **Accent colour** and **Text colour**: your own colours over whichever theme is chosen. Click the swatch to pick a colour; the program changes at once and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent turns black or white, whichever reads better.
 - **Language** of the interface. It is used from the next start.
 - **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
 - **Text size of the editor**, and whether long lines **break at the window's edge**.

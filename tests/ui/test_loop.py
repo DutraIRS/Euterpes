@@ -113,3 +113,42 @@ def test_a_loop_survives_editing_the_text(window):
     shown._editor.setPlainText(shown._editor.toPlainText() + "\n% a comment")
     shown._reread_now()
     assert shown._view.loop == (Fraction(3, 4), Fraction(9, 4))
+
+
+def test_the_loop_button_repeats_the_bars_of_the_selected_notes_and_only_them(window, qt):
+    """B6: select notes, press Loop: their bars repeat, shaded, and nothing else is heard."""
+    shown, clock = window
+    score = shown._document.score
+    bars = score.bars
+    shown._panel.loop.set_bars(1, 1)  # an earlier choice, which the selection overrides
+    in_bars = [e for e in score.events() if e.notes and bars[1].start <= e.onset < bars[2].end]
+    first = min(in_bars, key=lambda e: e.onset)
+    last = max(in_bars, key=lambda e: e.onset)
+    shown._staff_editor._choose([first.id, last.id])
+    shown._bar.loop_button.click()
+    assert shown._panel.loop.bars == (bars[1].number, bars[2].number)
+    assert shown._view.loop == (bars[1].start, bars[2].end), "the chosen bars are shaded"
+    allowed = {n.pitch.midi for e in in_bars for n in e.notes}
+    synth = shown._player._synth
+    synth.calls.clear()
+    shown._player_toggle()
+    for _ in range(round(8 / 0.05)):
+        shown._player.tick()
+        clock.advance(0.05)
+    heard = {call[1] for call in synth.of("on")}
+    assert heard and heard <= allowed, "a note outside the looped bars was played"
+    assert shown._player.laps >= 1
+    shown._player_stop()
+
+
+def test_without_a_selection_the_loop_button_keeps_the_bars_chosen_before(window):
+    shown, _clock = window
+    shown._staff_editor._choose([])
+    shown._panel.loop.set_bars(3, 4)
+    shown._bar.loop_button.click()
+    assert shown._panel.loop.bars == (3, 4)
+
+
+def test_the_loop_button_says_how_the_bars_are_chosen(window):
+    tip = window[0]._bar.loop_button.toolTip()
+    assert "selected notes" in tip and "Alt" in tip and "shaded" in tip

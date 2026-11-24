@@ -19,6 +19,7 @@ it is drawn whatever the mode.
 from __future__ import annotations
 
 import math
+import time
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -103,6 +104,10 @@ BOUNCE_SPACES = 2.2
 """How high the bouncing cursor rises between two notes, in staff spaces."""
 
 FOLLOW_TOP = 12.0
+SHIFT_MINIMUM = 1.5
+"""How far sideways, in staff spaces, a drag must go to move a note to another beat."""
+HAND_SCROLL_HOLD = 4.0
+"""Seconds a hand scroll keeps playback from moving the view, unless the cursor comes back."""
 """Follow mode: the least room above the line, in pixels, when the view cannot centre it."""
 
 BURST_HEAD = 0.9
@@ -174,6 +179,8 @@ class ScoreView(QWidget):
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
     staff_dragged = Signal(int, int, int)
+    note_shifted = Signal(int, object)
+    """A note dragged sideways and let go: its event id, and the written position it landed on."""
     """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_toggled = Signal(int)
     """Shift or Ctrl and a click on an event: add it to the selection or take it out."""
@@ -238,6 +245,9 @@ class ScoreView(QWidget):
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
         self._watched: QWidget | None = None
+        self._hand_scrolled: float | None = None
+        """When the view was last scrolled by hand (wheel, scroll bar, middle button)."""
+        self.clock: Callable[[], float] = time.monotonic
         self.practice = PracticeDisplay()
         """The shadow, pulse and duration bars shown while practicing."""
         self.key_sink: QWidget | None = None
@@ -365,6 +375,7 @@ class ScoreView(QWidget):
         """Go ``step`` sheets on, staying within the score."""
         if not self._page_mode or not self._panes:
             return
+        self.note_hand_scroll()
         page = min(max(self.page + step, 0), len(self._panes) - 1)
         sheet = self._panes[page].sheet
         if sheet is not None:
@@ -494,6 +505,32 @@ class ScoreView(QWidget):
         width = area.viewport().width()
         if rect.left() < across.value() or rect.right() > across.value() + width:
             across.setValue(int(rect.center().x() - width / 2))
+
+    def note_hand_scroll(self, *_action: object) -> None:
+        """The person moved the view: playback leaves it there for a while (G21)."""
+        self._hand_scrolled = self.clock()
+
+    def follow_held(self, cursor: QRectF | None) -> bool:
+        """Whether playback should leave the view where the person scrolled it.
+
+        A hand scroll holds it for :data:`HAND_SCROLL_HOLD` seconds after the last move, or
+        until the cursor is in sight again; from then on the view follows as usual.
+        """
+        if self._hand_scrolled is None:
+            return False
+        quiet = self.clock() - self._hand_scrolled >= HAND_SCROLL_HOLD
+        if quiet or (cursor is not None and self._in_sight(cursor)):
+            self._hand_scrolled = None
+            return False
+        return True
+
+    def _in_sight(self, rect: QRectF) -> bool:
+        area = self._scroll_area()
+        if area is None:
+            return True
+        across, down = area.horizontalScrollBar().value(), area.verticalScrollBar().value()
+        viewport = area.viewport()
+        return QRectF(across, down, viewport.width(), viewport.height()).contains(rect)
 
     def _sheet_holding(self, rect: QRectF) -> QRectF | None:
         for pane in self._panes:
@@ -706,6 +743,10 @@ class ScoreView(QWidget):
                 self._watched.removeEventFilter(self)
             viewport.installEventFilter(self)
             self._watched = viewport
+            area = self._scroll_area()
+            if area is not None:
+                for bar in (area.verticalScrollBar(), area.horizontalScrollBar()):
+                    bar.actionTriggered.connect(self.note_hand_scroll)
         self._refit()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name
@@ -1209,6 +1250,7 @@ class ScoreView(QWidget):
                 hit.event_id,
                 hit.note,
                 event.position().y(),
+                start_x=event.position().x(),
                 system=place.system if place else -1,
                 staff=place.staff if place else -1,
                 pane=self._pane_at(event.position()),
@@ -1255,16 +1297,34 @@ class ScoreView(QWidget):
             self.update()
 
     def _point_at_links(self, point: QPointF) -> None:
-        """Show a pointing hand while the mouse rests on a link, the usual arrow off it."""
-        found = self._to_layout(point) if self._layout is not None else None
-        words = self._words_at(*found) if found is not None else None
-        on_link = bool(words is not None and words.url)
-        if on_link != self._on_link:
-            self._on_link = on_link
-            if on_link:
-                self.setCursor(Qt.CursorShape.PointingHandCursor)
-            else:
+        """Show by the pointer what a click would do there (A23).
+
+        A pointing hand on a link, a text cursor on the bare staff where a click moves the
+        playback cursor, a cross where it writes a note, the arrow on a note it selects.
+        """
+        shape = self.hover_shape(point)
+        if shape is None:
+            if self.cursor().shape() != Qt.CursorShape.ArrowCursor:
                 self.unsetCursor()
+        elif self.cursor().shape() != shape:
+            self.setCursor(shape)
+        self._on_link = shape is Qt.CursorShape.PointingHandCursor
+
+    def hover_shape(self, point: QPointF) -> Qt.CursorShape | None:
+        """The mouse pointer for a point of the view, or None for the usual arrow."""
+        found = self._to_layout(point) if self._layout is not None else None
+        if found is None or self._layout is None:
+            return None
+        words = self._words_at(*found)
+        if words is not None:
+            return Qt.CursorShape.PointingHandCursor if words.url else None
+        writes = self.writes_on_rests()
+        hit = self._layout.event_at(*found)
+        if hit is not None and not (hit.note is None and writes):
+            return None  # a note or rest: a click selects it
+        if self._layout.position_at(*found) is None:
+            return None  # off the lines of music
+        return Qt.CursorShape.CrossCursor if writes else Qt.CursorShape.IBeamCursor
 
     def _start_pan(self, event: QMouseEvent) -> None:
         """The middle button is pressed: hold the score, ready to move it in any direction."""
@@ -1284,6 +1344,7 @@ class ScoreView(QWidget):
         moved = event.globalPosition() - start
         area.horizontalScrollBar().setValue(across - round(moved.x()))
         area.verticalScrollBar().setValue(down - round(moved.y()))
+        self.note_hand_scroll()
         self.page_changed.emit()
 
     def _drag_target(self, drag: _Drag, steps: int) -> tuple[int | None, int]:
@@ -1350,6 +1411,8 @@ class ScoreView(QWidget):
             self._finish_band(*band)
         drag, self._drag = self._drag, None
         self.unsetCursor()
+        if drag is not None and self._shifted(drag, event.position()):
+            return
         if drag is not None and drag.cross is not None:
             self.update()
             self.staff_dragged.emit(drag.event_id, drag.cross, drag.steps)
@@ -1357,6 +1420,20 @@ class ScoreView(QWidget):
         if drag is not None and drag.steps:
             self.update()
             self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
+
+    def _shifted(self, drag: _Drag, end: QPointF) -> bool:
+        """A drag mostly sideways, of more than a note's width: move the note in time (A19)."""
+        across = end.x() - drag.start_x
+        down = end.y() - drag.start_y
+        if abs(across) < SHIFT_MINIMUM * self._zoom or abs(across) < 2 * abs(down):
+            return False
+        found = self._to_layout(end)
+        place = self._layout.place_at(*found) if found is not None and self._layout else None
+        if place is None:
+            return False
+        self.update()
+        self.note_shifted.emit(drag.event_id, place.position)
+        return True
 
     def _finish_band(self, start: QPointF, end: QPointF, extend: bool) -> None:
         """A rectangle selects the events it touches; a mere click reports its place."""
@@ -1476,6 +1553,8 @@ class _Drag:
     """Where the note would land on the staff it goes to: half spaces above the middle line."""
     ghost_y: float = 0.0
     """Where the mouse is, in pixels of the view: the crossing ghost follows it."""
+    start_x: float = 0.0
+    """Where the press was across, in pixels: a drag mostly sideways moves the note in time."""
 
 
 _KEYS = {

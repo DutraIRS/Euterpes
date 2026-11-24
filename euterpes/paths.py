@@ -97,6 +97,22 @@ def local_data_dir() -> Path:
     return root / APP_NAME
 
 
+def runtime_dir() -> Path:
+    """The private per-user folder for sockets: ``$XDG_RUNTIME_DIR/Euterpes`` on Linux.
+
+    The kernel empties it when the user's last session ends, and no other account can enter
+    it, unlike ``/tmp``. A Flatpak shares only ``$XDG_RUNTIME_DIR/app/<app id>`` between the
+    app's instances, so that part is used there. Without a runtime folder (Windows, or rare
+    Linux setups), :func:`local_data_dir`.
+    """
+    base = os.environ.get("XDG_RUNTIME_DIR")
+    if sys.platform == "win32" or not base or not os.path.isdir(base):
+        return local_data_dir()
+    flatpak_id = os.environ.get("FLATPAK_ID")
+    root = Path(base) / "app" / flatpak_id if flatpak_id else Path(base)
+    return root / APP_NAME
+
+
 def logs_dir() -> Path:
     """The folder of the log files."""
     return local_data_dir() / "Logs"

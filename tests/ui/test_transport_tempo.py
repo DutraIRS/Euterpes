@@ -1,0 +1,23 @@
+"""The bottom bar's Tempo box: how slow and how fast playing can go (C15)."""
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from PySide6.QtWidgets import QSpinBox
+
+from euterpes.ui.transport_bar import TEMPO_RANGE, TransportBar
+
+
+def test_the_tempo_goes_up_to_four_times_the_written_tempo(qt):
+    bar = TransportBar()
+    box = bar.tempo_box
+    assert isinstance(box, QSpinBox)
+    heard: list[int] = []
+    bar.tempo_changed.connect(heard.append)
+    box.setValue(400)
+    assert bar.tempo == 400 and heard == [400]
+    box.setValue(1000)
+    assert bar.tempo == TEMPO_RANGE[1] == 400
+    box.setValue(1)
+    assert bar.tempo == TEMPO_RANGE[0] == 25

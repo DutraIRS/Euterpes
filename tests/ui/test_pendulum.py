@@ -192,3 +192,33 @@ def test_a_click_on_the_swinging_stick_stops_it(page, qt):
 
 def stick_swinging(shown):
     return shown.on and shown.pendulum._swing is not None
+
+
+def test_a_swinging_stick_held_still_is_silent_until_let_go(page, qt):
+    """C14, the user's own path: press the swinging stick, drag, hold still, let go."""
+    shown, clock, player = page
+    synth = player._synth
+    shown.set_on(True)
+    for _ in range(20):  # a second of ticking first
+        clock.advance(0.05)
+        player.tick()
+    assert player.pulse_running
+    stick = shown.pendulum
+    pivot = _pivot(stick)
+    QTest.mousePress(stick, Qt.MouseButton.LeftButton, pos=pivot + QPoint(0, -100))
+    QTest.mouseMove(stick, pivot + QPoint(10, -60))  # past the drag threshold: held
+    assert stick._held is not None
+    before = len(synth.of("click"))
+    for _ in range(40):  # two seconds held still
+        clock.advance(0.05)
+        player.tick()
+        shown.refresh()
+    assert not player.pulse_running
+    assert len(synth.of("click")) == before, "the held stick went on beating"
+    assert shown.on, "holding is not stopping"
+    QTest.mouseRelease(stick, Qt.MouseButton.LeftButton, pos=pivot + QPoint(10, -60))
+    assert player.pulse_running
+    for _ in range(40):
+        clock.advance(0.05)
+        player.tick()
+    assert len(synth.of("click")) > before, "let go, it beats at the new tempo"
