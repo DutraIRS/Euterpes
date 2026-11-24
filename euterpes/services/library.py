@@ -12,9 +12,10 @@ from __future__ import annotations
 import json
 import shutil
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path, PurePath
 
-from euterpes.core.library import LibraryPiece, slugify
+from euterpes.core.library import LibraryPiece, slug_for, slugify
 
 METADATA_FILE = "metadata.json"
 
@@ -181,6 +182,33 @@ class Library:
             OSError: If the folder still holds anything.
         """
         self.root.joinpath(*parts).rmdir()
+
+    def rename_piece(self, slug: str, title: str) -> str:
+        """Give a piece a new title, and its folder and files the slug that goes with it.
+
+        Files named after the old slug (``<slug>.ly``, ``.pdf``, ``.wav``…) take the new one;
+        others, such as pictures the score names, keep theirs. Returns the new slug.
+
+        Raises:
+            OSError: If the piece is not there or its files cannot be renamed.
+            ValueError: If its metadata cannot be read.
+        """
+        folder = self.find(slug)
+        if folder is None:
+            raise FileNotFoundError(slug)
+        metadata = folder / METADATA_FILE
+        piece = LibraryPiece.from_mapping(json.loads(metadata.read_text(encoding="utf-8")))
+        wanted = slug_for(piece.composer, title)
+        new = wanted if wanted == slug else self.unique_slug(wanted)
+        for file in folder.iterdir():
+            if file.is_file() and file.stem == slug:
+                file.rename(folder / f"{new}{file.suffix}")
+        renamed = replace(piece, title=title.strip(), slug=new)
+        metadata.write_text(
+            json.dumps(renamed.to_mapping(), indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        _rename(folder, folder.with_name(new))
+        return new
 
     def remove_piece(self, slug: str) -> None:
         """Delete a piece's folder and everything in it. Harmless if it is not there."""

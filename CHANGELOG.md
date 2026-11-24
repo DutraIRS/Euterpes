@@ -8,6 +8,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The Library page shows the chosen piece's PDF beside its details, page under page, when its
+  folder has one (N5), drawn by PDFium (`pypdfium2`, a new dependency).
+- Pieces are renamed and removed from the Library page as categories are: *Rename piece…* gives
+  a new title and renames the folder and its files to match, *Remove piece…* asks and moves the
+  folder to the bin; *Show in folder* opens any piece's or category's folder (N3).
+- The Library page follows the library folder: folders made, renamed, moved or deleted in the
+  file manager, and edited `metadata.json` files, show on the page a moment later, keeping the
+  chosen piece (N4).
 - Free soundfonts in *Options ▸ Sound* (C18): download Light, Standard or Best with a progress
   bar (checked against its SHA-256, used at once), switch between them, delete them; your own
   `.sf2` files stay as welcome as before. The only network request besides the update check, and

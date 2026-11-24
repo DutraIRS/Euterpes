@@ -12,6 +12,7 @@ licence texts are in the repositories linked from each entry.
 | sounddevice and PortAudio | MIT (sounddevice); MIT (PortAudio) | Bundled |
 | python-rtmidi and RtMidi | MIT (python-rtmidi); RtMidi licence (MIT-compatible) | Bundled |
 | mido | MIT | Bundled |
+| pypdfium2 and PDFium | Apache 2.0 or BSD 3-Clause (pypdfium2); BSD 3-Clause (PDFium) | Bundled; draws a library piece's PDF in the Library page's preview |
 | lameenc and LAME | LGPL v2.1 or later (LAME and lameenc's bindings) | Bundled as a separate compiled module, loaded at run time, used only for MP3 export. Its source is at <https://github.com/chrisstaite/lameenc> and <https://lame.sourceforge.io/>; you may replace the module with your own build |
 | Bravura music font | SIL Open Font License 1.1 | Bundled as a font file |
 | Fluent UI System Icons (Microsoft), a subset | MIT | Bundled as SVG files with their licence (`euterpes/resources/icons/fluent/`); drawn where the Windows icon fonts are missing |
@@ -20,8 +21,8 @@ licence texts are in the repositories linked from each entry.
 | Audiveris, homr, oemer | AGPL v3 (Audiveris, homr); MIT (oemer) | Never bundled. Run as separate programs the user installs |
 
 No soundfont is bundled. Euterpes can play a SoundFont 2 file you bring yourself (Options,
-Sound); it reads the file from your disk and does not download one. Free soundfonts exist, and
-each has its own licence, which is yours to check.
+Sound), and downloads one of three free soundfonts there only when you press Download. Each has
+its own licence, which is yours to check.
 
 LAME is built into the `lameenc` module, which is itself LGPL. It stays a separate module
 (a `.pyd` file next to the program, replaceable) that Euterpes imports only when you export an

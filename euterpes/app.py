@@ -98,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     from euterpes import i18n, settings
     from euterpes.adapters.lilypond import LilyPondAdapter
     from euterpes.adapters.mp3 import LameEncoder
+    from euterpes.adapters.pdf_pages import PdfiumPages
     from euterpes.adapters.updates import available_update
     from euterpes.paths import local_data_dir, resource_path
     from euterpes.services.player import Player
@@ -136,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         progress=Progress(local_data_dir()),
         engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
         output_latency=output.latency,
+        pdf_pages=PdfiumPages(),
     )
     listen(window, window.handle_launch)
     reporter = ErrorReporter(window)
@@ -177,7 +179,9 @@ def self_test() -> int:
     from PySide6.QtWidgets import QApplication
 
     from euterpes.adapters.clock import SystemClock
+    from euterpes.adapters.pdf_pages import PdfiumPages
     from euterpes.dsp.synth import AdditiveSynth
+    from euterpes.paths import resource_path
     from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.main_window import MainWindow, welcome_text
@@ -187,6 +191,10 @@ def self_test() -> int:
     session = Session(welcome_text())
     if not session.document.score.staves:
         print("self-test failed: the welcome score has no staves", file=sys.stderr)
+        return 1
+    pdf = Path(resource_path("library_seed", "seikilos-epitaph", "seikilos-epitaph.pdf"))
+    if not PdfiumPages().render(pdf, 100, 1):
+        print("self-test failed: the library's PDF preview drew no page", file=sys.stderr)
         return 1
     synth = AdditiveSynth()
     player = Player(SystemClock(), synth)

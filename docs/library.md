@@ -23,11 +23,11 @@ Setting up and rendering the audio happen in the background, and the page says s
 
 ## Browse and open
 
-Open **Library** (**Ctrl+6**). The tree is the library's folder tree, exactly: each folder is a category, each piece a leaf. Folder names are kebab-case on disk and shown in Title Case (`late-romantic` shows as *Late Romantic*); a piece shows its title. Click one to see its composer, catalogue number, year, character, source and licence.
+Open **Library** (**Ctrl+6**). The tree is the library's folder tree, exactly: each folder is a category, each piece a leaf. Folder names are kebab-case on disk and shown in Title Case (`late-romantic` shows as *Late Romantic*); a piece shows its title. Click one to see its composer, catalogue number, year, character, source and licence. When the piece's folder holds a PDF, its pages show beside the details, the first twelve, to scroll through.
 
 ## Arrange it
 
-Right-click the tree for **New category…**, **Rename category…** and **Remove category** (only an empty one). Drag a piece or a category onto another category to move it there, or onto the empty space to move it to the top. Each of these does the same to the folders on disk at once, so the library folder and the page never differ. A library made by an older version, with the pieces right under an era's folder, is rearranged by era and author the next time it opens; pieces you placed elsewhere stay where they are.
+Right-click the tree for **New category…**, **Rename category…** and **Remove category** (only an empty one). On a piece, **Rename piece…** gives it a new title, and its folder and the files named after it (`.ly`, `.pdf`, `.wav`, `.mid`) the name that goes with the title; **Remove piece…** asks first, then moves its folder to the bin, where it can be restored. **Show in folder** opens a piece's or a category's folder in the file manager. Drag a piece or a category onto another category to move it there, or onto the empty space to move it to the top. Each of these does the same to the folders on disk at once, so the library folder and the page never differ. It works the other way too: make, rename, move or delete folders in the file manager, or edit a piece's `metadata.json`, and the page shows the change a moment later. A library made by an older version, with the pieces right under an era's folder, is rearranged by era and author the next time it opens; pieces you placed elsewhere stay where they are.
 
 **Open to practice** opens the piece on the Write page as a **new, unsaved** score. Double-clicking a piece in the tree opens it at once, without going through the button. The library itself is never changed by what you do to the copy. Save it to keep your edits (**Ctrl+S**).
 

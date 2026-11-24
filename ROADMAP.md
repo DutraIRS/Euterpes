@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 68 of 128 done beyond doubt (53 %), 25 more thought done (20 %), 35 to do (27 %). Done in all: 73 %.
+**Count (2026-11-24):** 72 of 128 done beyond doubt (56 %), 25 more thought done (20 %), 31 to do (24 %). Done in all: 76 %.
 
 ## A. Writing on the staff (M4)
 
@@ -836,9 +836,22 @@ the `android-port` branch with the app.
   `Antiquity/seikilos-epitaph/` for now, with its `.ly`, its picture, a PDF engraved by
   LilyPond 2.26 and a MIDI; the opening score is read from there, so there is one copy. Kept
   at `antiquity/seikilos/seikilos-epitaph/` since N1.
-- [ ] **N3 Edit folder structure directly in the app**
-- [ ] **N4 Bidirectional sync between the app and the file system**
-- [ ] **N5 The PDF in the library's preview** (user, 2026-11-23): when a library piece is
+- [✓] **N3 Edit folder structure directly in the app** *Done 2026-11-24:* N1 had made,
+  renamed, removed and moved categories and moved pieces; now pieces are renamed (title,
+  folder and the files named after it, numbered if the name is taken) and removed (asked
+  first, to the bin), and *Show in folder* opens any of them. Service and page tests; seen in
+  the real window.
+- [✓] **N4 Bidirectional sync between the app and the file system** *Done 2026-11-24:*
+  the page already wrote every change to disk at once; now a `QFileSystemWatcher` on the
+  library's folders and pieces' `metadata.json` redraws the tree 300 ms after a change made
+  outside, keeping the chosen piece; the watched paths are replaced, never added to, on each
+  redraw. A page test makes, moves and deletes folders on disk and sees each; in the real
+  window a folder made on disk appeared with the piece still chosen.
+- [✓] **N5 The PDF in the library's preview** (user, 2026-11-23): when a library piece is
   selected for preview, show its PDF beside what is shown now (a page, scrollable), when the
   piece's folder has one. *Done when* a UI test selects a seed piece and sees its PDF's first
   page, and a piece without a PDF shows none.
+  *Done 2026-11-24:* `pypdfium2` (PDFium) behind a port (`core/ports.py` `PdfPages`,
+  `adapters/pdf_pages.py`) draws up to twelve pages at the column's width, again when it is
+  resized; `--self-test` draws the Seikilos PDF, so a build without PDFium fails. Tests with a
+  fake and with the real adapter; the Beethoven's six pages seen in the real window.

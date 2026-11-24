@@ -1,5 +1,12 @@
 """The library page: the folder tree and the chosen piece's details."""
 
+import shutil
+import time
+from pathlib import Path
+
+from PySide6.QtCore import QFile
+from PySide6.QtGui import QDesktopServices
+
 from euterpes.core.library import LibraryPiece
 from euterpes.services.library import Library
 from euterpes.ui.library_page import LibraryPage, _piece_lines
@@ -168,3 +175,110 @@ def test_dropping_a_piece_on_a_category_moves_it_there(tmp_path, qt):
 
     assert library.find("a-piece") == library.root / "baroque" / "a-piece"
     assert _tree_names(page) == [("Baroque", [("A Piece", [])])]
+
+
+def _wait(qt, condition, seconds=5.0):
+    end = time.monotonic() + seconds
+    while not condition() and time.monotonic() < end:
+        qt.processEvents()
+        time.sleep(0.01)
+    return condition()
+
+
+def test_a_piece_renamed_on_the_page_is_renamed_on_disk(tmp_path, qt):
+    library = _seed_apart(tmp_path)
+    page = LibraryPage()
+    page.set_library(library)
+    page.find_item(("a-piece",)).setSelected(True)
+
+    page.rename_piece("a-piece", "Another Piece")
+
+    assert library.find("a-another-piece") == library.root / "a-another-piece"
+    assert (library.root / "a-another-piece" / "a-another-piece.ly").is_file()
+    assert _tree_names(page) == [("Another Piece", [])]
+
+
+def test_a_piece_removed_on_the_page_goes_to_the_bin(tmp_path, qt, monkeypatch):
+    library = _seed_apart(tmp_path)
+    binned = []
+
+    def to_bin(path):
+        binned.append(Path(path))
+        shutil.rmtree(path)
+        return True
+
+    monkeypatch.setattr(QFile, "moveToTrash", to_bin)
+    page = LibraryPage()
+    page.set_library(library)
+
+    page.remove_piece("a-piece")
+
+    assert binned == [library.root / "a-piece"]
+    assert _tree_names(page) == []
+
+
+def test_show_in_folder_opens_the_folder_of_a_piece_or_category(tmp_path, qt, monkeypatch):
+    library = _seed(tmp_path, under="baroque")
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: opened.append(url.toLocalFile()))
+    page = LibraryPage()
+    page.set_library(library)
+
+    page._show_folder(("baroque", "a-piece"))
+
+    assert [Path(path) for path in opened] == [tmp_path / "baroque" / "a-piece"]
+
+
+def test_changes_made_on_disk_outside_euterpes_show_on_the_page(tmp_path, qt):
+    library = _seed_apart(tmp_path)
+    page = LibraryPage()
+    page.set_library(library)
+    page.find_item(("a-piece",)).setSelected(True)
+
+    (library.root / "romantic").mkdir()
+    assert _wait(qt, lambda: page.find_item(("romantic",)) is not None)
+    shutil.move(str(library.root / "a-piece"), str(library.root / "romantic" / "a-piece"))
+    assert _wait(qt, lambda: _tree_names(page) == [("Romantic", [("A Piece", [])])])
+    shutil.rmtree(library.root / "romantic")
+    assert _wait(qt, lambda: _tree_names(page) == [])
+
+
+def test_the_page_keeps_the_chosen_piece_when_it_is_drawn_again(tmp_path, qt):
+    library = _seed_apart(tmp_path)
+    page = LibraryPage()
+    page.set_library(library)
+    page.find_item(("a-piece",)).setSelected(True)
+
+    page.refresh()
+
+    assert page._title.text() == "A Piece"
+
+
+class FakePdfPages:
+    """Draws any PDF as two white pages and records what it was asked for."""
+
+    def __init__(self):
+        self.asked = []
+
+    def render(self, path, width, limit):
+        self.asked.append((path, limit))
+        return [(width, width, b"\xff" * width * width * 3)] * 2
+
+
+def test_a_piece_with_a_pdf_shows_its_pages_and_one_without_shows_none(tmp_path, qt):
+    library = _seed_apart(tmp_path)
+    ly = tmp_path / "source.ly"
+    library.add_piece(LibraryPiece(slug="b-piece", title="B Piece", composer="B"), {"pdf": ly})
+    pages = FakePdfPages()
+    page = LibraryPage(pages)
+    page.resize(900, 500)
+    page.show()
+    page.set_library(library)
+
+    page.find_item(("b-piece",)).setSelected(True)
+    assert pages.asked == [(library.root / "b-piece" / "b-piece.pdf", 12)]
+    assert page._preview.page_count == 2 and page._preview.isVisible()
+
+    page._tree.clearSelection()
+    page.find_item(("a-piece",)).setSelected(True)
+    assert page._preview.page_count == 0 and not page._preview.isVisible()

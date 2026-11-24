@@ -174,3 +174,38 @@ def test_unique_slug_is_numbered_when_the_slug_is_already_taken(tmp_path):
     assert library.unique_slug("a-piece") == "a-piece-2"
     library.add_piece(LibraryPiece(slug="a-piece-2", title="T", composer="C"), {})
     assert library.unique_slug("a-piece") == "a-piece-3"
+
+
+def test_renaming_a_piece_retitles_it_and_renames_its_folder_and_files(tmp_path):
+    ly = tmp_path / "source.ly"
+    ly.write_text("{ c'4 }", encoding="utf-8")
+    library = Library(tmp_path / "library")
+    library.add_piece(_piece(), {"ly": ly, "pdf": ly}, under="romantic", extras=[ly])
+
+    slug = library.rename_piece("chopin-nocturne", "Nocturne in E flat")
+
+    assert slug == "chopin-nocturne-in-e-flat"
+    folder = library.root / "romantic" / slug
+    assert library.find(slug) == folder and not library.has_piece("chopin-nocturne")
+    assert sorted(f.name for f in folder.iterdir()) == [
+        f"{slug}.ly",
+        f"{slug}.pdf",
+        "metadata.json",
+        "source.ly",  # a file the score names keeps its own name
+    ]
+    [piece] = library.list_pieces()
+    assert (piece.slug, piece.title) == (slug, "Nocturne in E flat")
+
+
+def test_renaming_a_piece_to_a_taken_slug_numbers_it(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {})
+    library.add_piece(_piece(slug="chopin-waltz", title="Waltz"), {})
+    assert library.rename_piece("chopin-waltz", "Nocturne") == "chopin-nocturne-2"
+
+
+def test_renaming_only_the_case_of_a_title_keeps_the_slug(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(_piece(), {})
+    assert library.rename_piece("chopin-nocturne", "NOCTURNE") == "chopin-nocturne"
+    assert library.list_pieces()[0].title == "NOCTURNE"

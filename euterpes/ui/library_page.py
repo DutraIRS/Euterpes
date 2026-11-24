@@ -1,9 +1,10 @@
 """The library page: a folder tree of the pieces kept in the library, open any one to practice.
 
-The tree is the library's folder tree, one to one. Folders above a piece are the user's own
-categories (era, composer, anything), shown in Title Case from their kebab-case names; a piece is
-a leaf, shown by its title. Making, renaming, removing and dragging categories and pieces on the
-page does the same to the folders on disk. Opening a piece loads its LilyPond text into a new,
+The tree is the library's folder tree, one to one, both ways. Folders above a piece are the
+user's own categories (era, composer, anything), shown in Title Case from their kebab-case names;
+a piece is a leaf, shown by its title. Making, renaming, removing and dragging categories and
+pieces on the page does the same to the folders on disk, and what is done to the folders outside
+Euterpes shows on the page a moment later. Opening a piece loads its LilyPond text into a new,
 unsaved score: practicing it never changes what is kept in the library, exactly as opening any
 other file does.
 """
@@ -11,9 +12,10 @@ other file does.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt, Signal
-from PySide6.QtGui import QDropEvent
+from PySide6.QtCore import QFile, QFileSystemWatcher, QPoint, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
@@ -30,9 +32,14 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree
+from euterpes.core.ports import PdfPages
 from euterpes.i18n import _
-from euterpes.services.library import Library
+from euterpes.services.library import METADATA_FILE, Library
 from euterpes.ui import icons
+from euterpes.ui.pdf_preview import PdfPreview
+
+REFRESH_DELAY = 300
+"""Milliseconds to wait after a change on disk, so a burst of changes redraws the tree once."""
 
 SLUG_ROLE = Qt.ItemDataRole.UserRole
 PARTS_ROLE = Qt.ItemDataRole.UserRole + 1
@@ -79,11 +86,17 @@ class LibraryPage(QWidget):
     setup_requested = Signal()
     """Emitted when the user asks to choose or change where the library lives."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, pdf_pages: PdfPages | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Page")
         self._library: Library | None = None
         self._piece: LibraryPiece | None = None
+        self._preview = PdfPreview(pdf_pages)
+        self._watcher = QFileSystemWatcher(self)
+        self._refresh = QTimer(self, singleShot=True, interval=REFRESH_DELAY)
+        self._refresh.timeout.connect(self.refresh)
+        self._watcher.directoryChanged.connect(lambda _path: self._refresh.start())
+        self._watcher.fileChanged.connect(lambda _path: self._refresh.start())
         self._tree = LibraryTree()
         self._tree.moved.connect(self.move)
         self._tree.customContextMenuRequested.connect(self._menu)
@@ -106,7 +119,10 @@ class LibraryPage(QWidget):
         self._busy.hide()
         self._empty.setWordWrap(True)
         self._hint = QLabel(
-            _("Right-click to make or rename categories; drag pieces and categories to move them.")
+            _(
+                "Right-click to make, rename or remove categories and pieces; drag them to move"
+                " them. Changes made to the folders outside Euterpes show here too."
+            )
         )
         self._hint.setWordWrap(True)
         self._hint.setProperty("role", "secondary")
@@ -114,7 +130,7 @@ class LibraryPage(QWidget):
 
     def _build(self) -> None:
         row = QHBoxLayout(self)
-        row.addWidget(self._tree, 2)
+        row.addWidget(self._tree, 1)
         side = QVBoxLayout()
         side.addWidget(self._empty)
         side.addWidget(self._busy)
@@ -127,9 +143,15 @@ class LibraryPage(QWidget):
         column = QWidget()
         column.setLayout(side)
         row.addWidget(column, 1)
+        row.addWidget(self._preview, 2)
 
     def set_library(self, library: Library | None) -> None:
-        """Show this library's folders and pieces, or an empty tree when there is none yet."""
+        """Show this library's folders and pieces, or an empty tree when there is none yet.
+
+        The chosen piece or category stays chosen when it is still there.
+        """
+        items = self._tree.selectedItems()
+        chosen = items[0].data(0, PARTS_ROLE) if items and library is self._library else None
         self._library = library
         self._tree.clear()
         self._empty.setVisible(library is None)
@@ -142,6 +164,26 @@ class LibraryPage(QWidget):
             self._fill(self._tree.invisibleRootItem(), tree, ())
             self._tree.expandAll()
         self._show_details(None)
+        self._watch(library)
+        again = self.find_item(chosen) if chosen else None
+        if again is not None:
+            again.setSelected(True)
+
+    def refresh(self) -> None:
+        """Draw the tree again from the folders on disk."""
+        self.set_library(self._library)
+
+    def _watch(self, library: Library | None) -> None:
+        """Follow the library's folders and pieces' metadata, and nothing else."""
+        if watched := self._watcher.directories() + self._watcher.files():
+            self._watcher.removePaths(watched)
+        if library is None or not library.root.is_dir():
+            return
+        folders = [library.root.joinpath(*parts) for parts in library.folders()]
+        pieces = [library.root.joinpath(*parts, piece.slug) for parts, piece in library.entries()]
+        paths = [library.root, *folders, *pieces]
+        self._watcher.addPaths([str(path) for path in paths])
+        self._watcher.addPaths([str(path / METADATA_FILE) for path in pieces])
 
     def set_busy(self, text: str) -> None:
         """Say what the library is doing, such as rendering audio, or nothing for an empty text."""
@@ -188,12 +230,30 @@ class LibraryPage(QWidget):
         """Remove an empty category's folder."""
         self._change(lambda library: library.remove_folder(parts))
 
+    def rename_piece(self, slug: str, title: str) -> None:
+        """Retitle a piece; its folder and files take the slug of the new title."""
+        self._change(lambda library: library.rename_piece(slug, title))
+
+    def remove_piece(self, slug: str) -> None:
+        """Move a piece's folder, with every file in it, to the system's bin."""
+
+        def to_bin(library: Library) -> None:
+            folder = library.find(slug)
+            if folder is not None and not QFile.moveToTrash(str(folder)):
+                raise OSError(_("{name} could not be moved to the bin").format(name=folder.name))
+
+        self._change(to_bin)
+
+    def folder_of(self, parts: Sequence[str]) -> Path | None:
+        """Where a category or piece of the tree is on disk, or None without a library."""
+        return self._library.root.joinpath(*parts) if self._library is not None else None
+
     def _change(self, change: Callable[[Library], object]) -> None:
         if self._library is None:
             return
         try:
             change(self._library)
-        except OSError as error:
+        except (OSError, ValueError) as error:
             QMessageBox.warning(
                 self, APP_NAME, _("The library could not be changed: {error}").format(error=error)
             )
@@ -206,12 +266,42 @@ class LibraryPage(QWidget):
         inside = self._tree.category_at(point)
         menu.addAction(_("New category…"), lambda: self._ask_new(inside))
         item = self._tree.itemAt(point)
-        if item is not None and item.data(0, SLUG_ROLE) is None:
-            parts = item.data(0, PARTS_ROLE)
+        if item is not None:
+            self._item_actions(menu, item)
+        menu.exec(self._tree.viewport().mapToGlobal(point))
+
+    def _item_actions(self, menu: QMenu, item: QTreeWidgetItem) -> None:
+        """The menu's actions for a category or a piece of the tree."""
+        parts: tuple[str, ...] = item.data(0, PARTS_ROLE)
+        slug = item.data(0, SLUG_ROLE)
+        if slug is None:
             menu.addAction(_("Rename category…"), lambda: self._ask_rename(parts))
             remove = menu.addAction(_("Remove category"), lambda: self.remove_category(parts))
             remove.setEnabled(item.childCount() == 0)
-        menu.exec(self._tree.viewport().mapToGlobal(point))
+        else:
+            menu.addAction(_("Rename piece…"), lambda: self._ask_rename_piece(slug, item.text(0)))
+            menu.addAction(_("Remove piece…"), lambda: self._ask_remove_piece(slug, item.text(0)))
+        menu.addSeparator()
+        menu.addAction(_("Show in folder"), lambda: self._show_folder(parts))
+
+    def _ask_rename_piece(self, slug: str, title: str) -> None:
+        name, ok = QInputDialog.getText(self, _("Rename piece"), _("Title"), text=title)
+        if ok and name.strip():
+            self.rename_piece(slug, name)
+
+    def _ask_remove_piece(self, slug: str, title: str) -> None:
+        answer = QMessageBox.question(
+            self,
+            _("Remove piece"),
+            _("Move {name} to the bin, with its folder and every file in it?").format(name=title),
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.remove_piece(slug)
+
+    def _show_folder(self, parts: tuple[str, ...]) -> None:
+        folder = self.folder_of(parts)
+        if folder is not None:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def _ask_new(self, inside: tuple[str, ...]) -> None:
         name, ok = QInputDialog.getText(self, _("New category"), _("Name"))
@@ -240,6 +330,8 @@ class LibraryPage(QWidget):
         self._title.setText(piece.title if piece else "")
         self._details.setText(_piece_lines(piece))
         self._open_button.setEnabled(piece is not None)
+        pdf = self._library.path_of(piece.slug, "pdf") if piece and self._library else None
+        self._preview.show_pdf(pdf)
 
     def _double_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
         """Open a piece at once, without going through the Open button."""

@@ -29,7 +29,7 @@ RULES: dict[str, tuple[set[str], set[str]]] = {
     "dsp": ({"core", "dsp"}, {"numpy"}),
     "adapters": (
         {"core", "dsp", "adapters"},
-        {"numpy", "sounddevice", "mido", "rtmidi", "lameenc"},
+        {"numpy", "sounddevice", "mido", "rtmidi", "lameenc", "pypdfium2"},
     ),
     "services": ({"core", "services"}, set()),
 }

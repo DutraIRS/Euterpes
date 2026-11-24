@@ -191,3 +191,17 @@ class OmrEngine(Protocol):
             RuntimeError: If the engine fails or finds no music.
         """
         ...
+
+
+class PdfPages(Protocol):
+    """Draws the pages of a PDF as pictures, to show one without a PDF reader."""
+
+    def render(self, path: Path, width: int, limit: int) -> list[tuple[int, int, bytes]]:
+        """The first ``limit`` pages, each ``width`` pixels wide.
+
+        Each page is its width, its height and its pixels: rows of RGB bytes, top row first.
+
+        Raises:
+            OSError: If the file cannot be read as a PDF.
+        """
+        ...

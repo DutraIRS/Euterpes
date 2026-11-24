@@ -63,7 +63,7 @@ from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Key
-from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder
+from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages
 from euterpes.core.transport import TransportState
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.dsp.tone import ReferenceTone
@@ -238,6 +238,7 @@ class MainWindow(QMainWindow):
         progress: Progress | None = None,
         engraver: Engraver | None = None,
         output_latency: Callable[[], float] | None = None,
+        pdf_pages: PdfPages | None = None,
     ) -> None:
         super().__init__()
         self._output_latency = output_latency or (lambda: 0.0)
@@ -275,7 +276,7 @@ class MainWindow(QMainWindow):
         self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
         self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
-        self._library_page = LibraryPage()
+        self._library_page = LibraryPage(pdf_pages)
         self._library = LibraryController(self, self._library_page, music_font)
         self._imports = Imports(self, importer or Importer())
         self._recording = RecordingController(self, player, Recorder(player), midi, listener)
