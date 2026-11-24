@@ -121,6 +121,10 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   plays, scroll away with the wheel (and a touchpad's two-finger scroll, which comes in many
   small steps), drag the scroll bar, middle-drag, use the page arrows: the view stays put; four
   seconds after the last move, or as soon as the cursor is on screen again, it follows again.
+- **The held stick is silent (C14):** Metronome page, Start; while it swings and clicks, press
+  the stick, drag it up or down and hold still for a few seconds: no clicks; let go: it clicks at
+  the new tempo from the side it was let go on. A plain click on the swinging stick still stops
+  it. Try with the mouse and, where there is one, a touchpad or touch screen.
 
 - [ ] Windows
 - [ ] GNOME

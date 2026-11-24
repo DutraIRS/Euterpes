@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 16 more thought done (13 %), 44 to do (35 %). Done in all: 65 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 17 more thought done (14 %), 43 to do (34 %). Done in all: 66 %.
 
 ## A. Writing on the staff (M4)
 
@@ -330,13 +330,19 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   2026-11-22:* Wait for me did wait when started from the panel (Clair de lune included); the
   bottom bar's Play on the Practice page only played the score. Now it starts a run; Stop
   ends the run and the metronome, and the end of a run stops the metronome.
-- [ ] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
+- [x] **C14 The pendulum beats only once let go** (user, 2026-11-22): pulling the stick
   and holding it already starts the clicks; they should start on release, at the tempo
   it was dragged to. *Done when* a test holds the stick and hears nothing, then releases
   it and hears the clicks. *Done 2026-11-22.* *Reopened 2026-11-23:* the user still hears it
   start beating while held, before the release. The test passes, so it does not do what the user
   does: drive the real mouse path (press, drag, hold still, release) and listen to the click
   generator, not only the switch.
+  *Done 2026-11-24:* the test only took hold of a still stick. Taking hold of a *swinging*
+  one (the user's case: the metronome running, then dragged) left the pulse running, restarted
+  at every tempo passed. Now the hold stops the pulse (the metronome stays on) and the release
+  starts it again. A test presses the swinging stick, drags, holds still for two seconds of
+  ticks hearing no click, lets go and hears the clicks; it fails without the fix. Not yet
+  heard in the window (PLATFORM_CHECKS 1.6).
 - [x] **C15 Playback tempo above 200 %** (user, 2026-11-23: "why can't it be more than
   200 %?"). Find why the bottom bar's tempo stops at 200 % and raise it (to 400 %, or as far as
   the scheduler keeps notes in time). *Done when* a test plays at the new top speed with every

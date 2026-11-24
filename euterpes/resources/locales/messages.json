@@ -3543,7 +3543,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:79",
-   "euterpes/ui/metronome_page.py:259",
+   "euterpes/ui/metronome_page.py:264",
    "euterpes/ui/recording_dialog.py:90"
   ]
  },
@@ -3587,7 +3587,7 @@
  "Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:259",
+   "euterpes/ui/metronome_page.py:264",
    "euterpes/ui/practice_panel.py:327"
   ]
  },
@@ -4848,7 +4848,7 @@
  "{tempo} a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:208"
+   "euterpes/ui/metronome_page.py:213"
   ]
  },
  "{value} is not a note value": {

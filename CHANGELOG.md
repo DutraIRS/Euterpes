@@ -46,6 +46,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Taking hold of the Metronome page's swinging stick kept it beating while held, restarting at
+  each tempo it passed; now a held stick is silent and starts at the new tempo when let go (C14).
 - The view could not be scrolled while the music played: every tick pulled it back to the
   cursor. A hand scroll (wheel, scroll bars, middle button, page arrows) now holds the view until
   the cursor is in sight again or four seconds pass untouched (G21).
