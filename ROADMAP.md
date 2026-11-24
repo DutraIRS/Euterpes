@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 22 more thought done (18 %), 38 to do (30 %). Done in all: 70 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 23 more thought done (18 %), 37 to do (30 %). Done in all: 70 %.
 
 ## A. Writing on the staff (M4)
 
@@ -622,8 +622,11 @@ Warn the user when conversion would lead to loss of information.
 
 ## J. Quality
 
-- [ ] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
+- [x] **J1 Engraver tests:** a higher pitch sits higher, x grows with time, no bar is wider
   than its line, constant-speed x is linear in seconds; golden display lists for five pieces.
+  *Done (found 2026-11-24):* `tests/core/engraving/test_quality.py` has each property over five
+  real pieces (the minuet, Mozart, Chopin, Bach, Rachmaninoff) and their golden display lists;
+  all pass, and since J5 the golden test passes in any order.
 - [ ] **J2 Coverage** at 85 % overall and 90 % for `core`, and CI green on Windows and Ubuntu.
 - [x] **J4 A test run that aborts** (2026-11-23): `pytest -k "library or seed or corpus or
   welcome or words_under or header_picture or window or titles or tutorial"` aborts in
