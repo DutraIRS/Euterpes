@@ -20,7 +20,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 - Android, for tablets (alpha, M2): the desktop's window on a tablet, with the score engraved
   by Euterpes' own engraver, playback, the library, the metronome and the tuner's tone
-  ([docs/android.md](docs/android.md)). Editing on the staff with the desktop's palette, and
+  (`docs/android.md` on the `android-port` branch). Editing on the staff with the desktop's palette, and
   phones in portrait: the pages along the bottom, the ribbon's tabs as a panel, and the score
   reflowed on narrow paper. Edit switches between choosing notes and reading the score (drag
   any way, fling, pinch, double-tap to zoom); the bottom bar's small pendulum swings while the

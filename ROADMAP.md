@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 66 of 126 done beyond doubt (52 %), 25 more thought done (20 %), 35 to do (28 %). Done in all: 72 %.
+**Count (2026-11-24):** 68 of 128 done beyond doubt (53 %), 25 more thought done (20 %), 35 to do (27 %). Done in all: 73 %.
 
 ## A. Writing on the staff (M4)
 
@@ -427,24 +427,7 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   download in `euterpes/adapters/downloads.py`; PRIVACY.md and docs/privacy.md list the request.
   *Done 2026-11-24:* adapter tests (hash, cancel, failure, nothing left behind), window tests
   (download, use, switch, delete, refusal, failure), and a real download of Light checked and
-  opened. Android: decided below (C19).
-- [ ] **C19 Soundfonts on Android: render first, then play** (decided with the user, 2026-11-24;
-  the alternatives are in the history of `discussion_topics.md`). Android plays through its own
-  MIDI synthesiser, which loads no soundfonts; instead of a real-time sequencer, the performance
-  is rendered with the soundfont (the desktop's `dsp/sf2.py` and `dsp/soundfont.py` carried into
-  Kotlin, as the WAV export's synthesiser was) and the recording played with `AudioTrack`.
-  *When it renders* (the user): not at every edit, only when the score is **saved** (in the
-  background, so playing after saving starts at once) or when **Play** is pressed after an
-  unsaved edit (a few seconds' wait, shown); also when the tempo is let go at a new value. *Kept
-  apart, mixed while playing*, so switching them is instant: the metronome's clicks (and, with
-  Practice, each staff). *What it costs*, accepted: a held note falls silent while Practice's
-  wait mode holds; an edit is heard after the next save or play; about 5 MB a minute of music
-  (a long piece streamed from the cache). *Later, with Practice:* a small real-time player for
-  single notes (the on-screen keyboard, the tuner's tone in a soundfont's instrument). Options on
-  Android: the three downloads (see `discussion_topics.md` on Best's size), any `.sf2` through
-  Android's file picker, Use and Delete. *Done when* a piece plays in a downloaded soundfont with
-  the cursor exact, saving then playing starts at once, an unsaved edit renders before playing,
-  and the metronome switches mid-play without a render.
+  opened. Android: in the mobile roadmap (C19).
 
 ## D. Import and export
 
@@ -735,6 +718,14 @@ Warn the user when conversion would lead to loss of information.
   reconciled), and `android-port` rebased or merged onto it; the merged branches deleted locally
   and on GitHub once the user agrees. *Done when* `git branch -a` shows only `main` and
   `android-port` and the full suite passes on `main`.
+  *Done 2026-11-24:* `main` took the remote's Linux work (A19, G22, the trill lines, J5 and the
+  rest) beside G23. The two branches are merged both
+  ways but kept apart: `main` holds the desktop and the shared core, `euterpes/mobile.py`
+  included, so a core change that breaks the Android facade fails on `main` too;
+  `android-port` holds that plus the Android app (`android/`), its docs (`docs/android.md`,
+  ADR 7) and `MOBILE_ROADMAP.md`. The archive branches (`archive/main-local`,
+  `archive/rebuild-core-local`, early histories of 16 and 17 November) deleted on GitHub at
+  the user's word. Open: the full suite on `main` (left for later at the user's word).
 - [✓] **J7 PLATFORM_CHECKS.md, the Windows items** (it replaces WINDOWS_CHECKS.md on the remote
   `linux-port`). Sections 1.1, 1.5 and 2 were done on 2026-11-23 under WINDOWS_CHECKS.md (its
   results to be carried over into PLATFORM_CHECKS.md); still to do on Windows: 1.2 the tutorial card's justified
@@ -784,6 +775,9 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 
 ## M. Other platforms and devices
 
+The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.md`, on
+the `android-port` branch with the app.
+
 - [ ] **M1 Linux packages (M9):** .tar.gz, .deb, flatpak, snap, with every dependency and asset
   bundled. *2026-11-23, part one:* `packaging/build-linux.sh` builds the app folder, a
   portable `.tar.gz` and a `.deb` (desktop entry, AppStream data, icons, `.ly` files opening in
@@ -805,27 +799,6 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   message, the socket's folder, a real socket round trip, junk ignored, the window opening it
   and asking first; two real launches handed over (Debian 13, offscreen). Not yet tried from a
   file manager (PLATFORM_CHECKS 1.6).
-- [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
-  Android begun, tablets first, on branch `android-port`:
-  Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in
-  ZettelApp, since `pyside6-android-deploy` needs a Linux or macOS host (ADR 7).
-  *Tablets, part one (checked on a tablet-sized emulator, light and dark):* the desktop's window
-  (rail, bottom bar), the Write page (ribbon, coloured text panel, the score engraved on A4
-  with playback and its cursor), the Library, the Metronome and the Tuner's tone, Options'
-  themes; see [docs/android.md](docs/android.md). *Part two:* editing on the staff with the
-  desktop's palette and commands (shared in `core/symbols.py` and `core/lilypond/commands.py`),
-  Undo and Redo, the editable text. *Phones, part one (portrait first, one app switching layout
-  below 600 dp wide or 480 dp high):* Write, Practice, Composition, Library and Options along
-  the bottom, the Tuner and the Metronome from the bar of controls, a slim top bar, Edit or read,
-  the ribbon's tabs as a panel, the text in place of the score, and the score reflowed on narrow
-  paper (100 mm) so the staff stays readable ([android/PHONES.md](android/PHONES.md)). *Part
-  three:* the tuner listens (the desktop's YIN tracker, in Kotlin), the microphone's global mute,
-  Options as a page, an adaptive icon; New and Save, scores kept under *My Scores* in the library.
-  *2026-11-24:* Export as on the desktop (PDF on A4, PNG, SVG with the glyphs as outlines, MIDI,
-  WAV from the desktop's additive synthesiser carried into Kotlin, MusicXML, a LilyPond copy),
-  through Android's file picker; MP3 says why not (Android has no MP3 encoder).
-  Open: lyrics and titles, Practice, Composition, the desktop's soundfonts, import, MP3, Scroll
-  and Follow; iOS (the core and the layouts carry over; the screens and Chaquopy do not).
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.

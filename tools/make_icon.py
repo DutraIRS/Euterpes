@@ -9,9 +9,10 @@ The SVG is the one drawing; every other icon file is made from it:
   PNG: the layout every part of Windows (Explorer, the taskbar, installers) reads.
 - ``euterpes/resources/icon-256.png``: the window icon on other platforms.
 - ``website/assets/``: the SVG itself, a PNG favicon and a large PNG for link previews.
-- ``android/app/src/main/res/``: Android's adaptive icon, as vector layers the launcher masks to
-  its own shape (circle, squircle, rounded square, teardrop): the lilac tile as the background,
-  the lyre as the foreground and as the monochrome layer of themed icons.
+- ``android/app/src/main/res/`` (when ``android/`` is there): Android's adaptive icon, as
+  vector layers the launcher masks to its own shape (circle, squircle, rounded square,
+  teardrop): the lilac tile as the background, the lyre as the foreground and as the
+  monochrome layer of themed icons.
 """
 
 from __future__ import annotations
@@ -202,8 +203,10 @@ def main() -> None:
     shutil.copyfile(SOURCE, SITE / "lyre.svg")
     draw(renderer, 64).save(str(SITE / "favicon.png"))
     draw(renderer, 512).save(str(SITE / "icon-512.png"))
-    write_android_icon()
-    print("Icons written to", RESOURCES, SITE, "and", ANDROID)
+    print("Icons written to", RESOURCES, "and", SITE)
+    if ANDROID.parents[3].is_dir():  # the app lives on the android-port branch only
+        write_android_icon()
+        print("and to", ANDROID)
 
 
 if __name__ == "__main__":
