@@ -285,3 +285,31 @@ def test_a_bundled_piece_opens_as_a_copy_and_keeps_its_pictures_when_saved(home)
     assert (folder / "seikilos.png").is_file()
     again = json.loads(mobile.save_new(text, "The Epitaph of Seikilos"))
     assert again["slug"] == "the-epitaph-of-seikilos-2"  # a second copy keeps the first
+
+
+class _Squares:
+    """Every glyph a unit square, for the SVG export."""
+
+    def outline(self, point: int) -> str:
+        return "M0 0L1 0L1 -1L0 -1Z"
+
+
+def test_the_whole_score_as_one_picture_for_a_png(home):
+    mobile.open_text(minuet())
+    picture = json.loads(mobile.engrave_picture())
+    assert picture["width"] >= mobile.PICTURE_WIDTH - 1
+    assert len(picture["pages"]) == 1 and picture["pages"][0]["items"]
+    assert all(
+        0 <= item[2] <= picture["height"] for item in picture["pages"][0]["items"] if item[0] == "g"
+    )
+
+
+def test_svg_musicxml_and_the_notes_to_render(home):
+    json.loads(mobile.open_piece("seikilos-epitaph"))
+    svg = mobile.export_svg(_Squares())
+    assert svg.startswith("<?xml") and 'd="M0 0L1 0L1 -1L0 -1Z"' in svg
+    assert "data:image/png;base64," in svg  # the bust, inside the file
+    assert "<score-partwise" in mobile.export_musicxml()
+    notes = json.loads(mobile.performance_notes())
+    assert notes and all(row[0] < row[1] and 0 < row[3] <= 127 for row in notes)
+    assert [row[0] for row in notes] == sorted(row[0] for row in notes)

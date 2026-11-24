@@ -689,8 +689,11 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   paper (100 mm) so the staff stays readable ([android/PHONES.md](android/PHONES.md)). *Part
   three:* the tuner listens (the desktop's YIN tracker, in Kotlin), the microphone's global mute,
   Options as a page, an adaptive icon; New and Save, scores kept under *My Scores* in the library.
-  Open: lyrics and titles, Practice, Composition, the desktop's synthesiser, import and export,
-  Scroll and Follow; iOS (the core and the layouts carry over; the screens and Chaquopy do not).
+  *2026-11-24:* Export as on the desktop (PDF on A4, PNG, SVG with the glyphs as outlines, MIDI,
+  WAV from the desktop's additive synthesiser carried into Kotlin, MusicXML, a LilyPond copy),
+  through Android's file picker; MP3 says why not (Android has no MP3 encoder).
+  Open: lyrics and titles, Practice, Composition, the desktop's soundfonts, import, MP3, Scroll
+  and Follow; iOS (the core and the layouts carry over; the screens and Chaquopy do not).
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.

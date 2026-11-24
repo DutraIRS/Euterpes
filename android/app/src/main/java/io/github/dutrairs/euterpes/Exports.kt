@@ -1,0 +1,140 @@
+package io.github.dutrairs.euterpes
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import java.io.ByteArrayOutputStream
+import kotlin.math.min
+import kotlin.math.sqrt
+
+/**
+ * What the score can be exported as, in the desktop's order: its file's suffix, the type
+ * Android's file picker is told, and the menu's words. The picker is told a general type
+ * where Android knows no special one, so it keeps the name's suffix as it is.
+ */
+enum class ExportKind(val suffix: String, val mime: String, val label: Int) {
+    PDF("pdf", "application/pdf", R.string.export_pdf),
+    PNG("png", "image/png", R.string.export_png),
+    SVG("svg", "image/svg+xml", R.string.export_svg),
+    MIDI("mid", "audio/midi", R.string.export_midi),
+    WAV("wav", "audio/x-wav", R.string.export_wav),
+    MP3("mp3", "audio/mpeg", R.string.export_mp3),
+    MUSICXML("musicxml", "application/octet-stream", R.string.export_musicxml),
+    LILYPOND("ly", "application/octet-stream", R.string.export_lilypond),
+}
+
+/**
+ * Writes engraved sheets as files with the painter the screen uses, black on white whatever
+ * the theme, as the desktop's exports are.
+ */
+class SheetWriter(music: Typeface) {
+    private val painter = Painter(music)
+    private val numbers = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.SERIF
+        textAlign = Paint.Align.CENTER
+        color = Color.BLACK
+    }
+
+    /**
+     * A PDF of A4 sheets, the music inside their margins; later pages carry their number.
+     * Drawn four times finer than a point and scaled down, so thin lines keep their width.
+     */
+    fun pdf(sheets: Sheets): ByteArray {
+        val document = PdfDocument()
+        val z = A4_POINTS.first / sheets.width * FINER
+        sheets.pages.forEachIndexed { index, items ->
+            val info = PdfDocument.PageInfo.Builder(A4_POINTS.first, A4_POINTS.second, index + 1).create()
+            val page = document.startPage(info)
+            val canvas = page.canvas
+            canvas.scale(1f / FINER, 1f / FINER)
+            painter.ink(Color.BLACK)
+            for (item in items) painter.draw(canvas, item, 0f, 0f, z)
+            if (index > 0) {
+                numbers.textSize = NUMBER_POINTS * FINER
+                canvas.drawText((index + 1).toString(), sheets.width * z / 2, (sheets.height - NUMBER_FOOT) * z, numbers)
+            }
+            document.finishPage(page)
+        }
+        val bytes = ByteArrayOutputStream()
+        document.writeTo(bytes)
+        document.close()
+        return bytes.toByteArray()
+    }
+
+    /** The whole score as one tall PNG, 20 pixels to the staff space unless it grows too big. */
+    fun png(sheets: Sheets): ByteArray {
+        val area = sheets.width * sheets.height
+        val z = min(PNG_ZOOM, sqrt(MAX_PIXELS / area))
+        val bitmap = Bitmap.createBitmap(
+            (sheets.width * z).toInt().coerceAtLeast(1), (sheets.height * z).toInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        painter.ink(Color.BLACK)
+        for (item in sheets.pages.firstOrNull().orEmpty()) painter.draw(canvas, item, 0f, 0f, z)
+        val bytes = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+        bitmap.recycle()
+        return bytes.toByteArray()
+    }
+
+    private companion object {
+        /** A4 in PostScript points, as PdfDocument measures pages. */
+        val A4_POINTS = 595 to 842
+        const val FINER = 4f
+        const val NUMBER_POINTS = 9f
+
+        /** How far above the sheet's foot a page number stands, in staff spaces. */
+        const val NUMBER_FOOT = 6f
+        const val PNG_ZOOM = 20f
+        const val MAX_PIXELS = 40_000_000f
+    }
+}
+
+/**
+ * Gives Python the outlines of the music font's glyphs for an SVG, so the picture needs no font
+ * to be shown: SVG path data, one staff space to the unit, origin on the baseline. Python calls
+ * [outline] through Chaquopy.
+ */
+class Outliner(music: Typeface) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = music
+        textSize = SMUFL_EM * UNIT
+    }
+
+    fun outline(point: Int): String = synchronized(paint) {
+        val text = String(Character.toChars(point))
+        val path = Path()
+        paint.getTextPath(text, 0, text.length, 0f, 0f, path)
+        val points = path.approximate(ERROR)
+        val data = StringBuilder()
+        var i = 0
+        while (i + 2 < points.size) {
+            val jump = i == 0 || points[i] == points[i - 3] // a repeated fraction starts a contour
+            if (jump && i > 0) data.append('Z')
+            data.append(if (jump) 'M' else 'L')
+            data.append(short(points[i + 1] / UNIT)).append(' ').append(short(points[i + 2] / UNIT))
+            i += 3
+        }
+        if (data.isNotEmpty()) data.append('Z')
+        data.toString()
+    }
+
+    private fun short(value: Float): String =
+        "%.3f".format(java.util.Locale.ROOT, value).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+
+    private companion object {
+        /** A SMuFL font's em is four staff spaces. */
+        const val SMUFL_EM = 4f
+
+        /** Pixels per staff space the outline is traced at. */
+        const val UNIT = 100f
+
+        /** How far the traced lines may stray from the curves, in those pixels. */
+        const val ERROR = 0.1f
+    }
+}

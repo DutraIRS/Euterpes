@@ -1,0 +1,179 @@
+"""An engraved layout written as one SVG picture that needs no font to be shown.
+
+The music font's glyphs are drawn as outlines, which whoever calls gives (the Android app takes
+them from the font it draws the score with); each is defined once and placed where it is used.
+Words stay words, in a serif face, so the picture can be searched. Pictures a score names are
+put inside the file. Black on white, as printed pages are.
+"""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Callable, Iterable
+from xml.sax.saxutils import escape, quoteattr
+
+from euterpes.core.engraving.layout import Layout
+from euterpes.core.engraving.metrics import codepoint
+from euterpes.core.engraving.primitives import (
+    Anchor,
+    Curve,
+    Glyph,
+    Line,
+    Picture,
+    Polygon,
+    Primitive,
+    Text,
+    TextStyle,
+)
+
+Outline = Callable[[int], str]
+"""The outline of a music font glyph by its code point: SVG path data, one staff space to the
+unit, its origin on the baseline; empty for a glyph the font lacks."""
+
+PictureFile = Callable[[str], tuple[bytes, float] | None]
+"""A picture a score names, as written: its file's bytes and its width per unit of height, or
+None when it cannot be found."""
+
+ZOOM = 10.0
+"""Units per staff space, as the desktop's SVG pictures have."""
+
+_ANCHORS = {Anchor.LEFT: "start", Anchor.CENTRE: "middle", Anchor.RIGHT: "end"}
+
+
+def write_svg(
+    layout: Layout,
+    outline: Outline,
+    picture: PictureFile | None = None,
+    title: str = "",
+    zoom: float = ZOOM,
+) -> str:
+    """The whole layout, its header and every line, as the text of one SVG file."""
+    items = [*layout.header, *(item for system in layout.systems for item in system.items)]
+    width, height = _n(layout.width * zoom), _n(layout.height * zoom)
+    found = _picture_files(items, picture)
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+    ]
+    if title:
+        parts.append(f"<title>{escape(title)}</title>")
+    parts.append(_definitions(items, outline))
+    parts.append(f'<rect width="{width}" height="{height}" fill="#fff"/>')
+    parts.append('<g fill="#000">')
+    parts.extend(filter(None, (_element(item, zoom, found) for item in items)))
+    parts.append("</g>\n</svg>\n")
+    return "\n".join(parts)
+
+
+def _picture_files(
+    items: Iterable[Primitive], picture: PictureFile | None
+) -> dict[str, tuple[bytes, float]]:
+    found: dict[str, tuple[bytes, float]] = {}
+    for item in items:
+        if isinstance(item, Picture) and picture is not None and item.path not in found:
+            read = picture(item.path)
+            if read is not None:
+                found[item.path] = read
+    return found
+
+
+def _definitions(items: Iterable[Primitive], outline: Outline) -> str:
+    """Each glyph used, once, by its code point."""
+    used = sorted({codepoint(item.name) for item in items if isinstance(item, Glyph)})
+    paths = [(point, outline(point)) for point in used]
+    shapes = [f'<path id="g{point:x}" d={quoteattr(data)}/>' for point, data in paths if data]
+    return "<defs>\n" + "\n".join(shapes) + "\n</defs>"
+
+
+def _element(item: Primitive, zoom: float, pictures: dict[str, tuple[bytes, float]]) -> str:
+    """One primitive as an SVG element; empty for a picture not found."""
+    match item:
+        case Glyph():
+            return _glyph(item, zoom)
+        case Line():
+            return (
+                f'<line x1="{_n(item.x1 * zoom)}" y1="{_n(item.y1 * zoom)}" '
+                f'x2="{_n(item.x2 * zoom)}" y2="{_n(item.y2 * zoom)}" stroke="#000" '
+                f'stroke-width="{_n(item.width * zoom)}"/>'
+            )
+        case Polygon():
+            points = " ".join(f"{_n(x * zoom)},{_n(y * zoom)}" for x, y in item.points)
+            return f'<polygon points="{points}"/>'
+        case Curve():
+            return _curve(item, zoom)
+        case Text():
+            return _text(item, zoom)
+        case Picture():
+            return _picture(item, zoom, pictures.get(item.path))
+    return ""
+
+
+def _glyph(glyph: Glyph, zoom: float) -> str:
+    point = codepoint(glyph.name)
+    scale = _n(zoom * glyph.scale)
+    return (
+        f'<use href="#g{point:x}" xlink:href="#g{point:x}" '
+        f'transform="translate({_n(glyph.x * zoom)} {_n(glyph.y * zoom)}) scale({scale})"/>'
+    )
+
+
+def _curve(curve: Curve, zoom: float) -> str:
+    """A tie or a slur: out along the curve, back along it lifted by its thickness, filled."""
+    bend = 1.0 if curve.control1[1] > curve.start[1] else -1.0
+    inner = -bend * curve.thickness
+
+    def point(xy: tuple[float, float], lift: float = 0.0) -> str:
+        return f"{_n(xy[0] * zoom)} {_n((xy[1] + lift) * zoom)}"
+
+    out = f"C{point(curve.control1)} {point(curve.control2)} {point(curve.end)}"
+    back = f"C{point(curve.control2, inner)} {point(curve.control1, inner)} {point(curve.start)}"
+    return f'<path d="M{point(curve.start)} {out} {back}Z"/>'
+
+
+def _text(text: Text, zoom: float) -> str:
+    attributes = [
+        f'x="{_n(text.x * zoom)}"',
+        f'y="{_n(text.y * zoom)}"',
+        f'font-size="{_n(max(text.size * zoom, 6.0))}"',
+        'font-family="serif"',
+    ]
+    if text.style is TextStyle.BOLD:
+        attributes.append('font-weight="bold"')
+    elif text.style is TextStyle.ITALIC:
+        attributes.append('font-style="italic"')
+    if text.justify > 0 and " " in text.text.strip():  # spread to fill its width exactly
+        attributes.append(f'textLength="{_n(text.justify * zoom)}" lengthAdjust="spacing"')
+    elif text.anchor is not Anchor.LEFT:
+        attributes.append(f'text-anchor="{_ANCHORS[text.anchor]}"')
+    if text.url:
+        attributes.append('text-decoration="underline"')
+    element = f"<text {' '.join(attributes)}>{escape(text.text)}</text>"
+    if text.url:
+        return f"<a href={quoteattr(text.url)}>{element}</a>"
+    return element
+
+
+def _picture(picture: Picture, zoom: float, file: tuple[bytes, float] | None) -> str:
+    if file is None:
+        return ""
+    data, ratio = file
+    height = picture.height * zoom
+    width = height * ratio
+    shift = {Anchor.LEFT: 0.0, Anchor.CENTRE: width / 2, Anchor.RIGHT: width}[picture.anchor]
+    kind = "png" if data.startswith(b"\x89PNG") else "jpeg"
+    address = f"data:image/{kind};base64,{base64.b64encode(data).decode('ascii')}"
+    return (
+        f'<image x="{_n(picture.x * zoom - shift)}" y="{_n(picture.y * zoom)}" '
+        f'width="{_n(width)}" height="{_n(height)}" preserveAspectRatio="none" '
+        f'href="{address}" xlink:href="{address}"/>'
+    )
+
+
+def _n(value: float) -> str:
+    """A number as short as two decimals allow."""
+    text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-0") else text
+
+
+__all__ = ["ZOOM", "Outline", "PictureFile", "write_svg"]

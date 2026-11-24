@@ -348,6 +348,89 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         afterSave = null
     }
 
+    // Export --------------------------------------------------------------------------------
+
+    /** Set by the window: asks where to write a file, with a name and type, then calls back. */
+    var createFile: ((name: String, mime: String, then: (android.net.Uri?) -> Unit) -> Unit)? = null
+
+    /** The export being written, while one is (audio takes a few seconds), or null. */
+    var exporting by mutableStateOf<ExportKind?>(null)
+        private set
+    private val music by lazy {
+        androidx.core.content.res.ResourcesCompat.getFont(context, R.font.bravura) ?: android.graphics.Typeface.DEFAULT
+    }
+
+    /** Ask where, then write the score as PDF, a picture, MIDI, audio, MusicXML or its text. */
+    fun export(kind: ExportKind) {
+        if (kind == ExportKind.MP3) {
+            flash(context.getString(R.string.mp3_missing))
+            return
+        }
+        if (exporting != null) {
+            flash(context.getString(R.string.still_exporting))
+            return
+        }
+        val stem = title.ifBlank { context.getString(R.string.untitled) }.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim()
+        createFile?.invoke("$stem.${kind.suffix}", kind.mime) { uri ->
+            if (uri != null) writeExport(kind, uri)
+        }
+    }
+
+    private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
+        exporting = kind
+        if (kind == ExportKind.WAV) flash(context.getString(R.string.rendering))
+        val written = guarded {
+            val bytes = exportBytes(kind)
+            withContext(Dispatchers.IO) {
+                context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
+                    ?: error(context.getString(R.string.not_written))
+            }
+            displayName(uri)
+        }
+        exporting = null
+        if (written != null) flash(context.getString(R.string.saved, written))
+    }
+
+    /** The file's bytes, from the core's latest reading of the text (typing read at once). */
+    private suspend fun exportBytes(kind: ExportKind): ByteArray {
+        if (typing?.isActive == true) Core.call("set_text", scoreText)
+        return when (kind) {
+            ExportKind.LILYPOND -> scoreText.toByteArray()
+            ExportKind.MUSICXML -> Core.call("export_musicxml").toByteArray()
+            ExportKind.SVG -> Core.call("export_svg", Outliner(music), measurer).toByteArray()
+            ExportKind.MIDI -> {
+                val file = File(context.cacheDir, "export.mid")
+                Core.call("write_midi_file", file.absolutePath, 100)
+                withContext(Dispatchers.IO) { file.readBytes().also { file.delete() } }
+            }
+            ExportKind.PDF -> {
+                val (width, height, margin) = A4
+                val json = Core.call("engrave", width, height, margin, measurer)
+                withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
+            }
+            ExportKind.PNG -> {
+                val json = Core.call("engrave_picture", measurer)
+                withContext(Dispatchers.Default) { SheetWriter(music).png(Sheets.parse(json)) }
+            }
+            ExportKind.WAV, ExportKind.MP3 -> {
+                val rows = JSONArray(Core.call("performance_notes"))
+                withContext(Dispatchers.Default) {
+                    val notes = (0 until rows.length()).map {
+                        val row = rows.getJSONArray(it)
+                        RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
+                    }
+                    Renderer.wav(Renderer.render(notes))
+                }
+            }
+        }
+    }
+
+    /** The name the picker gave the file, as the player sees it in their files. */
+    private fun displayName(uri: android.net.Uri): String =
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            ?: uri.lastPathSegment.orEmpty()
+
     /**
      * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
      * A tablet shows A4 sheets, as the desktop; a phone a narrow strip of paper, so the staff

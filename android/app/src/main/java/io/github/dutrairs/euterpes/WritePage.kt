@@ -10,6 +10,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -180,7 +181,19 @@ private fun Ribbon(state: AppState) {
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
             ToolButton("import", stringResource(R.string.import_score), {}, label = stringResource(R.string.import_score), enabled = false)
             ToolButton("record", stringResource(R.string.record), {}, label = stringResource(R.string.record), enabled = false)
-            ToolButton("export", stringResource(R.string.export), {}, label = stringResource(R.string.export), enabled = false)
+            var exports by remember { mutableStateOf(false) }
+            Box {
+                ToolButton(
+                    "export",
+                    stringResource(R.string.export),
+                    { exports = true },
+                    label = stringResource(R.string.export),
+                    checked = state.exporting != null,
+                )
+                DropdownMenu(exports, onDismissRequest = { exports = false }, containerColor = colours.surface) {
+                    ExportLines(state) { exports = false }
+                }
+            }
         }
         Row(
             Modifier

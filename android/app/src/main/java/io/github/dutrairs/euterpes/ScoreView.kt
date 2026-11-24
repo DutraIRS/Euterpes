@@ -175,7 +175,7 @@ private class Inks(
 )
 
 /** Draws engraved primitives on an Android canvas, with the Bravura font and a serif for words. */
-private class Painter(music: Typeface) {
+internal class Painter(music: Typeface) {
     val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = music }
     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE

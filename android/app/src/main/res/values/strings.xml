@@ -57,6 +57,18 @@
     <string name="record">Record</string>
     <string name="export">Export</string>
     <string name="not_yet">Not on Android yet</string>
+    <string name="export_pdf">Export as PDF…</string>
+    <string name="export_png">Export as a PNG picture…</string>
+    <string name="export_svg">Export as an SVG picture…</string>
+    <string name="export_midi">Export as MIDI…</string>
+    <string name="export_wav">Export as WAV…</string>
+    <string name="export_mp3">Export as MP3…</string>
+    <string name="export_musicxml">Export as MusicXML…</string>
+    <string name="export_lilypond">Save a copy as LilyPond…</string>
+    <string name="mp3_missing">Exporting MP3 needs an encoder, and Android has none for MP3. Export as WAV instead.</string>
+    <string name="still_exporting">Still writing the last export: please wait.</string>
+    <string name="rendering">Rendering the sound: this can take a few seconds…</string>
+    <string name="not_written">The file could not be written</string>
 
     <!-- The transport bar -->
     <string name="play_pause">Play or pause</string>

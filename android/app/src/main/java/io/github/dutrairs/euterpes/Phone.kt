@@ -133,9 +133,24 @@ private fun MenuLine(icon: String, label: Int, enabled: Boolean = true, action: 
 @Composable
 private fun FileMenu(state: AppState) {
     var open by remember { mutableStateOf(false) }
+    var exports by remember { mutableStateOf(false) }
     Box {
         ToolButton("more", stringResource(R.string.more), { open = true })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+        DropdownMenu(
+            open,
+            onDismissRequest = {
+                open = false
+                exports = false
+            },
+            containerColor = colours.surface,
+        ) {
+            if (exports) { // Export opens its kinds in the same menu
+                ExportLines(state) {
+                    open = false
+                    exports = false
+                }
+                return@DropdownMenu
+            }
             MenuLine("new", R.string.new_score) {
                 open = false
                 state.newScore()
@@ -149,8 +164,24 @@ private fun FileMenu(state: AppState) {
                 state.saveScore()
             }
             MenuLine("import", R.string.import_score, enabled = false) {}
-            MenuLine("export", R.string.export, enabled = false) {}
+            MenuLine("export", R.string.export) { exports = true }
         }
+    }
+}
+
+/** The kinds of export, as the desktop's Export menu lists them; [close] shuts the menu. */
+@Composable
+fun ExportLines(state: AppState, close: () -> Unit) {
+    val palette = colours
+    for (kind in ExportKind.entries) {
+        val busy = state.exporting == kind
+        DropdownMenuItem(
+            text = { Text(stringResource(kind.label), color = if (busy) palette.accent else palette.text) },
+            onClick = {
+                close()
+                state.export(kind)
+            },
+        )
     }
 }
 

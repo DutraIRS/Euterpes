@@ -32,6 +32,12 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   under *My Scores* in the library (its pictures with it), and later saves write back there. A
   star before the title marks unsaved changes, and New or opening a piece asks first whether to
   save them.
+- **Export**, the desktop's list, each asking where with Android's file picker: PDF on A4
+  sheets with 2 cm margins and page numbers, one tall PNG or SVG picture (the SVG carries the
+  music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
+  desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MusicXML and a copy
+  of the LilyPond text. MP3 is listed but says why it cannot be written: Android has no MP3
+  encoder.
 - **Library:** the bundled pieces, copied into the app's storage on first start, as the
   desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.
 - **Metronome:** the desktop's pendulum. Drag the stick to set the tempo (silent while held,
@@ -61,8 +67,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing several notes at
 once, Practice, Composition, the desktop's
-own synthesiser and soundfonts (playback uses Android's General MIDI synthesiser), the tuner's
-chart and session summary, import and export, scroll and follow modes, translations, and a phone
+soundfonts (playback uses Android's General MIDI synthesiser), MP3, the tuner's
+chart and session summary, import, scroll and follow modes, translations, and a phone
 on its side laid out for landscape
 (see [phones](../android/PHONES.md)).
 
@@ -94,5 +100,7 @@ The Gradle project lives in `android/`.
 | State and calls to Python | `AppState.kt`, `Python.kt` |
 | Sound: playback, clicks, the tone | `Player.kt`, `Sound.kt` |
 | Listening: the microphone and the YIN pitch tracker | `Listening.kt` (tests in `app/src/test/`) |
+| Export: PDF and PNG drawing, glyph outlines for SVG; WAV rendering | `Exports.kt`, `Rendering.kt` |
+| The SVG writer (shared core) | `euterpes/core/engraving/svg.py` |
 | Colours and widgets copied from the desktop | `Theme.kt`, `Widgets.kt` |
 | Facade tests | `tests/test_mobile.py` |

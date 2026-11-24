@@ -37,6 +37,8 @@ from euterpes.core.engraving import (
     layout_score,
 )
 from euterpes.core.engraving.pages import page_breaks, page_top
+from euterpes.core.engraving.svg import write_svg
+from euterpes.core.exporters import write_musicxml
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, slugify
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
@@ -477,6 +479,88 @@ def write_midi_file(path: str, percent: int = 100) -> str:
 
 def _stretched(played: PlayedNote, factor: float) -> PlayedNote:
     return replace(played, start=played.start * factor, end=played.end * factor)
+
+
+# Export -------------------------------------------------------------------------------------
+
+
+class Outliner(Protocol):
+    """Gives the outlines of the music font's glyphs, from the font the app draws with."""
+
+    def outline(self, point: int) -> str:
+        """A glyph's outline as SVG path data, one staff space to the unit (see svg.Outline)."""
+        ...
+
+
+PICTURE_WIDTH = 120.0
+"""The width of a line of music in SVG and PNG pictures, in staff spaces, as on the desktop."""
+
+
+def _picture_layout(opened: _Open, measurer: Measurer | None) -> Layout:
+    """The whole score laid out as one tall picture, as the desktop's SVG and PNG exports are."""
+    options = LayoutOptions(
+        width=PICTURE_WIDTH,
+        system_distance=8.0,
+        staff_distance=7.0,
+        text_width=None if measurer is None else _measure_with(measurer),
+        picture_ratio=lambda written: _picture_ratio(opened, written),
+    )
+    return layout_score(opened.score, options)
+
+
+def engrave_picture(measurer: Measurer | None = None) -> str:
+    """The whole score as one tall picture, for a PNG: :func:`engrave`'s JSON with one sheet."""
+    opened = _current()
+    layout = _picture_layout(opened, measurer)
+    items = [*layout.header, *(item for system in layout.systems for item in system.items)]
+    found = (primitive_json(item, opened.folder) for item in items)
+    return json.dumps(
+        {
+            "width": _r(layout.width),
+            "height": _r(layout.height),
+            "space_mm": STAFF_SPACE_MM,
+            "pages": [{"items": [item for item in found if item is not None]}],
+            "cursor": [],
+        },
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+
+
+def export_svg(outliner: Outliner, measurer: Measurer | None = None) -> str:
+    """The whole score as the text of one SVG picture, with the glyphs as outlines."""
+    opened = _current()
+
+    def picture(written: str) -> tuple[bytes, float] | None:
+        path = find_picture(written, opened.folder)
+        return None if path is None else (path.read_bytes(), _picture_ratio(opened, written))
+
+    return write_svg(
+        _picture_layout(opened, measurer),
+        lambda point: str(outliner.outline(point)),
+        picture,
+        title=opened.score.title,
+    )
+
+
+def export_musicxml() -> str:
+    """The score shown as MusicXML text, as the desktop exports it."""
+    return write_musicxml(_current().score)
+
+
+def performance_notes() -> str:
+    """Every note the score plays, as JSON rows ``[start, end, pitch, velocity, staff]``.
+
+    Times are seconds at the written tempo. The app renders them as audio with the desktop's
+    additive synthesiser, which it carries in Kotlin (numpy has no place on the phone yet).
+    """
+    opened = _current()
+    return json.dumps(
+        [
+            [_r(item.start), _r(item.end), item.pitch, item.velocity, item.staff]
+            for item in performance(opened.score, opened.timeline)
+        ]
+    )
 
 
 @dataclass(frozen=True, slots=True)

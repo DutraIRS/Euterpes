@@ -16,7 +16,9 @@ All notable changes to Euterpes are documented here. The format follows
   any way, fling, pinch, double-tap to zoom); the bottom bar's small pendulum swings while the
   metronome ticks; the icon is adaptive, so every launcher's shape fits it. The tuner listens
   (the desktop's YIN tracker), and the bar has the microphone's global mute. New and Save:
-  scores are kept in the library under *My Scores*, a bundled piece saved as a copy.
+  scores are kept in the library under *My Scores*, a bundled piece saved as a copy. Export
+  as on the desktop, through Android's file picker: PDF, PNG, SVG, MIDI, WAV, MusicXML and a
+  LilyPond copy (not MP3: Android has no encoder for it).
 - On Windows, one top row as GitHub Desktop has: the icon, the menus, the score's name and the
   window's buttons in the theme's colours, instead of Windows' own title bar above the menus
   (G23). Snapping, resizing, the shadow and double-click to maximise work as before.

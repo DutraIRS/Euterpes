@@ -1,8 +1,13 @@
 package io.github.dutrairs.euterpes
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
@@ -24,6 +29,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         state = AppState(applicationContext, lifecycleScope)
         state.askMicrophone = ::askMicrophone
+        state.createFile = ::createFile
         state.start()
         setContent {
             EuterpesTheme(state.themeName) {
@@ -51,6 +57,18 @@ class MainActivity : ComponentActivity() {
         permission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    private var created: ((Uri?) -> Unit)? = null
+    private val creator = registerForActivityResult(CreateFile()) { uri ->
+        created?.invoke(uri)
+        created = null
+    }
+
+    /** Ask where to write an export with Android's file picker, a name and type suggested. */
+    private fun createFile(name: String, mime: String, then: (Uri?) -> Unit) {
+        created = then
+        creator.launch(name to mime)
+    }
+
     override fun onStop() {
         super.onStop()
         state.pauseForBackground()
@@ -60,4 +78,16 @@ class MainActivity : ComponentActivity() {
         state.release()
         super.onDestroy()
     }
+}
+
+/** Android's "create a document" picker, told a suggested name and a type each time. */
+private class CreateFile : ActivityResultContract<Pair<String, String>, Uri?>() {
+    override fun createIntent(context: Context, input: Pair<String, String>): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(input.second)
+            .putExtra(Intent.EXTRA_TITLE, input.first)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        if (resultCode == Activity.RESULT_OK) intent?.data else null
 }
