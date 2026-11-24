@@ -56,6 +56,14 @@ class AudioOutput(Protocol):
         """Seconds of sound delivered since :meth:`start`: frames delivered over the rate."""
         ...
 
+    def latency(self) -> float:
+        """Seconds from a sample delivered to its being heard, as the device tells; 0 if unknown.
+
+        :meth:`stream_time` runs this far ahead of the ears: the picture (the cursor, the
+        pendulum) waits as long, so that it moves with what is heard.
+        """
+        ...
+
 
 class Synth(Protocol):
     """Something that makes sound from notes.

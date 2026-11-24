@@ -133,10 +133,13 @@ class Metronome : SoundStream() {
         }
     }
 
-    /** Where the pendulum is now, by what the speaker has played; null when stopped. */
-    fun swing(): Swing? {
+    /**
+     * Where the pendulum is seen, by what the speaker has played, [late] seconds behind it so it
+     * swings with the clicks heard; null when stopped.
+     */
+    fun swing(late: Float = 0f): Swing? {
         if (!playing) return null
-        val beats = playedFrames() / period
+        val beats = ((playedFrames() - late * SAMPLE_RATE) / period).coerceAtLeast(0.0)
         val index = (floor(beats).toLong() % beatsPerBar).toInt()
         return Swing(beats, index + 1, accentFirst && index == 0)
     }

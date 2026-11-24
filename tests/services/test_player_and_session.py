@@ -184,3 +184,37 @@ def test_a_session_saves_and_opens_files(tmp_path):
     assert other.text == SCALE
     other.new("c4")
     assert other.path is None and other.text == "c4" and not other.dirty
+
+
+def test_the_picture_waits_for_the_sound_by_its_delay(player, clock):
+    player.set_picture_delay(0.25)
+    player.play()
+    run(player, clock, 1.0)
+
+    assert player.position() == pytest.approx(1.0, abs=0.02)
+    assert player.shown_position() == pytest.approx(0.75, abs=0.02)
+    assert player.shown_written_position() < player.written_position()
+    player.pause()
+    assert player.shown_position() == player.position()  # paused, nothing is on its way
+
+
+def test_the_picture_does_not_run_back_before_playing_began(player, clock):
+    player.set_picture_delay(0.5)
+    player.play()
+    clock.advance(0.1)
+    assert player.shown_position() == pytest.approx(0.0)
+
+
+def test_the_pendulum_swings_late_with_the_music_and_the_stand_alone_metronome(player, clock):
+    player.set_metronome(True)
+    player.play()
+    run(player, clock, 1.25)
+    on_time = player.swing().beats
+    player.set_picture_delay(0.25)
+    assert player.swing().beats == pytest.approx(on_time - 0.5, abs=0.05)  # half a beat at 120
+
+    player.start_pulse(60, 4)
+    clock.advance(0.05 + 2.0)  # two beats after the first click
+    assert player.swing().beats == pytest.approx(1.75, abs=0.01)
+    player.set_picture_delay(-1.0)  # never ahead of the clock
+    assert player.picture_delay == 0.0

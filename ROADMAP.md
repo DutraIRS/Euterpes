@@ -359,6 +359,23 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   layered presets) in playback and in WAV and MP3 export; the drop-up rewrites the label in the
   text and Undo takes it back; UI tests cover the table and the drop-up; docs/soundfonts.md and
   docs/playback.md say how.
+- [✓] **C17 The picture waits for the sound** (user, 2026-11-24: "it always seems that the audio
+  is behind the cursor/metronome… the click plays when [the stick is] already midway to the other
+  side"; an option on the desktop and on Android, "special attention to alternative metronome
+  animations"). Why: the clock everything follows counts the sound handed to the sound card, which
+  plays it after its own output delay, so the picture ran early by that much. Now *Options ▸ Sound
+  ▸ Picture behind the sound* holds back what is seen (the cursor, the bar's place and time, the
+  bar's small pendulum, the Metronome page's pendulum and every other view of the beat: bar of
+  beats, swinging ball, circle) while the timing of notes and the judging of played notes stay on
+  the clock. Desktop: *Automatic* by default, as long as the sound card reports (PortAudio's
+  output latency), or 0 to 500 ms, applied at once so it can be set by ear while the music plays.
+  Android: 0 to 500 ms in steps of 10 on the Options page, with a button that starts the metronome
+  to set it by ear; Android's Metronome page also gained the desktop's three other views of the
+  beat, all following the delay. *Done 2026-11-24:* player tests (the cursor, the music's pendulum
+  and the stand-alone one late by the delay, never before playing began), the adapter's latency,
+  a window test (Automatic until chosen, a value applied at once); on Android checked on the
+  emulator with each view. Open: an automatic value on Android, which reports no output delay
+  through its public interface (`AudioTrack.getTimestamp` could time the metronome's own clicks).
 
 ## D. Import and export
 

@@ -50,7 +50,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   strings or any note, with A4 from 400 to 480 Hz. Android asks for the microphone the first
   time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
-- **Options**, a page as on the desktop: the six themes, Donate, and what the program is.
+- **Options**, a page as on the desktop: the six themes, the picture's delay behind the sound
+  (0 to 500 ms: the cursor and every view of the beat wait for the sound, set by ear with the
+  metronome ticking), Donate, and what the program is.
+- **Views of the beat**, as on the desktop: besides the pendulum, a bar of beats, a swinging
+  ball and a circle (Metronome page, *View*); a tap on them starts and stops the metronome.
 - **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by
   `tools/make_icon.py`: the launcher masks it to its own shape, and themed icons tint the lyre.
 - **Phones** (portrait first; one app, which takes the phone's layout on a screen narrower than

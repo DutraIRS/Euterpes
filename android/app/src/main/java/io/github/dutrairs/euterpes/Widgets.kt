@@ -263,7 +263,7 @@ fun Choice(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(items.getOrElse(chosen) { "" }, color = palette.text, fontSize = 14.sp)
-            Text("  ⌄", color = palette.textSecondary, fontSize = 14.sp)
+            DropArrow(palette.textSecondary, Modifier.padding(start = 10.dp))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             items.forEachIndexed { index, item ->
@@ -276,6 +276,18 @@ fun Choice(
                 )
             }
         }
+    }
+}
+
+/** The arrow of a choice that opens a list: a chevron pointing down, drawn, not a letter. */
+@Composable
+private fun DropArrow(colour: Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(12.dp)) {
+        val arm = 3.5.dp.toPx()
+        val stroke = 1.6.dp.toPx()
+        val tip = androidx.compose.ui.geometry.Offset(center.x, center.y + arm / 2)
+        drawLine(colour, androidx.compose.ui.geometry.Offset(center.x - arm, center.y - arm / 2), tip, stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(colour, tip, androidx.compose.ui.geometry.Offset(center.x + arm, center.y - arm / 2), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

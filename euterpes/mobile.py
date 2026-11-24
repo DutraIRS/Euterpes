@@ -135,7 +135,9 @@ def seed_library(shelf: Library) -> int:
 def library_tree() -> str:
     """The library's folders and pieces as one JSON tree, folders in Title Case as on desktop."""
     shelf = library()
-    return json.dumps(_node(group_tree(shelf.entries(), folders=shelf.folders()), ()))
+    tree = _node(group_tree(shelf.entries(), folders=shelf.folders()), ())
+    tree["folders"].sort(key=lambda folder: folder["path"] != [MY_SCORES])  # the player's own first
+    return json.dumps(tree)
 
 
 def _node(node: LibraryNode, parts: tuple[str, ...]) -> dict[str, Any]:

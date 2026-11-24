@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- *Picture behind the sound* in Options ▸ Sound, on the desktop and on Android (C17): the
+  cursor, the pendulums and every other view of the beat wait for the sound to be heard, since
+  a sound card plays it a little after it is handed over. Automatic on the desktop (as long as
+  the sound card reports), or set by ear while the music or the metronome plays. Android's
+  Metronome page also shows the beat as the desktop's bar of beats, swinging ball or circle.
+
 - Android, for tablets (alpha, M2): the desktop's window on a tablet, with the score engraved
   by Euterpes' own engraver, playback, the library, the metronome and the tuner's tone
   ([docs/android.md](docs/android.md)). Editing on the staff with the desktop's palette, and

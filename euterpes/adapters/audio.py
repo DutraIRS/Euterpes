@@ -79,6 +79,15 @@ class PortAudioOutput:
             return seconds
         return seconds + min(time.monotonic() - stamp, self._block / self.sample_rate)
 
+    def latency(self) -> float:
+        """The output latency PortAudio reports for the open stream, in seconds; 0 when closed."""
+        if self._stream is None:
+            return 0.0
+        try:
+            return max(float(self._stream.latency), 0.0)
+        except (AttributeError, TypeError, ValueError):
+            return 0.0
+
     def _callback(self, render: RenderCallback) -> Any:
         def fill(outdata: Any, frames: int, _time: Any, status: Any) -> None:
             if status:
@@ -111,6 +120,10 @@ class SilentOutput:
     def stream_time(self) -> float:
         """Seconds since this output was made."""
         return time.monotonic() - self._origin
+
+    def latency(self) -> float:
+        """Nothing is heard, so nothing is late."""
+        return 0.0
 
 
 class PortAudioInput:

@@ -131,6 +131,28 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Which way every pendulum swings first: the side its stick was let go on, right at first. */
     var swingSide by mutableFloatStateOf(1f)
 
+    /** How the Metronome page shows the beat: the pendulum or one of the desktop's other views. */
+    var beatView by mutableStateOf(BeatView.of(preferences.getString("beat view", null)))
+        private set
+
+    fun chooseBeatView(view: BeatView) {
+        beatView = view
+        save { putString("beat view", view.key) }
+    }
+
+    /**
+     * How long the picture (the cursor, the pendulums, the beat views) waits for the sound, in
+     * milliseconds: Android plays sound a little after it says it has, by a delay each phone has
+     * its own of, so the player sets it by ear, as the desktop's option.
+     */
+    var pictureDelay by mutableIntStateOf(preferences.getInt("picture delay", 0))
+        private set
+
+    fun changePictureDelay(ms: Int) {
+        pictureDelay = ms.coerceIn(0, MAX_PICTURE_DELAY)
+        save { putInt("picture delay", pictureDelay) }
+    }
+
     // The tuner -----------------------------------------------------------------------------
 
     val tone = ReferenceTone()
@@ -643,13 +665,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Called on every frame: follow playback, the metronome and the tone. */
     fun tick() {
+        val late = pictureDelay / 1000f // what is seen waits for what is heard
         if (player.loaded) {
-            seconds = player.seconds
+            seconds = if (playing) (player.seconds - late).coerceAtLeast(0f) else player.seconds
             if (player.finished && playing) {
                 playing = false
             }
         }
-        swing = if (metronomeOn) metronome.swing() else null
+        swing = if (metronomeOn) metronome.swing(late) else null
         if (toneOn && !tone.sounding) toneOn = false
         if (listening) follow()
     }
@@ -853,6 +876,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         const val OPENING_PIECE = "seikilos-epitaph"
         const val SLOWEST = 30
         const val FASTEST = 250
+
+        /** The longest the picture may wait for the sound, in milliseconds, as on the desktop. */
+        const val MAX_PICTURE_DELAY = 500
 
         /** Commands that ask for something first: words, a tempo, a metre, a key. */
         val ASKED = setOf("text", "tempo", "time other", "key other")

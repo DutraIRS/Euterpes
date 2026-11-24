@@ -266,7 +266,8 @@ def test_a_new_score_saved_under_a_title_becomes_the_player_s_own_and_saves_back
     mobile.save_score("{ d'1 }")
     assert path.read_text(encoding="utf-8") == "{ d'1 }"
     tree = json.loads(mobile.library_tree())
-    mine = next(folder for folder in tree["folders"] if folder["name"] == "My Scores")
+    mine = tree["folders"][0]  # the player's own shelf heads the tree, before the eras
+    assert mine["name"] == "My Scores"
     assert mine["pieces"][0]["title"] == "My First Song"
     # Opened again from the library, it still saves back where it is.
     assert json.loads(mobile.open_piece("my-first-song"))["own"] is True

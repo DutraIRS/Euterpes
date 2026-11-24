@@ -51,6 +51,7 @@ class Player:
         self._lap_seen = 0
         self._looping = False
         self._base_rate = 1.0
+        self._picture_delay = 0.0
 
     # The score ------------------------------------------------------------------------------
 
@@ -240,15 +241,17 @@ class Player:
             self._synth.note_off(pitch, LIVE_CHANNEL, now)
 
     def swing(self) -> Swing | None:
-        """Where a metronome pendulum is now: with the stand-alone metronome or with the music.
+        """Where a metronome pendulum is seen: with the stand-alone metronome or with the music.
 
+        It is :attr:`picture_delay` behind the clock, so that it swings with the clicks heard.
         None when neither runs, or when the score has fewer than two beats.
         """
         if self._pulse is not None:
-            return self._pulse.swing_at(self._clock.now() - self._pulse_origin)
+            seen = self._clock.now() - self._picture_delay - self._pulse_origin
+            return self._pulse.swing_at(max(seen, 0.0))
         if self.state is TransportState.STOPPED:
             return None
-        return self._pendulum.at(self.position())
+        return self._pendulum.at(self.shown_position())
 
     def position(self) -> float:
         """Where playback is, in performance seconds. Negative during a count-in."""
@@ -259,6 +262,33 @@ class Player:
         if self._timeline is None:
             return Fraction(0)
         return self._timeline.locate(self.position()).position
+
+    # What is seen -----------------------------------------------------------------------------
+
+    @property
+    def picture_delay(self) -> float:
+        """How far the picture (cursor, pendulum, beat views) stays behind the clock, in seconds."""
+        return self._picture_delay
+
+    def set_picture_delay(self, seconds: float) -> None:
+        """Hold the picture back so it moves with the sound heard, which comes this much later.
+
+        The clock counts the sound handed to the sound card, and the ears hear it after the
+        card's own delay; how notes are timed, and how played notes are judged, stay on the clock.
+        """
+        self._picture_delay = max(seconds, 0.0)
+
+    def shown_position(self) -> float:
+        """Where playback is seen to be: where it was :attr:`picture_delay` ago while playing."""
+        if self._picture_delay <= 0.0 or self.state is not TransportState.PLAYING:
+            return self.position()
+        return self._transport.position_at(self._clock.now() - self._picture_delay)
+
+    def shown_written_position(self) -> Fraction:
+        """Where playback is seen to be, as a written position: where the cursor stands."""
+        if self._timeline is None:
+            return Fraction(0)
+        return self._timeline.locate(self.shown_position()).position
 
     def tick(self) -> None:
         """Hand the synthesiser what is due soon. Call this often, from one thread."""

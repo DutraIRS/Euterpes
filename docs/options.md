@@ -31,6 +31,12 @@
 - **Silence the whole program**, and **keep the microphone closed** whatever asks for it. The two buttons at the right of the bottom bar do the same.
 - **Count-in before playing**, in bars: 0 starts the music at once.
 - **Pitch of A4 for the tuner**, from 400 to 480 Hz.
+- **Picture behind the sound**: how long the cursor, the pendulums and the other views of the
+  beat wait for the sound to be heard. A sound card plays sound a little after it is handed
+  over, so without it the cursor passes a note, or the pendulum reaches its side, just before
+  you hear it. **Automatic** waits as long as the sound card says it takes; if the sound still
+  seems late, raise it (up to 500 ms) while the music or the metronome plays until they meet.
+  It changes nothing in when notes sound or how your playing is judged in practice.
 - **Soundfonts** for the music and the tuner's tone (see [Your own soundfonts](soundfonts.md)), and where LilyPond is (see [LilyPond engraving](lilypond.md)).
 
 ## Kept where you use them

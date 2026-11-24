@@ -99,6 +99,12 @@
     <string name="start">Start</string>
     <string name="stop_short">Stop</string>
     <string name="metronome_hint">Drag the stick to start and to set the tempo; tap it to stop.</string>
+    <string name="beat_view_hint">Tap the view, or Start, to start and stop; set the tempo with the slider or Tap.</string>
+    <string name="show_beat">View</string>
+    <string name="view_pendulum">Pendulum</string>
+    <string name="view_bar">Bar of beats</string>
+    <string name="view_ball">Swinging ball</string>
+    <string name="view_circle">Circle</string>
 
     <!-- The tuner -->
     <string name="tuner">Tuner</string>
@@ -148,6 +154,12 @@
     <string name="confirm_title">Save the changes to %1$s?</string>
     <string name="discard">Don\'t save</string>
     <string name="about_title">About</string>
+    <string name="sound">Sound</string>
+    <string name="picture_delay">Picture behind the sound</string>
+    <string name="picture_delay_ms">%1$d ms</string>
+    <string name="picture_delay_hint">If the notes or clicks are heard after the cursor or the pendulum passes them, raise it until they meet: start the metronome and watch its pendulum in the bar below as you move it.</string>
+    <string name="try_metronome">Start the metronome to try it</string>
+    <string name="stop_trying">Stop the metronome</string>
     <string name="donate_why">Write, hear and practice music. Free and public domain (Unlicense). Your music stays on this device.</string>
     <string name="donate_kofi">Donate on Ko-fi</string>
     <string name="something_wrong">Something went wrong: %1$s</string>

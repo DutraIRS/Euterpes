@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -67,7 +68,11 @@ fun MetronomePage(state: AppState) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         PageTitle(stringResource(R.string.page_metronome), Modifier.fillMaxWidth())
-        Pendulum(state, Modifier.weight(1f).fillMaxWidth())
+        if (state.beatView == BeatView.PENDULUM) {
+            Pendulum(state, Modifier.weight(1f).fillMaxWidth())
+        } else {
+            BeatShown(state, state.beatView, Modifier.weight(1f).fillMaxWidth())
+        }
         Text(
             stringResource(R.string.per_minute, state.perMinute),
             color = palette.text,
@@ -108,6 +113,15 @@ fun MetronomePage(state: AppState) {
                 width = 40.dp,
             )
             CheckRow(stringResource(R.string.accent_first), state.accentFirst, state::changeAccent)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.show_beat), color = palette.text, fontSize = 14.sp)
+                Spacer(Modifier.width(8.dp))
+                Choice(
+                    BeatView.entries.map { stringResource(it.label) },
+                    state.beatView.ordinal,
+                    { state.chooseBeatView(BeatView.entries[it]) },
+                )
+            }
             PushButton(stringResource(R.string.tap), { state.tapTempo() })
             PushButton(
                 stringResource(if (state.metronomeOn) R.string.stop_short else R.string.start),
@@ -116,7 +130,8 @@ fun MetronomePage(state: AppState) {
             )
         }
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.metronome_hint), color = palette.textMuted, fontSize = 13.sp)
+        val hint = if (state.beatView == BeatView.PENDULUM) R.string.metronome_hint else R.string.beat_view_hint
+        Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp)
     }
 }
 
