@@ -1292,16 +1292,34 @@ class ScoreView(QWidget):
             self.update()
 
     def _point_at_links(self, point: QPointF) -> None:
-        """Show a pointing hand while the mouse rests on a link, the usual arrow off it."""
-        found = self._to_layout(point) if self._layout is not None else None
-        words = self._words_at(*found) if found is not None else None
-        on_link = bool(words is not None and words.url)
-        if on_link != self._on_link:
-            self._on_link = on_link
-            if on_link:
-                self.setCursor(Qt.CursorShape.PointingHandCursor)
-            else:
+        """Show by the pointer what a click would do there (A23).
+
+        A pointing hand on a link, a text cursor on the bare staff where a click moves the
+        playback cursor, a cross where it writes a note, the arrow on a note it selects.
+        """
+        shape = self.hover_shape(point)
+        if shape is None:
+            if self.cursor().shape() != Qt.CursorShape.ArrowCursor:
                 self.unsetCursor()
+        elif self.cursor().shape() != shape:
+            self.setCursor(shape)
+        self._on_link = shape is Qt.CursorShape.PointingHandCursor
+
+    def hover_shape(self, point: QPointF) -> Qt.CursorShape | None:
+        """The mouse pointer for a point of the view, or None for the usual arrow."""
+        found = self._to_layout(point) if self._layout is not None else None
+        if found is None or self._layout is None:
+            return None
+        words = self._words_at(*found)
+        if words is not None:
+            return Qt.CursorShape.PointingHandCursor if words.url else None
+        writes = self.writes_on_rests()
+        hit = self._layout.event_at(*found)
+        if hit is not None and not (hit.note is None and writes):
+            return None  # a note or rest: a click selects it
+        if self._layout.position_at(*found) is None:
+            return None  # off the lines of music
+        return Qt.CursorShape.CrossCursor if writes else Qt.CursorShape.IBeamCursor
 
     def _start_pan(self, event: QMouseEvent) -> None:
         """The middle button is pressed: hold the score, ready to move it in any direction."""

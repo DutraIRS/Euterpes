@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 18 more thought done (14 %), 42 to do (34 %). Done in all: 66 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 19 more thought done (15 %), 41 to do (33 %). Done in all: 67 %.
 
 ## A. Writing on the staff (M4)
 
@@ -159,12 +159,19 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   lands on the beat it is dropped on, the music around it kept in time (what it leaves becomes
   a rest; what it lands on is replaced), as a pure text edit with one Undo. *Done when* a UI
   test drags a note one beat right and one beat left and the bar still adds up.
-- [ ] **A23 Where a click on the staff puts the cursor** (user, 2026-11-23: "it's not clear
+- [x] **A23 Where a click on the staff puts the cursor** (user, 2026-11-23: "it's not clear
   when clicking somewhere in the staff will bring the cursor there"). Decide and show it: which
   clicks move the playback cursor (bare staff, between notes, in Select or Write mode) and which
   select or write a note; a hover hint (the pointer, or a faint cursor line where it would go),
   and the docs saying so. *Done when* the rule is one sentence in the docs, the pointer shows it,
   and a UI test clicks each kind of place.
+  *Done 2026-11-24:* the rule (docs/writing.md, *Where Play starts*): stopped or paused, a click
+  on a note, or on the bare staff when it does not write, moves the playback cursor there and
+  Play starts from it. Found: a bare-staff click drew the cursor but never moved the player, so
+  the next tick put it back, which is why it seemed random. The pointer is an I-beam where a
+  click moves the cursor, a cross where it writes, the arrow on a note. Window tests click the
+  bare staff, a note and the staff while playing, and check each pointer; the first fails
+  without the fix. Not yet seen by hand (PLATFORM_CHECKS 1.6).
 - [ ] **A20 Chord accompaniment** (user, 2026-11-22): chord symbols over the staff (C, Am7,
   G/B) and, as an option, the chords written out as a part (block chords, broken chords,
   an Alberti bass). Not there today: `\chordmode` and `ChordNames` are kept in the text but

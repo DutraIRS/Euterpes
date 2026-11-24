@@ -129,6 +129,11 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   bar 3, press the Loop button (bottom bar): bars 2 and 3 shaded, Play starts at bar 2 and only
   those bars are heard, round and round. With nothing selected, Loop repeats the bars chosen
   with Alt and a drag. Rest the mouse on the Loop button: the tooltip says both ways.
+- **Where a click puts the cursor (A23):** stopped, Select mode: move over the bare staff (text
+  cursor I-beam), over a note (arrow); click the bare staff in bar 3: the red cursor stays there
+  and Play starts from it. Choose a note value (Write mode): the pointer is a cross on the staff
+  and a click writes. While playing, a click on the bare staff does not jump. Pointer shapes as
+  the desktop draws them (Windows, GNOME, KDE cursor themes).
 
 - [ ] Windows
 - [ ] GNOME

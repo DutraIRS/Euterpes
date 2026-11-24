@@ -50,6 +50,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A click on the bare staff drew the playback cursor there for a moment, then the next tick put
+  it back where the player was; it now moves where Play starts (stopped or paused). The pointer
+  shows what a click will do: a text cursor (moves the cursor), a cross (writes a note), the arrow
+  over a note (selects) (A23).
 - Taking hold of the Metronome page's swinging stick kept it beating while held, restarting at
   each tempo it passed; now a held stick is silent and starts at the new tempo when let go (C14).
 - The view could not be scrolled while the music played: every tick pulled it back to the

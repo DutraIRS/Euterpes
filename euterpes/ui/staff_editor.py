@@ -111,6 +111,8 @@ class StaffEditor(QObject):
         """A palette symbol chosen with nothing selected: the next note clicked gets it."""
         self.locked = False
         """While practicing, the staff selects but does not change the score."""
+        self.seek: Callable[[Fraction], None] = lambda _position: None
+        """Move playback to a written position: a click on the bare staff puts the cursor there."""
         view.note_pressed.connect(self._pressed)
         view.note_toggled.connect(self._toggled)
         view.rectangle_selected.connect(self._rectangle)
@@ -443,6 +445,7 @@ class StaffEditor(QObject):
             self.selected = None
             self._view.select([])
             self._view.set_cursor(place.position)
+            self.seek(place.position)  # or the next tick puts the cursor back where playback is
             return
         self._write_at(place, Duration(value))
 

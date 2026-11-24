@@ -266,6 +266,7 @@ class MainWindow(QMainWindow):
             self.flash,
             player.sound,
         )
+        self._staff_editor.seek = self._seek_unless_playing
         self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
         self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
@@ -1044,6 +1045,11 @@ class MainWindow(QMainWindow):
         self.staff_edit_count += 1
         self._update_title()
 
+    def _seek_unless_playing(self, position: Fraction) -> None:
+        """Stopped or paused, a click moves where Play starts; playing, it does not jump."""
+        if not self._player.playing:
+            self._player.seek(position)
+
     def _note_clicked(self, event_id: int) -> None:
         self.note_click_count += 1
         chosen = self._staff_editor.chosen
@@ -1054,8 +1060,7 @@ class MainWindow(QMainWindow):
             return
         self._editor.select_span(event.span.start, event.span.end)
         self._view.select([event_id])
-        if not self._player.playing:
-            self._player.seek(event.onset)
+        self._seek_unless_playing(event.onset)
 
     def _follow_text_cursor(self) -> None:
         event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))

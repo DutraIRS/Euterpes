@@ -44,6 +44,8 @@ Stop typing for a moment and the staff follows. The bottom bar plays the music y
 - **Ctrl+A** selects every note and rest (*Edit ▸ Select all notes*).
 - Click on bare staff, with no note value chosen in the palette, to deselect.
 
+**Where Play starts.** While the music is stopped or paused, a click on a note, or on the bare staff when the click does not write a note (Select mode, or no note value chosen), moves the playback cursor there, and Play starts from it. The pointer shows what a click will do: a text cursor where it moves the playback cursor, a cross where it writes a note, the arrow over a note to select.
+
 ### Move
 
 - Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
