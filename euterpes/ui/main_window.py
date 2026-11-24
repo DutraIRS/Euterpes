@@ -1170,8 +1170,8 @@ class MainWindow(QMainWindow):
         playing = self._player.state is TransportState.PLAYING
         if playing:
             rect = self._view.cursor_rect()
-            if rect is not None:
-                self._view.reveal(rect)
+            if rect is not None and not self._view.follow_held(rect):
+                self._view.reveal(rect)  # not while the person looks elsewhere (G21)
         bar = self._document.score.bar_at(position)
         seconds = max(self._player.position(), 0.0)
         where = _("Bar {bar} · {minutes}:{seconds:04.1f}").format(

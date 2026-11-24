@@ -46,6 +46,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The view could not be scrolled while the music played: every tick pulled it back to the
+  cursor. A hand scroll (wheel, scroll bars, middle button, page arrows) now holds the view until
+  the cursor is in sight again or four seconds pass untouched (G21).
 - A key or time change from the Score tab went to the selected note's staff only, so a piano
   score had its treble in the new key and its bass in the old; it now goes to every staff at
   the start of that bar, and a transposing staff gets the key it reads (concert D major is E

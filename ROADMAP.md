@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 15 more thought done (12 %), 45 to do (36 %). Done in all: 64 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 16 more thought done (13 %), 44 to do (35 %). Done in all: 65 %.
 
 ## A. Writing on the staff (M4)
 
@@ -534,11 +534,16 @@ Warn the user when conversion would lead to loss of information.
   New, Open and Save (Word's own quick-access set), shown on every tab and on the Practice
   page; the History group is gone. A window test visits every tab and the Practice page and
   sees them follow the history. Not yet looked at in the window (PLATFORM_CHECKS 1.6).
-- [ ] **G21 Scroll while the music plays** (user, 2026-11-23: "we cannot scroll while music is
+- [x] **G21 Scroll while the music plays** (user, 2026-11-23: "we cannot scroll while music is
   playing"). The view follows the cursor and fights the wheel. Let the wheel, the scroll bars and
   middle-click panning (A18) move the view while playing; follow the cursor again once it leaves
   the view or after a few seconds untouched (or on a "follow" button). *Done when* a UI test
   scrolls during playback and the view stays where it was put, then follows again.
+  *Done 2026-11-24:* a hand scroll (the scroll bars' own actions, which the wheel goes
+  through, the middle-button pan and the page turns) holds the following for four seconds
+  after the last move, or until the cursor is in sight again. Window tests scroll by the bar
+  and by the wheel while playing, and the view stays, then follows. No "follow" button: it was
+  not needed with the hold. Not yet tried by hand (PLATFORM_CHECKS 1.6).
 - [ ] **G22 Theme customisation, as in ZettelApp** (user, 2026-11-23). Study how ZettelApp lets
   the user customise its theme (`C:\Users\quiia\Desktop\ZettelApp`) and do the same here, on top
   of the five themes, the program's and the score's (G1, G5), with the contrast test still

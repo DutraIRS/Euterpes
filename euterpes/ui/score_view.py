@@ -19,6 +19,7 @@ it is drawn whatever the mode.
 from __future__ import annotations
 
 import math
+import time
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -103,6 +104,8 @@ BOUNCE_SPACES = 2.2
 """How high the bouncing cursor rises between two notes, in staff spaces."""
 
 FOLLOW_TOP = 12.0
+HAND_SCROLL_HOLD = 4.0
+"""Seconds a hand scroll keeps playback from moving the view, unless the cursor comes back."""
 """Follow mode: the least room above the line, in pixels, when the view cannot centre it."""
 
 BURST_HEAD = 0.9
@@ -238,6 +241,9 @@ class ScoreView(QWidget):
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
         self._watched: QWidget | None = None
+        self._hand_scrolled: float | None = None
+        """When the view was last scrolled by hand (wheel, scroll bar, middle button)."""
+        self.clock: Callable[[], float] = time.monotonic
         self.practice = PracticeDisplay()
         """The shadow, pulse and duration bars shown while practicing."""
         self.key_sink: QWidget | None = None
@@ -365,6 +371,7 @@ class ScoreView(QWidget):
         """Go ``step`` sheets on, staying within the score."""
         if not self._page_mode or not self._panes:
             return
+        self.note_hand_scroll()
         page = min(max(self.page + step, 0), len(self._panes) - 1)
         sheet = self._panes[page].sheet
         if sheet is not None:
@@ -494,6 +501,32 @@ class ScoreView(QWidget):
         width = area.viewport().width()
         if rect.left() < across.value() or rect.right() > across.value() + width:
             across.setValue(int(rect.center().x() - width / 2))
+
+    def note_hand_scroll(self, *_action: object) -> None:
+        """The person moved the view: playback leaves it there for a while (G21)."""
+        self._hand_scrolled = self.clock()
+
+    def follow_held(self, cursor: QRectF | None) -> bool:
+        """Whether playback should leave the view where the person scrolled it.
+
+        A hand scroll holds it for :data:`HAND_SCROLL_HOLD` seconds after the last move, or
+        until the cursor is in sight again; from then on the view follows as usual.
+        """
+        if self._hand_scrolled is None:
+            return False
+        quiet = self.clock() - self._hand_scrolled >= HAND_SCROLL_HOLD
+        if quiet or (cursor is not None and self._in_sight(cursor)):
+            self._hand_scrolled = None
+            return False
+        return True
+
+    def _in_sight(self, rect: QRectF) -> bool:
+        area = self._scroll_area()
+        if area is None:
+            return True
+        across, down = area.horizontalScrollBar().value(), area.verticalScrollBar().value()
+        viewport = area.viewport()
+        return QRectF(across, down, viewport.width(), viewport.height()).contains(rect)
 
     def _sheet_holding(self, rect: QRectF) -> QRectF | None:
         for pane in self._panes:
@@ -706,6 +739,10 @@ class ScoreView(QWidget):
                 self._watched.removeEventFilter(self)
             viewport.installEventFilter(self)
             self._watched = viewport
+            area = self._scroll_area()
+            if area is not None:
+                for bar in (area.verticalScrollBar(), area.horizontalScrollBar()):
+                    bar.actionTriggered.connect(self.note_hand_scroll)
         self._refit()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt's name
@@ -1284,6 +1321,7 @@ class ScoreView(QWidget):
         moved = event.globalPosition() - start
         area.horizontalScrollBar().setValue(across - round(moved.x()))
         area.verticalScrollBar().setValue(down - round(moved.y()))
+        self.note_hand_scroll()
         self.page_changed.emit()
 
     def _drag_target(self, drag: _Drag, steps: int) -> tuple[int | None, int]:

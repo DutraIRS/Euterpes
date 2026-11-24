@@ -117,6 +117,10 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   first if the score has unsaved changes. Launching Euterpes from the menu again only brings it
   forward. On GNOME and KDE Wayland, check it really comes to the front (activation token). Also
   the built program (installer or `.deb`), and on Windows two accounts at once do not share it.
+- **Scroll while playing (G21):** play a long score in scroll mode and in page mode; while it
+  plays, scroll away with the wheel (and a touchpad's two-finger scroll, which comes in many
+  small steps), drag the scroll bar, middle-drag, use the page arrows: the view stays put; four
+  seconds after the last move, or as soon as the cursor is on screen again, it follows again.
 
 - [ ] Windows
 - [ ] GNOME
