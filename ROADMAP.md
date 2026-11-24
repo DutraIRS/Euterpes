@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 19 more thought done (15 %), 41 to do (33 %). Done in all: 67 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 20 more thought done (16 %), 40 to do (32 %). Done in all: 68 %.
 
 ## A. Writing on the staff (M4)
 
@@ -627,9 +627,15 @@ Warn the user when conversion would lead to loss of information.
 - [ ] **J3 Audit what was never checked**: the sound devices, import
   and export beyond LilyPond, the command line, packaging, the docs. The first look at LilyPond
   found it broken with every supported version, so expect more.
-- [ ] **J5 An order-dependent test**: `tests/core/engraving/test_quality.py::test_golden_display_lists`
+- [x] **J5 An order-dependent test**: `tests/core/engraving/test_quality.py::test_golden_display_lists`
   (the Rachmaninoff prelude) fails only inside the full run and passes alone (23 November 2026);
   find what earlier test leaves behind.
+  *Done 2026-11-24:* nothing was left behind: `drawing.py` sorted tuplet groups by
+  `id(voice)`, a memory address, so the order of tuplet numbers in the display list followed
+  what had been allocated before. Running `test_quality.py` alone reproduced it every time (the
+  constant-speed test before it was enough). Now sorted by staff, voice and first appearance;
+  the Rachmaninoff's system 15 hash was regenerated (the same primitives in the new order), and
+  the golden test passes alone, in its file and after the constant-speed test.
 - [ ] **J6 Tidy the branches** (user, 2026-11-23: "git has become a mess"; the Linux port is
   done). End with two branches: `main` holding everything (`linux-port`, `write-titles` and
   today's Windows work merged in, the local E2 commit and the remote's two newer Linux commits

@@ -952,7 +952,16 @@ class SystemDrawer:
             for depth, tuplet in enumerate(item.event.tuplets):
                 if not item.event.grace:
                     groups[(id(item.voice), depth, tuplet.id)].append(item)
-        for (_voice, depth, _id), members in sorted(groups.items()):
+        # Sorted by staff, voice, depth and tuplet, never by id(): an address would make the
+        # order, and so the display list, depend on what was allocated before (roadmap J5).
+        seen = {key: order for order, key in enumerate(groups)}
+
+        def stable(entry: tuple[tuple[int, int, int], list[Placed]]) -> tuple[int, ...]:
+            (_voice, depth, tuplet_id), members = entry
+            first = members[0]
+            return (first.staff.number, first.voice.number, seen[entry[0]], depth, tuplet_id)
+
+        for (_voice, depth, _id), members in sorted(groups.items(), key=stable):
             self._tuplet(members, depth)
 
     def _tuplet(self, members: list[Placed], depth: int) -> None:

@@ -50,6 +50,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Tuplet numbers were drawn in an order that depended on memory addresses (sorted by `id()` of
+  their voice), so the engraver's display list, and the golden-list test, changed with what had
+  run before; they are now sorted by staff and voice (J5).
 - A click on the bare staff drew the playback cursor there for a moment, then the next tick put
   it back where the player was; it now moves where Play starts (stopped or paused). The pointer
   shows what a click will do: a text cursor (moves the cursor), a cross (writes a note), the arrow
