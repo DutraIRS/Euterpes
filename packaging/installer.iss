@@ -127,6 +127,7 @@ var
   SoundfontKeys, SoundfontNames, SoundfontSizes, SoundfontLicences: array of String;
   SoundfontFiles, SoundfontURLs, SoundfontHashes: array of String;
   DownloadPage: TDownloadWizardPage;
+  LibraryPage: TInputDirWizardPage;
 
 { One soundfont the installer can fetch. The URL names one fixed version of the file and the
   SHA-256 is that version's: the download is refused unless the file matches, so a moved or
@@ -306,9 +307,51 @@ begin
   Log('The soundfont was saved to ' + TargetPath + ' and chosen in the preferences.');
 end;
 
+{ The library folder to use: the one on the library page, or in a silent install the command
+  line's /LIBRARY=, else the one chosen before, else Euterpes\Library in Documents. }
+function ChosenLibrary(): String;
+begin
+  if WizardSilent() then
+  begin
+    Result := ExpandConstant('{param:LIBRARY|}');
+    if Result = '' then
+      Result := LibraryFolder();
+    if Result = '' then
+      Result := ExpandConstant('{userdocs}\Euterpes\Library');
+  end
+  else
+    Result := LibraryPage.Values[0];
+end;
+
+{ Write the library folder where the program reads it. A new folder is marked to be filled with
+  the pieces Euterpes ships at the program's first start; a library chosen before is left as it
+  is, so installing again never adds the bundled pieces back. }
+procedure ChooseLibrary();
+var
+  Path: String;
+begin
+  Path := RemoveBackslashUnlessRoot(ChosenLibrary());
+  if CompareText(Path, LibraryFolder()) = 0 then
+  begin
+    Log('The library stays in ' + Path);
+    Exit;
+  end;
+  if not ForceDirectories(Path) then
+  begin
+    Log('Could not create the library folder: ' + Path);
+    Exit;
+  end;
+  RegWriteStringValue(HKCU, LibraryKey, 'path', Path);
+  RegWriteStringValue(HKCU, LibraryKey, 'seed', 'true');
+  Log('The library is in ' + Path + ', to be filled at the first start.');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if (CurStep = ssPostInstall) and SoundfontFetched then
+  if CurStep <> ssPostInstall then
+    Exit;
+  ChooseLibrary();
+  if SoundfontFetched then
     InstallSoundfont();
 end;
 
@@ -356,8 +399,8 @@ begin
 end;
 
 { The page that asks which sound to download, if any: none, then each soundfont, lightest
-  first. The standard one is ticked unless the command line chose another. }
-procedure CreateSoundPage();
+  first. The standard one is ticked unless the command line chose another. Returns its ID. }
+function CreateSoundPage(): Integer;
 var
   Page: TWizardPage;
   Intro: TNewStaticText;
@@ -397,12 +440,32 @@ begin
   if Ticked < -1 then
     Ticked := StandardSoundfont;
   SoundRadios[Ticked + 1].Checked := True;
+  Result := Page.ID;
+end;
+
+{ The page that asks where the library lives: the folder chosen before, if any, else
+  Euterpes\Library in Documents. }
+procedure CreateLibraryPage(After: Integer);
+begin
+  LibraryPage := CreateInputDirPage(After, 'Library',
+    'Choose where your pieces are kept.',
+    'Euterpes keeps a library of pieces, each in a folder of its own, with its score, a PDF ' +
+    'and its sound. It starts with the pieces Euterpes comes with; folders you make in it are ' +
+    'categories. You can move it later under Library > Change library location.',
+    False, 'Euterpes');
+  LibraryPage.Add('Library folder:');
+  LibraryPage.Values[0] := LibraryFolder();
+  if LibraryPage.Values[0] = '' then
+    LibraryPage.Values[0] := ExpandConstant('{userdocs}\Euterpes\Library');
 end;
 
 procedure InitializeWizard();
+var
+  SoundPageID: Integer;
 begin
   FillSoundfontChoices();
-  CreateSoundPage();
+  SoundPageID := CreateSoundPage();
+  CreateLibraryPage(SoundPageID);
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing),
     'Downloading the soundfont you chose...', @OnDownloadProgress);
 end;

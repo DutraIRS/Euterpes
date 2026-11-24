@@ -82,9 +82,10 @@ try {
     $setup = Join-Path $work "$probe-Setup.exe"
     Check (Test-Path $setup) "the probe installer was built"
 
+    $library = Join-Path $work "library"
     $installArgs = @(
         "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=",
-        "/DIR=`"$app`"", "/LOG=`"$(Join-Path $work 'install.log')`""
+        "/DIR=`"$app`"", "/LIBRARY=`"$library`"", "/LOG=`"$(Join-Path $work 'install.log')`""
     )
     if ($Soundfont) { $installArgs += "/SOUNDFONT=$Soundfont" }
     $install = Start-Process $setup -Wait -PassThru -ArgumentList $installArgs
@@ -115,14 +116,15 @@ try {
         Check (-not (Test-Path $soundKey)) "nothing was downloaded unless asked"
     }
 
-    $library = Join-Path $work "library"
-    New-Item -ItemType Directory -Force -Path $library | Out-Null
+    # F5: the library folder is chosen in the installer (/LIBRARY= here, a page when shown),
+    # written where the program reads it and marked to be filled at the first start.
+    $librarySetting = Get-ItemProperty "$settingsPath\Euterpes\library"
+    Check ($librarySetting.path -eq $library) "the installer wrote the library folder it was given"
+    Check ($librarySetting.seed -eq "true") "the new library is marked to be filled at the first start"
+    Check (Test-Path $library -PathType Container) "the installer made the library folder"
     Set-Content -Path (Join-Path $library "piece.ly") -Value "{ c'4 }"
     New-Item -ItemType Directory -Force -Path $local | Out-Null
     Set-Content -Path (Join-Path $local "euterpes.log") -Value "a log the program would keep"
-    New-Item -Force -Path "$settingsPath\Euterpes\library" | Out-Null
-    Set-ItemProperty -Path "$settingsPath\Euterpes\library" -Name "path" -Value $library
-    Check ((Get-ItemProperty "$settingsPath\Euterpes\library").path -eq $library) "the probe's library setting points at the throwaway library"
 
     if ($Interactive) {
         $mode = if ($DeleteData) { "delete" } else { "keep" }

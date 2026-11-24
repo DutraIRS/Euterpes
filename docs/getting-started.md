@@ -11,7 +11,8 @@
 ## Install
 
 1. Download **Euterpes-Setup.exe** from the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest) and run it. Or unzip **Euterpes-Portable.zip** and run `Euterpes.exe`.
-2. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them. Euterpes keeps one window: a file opened while it runs goes to that window, which asks to save your changes first and comes to the front.
+2. The installer asks which soundfont to download, if any, and where to keep your **library** of pieces (*Documents\Euterpes\Library* unless you choose another folder); see [The library](library.md#choose-where-it-lives). A silent install takes `/LIBRARY=<folder>` and `/SOUNDFONT=light|standard|best|none`.
+3. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them. Euterpes keeps one window: a file opened while it runs goes to that window, which asks to save your changes first and comes to the front.
 
 On Linux, install **Euterpes-Linux-amd64.deb** on Debian or Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), or unpack **Euterpes-Linux-x86_64.tar.gz** anywhere and run `Euterpes/Euterpes`. Sound needs PortAudio (`libportaudio2`), which the .deb installs; for print-quality engraving, `sudo apt install lilypond`.
 
@@ -23,7 +24,7 @@ Euterpes needs no account and no internet.
 
 Two things may be offered once:
 
-- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Seven pieces to try are put there.
+- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Eight pieces to try are put there. After the Windows installer, which asked already, this is skipped and the library is filled at once.
 - **Orpheus' Journey.** A short adventure that teaches the program, one skill at a time. Choose *Begin the adventure* or *Not now*. It waits under **Help** whenever you want it.
 
 ## The window

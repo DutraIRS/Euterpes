@@ -50,8 +50,16 @@ class LibraryController(QObject):
         return Library(Path(chosen)) if chosen else None
 
     def load(self) -> None:
-        """Show the library chosen before, and refresh audio an older version rendered."""
+        """Show the library chosen before, and refresh audio an older version rendered.
+
+        A library the installer chose is filled with the pieces Euterpes ships, once, without
+        asking where it lives.
+        """
         library = self.library
+        if library is not None and settings.get(settings.LIBRARY_SEED):
+            settings.put(settings.LIBRARY_SEED, False)
+            self._fill(library.root)
+            return
         if library is not None:
             with contextlib.suppress(OSError):  # left as it was, shown as it is
                 library_seed.tidy_seed(library)  # an older version's <Era>/<piece> layout
@@ -76,7 +84,10 @@ class LibraryController(QObject):
         dialog = LibrarySetupDialog(self._window)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        chosen = dialog.chosen_path()
+        self._fill(dialog.chosen_path())
+
+    def _fill(self, chosen: Path) -> None:
+        """Keep the library in ``chosen`` and fill it with the pieces Euterpes ships."""
         ensure_dir(chosen)
         settings.put(settings.LIBRARY_PATH, str(chosen))
         settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)

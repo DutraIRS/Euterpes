@@ -6,7 +6,7 @@ The library is a folder where Euterpes keeps your pieces together, the way Calib
 
 ## Choose where it lives
 
-The first time, Euterpes asks **Where should it live?** The suggestion is *Documents\Euterpes\Library*. Choose any folder. You can change it later with **Change library location…** on the Library page; **Choose a library…** appears when there is none yet.
+The Windows installer asks on its *Library* page; the suggestion is *Documents\Euterpes\Library*, or the folder you used before. Choose any folder. Installing again keeps the library where it is and adds nothing to it. With the portable zip and on Linux, where no installer asks, Euterpes asks **Where should it live?** the first time instead. You can change it later with **Change library location…** on the Library page; **Choose a library…** appears when there is none yet.
 
 A fresh library is filled with eight pieces to try, sorted into folders by era, then by author (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 

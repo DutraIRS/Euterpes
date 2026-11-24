@@ -52,3 +52,32 @@ def test_no_library_means_nothing_to_load(qt):
     assert controller.library is None
     controller.load()
     assert not page._empty.isHidden()
+
+
+def test_a_library_the_installer_chose_is_filled_at_the_first_start_without_asking(
+    qt, tmp_path, monkeypatch
+):
+    from euterpes.ui import library_controller
+
+    def never(*_args):
+        raise AssertionError("the installer already asked where the library lives")
+
+    seeded: list[Library] = []
+    monkeypatch.setattr(library_controller, "LibrarySetupDialog", never)
+    monkeypatch.setattr(library_seed, "seed_default_library", seeded.append)
+    root = tmp_path / "Chosen in the installer"
+    settings.put(settings.LIBRARY_PATH, str(root))
+    settings.put(settings.LIBRARY_SEED, "true")  # as the installer writes it, a string
+    page = LibraryPage()
+    controller = LibraryController(page, page, "Bravura")
+    controller.offer_setup()
+    controller.load()
+    assert wait_for_background()
+    qt.processEvents()
+
+    assert [library.root for library in seeded] == [root] and root.is_dir()
+    assert not settings.get(settings.LIBRARY_SEED), "filled once, not at every start"
+    assert settings.get(settings.LIBRARY_AUDIO) == library_seed.AUDIO_VERSION
+    controller.load()
+    assert wait_for_background()
+    assert len(seeded) == 1

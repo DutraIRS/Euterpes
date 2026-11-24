@@ -543,19 +543,19 @@
  "Added {name} to the library": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:108"
+   "euterpes/ui/library_controller.py:119"
   ]
  },
  "Adding the pieces Euterpes comes with…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:86"
+   "euterpes/ui/library_controller.py:97"
   ]
  },
  "Adding {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:105"
+   "euterpes/ui/library_controller.py:116"
   ]
  },
  "Agitato: agitated": {
@@ -3192,7 +3192,7 @@
  "Rendering the audio of your pieces again…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:64"
+   "euterpes/ui/library_controller.py:72"
   ]
  },
  "Rendering {name}: this can take a few seconds…": {
@@ -4130,14 +4130,14 @@
  "The library could not be changed: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:128",
+   "euterpes/ui/library_controller.py:139",
    "euterpes/ui/library_page.py:258"
   ]
  },
  "The library is ready": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:88"
+   "euterpes/ui/library_controller.py:99"
   ]
  },
  "The Metronome button beside the tempo, in the bottom bar, starts and stops it; its arrow opens the Metronome page.": {

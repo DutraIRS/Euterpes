@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- The Windows installer asks where to keep the library, on a page after the soundfonts (or
+  `/LIBRARY=` in a silent install), and the program fills it with the bundled pieces at its
+  first start without asking again; reinstalling keeps the library as it is (F5).
 - The Library page shows the chosen piece's PDF beside its details, page under page, when its
   folder has one (N5), drawn by PDFium (`pypdfium2`, a new dependency).
 - Pieces are renamed and removed from the Library page as categories are: *Rename piece…* gives

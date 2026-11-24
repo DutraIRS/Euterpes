@@ -500,13 +500,21 @@ Warn the user when conversion would lead to loss of information.
   library, soundfonts and logs land where the program reads them. *Done when* the MSIX installs
   on this machine, starts with its icons, passes `--self-test`, opens a `.ly` file and
   uninstalls cleanly.
-- [ ] **F5 Choose the library folder in the installer** (user, 2026-11-23): the question of
+- [x] **F5 Choose the library folder in the installer** (user, 2026-11-23): the question of
   where the library lives belongs to the installer (a page beside the soundfont page, Documents
   by default), not the program's first start. The installer writes the choice where the program
   reads it; the first-start dialog stays only for the portable zip and Linux, where no installer
   asks. *Done when* `packaging\test_installer.ps1` chooses a folder and the installed program
   opens its library there without asking. (PLATFORM_CHECKS 1.4 checks the first-start dialog's
   Browse, which then only the zip uses.)
+  *Done 2026-11-24:* a *Library* page after the *Sound* page (Inno's folder page, the folder
+  chosen before or *Documents\Euterpes\Library*), `/LIBRARY=` for silent installs; a new
+  folder is made and written to `library/path` with `library/seed`, which the program reads at
+  its first start to fill the library without the dialog (once); a folder chosen before is left
+  alone, so a reinstall adds nothing. `test_installer.ps1` installs with `/LIBRARY=`, checks both
+  settings and the folder, and deletes it with `-DeleteData` (both runs passed on this machine,
+  with a fresh PyInstaller build); a window test fills an installer-chosen library without the
+  dialog, once. The page itself not yet seen by eye.
 
 ## G. Interface
 
