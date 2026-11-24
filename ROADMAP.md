@@ -674,14 +674,21 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
 - [ ] **M5 One window at a time**: a second launch opens a second window, as there is no
   single-instance logic; hand the file to the running window instead, as ZettelApp does.
 - [ ] **M2 Android and iOS (M10)**, with every dependency and asset bundled. *2026-11-23:*
-  Android begun, tablets first, on branch `android-port` (a worktree beside the repository):
+  Android begun, tablets first, on branch `android-port`:
   Chaquopy and Jetpack Compose over the shared core through `euterpes/mobile.py`, as in
   ZettelApp, since `pyside6-android-deploy` needs a Linux or macOS host (ADR 7).
   *Tablets, part one (checked on a tablet-sized emulator, light and dark):* the desktop's window
   (rail, bottom bar), the Write page (ribbon, coloured text panel, the score engraved on A4
   with playback and its cursor), the Library, the Metronome and the Tuner's tone, Options'
-  themes; see [docs/android.md](docs/android.md). Open: editing, Practice, Composition,
-  listening, the desktop's synthesiser, import and export; phones ([android/PHONES.md](android/PHONES.md)).
+  themes; see [docs/android.md](docs/android.md). *Part two:* editing on the staff with the
+  desktop's palette and commands (shared in `core/symbols.py` and `core/lilypond/commands.py`),
+  Undo and Redo, the editable text. *Phones, part one (portrait first, one app switching layout
+  below 600 dp wide or 480 dp high):* pages along the bottom with a ≡ menu (Composition, Donate,
+  Options), a slim top bar, the ribbon's tabs as a panel over the bottom bar, the text in place of
+  the score, and the score reflowed on narrow paper (100 mm) so the staff stays readable
+  ([android/PHONES.md](android/PHONES.md)). Open: saving and new scores, Practice, Composition,
+  listening, the desktop's synthesiser, import and export, Scroll and Follow; iOS (the core and
+  the layouts carry over; the screens and Chaquopy do not).
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.

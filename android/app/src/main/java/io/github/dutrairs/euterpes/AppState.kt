@@ -18,7 +18,7 @@ import org.json.JSONObject
 import java.io.File
 
 /** The pages of the navigation rail, in the desktop's order. */
-enum class Page { WRITE, PRACTICE, TUNER, METRONOME, COMPOSITION, LIBRARY }
+enum class Page { WRITE, PRACTICE, TUNER, METRONOME, COMPOSITION, LIBRARY, OPTIONS }
 
 /** A folder of the library, as the facade gives it: Title Case name, folders, pieces. */
 class LibraryFolder(
@@ -70,6 +70,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var showText by mutableStateOf(preferences.getBoolean("text panel", true))
         private set
     var ribbonTab by mutableIntStateOf(3)
+
+    /** True on a phone-sized screen: the phone's layout, and the score on narrow paper. */
+    var compact by mutableStateOf(false)
+        private set
+
+    /** On a phone, whether the text is shown in place of the score (there is no room for both). */
+    var textView by mutableStateOf(false)
+        private set
+
+    /** On a phone, the palette tab open above the bottom bar, or -1 for none. */
+    var paletteTab by mutableIntStateOf(-1)
+
+    /** Whether the text is in sight: its panel on a tablet, its view on a phone. */
+    val textShown: Boolean get() = if (compact) textView else showText
     val view = ScoreViewState()
     private val measurer = Measurer()
 
@@ -114,6 +128,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var swing by mutableStateOf<Swing?>(null)
         private set
 
+    /** Which way every pendulum swings first: the side its stick was let go on, right at first. */
+    var swingSide by mutableFloatStateOf(1f)
+
     // The tuner -----------------------------------------------------------------------------
 
     val tone = ReferenceTone()
@@ -127,6 +144,34 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var strings by mutableStateOf<Map<String, List<TunerNote>>>(emptyMap())
         private set
+
+    // Listening -----------------------------------------------------------------------------
+
+    private val microphone = Microphone()
+
+    /**
+     * The microphone's global mute, as the desktop's bar has it: muted, nothing in the program
+     * opens the microphone. Remembered between runs.
+     */
+    var micMuted by mutableStateOf(preferences.getBoolean("mic muted", false))
+        private set
+    var listening by mutableStateOf(false)
+        private set
+
+    /** Compare with the chosen note or string instead of the nearest note, as the desktop can. */
+    var compareChosen by mutableStateOf(preferences.getBoolean("compare chosen", false))
+        private set
+
+    /** The note heard and how far off, or null; and the cents the needle shows, eased. */
+    var heard by mutableStateOf<TunerReading?>(null)
+        private set
+    var needle by mutableFloatStateOf(0f)
+        private set
+    private var heardFrames = 0L
+    private var quiet = 0
+
+    /** Set by the window: asks Android for the microphone, then calls back with the answer. */
+    var askMicrophone: ((granted: (Boolean) -> Unit) -> Unit)? = null
 
     /** Start Python, fill the library on the first run, and open the opening score. */
     fun start() = scope.launch {
@@ -225,19 +270,41 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             if (problems > 0) flash(context.getString(R.string.problems, problems))
         }
 
-    /** Engrave the open score; a new score starts fitted at its top, an edited one stays put. */
+    /**
+     * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
+     * A tablet shows A4 sheets, as the desktop; a phone a narrow strip of paper, so the staff
+     * keeps a readable size and the music reflows to the screen.
+     */
     private suspend fun engrave(keepView: Boolean = false) {
         engraving = true
-        val json = guarded { Core.call("engrave", 210.0, 297.0, 20.0, measurer) }
-        if (json != null) {
-            sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
-            if (!keepView) {
+        var paper: Boolean
+        do {
+            paper = compact
+            val (width, height, margin) = if (paper) PHONE_PAPER else A4
+            val json = guarded { Core.call("engrave", width, height, margin, measurer) }
+            if (json != null) {
+                sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
+                if (!keepView || paper != compact) {
+                    view.fitting = true
+                    view.scrollX = 0f
+                    view.scrollY = 0f
+                }
+            }
+        } while (paper != compact) // the screen changed size while engraving
+        engraving = false
+    }
+
+    /** Take the phone's or the tablet's layout, engraving the score again for its paper. */
+    fun useCompact(value: Boolean) {
+        if (value == compact) return
+        compact = value
+        paletteTab = -1
+        if (sheets != null && !engraving) {
+            scope.launch {
+                engrave()
                 view.fitting = true
-                view.scrollX = 0f
-                view.scrollY = 0f
             }
         }
-        engraving = false
     }
 
     // Editing ------------------------------------------------------------------------------
@@ -265,6 +332,22 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         palette = withContext(Dispatchers.Default) { PaletteData.parse(json) }
     }
 
+    /**
+     * Whether a tap on the score chooses a note. Off, the music moves freely under the fingers
+     * to read it: dragging, flinging, pinching and double-tapping never choose anything.
+     */
+    var editing by mutableStateOf(false)
+        private set
+
+    fun toggleEditing() {
+        editing = !editing
+        if (!editing) {
+            chosen = emptyList()
+            paletteTab = -1
+        }
+        flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off))
+    }
+
     /** Choose the note tapped on the staff, or none (a tap on bare paper). */
     fun choose(found: Pair<Int, Int>?) {
         chosen = if (found == null) emptyList() else listOf(found.first)
@@ -278,7 +361,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             return
         }
         if (chosen.isEmpty()) {
-            flash(context.getString(R.string.choose_first))
+            flash(context.getString(if (editing) R.string.choose_first else R.string.edit_first))
             return
         }
         scope.launch {
@@ -407,11 +490,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         swing = if (metronomeOn) metronome.swing() else null
         if (toneOn && !tone.sounding) toneOn = false
+        if (listening) follow()
     }
 
     // The score view ------------------------------------------------------------------------
 
     fun toggleText() {
+        if (compact) {
+            textView = !textView
+            return
+        }
         showText = !showText
         view.fitting = true
         save { putBoolean("text panel", showText) }
@@ -497,21 +585,106 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         tone.strike(frequency(toneMidi))
     }
 
-    /** Leaving the app silences it: the music pauses, the metronome and the tone stop. */
+    // Listening -----------------------------------------------------------------------------
+
+    /** Listen to the microphone, or stop; muted, say so instead of listening. */
+    fun toggleListening() {
+        if (listening) {
+            stopListening()
+            return
+        }
+        if (micMuted) {
+            flash(context.getString(R.string.mic_muted_first))
+            return
+        }
+        val ask = askMicrophone
+        if (ask == null) {
+            startListening()
+        } else {
+            ask { granted ->
+                if (granted) startListening() else flash(context.getString(R.string.mic_refused))
+            }
+        }
+    }
+
+    private fun startListening() {
+        if (!microphone.start()) {
+            flash(context.getString(R.string.mic_failed))
+            return
+        }
+        listening = true
+        heardFrames = 0
+        quiet = 0
+        heard = null
+        needle = 0f
+    }
+
+    private fun stopListening() {
+        microphone.stop()
+        listening = false
+        heard = null
+        needle = 0f
+    }
+
+    /** The microphone's global mute: muting stops anything listening. */
+    fun toggleMic() {
+        micMuted = !micMuted
+        save { putBoolean("mic muted", micMuted) }
+        if (micMuted && listening) stopListening()
+    }
+
+    fun changeCompareChosen(on: Boolean) {
+        compareChosen = on
+        save { putBoolean("compare chosen", on) }
+    }
+
+    /**
+     * Show the newest pitch, as the desktop's tuner does: a new note moves the needle at once,
+     * the same note eases it there, and silence keeps the last note a moment before clearing.
+     */
+    private fun follow() {
+        val frames = microphone.frames
+        if (frames == heardFrames) return
+        val steps = (frames - heardFrames).toInt()
+        heardFrames = frames
+        val hertz = microphone.latest
+        if (hertz == null) {
+            quiet += steps
+            if (quiet > HOLD_FRAMES) {
+                heard = null
+                needle = 0f
+            }
+            return
+        }
+        quiet = 0
+        val found = if (compareChosen) {
+            readingAgainst(hertz, toneMidi, reference.toDouble())
+        } else {
+            readingOf(hertz, reference.toDouble())
+        }
+        val last = heard
+        needle = if (last == null || last.midi != found.midi) {
+            found.cents.toFloat()
+        } else {
+            needle + (found.cents.toFloat() - needle) * EASING.toFloat()
+        }
+        heard = found
+    }
+
+    /** Leaving the app silences it: the music pauses, the metronome, tone and listening stop. */
     fun pauseForBackground() {
         if (player.playing) player.pause()
         playing = false
         if (metronomeOn) setMetronome(false)
         if (toneOn) toggleTone()
+        if (listening) stopListening()
     }
-
-    /** Whether the Options dialog is open. */
-    var optionsOpen by mutableStateOf(false)
 
     fun release() {
         player.release()
         metronome.close()
         tone.close()
+        microphone.stop()
     }
 
     companion object {
@@ -528,6 +701,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** How long typing pauses before the score is read again, in milliseconds. */
         const val TYPING_PAUSE = 600L
+
+        /** Paper as wide, as high and with margins as wide, in millimetres: the desktop's A4. */
+        val A4 = Triple(210.0, 297.0, 20.0)
+
+        /**
+         * A phone's paper: half as wide as A4 with narrow margins, so the staff, at the same size
+         * in millimetres, is twice as large on a screen 360 to 420 dp wide.
+         */
+        val PHONE_PAPER = Triple(100.0, 170.0, 6.0)
     }
 }
 

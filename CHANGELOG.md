@@ -10,7 +10,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 - Android, for tablets (alpha, M2): the desktop's window on a tablet, with the score engraved
   by Euterpes' own engraver, playback, the library, the metronome and the tuner's tone
-  ([docs/android.md](docs/android.md)).
+  ([docs/android.md](docs/android.md)). Editing on the staff with the desktop's palette, and
+  phones in portrait: the pages along the bottom, the ribbon's tabs as a panel, and the score
+  reflowed on narrow paper. Edit switches between choosing notes and reading the score (drag
+  any way, fling, pinch, double-tap to zoom); the bottom bar's small pendulum swings while the
+  metronome ticks; the icon is adaptive, so every launcher's shape fits it. The tuner listens
+  (the desktop's YIN tracker), and the bar has the microphone's global mute.
 - On Windows, one top row as GitHub Desktop has: the icon, the menus, the score's name and the
   window's buttons in the theme's colours, instead of Windows' own title bar above the menus
   (G23). Snapping, resizing, the shadow and double-click to maximise work as before.
@@ -39,6 +44,10 @@ All notable changes to Euterpes are documented here. The format follows
   `~/Documentos`), and LilyPond is also found where the official Linux download is unpacked.
 
 ### Fixed
+
+- On narrow paper, the composer's picture stands under the title and the subtitle instead of
+  covering them.
+- Lyrics stand under the pedal signs, as in LilyPond, instead of among them.
 
 - A key or time change from the Score tab went to the selected note's staff only, so a piano
   score had its treble in the new key and its bass in the old; it now goes to every staff at

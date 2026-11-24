@@ -1,11 +1,11 @@
 # Euterpes on Android
 
-Euterpes runs on Android tablets through **Chaquopy**, which embeds Python in a normal Android
+Euterpes runs on Android tablets and phones through **Chaquopy**, which embeds Python in a normal Android
 app: native Kotlin and Jetpack Compose screens, laid out as the desktop's, drive the same Python
 core the desktop uses through the Qt-free facade [`euterpes.mobile`](../euterpes/mobile.py). Why:
 [ADR 7](adr/007-android-with-chaquopy.md).
 
-## Status (alpha, tablets first)
+## Status (alpha, tablets first, phones begun)
 
 Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 23 November 2026:
 
@@ -23,20 +23,43 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   clefs, keys (*Another key…* lists all thirty) and metres. A long press names a symbol. The
   commands are the desktop's own (`euterpes/core/lilypond/commands.py`). Undo and Redo stay at
   the top whatever the tab. The text panel is editable too: the score follows once typing pauses.
+- **Edit or read:** *Edit* (beside Undo) switches between choosing notes with a tap and reading
+  the score: out of Edit, one finger moves the music any way and flings it on, two pinch, a
+  double tap zooms in or back to the sheet's width, and nothing is chosen. A phone shows the
+  ribbon's tabs only in Edit.
 - **Library:** the bundled pieces, copied into the app's storage on first start, as the
   desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.
 - **Metronome:** the desktop's pendulum. Drag the stick to set the tempo (silent while held,
   beating from where it is let go), tap it to stop; 30 to 250 a minute, beats per bar, accent,
-  tap tempo. It is the same metronome as the bottom bar's.
-- **Tuner:** the reference tone, held or struck, for each instrument's strings or any note,
-  with A4 from 400 to 480 Hz.
-- **Options:** the six themes.
+  tap tempo. It is the same metronome as the bottom bar's, where a small pendulum swings while
+  it ticks, on whatever page.
+- **Tuner:** listening, as the desktop's: the YIN pitch tracker (euterpes/dsp/pitch.py, in
+  Kotlin in `Listening.kt`) finds the note played and the needle shows its cents, against the
+  nearest note or the chosen one; and the reference tone, held or struck, for each instrument's
+  strings or any note, with A4 from 400 to 480 Hz. Android asks for the microphone the first
+  time; nothing heard is kept.
+- **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
+- **Options**, a page as on the desktop: the six themes, Donate, and what the program is.
+- **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by
+  `tools/make_icon.py`: the launcher masks it to its own shape, and themed icons tint the lyre.
+- **Phones** (portrait first; one app, which takes the phone's layout on a screen narrower than
+  600 dp or lower than 480 dp, and switches at once when a tablet turns or a phone unfolds):
+  Write, Practice, Composition, Library and Options (≡) along the bottom, the Tuner and the
+  Metronome opening from the bar of controls; a slim top bar with the page's name (the
+  score's title on Write), Edit, Undo, Redo, the text and the file commands;
+  the ribbon's tabs along the foot of Write, each opening its groups in a panel over the bar,
+  the score still in sight to tap notes in; the text in place of the score; and the score
+  engraved on paper 100 mm wide, so the staff keeps a readable size and the music reflows to
+  the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo (its menu holds
+  the metronome's switch), the microphone and sound stay in sight. The Library sets the details
+  under the tree; the Metronome's and Tuner's controls wrap.
 
 Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing several notes at
-once, saving and new scores, Practice, Composition,
-listening with the microphone, the desktop's own synthesiser and soundfonts (playback uses
-Android's General MIDI synthesiser), import and export, scroll and follow modes, translations, and
-phones (see [what phones need](../android/PHONES.md)).
+once, saving and new scores, Practice, Composition, the desktop's
+own synthesiser and soundfonts (playback uses Android's General MIDI synthesiser), the tuner's
+chart and session summary, import and export, scroll and follow modes, translations, and a phone
+on its side laid out for landscape
+(see [phones](../android/PHONES.md)).
 
 ## Building
 
@@ -49,7 +72,8 @@ The Gradle project lives in `android/`.
   adapters and the command line, and the Bravura font and the icon as Android resources.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` puts it on a device or
   emulator. To try a tablet layout on a phone emulator: `adb shell wm size 2560x1600` and
-  `adb shell wm density 320` (undo with `wm size reset` and `wm density reset`).
+  `adb shell wm density 320` (undo with `wm size reset` and `wm density reset`, which brings
+  back the phone's layout while the app runs).
 
 ## Where the code lives
 
@@ -58,10 +82,12 @@ The Gradle project lives in `android/`.
 | The facade Kotlin calls (library, engraving, MIDI, metronome, tuner) | `euterpes/mobile.py` |
 | The page layout shared with the desktop's page view | `euterpes/core/engraving/pages.py` |
 | Android paths (`IS_ANDROID`, the app's private folder) | `euterpes/paths.py` |
-| The window: rail, bottom bar, Options | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
+| The window: rail, bottom bar, Options; which layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
+| A phone's window: top bar, pages along the bottom, controls | `Phone.kt` |
 | Pages | `WritePage.kt`, `LibraryPage.kt`, `MetronomePage.kt`, `TunerPage.kt` |
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |
 | Sound: playback, clicks, the tone | `Player.kt`, `Sound.kt` |
+| Listening: the microphone and the YIN pitch tracker | `Listening.kt` (tests in `app/src/test/`) |
 | Colours and widgets copied from the desktop | `Theme.kt`, `Widgets.kt` |
 | Facade tests | `tests/test_mobile.py` |

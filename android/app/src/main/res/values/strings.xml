@@ -15,6 +15,7 @@
     <string name="page_library">Library</string>
     <string name="donate">Donate</string>
     <string name="options">Options</string>
+    <string name="more">More</string>
 
     <!-- The ribbon -->
     <string name="tab_write">Write</string>
@@ -104,7 +105,15 @@
     <string name="viola">Viola</string>
     <string name="cello">Cello</string>
     <string name="octave">Octave</string>
-    <string name="tuner_listening_later">Listening with the microphone comes to Android in a later version. The reference tone works now.</string>
+    <string name="tuner_hint">Listen, then play one note at a time: the needle shows how far it is from the nearest note, or from the chosen one. Nothing heard is kept.</string>
+    <string name="stop_listening">Stop listening</string>
+    <string name="compare_chosen">Compare with the chosen note</string>
+    <string name="mic_on">Microphone on: tap to mute</string>
+    <string name="mic_muted">Microphone muted: tap to allow</string>
+    <string name="mic_muted_first">The microphone is muted: tap the microphone in the bar to allow it</string>
+    <string name="mic_refused">Euterpes may not use the microphone: allow it in Android\'s settings to listen</string>
+    <string name="mic_failed">The microphone could not be opened</string>
+    <string name="cents_hz">%1$+.0f ¢ · %2$.1f Hz</string>
 
     <!-- Pages still to come -->
     <string name="practice_later">Practice comes to Android in a later version: play your part while Euterpes plays the rest, with marks for every note.</string>
@@ -120,10 +129,17 @@
     <string name="theme_contrast">High contrast</string>
     <string name="about">%1$s %2$s for Android (alpha)</string>
     <string name="close">Close</string>
+    <string name="about_title">About</string>
+    <string name="donate_why">Write, hear and practice music. Free and public domain (Unlicense). Your music stays on this device.</string>
+    <string name="donate_kofi">Donate on Ko-fi</string>
     <string name="something_wrong">Something went wrong: %1$s</string>
 
     <!-- Editing on the staff -->
     <string name="choose_first">Tap a note first, then choose what to do with it</string>
+    <string name="edit">Edit</string>
+    <string name="edit_first">Turn on Edit, tap a note, then choose what to do with it</string>
+    <string name="editing_on">Editing: tap a note to choose it</string>
+    <string name="editing_off">Reading: drag to move, pinch or double-tap to zoom</string>
     <string name="group_pitch">Pitch</string>
     <string name="up">Up a step</string>
     <string name="down">Down a step</string>

@@ -47,6 +47,23 @@ def test_the_composer_s_picture_and_name_are_centred_on_each_other_at_the_right(
     assert _texts(items)["Song"].y < picture.y + picture.height  # the title is beside it
 
 
+def test_on_narrow_paper_the_composer_s_picture_stands_under_the_titles():
+    """A phone's paper has no room beside the title: the picture must not cover it."""
+    items = _header(
+        COMPOSER.replace('"Song"', '"A Rather Long Song"'), picture_ratio=lambda p: 0.75
+    )
+    narrow = layout_score(
+        parse(COMPOSER.replace('"Song"', '"A Rather Long Song"')).score,
+        LayoutOptions(width=40, picture_ratio=lambda path: 0.75),
+    ).header
+    wide_picture = next(item for item in items if isinstance(item, Picture))
+    picture = next(item for item in narrow if isinstance(item, Picture))
+    texts = _texts(narrow)
+    assert wide_picture.y < _texts(items)["Old"].y  # beside the titles when there is room
+    assert picture.y > texts["Old"].y  # under them when there is not
+    assert texts["Seikilos"].y > picture.y + picture.height
+
+
 def test_the_room_under_the_title_and_above_the_composer_is_chosen():
     tight = _texts(_header(COMPOSER, title_gap=0.0, subtitle_gap=0.0))
     loose = _texts(_header(COMPOSER, title_gap=3.0, subtitle_gap=0.0))

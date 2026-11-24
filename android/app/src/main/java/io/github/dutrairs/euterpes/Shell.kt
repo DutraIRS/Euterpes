@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,8 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The pages in the rail's order, with their icon and label, as the desktop's nav_rail.py. */
-private val RailPages = listOf(
+val RailPages = listOf(
     Triple(Page.WRITE, "write", R.string.page_write),
     Triple(Page.PRACTICE, "piano", R.string.page_practice),
     Triple(Page.TUNER, "fork", R.string.page_tuner),
@@ -50,9 +53,52 @@ private val RailPages = listOf(
     Triple(Page.LIBRARY, "library", R.string.page_library),
 )
 
-/** Everything on screen: the rail, the page, and the bar of playback controls under it. */
+/**
+ * Everything on screen, laid out for the screen's size: a tablet's as the desktop's, a phone's
+ * (narrower than 600 dp, or lower than 480 dp) with the pages along the bottom. Turning a
+ * tablet, or unfolding a phone, switches between them at once.
+ */
 @Composable
 fun App(state: AppState) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val compact = maxWidth < COMPACT_WIDTH || maxHeight < COMPACT_HEIGHT
+        SideEffect { state.useCompact(compact) }
+        CompositionLocalProvider(LocalCompact provides compact) {
+            if (compact) PhoneApp(state) else TabletApp(state)
+        }
+    }
+    AskDialog(state)
+}
+
+/** The page chosen in the rail, or why there is none yet. */
+@Composable
+fun CurrentPage(state: AppState) {
+    when {
+        state.failure != null -> Message(stringResource(R.string.something_wrong, state.failure ?: ""))
+        !state.ready -> Message(stringResource(R.string.starting))
+        else -> when (state.page) {
+            Page.WRITE -> WritePage(state)
+            Page.PRACTICE -> LaterPage(R.string.page_practice, R.string.practice_later)
+            Page.TUNER -> TunerPage(state)
+            Page.METRONOME -> MetronomePage(state)
+            Page.COMPOSITION -> LaterPage(R.string.page_composition, R.string.composition_later)
+            Page.LIBRARY -> LibraryPage(state)
+            Page.OPTIONS -> OptionsPage(state)
+        }
+    }
+}
+
+/** Open the page where the project can be supported. */
+fun donate(context: android.content.Context, state: AppState) {
+    if (state.sponsorUrl.isEmpty()) return
+    context.startActivity(
+        Intent(Intent.ACTION_VIEW, Uri.parse(state.sponsorUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+}
+
+/** A tablet's window, as the desktop's: the rail, the page, and the bar of controls under it. */
+@Composable
+private fun TabletApp(state: AppState) {
     val palette = colours
     // The status bar's strip, the rail and the ribbon's tab row share the sidebar's colour and
     // frame the page as one L, as the desktop's title row and rail do.
@@ -64,25 +110,10 @@ fun App(state: AppState) {
     ) {
         NavRail(state)
         Column(Modifier.weight(1f).fillMaxHeight().background(palette.window)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    state.failure != null -> Message(stringResource(R.string.something_wrong, state.failure ?: ""))
-                    !state.ready -> Message(stringResource(R.string.starting))
-                    else -> when (state.page) {
-                        Page.WRITE -> WritePage(state)
-                        Page.PRACTICE -> LaterPage(R.string.page_practice, R.string.practice_later)
-                        Page.TUNER -> TunerPage(state)
-                        Page.METRONOME -> MetronomePage(state)
-                        Page.COMPOSITION -> LaterPage(R.string.page_composition, R.string.composition_later)
-                        Page.LIBRARY -> LibraryPage(state)
-                    }
-                }
-            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { CurrentPage(state) }
             TransportBar(state)
         }
     }
-    if (state.optionsOpen) OptionsDialog(state)
-    AskDialog(state)
 }
 
 @Composable
@@ -95,7 +126,7 @@ private fun Message(text: String) {
 /** A page whose features come to Android later: its title and what it will do. */
 @Composable
 fun LaterPage(title: Int, text: Int) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 22.dp)) {
+    Column(Modifier.fillMaxSize().pagePadding()) {
         PageTitle(stringResource(title))
         Spacer(Modifier.height(16.dp))
         Text(stringResource(text), color = colours.textSecondary, fontSize = 15.sp)
@@ -121,14 +152,11 @@ private fun NavRail(state: AppState) {
         }
         Spacer(Modifier.weight(1f))
         RailButton("heart", stringResource(R.string.donate), false, tint = palette.heart) {
-            if (state.sponsorUrl.isNotEmpty()) {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse(state.sponsorUrl))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
+            donate(context, state)
         }
-        RailButton("settings", stringResource(R.string.options), false) { state.optionsOpen = true }
+        RailButton("settings", stringResource(R.string.options), state.page == Page.OPTIONS) {
+            state.page = Page.OPTIONS
+        }
     }
 }
 
@@ -204,6 +232,7 @@ private fun TransportBar(state: AppState) {
             { state.setMetronome(!state.metronomeOn) },
             label = stringResource(R.string.metronome),
             checked = state.metronomeOn,
+            drawn = { tint -> MetronomeIcon(state, tint) }, // its stick swings while it ticks
         )
         CheckRow(stringResource(R.string.constant_speed), false, {}, enabled = false)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -218,7 +247,7 @@ private fun TransportBar(state: AppState) {
             }
         }
         Text(where(state), color = palette.text, fontSize = 14.sp)
-        ToolButton("mic_off", stringResource(R.string.mic_off), {}, enabled = false)
+        MicButton(state)
         ToolButton(
             if (state.muted) "speaker_off" else "speaker",
             stringResource(if (state.muted) R.string.sound_muted else R.string.sound_on),
@@ -227,61 +256,24 @@ private fun TransportBar(state: AppState) {
     }
 }
 
+/** The microphone's global mute, as the desktop's bar has it; lit while the tuner listens. */
+@Composable
+fun MicButton(state: AppState) {
+    ToolButton(
+        if (state.micMuted) "mic_off" else "mic",
+        stringResource(if (state.micMuted) R.string.mic_muted else R.string.mic_on),
+        state::toggleMic,
+        checked = state.listening,
+    )
+}
+
 /** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */
 @Composable
-private fun where(state: AppState): String {
+fun where(state: AppState): String {
     val bar = state.sheets?.cursorAt(state.writtenSeconds)?.bar ?: 1
     val total = state.seconds
     val minutes = (total / 60).toInt()
     return stringResource(R.string.where, bar.toString(), minutes, total - minutes * 60)
-}
-
-/** Options: the theme, and what the program is. */
-@Composable
-private fun OptionsDialog(state: AppState) {
-    val palette = colours
-    val names = mapOf(
-        "system" to R.string.theme_system, "light" to R.string.theme_light,
-        "dark" to R.string.theme_dark, "sepia" to R.string.theme_sepia,
-        "midnight" to R.string.theme_midnight, "contrast" to R.string.theme_contrast,
-    )
-    AlertDialog(
-        onDismissRequest = { state.optionsOpen = false },
-        containerColor = palette.surface,
-        title = { Text(stringResource(R.string.options), color = palette.text) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.theme), color = palette.textSecondary, fontSize = 13.sp)
-                for (name in Themes) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable { state.chooseTheme(name) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = state.themeName == name,
-                            onClick = { state.chooseTheme(name) },
-                            colors = RadioButtonDefaults.colors(selectedColor = palette.accent),
-                        )
-                        Text(stringResource(names.getValue(name)), color = palette.text, fontSize = 15.sp)
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    stringResource(R.string.about, stringResource(R.string.app_name), state.version),
-                    color = palette.textMuted,
-                    fontSize = 13.sp,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { state.optionsOpen = false }) {
-                Text(stringResource(R.string.close), color = palette.accent)
-            }
-        },
-    )
 }
 
 /** A thin rule between groups, as the desktop's ribbon and bars have. */

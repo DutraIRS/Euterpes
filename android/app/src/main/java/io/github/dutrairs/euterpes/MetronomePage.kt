@@ -5,12 +5,15 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -29,6 +32,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -52,11 +58,12 @@ import kotlin.math.sin
 private const val SWING_DEGREES = 28f
 
 /** The Metronome page, as on the desktop: the pendulum, the tempo, and the controls under it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MetronomePage(state: AppState) {
     val palette = colours
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 22.dp),
+        Modifier.fillMaxSize().pagePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         PageTitle(stringResource(R.string.page_metronome), Modifier.fillMaxWidth())
@@ -86,8 +93,12 @@ fun MetronomePage(state: AppState) {
             PushButton("+", { state.changePerMinute(state.perMinute + 1) })
         }
         Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.beats_per_bar), color = palette.text, fontSize = 14.sp)
+        // One row on a tablet; on a phone the controls wrap onto two.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.beats_per_bar), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
             Stepper(
                 state.beatsPerBar.toString(),
                 { state.changeBeats(state.beatsPerBar - 1) },
@@ -119,7 +130,6 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
     val palette = colours
     var held by remember { mutableStateOf(false) }
     var heldAngle by remember { mutableFloatStateOf(0f) }
-    var side by remember { mutableFloatStateOf(1f) }
     var box by remember { mutableStateOf(Rect.Zero) }
     val swing = state.swing
 
@@ -160,7 +170,7 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
                         if (abs(change.positionChange().x) > 0) change.consume()
                     }
                     if (moved) {
-                        side = if (heldAngle < 0f) -1f else 1f
+                        state.swingSide = if (heldAngle < 0f) -1f else 1f
                         held = false
                         heldAngle = 0f
                         state.setMetronome(true) // beats from the release, at the tempo dragged to
@@ -194,7 +204,7 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
         // The stick, its weight and the pivot.
         val angle = when {
             held -> heldAngle
-            swing != null -> side * SWING_DEGREES * cos(PI * swing.beats).toFloat()
+            swing != null -> state.swingSide * SWING_DEGREES * cos(PI * swing.beats).toFloat()
             else -> 0f
         }
         val pivot = pivot()
@@ -228,6 +238,59 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
                     .toArgb()
             }
             drawContext.canvas.nativeCanvas.drawText(swing.beat.toString(), centre, top + height * 0.95f, paint)
+        }
+    }
+}
+
+/** How far the icon's rod swings each way, in degrees: within the body's walls. */
+private const val ICON_LEAN = 14f
+
+/** The icon's rod, from the pivot, in units of its 20-unit square: its tip stays in the body. */
+private const val ICON_ROD = 9.6f
+
+/**
+ * The metronome icon on a 20-unit square, after the desktop's (euterpes/ui/icons.py): the body
+ * and its base line, and a pendulum as the Metronome page draws it, a slim rod with a solid
+ * weight that turns with it. While the metronome ticks the rod swings from side to side with
+ * the clicks, the weight lighting on the first beat of a bar; at rest it stands upright.
+ */
+@Composable
+fun MetronomeIcon(state: AppState, tint: Color, size: Dp = 20.dp) {
+    val palette = colours
+    Canvas(Modifier.size(size)) {
+        val unit = this.size.width / 20f
+        val line = 1.54f * unit
+        fun at(x: Float, y: Float) = Offset(x * unit, y * unit)
+        val body = Path().apply {
+            moveTo(7.2f * unit, 2.5f * unit)
+            lineTo(12.8f * unit, 2.5f * unit)
+            lineTo(16.5f * unit, 17.5f * unit)
+            lineTo(3.5f * unit, 17.5f * unit)
+            close()
+        }
+        drawPath(body, tint, style = Stroke(line, join = StrokeJoin.Round))
+        drawLine(tint, at(4.4f, 14.2f), at(15.6f, 14.2f), line, StrokeCap.Round)
+        // Read while drawing, not composing: each frame repaints the stick and nothing else.
+        val swing = state.swing
+        // The same side as the Metronome page's pendulum, so the two swing together.
+        val angle = if (swing == null) 0f else state.swingSide * ICON_LEAN * cos(PI * swing.beats).toFloat()
+        val radians = Math.toRadians(angle.toDouble())
+        val pivot = at(10f, 15f)
+        fun along(share: Float) = Offset(
+            pivot.x + ICON_ROD * unit * share * sin(radians).toFloat(),
+            pivot.y - ICON_ROD * unit * share * cos(radians).toFloat(),
+        )
+        drawLine(tint, pivot, along(1f), line * 0.7f, StrokeCap.Round)
+        drawCircle(tint, line * 0.75f, pivot)
+        val fresh = swing != null && swing.beats - floor(swing.beats) < 0.25
+        val weight = along(0.6f)
+        rotate(angle, weight) {
+            drawRoundRect(
+                if (swing != null && swing.accent && fresh) palette.accent else tint,
+                Offset(weight.x - 1.8f * unit, weight.y - 1.1f * unit),
+                Size(3.6f * unit, 2.2f * unit),
+                CornerRadius(0.6f * unit),
+            )
         }
     }
 }

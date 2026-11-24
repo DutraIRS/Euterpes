@@ -1,6 +1,10 @@
 package io.github.dutrairs.euterpes
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         state = AppState(applicationContext, lifecycleScope)
+        state.askMicrophone = ::askMicrophone
         state.start()
         setContent {
             EuterpesTheme(state.themeName) {
@@ -28,6 +33,22 @@ class MainActivity : ComponentActivity() {
                 App(state)
             }
         }
+    }
+
+    private var answer: ((Boolean) -> Unit)? = null
+    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        answer?.invoke(granted)
+        answer = null
+    }
+
+    /** Ask Android for the microphone the first time the tuner listens; Android remembers. */
+    private fun askMicrophone(granted: (Boolean) -> Unit) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            granted(true)
+            return
+        }
+        answer = granted
+        permission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     override fun onStop() {

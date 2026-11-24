@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +79,8 @@ fun iconOf(name: String): Int = when (name) {
     "follow" -> R.drawable.ic_follow
     "transpose" -> R.drawable.ic_transpose
     "lyrics" -> R.drawable.ic_lyrics
+    "more" -> R.drawable.ic_more
+    "menu" -> R.drawable.ic_menu
     else -> R.drawable.ic_help
 }
 
@@ -99,11 +102,13 @@ fun ToolButton(
     checked: Boolean = false,
     tint: Color? = null,
     size: Dp = 20.dp,
+    drawn: (@Composable (Color) -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(4.dp),
 ) {
     val palette = colours
     Row(
         modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(shape)
             .background(if (checked) palette.accentSubtle else Color.Transparent)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = description }
@@ -112,7 +117,8 @@ fun ToolButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        ToolIcon(icon, size, if (enabled) tint ?: palette.text else palette.textMuted)
+        val colour = if (enabled) tint ?: palette.text else palette.textMuted
+        if (drawn != null) drawn(colour) else ToolIcon(icon, size, colour)
         if (label.isNotEmpty()) {
             Text(
                 label,
@@ -273,8 +279,15 @@ fun Choice(
     }
 }
 
-/** A page's title, as the desktop's: large and semibold. */
+/** A page's title, as the desktop's: large and semibold. A phone shows it in its top bar instead. */
 @Composable
 fun PageTitle(text: String, modifier: Modifier = Modifier) {
+    if (LocalCompact.current) return
     Text(text, modifier, color = colours.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
 }
+
+/** A page's margins: the desktop's on a tablet, narrower on a phone. */
+@Composable
+fun Modifier.pagePadding(): Modifier =
+    if (LocalCompact.current) padding(horizontal = 16.dp, vertical = 12.dp)
+    else padding(horizontal = 30.dp, vertical = 22.dp)

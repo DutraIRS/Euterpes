@@ -74,16 +74,13 @@ val bundlePython by tasks.registering(Copy::class) {
     into(pySrcDir)
 }
 
-// The same music font and program icon the desktop uses, as Android resources.
+// The same music font the desktop uses, as an Android resource. The icon is adaptive, made from
+// the desktop's drawing by tools/make_icon.py into res/ (drawable/ and mipmap-anydpi-v26/).
 val euterpesRes = layout.buildDirectory.dir("generated/euterpesRes")
-val bundleResources by tasks.registering(Copy::class) {
+val bundleResources by tasks.registering(Sync::class) {
     from(repoRoot.file("euterpes/resources/fonts/Bravura.otf")) {
         rename { "bravura.otf" }
         into("font")
-    }
-    from(repoRoot.file("euterpes/resources/icon-256.png")) {
-        rename { "ic_launcher.png" }
-        into("mipmap-xxxhdpi")
     }
     into(euterpesRes)
 }
@@ -109,6 +106,7 @@ afterEvaluate {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2") // the YIN port, checked on the computer
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.activity:activity-compose:1.10.0")

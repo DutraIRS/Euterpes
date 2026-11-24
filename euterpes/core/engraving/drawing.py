@@ -90,6 +90,12 @@ LYRIC_LINE = 2.3
 """The distance between two lines of lyrics."""
 LYRIC_CLEARANCE = 3.0
 """The least room from the last line of lyrics under a staff to the next staff's top line."""
+PEDAL_TO_LYRICS = 2.2
+"""From the pedal signs' line down to the first line of lyrics under them, in staff spaces."""
+PEDAL_ROOM = 6.2
+"""How much further down lyrics stand under a staff with pedal signs, as LilyPond sets the
+pedal line between the staff and its lyrics: room for signs under notes down to a ledger line
+below the staff, and the gap under them."""
 TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
 TEXT_LINE = 2.0
@@ -273,6 +279,8 @@ class SystemDrawer:
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
         self._pending: list[tuple[Event, int, float, float, float]] = []
         """Words placed so far in this line, by staff and side: (left, right, line)."""
+        self._pedal_foot: dict[int, float] = {}
+        """The lowest pedal sign's baseline under each staff in this line."""
 
     def _staff_tops(self, stride: float) -> dict[int, float]:
         """Where each shown staff's top line is: a stride apart, more under verses of lyrics."""
@@ -281,12 +289,19 @@ class SystemDrawer:
             for syllable in item.event.lyrics:
                 number = item.staff.number
                 verses[number] = max(verses.get(number, 0), syllable.verse + 1)
+        pedalled = {
+            item.staff.number
+            for item in self._analysis.placed
+            if item.event.pedal and self._start <= item.event.onset < self._end
+        }
         tops: dict[int, float] = {}
         y = 0.0
         for staff in self._shown:
             tops[staff.number] = y
             words = verses.get(staff.number, 0)
             under = LYRIC_TOP + (words - 1) * LYRIC_LINE + LYRIC_CLEARANCE if words else 0.0
+            if words and staff.number in pedalled:
+                under += PEDAL_ROOM
             y += max(stride, under)
         return tops
 
@@ -405,8 +420,14 @@ class SystemDrawer:
                 self._add(Glyph(x, y_of(line, self._top(staff)), small))
 
     def _lyrics(self) -> None:
-        """The syllables under each staff, line by line, with hyphens and extender lines."""
+        """The syllables under each staff, line by line, with hyphens and extender lines.
+
+        Lyrics stand under the pedal signs, as in LilyPond, never among them.
+        """
         for staff in self._shown:
+            first = self._top(staff) + LYRIC_TOP
+            if staff.number in self._pedal_foot:
+                first = max(first, self._pedal_foot[staff.number] + PEDAL_TO_LYRICS)
             sung = [
                 (self._plan.centres[item.event.onset], syllable)
                 for item in self._placed()
@@ -415,7 +436,7 @@ class SystemDrawer:
             ]
             for verse in sorted({syllable.verse for _x, syllable in sung}):
                 line = [(x, s) for x, s in sung if s.verse == verse]
-                y = self._top(staff) + LYRIC_TOP + verse * LYRIC_LINE
+                y = first + verse * LYRIC_LINE
                 self._lyric_line(line, y)
 
     def _lyric_line(self, line: list[tuple[float, Syllable]], y: float) -> None:
@@ -577,6 +598,8 @@ class SystemDrawer:
             self._add(Glyph(x, y, glyph, 1.0, event.id))
             self._free_line((staff, True), x, x + width)
             x += width + 0.3
+        if event.pedal:
+            self._pedal_foot[staff] = max(self._pedal_foot.get(staff, y), y)
 
     def _texts(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
         """Keep an event's words to place once every note and dynamic of the line is drawn."""

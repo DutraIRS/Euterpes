@@ -25,6 +25,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -62,6 +65,10 @@ import androidx.compose.ui.unit.sp
 /** The Write page, as on the desktop: the ribbon, the LilyPond text at the left, the score. */
 @Composable
 fun WritePage(state: AppState) {
+    if (LocalCompact.current) {
+        PhoneWritePage(state)
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Ribbon(state)
         Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -71,6 +78,66 @@ fun WritePage(state: AppState) {
             SlideTab(state)
             ScoreView(state, Modifier.weight(1f).fillMaxHeight())
         }
+    }
+}
+
+/**
+ * The Write page on a phone: the score, or the text in its place, and the ribbon's tabs along the
+ * foot. A tab opens its groups in a panel above the tabs, the score still in sight above it, so a
+ * note can be tapped and then a symbol, as on the tablet; a second tap on the tab closes it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhoneWritePage(state: AppState) {
+    val palette = colours
+    val border = palette.border
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (state.textView) {
+                TextPanel(state, Modifier.fillMaxSize())
+            } else {
+                ScoreView(state, Modifier.fillMaxSize())
+            }
+        }
+        // Out of Edit the score is only read: the tabs go, and the music has the room.
+        if (!state.editing) return@Column
+        val open = state.paletteTab
+        if (open >= 0) {
+            FlowRow(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 236.dp)
+                    .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+            ) {
+                RibbonTabContent(state, open)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 6.dp),
+        ) {
+            Tabs.forEachIndexed { index, label ->
+                RibbonTab(stringResource(label), open == index) {
+                    state.paletteTab = if (open == index) -1 else index
+                }
+            }
+        }
+    }
+}
+
+/** A ribbon tab's groups: the Write, Marks, Score or View tab's. */
+@Composable
+private fun RibbonTabContent(state: AppState, tab: Int) {
+    when (tab) {
+        0 -> WriteTab(state)
+        1 -> state.palette?.tab("marks")?.forEach { SymbolGroupView(state, it) }
+        2 -> state.palette?.tab("score")?.forEach { SymbolGroupView(state, it) }
+        else -> ViewTab(state)
     }
 }
 
@@ -95,7 +162,15 @@ private fun Ribbon(state: AppState) {
         ) {
             Tabs.forEachIndexed { index, label -> RibbonTab(stringResource(label), state.ribbonTab == index) { state.ribbonTab = index } }
             Box(Modifier.weight(1f))
-            // Undo and Redo stay in sight on every tab (roadmap G20, as the desktop will have them).
+            // Edit, Undo and Redo stay in sight on every tab (roadmap G20, as the desktop will
+            // have Undo and Redo). Out of Edit, the score is only read: it pans and zooms freely.
+            ToolButton(
+                "write",
+                stringResource(R.string.edit),
+                state::toggleEditing,
+                label = stringResource(R.string.edit),
+                checked = state.editing,
+            )
             ToolButton("undo", stringResource(R.string.undo), state::undo, label = stringResource(R.string.undo), enabled = state.canUndo)
             ToolButton("redo", stringResource(R.string.redo), state::redo, label = stringResource(R.string.redo), enabled = state.canRedo)
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
@@ -116,12 +191,7 @@ private fun Ribbon(state: AppState) {
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            when (state.ribbonTab) {
-                0 -> WriteTab(state)
-                1 -> state.palette?.tab("marks")?.forEach { SymbolGroupView(state, it) }
-                2 -> state.palette?.tab("score")?.forEach { SymbolGroupView(state, it) }
-                else -> ViewTab(state)
-            }
+            RibbonTabContent(state, state.ribbonTab)
         }
     }
 }
@@ -150,11 +220,14 @@ private fun RibbonTab(label: String, chosen: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** How tall a ribbon group is: two rows of symbols and the caption. */
+private val GROUP_HEIGHT = 96.dp
+
 /** A captioned group of the ribbon, as the desktop's: its tools, then its name under them. */
 @Composable
 private fun Group(caption: String, content: @Composable () -> Unit) {
     val palette = colours
-    Row(Modifier.fillMaxHeight()) {
+    Row(Modifier.height(GROUP_HEIGHT)) {
         Column(
             Modifier.fillMaxHeight().padding(horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -352,7 +425,7 @@ private fun ViewTab(state: AppState) {
         BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = sheets != null, width = 44.dp)
     }
     Group(stringResource(R.string.group_text)) {
-        BigButton("panel", stringResource(R.string.text), state::toggleText, checked = state.showText)
+        BigButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textShown)
     }
 }
 

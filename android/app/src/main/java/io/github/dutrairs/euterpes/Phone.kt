@@ -1,0 +1,308 @@
+package io.github.dutrairs.euterpes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** True where the phone's layout is shown: pages read it to narrow their margins and rows. */
+val LocalCompact = staticCompositionLocalOf { false }
+
+/** Narrower than this, the phone's layout (Material's compact width). */
+val COMPACT_WIDTH = 600.dp
+
+/** Lower than this (a phone on its side), the phone's layout too: a ribbon would fill it. */
+val COMPACT_HEIGHT = 480.dp
+
+/**
+ * The pages along a phone's bottom bar. The Tuner and the Metronome open from the bar of
+ * controls above it instead, where the metronome's tempo already is.
+ */
+private val PhonePages = RailPages.filter { it.first != Page.TUNER && it.first != Page.METRONOME }
+
+/**
+ * A phone's window, portrait first: a slim top bar (the page, its few tools, and a menu for the
+ * rest), the page, a bar of playback controls, and the pages along the bottom. The top bar and the
+ * bottom bar take the sidebar's colour, as the desktop's title row and rail frame its page.
+ */
+@Composable
+fun PhoneApp(state: AppState) {
+    val palette = colours
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(palette.sidebar)
+            .safeDrawingPadding(),
+    ) {
+        TopBar(state)
+        Column(Modifier.weight(1f).fillMaxWidth().background(palette.window)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                CurrentPage(state)
+                // Over the page, so nothing under it moves while it shows.
+                if (state.message.isNotEmpty()) Note(state.message, Modifier.align(Alignment.TopCenter))
+            }
+            PhoneTransport(state)
+        }
+        BottomBar(state)
+    }
+}
+
+/** The top bar: the page's name (the score's title on Write), its tools, and the menu. */
+@Composable
+private fun TopBar(state: AppState) {
+    val palette = colours
+    val writing = state.page == Page.WRITE && state.ready
+    val name = RailPages.firstOrNull { it.first == state.page }?.third ?: R.string.options
+    Row(
+        Modifier.fillMaxWidth().height(52.dp).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (writing && state.title.isNotEmpty()) state.title else stringResource(name),
+            Modifier.weight(1f),
+            color = palette.text,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (writing) {
+            ToolButton("write", stringResource(R.string.edit), state::toggleEditing, checked = state.editing)
+            ToolButton("undo", stringResource(R.string.undo), state::undo, enabled = state.canUndo)
+            ToolButton("redo", stringResource(R.string.redo), state::redo, enabled = state.canRedo)
+            ToolButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textView)
+            FileMenu(state)
+        }
+    }
+}
+
+/** One line of a menu: an icon and its words, greyed while it does not work yet. */
+@Composable
+private fun MenuLine(icon: String, label: Int, enabled: Boolean = true, action: () -> Unit) {
+    val palette = colours
+    val colour = if (enabled) palette.text else palette.textMuted
+    DropdownMenuItem(
+        text = { Text(stringResource(label), color = colour) },
+        leadingIcon = { ToolIcon(icon, 20.dp, colour) },
+        enabled = enabled,
+        onClick = action,
+    )
+}
+
+/** The Write page's file commands, which the tablet has at the ribbon's right. */
+@Composable
+private fun FileMenu(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        ToolButton("more", stringResource(R.string.more), { open = true })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            MenuLine("new", R.string.new_score, enabled = false) {}
+            MenuLine("open", R.string.open_score) {
+                open = false
+                state.page = Page.LIBRARY
+            }
+            MenuLine("save", R.string.save_score, enabled = false) {}
+            MenuLine("import", R.string.import_score, enabled = false) {}
+            MenuLine("export", R.string.export, enabled = false) {}
+        }
+    }
+}
+
+/**
+ * A short message floating at the top of the page, where the tablet shows it inside its bar: it
+ * takes no room, so the tabs and buttons under it stay where a finger expects them.
+ */
+@Composable
+private fun Note(text: String, modifier: Modifier) {
+    val palette = colours
+    Text(
+        text,
+        modifier
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(palette.surfaceAlt)
+            .border(1.dp, palette.border, RoundedCornerShape(8.dp))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        color = palette.textSecondary,
+        fontSize = 13.sp,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * The playback controls a phone has room for: play, stop, where the music is, the Tuner and the
+ * Metronome pages, the tempo (lit while the metronome ticks) with a small menu for it and the
+ * metronome, and the microphone and sound.
+ */
+@Composable
+private fun PhoneTransport(state: AppState) {
+    val palette = colours
+    val border = palette.border
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ToolButton(
+            if (state.playing) "pause" else "play",
+            stringResource(R.string.play_pause),
+            state::playPause,
+            enabled = state.ready && state.sheets != null,
+            tint = palette.success,
+        )
+        ToolButton("stop", stringResource(R.string.stop), state::stop, enabled = state.ready)
+        Text(
+            where(state),
+            Modifier.weight(1f).padding(start = 4.dp),
+            color = palette.text,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        ToolButton(
+            "fork",
+            stringResource(R.string.page_tuner),
+            { state.page = Page.TUNER },
+            checked = state.page == Page.TUNER,
+        )
+        // The metronome's page and its tempo sit side by side; both lit, they join as one piece.
+        val both = state.page == Page.METRONOME && state.metronomeOn
+        ToolButton(
+            "metronome",
+            stringResource(R.string.page_metronome),
+            { state.page = Page.METRONOME },
+            checked = state.page == Page.METRONOME,
+            drawn = { tint -> MetronomeIcon(state, tint) }, // its rod swings while it ticks
+            shape = if (both) RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp) else RoundedCornerShape(4.dp),
+        )
+        Box {
+            val tempo = stringResource(R.string.tempo)
+            // The same box as the bar's buttons, so their highlights match.
+            Box(
+                Modifier
+                    .clip(if (both) RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp) else RoundedCornerShape(4.dp))
+                    .background(if (state.metronomeOn) palette.accentSubtle else Color.Transparent)
+                    .clickable { open = true }
+                    .semantics { contentDescription = tempo }
+                    .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("${state.tempoPercent} %", color = palette.text, fontSize = 14.sp)
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }, containerColor = palette.surface) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
+                        Stepper(
+                            "${state.tempoPercent} %",
+                            { state.changeTempo(state.tempoPercent - 10) },
+                            { state.changeTempo(state.tempoPercent + 10) },
+                            stringResource(R.string.slower),
+                            stringResource(R.string.faster),
+                        )
+                    }
+                    CheckRow(stringResource(R.string.metronome), state.metronomeOn, state::setMetronome)
+                    CheckRow(stringResource(R.string.constant_speed), false, {}, enabled = false)
+                }
+            }
+        }
+        MicButton(state)
+        ToolButton(
+            if (state.muted) "speaker_off" else "speaker",
+            stringResource(if (state.muted) R.string.sound_muted else R.string.sound_on),
+            state::toggleMute,
+        )
+    }
+}
+
+/**
+ * The pages along the bottom, each an icon over its name, the open one on a lighter pill; the
+ * last, ≡, is Options, where Donate is too.
+ */
+@Composable
+private fun BottomBar(state: AppState) {
+    val palette = colours
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        for ((page, icon, label) in PhonePages) {
+            BottomItem(icon, stringResource(label), state.page == page, Modifier.weight(1f)) { state.page = page }
+        }
+        BottomItem("menu", stringResource(R.string.options), state.page == Page.OPTIONS, Modifier.weight(1f)) {
+            state.page = Page.OPTIONS
+        }
+    }
+}
+
+@Composable
+private fun BottomItem(icon: String, name: String, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val palette = colours
+    Column(
+        modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = name }
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .width(52.dp)
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(if (chosen) palette.surface else Color.Transparent),
+            contentAlignment = Alignment.Center,
+        ) {
+            ToolIcon(icon, 22.dp, if (chosen) palette.accent else palette.text)
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            name,
+            color = if (chosen) palette.text else palette.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+        )
+    }
+}

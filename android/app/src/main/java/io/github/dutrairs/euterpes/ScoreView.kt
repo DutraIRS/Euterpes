@@ -6,7 +6,18 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -95,6 +106,24 @@ class ScoreViewState {
         scrollY = (scrollY + focusY) * scale - focusY
         fitting = false
         clamp(sheets)
+    }
+
+    /** Move the music by a distance in pixels, as a finger drags it. */
+    fun panBy(sheets: Sheets, dx: Float, dy: Float) {
+        scrollX -= dx
+        scrollY -= dy
+        clamp(sheets)
+    }
+
+    /** A double tap: twice as close about the point, or back to a sheet's width when close. */
+    fun zoomAt(sheets: Sheets, x: Float, y: Float) {
+        val fitted = ((width - 2 * gap) / sheets.width).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        if (zoom > fitted * 1.5f) {
+            fitting = true
+            fit(sheets)
+        } else {
+            zoomBy(sheets, 2f, x, y)
+        }
     }
 
     /** The note under a point of the view: its event and note, or null. */
@@ -270,11 +299,12 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
     val palette = colours
     val view = state.view
     val sheets = state.sheets
+    val editing = state.editing
     val painter = remember {
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
     }
     val density = LocalDensity.current
-    view.gap = with(density) { 18f * this.density }
+    view.gap = with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
     // The score has its own theme, light by default whatever the program's, as on the desktop.
     val score = Light
     val inks = Inks(
@@ -305,15 +335,31 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
                 view.height = it.height
                 sheets?.let(view::clamp)
             }
-            .pointerInput(sheets) { pinch(view, sheets) }
-            .pointerInput(sheets) {
-                detectTapGestures { tapped -> // a tap chooses the note under it, or none
-                    val shown = sheets ?: return@detectTapGestures
-                    state.choose(view.noteAt(shown, tapped.x, tapped.y))
-                }
-            }
-            .scrollable(vertical, Orientation.Vertical)
-            .scrollable(horizontal, Orientation.Horizontal),
+            // The mode is a key: the same kind of handler under the same key would keep running.
+            .then(
+                if (editing) {
+                    // Editing: a tap chooses the note under it; two fingers zoom, one scrolls.
+                    Modifier
+                        .pointerInput(sheets, editing) { pinch(view, sheets) }
+                        .pointerInput(sheets, editing) {
+                            detectTapGestures { tapped ->
+                                val shown = sheets ?: return@detectTapGestures
+                                state.choose(view.noteAt(shown, tapped.x, tapped.y))
+                            }
+                        }
+                        .scrollable(vertical, Orientation.Vertical)
+                        .scrollable(horizontal, Orientation.Horizontal)
+                } else {
+                    // Reading: the music moves freely under the fingers and nothing is chosen.
+                    Modifier
+                        .pointerInput(sheets, editing) { roam(view, sheets) }
+                        .pointerInput(sheets, editing) {
+                            detectTapGestures(onDoubleTap = { at ->
+                                sheets?.let { view.zoomAt(it, at.x, at.y) }
+                            })
+                        }
+                },
+            ),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color(inks.desk))
@@ -340,6 +386,51 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
             }
         } else if (sheets == null && state.ready) {
             Text(stringResource(R.string.engraving), Modifier.align(Alignment.Center), color = palette.textMuted)
+        }
+    }
+}
+
+/**
+ * Out of editing: one finger moves the music any way and flings it on; two zoom about their
+ * middle and move it too.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.roam(
+    view: ScoreViewState,
+    sheets: Sheets?,
+) {
+    if (sheets == null) return
+    coroutineScope {
+        var flinging: Job? = null
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            flinging?.cancel() // a touch stops a fling
+            val tracker = VelocityTracker()
+            var single = true
+            while (true) {
+                val event = awaitPointerEvent()
+                val pressed = event.changes.filter { it.pressed }
+                if (pressed.isEmpty()) break
+                if (pressed.size > 1) single = false
+                val zoom = event.calculateZoom()
+                val centre = event.calculateCentroid(useCurrent = true)
+                if (zoom != 1f && centre.isSpecified) view.zoomBy(sheets, zoom, centre.x, centre.y)
+                val pan = event.calculatePan()
+                view.panBy(sheets, pan.x, pan.y)
+                pressed.firstOrNull()?.let { tracker.addPosition(it.uptimeMillis, it.position) }
+                event.changes.forEach { if (it.positionChanged()) it.consume() }
+            }
+            if (!single) return@awaitEachGesture
+            val velocity = tracker.calculateVelocity()
+            flinging = launch {
+                var last = Offset.Zero
+                Animatable(Offset.Zero, Offset.VectorConverter).animateDecay(
+                    Offset(velocity.x, velocity.y),
+                    exponentialDecay(),
+                ) {
+                    view.panBy(sheets, value.x - last.x, value.y - last.y)
+                    last = value
+                }
+            }
         }
     }
 }

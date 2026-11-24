@@ -510,15 +510,48 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
         if picture is None:
             items.append(Text(right, y, composer, COMPOSER_SIZE, Anchor.RIGHT))
             return items
-        # The picture stands over the name, both centred on one line; the pair keeps to the
-        # right margin, as the composer's name alone does.
-        ratio = options.picture_ratio(picture.path) if options.picture_ratio else PICTURE_RATIO
-        name_width = len(composer) * LETTER_WIDTH * COMPOSER_SIZE
-        middle = right - max(picture.height * ratio, name_width) / 2
-        items.append(replace(picture, x=middle))
-        y = max(y, picture.y + picture.height + PICTURE_GAP + COMPOSER_SIZE * ASCENT)
-        items.append(Text(middle, y, composer, COMPOSER_SIZE, Anchor.CENTRE))
+        foot = y - COMPOSER_SIZE * ASCENT - options.subtitle_gap  # the foot of the titles
+        items += _pictured_composer(score, options, picture, composer, right, (middle, foot, y))
     return items
+
+
+def _pictured_composer(
+    score: Score,
+    options: LayoutOptions,
+    picture: Picture,
+    composer: str,
+    right: float,
+    at: tuple[float, float, float],
+) -> list[Primitive]:
+    """The composer's picture over the name, both centred on one line at the right margin.
+
+    The picture rises beside the titles when there is room for it; on narrow paper, where the
+    titles would run into it, it stands under them. ``at`` is the titles' middle, their foot
+    and the composer's baseline without a picture.
+    """
+    middle, foot, y = at
+    ratio = options.picture_ratio(picture.path) if options.picture_ratio else PICTURE_RATIO
+    picture_width = picture.height * ratio
+    name_width = len(composer) * LETTER_WIDTH * COMPOSER_SIZE
+    centre = right - max(picture_width, name_width) / 2
+    titles = max((_width(words, size, options) for words, size in _title_lines(score)), default=0.0)
+    if centre - picture_width / 2 < middle + titles / 2 + PICTURE_GAP:
+        picture = replace(picture, y=foot + options.subtitle_gap)
+    y = max(y, picture.y + picture.height + PICTURE_GAP + COMPOSER_SIZE * ASCENT)
+    return [replace(picture, x=centre), Text(centre, y, composer, COMPOSER_SIZE, Anchor.CENTRE)]
+
+
+def _title_lines(score: Score) -> list[tuple[str, float]]:
+    """The title and the subtitle that are written, with their sizes."""
+    lines = [(score.title, TITLE_SIZE), (score.header_field("subtitle"), SUBTITLE_SIZE)]
+    return [(words, size) for words, size in lines if words]
+
+
+def _width(words: str, size: float, options: LayoutOptions) -> float:
+    """How wide words of a size are, in staff spaces: measured when the font is known."""
+    if options.text_width is not None:
+        return options.text_width(words, size)
+    return len(words) * LETTER_WIDTH * size
 
 
 PICTURE_RATIO = 0.75
