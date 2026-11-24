@@ -52,6 +52,11 @@ def _tool(name: str, tip: str, checkable: bool = False) -> QToolButton:
     return button
 
 
+TEMPO_RANGE = (25, 400)
+"""The slowest and fastest playing, in per cent of the written tempo. Every cue is given its
+exact clock time ahead of playing, so the fastest is limited by ears, not by the scheduler."""
+
+
 class TransportBar(QWidget):
     """The row of controls at the bottom of the window."""
 
@@ -84,7 +89,14 @@ class TransportBar(QWidget):
         self._tempo = QSpinBox()
         self._metronome = _tool("metronome", "", checkable=True)
         self._count_ins: list[QAction] = []
-        self._loop = _tool("loop", _("Repeat the chosen bars"), checkable=True)
+        self._loop = _tool(
+            "loop",
+            _(
+                "Repeat bars: those of the selected notes, or else the bars chosen with Alt and a"
+                " drag over the score (or in the Practice panel). They are shaded on the score."
+            ),
+            checkable=True,
+        )
         self._constant = QCheckBox(_("Constant speed"))
         self.pendulum = PendulumView(compact=True)
         self._where = QLabel()
@@ -106,7 +118,7 @@ class TransportBar(QWidget):
         self.show_metronome(False)
 
     def _build(self) -> None:
-        self._tempo.setRange(25, 200)
+        self._tempo.setRange(*TEMPO_RANGE)
         self._tempo.setSingleStep(5)
         self._tempo.setValue(100)
         self._tempo.setSuffix(" %")

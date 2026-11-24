@@ -199,3 +199,97 @@ def test_a_rehearsal_mark_is_its_letter_in_bold_inside_a_frame():
 def test_a_key_change_cancels_only_what_the_new_key_drops(change, naturals):
     glyphs = _glyphs(_items("{ " + change + " }", width=200))
     assert glyphs.count("accidentalNatural") == naturals
+
+
+def _espressivo_lines(text):
+    layout = layout_score(parse(text).score, LayoutOptions(width=120.0, title=False))
+    events = {e.id: e for e in parse(text).score.events()}
+    marked = {i for i, e in events.items() if "espressivo" in e.articulations}
+    items = [i for system in layout.systems for i in system.items]
+    lines = [i for i in items if isinstance(i, Line) and i.event_id in marked and i.x1 != i.x2]
+    heads = [i for i in items if isinstance(i, Glyph) and "notehead" in i.name]
+    return lines, heads
+
+
+def test_espressivo_is_drawn_as_a_little_crescendo_and_diminuendo():
+    """A14: \\espressivo was read but not drawn; LilyPond draws it as <> by the head."""
+    lines, heads = _espressivo_lines(r"{ c''4\espressivo d'' e'' f'' }")
+    assert len(lines) == 4
+    left = min(min(i.x1, i.x2) for i in lines)
+    right = max(max(i.x1, i.x2) for i in lines)
+    middle = (left + right) / 2
+    ends = [y for i in lines for x, y in ((i.x1, i.y1), (i.x2, i.y2)) if abs(x - left) < 1e-9]
+    widest = [y for i in lines for x, y in ((i.x1, i.y1), (i.x2, i.y2)) if abs(x - middle) < 1e-9]
+    assert len(set(ends)) == 1, "both lines start at one point: it opens"
+    assert max(widest) - min(widest) > 0.5, "and is widest in the middle"
+    head = heads[0]
+    assert left < head.x + 1.2 < right, "centred on its note"
+
+
+def test_espressivo_sits_on_the_head_side_clear_of_the_heads():
+    up, heads_up = _espressivo_lines(r"{ c'4\espressivo }")  # stem up: below
+    down, heads_down = _espressivo_lines(r"{ c'''4\espressivo }")  # stem down: above
+    assert min(min(i.y1, i.y2) for i in up) > max(h.y for h in heads_up)
+    assert max(max(i.y1, i.y2) for i in down) < min(h.y for h in heads_down)
+
+
+def _systems(text, width=120.0):
+    layout = layout_score(parse(text).score, LayoutOptions(width=width, title=False))
+    return [list(system.items) for system in layout.systems]
+
+
+def _wave(items, event_id):
+    return [
+        i
+        for i in items
+        if isinstance(i, Line) and i.event_id == event_id and i.x1 != i.x2 and i.y1 != i.y2
+    ]
+
+
+def test_a_trill_span_is_tr_and_a_wave_to_the_note_where_it_stops():
+    """A14: \\startTrillSpan and \\stopTrillSpan were read and dropped; now drawn."""
+    text = r"{ c''2\startTrillSpan d''4 e''4\stopTrillSpan f''1 }"
+    events = list(parse(text).score.events())
+    assert [e.trill_span for e in events] == [("start",), (), ("stop",), ()]
+    (items,) = _systems(text)
+    assert _glyphs(items).count("ornamentTrill") == 1
+    wave = _wave(items, events[0].id)
+    assert len(wave) >= 6
+    heads = {round(i.y, 3): i.x for i in items if isinstance(i, Glyph) and "notehead" in i.name}
+    stop_x = sorted(heads.values())[2]  # the third note, where the trill stops
+    assert max(max(i.x1, i.x2) for i in wave) < stop_x, "the wave ends before the stop note"
+    assert max(max(i.y1, i.y2) for i in wave) < min(heads), "and runs above the notes"
+
+
+def test_a_trill_span_over_a_line_break_goes_on_without_another_tr():
+    long = "c''4\\startTrillSpan " + "d''4 " * 30 + "e''4\\stopTrillSpan"
+    systems = _systems("{ " + long + " }", width=40)
+    assert len(systems) >= 2
+    start_id = next(e.id for e in parse("{ " + long + " }").score.events() if e.trill_span)
+    assert _glyphs(systems[0]).count("ornamentTrill") == 1
+    assert _wave(systems[0], start_id)
+    later = [i for s in systems[1:] for i in s]
+    assert _glyphs(later).count("ornamentTrill") == 0
+    assert any(isinstance(i, Line) and i.x1 != i.x2 and i.y1 != i.y2 for i in later)
+
+
+def test_a_staccato_sits_by_its_head_inside_the_staff_in_a_space():
+    """A14: dots were pushed outside the staff, far from low notes (Chopin bar 7, left hand)."""
+    for text in (r"{ b'4-. }", r"{ \clef bass e4-. }", r"{ d'4-- }"):
+        layout = layout_score(parse(text).score, LayoutOptions(width=120.0, title=False))
+        system = layout.systems[0]
+        top = system.staff_tops[0]
+        items = list(system.items)
+        mark = next(i for i in items if isinstance(i, Glyph) and i.name.startswith("artic"))
+        head = next(i for i in items if isinstance(i, Glyph) and "notehead" in i.name)
+        assert abs(mark.y - head.y) < 1.6, f"{text}: the mark is by its head"
+        if top < mark.y < top + 4:
+            offset = mark.y - top
+            assert abs(offset - round(offset)) > 0.3, f"{text}: never on a staff line"
+
+
+def test_an_accent_still_stands_clear_of_the_staff():
+    layout = layout_score(parse(r"{ b'4-> }").score, LayoutOptions(width=120.0, title=False))
+    system = layout.systems[0]
+    accent = next(i for i in system.items if isinstance(i, Glyph) and "Accent" in i.name)
+    assert not system.staff_tops[0] < accent.y < system.staff_tops[0] + 4

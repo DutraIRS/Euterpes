@@ -4,7 +4,7 @@
 
 ## Playing a score
 
-Press **Ctrl+Space** or the green Play button. The cursor follows the music; press again to pause. **Ctrl+.** stops and returns to the start.
+Press **Ctrl+Space** or the green Play button. The cursor follows the music; press again to pause. You can scroll while it plays (the wheel, the scroll bars, the middle button, the page arrows): the view stays where you put it, and follows the cursor again once the cursor is back in sight or after four seconds untouched. **Ctrl+.** stops and returns to the start.
 The sound comes from a built-in synthesiser, which is not a sampled orchestra. To hear something else, add [your own soundfont](#your-own-soundfont).
 
 Written positions are exact fractions of a whole note inside Euterpes; they become seconds only at the sound card, so repeats, tuplets and tempo changes stay in step.
@@ -16,9 +16,9 @@ The bar along the bottom has:
 | Control | What it does |
 |---|---|
 | Play, Stop | Start, pause and stop. |
-| Tempo | The speed as a per cent of the written tempo, 25 to 200. The score is unchanged. |
+| Tempo | The speed as a per cent of the written tempo, 25 to 400. The score is unchanged. |
 | Metronome | Starts and stops the metronome. Its arrow opens the Metronome page and sets the count-in. A small pendulum swings beside it while the metronome ticks. |
-| Loop | Repeat the chosen bars. See [Practicing](practice.md#loop). |
+| Loop | Repeat bars: those of the selected notes, or else the bars chosen with Alt and a drag over the score (or in the Practice panel). They are shaded. See [Practicing](practice.md#loop). |
 | Constant speed | Space the notes by time, so the cursor moves at one speed. |
 | Microphone | Keep the microphone closed, whatever asks for it. |
 | Sound | Silence the whole program. |

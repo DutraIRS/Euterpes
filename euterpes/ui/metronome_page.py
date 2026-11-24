@@ -184,16 +184,21 @@ class MetronomePage(QWidget):
     # The stand-alone metronome -----------------------------------------------------------
 
     def _dragged(self, tempo: float) -> None:
-        """A held stick shows the tempo it is dragged to; it clicks only once let go."""
+        """A held stick shows the tempo it is dragged to; it clicks only once let go.
+
+        Taking hold of a stick that swings silences it: a held stick does not beat (C14).
+        """
+        if self._player.pulse_running:
+            self._player.stop_pulse()
         self._set_tempo(int(tempo))
 
     def _released(self, tempo: float) -> None:
         """A stick let go: the metronome starts at that tempo, the swing from where it was."""
         self._set_tempo(int(tempo))
-        if self._on:
-            self._restart()
-        else:
+        if not self._on:
             self.set_on(True)
+        elif not self._player.playing and not self._player.pulse_running:
+            self._player.start_pulse(self.per_minute, self._beats.value())
 
     @property
     def per_minute(self) -> int:

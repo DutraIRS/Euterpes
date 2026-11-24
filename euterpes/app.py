@@ -106,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     from euterpes.ui.error_dialog import ErrorReporter
     from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
+    from euterpes.ui.single_instance import listen, message_from_args, send_to_running
     from euterpes.ui.theme import kde_file_dialogs, watch_gnome_dark_style
 
     with kde_file_dialogs():
@@ -115,6 +116,8 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     app.setDesktopFileName(APP_ID)  # Linux: the window belongs to its desktop entry
     app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
+    if send_to_running(message_from_args(args)):
+        return 0  # the running window opens the file and comes forward
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
     output, synth, volume, clock, tone = _sound()
@@ -134,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         engraver=LilyPondAdapter(settings.get(settings.LILYPOND_PATH)),
         output_latency=output.latency,
     )
+    listen(window, window.handle_launch)
     reporter = ErrorReporter(window)
     sys.excepthook = reporter.hook
     threading.excepthook = lambda failure: (

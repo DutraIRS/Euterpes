@@ -8,7 +8,7 @@ A score in Euterpes is a LilyPond `.ly` text file. You write it in two ways, sid
 
 Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.
 
-This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action.
+This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action. The **Undo** and **Redo** arrows sit at the right of the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.
 
 ## Writing in the text
 
@@ -44,10 +44,13 @@ Stop typing for a moment and the staff follows. The bottom bar plays the music y
 - **Ctrl+A** selects every note and rest (*Edit ▸ Select all notes*).
 - Click on bare staff, with no note value chosen in the palette, to deselect.
 
+**Where Play starts.** While the music is stopped or paused, a click on a note, or on the bare staff when the click does not write a note (Select mode, or no note value chosen), moves the playback cursor there, and Play starts from it. The pointer shows what a click will do: a text cursor where it moves the playback cursor, a cross where it writes a note, the arrow over a note to select.
+
 ### Move
 
 - Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
 - **Up** and **Down** move the selection a step. **Ctrl+Up** and **Ctrl+Down** move it an octave.
+- Drag a note **sideways** to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.
 
 ### The palette
 

@@ -27,12 +27,15 @@ from euterpes.core.lilypond.note_edits import (
     add_to_chord,
     clips_text,
     copy_events,
+    delete_bars,
     delete_many,
+    duplicate_bars,
     fill_rest,
     insert_after,
     insert_command,
     make_repeat,
     move,
+    move_in_time,
     move_many,
     move_to_staff,
     paste_after,
@@ -111,12 +114,15 @@ class StaffEditor(QObject):
         """A palette symbol chosen with nothing selected: the next note clicked gets it."""
         self.locked = False
         """While practicing, the staff selects but does not change the score."""
+        self.seek: Callable[[Fraction], None] = lambda _position: None
+        """Move playback to a written position: a click on the bare staff puts the cursor there."""
         view.note_pressed.connect(self._pressed)
         view.note_toggled.connect(self._toggled)
         view.rectangle_selected.connect(self._rectangle)
         view.drag_moved.connect(self._dragging)
         view.note_dragged.connect(self._dragged)
         view.staff_dragged.connect(self._staff_dragged)
+        view.note_shifted.connect(self._shifted)
         view.place_clicked.connect(self._place_clicked)
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
@@ -179,6 +185,73 @@ class StaffEditor(QObject):
             self._edit(move_many, list(self.chosen), steps, keep=True)
         else:
             self._edit(move, event_id, note, steps)
+
+    # Bars (A6) -----------------------------------------------------------------------------
+
+    def chosen_bars(self) -> tuple[int, int] | None:
+        """The first and last bar (indices) the selected notes are in, or None."""
+        score = self._document().score
+        onsets = [e.onset for e in score.events() if e.id in set(self.chosen)]
+        found = [i for i, bar in enumerate(score.bars) for o in onsets if bar.start <= o < bar.end]
+        return (min(found), max(found)) if found else None
+
+    def select_bars(self) -> None:
+        """Select every note and rest of the bars the selection is in, on every staff."""
+        bars = self.chosen_bars()
+        if bars is None:
+            self._flash(_("Select a note in each bar first"))
+            return
+        score = self._document().score
+        begin, finish = score.bars[bars[0]].start, score.bars[bars[1]].end
+        self._choose([e.id for e in score.events() if begin <= e.onset < finish])
+
+    def duplicate_bars(self) -> None:
+        """Write the bars of the selection again after themselves, on every staff."""
+        bars = self.chosen_bars()
+        if bars is None:
+            self._flash(_("Select a note in each bar first"))
+            return
+        self._edit(duplicate_bars, *bars)
+
+    def delete_bars(self) -> None:
+        """Take the bars of the selection out of the score, on every staff."""
+        bars = self.chosen_bars()
+        if bars is None:
+            self._flash(_("Select a note in each bar first"))
+            return
+        self._edit(delete_bars, *bars)
+        self._choose([])
+
+    def _shifted(self, event_id: int, position: Fraction) -> None:
+        """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""
+        score = self._document().score
+        home = next(
+            (
+                (staff_index, voice_index)
+                for staff_index, staff in enumerate(score.staves)
+                for voice_index, voice in enumerate(staff.voices)
+                if any(e.id == event_id for e in voice.events)
+            ),
+            None,
+        )
+        if home is None:
+            return
+        events = score.staves[home[0]].voices[home[1]].events
+        target = next(
+            (e for e in events if not e.grace and e.onset <= position < e.onset + e.length), None
+        )
+        if target is None or target.id == event_id:
+            return
+        self._edit(move_in_time, event_id, target.id)
+        after = self._document().score
+        if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):
+            landed = [
+                e.id
+                for e in after.staves[home[0]].voices[home[1]].events
+                if e.onset == target.onset and e.notes
+            ]
+            if landed:
+                self._choose(landed[:1])  # the moved note stays selected, where it went
 
     def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
         """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""
@@ -443,6 +516,7 @@ class StaffEditor(QObject):
             self.selected = None
             self._view.select([])
             self._view.set_cursor(place.position)
+            self.seek(place.position)  # or the next tick puts the cursor back where playback is
             return
         self._write_at(place, Duration(value))
 

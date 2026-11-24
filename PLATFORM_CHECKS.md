@@ -5,8 +5,7 @@ platform session can be done start to finish without asking what to look at. It 
 `WINDOWS_CHECKS.md` and is kept up to date with every change that touches the interface, theming,
 files, sound or packaging. Checked items are removed once the release they belong to ships.
 
-Last updated: 23 November 2026 (the Linux port, the GNOME and KDE fixes, the tutorial card's
-paragraphs).
+Last updated: 24 November 2026 (small roadmap items, section 1.6).
 
 ## How to work through it
 
@@ -101,6 +100,57 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   mark boxed and bold. TimGM6mb starts on Piano 1, in General MIDI order. MusicXML written by
   Audiveris (no MuseScore here) from three seed PDFs: every staff in time to the end. Composition:
   its window test passes and the page draws right.
+- [ ] GNOME
+- [ ] KDE
+
+### 1.6 Since 24 November (branch `roadmap-small-items`)
+
+- **Tempo up to 400 %:** the bottom bar's Tempo box reaches 400 %; play the minuet there and the
+  notes stay even, none dropped or bunched (C15).
+- **Undo and Redo with the quick tools:** two arrows right of Save at the top right of the
+  ribbon, on every tab (Write, Marks, Score, View) and on the Practice page; greyed out until a
+  change, then each takes one step. The History group is gone from the Write tab. Icons crisp at
+  100 % and 150 %, light and dark (G20).
+- **One window at a time (M5):** with Euterpes open (and minimised once, behind another window
+  once), double-click a `.ly` file in the file manager (Explorer, Nautilus, Dolphin): no second
+  window or second sound; the running window comes to the front and opens the file, asking
+  first if the score has unsaved changes. Launching Euterpes from the menu again only brings it
+  forward. On GNOME and KDE Wayland, check it really comes to the front (activation token). Also
+  the built program (installer or `.deb`), and on Windows two accounts at once do not share it.
+- **Scroll while playing (G21):** play a long score in scroll mode and in page mode; while it
+  plays, scroll away with the wheel (and a touchpad's two-finger scroll, which comes in many
+  small steps), drag the scroll bar, middle-drag, use the page arrows: the view stays put; four
+  seconds after the last move, or as soon as the cursor is on screen again, it follows again.
+- **The held stick is silent (C14):** Metronome page, Start; while it swings and clicks, press
+  the stick, drag it up or down and hold still for a few seconds: no clicks; let go: it clicks at
+  the new tempo from the side it was let go on. A plain click on the swinging stick still stops
+  it. Try with the mouse and, where there is one, a touchpad or touch screen.
+- **Loop the selected bars (B6):** on the Write page, click a note in bar 2, Shift-click one in
+  bar 3, press the Loop button (bottom bar): bars 2 and 3 shaded, Play starts at bar 2 and only
+  those bars are heard, round and round. With nothing selected, Loop repeats the bars chosen
+  with Alt and a drag. Rest the mouse on the Loop button: the tooltip says both ways.
+- **Where a click puts the cursor (A23):** stopped, Select mode: move over the bare staff (text
+  cursor I-beam), over a note (arrow); click the bare staff in bar 3: the red cursor stays there
+  and Play starts from it. Choose a note value (Write mode): the pointer is a cross on the staff
+  and a click writes. While playing, a click on the bare staff does not jump. Pointer shapes as
+  the desktop draws them (Windows, GNOME, KDE cursor themes).
+- **Espressivo and trill lines drawn (A14):** open the Chopin nocturne from the library: bar 7
+  (and 23) shows "tr" with a wavy line up to the grace notes; type `c''4\espressivo` in a score:
+  a small `<>` by the head. Both clear and crisp at 100 % and 150 %, light and dark, and in the
+  PDF export.
+- **Staccato dots by their notes (A14):** the Chopin nocturne's left hand, bars 6 to 10: each dot
+  just above its low note, not over the staff; dots inside the staff sit in a space, not on a line.
+- **Colours of your own (G22):** Options ▸ General ▸ Accent colour: pick a green; tabs, checked
+  boxes, accent buttons turn green at once; switch theme (light, dark, sepia, midnight, contrast):
+  the green stays; Text colour likewise; close and restart: kept; **Use the theme's colour**
+  undoes it. The colour picker is the desktop's own (Windows, GNOME, KDE) and opens on the
+  current colour; a very light accent gets black text on it, a dark one white.
+- **Drag a note to another beat (A19):** Select mode, the minuet's bar 2: drag the D sideways onto
+  the next G: the D is on beat 2, a rest on beat 1, the text changed to match; drag it back; Ctrl+Z
+  undoes one move. A drag of different lengths says why it is refused. With a touchpad and a
+  mouse; a slightly slanted drag should still count as sideways.
+
+- [ ] Windows
 - [ ] GNOME
 - [ ] KDE
 

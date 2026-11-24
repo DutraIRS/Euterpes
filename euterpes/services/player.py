@@ -105,8 +105,15 @@ class Player:
         return self.state is TransportState.PLAYING
 
     def play(self) -> None:
-        """Start or resume. From a stop, a count-in comes first if one is set (none by default)."""
+        """Start or resume. From a stop, a count-in comes first if one is set (none by default).
+
+        With a loop on, playing starts at the loop's start when it would start outside the
+        loop, so only the looped bars are heard (B6).
+        """
         self.stop_pulse()
+        seconds = self.loop_seconds if self._looping else None
+        if seconds is not None and not seconds[0] <= self._transport.position() < seconds[1]:
+            self._transport.seek(seconds[0])
         if self.state is TransportState.STOPPED and self._transport.position() <= 0:
             self._transport.seek(-self._count_in_seconds())
         self._transport.play()
