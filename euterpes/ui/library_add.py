@@ -15,7 +15,6 @@ from euterpes.core.midifile import write_midi
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 from euterpes.dsp.offline import render_score, write_wav
-from euterpes.services.library import Library
 from euterpes.ui import soundfonts
 from euterpes.ui.exporting import export_pdf
 
@@ -30,16 +29,6 @@ def guess_piece(text: str, fallback_title: str) -> LibraryPiece:
     title = score.title or fallback_title
     composer = score.header_field("composer")
     return LibraryPiece(slug=slug_for(composer or "unknown", title), title=title, composer=composer)
-
-
-def unique_slug(library: Library, slug: str) -> str:
-    """``slug``, or a numbered variant if the library already has a piece of that slug."""
-    if not library.has_piece(slug):
-        return slug
-    number = 2
-    while library.has_piece(f"{slug}-{number}"):
-        number += 1
-    return f"{slug}-{number}"
 
 
 def render_piece_files(

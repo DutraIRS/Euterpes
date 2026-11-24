@@ -233,7 +233,7 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
         except ImportFailedError as error:
             return _fail(f"could not read {source.name}: {error}", arguments.json)
     offscreen()
-    from euterpes.ui.library_add import guess_piece, render_piece_files, unique_slug
+    from euterpes.ui.library_add import guess_piece, render_piece_files
     from euterpes.ui.score_view import load_music_font
 
     piece = guess_piece(text, source.stem)
@@ -245,7 +245,7 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
         title = arguments.title or piece.title
         composer = arguments.composer or piece.composer
         piece = replace(piece, title=title, composer=composer, slug=slug_for(composer, title))
-    piece = piece.with_slug(unique_slug(library, piece.slug))
+    piece = piece.with_slug(library.unique_slug(piece.slug))
     folder = "/".join(slugify(name) for name in (arguments.folder or "").split("/") if name)
     with tempfile.TemporaryDirectory(prefix="euterpes-cli-") as scratch:
         files = render_piece_files(piece, text, load_music_font(), Path(scratch))

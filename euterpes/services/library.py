@@ -45,6 +45,15 @@ class Library:
         """Whether a piece of this slug is already in the library."""
         return self.find(slug) is not None
 
+    def unique_slug(self, slug: str) -> str:
+        """``slug``, or a numbered variant if the library already has a piece of that slug."""
+        if not self.has_piece(slug):
+            return slug
+        number = 2
+        while self.has_piece(f"{slug}-{number}"):
+            number += 1
+        return f"{slug}-{number}"
+
     def add_piece(
         self,
         piece: LibraryPiece,

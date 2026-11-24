@@ -21,7 +21,7 @@ from euterpes.paths import ensure_dir
 from euterpes.services.library import Library
 from euterpes.ui import library_seed
 from euterpes.ui.background import run_in_background
-from euterpes.ui.library_add import guess_piece, render_piece_files, unique_slug
+from euterpes.ui.library_add import guess_piece, render_piece_files
 from euterpes.ui.library_add_dialog import LibraryPieceDialog
 from euterpes.ui.library_page import LibraryPage
 from euterpes.ui.library_setup_dialog import LibrarySetupDialog
@@ -99,7 +99,7 @@ class LibraryController(QObject):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         piece = dialog.piece().with_formats(frozenset())
-        piece = piece.with_slug(unique_slug(library, piece.slug))
+        piece = piece.with_slug(library.unique_slug(piece.slug))
         folder = "/".join(slugify(name) for name in dialog.folder().split("/") if name.strip())
         self._work(
             _("Adding {name}…").format(name=piece.title),

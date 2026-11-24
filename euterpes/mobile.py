@@ -12,6 +12,7 @@ One score is open at a time; its parsed form and its timeline are kept here betw
 from __future__ import annotations
 
 import json
+import tempfile
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -38,6 +39,7 @@ from euterpes.core.engraving import (
 from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, slugify
 from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.lilypond.commands import run
 from euterpes.core.lilypond.note_edits import Clip, EditError
 from euterpes.core.metronome import TapTempo, marking
@@ -80,6 +82,9 @@ class _Open:
 
 
 _open: _Open | None = None
+_own: str | None = None
+"""The slug of the player's own piece that is open, which Save writes back to; None for a new
+score or a bundled piece, which are saved as a new piece under a title."""
 _taps = TapTempo()
 _clips: list[Clip] = []
 """What Copy last kept, to paste."""
@@ -151,16 +156,74 @@ def _piece(piece: LibraryPiece) -> dict[str, Any]:
     }
 
 
+MY_SCORES = "my-scores"
+"""The library folder the player's own scores are saved in: "My Scores" on the screen."""
+
+
 def open_piece(slug: str) -> str:
     """Open a library piece's LilyPond text, as :func:`open_text` does.
+
+    A piece of the player's own (under :data:`MY_SCORES`) is saved back where it is; a bundled
+    piece opens as a copy, as on the desktop, so saving it keeps the original. The JSON says
+    which, as ``own``.
 
     Raises:
         FileNotFoundError: If the library has no LilyPond text for the piece.
     """
-    path = library().path_of(slug, SCORE_SUFFIX.lstrip("."))
+    global _own
+    shelf = library()
+    path = shelf.path_of(slug, SCORE_SUFFIX.lstrip("."))
     if path is None:
         raise FileNotFoundError(f"the library has no score for {slug}")
-    return open_text(path.read_text(encoding="utf-8"), str(path.parent))
+    shown = json.loads(open_text(path.read_text(encoding="utf-8"), str(path.parent)))
+    _own = slug if MY_SCORES in path.relative_to(shelf.root).parts else None
+    return json.dumps({**shown, "own": _own is not None})
+
+
+def new_score() -> str:
+    """Start a new score from the desktop's own, as :func:`open_text` does."""
+    global _own
+    _own = None
+    return open_text(BLANK_SCORE)
+
+
+def save_score(text: str) -> str:
+    """Save the text over the player's own piece that is open. Returns JSON with its slug.
+
+    Raises:
+        RuntimeError: If the score is new or a bundled piece: it needs :func:`save_new` first.
+    """
+    path = library().path_of(_own, SCORE_SUFFIX.lstrip(".")) if _own else None
+    if path is None:
+        raise RuntimeError("the score is not one of the player's own yet")
+    path.write_text(text, encoding="utf-8")
+    return json.dumps({"slug": _own})
+
+
+def save_new(text: str, title: str) -> str:
+    """Save the text as a new piece of the player's own, under :data:`MY_SCORES`.
+
+    The pictures beside the score come too, so a copy of a bundled piece still shows them.
+    Later saves go to the new piece. Returns JSON with its slug and title.
+    """
+    global _own, _open
+    shelf = library()
+    name = title.strip() or "Score"
+    piece = LibraryPiece(
+        slug=shelf.unique_slug(slugify(name) or "score"),
+        title=name,
+        composer=parse(text).score.header_field("composer"),
+    )
+    folder = _open.folder if _open is not None else None
+    pictures = sorted(folder.glob("*.png")) if folder is not None else []
+    with tempfile.TemporaryDirectory(prefix="euterpes-save-") as scratch:
+        written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
+        written.write_text(text, encoding="utf-8")
+        shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, MY_SCORES, pictures)
+    _own = piece.slug
+    if _open is not None:  # its pictures are now looked for in the new piece's folder
+        _open = replace(_open, folder=shelf.find(piece.slug))
+    return json.dumps({"slug": piece.slug, "title": name})
 
 
 # The score ----------------------------------------------------------------------------------

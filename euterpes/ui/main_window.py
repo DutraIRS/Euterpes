@@ -54,6 +54,7 @@ from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.lilypond.editing import TextEdit, insert_staff, part_text, staff_text
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.midifile import write_midi
@@ -1319,7 +1320,7 @@ class MainWindow(QMainWindow):
         """Start an empty score."""
         if self._confirm_discard():
             self._picture_folder = None
-            self._session.new('\\version "2.26.0"\n\n\\relative c\' {\n  c4 d e f | g1\n}\n')
+            self._session.new(BLANK_SCORE)
             self._show_text(self._session.text)
 
     def open_dialog(self) -> None:

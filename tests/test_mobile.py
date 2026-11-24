@@ -33,6 +33,7 @@ from tests.builders import minuet, simple_score
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """The app's private folder in a temporary place, and no score open."""
     monkeypatch.setattr(mobile, "_open", None)
+    monkeypatch.setattr(mobile, "_own", None)
     names = json.loads(mobile.bootstrap(str(tmp_path)))
     assert names["name"] == "Euterpes"
     yield tmp_path
@@ -245,3 +246,42 @@ def test_typed_text_is_read_again():
     shown = json.loads(mobile.set_text(r"\relative c' { c4 d e }"))
     assert shown["problems"] == 0
     assert len(list(mobile._current().score.events())) == 3
+
+
+def test_new_starts_from_the_desktop_s_blank_score(home):
+    from euterpes.core.lilypond.blank import BLANK_SCORE
+
+    shown = json.loads(mobile.new_score())
+    assert shown["text"] == BLANK_SCORE and shown["problems"] == 0
+    with pytest.raises(RuntimeError):
+        mobile.save_score(BLANK_SCORE)  # a new score has no place yet: it needs a title
+
+
+def test_a_new_score_saved_under_a_title_becomes_the_player_s_own_and_saves_back(home):
+    mobile.new_score()
+    saved = json.loads(mobile.save_new("{ c'1 }", "My First Song"))
+    assert saved == {"slug": "my-first-song", "title": "My First Song"}
+    path = home / "Euterpes" / "Library" / "my-scores" / "my-first-song" / "my-first-song.ly"
+    assert path.read_text(encoding="utf-8") == "{ c'1 }"
+    mobile.save_score("{ d'1 }")
+    assert path.read_text(encoding="utf-8") == "{ d'1 }"
+    tree = json.loads(mobile.library_tree())
+    mine = next(folder for folder in tree["folders"] if folder["name"] == "My Scores")
+    assert mine["pieces"][0]["title"] == "My First Song"
+    # Opened again from the library, it still saves back where it is.
+    assert json.loads(mobile.open_piece("my-first-song"))["own"] is True
+    mobile.save_score("{ e'1 }")
+    assert path.read_text(encoding="utf-8") == "{ e'1 }"
+
+
+def test_a_bundled_piece_opens_as_a_copy_and_keeps_its_pictures_when_saved(home):
+    assert json.loads(mobile.open_piece("seikilos-epitaph"))["own"] is False
+    with pytest.raises(RuntimeError):
+        mobile.save_score("{ c'1 }")  # the bundled original is never written over
+    text = json.loads(mobile.open_piece("seikilos-epitaph"))["text"]
+    saved = json.loads(mobile.save_new(text, "The Epitaph of Seikilos"))
+    assert saved["slug"] == "the-epitaph-of-seikilos"
+    folder = home / "Euterpes" / "Library" / "my-scores" / saved["slug"]
+    assert (folder / "seikilos.png").is_file()
+    again = json.loads(mobile.save_new(text, "The Epitaph of Seikilos"))
+    assert again["slug"] == "the-epitaph-of-seikilos-2"  # a second copy keeps the first

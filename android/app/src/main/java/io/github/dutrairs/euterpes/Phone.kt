@@ -93,7 +93,12 @@ private fun TopBar(state: AppState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            if (writing && state.title.isNotEmpty()) state.title else stringResource(name),
+            // As the desktop's window title: a star while the score has unsaved changes.
+            if (writing) {
+                (if (state.dirty) "*" else "") + state.title.ifEmpty { stringResource(R.string.untitled) }
+            } else {
+                stringResource(name)
+            },
             Modifier.weight(1f),
             color = palette.text,
             fontSize = 18.sp,
@@ -131,12 +136,18 @@ private fun FileMenu(state: AppState) {
     Box {
         ToolButton("more", stringResource(R.string.more), { open = true })
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            MenuLine("new", R.string.new_score, enabled = false) {}
+            MenuLine("new", R.string.new_score) {
+                open = false
+                state.newScore()
+            }
             MenuLine("open", R.string.open_score) {
                 open = false
                 state.page = Page.LIBRARY
             }
-            MenuLine("save", R.string.save_score, enabled = false) {}
+            MenuLine("save", R.string.save_score) {
+                open = false
+                state.saveScore()
+            }
             MenuLine("import", R.string.import_score, enabled = false) {}
             MenuLine("export", R.string.export, enabled = false) {}
         }

@@ -161,3 +161,16 @@ def test_only_an_empty_category_is_removed(tmp_path):
     with contextlib.suppress(OSError):
         library.remove_folder(("romantic",))
     assert library.has_piece("chopin-nocturne")
+
+
+def test_unique_slug_is_unchanged_when_the_library_does_not_have_it(tmp_path):
+    library = Library(tmp_path)
+    assert library.unique_slug("a-piece") == "a-piece"
+
+
+def test_unique_slug_is_numbered_when_the_slug_is_already_taken(tmp_path):
+    library = Library(tmp_path)
+    library.add_piece(LibraryPiece(slug="a-piece", title="T", composer="C"), {})
+    assert library.unique_slug("a-piece") == "a-piece-2"
+    library.add_piece(LibraryPiece(slug="a-piece-2", title="T", composer="C"), {})
+    assert library.unique_slug("a-piece") == "a-piece-3"

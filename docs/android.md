@@ -27,6 +27,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the score: out of Edit, one finger moves the music any way and flings it on, two pinch, a
   double tap zooms in or back to the sheet's width, and nothing is chosen. A phone shows the
   ribbon's tabs only in Edit.
+- **New and Save**, as on the desktop: New starts from the desktop's short melody; a bundled
+  piece opens as a copy, so its first Save asks for a title and keeps it as the player's own
+  under *My Scores* in the library (its pictures with it), and later saves write back there. A
+  star before the title marks unsaved changes, and New or opening a piece asks first whether to
+  save them.
 - **Library:** the bundled pieces, copied into the app's storage on first start, as the
   desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.
 - **Metronome:** the desktop's pendulum. Drag the stick to set the tempo (silent while held,
@@ -55,7 +60,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   under the tree; the Metronome's and Tuner's controls wrap.
 
 Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing several notes at
-once, saving and new scores, Practice, Composition, the desktop's
+once, Practice, Composition, the desktop's
 own synthesiser and soundfonts (playback uses Android's General MIDI synthesiser), the tuner's
 chart and session summary, import and export, scroll and follow modes, translations, and a phone
 on its side laid out for landscape

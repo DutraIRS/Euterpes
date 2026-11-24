@@ -245,30 +245,108 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
 
     /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
-    fun openPiece(slug: String, showWrite: Boolean = true, announce: Boolean = true) =
+    fun openPiece(slug: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
         scope.launch {
-            stop()
-            engraving = true
-            val opened = guarded { JSONObject(Core.call("open_piece", slug)) }
-            if (opened == null) {
-                engraving = false
-                return@launch
-            }
-            title = opened.getString("title")
-            scoreText = opened.getString("text")
-            textVersion++
-            undone.clear() // a new score starts a new history
-            redone.clear()
-            canUndo = false
-            canRedo = false
-            chosen = emptyList()
-            problems = opened.getInt("problems")
-            if (showWrite) page = Page.WRITE
-            engrave()
-            prepareMidi()
+            val opened = guarded { JSONObject(Core.call("open_piece", slug)) } ?: return@launch
+            begin(opened, opened.optBoolean("own"), showWrite)
             if (announce) flash(context.getString(R.string.opened, title))
-            if (problems > 0) flash(context.getString(R.string.problems, problems))
         }
+    }
+
+    /** Start a new score from the desktop's own, once the open one's changes are seen to. */
+    fun newScore() = whenSaved {
+        scope.launch {
+            val opened = guarded { JSONObject(Core.call("new_score")) } ?: return@launch
+            begin(opened, own = false, showWrite = true)
+            title = ""
+        }
+    }
+
+    /** Show a score just opened: its text with a new history, engraved and ready to play. */
+    private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean) {
+        stop()
+        title = opened.getString("title")
+        scoreText = opened.getString("text")
+        savedText = scoreText
+        ownPiece = own
+        textVersion++
+        undone.clear() // a new score starts a new history
+        redone.clear()
+        canUndo = false
+        canRedo = false
+        chosen = emptyList()
+        problems = opened.getInt("problems")
+        if (showWrite) page = Page.WRITE
+        engrave()
+        prepareMidi()
+        if (problems > 0) flash(context.getString(R.string.problems, problems))
+    }
+
+    // Saving --------------------------------------------------------------------------------
+
+    /** The text as last opened or saved: the score has changes while its text differs. */
+    private var savedText by mutableStateOf("")
+
+    /** Whether the open score is one of the player's own, which Save writes back to. */
+    private var ownPiece = false
+    val dirty: Boolean get() = scoreText != savedText
+
+    /** What waits on the question "Save the changes?": New, or another piece to open. */
+    var confirming by mutableStateOf<(() -> Unit)?>(null)
+    private var afterSave: (() -> Unit)? = null
+
+    /** Do something that replaces the score, asking first if its changes are unsaved. */
+    private fun whenSaved(action: () -> Unit) {
+        if (dirty) confirming = action else action()
+    }
+
+    /** The answer to "Save the changes?": save then go on, go on without saving, or stay. */
+    fun answerConfirm(save: Boolean?) {
+        val action = confirming ?: return
+        confirming = null
+        when (save) {
+            true -> saveScore(then = action)
+            false -> action()
+            null -> Unit
+        }
+    }
+
+    /** Save the score: over the player's own piece, or under a title asked for first. */
+    fun saveScore(then: (() -> Unit)? = null) {
+        if (!ownPiece) {
+            afterSave = then
+            asking = SAVE_AS
+            return
+        }
+        val text = scoreText
+        scope.launch {
+            guarded { Core.call("save_score", text) } ?: return@launch
+            savedText = text
+            flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
+            then?.invoke()
+        }
+    }
+
+    /** Save the score as a new piece of the player's own, under "My Scores", with a title. */
+    fun saveAs(name: String) {
+        val text = scoreText
+        val then = afterSave
+        afterSave = null
+        scope.launch {
+            val saved = guarded { JSONObject(Core.call("save_new", text, name)) } ?: return@launch
+            savedText = text
+            ownPiece = true
+            title = saved.getString("title")
+            loadLibrary()
+            flash(context.getString(R.string.saved, title))
+            then?.invoke()
+        }
+    }
+
+    /** A save under a title was called off: what waited on it waits no more. */
+    fun cancelSaveAs() {
+        afterSave = null
+    }
 
     /**
      * Engrave the open score; a new score starts fitted at its top, an edited one stays put.
@@ -695,6 +773,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** Commands that ask for something first: words, a tempo, a metre, a key. */
         val ASKED = setOf("text", "tempo", "time other", "key other")
+
+        /** The question Save asks of a score that is not yet one of the player's own. */
+        const val SAVE_AS = "save as"
 
         /** How many steps Undo goes back. */
         const val HISTORY = 100

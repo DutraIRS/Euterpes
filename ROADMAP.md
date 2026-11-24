@@ -683,12 +683,14 @@ in the piece's folder. Everything must work on Windows, Linux, Android and iOS.
   themes; see [docs/android.md](docs/android.md). *Part two:* editing on the staff with the
   desktop's palette and commands (shared in `core/symbols.py` and `core/lilypond/commands.py`),
   Undo and Redo, the editable text. *Phones, part one (portrait first, one app switching layout
-  below 600 dp wide or 480 dp high):* pages along the bottom with a ≡ menu (Composition, Donate,
-  Options), a slim top bar, the ribbon's tabs as a panel over the bottom bar, the text in place of
-  the score, and the score reflowed on narrow paper (100 mm) so the staff stays readable
-  ([android/PHONES.md](android/PHONES.md)). Open: saving and new scores, Practice, Composition,
-  listening, the desktop's synthesiser, import and export, Scroll and Follow; iOS (the core and
-  the layouts carry over; the screens and Chaquopy do not).
+  below 600 dp wide or 480 dp high):* Write, Practice, Composition, Library and Options along
+  the bottom, the Tuner and the Metronome from the bar of controls, a slim top bar, Edit or read,
+  the ribbon's tabs as a panel, the text in place of the score, and the score reflowed on narrow
+  paper (100 mm) so the staff stays readable ([android/PHONES.md](android/PHONES.md)). *Part
+  three:* the tuner listens (the desktop's YIN tracker, in Kotlin), the microphone's global mute,
+  Options as a page, an adaptive icon; New and Save, scores kept under *My Scores* in the library.
+  Open: lyrics and titles, Practice, Composition, the desktop's synthesiser, import and export,
+  Scroll and Follow; iOS (the core and the layouts carry over; the screens and Chaquopy do not).
 - [ ] **M3 Digital instruments by USB and Bluetooth** for practice, writing and composition.
   USB MIDI works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface,
   which the current MIDI library does not reach.

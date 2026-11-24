@@ -2,6 +2,7 @@ package io.github.dutrairs.euterpes
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,10 +31,15 @@ private val METRE = Regex("""\d+(\+\d+)*/\d+""")
  */
 @Composable
 fun AskDialog(state: AppState) {
+    ConfirmDialog(state)
     val asked = state.asking ?: return
     val close = { state.asking = null }
     if (asked == "key other") {
         KeyDialog(state, close)
+        return
+    }
+    if (asked == AppState.SAVE_AS) {
+        SaveDialog(state, close)
         return
     }
     val (title, prompt) = when (asked) {
@@ -125,6 +131,73 @@ private fun KeyDialog(state: AppState, close: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = close) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
+}
+
+/** Save's question for a score not yet the player's own: the title it is kept under. */
+@Composable
+private fun SaveDialog(state: AppState, close: () -> Unit) {
+    val palette = colours
+    var written by remember { mutableStateOf(state.title) }
+    val cancel = {
+        close()
+        state.cancelSaveAs()
+    }
+    AlertDialog(
+        onDismissRequest = cancel,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.save_title), color = palette.text) },
+        text = {
+            Column {
+                Text(stringResource(R.string.save_prompt), color = palette.textSecondary, fontSize = 14.sp)
+                OutlinedTextField(
+                    value = written,
+                    onValueChange = { written = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    close()
+                    state.saveAs(written)
+                },
+                enabled = written.isNotBlank(),
+            ) { Text(stringResource(R.string.save_score), color = palette.accent) }
+        },
+        dismissButton = {
+            TextButton(onClick = cancel) { Text(stringResource(R.string.cancel), color = palette.textSecondary) }
+        },
+    )
+}
+
+/** The desktop's question before the score is replaced: save the changes, drop them, or stay. */
+@Composable
+private fun ConfirmDialog(state: AppState) {
+    if (state.confirming == null) return
+    val palette = colours
+    val name = state.title.ifEmpty { stringResource(R.string.untitled) }
+    AlertDialog(
+        onDismissRequest = { state.answerConfirm(null) },
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.confirm_title, name), color = palette.text) },
+        confirmButton = {
+            TextButton(onClick = { state.answerConfirm(true) }) {
+                Text(stringResource(R.string.save_score), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { state.answerConfirm(null) }) {
+                    Text(stringResource(R.string.cancel), color = palette.textSecondary)
+                }
+                TextButton(onClick = { state.answerConfirm(false) }) {
+                    Text(stringResource(R.string.discard), color = palette.textSecondary)
+                }
+            }
         },
     )
 }
