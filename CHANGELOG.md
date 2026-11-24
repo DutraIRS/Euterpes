@@ -34,6 +34,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The Loop button repeats the bars of the selected notes when notes are selected, and otherwise
+  the bars chosen with Alt and a drag or in the Practice panel; its tooltip and the docs say so,
+  and the bars are shaded. Play with a loop on starts at the loop when it would start outside
+  it, so only the looped bars are heard (B6).
 - One window at a time (M5): opening a `.ly` file, or Euterpes itself, while it runs hands the
   file to the running window, which asks to save unsaved changes, opens it and comes forward
   (with the desktop's activation token on Wayland). A second program no longer starts with its

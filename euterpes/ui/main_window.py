@@ -284,7 +284,9 @@ class MainWindow(QMainWindow):
             listener,
             progress,
         )
-        self._loop = LoopController(self._panel.loop, player, self._view, self._bar)
+        self._loop = LoopController(
+            self._panel.loop, player, self._view, self._bar, self._selected_onsets
+        )
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._export_menu = QMenu(_("Export"), self)
@@ -1312,6 +1314,11 @@ class MainWindow(QMainWindow):
         )
         if name:
             self.open_path(Path(name))
+
+    def _selected_onsets(self) -> list[Fraction]:
+        """Where the notes selected on the staff are written, for the Loop button."""
+        chosen = set(self._staff_editor.chosen)
+        return [event.onset for event in self._document.score.events() if event.id in chosen]
 
     def handle_launch(self, message: dict[str, object]) -> None:
         """Another launch of Euterpes asked for this window: come forward, open its file."""

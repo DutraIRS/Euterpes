@@ -1,8 +1,14 @@
-"""Connects the loop box, the Loop button and the score to the player's loop."""
+"""Connects the loop box, the Loop button and the score to the player's loop.
+
+Which bars repeat, in the order a person would try it: switched on with notes selected, the
+Loop button repeats the bars those notes are in; otherwise the bars last chosen, by Alt and a
+drag over the score or in the Practice panel. Either way the bars are shaded on the score.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from fractions import Fraction
 
 from PySide6.QtCore import QObject
 
@@ -17,8 +23,17 @@ from euterpes.ui.transport_bar import TransportBar
 class LoopController(QObject):
     """Repeats the bars chosen in the loop box, or with Alt on the score, while playing."""
 
-    def __init__(self, box: LoopBox, player: Player, view: ScoreView, bar: TransportBar) -> None:
+    def __init__(
+        self,
+        box: LoopBox,
+        player: Player,
+        view: ScoreView,
+        bar: TransportBar,
+        selection: Callable[[], Sequence[Fraction]] = tuple,
+    ) -> None:
         super().__init__(box)
+        self._selection = selection
+        """The written positions of the selected notes, whose bars the Loop button repeats."""
         self._box = box
         self._player = player
         self._view = view
@@ -26,7 +41,7 @@ class LoopController(QObject):
         self._bars: Sequence[Bar] = ()
         self._applied: tuple[LoopRegion | None, Ramp | None] | None = None
         box.changed.connect(self.apply)
-        bar.loop_toggled.connect(box.set_enabled)
+        bar.loop_toggled.connect(self._switched)
         view.bars_chosen.connect(self._chosen)
 
     def set_score(self, score: Score) -> None:
@@ -54,3 +69,15 @@ class LoopController(QObject):
         self._box.set_bars(self._bars[first].number, self._bars[last].number)
         self._box.set_enabled(True)
         self.apply()
+
+    def _switched(self, on: bool) -> None:
+        """The Loop button: switched on, it repeats the bars of the selected notes, if any."""
+        if on:
+            self._choose_selected_bars()
+        self._box.set_enabled(on)
+
+    def _choose_selected_bars(self) -> None:
+        onsets = list(self._selection())
+        found = [i for i, bar in enumerate(self._bars) for o in onsets if bar.start <= o < bar.end]
+        if found:
+            self._box.set_bars(self._bars[min(found)].number, self._bars[max(found)].number)

@@ -125,6 +125,10 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   the stick, drag it up or down and hold still for a few seconds: no clicks; let go: it clicks at
   the new tempo from the side it was let go on. A plain click on the swinging stick still stops
   it. Try with the mouse and, where there is one, a touchpad or touch screen.
+- **Loop the selected bars (B6):** on the Write page, click a note in bar 2, Shift-click one in
+  bar 3, press the Loop button (bottom bar): bars 2 and 3 shaded, Play starts at bar 2 and only
+  those bars are heard, round and round. With nothing selected, Loop repeats the bars chosen
+  with Alt and a drag. Rest the mouse on the Loop button: the tooltip says both ways.
 
 - [ ] Windows
 - [ ] GNOME

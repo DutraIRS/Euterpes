@@ -43,10 +43,11 @@ Every note you play reaches the program a few milliseconds late, and the delay d
 
 Repeat the bars you find hard.
 
-1. Hold **Alt** and click or drag over the bars of the score; or set *From bar* and *to* in the panel.
-2. Press the **Loop** button in the bottom bar, or tick **Repeat bars**.
+**The quickest way:** select the notes (click one, Shift-click another), then press the **Loop** button in the bottom bar. The bars those notes are in repeat.
 
-The bars are shaded, and playback jumps back to their start whenever it reaches their end, in plain playback too.
+**Other ways:** hold **Alt** and click or drag over the bars of the score, or set *From bar* and *to* in the panel; then press **Loop**, or tick **Repeat bars**. With no notes selected, Loop repeats the bars chosen this way (bars 1 to 4 if none ever were).
+
+The repeating bars are shaded on the score, and playback jumps back to their start whenever it reaches their end, in plain playback too.
 
 Tick **Start slower, then speed up** to *Begin at* a per cent of the written tempo and be *Faster by* a step *each time*, up to 100 per cent. The Tempo box applies again when the loop is off.
 

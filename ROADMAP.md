@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 17 more thought done (14 %), 43 to do (34 %). Done in all: 66 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 18 more thought done (14 %), 42 to do (34 %). Done in all: 66 %.
 
 ## A. Writing on the staff (M4)
 
@@ -196,13 +196,21 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
 - [x] **B4 Each switch on its own**, remembered, in both Wait for me and Keep tempo.
 - [x] **B5 Delay calibration** by tapping along with clicks. (Not re-checked in the window;
   its UI tests pass, 2026-11-23.)
-- [ ] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
+- [x] **B6 Loop**, optionally starting slower and speeding up each pass. (Not re-checked in
   the window; its UI tests pass, 2026-11-23.) *Reopened 2026-11-23* (user: "the repeat chosen
   bars button near play and stop intrigues me, I can't discover how it decides which are the
   selected bars"): find out and make it plain. The bars to loop must be choosable in a way one
   can see (select notes or bars, or drag over the bar numbers), drawn on the score while looping,
   and the button's tooltip and the docs must say how. *Done when* a UI test chooses bars the way
   the tooltip says and hears only them, and a screenshot shows the chosen bars marked.
+  *Done 2026-11-24:* it used the Practice panel's *From bar* and *to* (bars 1 to 4 at first),
+  set there or by Alt and a drag, and nothing said so. Now the Loop button, switched on with
+  notes selected, repeats their bars; otherwise the bars chosen before. The tooltip and the
+  docs (Practicing ▸ Loop, Playback) say both, the bars are shaded, and Play starts at the
+  loop when it would start outside it (it played from bar 1 to the loop first). A window test
+  selects notes in bars 2 and 3, presses Loop and hears only their pitches, a player test starts
+  at the loop; an offscreen screenshot shows bars 2 and 3 shaded. Not yet tried by hand
+  (PLATFORM_CHECKS 1.6).
 - [x] **B7 Where it is hard, and what to practice**, from counts kept on this computer.
   (Not re-checked.)
 - [✓] **B7a Effects, as in Guitar Hero and Trombone Champ.** Halo, glow, sparks, stars and
