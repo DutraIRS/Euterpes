@@ -271,3 +271,25 @@ def test_a_trill_span_over_a_line_break_goes_on_without_another_tr():
     later = [i for s in systems[1:] for i in s]
     assert _glyphs(later).count("ornamentTrill") == 0
     assert any(isinstance(i, Line) and i.x1 != i.x2 and i.y1 != i.y2 for i in later)
+
+
+def test_a_staccato_sits_by_its_head_inside_the_staff_in_a_space():
+    """A14: dots were pushed outside the staff, far from low notes (Chopin bar 7, left hand)."""
+    for text in (r"{ b'4-. }", r"{ \clef bass e4-. }", r"{ d'4-- }"):
+        layout = layout_score(parse(text).score, LayoutOptions(width=120.0, title=False))
+        system = layout.systems[0]
+        top = system.staff_tops[0]
+        items = list(system.items)
+        mark = next(i for i in items if isinstance(i, Glyph) and i.name.startswith("artic"))
+        head = next(i for i in items if isinstance(i, Glyph) and "notehead" in i.name)
+        assert abs(mark.y - head.y) < 1.6, f"{text}: the mark is by its head"
+        if top < mark.y < top + 4:
+            offset = mark.y - top
+            assert abs(offset - round(offset)) > 0.3, f"{text}: never on a staff line"
+
+
+def test_an_accent_still_stands_clear_of_the_staff():
+    layout = layout_score(parse(r"{ b'4-> }").score, LayoutOptions(width=120.0, title=False))
+    system = layout.systems[0]
+    accent = next(i for i in system.items if isinstance(i, Glyph) and "Accent" in i.name)
+    assert not system.staff_tops[0] < accent.y < system.staff_tops[0] + 4

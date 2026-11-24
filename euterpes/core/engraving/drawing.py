@@ -189,6 +189,9 @@ TRILL_WAVE = 0.35
 TRILL_DEPTH = 0.3
 """How far each stroke of the wave climbs or falls."""
 
+INSIDE_STAFF = frozenset({"staccato", "staccatissimo", "tenuto", "portato"})
+"""Marks that sit by the head even inside the staff, in a space, as LilyPond sets them."""
+
 ESPRESSIVO_WIDTH = 2.4
 """How wide the espressivo's two little hairpins are together, in staff spaces."""
 ESPRESSIVO_HALF = 0.4
@@ -549,13 +552,18 @@ class SystemDrawer:
         ys = [y_of(position, top) for position in positions(event, item.staff)]
         side = ARTICULATION_SIDES["below" if up else "above"]
         reach = max(ys) if up else min(ys)
-        reach = max(reach, top + 4.0) if up else min(reach, top)  # clear the staff itself
+        inside = all(name in INSIDE_STAFF for name in event.articulations if name in side)
+        if not inside:  # accents and the like stand clear of the staff itself
+            reach = max(reach, top + 4.0) if up else min(reach, top)
         towards = 1.0 if up else -1.0
         last = 0.0  # the height of the previous mark on the head side
         for name in event.articulations:
             if name in side:
                 glyph_box = metrics.box(side[name])
                 reach += towards * max(0.9, last + 0.2)
+                on_line = abs((reach - top) - round(reach - top)) < 0.2
+                if inside and top < reach < top + 4.0 and on_line:
+                    reach += towards * 0.5  # inside the staff, in a space, never on a line
                 self._add(Glyph(centre - glyph_box.width / 2, reach, side[name], 1.0, event.id))
                 last = glyph_box.height
             elif name == "espressivo":

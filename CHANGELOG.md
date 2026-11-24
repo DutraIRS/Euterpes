@@ -54,6 +54,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Staccato, staccatissimo, tenuto and portato marks were always pushed outside the staff, so a
+  dot on a low note with its stem down floated over the top line, far from it (the Chopin's left
+  hand); they now sit by the head, inside the staff in a space. Accents stay outside (A14).
 - Tuplet numbers were drawn in an order that depended on memory addresses (sorted by `id()` of
   their voice), so the engraver's display list, and the golden-list test, changed with what had
   run before; they are now sorted by staff and voice (J5).

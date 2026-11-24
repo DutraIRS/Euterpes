@@ -27,7 +27,7 @@ confirmation. `[ ]` to do, including what is partly done (its notes say how far)
 seen working in the real window (offscreen probe and screenshot) on the date given. Screenshots
 the user attached are in the repository root (`image.png` to `image-4.png`), not committed.
 
-**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 21 more thought done (17 %), 39 to do (31 %). Done in all: 69 %.
+**Count (2026-11-24):** 65 of 125 done beyond doubt (52 %), 22 more thought done (18 %), 38 to do (30 %). Done in all: 70 %.
 
 ## A. Writing on the staff (M4)
 
@@ -116,7 +116,7 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
 - [ ] **A13 Formulas, sections and tables in Write mode.** Mathematics in TeX notation in
   annotations and between the music, as pictures (ADR 6, L3); sections and tables as markup.
   Depends on L.
-- [ ] **A14 Engraving.** Ticked before 2026-11-21: tuplets and complex rhythms (nested
+- [x] **A14 Engraving.** Ticked before 2026-11-21: tuplets and complex rhythms (nested
   tuplets fixed), articulation and dynamics placement, slurs and ties, ornaments and grace
   notes, ties across system breaks. *Checked 2026-11-21:* ornaments, bowings, mutes, mid-bar
   clef changes, grace notes and their beams. Open: `\espressivo` and trill spans are not drawn;
@@ -124,7 +124,12 @@ the user attached are in the repository root (`image.png` to `image-4.png`), not
   *2026-11-24:* `\espressivo` is drawn, as LilyPond does, a little crescendo and diminuendo
   (`<>`) in the head-side stack of marks; tested. Trill spans too: "tr" over the note of
   `\startTrillSpan` and a wave to the note of `\stopTrillSpan`, going on across a line break
-  without a second "tr" (Chopin bar 7 checked in an offscreen render). Still open: the Chopin dots.
+  without a second "tr" (Chopin bar 7 checked in an offscreen render). And the Chopin dots: every
+  head-side mark was pushed outside the staff, so a dot on a low stem-down note floated over the
+  top line; now staccato, staccatissimo, tenuto and portato sit by the head, inside the staff in
+  a space (as LilyPond sets them), accents still outside. Checked in an offscreen render of bars
+  6 to 10; tested; the Chopin and Rachmaninoff golden hashes regenerated on purpose.
+  *Done 2026-11-24* as far as this item lists; not yet looked at by hand (PLATFORM_CHECKS 1.6).
 - [✓] **A15 Lyrics in the score.** `\addlyrics`, `\lyricsto` and `\lyricmode` are read, sung on
   the right notes and engraved under the staff. *Checked 2026-11-21.* Entry by the interface is
   reported broken: see A11.

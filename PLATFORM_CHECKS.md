@@ -138,6 +138,8 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   (and 23) shows "tr" with a wavy line up to the grace notes; type `c''4\espressivo` in a score:
   a small `<>` by the head. Both clear and crisp at 100 % and 150 %, light and dark, and in the
   PDF export.
+- **Staccato dots by their notes (A14):** the Chopin nocturne's left hand, bars 6 to 10: each dot
+  just above its low note, not over the staff; dots inside the staff sit in a space, not on a line.
 
 - [ ] Windows
 - [ ] GNOME
