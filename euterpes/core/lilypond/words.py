@@ -13,6 +13,16 @@ from euterpes.core.lilypond.names import DUTCH, spell
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Key, Pitch
 
+PEDAL_FORMS_OF = {
+    "down": r"\sustainOn",
+    "up": r"\sustainOff",
+    "sostenuto down": r"\sostenutoOn",
+    "sostenuto up": r"\sostenutoOff",
+    "una corda": r"\unaCorda",
+    "tre corde": r"\treCorde",
+}
+"""The LilyPond command each single pedal move is written as."""
+
 CLEF_WORDS = {
     Clef.TREBLE: "treble",
     Clef.BASS: "bass",

@@ -89,3 +89,57 @@ def test_the_pedal_is_put_down_changed_lifted_and_taken_away():
     assert _pedal(down, 0, "down") == text
     assert _pedal(down, 0, "change") == r"{ c'4\sustainOff\sustainOn d'4 }"
     assert _pedal(text, 1, "up") == r"{ c'4 d'4\sustainOff }"
+
+
+SOSTENUTO = r"\relative c' { c4\sostenutoOn d e\sostenutoOff f g1 }"
+
+
+def test_the_sostenuto_and_una_corda_marks_are_read():
+    events = list(
+        parse(r"{ c'4\sostenutoOn d'\sostenutoOff e'\unaCorda f'\treCorde }").score.events()
+    )
+    assert [e.pedal for e in events] == [
+        ("sostenuto down",),
+        ("sostenuto up",),
+        ("una corda",),
+        ("tre corde",),
+    ]
+
+
+def test_the_sostenuto_pedal_holds_only_the_notes_sounding_when_it_goes_down():
+    # The pedal goes down with d and lifts at f: c is already over, d is held, e is not extended.
+    ends = _ends(r"\relative c' { c4 d\sostenutoOn e f\sostenutoOff g }")
+    assert ends[:3] == [(60, 1.0), (62, 3.0), (64, 3.0)]
+
+
+def test_a_note_struck_under_una_corda_is_softer():
+    score = parse(r"{ c'4 d'4\unaCorda e'4\treCorde f'4 }").score
+    velocities = [n.velocity for n in performance(score, Timeline(score))]
+    assert velocities[1] < velocities[0]  # d is struck with the pedal down
+    assert velocities[2] == velocities[3] == velocities[0]  # e lifts it
+
+
+def test_the_pedals_are_drawn_and_do_not_disturb_each_other_when_edited():
+    from euterpes.core.engraving import LayoutOptions, Text, layout_score
+
+    text = r"{ c'4\unaCorda d'4 }"
+    layout = layout_score(parse(text).score, LayoutOptions(width=120, title=False))
+    words = {i.text for s in layout.systems for i in s.items if isinstance(i, Text)}
+    assert "una corda" in words
+    sustained = _pedal(text, 0, "down")
+    assert sustained == r"{ c'4\unaCorda\sustainOn d'4 }"
+    assert _pedal(sustained, 0, "sostenuto down") == r"{ c'4\unaCorda\sustainOn\sostenutoOn d'4 }"
+    assert _pedal(sustained, 0, "una corda") == r"{ c'4\sustainOn d'4 }"
+
+
+def test_the_pedals_come_back_from_musicxml_and_text():
+    from euterpes.core.exporters import write_musicxml
+    from euterpes.core.importers import read_musicxml, write_score
+
+    text = r"{ c'4\sostenutoOn d'\sostenutoOff e'\unaCorda\sustainOn f'\treCorde\sustainOff }"
+    original = parse(text).score
+    through = read_musicxml(write_musicxml(original).encode("utf-8"))
+    back = parse(write_score(through)).score
+    pedals = [e.pedal for e in original.events()]
+    assert [e.pedal for e in through.events()] == pedals
+    assert [e.pedal for e in back.events()] == pedals

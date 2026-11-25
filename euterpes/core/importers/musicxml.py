@@ -198,6 +198,10 @@ def _part_names(root: ElementTree.Element) -> dict[str, tuple[str, bool]]:
     return names
 
 
+OTHER_PEDALS = frozenset({"sostenuto down", "sostenuto up", "una corda", "tre corde"})
+"""The pedals Euterpes writes as an ``other-direction``, MusicXML having no element for them."""
+
+
 def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartState) -> None:
     """Hairpins and the sustain pedal, waiting for the next note of their staff."""
     for wedge in element.findall("direction-type/wedge"):
@@ -209,6 +213,9 @@ def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartSt
     for pedal in element.findall("direction-type/pedal"):
         steps = {"start": ["down"], "stop": ["up"], "change": ["up", "down"]}
         state.pending_pedal.setdefault(staff, []).extend(steps.get(pedal.get("type") or "", []))
+    for other in element.findall("direction-type/other-direction"):
+        if (other.text or "") in OTHER_PEDALS:
+            state.pending_pedal.setdefault(staff, []).append(other.text or "")
 
 
 def _lyrics(element: ElementTree.Element) -> tuple[Syllable, ...]:

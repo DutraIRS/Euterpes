@@ -511,8 +511,14 @@ class _Part:
             growing = "crescendo" if event.hairpin_start == "cresc" else "diminuendo"
             elements.append(self._direction(lane, "wedge", type=growing))
         for state in event.pedal:
-            kind = "start" if state == "down" else "stop"
-            elements.append(self._direction(lane, "pedal", type=kind, line="yes"))
+            if state in ("down", "up"):
+                kind = "start" if state == "down" else "stop"
+                elements.append(self._direction(lane, "pedal", type=kind, line="yes"))
+            else:  # the sostenuto and una corda pedals have no element of their own
+                direction = self._direction(lane, "other-direction")
+                (other,) = direction.iter("other-direction")
+                other.text = state
+                elements.append(direction)
         if event.dynamic:
             elements.append(self._dynamic(event.dynamic, lane))
         elements.extend(self._words(mark, lane) for mark in event.texts)

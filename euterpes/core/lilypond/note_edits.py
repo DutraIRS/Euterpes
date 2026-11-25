@@ -25,7 +25,13 @@ from euterpes.core.lilypond.interpreter import ABSOLUTE_OCTAVE, relative_pitch
 from euterpes.core.lilypond.lexer import TokenKind
 from euterpes.core.lilypond.names import DUTCH, note_name, spell
 from euterpes.core.lilypond.syntax import NoteSyntax, PitchMode
-from euterpes.core.lilypond.words import duration_text, key_text, pitch_text, tonic_of
+from euterpes.core.lilypond.words import (
+    PEDAL_FORMS_OF,
+    duration_text,
+    key_text,
+    pitch_text,
+    tonic_of,
+)
 from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
@@ -831,14 +837,37 @@ def toggle_mark(document: Document, event_id: int, mark: str) -> TextEdit:
     return _settle(document, [edit], {event_id}, span.start)
 
 
-PEDAL_FORMS = {"down": r"\sustainOn", "up": r"\sustainOff", "change": r"\sustainOff\sustainOn"}
-"""How each use of the sustain pedal is written after a note: a change lifts it and presses it."""
+PEDAL_FORMS = {
+    "down": r"\sustainOn",
+    "up": r"\sustainOff",
+    "change": r"\sustainOff\sustainOn",
+    "sostenuto down": r"\sostenutoOn",
+    "sostenuto up": r"\sostenutoOff",
+    "una corda": r"\unaCorda",
+    "tre corde": r"\treCorde",
+}
+"""How each use of a pedal is written after a note: a change lifts the sustain and presses it."""
 
-_PEDAL_KINDS = {("down",): "down", ("up",): "up", ("up", "down"): "change"}
+_PEDAL_FAMILIES = (
+    (r"\sustainOff", r"\sustainOn"),
+    (r"\sostenutoOff", r"\sostenutoOn"),
+    (r"\treCorde", r"\unaCorda"),
+)
+_PEDAL_KINDS = {
+    ("down",): "down",
+    ("up",): "up",
+    ("up", "down"): "change",
+    ("sostenuto down",): "sostenuto down",
+    ("sostenuto up",): "sostenuto up",
+    ("una corda",): "una corda",
+    ("tre corde",): "tre corde",
+}
 
 
 def set_pedal(document: Document, event_id: int, kind: str) -> TextEdit:
-    """Put the sustain pedal down at a note, lift it, or change it; the same again takes it away.
+    """Put a pedal down at a note, lift it, or change it; the same again takes it away.
+
+    The sustain, sostenuto and una corda pedals are separate: setting one leaves the others.
 
     Raises:
         EditError: If the event is not written on its own.
@@ -846,14 +875,17 @@ def set_pedal(document: Document, event_id: int, kind: str) -> TextEdit:
     event, syntax, span = _event(document, event_id)
     start = _duration_end(syntax)
     region = document.text[start : span.end]
+    own = PEDAL_FORMS[kind]
+    family = next(forms for forms in _PEDAL_FAMILIES if forms[0] in own or forms[1] in own)
     edits: list[_Edit] = []
-    for form in (r"\sustainOff", r"\sustainOn"):
+    for form in family:
         at = region.find(form)
         while at >= 0:
             edits.append((start + at, start + at + len(form), ""))
             at = region.find(form, at + len(form))
-    if _PEDAL_KINDS.get(event.pedal) != kind:
-        edits.append((span.end, span.end, PEDAL_FORMS[kind]))
+    here = tuple(move for move in event.pedal if PEDAL_FORMS_OF[move] in family)
+    if _PEDAL_KINDS.get(here) != kind:
+        edits.append((span.end, span.end, own))
     return _settle(document, edits, {event_id}, span.start)
 
 

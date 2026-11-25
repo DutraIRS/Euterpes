@@ -17,6 +17,7 @@ from euterpes.core.importers.notate import pieces
 from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
     CLEF_WORDS,
+    PEDAL_FORMS_OF,
     as_duration,
     duration_text,
     key_text,
@@ -432,7 +433,7 @@ def _after(event: Event) -> str:
     if event.hairpin_start:
         text += "\\<" if event.hairpin_start == "cresc" else "\\>"
     for state in event.pedal:
-        text += "\\sustainOn" if state == "down" else "\\sustainOff"
+        text += PEDAL_FORMS_OF[state]
     return text + "".join(_text_mark(mark) for mark in event.texts)
 
 

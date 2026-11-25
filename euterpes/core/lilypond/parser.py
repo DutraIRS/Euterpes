@@ -115,7 +115,14 @@ SHORTHANDS = {
     "!": "staccatissimo",
     "+": "stopped",
 }
-PEDALS = {"sustainOn": "down", "sustainOff": "up"}
+PEDALS = {
+    "sustainOn": "down",
+    "sustainOff": "up",
+    "sostenutoOn": "sostenuto down",
+    "sostenutoOff": "sostenuto up",
+    "unaCorda": "una corda",
+    "treCorde": "tre corde",
+}
 TRILL_SPANS = {"startTrillSpan": "start", "stopTrillSpan": "stop"}
 r"""A trill line begins at ``\startTrillSpan`` and ends at ``\stopTrillSpan``."""
 r"""The sustain pedal marks read after a note: ``\sustainOn`` puts the pedal down."""

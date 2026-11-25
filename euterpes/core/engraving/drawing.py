@@ -207,6 +207,17 @@ ABOVE_ALWAYS = frozenset(ARTICULATIONS)
 PEDAL_GLYPHS = {"down": "keyboardPedalPed", "up": "keyboardPedalUp"}
 """The sustain pedal's signs: Ped. as it goes down, a star as it comes up."""
 
+PEDAL_WORDS = {
+    "sostenuto down": "Sost. Ped.",
+    "sostenuto up": "*",
+    "una corda": "una corda",
+    "tre corde": "tre corde",
+}
+"""The sostenuto and soft pedals' signs, set as italic words."""
+
+PEDAL_WORD_SIZE = 1.5
+"""The size of the sostenuto and soft pedals' words, in staff spaces."""
+
 PEDAL_DROP = 2.8
 """How far under the dynamics' line the pedal signs stand, in staff spaces."""
 
@@ -625,9 +636,16 @@ class SystemDrawer:
         x = centre - 0.8
         y = low + PEDAL_DROP
         for move in event.pedal:
-            glyph = PEDAL_GLYPHS[move]
-            width = metrics.box(glyph).width
-            self._add(Glyph(x, y, glyph, 1.0, event.id))
+            if move in PEDAL_WORDS:
+                words = PEDAL_WORDS[move]
+                width = len(words) * PEDAL_WORD_SIZE * 0.45
+                self._add(
+                    Text(x, y, words, PEDAL_WORD_SIZE, Anchor.LEFT, TextStyle.ITALIC, event.id)
+                )
+            else:
+                glyph = PEDAL_GLYPHS[move]
+                width = metrics.box(glyph).width
+                self._add(Glyph(x, y, glyph, 1.0, event.id))
             self._free_line((staff, True), x, x + width)
             x += width + 0.3
         if event.pedal:
