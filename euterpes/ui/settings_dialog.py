@@ -8,6 +8,8 @@ the zoom, the bars of a loop, the Metronome's and the Tuner's own choices) stays
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
@@ -103,7 +105,7 @@ NAV_WIDTH = 160
 NAV_ROW_HEIGHT = 34
 
 EFFECT_LABELS = {
-    "head": N_("Throb the head of the note at the cursor"),
+    "head": N_("Throb the head of each note you hit"),
     "halo": N_("Expanding halo ring"),
     "glow": N_("Glowing aura"),
     "sparks": N_("Flying sparks"),
@@ -111,6 +113,15 @@ EFFECT_LABELS = {
     "hearts": N_("Floating hearts"),
     "fireworks": N_("Fireworks: up, over and falling"),
 }
+EFFECT_PALETTE_NAMES = (
+    ("rainbow", N_("Rainbow: every colour, turning from note to note")),
+    ("warm", N_("Warm: reds, oranges and yellows")),
+    ("cool", N_("Cool: blues, teals and violets")),
+    ("pastel", N_("Pastel: soft colours")),
+    ("gold", N_("Gold")),
+    ("custom", N_("My own three colours")),
+)
+"""The palettes the particles of the practice effects can take, and what each is called."""
 CURSOR_STYLES = [
     ("bar", N_("Vertical bar")),
     ("dot", N_("Dot above the staff")),
@@ -192,10 +203,19 @@ class NoteSwatch(QPushButton):
     chosen = Signal()
     """A colour was picked and kept."""
 
-    def __init__(self, key: str, title: str, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        key: str,
+        title: str,
+        parent: QWidget | None = None,
+        prefix: str = "",
+        lookup: Callable[[str], str] | None = None,
+    ) -> None:
         super().__init__(parent)
         self.key = key
         self.title = title
+        self.prefix = prefix or settings.NOTES_COLOUR
+        self.lookup = lookup or settings.note_colour
         self.setAccessibleName(title)
         self.setFixedWidth(64)
         self.clicked.connect(self._pick)
@@ -204,14 +224,14 @@ class NoteSwatch(QPushButton):
     def show_colour(self) -> None:
         """Draw the swatch in the colour now kept."""
         swatch = QPixmap(40, 16)
-        swatch.fill(QColor(settings.note_colour(self.key)))
+        swatch.fill(QColor(self.lookup(self.key)))
         self.setIcon(QIcon(swatch))
         self.setIconSize(QSize(40, 16))
 
     def _pick(self) -> None:
-        colour = QColorDialog.getColor(QColor(settings.note_colour(self.key)), self, self.title)
+        colour = QColorDialog.getColor(QColor(self.lookup(self.key)), self, self.title)
         if colour.isValid():
-            settings.put(settings.NOTES_COLOUR + self.key, colour.name())
+            settings.put(self.prefix + self.key, colour.name())
             self.show_colour()
             self.chosen.emit()
 
@@ -565,24 +585,43 @@ class OptionsDialog(QDialog):
         )
         self.loop_start = self._spin(settings.LOOP_START_PERCENT, MIN_PERCENT, MAX_PERCENT, " %")
         self.loop_step = self._spin(settings.LOOP_STEP_PERCENT, 0, MAX_STEP, " %")
+        run, run_box = self._group(_("A practice run"))
         form = QFormLayout()
         form.addRow(_("Practice mode"), self.practice_mode)
         form.addRow(_("Play with"), self.practice_input)
-        lay.addLayout(form)
+        run.addLayout(form)
         self.practice_switches = [self._switch(key, _(label)) for key, label in PRACTICE_SWITCHES]
         for box in self.practice_switches:
-            lay.addWidget(box)
+            run.addWidget(box)
+        lay.addWidget(run_box)
+        loop, loop_box = self._group(_("A slow loop"))
         self.loop_slower = self._switch(
             settings.LOOP_SLOWER, _("A loop starts slower, then speeds up")
         )
-        lay.addWidget(self.loop_slower)
+        loop.addWidget(self.loop_slower)
         loop_form = QFormLayout()
         loop_form.addRow(_("A slow loop begins at"), self.loop_start)
         loop_form.addRow(_("Faster by, each pass"), self.loop_step)
-        lay.addLayout(loop_form)
+        loop.addLayout(loop_form)
+        lay.addWidget(loop_box)
+
+    @staticmethod
+    def _group(title: str) -> tuple[QVBoxLayout, QGroupBox]:
+        """A captioned box for the options of one subject, and the column to fill it with."""
+        box = QGroupBox(title)
+        column = QVBoxLayout(box)
+        return column, box
 
     def _practice_page(self, lay: QVBoxLayout) -> None:
         self._practice_choices(lay)
+        self._timing_group(lay)
+        self._effects_group(lay)
+        self._colours_group(lay)
+        self._cursor_group(lay)
+
+    def _timing_group(self, lay: QVBoxLayout) -> None:
+        """Input delay and the pendulum that swings with the clicks."""
+        column, box = self._group(_("Timing"))
         self.delay = QSpinBox()
         self.delay.setRange(0, 400)
         self.delay.setSuffix(" ms")
@@ -594,21 +633,91 @@ class OptionsDialog(QDialog):
         self.pendulum.toggled.connect(lambda on: settings.put(settings.SHOW_PENDULUM, on))
         form = QFormLayout()
         form.addRow(_("Input delay when practicing"), self.delay)
-        lay.addLayout(form)
-        lay.addWidget(self.pendulum)
-        lay.addWidget(QLabel(_("Effects")))
+        column.addLayout(form)
+        column.addWidget(self.pendulum)
+        lay.addWidget(box)
+
+    def _effects_group(self, lay: QVBoxLayout) -> None:
+        """What happens on the score when a note is hit: the head, the bursts, the fireworks."""
         self._effect_boxes: dict[str, QCheckBox] = {}
-        active_effects = set(settings.get(settings.PRACTICE_EFFECTS))
-        for key, label in EFFECT_LABELS.items():
-            if key == "halo":
-                bursts = QLabel(_("Bursting from each note you hit, as in a rhythm game:"))
-                bursts.setProperty("role", "caption")
-                lay.addWidget(bursts)
-            box = QCheckBox(_(label))
-            box.setChecked(key in active_effects)
+        active = set(settings.get(settings.PRACTICE_EFFECTS))
+
+        def effect(key: str) -> QCheckBox:
+            box = QCheckBox(_(EFFECT_LABELS[key]))
+            box.setChecked(key in active)
             box.toggled.connect(lambda on, k=key: self._toggle_effect(k, on))
             self._effect_boxes[key] = box
-            lay.addWidget(box)
+            return box
+
+        note, note_box = self._group(_("The note you hit"))
+        note.addWidget(effect("head"))
+        lay.addWidget(note_box)
+        bursts, bursts_box = self._group(_("Bursts from each note you hit"))
+        caption = QLabel(_("As in a rhythm game, each hit throws these out around its note."))
+        caption.setProperty("role", "caption")
+        caption.setWordWrap(True)
+        bursts.addWidget(caption)
+        for key in ("halo", "glow", "sparks", "stars", "hearts"):
+            bursts.addWidget(effect(key))
+        lay.addWidget(bursts_box)
+        fireworks, fireworks_box = self._group(_("Fireworks"))
+        fireworks.addWidget(effect("fireworks"))
+        lay.addWidget(fireworks_box)
+
+    def _colours_group(self, lay: QVBoxLayout) -> None:
+        """The colours of the sparks, stars, hearts and fireworks."""
+        column, box = self._group(_("Effect colours"))
+        caption = QLabel(
+            _(
+                "The halo and the glow always take the colour of how the note went (green in "
+                "time, amber early or late). The sparks, stars, hearts and fireworks use this "
+                "palette."
+            )
+        )
+        caption.setProperty("role", "caption")
+        caption.setWordWrap(True)
+        column.addWidget(caption)
+        self.effect_palette = QComboBox()
+        for value, name in EFFECT_PALETTE_NAMES:
+            self.effect_palette.addItem(_(name), value)
+        self.effect_palette.setCurrentIndex(
+            max(self.effect_palette.findData(settings.get(settings.PRACTICE_EFFECT_PALETTE)), 0)
+        )
+        self.effect_palette.currentIndexChanged.connect(self._effect_palette_chosen)
+        form = QFormLayout()
+        form.addRow(_("Palette"), self.effect_palette)
+        column.addLayout(form)
+        self._own_colours = QWidget()
+        own = QHBoxLayout(self._own_colours)
+        own.setContentsMargins(0, 0, 0, 0)
+        self.effect_swatches: list[NoteSwatch] = []
+        for key in settings.EFFECT_COLOUR_DEFAULTS:
+            swatch = NoteSwatch(
+                key,
+                _("Colour {number}").format(number=key),
+                prefix=settings.PRACTICE_EFFECT_COLOUR,
+                lookup=settings.effect_colour,
+            )
+            swatch.chosen.connect(self.effects_changed)
+            self.effect_swatches.append(swatch)
+            own.addWidget(swatch)
+        own.addStretch(1)
+        column.addWidget(self._own_colours)
+        self._show_own_colours()
+        lay.addWidget(box)
+
+    def _effect_palette_chosen(self) -> None:
+        settings.put(settings.PRACTICE_EFFECT_PALETTE, str(self.effect_palette.currentData()))
+        self._show_own_colours()
+        self.effects_changed.emit()
+
+    def _show_own_colours(self) -> None:
+        """The three swatches of one's own palette matter only when that palette is chosen."""
+        self._own_colours.setVisible(self.effect_palette.currentData() == "custom")
+
+    def _cursor_group(self, lay: QVBoxLayout) -> None:
+        """How the playback and practice cursor looks."""
+        column, box = self._group(_("The cursor"))
         cursor_form = QFormLayout()
         self.cursor_style = QComboBox()
         for value, name in CURSOR_STYLES:
@@ -631,7 +740,8 @@ class OptionsDialog(QDialog):
         cursor_form.addRow(_("Cursor size"), self.cursor_size)
         self._cursor_form = cursor_form
         self._show_emoji_row()
-        lay.addLayout(cursor_form)
+        column.addLayout(cursor_form)
+        lay.addWidget(box)
 
     def _sound_page(self, lay: QVBoxLayout) -> None:
         self.muted = self._switch(settings.SOUND_MUTED, _("Silence the whole program"))

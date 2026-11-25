@@ -80,6 +80,7 @@ is in the CHANGELOG entry named.
     a piece plays, a narrower Tempo box;
   - the **swinging ball** touching its walls and lighting them; a **bouncing emoji** cursor and
     a cursor size;
+  - the **Practice page of Options in groups**, with an **Effect colours** palette;
   - the **symbols and emoji grid** (☺) beside the Text-above-a-note and Titles boxes;
   - the tuner's controls in two captioned groups, *Tuning for* and *Sounds like*;
   - **Note names** in solfège (Options ▸ General): the dragged note, Transpose, the tuner, the
@@ -271,10 +272,7 @@ Piano Right Hand (throughout): Each triplet consists of a quarter note followed 
 
 - select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc.
 
--![alt text](image-8.png)
-lets better separate this into subsections
-for example, fireworks mode is mingled with the effects, and there should be a effects colors subsection (what color(s)/palletes etc)
-also maybe a new effect thats not just a head throb, but a full note zoom and twist, like growing and shaking, then back to normal
+- a new practice effect that is not just a head throb: the whole note grows and shakes, then returns to normal (the rest of the Options groups note, image-8, is done)
 
 ![alt text](image-10.png)
 ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps?

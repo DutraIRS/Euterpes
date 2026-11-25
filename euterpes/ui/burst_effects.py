@@ -38,8 +38,28 @@ def lifetime(effects: Collection[str]) -> float:
     return FIREWORK_LIFE if "fireworks" in effects else 1.0
 
 
+PALETTES: dict[str, tuple[str, ...]] = {
+    "warm": ("#ff4d4d", "#ff8a3d", "#ffc233", "#ff6fa5"),
+    "cool": ("#4cc3ff", "#5b8cff", "#8f6bff", "#3fe0c5"),
+    "pastel": ("#ffb3c1", "#ffd6a5", "#fdffb6", "#caffbf", "#9bf6ff", "#bdb2ff"),
+    "gold": ("#ffd700", "#ffbf00", "#fff3a3", "#ffe066"),
+}
+"""The ready-made palettes of the particles; ``rainbow`` (no palette) and ``custom`` are the
+other two choices of Options."""
+
+_palette: tuple[QColor, ...] = ()
+
+
+def use_palette(colours: Collection[str]) -> None:
+    """Colour the particles from these colours in turn; none brings back the rainbow."""
+    global _palette
+    _palette = tuple(QColor(colour) for colour in colours if QColor.isValidColorName(colour))
+
+
 def hue(seed: int, index: int, count: int) -> QColor:
     """A bright colour for particle ``index`` of ``count`` around the note ``seed``."""
+    if _palette:
+        return QColor(_palette[(seed + index) % len(_palette)])
     turn = (seed * GOLDEN + index / max(count, 1)) % 1.0
     return QColor.fromHsvF(turn, 0.85, 1.0)
 

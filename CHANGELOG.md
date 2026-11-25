@@ -22,6 +22,14 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- **The Practice page of Options in groups** (user request: subsections; fireworks mingled with
+  the effects; a colours subsection). *A practice run*, *A slow loop*, *Timing*, *The note you
+  hit*, *Bursts from each note you hit*, *Fireworks* (alone), *Effect colours* and *The cursor*.
+  The new **Effect colours** group chooses the palette of the sparks, stars, hearts and
+  fireworks: rainbow (as before), warm, cool, pastel, gold, or three colours of one's own; the
+  halo and the glow keep the verdict's colour. It applies at once. The new-effect idea (a note
+  that grows and shakes) is still to do. To check: Options ▸ Practice, choose each palette, and
+  hit notes in a practice run with *Fireworks* on.
 - A **symbols and emoji grid** (user request: a Windows-keyboard-style button). A ☺ button beside
   the text of *Text above the note* and beside the Title, Subtitle and Composer boxes opens a
   grid under it, with tabs for Music signs, Arrows, Maths and Greek, Text marks, accented Letters

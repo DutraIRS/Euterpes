@@ -79,7 +79,16 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons, names, papers, score_painter, soundfonts, theme, title_bar
+from euterpes.ui import (
+    burst_effects,
+    icons,
+    names,
+    papers,
+    score_painter,
+    soundfonts,
+    theme,
+    title_bar,
+)
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.export_checks import carry, confirm_losses
@@ -977,6 +986,7 @@ class MainWindow(QMainWindow):
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
         names.refresh()
+        self._apply_effect_palette()
         self._apply_cursor_style()
         self._apply_reading_aids()
         self._view.set_page_size(*self._paper_spaces())
@@ -1269,6 +1279,15 @@ class MainWindow(QMainWindow):
         """Show the notes in the naming system Options chose: the tuner, the keys, the lists."""
         self._tuner.refresh_names()
         self._view.update()
+
+    def _apply_effect_palette(self) -> None:
+        """Colour the particles of the practice effects as Options says."""
+        name = str(settings.get(settings.PRACTICE_EFFECT_PALETTE))
+        if name == "custom":
+            colours = [settings.effect_colour(key) for key in settings.EFFECT_COLOUR_DEFAULTS]
+        else:
+            colours = list(burst_effects.PALETTES.get(name, ()))  # rainbow has none
+        burst_effects.use_palette(colours)
 
     def _apply_reading_aids(self) -> None:
         """Colour the notes as Options says: sharps and flats, and notes by their names."""
@@ -1928,6 +1947,7 @@ class MainWindow(QMainWindow):
         dialog.note_colours_changed.connect(self._apply_reading_aids)
         dialog.note_names_changed.connect(self._note_names_changed)
         dialog.effects_changed.connect(self._practice.refresh_display)
+        dialog.effects_changed.connect(self._apply_effect_palette)
         dialog.library_requested.connect(self._library.choose_location)
         dialog.exec()
         self.apply_preferences()

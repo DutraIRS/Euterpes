@@ -72,6 +72,8 @@ PRACTICE_CURSOR_SIZE = "practice/cursorSizePercent"  # the dot's or emoji's size
 NOTES_COLOUR_ACCIDENTALS = "notes/colourAccidentals"  # sharps and flats in colours of their own
 NOTES_COLOUR_NAMES = "notes/colourNames"  # every note coloured by its name
 NOTES_COLOUR = "notes/colour/"  # + a key of core.note_colours.KEYS: "#rrggbb"
+PRACTICE_EFFECT_PALETTE = "practice/effectPalette"  # rainbow | warm | cool | pastel | gold | custom
+PRACTICE_EFFECT_COLOUR = "practice/effectColour/"  # + "1" to "3": "#rrggbb" of the custom palette
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
 LOOP_ON = "loop/on"  # repeat the chosen bars
@@ -105,6 +107,7 @@ DEFAULTS: dict[str, Any] = {
     UI_LANGUAGE: "system",
     LAST_FOLDER: "",
     NOTE_NAMES: "letters",
+    PRACTICE_EFFECT_PALETTE: "rainbow",
     OPEN_LAST_PIECE: False,
     NOTES_COLOUR_ACCIDENTALS: False,
     NOTES_COLOUR_NAMES: False,
@@ -238,6 +241,16 @@ def note_colour(key: str) -> str:
     """The ``#rrggbb`` colour for a note colour key: the chosen one, or the default."""
     chosen = str(store().value(NOTES_COLOUR + key, "") or "")
     return chosen or NOTE_COLOUR_DEFAULTS.get(key, "")
+
+
+EFFECT_COLOUR_DEFAULTS = {"1": "#ff5a5f", "2": "#ffc233", "3": "#4cc3ff"}
+"""The three colours of the custom palette of the practice effects, until chosen."""
+
+
+def effect_colour(key: str) -> str:
+    """The ``#rrggbb`` of one colour of the custom palette: the chosen one, or the default."""
+    chosen = str(store().value(PRACTICE_EFFECT_COLOUR + key, "") or "")
+    return chosen or EFFECT_COLOUR_DEFAULTS.get(key, "")
 
 
 def has(key: str) -> bool:
