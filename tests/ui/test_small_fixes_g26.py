@@ -44,3 +44,41 @@ def test_the_zoom_keys_are_written_out_in_the_view_menu(qt):
     zoom = [a.text() for a in window.findChildren(QAction) if "Zoom" in a.text()]
     assert any(t.endswith("\tCtrl+Plus") for t in zoom)
     assert any(t.endswith("\tCtrl+Minus") for t in zoom)
+
+
+def test_the_wheel_scrolls_the_page_not_the_drop_down_list(qt):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget
+
+    from euterpes.ui import wheel_guard
+
+    guard = wheel_guard.install(qt)
+    try:
+        page = QWidget()
+        column = QVBoxLayout(page)
+        combo = QComboBox()
+        combo.addItems(["one", "two", "three"])
+        column.addWidget(combo)
+        column.addSpacing(2000)
+        scroll = QScrollArea()
+        scroll.setWidget(page)
+        scroll.resize(300, 200)
+        scroll.show()
+        qt.processEvents()
+        centre = QPointF(combo.rect().center())
+        turn = QWheelEvent(
+            centre,
+            QPointF(combo.mapToGlobal(centre.toPoint())),
+            QPoint(0, 0),
+            QPoint(0, -120),
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        QApplication.sendEvent(combo, turn)
+        assert combo.currentIndex() == 0
+        assert scroll.verticalScrollBar().value() > 0
+    finally:
+        qt.removeEventFilter(guard)

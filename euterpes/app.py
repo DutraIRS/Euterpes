@@ -83,9 +83,11 @@ def _devices(clock):  # type: ignore[no-untyped-def]
 
 def _theme(app) -> None:  # type: ignore[no-untyped-def]
     from euterpes import settings
+    from euterpes.ui import wheel_guard
     from euterpes.ui.theme import apply_theme
 
     apply_theme(app, settings.get(settings.THEME))
+    wheel_guard.install(app)
 
 
 def main(argv: list[str] | None = None) -> int:
