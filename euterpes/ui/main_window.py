@@ -385,7 +385,8 @@ class MainWindow(QMainWindow):
         self._text_column.setContentsMargins(0, 0, SASH_WIDTH + 2, 0)
         self._text_column.addWidget(self._editor)
         wrap_row = QHBoxLayout()
-        wrap_row.setContentsMargins(10, 6, 10, 6)  # room around it, centred in its strip
+        # The check box's own height leaves more room above it than below: these even it out.
+        wrap_row.setContentsMargins(10, 2, 10, 10)
         wrap_row.addWidget(self._wrap_check, 0, Qt.AlignmentFlag.AlignVCenter)
         self._text_column.addLayout(wrap_row)
         self._text_panel = QWidget()
