@@ -191,3 +191,26 @@ def test_undo_and_redo_are_on_every_tab_and_page_with_the_ribbon(window, qt):
     qt.processEvents()
     assert buttons["Undo"].isEnabled() and not buttons["Redo"].isEnabled()
     window.show_page(WRITE)
+
+
+def test_every_tab_shows_whole_after_the_practice_page(qt):
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import PRACTICE, WRITE, MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    window = MainWindow(Session(minuet()), Player(FakeClock(), RecordingSynth()), load_music_font())
+    window.resize(1200, 800)
+    window.show()
+    window.show_page(PRACTICE)
+    qt.processEvents()
+    window.show_page(WRITE)
+    qt.processEvents()
+    tabs = window._toolbar.tabs
+    assert not tabs.usesScrollButtons()
+    shown = [i for i in range(tabs.count()) if tabs.isTabVisible(i)]
+    assert len(shown) > 1
+    assert all(tabs.rect().contains(tabs.tabRect(i)) for i in shown)
+    window.close()

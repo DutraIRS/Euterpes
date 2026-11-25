@@ -119,6 +119,8 @@ class Ribbon(QWidget):
         self.tabs = QTabBar()
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
+        # Every tab always shows whole: no scroll arrows, so the bar asks for all their width.
+        self.tabs.setUsesScrollButtons(False)
         top.addWidget(self.tabs)
         top.addStretch(1)
         self._corner = QHBoxLayout()
@@ -199,6 +201,7 @@ class Ribbon(QWidget):
         if not shown and self.tabs.currentIndex() == index:
             first = next((i for i in range(self.tabs.count()) if self.tabs.isTabVisible(i)), 0)
             self.tabs.setCurrentIndex(first)
+        self.tabs.updateGeometry()  # the bar's width follows the tabs it shows
 
     def _show(self, index: int) -> None:
         self._pages.setCurrentIndex(index)
