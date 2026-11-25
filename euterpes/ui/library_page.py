@@ -109,6 +109,7 @@ class LibraryPage(QWidget):
         self._details.setWordWrap(True)
         self._open_button = QPushButton(_("Open to practice"))
         self._open_button.setEnabled(False)
+        self._open_button.hide()
         self._open_button.clicked.connect(self._open_chosen)
         self._choose_button = QPushButton(_("Choose a library…"))
         self._choose_button.clicked.connect(lambda: self.setup_requested.emit())
@@ -328,6 +329,7 @@ class LibraryPage(QWidget):
         self._title.setText(piece.title if piece else "")
         self._details.setText(_piece_lines(piece))
         self._open_button.setEnabled(piece is not None)
+        self._open_button.setVisible(piece is not None)  # no greyed-out button over nothing
         pdf = self._library.path_of(piece.slug, "pdf") if piece and self._library else None
         self._preview.show_pdf(pdf)
 

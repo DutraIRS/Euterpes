@@ -42,6 +42,19 @@ def test_with_no_library_the_tree_is_empty_and_nothing_can_be_opened(qt):
     page.set_library(None)
     assert page._tree.topLevelItemCount() == 0
     assert not page._open_button.isEnabled()
+    assert page._open_button.isHidden()  # no greyed-out button where nothing is chosen
+
+
+def test_the_open_button_shows_only_while_a_piece_is_chosen(tmp_path, qt):
+    page = LibraryPage()
+    page.set_library(_seed(tmp_path))
+    assert page._open_button.isHidden()
+    item = page._tree.topLevelItem(0)
+    item = item.child(0) if item.childCount() else item
+    item.setSelected(True)
+    assert not page._open_button.isHidden()
+    page._tree.clearSelection()
+    assert page._open_button.isHidden()
 
 
 def test_pieces_appear_in_the_tree_and_selecting_one_shows_its_details(tmp_path, qt):

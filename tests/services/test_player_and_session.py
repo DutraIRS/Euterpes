@@ -92,6 +92,19 @@ def test_the_metronome_clicks_with_the_score(player, clock, synth):
     ]
 
 
+def test_the_metronome_follows_a_new_tempo_percentage_while_the_music_plays(player, clock, synth):
+    player.set_metronome(True)
+    player.play()
+    run(player, clock, 1.2)
+    slow_from = clock.now()
+    player.set_rate(0.5)
+    run(player, clock, 5.0)
+    clicks = [call[2] for call in synth.of("click") if call[2] > slow_from + 0.2]
+    gaps = {round(b - a, 2) for a, b in zip(clicks, clicks[1:], strict=False)}
+    assert len(clicks) >= 3
+    assert gaps == {1.0}, "after the change the clicks are twice as far apart"
+
+
 def test_a_count_in_plays_a_bar_of_clicks_before_the_music(player, clock, synth):
     player.set_count_in(1)
     player.play()

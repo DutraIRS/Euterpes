@@ -18,6 +18,9 @@ All notable changes to Euterpes are documented here. The format follows
   saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
   opening score. A test also opens the window with no piece at all and walks every page.
 
+- The library's right column no longer shows a greyed-out *Open to practice* button while no
+  piece is chosen. A test now pins that the bottom bar's metronome follows a new Tempo %, even
+  one set while the music plays (it already did).
 - The speaker in the bottom bar takes the accent colour, with a new tip, while the program
   makes sound (music, the metronome, the tuner's tone); the microphone already did while it
   listened. Muted, it stays red. To check: play, start the metronome, sound the tuner's note.
