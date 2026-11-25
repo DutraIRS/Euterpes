@@ -82,3 +82,94 @@ def test_the_wheel_scrolls_the_page_not_the_drop_down_list(qt):
         assert scroll.verticalScrollBar().value() > 0
     finally:
         qt.removeEventFilter(guard)
+
+
+def test_the_wheel_leaves_a_number_box_alone_and_scrolls_the_page(qt):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import (
+        QApplication,
+        QDoubleSpinBox,
+        QScrollArea,
+        QSpinBox,
+        QVBoxLayout,
+        QWidget,
+    )
+
+    from euterpes.ui import wheel_guard
+
+    guard = wheel_guard.install(qt)
+    try:
+        page = QWidget()
+        column = QVBoxLayout(page)
+        whole, fraction = QSpinBox(), QDoubleSpinBox()
+        for box in (whole, fraction):
+            box.setRange(0, 500)
+            box.setValue(100)
+            column.addWidget(box)
+        column.addSpacing(2000)
+        scroll = QScrollArea()
+        scroll.setWidget(page)
+        scroll.resize(300, 200)
+        scroll.show()
+        qt.processEvents()
+        for box in (whole, fraction):
+            scroll.verticalScrollBar().setValue(0)
+            centre = QPointF(box.rect().center())
+            turn = QWheelEvent(
+                centre,
+                QPointF(box.mapToGlobal(centre.toPoint())),
+                QPoint(0, 0),
+                QPoint(0, 120),
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            )
+            QApplication.sendEvent(box, turn)
+            assert box.value() == 100
+    finally:
+        qt.removeEventFilter(guard)
+
+
+def test_the_text_of_a_number_box_has_room_on_its_left(qt):
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QSpinBox
+
+    from euterpes.ui import field_polish, theme
+
+    def text_starts(padded: bool) -> int:
+        box = QSpinBox()
+        box.setRange(0, 500)
+        box.setValue(100)
+        box.setSuffix(" %")
+        box.setStyleSheet(theme.stylesheet(theme.build_theme("dark")))
+        box.resize(120, 34)
+        if padded:
+            field_polish.pad(box)
+        box.show()
+        qt.processEvents()
+        image = box.grab().toImage()
+        ground = QColor(image.pixel(30, 17)).lightness()
+        return next(
+            x
+            for x in range(1, 60)
+            if any(abs(QColor(image.pixel(x, y)).lightness() - ground) > 60 for y in range(8, 26))
+        )
+
+    assert text_starts(True) - text_starts(False) == field_polish.TEXT_MARGIN
+
+
+def test_every_number_box_shown_is_padded_by_the_filter(qt):
+    from PySide6.QtWidgets import QSpinBox
+
+    from euterpes.ui import field_polish
+
+    polish = field_polish.install(qt)
+    try:
+        box = QSpinBox()
+        box.show()
+        qt.processEvents()
+        assert box.lineEdit().textMargins().left() == field_polish.TEXT_MARGIN
+    finally:
+        qt.removeEventFilter(polish)

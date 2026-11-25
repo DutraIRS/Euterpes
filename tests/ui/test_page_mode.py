@@ -335,3 +335,21 @@ def test_a_pdf_keeps_the_margin_and_the_room_between_lines_chosen(qt, tmp_path):
     roomy = export_pdf(tmp_path / "a.pdf", score, font, paper="A5", margin_mm=40.0, line_space=14.0)
     tight = export_pdf(tmp_path / "b.pdf", score, font, paper="A5", margin_mm=8.0, line_space=4.0)
     assert roomy > tight
+
+
+def test_alt_and_an_arrow_turn_the_page_even_with_a_note_selected(paged):
+    shown, _clock = paged
+    view = shown._view
+    first = next(iter(shown._document.score.events()))
+    shown._staff_editor._choose([first.id])
+    view.setFocus()
+    QTest.keyClick(view, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
+    assert view.page == 1
+    QTest.keyClick(view, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    assert view.page == 0
+    assert next(iter(shown._document.score.events())).notes[0].pitch == first.notes[0].pitch
+
+
+def test_the_scroll_area_hands_its_keyboard_focus_to_the_sheets(paged):
+    shown, _clock = paged
+    assert shown._scroll.focusProxy() is shown._view

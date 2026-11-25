@@ -18,6 +18,13 @@ All notable changes to Euterpes are documented here. The format follows
   saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
   opening score. A test also opens the window with no piece at all and walks every page.
 
+- Number boxes: the mouse wheel no longer changes their value (it scrolls the page, as it
+  already did for drop-down lists), and their text has room on its left instead of touching the
+  border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
+  bottom bar and over the number boxes in Options.
+- Paged view keys: **Alt and an arrow** always turn the page, even with a note selected (plain
+  arrows still turn it only when none is, as they edit a selected note otherwise), and the
+  scroll area hands its keyboard focus to the sheets.
 - A **Bouncing emoji** cursor beside the bouncing dot, and a **Cursor size** (40 to 300 %) in
   Options for the dot, the bouncing dot and both emoji. To check: choose each style on the
   Practice page and watch it land on each note at 50 % and 200 %.

@@ -769,6 +769,7 @@ class ScoreView(QWidget):
             self._watched = viewport
             area = self._scroll_area()
             if area is not None:
+                area.setFocusProxy(self)  # keys meant for the sheets reach the sheets
                 for bar in (area.verticalScrollBar(), area.horizontalScrollBar()):
                     bar.actionTriggered.connect(self.note_hand_scroll)
         self._refit()
@@ -1402,9 +1403,15 @@ class ScoreView(QWidget):
         selected the arrow keys turn too (left and up back, right and down on); with one
         selected they stay what they are, edits to that note.
         """
-        if not self._page_mode or event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier:
+        if not self._page_mode:
             return None
         key = event.key()
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if modifiers == Qt.KeyboardModifier.AltModifier:  # Alt and an arrow always turn
+            alt = {Qt.Key.Key_Left: -1, Qt.Key.Key_Up: -1, Qt.Key.Key_Right: 1, Qt.Key.Key_Down: 1}
+            return alt.get(Qt.Key(key))
+        if modifiers:
+            return None
         last = max(len(self._panes) - 1, 0)
         if key == Qt.Key.Key_Home:
             return -self.page
