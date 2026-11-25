@@ -175,7 +175,9 @@ class PendulumView(QWidget):
         body.lineTo(QPointF(box.left(), box.bottom()))
         body.closeSubpath()
         fill = current.q("surface_alt") if not self._compact else QColor(0, 0, 0, 0)
-        painter.setPen(QPen(current.q("border_strong"), max(1.0, box.width() / 90)))
+        # An icon's body is drawn in the text colour, to read as clearly as the icons beside it.
+        outline = current.q("text") if self._compact else current.q("border_strong")
+        painter.setPen(QPen(outline, max(1.0, box.width() / 90)))
         painter.setBrush(fill)
         painter.drawPath(body)
         if self._compact:

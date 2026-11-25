@@ -131,13 +131,13 @@ def test_a_metronome_left_running_swings_in_the_bar_on_every_other_page(window):
     shown.show_page(METRONOME)
     shown._metronome.set_on(True)
     _run(shown, clock, 0.2)
-    assert not shown._bar.pendulum.isVisible(), "the page shows its own pendulum"
+    assert not shown._bar.swinging, "the page shows its own pendulum"
     shown.show_page(WRITE)
     _run(shown, clock, 0.6)
-    assert shown._bar.pendulum.isVisible()
+    assert shown._bar.swinging
     shown._metronome.stop()
     _run(shown, clock, 0.1)
-    assert not shown._bar.pendulum.isVisible()
+    assert not shown._bar.swinging
 
 
 def test_the_slider_and_the_stick_share_one_range_of_tempos(window):

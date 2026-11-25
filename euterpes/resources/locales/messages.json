@@ -323,12 +323,6 @@
    "euterpes/core/symbols.py:224"
   ]
  },
- "A metronome is ticking": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/transport_bar.py:137"
-  ]
- },
  "A metronome with a swinging pendulum": {
   "plural": null,
   "where": [
@@ -1168,7 +1162,7 @@
  "Count-in": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:278"
+   "euterpes/ui/transport_bar.py:279"
   ]
  },
  "Count-in before playing, in bars": {
@@ -2279,7 +2273,7 @@
  "Listening: click to mute the microphone": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:212"
+   "euterpes/ui/transport_bar.py:213"
   ]
  },
  "Look for keyboards": {
@@ -2429,7 +2423,7 @@
    "euterpes/ui/metronome_page.py:89",
    "euterpes/ui/nav_rail.py:17",
    "euterpes/ui/recording_dialog.py:77",
-   "euterpes/ui/transport_bar.py:132"
+   "euterpes/ui/transport_bar.py:135"
   ]
  },
  "Mezzo forte": {
@@ -2467,13 +2461,13 @@
  "Microphone muted: click to allow listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:209"
+   "euterpes/ui/transport_bar.py:210"
   ]
  },
  "Microphone off: click to keep it muted": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:215"
+   "euterpes/ui/transport_bar.py:216"
   ]
  },
  "MIDI: {name}": {
@@ -2640,7 +2634,7 @@
   "where": [
    "euterpes/ui/metronome_page.py:168",
    "euterpes/ui/titles_dialog.py:26",
-   "euterpes/ui/transport_bar.py:281"
+   "euterpes/ui/transport_bar.py:282"
   ]
  },
  "None (built-in sound)": {
@@ -2827,7 +2821,7 @@
  "Open the Metronome page (Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:276"
+   "euterpes/ui/transport_bar.py:277"
   ]
  },
  "Open the soundfonts folder": {
@@ -3687,7 +3681,7 @@
  "Show the next problem in the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:109"
+   "euterpes/ui/transport_bar.py:112"
   ]
  },
  "Show the notes I played, as shadows": {
@@ -3815,7 +3809,7 @@
  "Sound muted: click to hear it again": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:243"
+   "euterpes/ui/transport_bar.py:244"
   ]
  },
  "Sound of the music": {
@@ -3839,7 +3833,7 @@
  "Sound on: click to mute": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:243"
+   "euterpes/ui/transport_bar.py:244"
   ]
  },
  "Sound the chosen note at the tuning of A4": {
@@ -3901,7 +3895,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/settings_dialog.py:405",
-   "euterpes/ui/transport_bar.py:131"
+   "euterpes/ui/transport_bar.py:134"
   ]
  },
  "Staccatissimo": {
@@ -3970,7 +3964,7 @@
  "Start the metronome (its page and the count-in: the arrow, or Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:305"
+   "euterpes/ui/transport_bar.py:307"
   ]
  },
  "steady": {
@@ -4084,7 +4078,7 @@
    "euterpes/core/symbols.py:158",
    "euterpes/ui/metronome_page.py:119",
    "euterpes/ui/tempo_dialog.py:37",
-   "euterpes/ui/transport_bar.py:141"
+   "euterpes/ui/transport_bar.py:142"
   ]
  },
  "Tempo (crotchets a minute)": {
@@ -4102,7 +4096,7 @@
  "Tempo, in per cent of the written tempo. Type a number and press Enter to apply it.": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:126"
+   "euterpes/ui/transport_bar.py:129"
   ]
  },
  "tenor clef": {
@@ -4314,7 +4308,7 @@
  "The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:303"
+   "euterpes/ui/transport_bar.py:305"
   ]
  },
  "The microphone could not be opened: {error}": {
@@ -5311,7 +5305,7 @@
  "{bars} bar(s)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:281"
+   "euterpes/ui/transport_bar.py:282"
   ]
  },
  "{cents} ¢ at {time}": {

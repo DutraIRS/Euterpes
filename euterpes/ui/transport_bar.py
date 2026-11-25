@@ -3,8 +3,8 @@
 Only widgets and signals: the bar knows nothing about the player, the microphone or the sound
 card it drives. The microphone button shows at a glance whether the program is listening. The
 metronome button switches the one metronome on and off, the same as the Metronome page's
-Start and Stop; its arrow opens that page and sets the count-in. Beside it a small pendulum
-swings while the metronome ticks, on whatever page.
+Start and Stop; its arrow opens that page and sets the count-in. While the metronome ticks, on
+whatever page, the button's icon is a small swinging pendulum.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from __future__ import annotations
 from enum import Enum
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
@@ -99,6 +99,9 @@ class TransportBar(QWidget):
         )
         self._constant = QCheckBox(_("Constant speed"))
         self.pendulum = PendulumView(compact=True)
+        """Never shown: drawn into the metronome button's icon while a metronome ticks."""
+        self.swinging = False
+        """Whether the metronome button's icon is the swinging pendulum."""
         self._where = QLabel()
         self._message = QLabel()
         self._message_timer = QTimer(self)
@@ -133,15 +136,13 @@ class TransportBar(QWidget):
         self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._metronome.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self._metronome.setMenu(self._metronome_menu())
-        self.pendulum.setVisible(False)
-        self.pendulum.setToolTip(_("A metronome is ticking"))
         row = QHBoxLayout(self)
         row.setContentsMargins(12, 5, 12, 5)  # room at both ends
         row.setSpacing(6)
         for widget in (self._play, self._stop, self._loop, QLabel(_("Tempo")), self._tempo):
             row.addWidget(widget)
         row.addSpacing(10)
-        for widget in (self._metronome, self.pendulum, self._constant):
+        for widget in (self._metronome, self._constant):
             row.addWidget(widget)
         row.addStretch(1)
         self._message.setProperty("role", "secondary")
@@ -297,8 +298,9 @@ class TransportBar(QWidget):
         self._metronome.blockSignals(True)
         self._metronome.setChecked(on)
         self._metronome.blockSignals(False)
-        colour = theme.current().accent if on else None
-        self._metronome.setIcon(icons.icon("metronome", colour))
+        if not self.swinging:  # one icon: the pendulum, upright while it does not swing
+            self.pendulum.set_swing(None)
+            self._metronome.setIcon(QIcon(self._pendulum_picture()))
         tip = (
             _("The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)")
             if on
@@ -323,11 +325,26 @@ class TransportBar(QWidget):
         return self._tempo
 
     def set_swing(self, swing: Swing | None, visible: bool) -> None:
-        """Swing the small pendulum, or hide it."""
-        if self.pendulum.isVisible() != visible:
-            self.pendulum.setVisible(visible)
-        if visible:
-            self.pendulum.set_swing(swing)
+        """Swing the pendulum of the metronome button's icon, or stand it upright."""
+        if not visible and not self.swinging:
+            return  # already upright
+        self.swinging = visible
+        self.pendulum.set_swing(swing if visible else None)
+        self._metronome.setIcon(QIcon(self._pendulum_picture()))
+
+    def _pendulum_picture(self) -> QPixmap:
+        """The small pendulum where it is now, drawn at the button's icon size."""
+        ratio = self.devicePixelRatioF()
+        size = self._metronome.iconSize()
+        self.pendulum.setFixedSize(size)
+        picture = QPixmap(size * ratio)
+        picture.setDevicePixelRatio(ratio)
+        picture.fill(Qt.GlobalColor.transparent)
+        self.pendulum.render(
+            picture,
+            renderFlags=QWidget.RenderFlag.DrawChildren,  # no background behind it
+        )
+        return picture
 
     def show_constant_speed(self, constant: bool) -> None:
         """Show the stored constant-speed switch without emitting a signal for it."""
