@@ -1351,14 +1351,37 @@ class ScoreView(QWidget):
         if self.key_sink is not None:
             QApplication.sendEvent(self.key_sink, event)
             return
-        if self._page_mode and event.key() in (Qt.Key.Key_PageDown, Qt.Key.Key_PageUp):
-            self.turn_page(1 if event.key() == Qt.Key.Key_PageDown else -1)
+        step = self._page_key_step(event)
+        if step is not None:
+            self.turn_page(step)
             return
         command = key_command(event.key(), event.modifiers(), event.text())
         if command is None:
             super().keyPressEvent(event)
             return
         self.command.emit(command)
+
+    def _page_key_step(self, event: QKeyEvent) -> int | None:
+        """How many sheets a key turns in page mode, or None if it is not a page key.
+
+        Page Up and Down always turn one; Home and End go to the first and last. With no note
+        selected the arrow keys turn too (left and up back, right and down on); with one
+        selected they stay what they are, edits to that note.
+        """
+        if not self._page_mode or event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier:
+            return None
+        key = event.key()
+        last = max(len(self._panes) - 1, 0)
+        if key == Qt.Key.Key_Home:
+            return -self.page
+        if key == Qt.Key.Key_End:
+            return last - self.page
+        if key in (Qt.Key.Key_PageDown, Qt.Key.Key_PageUp):
+            return 1 if key == Qt.Key.Key_PageDown else -1
+        if self._selected:
+            return None
+        arrows = {Qt.Key.Key_Left: -1, Qt.Key.Key_Up: -1, Qt.Key.Key_Right: 1, Qt.Key.Key_Down: 1}
+        return arrows.get(Qt.Key(key))
 
     def keyReleaseEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Hand the release of a key to the widget taking the keys, if one is."""

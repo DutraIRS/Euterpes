@@ -18,6 +18,12 @@ All notable changes to Euterpes are documented here. The format follows
   saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
   opening score. A test also opens the window with no piece at all and walks every page.
 
+- The speaker in the bottom bar takes the accent colour, with a new tip, while the program
+  makes sound (music, the metronome, the tuner's tone); the microphone already did while it
+  listened. Muted, it stays red. To check: play, start the metronome, sound the tuner's note.
+- In paged view the arrow keys turn pages when no note is selected (left and up back, right and
+  down on), and Home and End go to the first and last page; with a note selected the arrows
+  still edit it, and Page Up and Down always turn.
 - Dragging a note (user report: nothing happened on release). I could not make a plain drag
   fail in a test, but three ways a drag could end silently are closed: a diagonal drag that had
   already moved the pitch on the ghost counted as a move in time and, dropped on the note

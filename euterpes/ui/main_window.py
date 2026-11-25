@@ -260,6 +260,8 @@ class MainWindow(QMainWindow):
         self._view = ScoreView(music_font)
         self._scroll = QScrollArea()
         self._bar = TransportBar()
+        self._tone_sounding = False
+        """Whether the tuner is sounding its reference tone."""
         self._nav = NavRail()
         self._stack = QStackedWidget()
         self._panel = PracticePanel()
@@ -1285,6 +1287,9 @@ class MainWindow(QMainWindow):
             self._metronome.refresh()
         self._follow_playback()
         self._show_mic()
+        self._bar.show_sounding(
+            self._player.playing or self._player.pulse_running or self._tone_sounding
+        )
         self._update_page_label()
 
     def apply_picture_delay(self) -> None:
@@ -1391,6 +1396,7 @@ class MainWindow(QMainWindow):
         self._tuner.stop_tone()
 
     def _tone_toggled(self, on: bool) -> None:
+        self._tone_sounding = on
         if on and self.sound_muted:
             self._bar.flash(_("The sound is muted: click the speaker below to hear the tone."))
 

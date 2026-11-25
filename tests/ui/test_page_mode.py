@@ -239,6 +239,39 @@ def test_turning_pages_moves_the_view_and_the_label_at_once(paged):
     assert shown._page_label.text() == f"Page 1 of {count}"
 
 
+def test_the_arrow_keys_turn_pages_when_no_note_is_selected(paged):
+    shown, _clock = paged
+    view = shown._view
+    count = view.page_count
+    assert count > 2
+    shown._staff_editor._choose([])
+    view.setFocus()
+    QTest.keyClick(view, Qt.Key.Key_Right)
+    assert view.page == 1
+    QTest.keyClick(view, Qt.Key.Key_Down)
+    assert view.page == 2
+    QTest.keyClick(view, Qt.Key.Key_Left)
+    QTest.keyClick(view, Qt.Key.Key_Up)
+    assert view.page == 0
+    QTest.keyClick(view, Qt.Key.Key_End)
+    assert view.page == count - 1
+    QTest.keyClick(view, Qt.Key.Key_Home)
+    assert view.page == 0
+    assert shown._page_label.text() == f"Page 1 of {count}"
+
+
+def test_the_arrow_keys_still_edit_a_selected_note_and_do_not_turn_the_page(paged):
+    shown, _clock = paged
+    view = shown._view
+    first = next(iter(shown._document.score.events()))
+    shown._staff_editor._choose([first.id])
+    view.setFocus()
+    QTest.keyClick(view, Qt.Key.Key_Down)  # lowers the note, as before
+    assert view.page == 0
+    after = next(iter(shown._document.score.events()))
+    assert after.notes[0].pitch != first.notes[0].pitch
+
+
 def test_turning_page_mode_off_shows_every_line_in_one_scroll(paged):
     shown, _clock = paged
     view = shown._view

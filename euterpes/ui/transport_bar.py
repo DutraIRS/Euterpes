@@ -112,6 +112,7 @@ class TransportBar(QWidget):
         self._problems = _tool("warning", _("Show the next problem in the text"))
         self._problems.setObjectName("StatusButton")
         self._mic_state = MicState.OFF
+        self._sounding = False
         self._build()
         self._connect()
         self.show_mic(MicState.OFF)
@@ -239,11 +240,28 @@ class TransportBar(QWidget):
         self._sound.setChecked(muted)
         self._sound.blockSignals(False)
         name = "speaker_off" if muted else "speaker"
-        colour = theme.current().danger if muted else None
+        current = theme.current()
+        colour = current.danger if muted else current.accent if self._sounding else None
         self._sound.setIcon(icons.icon(name, colour))
-        tip = _("Sound muted: click to hear it again") if muted else _("Sound on: click to mute")
+        if muted:
+            tip = _("Sound muted: click to hear it again")
+        elif self._sounding:
+            tip = _("Playing sound: click to mute")
+        else:
+            tip = _("Sound on: click to mute")
         self._sound.setToolTip(tip)
         self._sound.setAccessibleName(tip)
+
+    def show_sounding(self, active: bool) -> None:
+        """Colour the speaker while the program makes sound: music, the metronome or the tuner."""
+        if active != self._sounding:
+            self._sounding = active
+            self.show_sound(self._sound.isChecked())
+
+    @property
+    def sounding(self) -> bool:
+        """Whether the speaker shows the program making sound."""
+        return self._sounding
 
     def show_problems(self, count: int) -> None:
         """Show how many problems the text has; the button hides when there are none."""
