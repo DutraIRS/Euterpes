@@ -23,6 +23,7 @@ from euterpes.core.lilypond.note_edits import key_interval
 from euterpes.core.lilypond.words import tonic_of
 from euterpes.core.pitch import Interval, Key
 from euterpes.i18n import N_, _
+from euterpes.ui import names
 
 INTERVALS = (
     (N_("Minor second"), 1, 1),
@@ -47,7 +48,7 @@ def key_name(key: Key) -> str:
     letter = "CDEFGAB"[tonic.step]
     sign = {-2: " double flat", -1: " flat", 0: "", 1: " sharp", 2: " double sharp"}[tonic.alter]
     mode = _("minor") if key.mode == "minor" else _("major")
-    return f"{letter}{_(sign) if sign else ''} {mode}"
+    return names.display(f"{letter}{_(sign) if sign else ''} {mode}")
 
 
 class TransposeDialog(QDialog):

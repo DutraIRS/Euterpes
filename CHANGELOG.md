@@ -22,6 +22,11 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- **Note names** in Options ▸ General: letters (C D E) or **solfège** (Do Re Mi Fa Sol La Si,
+  fixed Do). It changes the names the program shows, at once: the note shown while dragging, the
+  keys in Transpose, the tuner's gauge, note list and string buttons, the out-of-range list and
+  the labels of the note colours. The score's text keeps LilyPond's names. To check: choose
+  Solfège, drag a note, open the tuner and Transpose.
 - Mouse pointers (user report: a text cursor in the middle of editing staves). The cause was my
   own A23 rule, an I-beam on the bare staff where a click moves the playback cursor; the bare
   staff now shows the plain arrow (a cross where a click writes a note, a pointing hand on a

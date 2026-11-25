@@ -7,6 +7,7 @@
 - **Theme** of the program: follow Windows, light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
 - **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program changes at once and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
 - **Language** of the interface. It is used from the next start.
+- **Note names**: **Letters** (C D E F G A B) or **Solfège** (Do Re Mi Fa Sol La Si, with Do always C). It changes the names the program shows, such as the note you drag, the keys in the Transpose window, the tuner and the lists of out-of-range notes, at once. The score's own text keeps LilyPond's note names.
 - **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
 - **Text size of the editor**, and whether long lines **break at the window's edge**.
 - **Check for updates at startup**: the only time Euterpes uses the network (see [Privacy](privacy.md)).

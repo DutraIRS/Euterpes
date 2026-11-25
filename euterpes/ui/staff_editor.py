@@ -56,6 +56,7 @@ from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff, Voice
 from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
 from euterpes.i18n import _
+from euterpes.ui import names
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import Palette
 from euterpes.ui.score_view import ScoreView
@@ -613,7 +614,7 @@ class StaffEditor(QObject):
 def shown(pitch: Pitch) -> str:
     """A pitch's name as people read it: ``F♯5``, ``B♭4``."""
     signs = {-2: "♭♭", -1: "♭", 0: "", 1: "♯", 2: "♯♯"}
-    return f"{STEP_NAMES[pitch.step]}{signs[pitch.alter]}{pitch.octave}"
+    return names.display(f"{STEP_NAMES[pitch.step]}{signs[pitch.alter]}{pitch.octave}")
 
 
 _ARMABLE = frozenset(

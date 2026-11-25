@@ -1,0 +1,65 @@
+"""Solfège names where the interface names a note, chosen in Options and shown at once."""
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from euterpes import settings
+from euterpes.core.pitch import Key, Pitch
+from euterpes.ui import names
+
+
+@pytest.fixture(autouse=True)
+def letters_again(qt):
+    yield
+    settings.put(settings.NOTE_NAMES, "letters")
+    names.refresh()
+
+
+def _solfege():
+    settings.put(settings.NOTE_NAMES, "solfege")
+    names.refresh()
+
+
+def test_letters_are_the_default():
+    names.refresh()
+    assert names.system() == "letters" and names.display("F♯5") == "F♯5"
+
+
+def test_the_dragged_note_the_keys_and_the_lists_name_notes_in_solfege(qt):
+    from euterpes.core.lilypond.words import tonic_of  # noqa: F401 - the key names use it
+    from euterpes.ui.staff_editor import shown
+    from euterpes.ui.transpose_dialog import key_name
+
+    _solfege()
+    assert shown(Pitch(3, 1, 5)) == "Fa♯5"
+    assert key_name(Key(0)) == "Do major"
+    assert key_name(Key(1)).startswith("Sol")
+
+
+def test_the_tuner_shows_its_notes_in_solfege_and_back(qt):
+    from euterpes.ui.tuner import TunerPage
+
+    page = TunerPage()
+    assert page._note.itemText(9) == "A"
+    _solfege()
+    page.refresh_names()
+    assert page._note.itemText(9) == "La" and page._note.itemText(1) == "Do♯"
+    settings.put(settings.NOTE_NAMES, "letters")
+    names.refresh()
+    page.refresh_names()
+    assert page._note.itemText(9) == "A"
+
+
+def test_options_chooses_the_names_and_labels_follow_at_once(qt):
+    from euterpes.ui.settings_dialog import OptionsDialog
+
+    dialog = OptionsDialog()
+    heard = []
+    dialog.note_names_changed.connect(lambda: heard.append(names.system()))
+    labels = [label for label, _letter in dialog._name_labels]
+    assert [label.text() for label in labels] == list("CDEFGAB")
+    dialog.note_names.setCurrentIndex(dialog.note_names.findData("solfege"))
+    assert heard == ["solfege"]
+    assert [label.text() for label in labels] == ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"]
+    assert settings.get(settings.NOTE_NAMES) == "solfege"

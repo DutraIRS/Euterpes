@@ -79,7 +79,7 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
-from euterpes.ui import icons, papers, score_painter, soundfonts, theme, title_bar
+from euterpes.ui import icons, names, papers, score_painter, soundfonts, theme, title_bar
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.editor import LilyPondEditor, problem_text
 from euterpes.ui.export_checks import carry, confirm_losses
@@ -942,6 +942,7 @@ class MainWindow(QMainWindow):
         self._player.set_count_in(count_in)
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
+        names.refresh()
         self._apply_cursor_style()
         self._apply_reading_aids()
         self._view.set_page_size(*self._paper_spaces())
@@ -1209,6 +1210,11 @@ class MainWindow(QMainWindow):
         """Begin the practice run again from the start, on the Practice page."""
         if self._page == PRACTICE:
             self._practice.restart()
+
+    def _note_names_changed(self) -> None:
+        """Show the notes in the naming system Options chose: the tuner, the keys, the lists."""
+        self._tuner.refresh_names()
+        self._view.update()
 
     def _apply_reading_aids(self) -> None:
         """Colour the notes as Options says: sharps and flats, and notes by their names."""
@@ -1866,6 +1872,7 @@ class MainWindow(QMainWindow):
         dialog.spacing_changed.connect(self._spacing_changed)
         dialog.cursor_changed.connect(self._apply_cursor_style)
         dialog.note_colours_changed.connect(self._apply_reading_aids)
+        dialog.note_names_changed.connect(self._note_names_changed)
         dialog.effects_changed.connect(self._practice.refresh_display)
         dialog.library_requested.connect(self._library.choose_location)
         dialog.exec()

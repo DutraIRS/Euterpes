@@ -36,9 +36,10 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME, i18n, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
+from euterpes.core import naming
 from euterpes.core.looping import MAX_PERCENT, MIN_PERCENT
 from euterpes.i18n import N_, _
-from euterpes.ui import papers
+from euterpes.ui import names, papers
 from euterpes.ui import theme as themes
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.lilypond_options import LilyPondOptions
@@ -216,6 +217,8 @@ class NoteSwatch(QPushButton):
 class OptionsDialog(QDialog):
     """Changes take effect at once and are kept. Pages on the left, content on the right."""
 
+    note_names_changed = Signal()
+    """The way notes are named (letters or solfège) was chosen: show it at once."""
     note_colours_changed = Signal()
     """A reading aid (coloured accidentals or note names) or one of its colours changed."""
     theme_changed = Signal(str)
@@ -242,6 +245,8 @@ class OptionsDialog(QDialog):
         self._lilypond = lilypond
         self._editor = editor
         self._device_latency = device_latency
+        self._name_labels: list[tuple[QLabel, str]] = []
+        """The labels that name a note, to show again when the naming system changes."""
         self.setWindowTitle(_("Options"))
         self.setMinimumSize(640, 480)
         self._build()
@@ -381,6 +386,16 @@ class OptionsDialog(QDialog):
         self.export_warn = QCheckBox(_("Say what a format cannot hold before exporting to it"))
         self.export_warn.setChecked(settings.get(settings.EXPORT_WARN))
         self.export_warn.toggled.connect(lambda on: settings.put(settings.EXPORT_WARN, on))
+        self.note_names = QComboBox()
+        self.note_names.addItem(_("Letters: C D E F G A B"), naming.LETTERS)
+        self.note_names.addItem(_("Solfège: Do Re Mi Fa Sol La Si"), naming.SOLFEGE)
+        self.note_names.setCurrentIndex(
+            max(self.note_names.findData(settings.get(settings.NOTE_NAMES)), 0)
+        )
+        self.note_names.setToolTip(
+            _("How notes and keys are named on screen. The score's text keeps LilyPond's names.")
+        )
+        self.note_names.currentIndexChanged.connect(self._note_names_chosen)
         self.language = QComboBox()
         self.language.addItem(_("The same as the system"), i18n.SYSTEM)
         for code, name in i18n.LANGUAGES.items():
@@ -418,6 +433,7 @@ class OptionsDialog(QDialog):
         for choice in self.colours:
             form.addRow(choice.title, choice)
         form.addRow(_("Language"), self.language)
+        form.addRow(_("Note names"), self.note_names)
         form.addRow(_("Library"), library_row)
         form.addRow(_("Text size of the editor"), self.font_size)
         lay.addLayout(form)
@@ -480,7 +496,10 @@ class OptionsDialog(QDialog):
             swatch.chosen.connect(self.note_colours_changed)
             self.note_swatches.append(swatch)
             cell = QVBoxLayout()
-            name = QLabel(_(label))
+            is_note = key.startswith("name:")
+            name = QLabel(names.display(label) if is_note else _(label))
+            if is_note:
+                self._name_labels.append((name, label))
             name.setAlignment(Qt.AlignmentFlag.AlignHCenter)
             cell.addWidget(name)
             cell.addWidget(swatch)
@@ -677,6 +696,13 @@ class OptionsDialog(QDialog):
         effects.add(key) if on else effects.discard(key)
         settings.put(settings.PRACTICE_EFFECTS, sorted(effects))
         self.effects_changed.emit()
+
+    def _note_names_chosen(self) -> None:
+        settings.put(settings.NOTE_NAMES, str(self.note_names.currentData()))
+        names.refresh()
+        for label, letter in self._name_labels:
+            label.setText(names.display(letter))
+        self.note_names_changed.emit()
 
     def _cursor_style_chosen(self) -> None:
         settings.put(settings.PRACTICE_CURSOR_STYLE, str(self.cursor_style.currentData()))

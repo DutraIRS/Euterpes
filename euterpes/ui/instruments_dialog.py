@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 from euterpes.core.instruments import INSTRUMENTS, Instrument, by_name, out_of_range_notes
 from euterpes.core.model import Score, Staff
 from euterpes.i18n import _
+from euterpes.ui import names
 
 EVENT_ROLE = Qt.ItemDataRole.UserRole
 
@@ -199,7 +200,7 @@ class InstrumentsDialog(QDialog):
         self._status.setText(message.format(count=len(found), instrument=instrument.name))
         for event, note in sorted(found, key=lambda pair: (pair[0].onset, pair[1].pitch.midi)):
             bar = self._bar_of(event.onset)
-            text = _("{pitch} in bar {bar}").format(pitch=note.pitch.name(), bar=bar)
+            text = _("{pitch} in bar {bar}").format(pitch=names.display(note.pitch.name()), bar=bar)
             item = QListWidgetItem(text)
             item.setData(EVENT_ROLE, event.id)
             self._results.addItem(item)

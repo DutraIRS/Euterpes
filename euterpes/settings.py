@@ -24,6 +24,7 @@ THEME_COLOURS = ("accent", "text", "link", "highlight")
 """The colours a person may choose over any theme (G22, G24)."""
 UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
+NOTE_NAMES = "interface/noteNames"  # letters (C D E) | solfege (Do Re Mi)
 OPEN_LAST_PIECE = "startup/openLastPiece"  # start on the piece that was open when it closed
 LAST_PIECE = "startup/lastPiece"  # "file:<path>", "library:<folder>\n<name>", or ""
 RECENT_FILES = "files/recent"
@@ -101,6 +102,7 @@ DEFAULTS: dict[str, Any] = {
     THEME: "system",
     UI_LANGUAGE: "system",
     LAST_FOLDER: "",
+    NOTE_NAMES: "letters",
     OPEN_LAST_PIECE: False,
     NOTES_COLOUR_ACCIDENTALS: False,
     NOTES_COLOUR_NAMES: False,

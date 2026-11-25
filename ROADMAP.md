@@ -80,6 +80,8 @@ is in the CHANGELOG entry named.
     a piece plays, a narrower Tempo box;
   - the **swinging ball** touching its walls and lighting them; a **bouncing emoji** cursor and
     a cursor size;
+  - **Note names** in solfège (Options ▸ General): the dragged note, Transpose, the tuner, the
+    range list;
   - **Colour the notes to read them** (sharps and flats, notes by name) in Options ▸ View;
   - number boxes: no wheel changes and no wheel focus, room on the left of the text; the
     library's greyed-out Open button hidden; the *Page n of m* label of fixed width; the Pedal
@@ -317,3 +319,5 @@ in general, your ui presents the options in a very confusing and unintuitive way
 options is a mess, terribly categorized and hard to navigate, no subsections divisions, like thing were just thrown together without any logical grouping.
 
 in practice, the dot ghosts appear as soon as the key is pressed. nice. but the duration ghosts only appear after release, so i dont get the "charging" feel. also why are they below the correct duration bar? make this very charging bar-like
+
+when the app boots for the first time, propose to the user a few configurations he may set, and explain what they mean. this should be a pop up window guiding the initial setup. like "woud u like to set up your program or skip for now?" if yes, page 1: "should we use A B C or Do Re Mi for note names?" etc for the important settings. JUST ONCE, IN THE FIRST LAUNCH, IN THE MAIN PAGE, NO CLUTTERING THE USER WITH ADOBE LIKE ONE THOUSAND POP UPS. the intro quest should stay in its lower right corner waiting for this quietly.

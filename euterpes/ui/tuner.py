@@ -41,7 +41,7 @@ from euterpes.core.tuning import (
 from euterpes.dsp.sf2 import SoundfontError
 from euterpes.dsp.tone import STRIKE_SECONDS, ReferenceTone
 from euterpes.i18n import N_, _
-from euterpes.ui import soundfonts, theme
+from euterpes.ui import names, soundfonts, theme
 from euterpes.ui.tuner_charts import TuningChart, session_text
 
 SWEEP_DEGREES = 50.0
@@ -142,7 +142,7 @@ class TunerGauge(QWidget):
         name_font.setBold(True)
         painter.setFont(name_font)
         painter.setPen(current.q("text") if self.reading else current.q("text_muted"))
-        name = f"{self.reading.name}{self.reading.octave}" if self.reading else "–"
+        name = names.display(f"{self.reading.name}{self.reading.octave}") if self.reading else "–"
         area = QRectF(centre.x() - radius, centre.y() - radius * 0.62, 2 * radius, radius * 0.4)
         painter.drawText(area, Qt.AlignmentFlag.AlignCenter, name)
         if self.reading is None:
@@ -274,7 +274,7 @@ class TunerPage(QWidget):
         row.addWidget(self._instrument)
         QHBoxLayout(self._strings).setContentsMargins(0, 0, 0, 0)
         row.addWidget(self._strings)
-        self._note.addItems(list(SHARP_NAMES))
+        self._note.addItems([names.display(name) for name in SHARP_NAMES])
         self._note.setCurrentIndex(self._target % 12)
         self._octave.setRange(0, 8)
         self._octave.setValue(self._target // 12 - 1)
@@ -347,6 +347,17 @@ class TunerPage(QWidget):
         soundfonts.notify()
         self.refresh_sounds()
 
+    def refresh_names(self) -> None:
+        """Show the notes again in the naming system Options now chooses."""
+        index = self._note.currentIndex()
+        self._note.blockSignals(True)
+        self._note.clear()
+        self._note.addItems([names.display(name) for name in SHARP_NAMES])
+        self._note.setCurrentIndex(index)
+        self._note.blockSignals(False)
+        self._show_strings()
+        self.update()
+
     def _show_strings(self) -> None:
         """A button for each string of the instrument, or note and octave for any note."""
         strings = STRINGS.get(self._instrument.currentData() or "", ())
@@ -357,7 +368,7 @@ class TunerPage(QWidget):
                 item.widget().deleteLater()
         for midi in strings:
             name, octave = note_name(midi)
-            button = QPushButton(f"{name}{octave}")
+            button = QPushButton(names.display(f"{name}{octave}"))
             button.setCheckable(True)
             button.setChecked(midi == self._target)
             button.clicked.connect(lambda _checked=False, midi=midi: self.choose(midi))
@@ -377,7 +388,7 @@ class TunerPage(QWidget):
         settings.put(settings.TUNER_TONE, midi)
         name, octave = note_name(midi)
         for button in self._strings.findChildren(QPushButton):
-            button.setChecked(button.text() == f"{name}{octave}")
+            button.setChecked(button.text() == names.display(f"{name}{octave}"))
         self._note.blockSignals(True)
         self._octave.blockSignals(True)
         self._note.setCurrentIndex(midi % 12)
