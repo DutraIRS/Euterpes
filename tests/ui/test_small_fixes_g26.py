@@ -28,3 +28,19 @@ def test_the_emoji_row_shows_only_for_the_emoji_cursor(qt):
     assert form.isRowVisible(dialog.cursor_emoji)
     dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("bounce"))
     assert not form.isRowVisible(dialog.cursor_emoji)
+
+
+def test_the_zoom_keys_are_written_out_in_the_view_menu(qt):
+    from PySide6.QtGui import QAction
+
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    window = MainWindow(Session(minuet()), Player(FakeClock(), RecordingSynth()), load_music_font())
+    zoom = [a.text() for a in window.findChildren(QAction) if "Zoom" in a.text()]
+    assert any(t.endswith("\tCtrl+Plus") for t in zoom)
+    assert any(t.endswith("\tCtrl+Minus") for t in zoom)

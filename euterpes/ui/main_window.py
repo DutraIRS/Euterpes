@@ -815,9 +815,18 @@ class MainWindow(QMainWindow):
         self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+5")
         view.addSeparator()
         self._action(view, _("Show the &text"), lambda: self.show_text_panel(None), "Ctrl+T")
-        self._action(view, _("Zoom &in"), lambda: self._zoom(1.15), QKeySequence.StandardKey.ZoomIn)
+        # Text after a tab is what the menu shows for the shortcut: "Ctrl+Plus", not "Ctrl++".
         self._action(
-            view, _("Zoom &out"), lambda: self._zoom(1 / 1.15), QKeySequence.StandardKey.ZoomOut
+            view,
+            _("Zoom &in") + "\t" + _("Ctrl+Plus"),
+            lambda: self._zoom(1.15),
+            QKeySequence.StandardKey.ZoomIn,
+        )
+        self._action(
+            view,
+            _("Zoom &out") + "\t" + _("Ctrl+Minus"),
+            lambda: self._zoom(1 / 1.15),
+            QKeySequence.StandardKey.ZoomOut,
         )
         view.addSeparator()
         self._action(
