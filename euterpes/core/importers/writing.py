@@ -37,6 +37,7 @@ from euterpes.core.model import (
     Voice,
 )
 from euterpes.core.pitch import Pitch
+from euterpes.core.repeats import Repeat, from_signs
 
 FIXED_OCTAVE = 4
 """The octave of a note name without marks inside ``\\fixed c'``."""
@@ -128,19 +129,30 @@ def _staff_text(score: Score, staff: Staff) -> list[str]:
         return [f"\\new Staff{name} \\fixed c' {{", *("  " + line for line in body), "}", *sung]
     lines = [f"\\new Staff{name} \\fixed c' <<"]
     voice_name = f"staff{staff.number + 1}voice1"
+    played = [voice for voice in voices if not _spacers_only(voice)]
     for index, voice in enumerate(voices):
         number = voice.number or index + 1
         writer = _VoiceWriter(
             score, staff, voice, directives=index == 0, global_marks=first and index == 0
         )
-        command = ("\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")[min(number, 4) - 1]
+        command = ""  # one voice beside spacers keeps its stems as they fall
+        if len(played) > 1 and not _spacers_only(voice):
+            command = " " + _VOICE_COMMANDS[min(number, 4) - 1]
         named = f' = "{voice_name}"' if index == 0 and lyrics else ""
-        lines.append(f"  \\new Voice{named} {{ {command}")
+        lines.append(f"  \\new Voice{named} {{{command}")
         lines.extend("    " + line for line in writer.lines())
         lines.append("  }")
     lines.append(">>")
     lines.extend(f'\\new Lyrics \\lyricsto "{voice_name}" {{ {line} }}' for line in lyrics)
     return lines
+
+
+_VOICE_COMMANDS = ("\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")
+
+
+def _spacers_only(voice: Voice) -> bool:
+    """Whether a voice holds only spacer rests: marks for the staff, as pianists' dynamics."""
+    return all(event.kind is EventKind.SKIP for event in voice.events)
 
 
 def _lyric_lines(voice: Voice) -> list[str]:
@@ -172,6 +184,8 @@ class _VoiceWriter:
         self._pending = self._marks()
         self._tuplet_kind: Tuplet | None = None
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
+        self._gap = "r" if directives and not _spacers_only(voice) else "s"
+        """What fills a gap: rests in the first voice, skips in the others and among spacers."""
 
     def lines(self) -> list[str]:
         """The text of the voice."""
@@ -191,15 +205,17 @@ class _VoiceWriter:
                 continue
             self._write_event(event)
             index += 1
-        self._emit_marks(self.score.length)
         self._fill(self.score.length)
+        self._emit_marks(self.score.length)
         if self._line:
             self._lines.append(" ".join(self._line))
         return self._lines
 
     def _marks(self) -> list[tuple[Fraction, int, str]]:
-        """Changes to write, by position: time, key, clef, tempo and bar lines."""
-        found: list[tuple[Fraction, int, str]] = []
+        """Changes to write, by position: repeats, time, key, clef, tempo and bar lines."""
+        repeats = from_signs(self.score.bars, self.score.voltas)
+        found = _repeat_marks(repeats)
+        signs = {position for repeat in repeats for position in repeat.barlines()}
         if self.directives:
             found += [
                 (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
@@ -219,15 +235,14 @@ class _VoiceWriter:
             found += [
                 (bar.end, 4, f'\\bar "{_BARS[bar.barline]}"')
                 for bar in self.score.bars
-                if bar.barline in _BARS
+                if bar.barline in _BARS and not (bar.barline in _REPEAT_SIGNS and bar.end in signs)
             ]
         return sorted(found)
 
     def _emit_marks(self, position: Fraction) -> None:
         while self._pending and self._pending[0][0] <= position:
             at, _order, text = self._pending.pop(0)
-            if at < position:
-                self._fill(at)
+            self._fill(at)  # a mark stands after the silence before it
             self._line.append(text)
 
     def _fill(self, position: Fraction) -> None:
@@ -244,7 +259,7 @@ class _VoiceWriter:
             start = _plain_after(start, end, tuplet.ratio)
             end = max(_plain_before(end, start, tuplet.ratio), start)
             self._bracketed(start, tuplet)
-        word = "r" if self.directives else "s"
+        word = self._gap
         for piece in pieces(self._cursor, end - self._cursor, self._bar_lines):
             self._word(word, piece.duration)
             self._advance(piece.onset + piece.length)
@@ -258,7 +273,7 @@ class _VoiceWriter:
         gap = position - self._cursor
         if gap <= 0:
             return
-        word = "r" if self.directives else "s"
+        word = self._gap
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
         for piece in pieces(Fraction(0), gap / tuplet.ratio, []):
             self._word(word, piece.duration)
@@ -274,7 +289,7 @@ class _VoiceWriter:
             text = "s" if event.kind is EventKind.SKIP else "r"
         if event.grace:
             command = "\\acciaccatura" if event.grace_slash else "\\grace"
-            self._line.append(f"{command} {text}{write_duration(event.duration)}")
+            self._line.append(f"{command} {text}{write_duration(event.duration)}{_after(event)}")
             self._previous = event.duration  # a grace note's duration is inherited too
             return
         self._word(text, event.duration, _after(event))
@@ -314,7 +329,7 @@ class _VoiceWriter:
         gap = onset - self._cursor
         if gap <= 0:
             return
-        word = "r" if self.directives else "s"
+        word = self._gap
         remaining = gap / ratio
         for piece in pieces(Fraction(0), remaining, []):
             self._word(word, piece.duration)
@@ -332,6 +347,26 @@ class _VoiceWriter:
             self._line.append("|")
             self._lines.append(" ".join(self._line))
             self._line = []
+
+
+_REPEAT_SIGNS = frozenset({Barline.REPEAT_START, Barline.REPEAT_END, Barline.REPEAT_END_START})
+
+
+def _repeat_marks(repeats: Sequence[Repeat]) -> list[tuple[Fraction, int, str]]:
+    r"""Where each repeat opens and closes: ``\repeat volta n {``, its endings, ``}``.
+
+    Closing comes before any other mark at its place, opening after them all.
+    """
+    found: list[tuple[Fraction, int, str]] = []
+    for repeat in repeats:
+        found.append((repeat.start, 5, f"\\repeat volta {repeat.passes} {{"))
+        if not repeat.endings:
+            found.append((repeat.body_end, -2, "}"))
+            continue
+        found.append((repeat.body_end, -2, "} \\alternative { {"))
+        found += [(end, -2, "} {") for _start, end in repeat.endings[:-1]]
+        found.append((repeat.end, -2, "} }"))
+    return found
 
 
 def _plain(position: Fraction) -> bool:

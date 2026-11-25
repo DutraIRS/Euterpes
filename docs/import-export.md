@@ -22,7 +22,7 @@ Recognition is never perfect. Read the result against the page, fix what is wron
 
 ### Recordings
 
-Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 4/4, to change if the piece is in another metre. A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
+Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
 
 ### Record into notation
 
@@ -52,7 +52,7 @@ WAV and MP3 are rendered in the background, with a progress note, using the buil
 
 ### MusicXML
 
-The export holds notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at notes, the sustain pedal, bar lines, the staves' names and every header field. Words set under the music (`\markup` paragraphs) and pictures have no place in MusicXML. Read back by another program and then by Euterpes, the notes come back exactly; a mark written on a spacer rest (`s`) or a grace note may be lost or move to the next note.
+The export holds notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at notes, the sustain pedal, bar lines, repeats with their volta brackets, the staves' names and every header field. Words set under the music (`\markup` paragraphs) and pictures have no place in MusicXML. Read back by Euterpes, the notes and marks come back as written: a dynamic or hairpin on a spacer rest (`s`, as pianists write them between the notes) comes back on a spacer, and grace notes keep theirs. Repeats come back as `\repeat volta` with their `\alternative` endings, and play as written. From another program, a mark that stands where no note starts is set on a spacer rest.
 
 MIDI holds the notes, the tempo, the metre, the key, the title, each staff's instrument and the lyrics; not slurs, clefs, tuplets, grace notes or how notes are spelled.
 

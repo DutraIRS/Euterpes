@@ -130,3 +130,12 @@ def test_each_note_remembers_where_its_pitch_is_written():
 def test_reading_never_raises_and_tokens_give_back_the_text(text):
     assert "".join(token.text for token in tokenize(text)) == text
     parse(text)  # never raises, whatever the text
+
+
+def test_a_hairpin_ends_at_the_stop_on_a_later_note_and_a_stray_stop_is_dropped():
+    def ends(text):
+        return [(e.hairpin_start, e.hairpin_end) for e in parse(text).score.events()]
+
+    assert ends(r"{ c'4\< d' e'\! f' }") == [("cresc", False), ("", False), ("", True), ("", False)]
+    assert ends(r"{ c'4\> \grace d'8\! e'4 }") == [("dim", False), ("", True), ("", False)]
+    assert ends(r"{ c'4\! d' }") == [("", False), ("", False)]

@@ -7,7 +7,7 @@ import pytest
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers import read_musicxml, write_score
 from euterpes.core.lilypond import parse
-from euterpes.core.model import Score
+from euterpes.core.model import EventKind, Score
 from tests.core.exporters.test_musicxml import CORPUS
 
 
@@ -61,13 +61,17 @@ def test_every_note_comes_back_through_musicxml_and_through_text(path):
 
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
-def test_the_marks_come_back_but_for_those_on_grace_notes_and_spacers(path):
-    """Slurs, hairpins, pedal, lyrics and words: all but a few hung on grace notes or spacers."""
+def test_the_marks_come_back(path):
+    """Slurs, hairpins, pedal, lyrics and words, on spacers too.
+
+    Two may differ: Chopin's text has a slur end with no start, which has nowhere to go, and
+    spacing inside a markup is read again as written.
+    """
     original, through, back = _both_ways(path.read_text(encoding="utf-8"))
     marks = _marks(original)
     for result in (through, back):
         lost = marks - _marks(result)
-        assert len(lost) <= max(2, len(marks) * 3 // 100), sorted(lost)[:5]
+        assert len(lost) <= 2, sorted(lost)[:5]
 
 
 def test_lyrics_with_hyphens_extenders_and_two_verses_come_back():
@@ -123,3 +127,48 @@ def test_a_gap_off_the_beat_between_triplets_is_written_inside_a_bracket():
     back = parse(written).score
     assert _notes(back) == _notes(original)
     assert [e.onset for e in back.events() if e.notes][-1] == Fraction(1, 2)
+
+
+def _spaced(score: Score) -> list:
+    """Every mark with where it stands, and whether a spacer rest carries it."""
+    return sorted(
+        (
+            str(event.onset),
+            event.kind is EventKind.SKIP,
+            event.dynamic,
+            event.hairpin_start,
+            event.hairpin_end,
+            event.pedal,
+        )
+        for event in score.events()
+        if event.dynamic or event.hairpin_start or event.hairpin_end or event.pedal
+    )
+
+
+def test_pianists_dynamics_on_spacers_come_back_on_spacers_between_the_notes():
+    text = r"\new Staff << { c'2 d' | e'1 } { s4\p s\< s2 | s2\! s\mf } >>"
+    _original, through, back = _both_ways(text)
+    assert _spaced(through) == _spaced(back)
+    assert ("1/4", True, "", "cresc", False, ()) in _spaced(back)
+    assert ("1", True, "", "", True, ()) in _spaced(back), "the hairpin ends where it began"
+    assert ("3/2", True, "mf", "", False, ()) in _spaced(back)
+    written = write_score(through)
+    assert "\voiceOne" not in written, "the notes keep their stems beside the spacers"
+
+
+def test_a_spacer_among_the_notes_stays_in_its_voice():
+    text = r"{ c'4\< d' s2\! | e'1 }"
+    original, _through, back = _both_ways(text)
+    assert _spaced(original) == _spaced(back)
+    assert len(back.staves[0].voices) == 1
+
+
+def test_marks_on_grace_notes_and_the_acciaccatura_slash_come_back():
+    text = r"{ c'4\< d' \grace e'8\! f'4 \acciaccatura g'8( a'4) b'1 }"
+    _original, through, back = _both_ways(text)
+    for result in (through, back):
+        graces = [e for e in result.events() if e.grace]
+        assert [(e.hairpin_end, e.slur_starts, e.grace_slash) for e in graces] == [
+            (True, 0, False),
+            (False, 1, True),
+        ]

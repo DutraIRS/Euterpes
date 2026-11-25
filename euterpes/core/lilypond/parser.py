@@ -1419,7 +1419,7 @@ class _MarkCollector:
     def hairpin(self, symbol: str) -> None:
         r"""Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
         if symbol == "!":
-            self.close_hairpin()
+            self.hairpin_end = True  # ends the hairpin running, wherever it began
         elif self.hairpin_start:
             self.close_hairpin()
             self.hairpin_start = "cresc" if symbol == "<" else "dim"

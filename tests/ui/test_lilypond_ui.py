@@ -127,6 +127,26 @@ def test_several_png_pages_are_written_beside_the_chosen_name(qt, tmp_path, monk
     finish(qt, shown)
 
 
+def test_an_engraved_file_keeps_a_copy_of_the_score_as_options_ask(qt, tmp_path, monkeypatch):
+    from euterpes.core import carrier
+
+    engraver, _ = fake_engraver(tmp_path, monkeypatch)
+    shown = make(qt, engraver)
+    target = tmp_path / "piece.svg"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **k: (str(target), ""))
+    shown._lilypond.export("svg")
+    settle(qt)
+    assert carrier.extract_file(target) == TEXT
+    settings.put(settings.EXPORT_COPY, False)
+    try:
+        shown._lilypond.export("svg")
+        settle(qt)
+        assert carrier.extract_file(target) is None
+    finally:
+        settings.put(settings.EXPORT_COPY, True)
+    finish(qt, shown)
+
+
 def test_an_engraving_error_is_shown_and_go_to_line_selects_it(qt, tmp_path, monkeypatch):
     engraver, _ = fake_engraver(tmp_path, monkeypatch)
     shown = make(qt, engraver, "first line\nFAIL here\nthird\n")

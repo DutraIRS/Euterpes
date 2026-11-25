@@ -19,6 +19,7 @@ from euterpes import APP_NAME
 from euterpes.core.engraved import EngravingError, offset_at, runs_code
 from euterpes.core.ports import Engraver
 from euterpes.i18n import N_, _
+from euterpes.ui import export_checks
 from euterpes.ui.background import run_in_background
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.engraving_errors import EngravingErrorDialog
@@ -141,20 +142,23 @@ class LilyPondController(QObject):
         folders = tuple(image_folders)  # the score's own folder: pictures beside it
         run_in_background(
             lambda: engraver.engrave(text, form, folders=folders),
-            lambda result: self._finished(result, path),
+            lambda result: self._finished(result, path, text),
         )
 
-    def _finished(self, result: object, path: Path) -> None:
+    def _finished(self, result: object, path: Path, text: str) -> None:
         self._busy = False
         if isinstance(result, EngravingError):
             self.show_error(result)
         elif isinstance(result, Exception):
             QMessageBox.warning(self._window, APP_NAME, str(result))
         else:
-            self._write(result, path)  # type: ignore[arg-type]
+            self._write(result, path, text)  # type: ignore[arg-type]
 
-    def _write(self, pages: tuple[bytes, ...], path: Path) -> None:
-        """Write the pages: one file as chosen, or one per page named after it."""
+    def _write(self, pages: tuple[bytes, ...], path: Path, text: str) -> None:
+        """Write the pages: one file as chosen, or one per page named after it.
+
+        Each keeps a copy of the score, as the window's own exports do, when Options asks.
+        """
         targets = [path]
         if len(pages) > 1:
             targets = [
@@ -163,6 +167,7 @@ class LilyPondController(QObject):
         try:
             for target, page in zip(targets, pages, strict=True):
                 target.write_bytes(page)
+                export_checks.carry(target, text)
         except OSError as error:
             QMessageBox.warning(
                 self._window,

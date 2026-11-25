@@ -368,7 +368,7 @@
  "A pickup bar is only read at the start of the piece": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:535"
+   "euterpes/core/lilypond/interpreter.py:475"
   ]
  },
  "A pitch can only be added to a written note or chord": {
@@ -675,7 +675,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:795"
+   "euterpes/core/lilypond/interpreter.py:735"
   ]
  },
  "Bar of beats": {
@@ -1166,7 +1166,7 @@
  "Could not write {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:170",
+   "euterpes/ui/lilypond_controller.py:175",
    "euterpes/ui/main_window.py:1522",
    "euterpes/ui/main_window.py:1548",
    "euterpes/ui/main_window.py:1674"
@@ -1561,7 +1561,7 @@
  "Engraving {name} with LilyPond: this can take a minute…": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:139"
+   "euterpes/ui/lilypond_controller.py:140"
   ]
  },
  "Espressivo: with expression": {
@@ -1647,19 +1647,19 @@
  "Export as PDF with LilyPond": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:29"
+   "euterpes/ui/lilypond_controller.py:30"
   ]
  },
  "Export as PNG with LilyPond": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:30"
+   "euterpes/ui/lilypond_controller.py:31"
   ]
  },
  "Export as SVG with LilyPond": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:31"
+   "euterpes/ui/lilypond_controller.py:32"
   ]
  },
  "Export as WAV": {
@@ -2225,7 +2225,7 @@
  "LilyPond is still engraving: please wait.": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:117"
+   "euterpes/ui/lilypond_controller.py:118"
   ]
  },
  "LilyPond said:": {
@@ -2243,7 +2243,7 @@
  "LilyPond was not found. Choose where it is in Options, or install it.": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:113"
+   "euterpes/ui/lilypond_controller.py:114"
   ]
  },
  "Line {line}, column {column}: {message}": {
@@ -2713,7 +2713,7 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:695"
+   "euterpes/core/lilypond/interpreter.py:635"
   ]
  },
  "On one line that slides past a cursor that stays put": {
@@ -3133,7 +3133,7 @@
  "Print preview with LilyPond…": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:70"
+   "euterpes/ui/lilypond_controller.py:71"
   ]
  },
  "Print the accidental anyway (!)": {
@@ -3152,7 +3152,7 @@
  "q has no chord before it to repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:554"
+   "euterpes/core/lilypond/interpreter.py:494"
   ]
  },
  "Quarter note (3)": {
@@ -3489,13 +3489,13 @@
  "Saved {count} pages as {name}, …": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:176"
+   "euterpes/ui/lilypond_controller.py:181"
   ]
  },
  "Saved {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:179",
+   "euterpes/ui/lilypond_controller.py:184",
    "euterpes/ui/main_window.py:1526",
    "euterpes/ui/main_window.py:1677",
    "euterpes/ui/main_window.py:1552"
@@ -4649,7 +4649,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:643"
+   "euterpes/core/lilypond/interpreter.py:583"
   ]
  },
  "There is nothing copied to paste": {
@@ -4673,7 +4673,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:626"
+   "euterpes/core/lilypond/interpreter.py:566"
   ]
  },
  "Thirty-second note (6)": {
@@ -4783,7 +4783,7 @@
  "This score includes other files or Scheme code, which LilyPond runs as a program, with the same access to this computer as you. LilyPond has had no safe mode since version 2.23.12, so only go on if you wrote this score or trust where it came from. Engrave it?": {
   "plural": null,
   "where": [
-   "euterpes/ui/lilypond_controller.py:95"
+   "euterpes/ui/lilypond_controller.py:96"
   ]
  },
  "This session": {
@@ -4892,7 +4892,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:703"
+   "euterpes/core/lilypond/interpreter.py:643"
   ]
  },
  "Treble clef": {

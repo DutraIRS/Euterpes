@@ -19,6 +19,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
+from euterpes.core.importers.notate import pieces
 from euterpes.core.model import (
     DEFAULT_TIME,
     Barline,
@@ -30,7 +31,6 @@ from euterpes.core.model import (
     KeyChange,
     Note,
     Score,
-    Section,
     Staff,
     StaffGroup,
     Syllable,
@@ -40,8 +40,10 @@ from euterpes.core.model import (
     TimeSignature,
     Tuplet,
     Voice,
+    Volta,
 )
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
+from euterpes.core.repeats import from_signs, play_order, volta_label
 
 LARGEST_FILE = 50_000_000
 """The largest MusicXML text the importer reads, in bytes."""
@@ -78,6 +80,10 @@ _BAR_STYLES = {
     "light-heavy": Barline.FINAL,
     "none": Barline.INVISIBLE,
 }
+
+
+SPACER_VOICE = "~spacers"
+"""The voice holding spacer rests, sorted after every voice of the file."""
 
 
 class MusicXmlError(ValueError):
@@ -205,13 +211,6 @@ def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartSt
         state.pending_pedal.setdefault(staff, []).extend(steps.get(pedal.get("type") or "", []))
 
 
-def _pending_marks(staff: int, state: _PartState) -> tuple[str, bool, tuple[str, ...]]:
-    """The hairpin start, hairpin end and pedal steps waiting for a staff's next note, taken."""
-    ended = staff in state.pending_hairpin_end
-    state.pending_hairpin_end.discard(staff)
-    return state.pending_hairpin.pop(staff, ""), ended, tuple(state.pending_pedal.pop(staff, ()))
-
-
 def _lyrics(element: ElementTree.Element) -> tuple[Syllable, ...]:
     """The syllables sung on a note, one per verse."""
     found = []
@@ -241,6 +240,51 @@ class _PartState:
     pending_hairpin: dict[int, str] = field(default_factory=dict)
     pending_hairpin_end: set[int] = field(default_factory=set)
     pending_pedal: dict[int, list[str]] = field(default_factory=dict)
+    pending_at: dict[int, Fraction] = field(default_factory=dict)
+    """Where the marks waiting for each staff stand: they go on a note starting there."""
+    pending_voice: dict[int, str] = field(default_factory=dict)
+    """The voice the waiting marks were written for, when their direction names one."""
+    spacer_hairpins: set[int] = field(default_factory=set)
+    """The staves whose running hairpin began on a spacer rest: it ends on one too."""
+
+    def waiting(self, staff: int) -> bool:
+        """Whether marks wait for a note of the staff."""
+        return bool(
+            self.pending_dynamic.get(staff)
+            or self.pending_texts.get(staff)
+            or self.pending_hairpin.get(staff)
+            or staff in self.pending_hairpin_end
+            or self.pending_pedal.get(staff)
+        )
+
+    def take(self, staff: int, spacer: bool = False) -> _Marks:
+        """The marks waiting for the staff, taken by a note or (``spacer``) a spacer rest."""
+        ended = staff in self.pending_hairpin_end
+        self.pending_hairpin_end.discard(staff)
+        self.pending_at.pop(staff, None)
+        self.pending_voice.pop(staff, None)
+        if self.pending_hairpin.get(staff) and spacer:
+            self.spacer_hairpins.add(staff)
+        elif ended or self.pending_hairpin.get(staff):
+            self.spacer_hairpins.discard(staff)
+        return _Marks(
+            self.pending_dynamic.pop(staff, ""),
+            tuple(self.pending_texts.pop(staff, ())),
+            self.pending_hairpin.pop(staff, ""),
+            ended,
+            tuple(self.pending_pedal.pop(staff, ())),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _Marks:
+    """The marks of directions, as a note or a spacer rest takes them."""
+
+    dynamic: str = ""
+    texts: tuple[TextMark, ...] = ()
+    hairpin_start: str = ""
+    hairpin_end: bool = False
+    pedal: tuple[str, ...] = ()
 
 
 class _Reader:
@@ -260,6 +304,10 @@ class _Reader:
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
+        self._voltas: dict[Fraction, Volta] = {}
+        self._ending_open: tuple[Fraction, str] | None = None
+        self._spacers: dict[tuple[int, int], list[tuple[Fraction, _Marks, str]]] = {}
+        """Marks that found no note where they stand, by part and staff: for spacer rests."""
 
     def read_part(self, part: ElementTree.Element) -> None:
         index = len(self._staff_counts)
@@ -270,6 +318,8 @@ class _Reader:
             if number == 0 and measure.get("implicit") == "yes" and end > start:
                 self._pickup = end - start
             start = end
+        for staff in list(state.pending_at):
+            self._to_spacer(index, staff, state)
         self._staff_counts.append(state.staves)
         self._names.append(part.get("id", ""))
         self._length = max(self._length, start)
@@ -290,14 +340,61 @@ class _Reader:
                 step = self._length_of(child, state)
                 position += step if child.tag == "forward" else -step
             elif child.tag == "direction":
-                self._direction(child, position, state)
+                self._direction(part, child, position, state)
             elif child.tag == "barline":
                 self._barline(child, start)
             elif child.tag == "sound" and child.get("tempo"):
                 self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4), "")
             furthest = max(furthest, position)
+        for staff, at in list(state.pending_at.items()):
+            if at < furthest:
+                self._to_spacer(part, staff, state)
         self._barlines.update(self._measure_end_signs(measure, furthest))
+        self._endings(measure, start, furthest)
         return furthest
+
+    def _endings(self, measure: ElementTree.Element, start: Fraction, end: Fraction) -> None:
+        """Volta brackets: an ending opened at a measure's left and closed at a right."""
+        for barline in measure.findall("barline"):
+            ending = barline.find("ending")
+            if ending is None:
+                continue
+            numbers = [int(n) for n in re.findall(r"\d+", ending.get("number", ""))]
+            if barline.get("location") == "left" and ending.get("type") == "start":
+                label = (ending.text or "").strip() or volta_label(numbers) or "1."
+                self._ending_open = (start, label)
+            elif ending.get("type") in ("stop", "discontinue") and self._ending_open:
+                opened, label = self._ending_open
+                self._voltas.setdefault(opened, Volta(opened, end, label))
+                self._ending_open = None
+
+    def _to_spacer(self, part: int, staff: int, state: _PartState) -> None:
+        """Hang the marks waiting for a staff on a spacer rest where they stand."""
+        at = state.pending_at[staff]
+        voice = state.pending_voice.get(staff, "")
+        taken = state.take(staff, spacer=True)
+        self._spacers.setdefault((part, staff), []).append((at, taken, voice))
+
+    def _marks_at(
+        self, part: int, staff: int, voice: str, onset: Fraction, state: _PartState
+    ) -> _Marks:
+        """The marks for a note: those waiting where it starts. Ones left behind go on a spacer.
+
+        Marks written for another voice wait for that voice's note.
+        """
+        if state.pending_voice.get(staff, voice) != voice and state.pending_at.get(staff) == onset:
+            return _Marks()
+        at = state.pending_at.get(staff)
+        ends_spacer_hairpin = (
+            staff in state.spacer_hairpins
+            and staff in state.pending_hairpin_end
+            and staff not in state.pending_voice  # a named voice says where it ends
+        )
+        if at is not None and (at < onset or (at == onset and ends_spacer_hairpin)):
+            self._to_spacer(part, staff, state)
+        elif at == onset:
+            return state.take(staff)
+        return _Marks()
 
     @staticmethod
     def _length_of(element: ElementTree.Element, state: _PartState) -> Fraction:
@@ -337,7 +434,8 @@ class _Reader:
         """Read one note; returns the position after it and where it went (staff, voice)."""
         staff = int(element.findtext("staff") or 1)
         voice = element.findtext("voice") or "1"
-        grace = element.find("grace") is not None
+        grace_mark = element.find("grace")
+        grace = grace_mark is not None
         length = Fraction(0) if grace else self._length_of(element, state)
         lane = self._events.setdefault((part, staff, voice), [])
         pitch = _pitch(element)
@@ -354,9 +452,7 @@ class _Reader:
         rest = element.find("rest")
         if rest is not None and rest.get("measure") == "yes":
             kind = EventKind.MEASURE_REST
-        hairpin_start, hairpin_end, pedal = (
-            ("", False, ()) if grace else _pending_marks(staff, state)
-        )
+        marks = self._marks_at(part, staff, voice, onset, state)
         lane.append(
             Event(
                 id=self._next_id,
@@ -367,15 +463,16 @@ class _Reader:
                 notes=(Note(pitch, tie=tie),) if pitch is not None else (),
                 tuplets=tuplets,
                 grace=grace,
+                grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
                 articulations=_articulations(element),
-                dynamic=state.pending_dynamic.pop(staff, ""),
-                texts=tuple(state.pending_texts.pop(staff, ())),
+                dynamic=marks.dynamic,
+                texts=marks.texts,
                 slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
                 slur_ends=sum(1 for slur in slurs if slur.get("type") == "stop"),
                 lyrics=_lyrics(element),
-                hairpin_start=hairpin_start,
-                hairpin_end=hairpin_end,
-                pedal=pedal,
+                hairpin_start=marks.hairpin_start,
+                hairpin_end=marks.hairpin_end,
+                pedal=marks.pedal,
             )
         )
         self._next_id += 1
@@ -399,9 +496,20 @@ class _Reader:
         return found
 
     def _direction(
-        self, element: ElementTree.Element, position: Fraction, state: _PartState
+        self, part: int, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
         staff = int(element.findtext("staff") or 1)
+        if state.pending_at.get(staff, position) != position:
+            self._to_spacer(part, staff, state)  # marks elsewhere that no note took
+        self._direction_marks(element, staff, position, state)
+        if state.waiting(staff):
+            state.pending_at.setdefault(staff, position)
+            if element.findtext("voice"):
+                state.pending_voice.setdefault(staff, element.findtext("voice") or "")
+
+    def _direction_marks(
+        self, element: ElementTree.Element, staff: int, position: Fraction, state: _PartState
+    ) -> None:
         _marks_of_direction(element, staff, state)
         for dynamics in element.findall("direction-type/dynamics"):
             for mark in dynamics:
@@ -461,6 +569,13 @@ class _Reader:
         return {}
 
     def score(self, header: tuple[tuple[str, str], ...]) -> Score:
+        times = dict(self._times)
+        times.setdefault(Fraction(0), DEFAULT_TIME)
+        changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
+        length = self._length
+        bars = build_bars(changes, length, self._pickup, self._barlines)
+        voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
+        self._place_spacers([bar.end for bar in bars])
         staves: list[Staff] = []
         groups: list[StaffGroup] = []
         for part, count in enumerate(self._staff_counts):
@@ -470,18 +585,60 @@ class _Reader:
                 staves.append(self._staff(part, staff, len(staves)))
             if count > 1:
                 groups.append(StaffGroup(GroupKind.BRACE, tuple(numbers)))
-        times = dict(self._times)
-        times.setdefault(Fraction(0), DEFAULT_TIME)
-        changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
-        length = self._length
         return Score(
             staves=tuple(staves),
             groups=tuple(groups),
             times=changes,
             tempos=tuple(mark for _, mark in sorted(self._tempos.items())),
-            bars=build_bars(changes, length, self._pickup, self._barlines),
-            play_order=(Section(Fraction(0), length),) if length else (),
+            bars=bars,
+            play_order=play_order(from_signs(bars, voltas), length),
+            voltas=voltas,
             header=header,
+        )
+
+    def _place_spacers(self, bar_lines: list[Fraction]) -> None:
+        """Spacer rests carrying the marks no note took.
+
+        One written for a voice with notes fills that voice's gap where it stands; the rest go
+        in a voice of their own, each lasting until the next mark there. All are cut at the bar
+        lines.
+        """
+        for (part, staff), marks in self._spacers.items():
+            apart: list[tuple[Fraction, _Marks]] = []
+            for at, taken, voice in sorted(marks, key=lambda item: item[0]):
+                lane = self._events.get((part, staff, voice), [])
+                until = _gap_end(lane, at) if voice else None
+                if until is None:
+                    apart.append((at, taken))
+                else:
+                    lane.extend(self._spacers_for(at, until, taken, bar_lines))
+            events = self._events.setdefault((part, staff, SPACER_VOICE), [])
+            for index, (at, taken) in enumerate(apart):
+                until = apart[index + 1][0] if index + 1 < len(apart) else self._length
+                events.extend(self._spacers_for(at, until, taken, bar_lines))
+
+    def _spacers_for(
+        self, at: Fraction, until: Fraction, marks: _Marks, bar_lines: list[Fraction]
+    ) -> list[Event]:
+        """Spacer rests from ``at`` to ``until``, the first carrying the marks."""
+        return [
+            self._spacer(piece.onset, piece.duration, marks if number == 0 else _Marks())
+            for number, piece in enumerate(pieces(at, max(until - at, Fraction(0)), bar_lines))
+        ]
+
+    def _spacer(self, onset: Fraction, duration: Duration, marks: _Marks) -> Event:
+        self._next_id += 1
+        return Event(
+            id=self._next_id - 1,
+            kind=EventKind.SKIP,
+            onset=onset,
+            length=duration.length,
+            duration=duration,
+            dynamic=marks.dynamic,
+            texts=marks.texts,
+            hairpin_start=marks.hairpin_start,
+            hairpin_end=marks.hairpin_end,
+            pedal=marks.pedal,
         )
 
     def _staff(self, part: int, staff: int, number: int) -> Staff:
@@ -512,6 +669,13 @@ class _Reader:
             name="" if printed else name,
             instrument=name if printed else "",
         )
+
+
+def _gap_end(lane: list[Event], at: Fraction) -> Fraction | None:
+    """Where the silence of a voice that holds ``at`` ends, or None if a note sounds there."""
+    if not lane or any(event.onset <= at < event.end for event in lane):
+        return None
+    return min((event.onset for event in lane if event.onset > at), default=None)
 
 
 def _clef(element: ElementTree.Element) -> Clef | None:

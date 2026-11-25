@@ -6,7 +6,8 @@ when the same pitch is struck again. It ends at the next note, or where the soun
 short gap before the next note is closed, as a player's legato. The tempo is the one, between
 :data:`SLOWEST` and :data:`FASTEST`, that puts the notes nearest a grid of semiquavers,
 preferring tempos near :data:`USUAL`. The notes are then notated like a recording from the
-keyboard (:func:`euterpes.core.recording.take_to_score`), in 4/4, with the key guessed.
+keyboard (:func:`euterpes.core.recording.take_to_score`), with the key guessed, in 3/4 when the
+long and loud notes fall every third beat (:func:`guess_time`), else in 4/4.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from euterpes.core.frames import PitchFrame
-from euterpes.core.model import DEFAULT_TIME, Score
+from euterpes.core.model import DEFAULT_TIME, Score, TimeSignature
 from euterpes.core.practice.segment import FLOOR, STEADY_FRAMES, Segmenter
 from euterpes.core.recording import Take, TakenNote, take_to_score
 from euterpes.core.tuning import midi_of
@@ -49,6 +50,17 @@ RISE_FRAMES = 6
 
 SHORTEST = 0.08
 """The least time, in seconds, between two strokes of one pitch."""
+
+WALTZ = TimeSignature(3, 4)
+
+THREE_STANDS_OUT = 1.15
+"""How much more every third beat must stand out than every fourth for 3/4 to be chosen."""
+
+FEWEST_BEATS = 8
+"""Below this many beats with a note on them, the metre is left at 4/4."""
+
+_ON_THE_BEAT = 0.15
+"""How far from a beat, in beats, a note may start and still count as on it."""
 
 _PREFERENCE = 0.02
 _OFF_QUAVER = 0.1
@@ -195,6 +207,35 @@ def _off_grid(starts: Sequence[float], step: float) -> float:
     return sum(1 for start in starts if _misfit((starts[0], start), step) * 2 > 0.2) / len(starts)
 
 
+def guess_time(notes: Sequence[TakenNote], tempo: float) -> TimeSignature:
+    """The metre of notes played at a tempo: 3/4 or 4/4, the first note on a downbeat.
+
+    Each note on a beat weighs as much as it is loud and long. A metre's downbeats stand out
+    by how much more they weigh, on average, than all the beats; 3/4 is chosen only when its
+    downbeats stand out :data:`THREE_STANDS_OUT` times more than 4/4's.
+    """
+    if not notes:
+        return DEFAULT_TIME
+    beat = 60.0 / tempo
+    first = notes[0].start
+    weights: dict[int, float] = {}
+    for note in notes:
+        place = (note.start - first) / beat
+        if abs(place - round(place)) <= _ON_THE_BEAT:
+            weight = note.velocity * min(note.end - note.start, 4 * beat)
+            weights[round(place)] = weights.get(round(place), 0.0) + weight
+    if len(weights) < FEWEST_BEATS:
+        return DEFAULT_TIME
+    beats = max(weights) + 1
+    average = sum(weights.values()) / beats
+
+    def standing_out(bar: int) -> float:
+        downbeats = sum(weight for place, weight in weights.items() if place % bar == 0)
+        return downbeats / math.ceil(beats / bar) / average
+
+    return WALTZ if standing_out(3) > THREE_STANDS_OUT * standing_out(4) else DEFAULT_TIME
+
+
 def transcribe(frames: Sequence[PitchFrame], title: str = "") -> Score:
     """The score of the voice heard in the frames.
 
@@ -209,5 +250,4 @@ def transcribe(frames: Sequence[PitchFrame], title: str = "") -> Score:
         TakenNote(note.pitch, note.start - first, note.end - first, note.velocity) for note in notes
     )
     tempo = guess_tempo([note.start for note in moved])
-    score = take_to_score(Take(moved), tempo, DEFAULT_TIME, title=title)
-    return score
+    return take_to_score(Take(moved), tempo, guess_time(moved, tempo), title=title)

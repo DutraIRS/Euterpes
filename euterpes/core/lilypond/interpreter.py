@@ -76,6 +76,7 @@ from euterpes.core.model import (
     Volta,
 )
 from euterpes.core.pitch import C_MAJOR, STEPS_PER_OCTAVE, Interval, Key, Pitch
+from euterpes.core.repeats import Repeat, joined
 from euterpes.core.text import N_
 
 MIDDLE_C_MIDI = 60
@@ -252,67 +253,6 @@ class _Where:
     transpositions: tuple[Interval, ...] = ()
 
 
-@dataclass(frozen=True, slots=True)
-class _Repeat:
-    """A repeat written once and played several times."""
-
-    start: Fraction
-    body_end: Fraction
-    endings: tuple[tuple[Fraction, Fraction], ...]
-    count: int
-
-    @property
-    def end(self) -> Fraction:
-        """Where the written repeat stops: after its last ending."""
-        return self.endings[-1][1] if self.endings else self.body_end
-
-    @property
-    def passes(self) -> int:
-        """How many times the body is played: at least once per ending."""
-        return max(self.count, len(self.endings))
-
-    def ending_of(self, number: int) -> int:
-        """Which ending the pass with this number (from 0) takes.
-
-        With more passes than endings, the first ending is taken by the extra passes.
-        """
-        spare = self.passes - len(self.endings)
-        return min(max(number - spare, 0), len(self.endings) - 1)
-
-    def once(self) -> list[Section]:
-        """The sections played when the repeat is not taken, after a da capo: the last ending."""
-        last = [Section(*self.endings[-1])] if self.endings else []
-        return [Section(self.start, self.body_end), *last]
-
-    def sections(self) -> list[Section]:
-        """The sections this repeat plays, in order."""
-        played: list[Section] = []
-        for number in range(self.passes):
-            played.append(Section(self.start, self.body_end))
-            if self.endings:
-                played.append(Section(*self.endings[self.ending_of(number)]))
-        return played
-
-    def voltas(self) -> list[Volta]:
-        """The brackets over the endings, labelled with the passes that take them."""
-        found = []
-        for index, (start, end) in enumerate(self.endings):
-            numbers = [n + 1 for n in range(self.passes) if self.ending_of(n) == index]
-            label = f"{numbers[0]}." if len(numbers) == 1 else f"{numbers[0]}.–{numbers[-1]}."
-            found.append(Volta(start, end, label))
-        return found
-
-    def barlines(self) -> dict[Fraction, Barline]:
-        """The repeat signs: a start sign before the body and an end sign before each jump."""
-        signs: dict[Fraction, Barline] = {}
-        if self.start > 0:
-            signs[self.start] = Barline.REPEAT_START
-        jumps = [end for _, end in self.endings[:-1]] if self.endings else [self.body_end]
-        for position in jumps:
-            signs[position] = Barline.REPEAT_END
-        return signs
-
-
 class _Interpreter:
     """One run over the music of a file."""
 
@@ -327,7 +267,7 @@ class _Interpreter:
         self._pickup: Fraction | None = None
         self._barlines: dict[Fraction, Barline] = {}
         self._checks: dict[Span, Fraction] = {}
-        self._repeats: list[_Repeat] = []
+        self._repeats: list[Repeat] = []
         self._syntax: dict[int, NoteSyntax] = {}
         self._reference = RELATIVE_START
         self._last_chord: tuple[Pitch, ...] = ()
@@ -488,12 +428,12 @@ class _Interpreter:
             end = self._walk(alternative, where, cursor)
             endings.append((cursor, end))
             cursor = end
-        self._repeats.append(_Repeat(position, body_end, tuple(endings), node.count))
+        self._repeats.append(Repeat(position, body_end, tuple(endings), node.count))
         return cursor
 
     def _unfold(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
         """Write a repeat out: the body and the right ending, once per pass."""
-        layout = _Repeat(
+        layout = Repeat(
             position, position, tuple((position, position) for _ in node.alternatives), node.count
         )
         for number in range(layout.passes):
@@ -777,11 +717,11 @@ class _Interpreter:
         if cursor < length:
             sections.append(Section(cursor, length))
             straight.append(Section(cursor, length))
-        return _joined(sections), _joined(straight), tuple(voltas), signs
+        return joined(sections), joined(straight), tuple(voltas), signs
 
-    def _outer_repeats(self) -> list[_Repeat]:
+    def _outer_repeats(self) -> list[Repeat]:
         """The repeats that are not inside another, in order. Inner ones are played once."""
-        outer: list[_Repeat] = []
+        outer: list[Repeat] = []
         for repeat in sorted(set(self._repeats), key=lambda item: (item.start, -item.end)):
             if outer and repeat.start < outer[-1].end:
                 continue
@@ -841,19 +781,6 @@ def _combined(old: Barline | None, new: Barline) -> Barline:
     if {old, new} == {Barline.REPEAT_END, Barline.REPEAT_START}:
         return Barline.REPEAT_END_START
     return new
-
-
-def _joined(sections: list[Section]) -> tuple[Section, ...]:
-    """The sections with each one that continues the one before merged into it."""
-    joined: list[Section] = []
-    for section in sections:
-        if section.end <= section.start:
-            continue
-        if joined and joined[-1].end == section.start:
-            joined[-1] = Section(joined[-1].start, section.end)
-        else:
-            joined.append(section)
-    return tuple(joined)
 
 
 _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
@@ -931,7 +858,7 @@ def _close_hairpins(events: Sequence[Event]) -> tuple[Event, ...]:
     running: str = ""
     closed: list[Event] = []
     for event in events:
-        end = event.hairpin_end
+        end = event.hairpin_end and bool(running or event.hairpin_start)  # a stray \! is dropped
         start = event.hairpin_start
         if start and running:
             end = True

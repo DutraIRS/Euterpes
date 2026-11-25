@@ -37,6 +37,7 @@ from euterpes.core.model import (
     TimeSignature,
 )
 from euterpes.core.pitch import Key, Pitch
+from euterpes.core.repeats import volta_numbers
 
 _PROLOG = (
     '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -91,6 +92,11 @@ _BAR_STYLES = {
 _BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START)
 _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
 _MOST_SLURS = 16  # the numbers MusicXML allows
+
+
+SPACER_VOICES = 100
+"""Marks on spacer rests are written in voice 100 + their staff, which no note uses, so that
+they are read back onto spacers rather than onto a note of another voice."""
 
 
 def write_musicxml(score: Score) -> str:
@@ -230,11 +236,16 @@ def _measures(score: Score) -> list[_Measure]:
 
 
 def _ending(score: Score, position: Fraction, opening: bool) -> str:
-    """The number of the volta that opens or closes at ``position``, or an empty string."""
+    """The label of the volta that opens or closes at ``position``, or an empty string."""
     for volta in score.voltas:
         if (volta.start if opening else volta.end) == position:
-            return volta.label.strip().rstrip(".").strip()
+            return volta.label.strip() or "1."
     return ""
+
+
+def _ending_numbers(label: str) -> str:
+    """The passes a volta is taken on, as MusicXML numbers them: ``1, 2``."""
+    return ", ".join(str(number) for number in volta_numbers(label)) or "1"
 
 
 def _divisions(score: Score, measures: Sequence[_Measure]) -> int:
@@ -310,12 +321,15 @@ class _Part:
         self._starts = [measure.start for measure in measures]
         self._times = {change.position: change.time for change in score.times}
         self._changes: dict[int, list[tuple[int, str, Clef | Key]]] = {}
+        self._voice_lanes: dict[int, _Lane] = {}
+        """The lane of each voice with notes, by the voice's ``id``."""
         self._lanes = self._make_lanes()
         self._slurs = _pair_slurs(staves)
         for lane in self._lanes:
             for event in lane.events:
                 lane.add(self._index(event.onset), event.onset, 1, event)
         self._place_changes()
+        self._place_spacer_marks()
         if lead:
             self._place_tempos(score.tempos)
 
@@ -329,10 +343,35 @@ class _Part:
                 events = [event for event in voice.events if event.kind is not EventKind.SKIP]
                 if events:
                     lanes.append(_Lane(number, str(len(lanes) + 1), events))
+                    self._voice_lanes[id(voice)] = lanes[-1]
         return lanes
 
     def _lane_of(self, staff: int) -> _Lane | None:
         return next((lane for lane in self._lanes if lane.staff == staff), None)
+
+    def _place_spacer_marks(self) -> None:
+        """Marks written on spacer rests, as directions where they stand, naming their voice.
+
+        A spacer among a voice's notes names that voice; one in a voice of spacers alone (the
+        pianist's dynamics) names a voice no note has.
+        """
+        for number, staff in enumerate(self._staves, 1):
+            for voice in staff.voices:
+                own = self._voice_lanes.get(id(voice))
+                for event in voice.events:
+                    if event.kind is EventKind.SKIP and _marked(event):
+                        lane = own or self._spacer_lane(number)
+                        for mark in self._directions(lane, event):
+                            _in_voice(mark, lane.voice if own else str(SPACER_VOICES + number))
+                            lane.add(self._index(event.onset), event.onset, 0, mark)
+
+    def _spacer_lane(self, staff: int) -> _Lane:
+        """The staff's first lane, or a lane of its own when the staff has no notes."""
+        lane = self._lane_of(staff)
+        if lane is None:
+            lane = _Lane(staff, str(len(self._lanes) + 1), [])
+            self._lanes.append(lane)
+        return lane
 
     def _place_changes(self) -> None:
         for number, staff in enumerate(self._staves, 1):
@@ -453,6 +492,18 @@ class _Part:
         return direction
 
     def _notes(self, lane: _Lane, event: Event) -> list[Element]:
+        elements = self._directions(lane, event)
+        marks = self._slurs.get(event.id, [])
+        previous = lane.tied
+        for index, note in enumerate(event.notes or (None,)):
+            elements.append(self._note(lane, event, note, index, previous, marks))
+        if event.lyrics and event.notes:
+            _lyrics(elements[-len(event.notes)], event, lane.hyphened)
+        lane.tied = frozenset(note.pitch for note in event.notes if note.tie)
+        return elements
+
+    def _directions(self, lane: _Lane, event: Event) -> list[Element]:
+        """The marks an event carries that MusicXML writes as directions before it."""
         elements: list[Element] = []
         if event.hairpin_end:
             elements.append(self._direction(lane, "wedge", type="stop"))
@@ -465,13 +516,6 @@ class _Part:
         if event.dynamic:
             elements.append(self._dynamic(event.dynamic, lane))
         elements.extend(self._words(mark, lane) for mark in event.texts)
-        marks = self._slurs.get(event.id, [])
-        previous = lane.tied
-        for index, note in enumerate(event.notes or (None,)):
-            elements.append(self._note(lane, event, note, index, previous, marks))
-        if event.lyrics and event.notes:
-            _lyrics(elements[-len(event.notes)], event, lane.hyphened)
-        lane.tied = frozenset(note.pitch for note in event.notes if note.tie)
         return elements
 
     def _words(self, mark: TextMark, lane: _Lane) -> Element:
@@ -517,7 +561,7 @@ class _Part:
     ) -> Element:
         element = Element("note")
         if event.grace:
-            SubElement(element, "grace")
+            SubElement(element, "grace", {"slash": "yes"} if event.grace_slash else {})
         if index:
             SubElement(element, "chord")
         _sounding(element, event, note)
@@ -538,6 +582,21 @@ class _Part:
         if len(notations):
             element.append(notations)
         return element
+
+
+def _in_voice(direction: Element, voice: str) -> None:
+    """Name the voice a direction belongs to, before its staff as MusicXML orders them."""
+    element = Element("voice")
+    element.text = voice
+    staff = direction.find("staff")
+    direction.insert(list(direction).index(staff) if staff is not None else len(direction), element)
+
+
+def _marked(event: Event) -> bool:
+    """Whether an event carries a mark written as a direction."""
+    return bool(
+        event.dynamic or event.hairpin_start or event.hairpin_end or event.pedal or event.texts
+    )
 
 
 def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[tuple[str, int]]]:
@@ -701,7 +760,10 @@ def _left_barline(measure: Element, spec: _Measure) -> None:
     if spec.left_repeat:
         _text(barline, "bar-style", "heavy-light")
     if spec.ending_start:
-        SubElement(barline, "ending", number=spec.ending_start, type="start")
+        ending = SubElement(
+            barline, "ending", number=_ending_numbers(spec.ending_start), type="start"
+        )
+        ending.text = spec.ending_start
     if spec.left_repeat:
         SubElement(barline, "repeat", direction="forward")
 
@@ -716,6 +778,6 @@ def _right_barline(measure: Element, spec: _Measure) -> None:
         _text(barline, "bar-style", style)
     if spec.ending_stop:
         kind = "stop" if backward else "discontinue"
-        SubElement(barline, "ending", number=spec.ending_stop, type=kind)
+        SubElement(barline, "ending", number=_ending_numbers(spec.ending_stop), type=kind)
     if backward:
         SubElement(barline, "repeat", direction="backward")

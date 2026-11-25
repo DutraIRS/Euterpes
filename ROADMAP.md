@@ -27,7 +27,7 @@ the user attached are in the repository root (`image.png` and on), not committed
 
 The groups come in the order they are best taken up.
 
-**Count (2026-11-24):** 18 to check by hand, 33 to do.
+**Count (2026-11-24):** 19 to check by hand, 34 to do.
 
 ## 1. Check by hand
 
@@ -51,6 +51,8 @@ is in the CHANGELOG entry named.
 - [~] **D2 Scans read through Audiveris** (PDF, PNG, JPEG, SVG), with Audiveris installed.
 - [~] **D5 From any format to any other** (2026-11-24): the warning before a lossy export,
   JPEG export, recordings imported (WAV, MP3, FLAC, Ogg), and an exported file opened again.
+- [~] **D6 What D5 left** (2026-11-24): pianists' dynamics on spacers, grace notes' marks
+  and repeats through MusicXML; a recorded waltz in 3/4; a LilyPond PDF keeping the score.
 - [~] **F4 The Store package's tiles**, and **F5 the installer's Library page.**
 - [~] **G20 Undo and Redo above the ribbon**, **G21 scrolling while the music plays**, **G22
   colours of one's own.**
@@ -143,14 +145,7 @@ next steps, to be agreed with the user:
   then the microphone and recordings are split into several notes at once. Today the
   microphone, WAV and MP3 are written down as one voice (D3, D5); B11 is folded in here.
 
-## 6. Import and export
-
-- [ ] **D6 What D5 left:** marks written on spacer rests (`s`, as pianists' dynamics) are not
-  carried by MusicXML; a hairpin ending on a grace note moves to the main note; a recording is
-  written in 4/4, its metre not guessed; a PDF engraved by LilyPond from the window has no copy
-  of the score in it (the command line's has); voltas go out to MusicXML but are not read back.
-
-## 7. The score format: LilyPond, with mathematics as pictures
+## 6. The score format: LilyPond, with mathematics as pictures
 
 Decided in `docs/adr/006-score-format.md`: the score file stays plain LilyPond, whose job is the
 score's appearance. Library data (practice logs, recordings, audio) stays outside it, in the
@@ -167,8 +162,18 @@ piece's folder. Everything must work on Windows, Linux, Android and iOS.
   for LilyPond.
 - [ ] **L6 Write mode for it:** see A13.
 
-## 8. Quality
+## 7. Quality
 
+- [ ] **D7 A steadier tempo for recordings.** `guess_tempo` (core/transcription.py) picks half
+  the tempo when the notes stray 10 ms from the beat: a waltz at 120 heard 10 ms late in places
+  came out at 60, every note written at half its length. Real playing strays more. *Done when*
+  recordings played at 60 to 180 with notes up to 40 ms off the beat are written at their own
+  tempo in a test, and a real recording is seen written right.
+- [ ] **D8 The last marks MusicXML loses.** Two marks of the corpus do not come back
+  (`tests/core/exporters/test_musicxml_marks.py` allows them): Chopin's Nocturne has a slur end
+  with no start (bar 37, lower staff), a mistake in the library's copy to correct; and spacing
+  inside a markup changes (`Andante ( ♪ =132)` comes back as `Andante (♪ =132)`). *Done when*
+  the test asks for every mark to come back.
 - [ ] **J8 Tests of long sessions** (the user's question: does the program only work on happy
   paths?). Scripted sessions that chain features in one window: open, add a staff, transpose,
   extract a part, the metronome, a practice run, the library, Options, close, with the state
@@ -181,7 +186,7 @@ piece's folder. Everything must work on Windows, Linux, Android and iOS.
   shared core, `android-port` for the Android app); the full suite on `main` was left for later
   at the user's word.
 
-## 9. Website, docs, screenshots and videos
+## 8. Website, docs, screenshots and videos
 
 - [ ] **I3 Screenshots** of every page, light and dark, by `tools/screenshots.py`. They show the
   old interface ("Practise", the old bottom bar, the round button, the Composition page). Review
@@ -189,7 +194,7 @@ piece's folder. Everything must work on Windows, Linux, Android and iOS.
 - [ ] **I4 Videos:** short clips of real use, narrated by a local neural voice (Piper in
   `.venv`, its voice model downloaded) in every language; `ffmpeg` may encode them.
 
-## 10. Other platforms and devices
+## 9. Other platforms and devices
 
 The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.md`, on the
 `android-port` branch with the app. Android's automatic picture delay (open in C17) is there.

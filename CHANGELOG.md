@@ -8,6 +8,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- What D5 left of any format to any other (D6). Through MusicXML: dynamics, hairpins, pedal
+  and words written on spacer rests (`s`, as pianists write them between the notes) come back
+  on spacers, in a voice of their own beside the notes, or in the gap of their own voice; grace
+  notes keep their hairpins, slurs and dynamics, and an acciaccatura its slash; repeats come
+  back as `\repeat volta` with their `\alternative` endings and play as written. A recording
+  is written in 3/4 when its long and loud notes fall every third beat, else in 4/4. A PDF,
+  PNG or SVG engraved with LilyPond from the window keeps a copy of the score, as the command
+  line's does. To check: export a piece with pianists' dynamics and with repeats to MusicXML
+  and open it again; import a recorded waltz; engrave a PDF with LilyPond and open it.
 - A **Black** theme (G24): the dark one on true black, for OLED screens, for the program and
   for the score. Two more colours of one's own in Options, beside the accent and the text:
   **Link colour** and **Selection colour** (selected text, and selected notes on the score, also
@@ -136,6 +145,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A `\!` on a later note than the hairpin's start was ignored, so the hairpin ran on to the
+  next dynamic or the end of the voice; it now ends where the `\!` stands. A `\!` with no
+  hairpin to end is left out.
+- The LilyPond text written for an imported score dropped the marks on grace notes, and put a
+  clef or other change before the rests of a gap rather than after them.
 - The sliders' round handles were cut flat at the top and bottom.
 - MusicXML export dropped slurs that went on into another voice or the other staff of a piano,
   and then every slur after six were left open (Clair de lune lost 40 of 139).

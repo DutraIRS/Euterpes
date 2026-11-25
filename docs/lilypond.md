@@ -23,6 +23,8 @@ to line** selects that place in the text.
 
 Without LilyPond the entries are hidden. The built-in PDF, PNG and SVG export is always there.
 
+A file LilyPond engraves keeps a copy of the score inside it, as Euterpes' own exports do, so it opens here again with nothing lost; see [A copy of the score in every file](import-export.md#a-copy-of-the-score-in-every-file).
+
 ## Telling Euterpes where it is
 
 Euterpes looks, in order, at the place chosen in **Options**, your `PATH`, the usual Windows
