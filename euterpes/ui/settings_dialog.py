@@ -62,6 +62,8 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.WINDOW_PLACE: "the window's last size and place",
     settings.SCORE_ZOOM: "the zoom, set on the View tab and with Ctrl and the wheel",
     settings.TEXT_PANEL: "the text beside the score, shown and hidden with its tab",
+    settings.PRACTICE_PANEL: "the practice panel at the left, folded and opened with its tab",
+    settings.PRACTICE_PANEL_WIDTH: "the width it was dragged to",
     settings.TEXT_PANEL_WIDTH: "the width it was dragged to",
     settings.RIBBON_COLLAPSED: "the ribbon folded with its arrow",
     settings.LOOP_ON: "the loop of the piece open, on the practice panel",

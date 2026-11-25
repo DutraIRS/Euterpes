@@ -243,6 +243,6 @@ def test_the_practice_panel_comes_back_after_the_divide_was_dragged(window, qt):
     shown.show_text_panel(True)
     shown.show_page(PRACTICE)
     qt.processEvents()
-    assert shown._splitter.sizes()[2] >= 250
+    assert shown._splitter.sizes()[0] >= 250, "the panel stands at the left, where the text was"
     assert shown._panel.isVisible()
     shown.show_page(WRITE)

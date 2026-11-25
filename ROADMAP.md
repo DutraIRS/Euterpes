@@ -240,9 +240,6 @@ The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.
 more tasks
 playing prelude in c sharp with bouncing ball cursor at 140% speed with the best quality soundfonts is super laggy on my machine. we need to work on efficiency and performance optimizations for high-speed playback with high-quality soundfonts. also this needs to work on regular and low-end machines. WITHOUT SACRIFICING QUALITY AND FLUIDITY. it is happening a lot if the sound lagging mid piece. maybe we can add an "pre-render sound" option. wwould this help?
 
-![alt text](image.png)
-where's the instruments tab that replaced composition? we have write, marks, score and view. my god, terrible categorizing, everything is mixed up and hard to find. score has marks, do we not write with marks are marks not score?
-
 
 - lets silence-fill every "empty" space on bars, so we can do vertical dragging. this also helps cutting, copying, and pasting sections of music accurately.
 
@@ -256,10 +253,6 @@ i dont get the difference, as all tools seem to work in both modes
 i click this, then a note, nothing happens. i click a note, click this, nothing happens either.
 
 - clair de lune still cluttered in constant speed mode
-
-maybe send start new score, open score, save, undo and redo to the left with some space after the section tabs, but not closed to import/record/export.
-
-in practice page, send pratice panel to the left, so as to simetrize the write page layout (add collapse button and three dots). then again, this panel is very ugly and disorganised
 
 ![alt text](image-7.png)
 - can we do this? try to replicate this 2 page with all its features
@@ -275,7 +268,7 @@ Flute (Measure 1, Beat 1): The triplet begins with an eighth rest followed by tw
 
 Piano Right Hand (throughout): Each triplet consists of a quarter note followed by a single eighth note. Because quarter notes do not have beams and the eighth note uses a flag rather than a connecting beam, a bracket is required to group the two notes into a single rhythmic unit.
 
-- select bars, delete bars and duplicate bars dont work.
+- select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc.
 
 -![alt text](image-8.png)
 lets better separate this into subsections
@@ -288,24 +281,19 @@ the zoom, show the score and pages sections work. are they still in roadmap for 
 ![alt text](image-10.png)
 ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps?
 
-
-
 clicking and dragging the metronome stick now is super laggy, but before was fluid. what changed? investigate performance regression and optimize dragging behavior.
 
 in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
-
-![alt text](image-12.png)
-most of these options can be moved to a new section beside View. Think about how better to organize this
 
 ![alt text](image-13.png)
 i selected this bar and clicked decrescendo
 
 ![alt text](image-14.png)
-can we put a windows keyboard button? like showing a grid of symbols and emojis
+can we put a windows keyboard button? like showing a grid of symbols and emojis, like word has a selesction of symbols and special characters
 
 articulations, ornaments, and expression subsections works ok
 
-it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing. also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
+it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing (actually this seems like a good idea for adding articulations and other marks above notes, but isnt very intuitive for adding new notes, hmmm idont know). also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
 
 option to tell the app wheter to use A, B, C or Do, RE, Mi, etc (solfège) for note and key names
 
@@ -318,4 +306,4 @@ options is a mess, terribly categorized and hard to navigate, no subsections div
 
 in practice, the dot ghosts appear as soon as the key is pressed. nice. but the duration ghosts only appear after release, so i dont get the "charging" feel. also why are they below the correct duration bar? make this very charging bar-like
 
-when the app boots for the first time, propose to the user a few configurations he may set, and explain what they mean. this should be a pop up window guiding the initial setup. like "woud u like to set up your program or skip for now?" if yes, page 1: "should we use A B C or Do Re Mi for note names?" etc for the important settings. JUST ONCE, IN THE FIRST LAUNCH, IN THE MAIN PAGE, NO CLUTTERING THE USER WITH ADOBE LIKE ONE THOUSAND POP UPS. the intro quest should stay in its lower right corner waiting for this quietly.
+when the app boots for the first time, propose to the user a few configurations he may set, and explain what they mean. this should be a pop up window guiding the initial setup. like "woud u like to set up your program or skip for now?" if yes, page 1: "should we use A B C or Do Re Mi for note names?" etc for the important settings. JUST ONCE, IN THE FIRST LAUNCH, IN THE MAIN PAGE, NO CLUTTERING THE USER WITH ADOBE LIKE ONE THOUSAND POP UPS. the intro quest should stay in its lower right corner waiting for this quietly. (hm maybe its too clutered to have both the intro and this pop up, maybe this should be the first task of the intro quest? or the last?)

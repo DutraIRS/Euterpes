@@ -44,6 +44,8 @@ SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line
 SCORE_TITLE_GAP = "score/titleGap"  # free room between title and subtitle, in staff spaces
 SCORE_SUBTITLE_GAP = "score/subtitleGap"  # free room above the composer, in staff spaces
 SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | black | contrast
+PRACTICE_PANEL = "practice/panelShown"  # the practice panel at the left, open or folded
+PRACTICE_PANEL_WIDTH = "practice/panelWidth"  # its width when shown, in pixels
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
@@ -123,6 +125,8 @@ DEFAULTS: dict[str, Any] = {
     SCORE_TITLE_GAP: 1.2,
     SCORE_SUBTITLE_GAP: 0.6,
     SCORE_THEME: "light",
+    PRACTICE_PANEL: True,
+    PRACTICE_PANEL_WIDTH: 290,
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,
     RIBBON_COLLAPSED: False,

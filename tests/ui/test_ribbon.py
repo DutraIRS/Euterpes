@@ -39,6 +39,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Marks",
         "Score",
         "Instruments",
+        "Practice",
         "View",
     ]
     assert _captions(ribbon, 0) == [
@@ -63,7 +64,9 @@ def test_the_tabs_hold_their_captioned_groups(window):
     # Score: how the piece is set up.
     assert _captions(ribbon, 2) == ["Clef", "Key", "Time", "Bars", "Titles"]
     assert _captions(ribbon, 3) == ["Instruments", "Transpose"]
-    assert _captions(ribbon, 4) == ["Zoom", "Show the score", "Pages", "Text"]
+    # Practice: the choices of a run, shown on the Practice page only.
+    assert _captions(ribbon, 4) == ["Your part", "The music", "You play on", "On the score"]
+    assert _captions(ribbon, 5) == ["Zoom", "Show the score", "Pages", "Text"]
 
 
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
@@ -102,10 +105,10 @@ def test_export_is_in_reach_on_every_tab(window):
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
     ribbon = window._toolbar
     window.show_page(PRACTICE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(5)] == [False] * 4 + [True]
-    assert ribbon.tabs.currentIndex() == 4
+    assert [ribbon.tabs.isTabVisible(i) for i in range(6)] == [False] * 4 + [True, True]
+    assert ribbon.tabs.currentIndex() == 4, "the Practice tab opens"
     window.show_page(WRITE)
-    assert all(ribbon.tabs.isTabVisible(i) for i in range(5))
+    assert [ribbon.tabs.isTabVisible(i) for i in range(6)] == [True] * 4 + [False, True]
     assert ribbon.tabs.currentIndex() == 0
 
 

@@ -91,17 +91,58 @@ def _drag(qt, widget, start: QPoint, dx: int) -> None:
     qt.processEvents()
 
 
-def test_the_tab_and_the_sash_step_aside_on_the_practice_page(qt, shown):
+def test_the_practice_panel_stands_at_the_left_behind_the_same_sash_and_tab(qt, shown):
     from euterpes.ui.main_window import PRACTICE, WRITE
 
     shown.show_page(PRACTICE)
     qt.processEvents()
-    assert not shown._sash.isVisible()
-    assert not shown._ribbon.isVisible(), "a tab that cannot show the text is not offered"
-    assert not shown._text_group.isVisibleTo(shown), "nor the View tab's Text button"
+    assert shown._sash.isVisible() and shown._ribbon.isVisible()
+    assert not shown._text_panel.isVisible() and shown._panel.isVisible()
+    assert shown._splitter.widget(0) is shown._left, "the panel is in the pane the text had"
+    assert "practice panel" in shown._ribbon.toolTip()
+    assert not shown._text_group.isVisibleTo(shown), "the View tab's Text button is put away"
     shown.show_page(WRITE)
     qt.processEvents()
     assert shown._sash.isVisible() and shown._ribbon.isVisible()
+    assert shown._text_panel.isVisible() and not shown._panel.isVisible()
+    assert "text" in shown._ribbon.toolTip()
+
+
+def test_the_tab_folds_and_opens_the_practice_panel_and_remembers_it(qt, shown):
+    from PySide6.QtTest import QTest
+
+    from euterpes import settings
+    from euterpes.ui.main_window import PRACTICE, WRITE
+
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    QTest.mouseClick(shown._ribbon, Qt.MouseButton.LeftButton)
+    qt.processEvents()
+    assert not shown._panel.isVisible() and settings.get(settings.PRACTICE_PANEL) is False
+    assert shown._text_toggle.isChecked(), "the text, on the Write page, is not affected"
+    QTest.mouseClick(shown._ribbon, Qt.MouseButton.LeftButton)
+    qt.processEvents()
+    assert shown._panel.isVisible() and settings.get(settings.PRACTICE_PANEL) is True
+    shown.show_page(WRITE)
+    qt.processEvents()
+    assert shown._text_panel.isVisible()
+
+
+def test_each_pane_keeps_its_own_width_between_the_pages(qt, shown):
+    from euterpes.ui.main_window import PRACTICE, WRITE
+
+    shown._splitter.setSizes([430, 700])
+    shown._left_resized(430)
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    shown._splitter.setSizes([320, 810])
+    shown._left_resized(320)
+    shown.show_page(WRITE)
+    qt.processEvents()
+    assert shown._splitter.sizes()[0] == pytest.approx(430, abs=4)
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    assert shown._splitter.sizes()[0] == pytest.approx(320, abs=4)
 
 
 def test_dragging_the_tab_moves_the_divide_without_hiding_the_text(qt, shown):

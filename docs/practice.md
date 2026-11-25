@@ -4,6 +4,10 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 ![The Practice page](../website/assets/screenshots/practice-light.png)
 
+## Where things are
+
+The choices of a run are in the **Practice** tab of the ribbon (it shows on this page only, beside View): **Your part**, **The music**, **You play on** and **On the score**. The panel at the left, in the place the text has on the Write page, holds the **Loop**, **Start practicing**, **How it went** and **What to practice next**. Its tab on the divide folds it away and brings it back, and dragging the divide sets its width; both are remembered.
+
 ## Start a run
 
 1. **Your part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its number and clef. One voice at a time.
@@ -15,7 +19,7 @@ Open **Practice** (**Ctrl+2**). Euterpes plays the rest of the music while you p
 
 **You should see** the cursor move to your first note. In Keep tempo each note is marked on the score as you play, and when you stop a summary says how many of the expected notes you found and what share was on time.
 
-Also in the panel:
+Also in the **You play on** group:
 
 - **Hear my part too** plays your part along with the rest.
 - **Sound the notes I play** makes the notes you play sound (on by default).
@@ -45,7 +49,7 @@ Repeat the bars you find hard.
 
 **The quickest way:** select the notes (click one, Shift-click another), then press the **Loop** button in the bottom bar. The bars those notes are in repeat.
 
-**Other ways:** hold **Alt** and click or drag over the bars of the score, or set *From bar* and *to* in the panel; then press **Loop**, or tick **Repeat bars**. With no notes selected, Loop repeats the bars chosen this way (bars 1 to 4 if none ever were).
+**Other ways:** hold **Alt** and click or drag over the bars of the score, or set *From bar* and *to* in the panel at the left; then press **Loop**, or tick **Repeat bars**. With no notes selected, Loop repeats the bars chosen this way (bars 1 to 4 if none ever were).
 
 The repeating bars are shaded on the score, and playback jumps back to their start whenever it reaches their end, in plain playback too.
 

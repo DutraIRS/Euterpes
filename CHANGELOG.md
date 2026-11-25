@@ -22,6 +22,14 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- **The Practice page, regrouped** (user notes: options moved to a section beside View; the panel
+  to the left, like the Write page's, with a collapse button and dots). A new **Practice** tab,
+  beside View and shown on the Practice page only, holds *Your part*, *The music*, *You play on*
+  and *On the score*. The panel now stands at the left, in the place the text has on the Write
+  page, behind the same divide with its grip dots and folding tab, and keeps the Loop, *Start
+  practicing*, *How it went* and the suggestions. Folding and the width are remembered apart
+  from the text's. To check: open the Practice page, fold and open the panel, drag its divide,
+  and go back to Write.
 - **The ribbon, sorted again** (user report: Tempo, Pedal and Repeats were under Score, and no
   Instruments tab). *Marks* now holds everything written onto notes: articulations, ornaments,
   dynamics, signs, expression, **tempo, repeats and the pedals**. *Score* is how the piece is set

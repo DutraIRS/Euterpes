@@ -99,7 +99,9 @@ class PracticePanel(QWidget):
         super().__init__(parent)
         self.setMinimumWidth(250)
         self.setMaximumWidth(340)
-        self._parts = QVBoxLayout()
+        self._parts = QGridLayout()
+        self._sections: dict[str, tuple[QLabel, QWidget]] = {}
+        """The choice sections by key, with their headings: :meth:`detach` gives them away."""
         self._boxes: list[QCheckBox] = []
         self._wait = QRadioButton(_("Wait for me"))
         self._tempo = QRadioButton(_("Keep tempo"))
@@ -143,34 +145,10 @@ class PracticePanel(QWidget):
         title = QLabel(_("Practice"))
         title.setProperty("role", "heading")
         inner.addWidget(title)
-        inner.addWidget(_section(_("Your part")))
-        inner.addLayout(self._parts)
-        inner.addWidget(_section(_("The music")))
-        modes = QButtonGroup(self)
-        for button in (self._wait, self._tempo):
-            modes.addButton(button)
-            inner.addWidget(button)
-        inner.addWidget(_caption(_("Wait for me stops at each note until you play it.")))
-        inner.addWidget(_section(_("You play on")))
-        row = QHBoxLayout()
-        row.addWidget(self._input, 1)
-        self._refresh.setIcon(icons.icon("refresh"))
-        self._refresh.setToolTip(_("Look for MIDI keyboards again"))
-        row.addWidget(self._refresh)
-        self._calibrate.setIcon(icons.icon("metronome"))
-        self._calibrate.setToolTip(_("Measure the input delay"))
-        row.addWidget(self._calibrate)
-        inner.addLayout(row)
-        for box in (self._hear, self._echo, self._octave):
-            inner.addWidget(box)
-        self._octave.setToolTip(_("Useful with the microphone, or for a voice an octave away"))
-        inner.addWidget(_section(_("On the score")))
-        for box in (self._shadow, self._pulse, self._bars):
-            inner.addWidget(box)
-        self._shadow.setToolTip(
-            _("Your notes are drawn faintly at the pitch and moment you played")
-        )
-        self._bars.setToolTip(_("Each note gets a bar as long as it lasts, as in a piano roll"))
+        self._section_of(inner, "part", _("Your part"), self._part_widget())
+        self._section_of(inner, "music", _("The music"), self._music_widget())
+        self._section_of(inner, "input", _("You play on"), self._input_widget())
+        self._section_of(inner, "score", _("On the score"), self._score_widget())
         inner.addWidget(_section(_("Loop")))
         inner.addWidget(self.loop)
         self._start.setProperty("tone", "go")
@@ -185,6 +163,83 @@ class PracticePanel(QWidget):
         inner.addStretch(1)
         scroll.setWidget(body)
         self._scroll = scroll
+
+    def _section_of(self, inner: QVBoxLayout, key: str, title: str, widget: QWidget) -> None:
+        """Put a titled section of choices in the panel, where :meth:`detach` can take it from."""
+        heading = _section(title)
+        inner.addWidget(heading)
+        inner.addWidget(widget)
+        self._sections[key] = (heading, widget)
+
+    def detach(self, key: str) -> QWidget:
+        """Take a section of choices out of the panel, to be shown elsewhere (the ribbon).
+
+        Args:
+            key: ``part``, ``music``, ``input`` or ``score``.
+        """
+        heading, widget = self._sections[key]
+        heading.hide()
+        widget.setParent(None)
+        return widget
+
+    def _part_widget(self) -> QWidget:
+        """The staves to play, in columns of three."""
+        part = QWidget()
+        self._parts.setContentsMargins(0, 0, 0, 0)
+        self._parts.setHorizontalSpacing(12)
+        self._parts.setVerticalSpacing(2)
+        part.setLayout(self._parts)
+        return part
+
+    def _music_widget(self) -> QWidget:
+        """Wait for me, or keep the tempo."""
+        music = QWidget()
+        column = QVBoxLayout(music)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+        modes = QButtonGroup(self)
+        for button in (self._wait, self._tempo):
+            modes.addButton(button)
+            column.addWidget(button)
+        tip = _("Wait for me stops at each note until you play it.")
+        self._wait.setToolTip(tip)
+        self._tempo.setToolTip(_("Keep tempo goes on at the written tempo, whatever you play."))
+        return music
+
+    def _input_widget(self) -> QWidget:
+        """What you play on, and whether your own part and notes sound."""
+        box = QWidget()
+        grid = QGridLayout(box)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(2)
+        row = QHBoxLayout()
+        row.addWidget(self._input, 1)
+        self._refresh.setIcon(icons.icon("refresh"))
+        self._refresh.setToolTip(_("Look for MIDI keyboards again"))
+        row.addWidget(self._refresh)
+        self._calibrate.setIcon(icons.icon("metronome"))
+        self._calibrate.setToolTip(_("Measure the input delay"))
+        row.addWidget(self._calibrate)
+        grid.addLayout(row, 0, 0, 1, 2)
+        grid.addWidget(self._hear, 1, 0)
+        grid.addWidget(self._echo, 1, 1)
+        grid.addWidget(self._octave, 2, 0, 1, 2)
+        self._octave.setToolTip(_("Useful with the microphone, or for a voice an octave away"))
+        return box
+
+    def _score_widget(self) -> QWidget:
+        """What the score shows of your playing."""
+        box = QWidget()
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(2)
+        for check in (self._shadow, self._pulse, self._bars):
+            column.addWidget(check)
+        self._shadow.setToolTip(
+            _("Your notes are drawn faintly at the pitch and moment you played")
+        )
+        self._bars.setToolTip(_("Each note gets a bar as long as it lasts, as in a piano roll"))
+        return box
 
     def _results(self) -> QFrame:
         card = QFrame()
@@ -269,7 +324,7 @@ class PracticePanel(QWidget):
         for number, label in enumerate(labels):
             box = QCheckBox(label)
             box.setChecked(number in chosen)
-            self._parts.addWidget(box)
+            self._parts.addWidget(box, number % 3, number // 3)
             self._boxes.append(box)
 
     def chosen_staves(self) -> frozenset[int]:

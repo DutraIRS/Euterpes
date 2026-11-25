@@ -175,6 +175,9 @@ PANEL_LEAST = 120
 """Narrower than this, the practice panel is taken to have been squeezed away."""
 log = logging.getLogger(__name__)
 
+PRACTICE_TAB = 4
+"""The ribbon's Practice tab: its choices, shown on the Practice page only."""
+
 EDIT_TABS = (0, 1, 2, 3)
 """The ribbon's Write, Marks, Score and Instruments tabs: put away while practicing."""
 
@@ -403,12 +406,25 @@ class MainWindow(QMainWindow):
         self._text_column.addLayout(wrap_row)
         self._text_panel = QWidget()
         self._text_panel.setLayout(self._text_column)
+        # The left pane holds the text on the Write page and the practice panel on the Practice
+        # page, one at a time, behind one sash and one folding tab.
+        self._panel_holder = QWidget()
+        holder = QVBoxLayout(self._panel_holder)
+        holder.setContentsMargins(0, 0, SASH_WIDTH + 2, 0)
+        holder.addWidget(self._panel)
+        self._left = QWidget()
+        left = QVBoxLayout(self._left)
+        left.setContentsMargins(0, 0, 0, 0)
+        left.setSpacing(0)
+        left.addWidget(self._text_panel)
+        left.addWidget(self._panel_holder)
+        self._panel_open = bool(settings.get(settings.PRACTICE_PANEL))
         self._splitter = QSplitter(Qt.Orientation.Horizontal)
-        for widget in (self._text_panel, self._scroll, self._panel):
+        for widget in (self._left, self._scroll):
             self._splitter.addWidget(widget)
         self._splitter.setStretchFactor(0, 2)
         self._splitter.setStretchFactor(1, 5)
-        self._splitter.setSizes([380, 900, 290])
+        self._splitter.setSizes([380, 900])
         self._splitter.setCollapsible(0, True)
         self._splitter.setCollapsible(1, False)
         self._splitter.splitterMoved.connect(self._splitter_moved)
@@ -419,8 +435,10 @@ class MainWindow(QMainWindow):
         self._sash = PanelSash(self._splitter)
         self._sash.drag_finished.connect(self._sash_dragged)
         self._ribbon = CollapseButton(self._sash)
-        self._ribbon.clicked.connect(lambda: self.show_text_panel(None))
-        self._text_toggle.toggled.connect(self._ribbon.set_text_shown)
+        self._ribbon.clicked.connect(self.toggle_left_panel)
+        self._text_toggle.toggled.connect(
+            lambda _on: self._ribbon.set_text_shown(self._left_open())
+        )
         # The score page keeps its place bare: the score view measures the viewport it
         # already sits in, and must not gain another container. The other pages ride in
         # scroll areas: one that needs more room than the window scrolls, instead of
@@ -499,6 +517,7 @@ class MainWindow(QMainWindow):
                 ("marks", _("Marks")),
                 ("score", _("Score")),
                 ("instruments", _("Instruments")),
+                ("practice", _("Practice")),
                 ("view", _("View")),
             )
         }
@@ -536,8 +555,20 @@ class MainWindow(QMainWindow):
         self._follow_history(corner["undo"], corner["redo"])
         self._palette.fill(pages)
         self._edit_groups(pages)
+        self._practice_groups(pages["practice"])
+        ribbon.set_tab_shown(PRACTICE_TAB, False)  # it shows on the Practice page only
         self._view_groups(pages["view"])
         return ribbon
+
+    def _practice_groups(self, page: RibbonPage) -> None:
+        """The Practice tab: the choices of a run, taken out of the side panel."""
+        for key, caption in (
+            ("part", _("Your part")),
+            ("music", _("The music")),
+            ("input", _("You play on")),
+            ("score", _("On the score")),
+        ):
+            page.add_group(caption).add_widget(self._panel.detach(key))
 
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The Write tab's clipboard and words; the Score tab's titles and transposing."""
@@ -1062,33 +1093,52 @@ class MainWindow(QMainWindow):
         self._nav.select(index)
         self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
         practicing = index == PRACTICE
-        self._text_panel.setVisible(not practicing and self._text_toggle.isChecked())
-        self._sash.set_available(not practicing)  # the text cannot show while practicing
         self._text_group.setVisible(not practicing)
-        self._panel.setVisible(practicing)
         self._keyboard.setVisible(practicing)
-        for tab in EDIT_TABS if practicing else ():
-            self._toolbar.set_tab_shown(tab, False)
-        if not practicing and not self._toolbar.tabs.isTabVisible(0):
+        self._sync_left()
+        if practicing:
+            for tab in EDIT_TABS:
+                self._toolbar.set_tab_shown(tab, False)
+            self._toolbar.set_tab_shown(PRACTICE_TAB, True)
+            self._toolbar.tabs.setCurrentIndex(PRACTICE_TAB)
+        elif not self._toolbar.tabs.isTabVisible(0):
+            self._toolbar.set_tab_shown(PRACTICE_TAB, False)
             for tab in EDIT_TABS:
                 self._toolbar.set_tab_shown(tab, True)
             self._toolbar.tabs.setCurrentIndex(0)
         if practicing:
-            self._give_panel_room()
             self._practice.activate()
 
-    def _give_panel_room(self) -> None:
-        """Give the practice panel its width back if the splitter kept none for it.
+    def _left_open(self) -> bool:
+        """Whether the left pane is open: the practice panel there, or the text of the score."""
+        if self._page == PRACTICE:
+            return self._panel_open
+        return self._text_toggle.isChecked()
 
-        Sizes set while the panel was hidden (a dragged divide, the text hidden or shown on the
-        Write page) store 0 for it, and it came back visible but no wider than nothing.
-        """
+    def _sync_left(self) -> None:
+        """Show the text or the practice panel in the left pane, at the width it was left at."""
+        practicing = self._page == PRACTICE
+        self._text_panel.setVisible(not practicing and self._text_toggle.isChecked())
+        self._panel_holder.setVisible(practicing and self._panel_open)
+        self._left.setVisible(self._left_open())
+        self._ribbon.set_subject(practicing)
+        self._ribbon.set_text_shown(self._left_open())
         sizes = self._splitter.sizes()
-        if len(sizes) < 3 or sizes[2] >= PANEL_LEAST:
+        if not self._left_open() or len(sizes) < 2:
             return
-        width = max(self._panel.sizeHint().width(), PANEL_WIDTH)
-        total = sum(sizes)
-        self._splitter.setSizes([sizes[0], max(total - sizes[0] - width, 200), width])
+        key = settings.PRACTICE_PANEL_WIDTH if practicing else settings.TEXT_PANEL_WIDTH
+        width = max(int(settings.get(key)), PANEL_LEAST if practicing else 80)
+        if abs(sizes[0] - width) > 2:
+            self._splitter.setSizes([width, max(sum(sizes) - width, 200)])
+
+    def toggle_left_panel(self) -> None:
+        """The folding tab was clicked: fold or open the practice panel, or the text."""
+        if self._page != PRACTICE:
+            self.show_text_panel(None)
+            return
+        self._panel_open = not self._panel_open
+        settings.put(settings.PRACTICE_PANEL, self._panel_open)
+        self._sync_left()
 
     def show_text_panel(self, visible: bool | None = None) -> None:
         """Slide the text of the score away to the left, or bring it back; None switches."""
@@ -1099,25 +1149,26 @@ class MainWindow(QMainWindow):
             return
         settings.put(settings.TEXT_PANEL, visible)
         sizes = self._splitter.sizes()
-        if not visible and sizes and sizes[0] >= 80:
+        if not visible and self._page != PRACTICE and sizes and sizes[0] >= 80:
             settings.put(settings.TEXT_PANEL_WIDTH, sizes[0])  # to come back at this width
-        self._text_panel.setVisible(visible and self._page != PRACTICE)
-        sizes = self._splitter.sizes()
-        if visible and sizes and sizes[0] < 80:
-            width = settings.get(settings.TEXT_PANEL_WIDTH)
-            self._splitter.setSizes([width, max(sum(sizes[:2]) - width, 200), *sizes[2:]])
+        self._sync_left()
 
     def _sash_dragged(self, width: int) -> None:
-        """The sash came to rest: keep the width, and hide the text it dragged to the edge."""
-        if width == 0 and self._text_toggle.isChecked():
-            self._text_toggle.setChecked(False)
-        elif width >= 80:
-            settings.put(settings.TEXT_PANEL_WIDTH, width)
+        """The sash came to rest: keep the width, and fold the pane it dragged to the edge."""
+        self._left_resized(width)
 
     def _splitter_moved(self, _position: int, _index: int) -> None:
-        """Dragging the handle to the left edge hides the text, as the button does."""
-        width = self._splitter.sizes()[0]
-        if width == 0 and self._text_toggle.isChecked():
+        """Dragging the handle to the left edge folds the pane, as the tab does."""
+        self._left_resized(self._splitter.sizes()[0])
+
+    def _left_resized(self, width: int) -> None:
+        """Remember the left pane's width, or fold it when it was dragged shut."""
+        if self._page == PRACTICE:
+            if width == 0 and self._panel_open:
+                self.toggle_left_panel()
+            elif width >= PANEL_LEAST:
+                settings.put(settings.PRACTICE_PANEL_WIDTH, width)
+        elif width == 0 and self._text_toggle.isChecked():
             self._text_toggle.setChecked(False)
         elif width >= 80:
             settings.put(settings.TEXT_PANEL_WIDTH, width)

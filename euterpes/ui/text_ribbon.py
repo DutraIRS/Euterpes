@@ -179,6 +179,7 @@ class CollapseButton(QToolButton):
         super().__init__(parent or sash.parentWidget() or sash)
         self._sash = sash
         self._shown = True
+        self._practice = False
         self._hover = False
         self._pressed_at: QPointF | None = None
         self._dragging = False
@@ -198,15 +199,30 @@ class CollapseButton(QToolButton):
         self._place()
         super().showEvent(event)
 
+    def set_subject(self, practice: bool) -> None:
+        """Say whether the tab folds the practice panel (True) or the text of the score."""
+        self._practice = practice
+        self.set_text_shown(self._shown)
+
     def set_text_shown(self, shown: bool) -> None:
-        """Turn the chevron and the tooltip the way the text will go."""
+        """Turn the chevron and the tooltip the way the pane will go."""
         self._shown = shown
-        self.setAccessibleName(_("Show the text") if not shown else _("Hide the text"))
-        self.setToolTip(
-            _("Show the text of the score (Ctrl+T)")
-            if not shown
-            else _("Hide the text of the score (Ctrl+T), or drag to resize it")
-        )
+        if self._practice:
+            self.setAccessibleName(
+                _("Show the practice panel") if not shown else _("Hide the practice panel")
+            )
+            self.setToolTip(
+                _("Show the practice panel")
+                if not shown
+                else _("Hide the practice panel, or drag to resize it")
+            )
+        else:
+            self.setAccessibleName(_("Show the text") if not shown else _("Hide the text"))
+            self.setToolTip(
+                _("Show the text of the score (Ctrl+T)")
+                if not shown
+                else _("Hide the text of the score (Ctrl+T), or drag to resize it")
+            )
         self.update()
 
     # Painting ---------------------------------------------------------------------------
