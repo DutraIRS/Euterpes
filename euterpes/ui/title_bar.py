@@ -90,7 +90,9 @@ class TitleBar(QWidget):
         for label in (self._icon, self._title):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         row.addWidget(self._icon)
-        row.addWidget(menus)
+        # A menu bar draws its items from its top, so it keeps its own height, centred in the row.
+        menus.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        row.addWidget(menus, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._title, 1)
         self.buttons: dict[str, QToolButton] = {}
         for name, slot in (

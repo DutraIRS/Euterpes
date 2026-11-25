@@ -1025,7 +1025,7 @@
   "where": [
    "euterpes/ui/calibration_dialog.py:71",
    "euterpes/ui/error_dialog.py:94",
-   "euterpes/ui/title_bar.py:134",
+   "euterpes/ui/title_bar.py:136",
    "euterpes/ui/tutorial.py:374",
    "euterpes/ui/update_notice.py:76",
    "euterpes/ui/update_notice.py:77"
@@ -2405,7 +2405,7 @@
  "Maximise": {
   "plural": null,
   "where": [
-   "euterpes/ui/title_bar.py:132"
+   "euterpes/ui/title_bar.py:134"
   ]
  },
  "Measure against the note or string chosen below": {
@@ -2499,7 +2499,7 @@
  "Minimise": {
   "plural": null,
   "where": [
-   "euterpes/ui/title_bar.py:130"
+   "euterpes/ui/title_bar.py:132"
   ]
  },
  "minor": {
@@ -3386,7 +3386,7 @@
  "Restore": {
   "plural": null,
   "where": [
-   "euterpes/ui/title_bar.py:132"
+   "euterpes/ui/title_bar.py:134"
   ]
  },
  "Rests": {
