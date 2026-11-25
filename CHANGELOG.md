@@ -22,6 +22,14 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- The metronome no longer depends on the page. Leaving the Practice page used to stop it, though
+  no run was going; now it stops only when a practice run ends, when the tuner starts listening
+  or sounds its tone, or at Stop (with music playing it clicks along, as before). The little
+  pendulum in the bottom bar now swings on the Metronome page too, so both metronomes show
+  there. To check: start the metronome on each page and visit each other page.
+- The bottom bar's Tempo box is only as wide as "400 %" needs, no longer stretched. The
+  metronome follows the Tempo % only while a piece plays (a test pins both halves: the clicks
+  with the music change with it; the stand-alone metronome, with nothing playing, does not).
 - The *Page n of m* label keeps room for three digits on each side, so the buttons around it no
   longer twitch as pages turn; and the Pedal group's seven buttons stand four to a row (two
   rows, as before), not two to a row, which had made the whole ribbon taller.

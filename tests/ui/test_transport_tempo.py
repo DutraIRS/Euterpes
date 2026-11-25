@@ -41,3 +41,12 @@ def test_a_typed_tempo_applies_only_on_enter_and_lets_go_of_the_box(qt):
     assert heard == [120]
     assert not box.lineEdit().hasSelectedText()
     assert not box.hasFocus()
+
+
+def test_the_tempo_box_is_only_as_wide_as_its_longest_value_needs(qt):
+    bar = TransportBar()
+    box = bar.tempo_box
+    wide = box.fontMetrics().horizontalAdvance("400 %")
+    assert box.width() == box.minimumWidth() == box.maximumWidth()
+    assert wide < box.width() <= wide + 60
+    assert box.width() < 110

@@ -124,14 +124,14 @@ def test_letting_go_of_the_stick_switches_it_on_everywhere(window):
     assert synth.of("click")
 
 
-def test_a_metronome_left_running_swings_in_the_bar_on_every_other_page(window):
+def test_a_metronome_running_swings_in_the_bar_on_every_page_the_metronome_page_too(window):
     from euterpes.ui.main_window import METRONOME, WRITE
 
     shown, clock, _synth = window
     shown.show_page(METRONOME)
     shown._metronome.set_on(True)
     _run(shown, clock, 0.2)
-    assert not shown._bar.swinging, "the page shows its own pendulum"
+    assert shown._bar.swinging, "both pendulums swing on the metronome page"
     shown.show_page(WRITE)
     _run(shown, clock, 0.6)
     assert shown._bar.swinging

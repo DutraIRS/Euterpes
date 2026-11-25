@@ -254,3 +254,13 @@ def test_the_pendulum_swings_late_with_the_music_and_the_stand_alone_metronome(p
     assert player.swing().beats == pytest.approx(1.75, abs=0.01)
     player.set_picture_delay(-1.0)  # never ahead of the clock
     assert player.picture_delay == 0.0
+
+
+def test_the_tempo_percentage_leaves_the_stand_alone_metronome_alone(player, clock, synth):
+    player.start_pulse(120, 4)
+    run(player, clock, 1.0)
+    before = synth.of("click")
+    player.set_rate(0.5)
+    run(player, clock, 2.0)
+    gaps = {round(b[2] - a[2], 2) for a, b in pairwise(synth.of("click"))}
+    assert before and gaps == {0.5}, "nothing plays, so the metronome keeps its own tempo"

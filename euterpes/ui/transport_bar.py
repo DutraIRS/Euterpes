@@ -52,6 +52,9 @@ def _tool(name: str, tip: str, checkable: bool = False) -> QToolButton:
     return button
 
 
+TEMPO_BOX_EXTRA = 44
+"""Pixels added to the width of "400 %" for the Tempo box: padding, text margin and arrows."""
+
 TEMPO_RANGE = (25, 400)
 """The slowest and fastest playing, in per cent of the written tempo. Every cue is given its
 exact clock time ahead of playing, so the fastest is limited by ears, not by the scheduler."""
@@ -132,6 +135,7 @@ class TransportBar(QWidget):
         # Typing changes nothing until Enter or a click away: no 1 % on the way to 120 %.
         self._tempo.setKeyboardTracking(False)
         self._tempo.editingFinished.connect(self._tempo_applied)
+        self._fit_tempo()
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
         self._metronome.setText(_("Metronome"))
         self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -370,6 +374,14 @@ class TransportBar(QWidget):
         self._constant.setChecked(constant)
         self._constant.blockSignals(False)
 
+    def _fit_tempo(self) -> None:
+        """Make the Tempo box just wide enough for its longest value, "400 %".
+
+        The box's own padding, the text margin and the two arrows are added to the text.
+        """
+        text = self._tempo.fontMetrics().horizontalAdvance(f"{TEMPO_RANGE[1]} %")
+        self._tempo.setFixedWidth(text + TEMPO_BOX_EXTRA)
+
     def refresh_icons(self) -> None:
         """Draw the icons again in the colours of a new theme."""
         self._play.setProperty("glyph", None)
@@ -379,3 +391,4 @@ class TransportBar(QWidget):
         self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_mic(self._mic_state)
         self.show_sound(self._sound.isChecked())
+        self._fit_tempo()  # the font may have changed with the theme

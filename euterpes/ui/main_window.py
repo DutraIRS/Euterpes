@@ -262,6 +262,8 @@ class MainWindow(QMainWindow):
         self._bar = TransportBar()
         self._tone_sounding = False
         """Whether the tuner is sounding its reference tone."""
+        self._run_began = False
+        """Whether a practice run is going, whose end stops the metronome."""
         self._nav = NavRail()
         self._stack = QStackedWidget()
         self._panel = PracticePanel()
@@ -1226,8 +1228,11 @@ class MainWindow(QMainWindow):
     def _practice_running(self, running: bool) -> None:
         """A practice run started or ended: no editing during it, and its end stops the clicks."""
         self._staff_editor.locked = running
-        if not running:
-            self._metronome.stop()
+        if running:
+            self._run_began = True
+        elif self._run_began:
+            self._run_began = False
+            self._metronome.stop()  # the run's clicks end with it; a page change alone is no stop
 
     @property
     def metronome_on(self) -> bool:
@@ -1327,7 +1332,7 @@ class MainWindow(QMainWindow):
         )
         self._bar.show_state(playing, where)
         ticking = self._player.pulse_running or (playing and self._metronome.on)
-        swinging = ticking and self._show_pendulum and self._page != METRONOME
+        swinging = ticking and self._show_pendulum
         self._bar.set_swing(self._player.swing() if swinging else None, swinging)
 
     # The microphone and the sound ---------------------------------------------------------------
@@ -1391,6 +1396,7 @@ class MainWindow(QMainWindow):
         if not on:
             self._listener.stop()
             return
+        self._metronome.stop()  # the tuner listens to a quiet room
         try:
             self._listener.start()
         except RuntimeError as error:
@@ -1411,6 +1417,8 @@ class MainWindow(QMainWindow):
 
     def _tone_toggled(self, on: bool) -> None:
         self._tone_sounding = on
+        if on:
+            self._metronome.stop()  # the reference tone is heard alone
         if on and self.sound_muted:
             self._bar.flash(_("The sound is muted: click the speaker below to hear the tone."))
 
