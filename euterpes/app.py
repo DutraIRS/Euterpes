@@ -65,17 +65,20 @@ def _sound():  # type: ignore[no-untyped-def]
 
 
 def _devices(clock):  # type: ignore[no-untyped-def]
-    """The microphone, the MIDI keyboards and the recognition engine, opened only when used."""
+    """The microphone, the MIDI keyboards and the importer's engines, opened only when used."""
     from euterpes.adapters.audio import PortAudioInput
     from euterpes.adapters.midi import MidoInput
     from euterpes.adapters.omr import AudiverisEngine
+    from euterpes.adapters.pdf_pages import PdfiumAttachments
+    from euterpes.adapters.sound_files import SoundFiles
     from euterpes.dsp.pitch import YinTracker
     from euterpes.services.importing import Importer
     from euterpes.services.listening import Listener
 
     microphone = PortAudioInput()
     listener = Listener(microphone, YinTracker(microphone.sample_rate), clock)
-    return listener, MidoInput(), Importer(AudiverisEngine())
+    importer = Importer(AudiverisEngine(), PdfiumAttachments(), SoundFiles())
+    return listener, MidoInput(), importer
 
 
 def _theme(app) -> None:  # type: ignore[no-untyped-def]

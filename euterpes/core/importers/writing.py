@@ -3,7 +3,8 @@ r"""Writing a score model as LilyPond text.
 Importers build a score model; this writes it out, so an imported piece becomes plain LilyPond
 that the user can read and edit like anything typed by hand. Pitches are written in Dutch note
 names inside ``\fixed c'`` (a name without marks is in the octave of middle C), one bar per
-line with a bar check at its end.
+line with a bar check at its end. Slurs, hairpins, the sustain pedal, words at notes and lyrics
+are written too, so what an importer reads is all kept.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from euterpes.core.lilypond.words import (
     key_text,
     pitch_text,
 )
+from euterpes.core.lyrics import line_text, singable
 from euterpes.core.model import (
     Barline,
     Event,
@@ -30,6 +32,8 @@ from euterpes.core.model import (
     Score,
     Staff,
     TempoMark,
+    TextMark,
+    Tuplet,
     Voice,
 )
 from euterpes.core.pitch import Pitch
@@ -61,7 +65,7 @@ def write_name(pitch: Pitch) -> str:
 
 
 def write_pitch(pitch: Pitch) -> str:
-    r"""A pitch with its octave marks inside ``ixed c'``: ``c'`` is C5, ``c,`` C3."""
+    r"""A pitch with its octave marks inside ``\fixed c'``: ``c'`` is C5, ``c,`` C3."""
     return pitch_text(pitch, pitch.octave - FIXED_OCTAVE)
 
 
@@ -117,21 +121,36 @@ def _staff_text(score: Score, staff: Staff) -> list[str]:
     if staff.instrument:
         name += f' \\with {{ instrumentName = "{_escape(staff.instrument)}" }}'
     first = staff.number == 0
+    lyrics = _lyric_lines(voices[0])
     if len(voices) == 1:
         body = _VoiceWriter(score, staff, voices[0], directives=True, global_marks=first).lines()
-        return [f"\\new Staff{name} \\fixed c' {{", *("  " + line for line in body), "}"]
+        sung = [f"\\addlyrics {{ {line} }}" for line in lyrics]
+        return [f"\\new Staff{name} \\fixed c' {{", *("  " + line for line in body), "}", *sung]
     lines = [f"\\new Staff{name} \\fixed c' <<"]
+    voice_name = f"staff{staff.number + 1}voice1"
     for index, voice in enumerate(voices):
         number = voice.number or index + 1
         writer = _VoiceWriter(
             score, staff, voice, directives=index == 0, global_marks=first and index == 0
         )
         command = ("\\voiceOne", "\\voiceTwo", "\\voiceThree", "\\voiceFour")[min(number, 4) - 1]
-        lines.append(f"  \\new Voice {{ {command}")
+        named = f' = "{voice_name}"' if index == 0 and lyrics else ""
+        lines.append(f"  \\new Voice{named} {{ {command}")
         lines.extend("    " + line for line in writer.lines())
         lines.append("  }")
     lines.append(">>")
+    lines.extend(f'\\new Lyrics \\lyricsto "{voice_name}" {{ {line} }}' for line in lyrics)
     return lines
+
+
+def _lyric_lines(voice: Voice) -> list[str]:
+    """Each verse sung on a voice, written out on the notes that take a syllable."""
+    notes = singable(voice.events)
+    verses = sorted({syllable.verse for event in notes for syllable in event.lyrics})
+    return [
+        line_text([next((s for s in event.lyrics if s.verse == verse), None) for event in notes])
+        for verse in verses
+    ]
 
 
 class _VoiceWriter:
@@ -151,6 +170,8 @@ class _VoiceWriter:
         self._lines: list[str] = []
         self._cursor = Fraction(0)
         self._pending = self._marks()
+        self._tuplet_kind: Tuplet | None = None
+        """The tuplet last met or about to be: the bracket an irregular gap is written in."""
 
     def lines(self) -> list[str]:
         """The text of the voice."""
@@ -162,6 +183,8 @@ class _VoiceWriter:
         while index < len(events):
             event = events[index]
             self._emit_marks(event.onset)
+            if event.tuplets and not event.grace:
+                self._tuplet_kind = event.tuplets[0]
             self._fill(event.onset)
             if event.tuplets and not event.grace:
                 index = self._tuplet(events, index, 1)
@@ -208,14 +231,39 @@ class _VoiceWriter:
             self._line.append(text)
 
     def _fill(self, position: Fraction) -> None:
-        """Rests (in the first voice) or skips (in others) up to a position."""
+        """Rests (in the first voice) or skips (in others) up to a position.
+
+        A gap that starts or ends off the plain note values, beside a tuplet, has its
+        irregular ends written inside a bracket like that tuplet's, and plain values between.
+        """
         if position <= self._cursor:
             return
+        start, end = self._cursor, position
+        tuplet = self._tuplet_kind
+        if tuplet is not None and not (_plain(start) and _plain(end)):
+            start = _plain_after(start, end, tuplet.ratio)
+            end = max(_plain_before(end, start, tuplet.ratio), start)
+            self._bracketed(start, tuplet)
         word = "r" if self.directives else "s"
-        for piece in pieces(self._cursor, position - self._cursor, self._bar_lines):
+        for piece in pieces(self._cursor, end - self._cursor, self._bar_lines):
             self._word(word, piece.duration)
             self._advance(piece.onset + piece.length)
+        self._cursor = end
+        if tuplet is not None:
+            self._bracketed(position, tuplet)
         self._cursor = position
+
+    def _bracketed(self, position: Fraction, tuplet: Tuplet) -> None:
+        """Rests or skips up to a position, inside a bracket of the given tuplet."""
+        gap = position - self._cursor
+        if gap <= 0:
+            return
+        word = "r" if self.directives else "s"
+        self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
+        for piece in pieces(Fraction(0), gap / tuplet.ratio, []):
+            self._word(word, piece.duration)
+        self._line.append("}")
+        self._advance(position)
 
     def _write_event(self, event: Event, check: bool = True) -> None:
         if event.kind is EventKind.NOTE:
@@ -243,7 +291,11 @@ class _VoiceWriter:
         self._line.append(f"\\tuplet {tuplet.numerator}/{tuplet.denominator} {{")
         index = start
         prefix = events[start].tuplets[:depth]
+        ratio = events[start].tuplets[depth - 1].ratio
+        for outer in prefix[:-1]:
+            ratio *= outer.ratio
         while index < len(events) and events[index].tuplets[:depth] == prefix:
+            self._tuplet_gap(events[index].onset, ratio)
             if len(events[index].tuplets) == depth:
                 self._write_event(events[index], check=False)
                 index += 1
@@ -253,6 +305,20 @@ class _VoiceWriter:
         if depth == 1:
             self._advance(self._cursor)
         return index
+
+    def _tuplet_gap(self, onset: Fraction, ratio: Fraction) -> None:
+        """Rests (or skips) inside a tuplet up to a note that starts after the last one ended.
+
+        Written lengths inside the bracket are the sounding ones divided by its ratio.
+        """
+        gap = onset - self._cursor
+        if gap <= 0:
+            return
+        word = "r" if self.directives else "s"
+        remaining = gap / ratio
+        for piece in pieces(Fraction(0), remaining, []):
+            self._word(word, piece.duration)
+        self._cursor = onset
 
     def _word(self, text: str, duration: Duration, after: str = "") -> None:
         written = "" if duration == self._previous else write_duration(duration)
@@ -268,6 +334,41 @@ class _VoiceWriter:
             self._line = []
 
 
+def _plain(position: Fraction) -> bool:
+    """Whether a position is reached by plain (not tuplet) note values from the start."""
+    return not position.denominator & (position.denominator - 1)
+
+
+def _plain_after(start: Fraction, limit: Fraction, ratio: Fraction) -> Fraction:
+    """The first plain position after ``start`` that a bracketed gap reaches exactly.
+
+    It is no later than ``limit``; ``start`` itself when it is plain or none is found.
+    """
+    if _plain(start):
+        return start
+    for power in range(8):
+        grid = Fraction(1, 2**power)
+        found = -(-start // grid) * grid
+        if found <= limit and _plain((found - start) / ratio):
+            return found
+    return start
+
+
+def _plain_before(end: Fraction, limit: Fraction, ratio: Fraction) -> Fraction:
+    """The last plain position before ``end`` from which a bracketed gap reaches it exactly.
+
+    It is no earlier than ``limit``; ``end`` itself when it is plain or none is found.
+    """
+    if _plain(end):
+        return end
+    for power in range(8):
+        grid = Fraction(1, 2**power)
+        found = (end // grid) * grid
+        if found >= limit and _plain((end - found) / ratio):
+            return found
+    return end
+
+
 def _chord_text(notes: Sequence[Note]) -> str:
     if len(notes) == 1:
         note = notes[0]
@@ -280,17 +381,38 @@ def _chord_text(notes: Sequence[Note]) -> str:
 
 
 def _after(event: Event) -> str:
-    """What follows a note's duration: its tie, articulations and dynamic."""
+    """What follows a note's duration: tie, slurs, articulations, dynamics, pedal and words."""
     text = ""
     if event.notes and (
         all(note.tie for note in event.notes) if len(event.notes) > 1 else event.notes[0].tie
     ):
         text += "~"
+    text += ")" * event.slur_ends + "(" * event.slur_starts
     for name in event.articulations:
         text += _ARTICULATIONS.get(name, f"\\{name}")
+    if event.hairpin_end and not event.hairpin_start and not event.dynamic:
+        text += "\\!"
     if event.dynamic:
         text += f"\\{event.dynamic}"
-    return text
+    if event.hairpin_start:
+        text += "\\<" if event.hairpin_start == "cresc" else "\\>"
+    for state in event.pedal:
+        text += "\\sustainOn" if state == "down" else "\\sustainOff"
+    return text + "".join(_text_mark(mark) for mark in event.texts)
+
+
+def _text_mark(mark: TextMark) -> str:
+    """Words at a note: ``^"dolce"``, or a markup when they are styled."""
+    side = "_" if mark.below else "^"
+    quoted = f'"{_escape(mark.text)}"'
+    styles = [
+        command
+        for command, on in (("\\italic", mark.italic), ("\\bold", mark.bold), ("\\box", mark.boxed))
+        if on
+    ]
+    if not styles:
+        return side + quoted
+    return f"{side}\\markup {{ {' '.join(styles)} {quoted} }}"
 
 
 def _tempo(mark: TempoMark) -> str:

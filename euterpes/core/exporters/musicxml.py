@@ -1,9 +1,11 @@
-"""Writing a score model as MusicXML (partwise, version 4.0).
+r"""Writing a score model as MusicXML (partwise, version 4.0).
 
 The reverse of :mod:`euterpes.core.importers.musicxml`: what the importer reads, the exporter
 writes, so a score that goes out and comes back keeps its notes, ties, staves, voices, tuplets,
-grace notes, keys, clefs, metres, tempo, dynamics, articulations and bar lines. Slurs, voltas
-and the names of instruments are written for other programs; the importer does not read them.
+grace notes, keys, clefs, metres, tempo, dynamics, hairpins, articulations, slurs, lyrics, words
+at notes, the sustain pedal, bar lines, the names of the staves and the title, subtitle,
+composer, poet and arranger. Voltas are written for other programs; the importer does not read
+them. Words set under the music (``\markup`` paragraphs) have no place in MusicXML.
 
 Each staff is a part, except that staves joined by a brace share one part, as a piano does.
 ``divisions`` is chosen so every position and length is a whole number of ticks. A bar is
@@ -88,7 +90,7 @@ _BAR_STYLES = {
 }
 _BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START)
 _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
-_MOST_SLURS = 6
+_MOST_SLURS = 16  # the numbers MusicXML allows
 
 
 def write_musicxml(score: Score) -> str:
@@ -105,7 +107,10 @@ def write_musicxml(score: Score) -> str:
     listing = SubElement(root, "part-list")
     for number, staves in enumerate(parts, 1):
         entry = SubElement(listing, "score-part", id=f"P{number}")
-        _text(entry, "part-name", staves[0].name or f"Part {number}")
+        first = staves[0]
+        name = _text(entry, "part-name", first.instrument or first.name or f"Part {number}")
+        if not first.instrument:
+            name.set("print-object", "no")  # a name for the staff, not printed beside it
     for number, staves in enumerate(parts, 1):
         writer = _Part(score, staves, measures, divisions, number == 1)
         root.append(writer.element(f"P{number}"))
@@ -120,12 +125,37 @@ def _text(parent: Element, tag: str, text: object = None, **attributes: str) -> 
     return child
 
 
+CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
+"""The header fields kept as MusicXML creators, by the creator type they become."""
+
+
 def _header(root: Element, score: Score) -> None:
     if score.title:
         _text(SubElement(root, "work"), "work-title", score.title)
-    composer = score.header_field("composer")
-    if composer:
-        _text(SubElement(root, "identification"), "creator", composer, type="composer")
+    creators = [(kind, score.header_field(field)) for field, kind in CREATORS.items()]
+    others = [
+        (name, value)
+        for name, value in score.header
+        if value and name not in CREATORS and name not in ("title", "subtitle")
+    ]
+    if any(value for _kind, value in creators) or others:
+        identification = SubElement(root, "identification")
+        for kind, value in creators:
+            if value:
+                _text(identification, "creator", value, type=kind)
+        for name, value in others:
+            if name == "copyright":
+                _text(identification, "rights", value)
+        fields = [(name, value) for name, value in others if name != "copyright"]
+        if fields:
+            miscellaneous = SubElement(identification, "miscellaneous")
+            for name, value in fields:  # every other header field, by its LilyPond name
+                _text(miscellaneous, "miscellaneous-field", value, name=name)
+    subtitle = score.header_field("subtitle")
+    if subtitle:
+        credit = SubElement(root, "credit", page="1")
+        _text(credit, "credit-type", "subtitle")
+        _text(credit, "credit-words", subtitle)
 
 
 def _parts(score: Score) -> list[list[Staff]]:
@@ -238,7 +268,8 @@ class _Lane:
     events: list[Event]
     items: dict[int, list[tuple[Fraction, int, Event | Element]]] = field(default_factory=dict)
     tied: frozenset[Pitch] = frozenset()
-    slurs: list[int] = field(default_factory=list)
+    hyphened: dict[int, bool] = field(default_factory=dict)
+    """For each verse, whether the last syllable sung was joined to the next by a hyphen."""
     roles: dict[tuple[int, int], tuple[bool, bool]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -260,19 +291,6 @@ class _Lane:
         """Put an event (order 1) or a marker (order 0) in a measure's items."""
         self.items.setdefault(measure, []).append((position, order, item))
 
-    def slur_marks(self, event: Event) -> list[tuple[str, int]]:
-        """The slurs that stop and start at an event, as (type, number)."""
-        marks: list[tuple[str, int]] = []
-        for _ in range(event.slur_ends):
-            if self.slurs:
-                marks.append(("stop", self.slurs.pop()))
-        for _ in range(event.slur_starts):
-            free = next((n for n in range(1, _MOST_SLURS + 1) if n not in self.slurs), None)
-            if free is not None:
-                self.slurs.append(free)
-                marks.append(("start", free))
-        return marks
-
 
 class _Part:
     """Writes one part: its measures, with a lane for every voice."""
@@ -293,6 +311,7 @@ class _Part:
         self._times = {change.position: change.time for change in score.times}
         self._changes: dict[int, list[tuple[int, str, Clef | Key]]] = {}
         self._lanes = self._make_lanes()
+        self._slurs = _pair_slurs(staves)
         for lane in self._lanes:
             for event in lane.events:
                 lane.add(self._index(event.onset), event.onset, 1, event)
@@ -435,13 +454,23 @@ class _Part:
 
     def _notes(self, lane: _Lane, event: Event) -> list[Element]:
         elements: list[Element] = []
+        if event.hairpin_end:
+            elements.append(self._direction(lane, "wedge", type="stop"))
+        if event.hairpin_start:
+            growing = "crescendo" if event.hairpin_start == "cresc" else "diminuendo"
+            elements.append(self._direction(lane, "wedge", type=growing))
+        for state in event.pedal:
+            kind = "start" if state == "down" else "stop"
+            elements.append(self._direction(lane, "pedal", type=kind, line="yes"))
         if event.dynamic:
             elements.append(self._dynamic(event.dynamic, lane))
         elements.extend(self._words(mark, lane) for mark in event.texts)
-        marks = lane.slur_marks(event)
+        marks = self._slurs.get(event.id, [])
         previous = lane.tied
         for index, note in enumerate(event.notes or (None,)):
             elements.append(self._note(lane, event, note, index, previous, marks))
+        if event.lyrics and event.notes:
+            _lyrics(elements[-len(event.notes)], event, lane.hyphened)
         lane.tied = frozenset(note.pitch for note in event.notes if note.tie)
         return elements
 
@@ -454,6 +483,14 @@ class _Part:
             words.set("font-style", "italic")
         if mark.bold:
             words.set("font-weight", "bold")
+        if self._multi:
+            _text(direction, "staff", lane.staff)
+        return direction
+
+    def _direction(self, lane: _Lane, tag: str, **attributes: str) -> Element:
+        """A direction under the staff holding one mark: a wedge or the pedal."""
+        direction = Element("direction", placement="below")
+        SubElement(SubElement(direction, "direction-type"), tag, attributes)
         if self._multi:
             _text(direction, "staff", lane.staff)
         return direction
@@ -501,6 +538,47 @@ class _Part:
         if len(notations):
             element.append(notations)
         return element
+
+
+def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[tuple[str, int]]]:
+    """The slurs that stop and start at each event, as (type, number), by event id.
+
+    A slur may start in one voice and end in another, as when a passage splits into voices
+    for a while, or on another staff of the part, so they are paired in time order across the
+    part's voices and staves, and numbered as MusicXML asks: each open slur its own number.
+    """
+    found: dict[int, list[tuple[str, int]]] = {}
+    events = sorted(
+        (event for staff in staves for voice in staff.voices for event in voice.events),
+        key=lambda event: (event.onset, not event.grace),
+    )
+    open_slurs: list[int] = []
+    for event in events:
+        marks = found.setdefault(event.id, [])
+        for _ in range(event.slur_ends):
+            if open_slurs:
+                marks.append(("stop", open_slurs.pop()))
+        for _ in range(event.slur_starts):
+            free = next((n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None)
+            if free is not None:
+                open_slurs.append(free)
+                marks.append(("start", free))
+    return found
+
+
+def _lyrics(element: Element, event: Event, hyphened: dict[int, bool]) -> None:
+    """The syllables sung on a note, each with its place in its word and any extender line."""
+    for syllable in event.lyrics:
+        joined = hyphened.get(syllable.verse, False)
+        place = {(False, False): "single", (False, True): "begin", (True, True): "middle"}.get(
+            (joined, syllable.hyphen), "end"
+        )
+        lyric = SubElement(element, "lyric", number=str(syllable.verse + 1))
+        _text(lyric, "syllabic", place)
+        _text(lyric, "text", syllable.text)
+        if syllable.extender:
+            SubElement(lyric, "extend")
+        hyphened[syllable.verse] = syllable.hyphen
 
 
 def _ties(note: Note | None, previous: frozenset[Pitch]) -> list[str]:

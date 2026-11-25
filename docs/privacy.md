@@ -32,6 +32,7 @@ Two switches in the bottom bar override everything: the **microphone** switch ke
 | What to practice next | `practice-progress.json` in `%LOCALAPPDATA%\Euterpes`. Only counts, never your notes or the piece's name. At most 200 pieces. **Forget my history** deletes it. |
 | Logs | `%LOCALAPPDATA%\Euterpes\Logs`, rotated at about 1 MB, four files. They record errors, not your music. |
 | Copies of soundfonts you added with *Keep a copy* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| A copy of the score's text | Inside each file you export (PDF, pictures, MIDI, MusicXML, audio), so it opens again with nothing lost. Whoever you send the file to receives it too, comments included; turn it off in *Options ▸ General* ([details](import-export.md#a-copy-of-the-score-in-every-file)). |
 
 The error window shows the full traceback. **Copy the report** writes it to the clipboard with your home folder shown as `~`, so your user name is not shared.
 

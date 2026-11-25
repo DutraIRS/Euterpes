@@ -4,8 +4,9 @@
 batch work: checking a folder of scores, converting a pile of MusicXML files, or rendering
 a library's audio.</p>
 <pre><code>euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX or a scan, to LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .svg .mid .wav .mp3 .musicxml or .ly
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
+euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
 euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
 euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
@@ -23,12 +24,18 @@ warning, unless the file <code>\include</code>s another that could define it.</p
 </li>
 <li>
 <p><strong>convert</strong> imports a file of another kind and writes LilyPond text, to <code>-o</code> or to standard
-output. <code>--piece N</code> chooses one fragment of a LaTeX file that holds several. Scans (PDF,
-PNG, JPG, TIFF) need <a href="https://audiveris.github.io/audiveris/">Audiveris</a> installed.</p>
+output; when <code>-o</code> names another format (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, anything
+<code>export</code> writes), the music goes on to it. <code>--piece N</code> chooses one fragment of a LaTeX file
+that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) need
+<a href="https://audiveris.github.io/audiveris/">Audiveris</a> installed; recordings (WAV, MP3, FLAC,
+Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
+(<a href="import-export.html#a-copy-of-the-score-in-every-file">the copy inside it</a>).</p>
 </li>
 <li>
-<p><strong>export</strong> writes a picture, MIDI, audio, MusicXML (<code>.musicxml</code> or <code>.xml</code>) or a copy of the
-text, by the suffix of <code>-o</code>.
+<p><strong>export</strong> writes a picture (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, audio, MusicXML
+(<code>.musicxml</code> or <code>.xml</code>) or a copy of the text, by the suffix of <code>-o</code>. The file carries a copy
+of the score unless <code>--no-copy</code> is given, and what the format cannot hold of this score is
+noted on standard error (under <code>&quot;loses&quot;</code> with <code>--json</code>).
 Pictures are painted by the program's own engraver; with <code>--engraver lilypond</code> a <code>.pdf</code>,
 <code>.png</code> or <code>.svg</code> is set by <a href="lilypond.html">LilyPond</a> instead (give <code>--lilypond PATH</code> when it
 is not on the PATH). A picture of several pages is written as <code>name-1</code>, <code>name-2</code>, and so on.</p>
@@ -55,7 +62,7 @@ signatures move too; everything else in the text is kept as written.</p>
 <li>
 <p><strong>part</strong> lists the staves of a score, or, with <code>--staff</code> and a staff's number or name,
 writes that staff as a score of its own: the text with the other staves taken out, so its
-slurs, lyrics and header are kept, as <em>Extract this part</em> does on the Composition page.</p>
+slurs, lyrics and header are kept, as the Score tab's <em>Extract part</em> does.</p>
 </li>
 <li>
 <p><strong>library</strong> works on the <a href="library.html">library</a>, the program's own unless <code>--root FOLDER</code>

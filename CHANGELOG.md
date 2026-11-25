@@ -8,6 +8,30 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- From any format to any other (D5). Every file Euterpes exports (PDF, PNG, JPEG, SVG, MIDI,
+  MusicXML, WAV, MP3) carries a copy of the score, so opening it here again gives back the score
+  exactly, through any chain of formats; a file another program has changed since is read the
+  ordinary way. *Keep a copy of the score inside exported files* in Options turns it off.
+  Before an export, Euterpes lists what the format cannot hold of this score (*Say what a format
+  cannot hold* in Options); the command line notes it on standard error, or under `loses` with
+  `--json`, and `export --no-copy` leaves the copy out.
+- JPEG export, from the window and the command line.
+- Recordings imported (WAV, MP3, FLAC, Ogg): the one voice heard is written down, its tempo
+  found from where the notes fall; repeated notes are told apart by their attacks. MP3, FLAC and
+  Ogg are decoded by miniaudio (MIT), a new dependency.
+- `euterpes-cli convert` writes any format the output's suffix names, not only LilyPond.
+- MusicXML keeps lyrics, hairpins, the sustain pedal and slurs both ways, the staves' names,
+  and every header field (subtitle, poet, arranger, opus, copyright and the rest); MIDI keeps
+  the title, the key signatures, each staff's instrument (as its track's name) and the lyrics
+  (later verses on repeats).
+- Practice effects shine in every colour, each particle with a white-hot core, and a new
+  effect, *Fireworks*: sparks rise from the note you hit, arc over and fall (B7a). The halo and
+  the glow keep the verdict's colour.
+- *Restart practice* beside Stop, and Playback ▸ Restart practice (Ctrl+R), starts the run again
+  from the beginning or the loop's start; the abandoned run is not counted (B14).
+- A click on the swinging pendulum stops the metronome (C10).
+- The mouse pointer becomes a pointing hand over a link in the words under the music (G18).
+
 - A Microsoft Store package (MSIX, F4): `packaging/make_msix.ps1` builds it from the program
   folder with its own tile logos and a `euterpes` command alias, and `packaging/test_msix.ps1`
   installs it, runs its self-test, opens a score in it and uninstalls it.
@@ -80,6 +104,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The Composition page is gone: its tools are in the Score tab's Instruments group. *Add
+  instrument* adds a staff from a menu, *Check ranges…* opens a window beside the score (a note
+  found out of range is selected on the score while the window stays open) and *Extract part*
+  saves a staff from a menu. The Library is now Ctrl+5.
+- The tuner's two lists are labelled: *Tune* (any note, or an instrument's strings) and *Played
+  as* (the sound of the tone).
+- The swinging ball on the Metronome page moves inside a box.
+- The microphone icon in the bottom bar is as bright as the speaker's when it is ready but not
+  listening.
+
 - The Loop button repeats the bars of the selected notes when notes are selected, and otherwise
   the bars chosen with Alt and a drag or in the Practice panel; its tooltip and the docs say so,
   and the bars are shaded. Play with a loop on starts at the loop when it would start outside
@@ -95,6 +129,15 @@ All notable changes to Euterpes are documented here. The format follows
   is still sent with its exact time (C15).
 
 ### Fixed
+
+- The sliders' round handles were cut flat at the top and bottom.
+- MusicXML export dropped slurs that went on into another voice or the other staff of a piano,
+  and then every slur after six were left open (Clair de lune lost 40 of 139).
+- A score read from MusicXML and written as LilyPond text could put later notes out of time
+  where a gap fell between two triplets (the Rachmaninoff Prelude).
+- With the metronome running, starting practice from the bottom bar's Play only played the
+  score, and Stop left the metronome ticking; now Play starts a run that waits in Wait for me, and
+  Stop ends both (C13).
 
 - Constant speed crushed dense music: lines were cut at one speed for every bar, so fast notes,
   their lyrics and the bar lines piled up (a bar line stood just before the next note's head,

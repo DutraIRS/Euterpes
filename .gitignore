@@ -44,3 +44,10 @@ PLAN.md
 .hermes/
 .probe/
 
+
+# The Android app's build output and machine settings, left behind when switching from android-port
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties

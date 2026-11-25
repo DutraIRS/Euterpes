@@ -7,8 +7,9 @@ a library's audio.
 
 ```
 euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
-euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX or a scan, to LilyPond
-euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .svg .mid .wav .mp3 .musicxml or .ly
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
+euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
 euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
 euterpes-cli --json check *.ly                   # answers in JSON, for scripts
 euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
@@ -24,10 +25,16 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   Things the reader keeps but does not draw are not problems. A command it does not know is a
   warning, unless the file `\include`s another that could define it.
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
-  output. `--piece N` chooses one fragment of a LaTeX file that holds several. Scans (PDF,
-  PNG, JPG, TIFF) need [Audiveris](https://audiveris.github.io/audiveris/) installed.
-- **export** writes a picture, MIDI, audio, MusicXML (`.musicxml` or `.xml`) or a copy of the
-  text, by the suffix of `-o`.
+  output; when `-o` names another format (`.musicxml`, `.mid`, `.pdf`, `.mp3`, anything
+  `export` writes), the music goes on to it. `--piece N` chooses one fragment of a LaTeX file
+  that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) need
+  [Audiveris](https://audiveris.github.io/audiveris/) installed; recordings (WAV, MP3, FLAC,
+  Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
+  ([the copy inside it](import-export.md#a-copy-of-the-score-in-every-file)).
+- **export** writes a picture (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio, MusicXML
+  (`.musicxml` or `.xml`) or a copy of the text, by the suffix of `-o`. The file carries a copy
+  of the score unless `--no-copy` is given, and what the format cannot hold of this score is
+  noted on standard error (under `"loses"` with `--json`).
   Pictures are painted by the program's own engraver; with `--engraver lilypond` a `.pdf`,
   `.png` or `.svg` is set by [LilyPond](lilypond.md) instead (give `--lilypond PATH` when it
   is not on the PATH). A picture of several pages is written as `name-1`, `name-2`, and so on.
@@ -47,7 +54,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   signatures move too; everything else in the text is kept as written.
 - **part** lists the staves of a score, or, with `--staff` and a staff's number or name,
   writes that staff as a score of its own: the text with the other staves taken out, so its
-  slurs, lyrics and header are kept, as *Extract this part* does on the Composition page.
+  slurs, lyrics and header are kept, as the Score tab's *Extract part* does.
 - **library** works on the [library](library.md), the program's own unless `--root FOLDER`
   names another. `list` shows every piece under its folders; `add FILE` adds a `.ly` file, or
   anything `convert` reads, with its PDF, MIDI and audio, `--folder` placing it

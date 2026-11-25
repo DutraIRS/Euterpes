@@ -99,18 +99,20 @@ class BarView(BeatView):
 
 
 class BallView(BeatView):
-    """A ball that swings between two posts, reaching one on each click."""
+    """A ball that swings from end to end of a box, reaching one end on each click."""
 
     def draw(self, painter: QPainter, box: QRectF) -> None:
-        """Draw the posts and the ball where the swing puts it."""
+        """Draw the box around the ball's path and the ball where the swing puts it."""
         current = theme.current()
         y = box.center().y()
         radius = min(box.height() * 0.12, box.width() * 0.06)
-        left, right = box.left() + radius, box.right() - radius
+        room = radius * 0.35
+        left, right = box.left() + radius + room, box.right() - radius - room
         painter.setPen(QPen(current.q("border_strong"), 2))
-        painter.drawLine(
-            QPointF(left - radius, y + radius * 1.6), QPointF(right + radius, y + radius * 1.6)
-        )
+        painter.setBrush(current.q("surface_alt"))
+        reach = radius + room
+        frame = QRectF(left - reach, y - reach, right - left + 2 * reach, 2 * reach)
+        painter.drawRoundedRect(frame, room, room)
         if self._swing is None:
             x = (left + right) / 2
         else:  # at an end on every whole beat, like the pendulum, easing through the middle

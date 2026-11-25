@@ -22,6 +22,7 @@ from typing import Any
 from euterpes import APP_NAME
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.pitch import Interval, Key, Pitch
+from euterpes.services.importing import Importer, ImportFailedError
 
 QUALITIES = {"P": 0, "M": 0, "m": -1, "A": 1, "d": -1}
 """How a quality shifts an interval from its perfect or major form, in semitones."""
@@ -218,7 +219,6 @@ def _library_list(library: Any, arguments: argparse.Namespace) -> int:
 
 def _library_add(library: Any, arguments: argparse.Namespace) -> int:
     from euterpes.core.library import slugify
-    from euterpes.services.importing import Importer, ImportFailedError
 
     source: Path = arguments.file
     if not source.is_file():
@@ -226,10 +226,8 @@ def _library_add(library: Any, arguments: argparse.Namespace) -> int:
     if source.suffix.lower() == ".ly":
         text = source.read_text(encoding="utf-8")
     else:
-        from euterpes.adapters.omr import AudiverisEngine
-
         try:
-            text = Importer(AudiverisEngine()).read(source).texts[0]
+            text = importer().read(source).texts[0]
         except ImportFailedError as error:
             return _fail(f"could not read {source.name}: {error}", arguments.json)
     offscreen()
@@ -319,6 +317,15 @@ def _library_setting() -> str:
     from euterpes import settings
 
     return str(settings.get(settings.LIBRARY_PATH) or "")
+
+
+def importer() -> Importer:
+    """An importer with every engine of this computer: recognition, PDF copies, recordings."""
+    from euterpes.adapters.omr import AudiverisEngine
+    from euterpes.adapters.pdf_pages import PdfiumAttachments
+    from euterpes.adapters.sound_files import SoundFiles
+
+    return Importer(AudiverisEngine(), PdfiumAttachments(), SoundFiles())
 
 
 def offscreen() -> None:

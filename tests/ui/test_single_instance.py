@@ -1,5 +1,8 @@
 """One window at a time: a second launch hands its file to the running window (M5)."""
 
+import os
+import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -25,6 +28,17 @@ SCORE = "\\version \"2.26.0\"\n\\relative c'' { a4 b c d | e1 }\n"
 def _name() -> str:
     """A socket of the test's own, never the running program's."""
     return f"euterpes-test-{uuid.uuid4().hex[:12]}"
+
+
+_LAUNCH = (
+    "import sys\n"
+    "from PySide6.QtCore import QCoreApplication\n"
+    "from euterpes.ui.single_instance import send_to_running\n"
+    "app = QCoreApplication([])\n"
+    "sys.exit(0 if send_to_running({{'open': '/a/b.ly', 'activate': True}}, {name!r}) else 1)\n"
+)
+"""A second launch, as its own process: on Windows a pipe written from a thread of this one
+never completes, so a thread would not stand for it."""
 
 
 def _wait(qt, condition, seconds=10.0):
@@ -59,7 +73,8 @@ def test_on_linux_the_socket_is_in_the_private_runtime_folder(monkeypatch, tmp_p
     monkeypatch.delenv("FLATPAK_ID", raising=False)
     name = Path(single_instance.server_name())
     assert name.parent == tmp_path / "Euterpes"
-    assert name.parent.stat().st_mode & 0o077 == 0  # this user only
+    if os.name == "posix":  # Windows keeps no such mode bits
+        assert name.parent.stat().st_mode & 0o077 == 0  # this user only
     monkeypatch.setenv("FLATPAK_ID", "io.github.dutrairs.euterpes")
     assert Path(single_instance.server_name()).parent == (
         tmp_path / "app" / "io.github.dutrairs.euterpes" / "Euterpes"
@@ -74,11 +89,17 @@ def test_the_running_window_receives_the_message(qt, tmp_path):
     name = _name()
     received = []
     server = listen(qt, received.append, name)
+    launch = subprocess.Popen(  # a second program, which quits once it has handed it over
+        [sys.executable, "-c", _LAUNCH.format(name=name)],
+        cwd=Path(__file__).parents[2],
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+    )
     try:
-        assert send_to_running({"open": "/a/b.ly", "activate": True}, name)
-        assert _wait(qt, lambda: received)
+        assert _wait(qt, lambda: launch.poll() is not None, 20.0)
+        assert launch.returncode == 0, "the running window answered"
         assert received == [{"open": "/a/b.ly", "activate": True}]
     finally:
+        launch.kill()
         server.close()
 
 

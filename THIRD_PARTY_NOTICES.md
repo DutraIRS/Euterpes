@@ -14,6 +14,7 @@ licence texts are in the repositories linked from each entry.
 | mido | MIT | Bundled |
 | pypdfium2 and PDFium | Apache 2.0 or BSD 3-Clause (pypdfium2); BSD 3-Clause (PDFium) | Bundled; draws a library piece's PDF in the Library page's preview |
 | lameenc and LAME | LGPL v2.1 or later (LAME and lameenc's bindings) | Bundled as a separate compiled module, loaded at run time, used only for MP3 export. Its source is at <https://github.com/chrisstaite/lameenc> and <https://lame.sourceforge.io/>; you may replace the module with your own build |
+| miniaudio (pyminiaudio and the miniaudio library) | MIT (pyminiaudio); MIT-0 or public domain (miniaudio, dr_mp3, dr_flac, stb_vorbis) | Bundled; decodes MP3, FLAC and Ogg recordings when they are imported |
 | Bravura music font | SIL Open Font License 1.1 | Bundled as a font file |
 | Fluent UI System Icons (Microsoft), a subset | MIT | Bundled as SVG files with their licence (`euterpes/resources/icons/fluent/`); drawn where the Windows icon fonts are missing |
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |

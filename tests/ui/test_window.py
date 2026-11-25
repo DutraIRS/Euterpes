@@ -9,7 +9,7 @@ from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
-from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, PAGES, WRITE
+from euterpes.ui.nav_rail import LIBRARY, PAGES, WRITE
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
@@ -86,19 +86,17 @@ def test_the_window_shrinks_below_any_page_the_tuner_asks_for(window, qt):
     assert shown.height() < needed
 
 
-def test_each_rail_button_opens_its_own_page_composition_above_library(window):
+def test_each_rail_button_opens_its_own_page_and_composition_is_on_the_ribbon(window):
     shown, _clock, _synth = window
     names = [name for name, _glyph, _tip in PAGES]
-    assert names.index("Composition") < names.index("Library")
-    shown._nav.button_for(COMPOSITION).click()
-    assert shown.page == COMPOSITION
+    assert "Composition" not in names  # its tools are in the Score tab's Instruments group
     shown._nav.button_for(LIBRARY).click()
     assert shown.page == LIBRARY
 
 
-def test_the_composition_page_sees_the_score_as_it_is_reread(window):
+def test_the_instruments_window_sees_the_score_as_it_is_reread(window):
     shown, _clock, _synth = window
-    assert shown._composition._staff.count() == len(shown._document.score.staves)
+    assert shown._instruments._staff.count() == len(shown._document.score.staves)
 
 
 def test_adding_an_instrument_adds_a_staff_beside_the_piano(window):
@@ -113,10 +111,10 @@ def test_adding_an_instrument_adds_a_staff_beside_the_piano(window):
     assert len(shown._document.score.staves) == 2  # one step, taken back by Undo
 
 
-def test_clicking_a_composition_result_selects_its_note_on_the_write_page(window):
+def test_clicking_a_range_result_selects_its_note_on_the_write_page(window):
     shown, _clock, _synth = window
     first = next(shown._document.score.events())
-    shown._composition_event_clicked(first.id)
+    shown._instrument_note_clicked(first.id)
     assert shown.page == WRITE
     selected = shown._editor.textCursor()
     assert selected.selectionStart() == first.span.start

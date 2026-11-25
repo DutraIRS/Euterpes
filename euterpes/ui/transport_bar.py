@@ -201,7 +201,7 @@ class TransportBar(QWidget):
             self._mic.setIcon(icons.icon("mic", current.accent))
             tip = _("Listening: click to mute the microphone")
         else:
-            self._mic.setIcon(icons.icon("mic", current.text_muted))
+            self._mic.setIcon(icons.icon("mic"))  # the speaker's colour: both are ready
             tip = _("Microphone off: click to keep it muted")
         self._mic.setToolTip(tip)
         self._mic.setAccessibleName(tip)

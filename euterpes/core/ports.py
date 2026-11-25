@@ -205,3 +205,39 @@ class PdfPages(Protocol):
             OSError: If the file cannot be read as a PDF.
         """
         ...
+
+
+class PdfAttachments(Protocol):
+    """Keeps a score's LilyPond text inside a PDF, as an attachment PDF readers can save."""
+
+    def attach(self, path: Path, source: str) -> None:
+        """Attach ``source`` to the PDF at ``path``, with a fingerprint of its pages.
+
+        Raises:
+            OSError: If the file cannot be read or written as a PDF.
+        """
+        ...
+
+    def attached(self, path: Path) -> str | None:
+        """The score attached to a PDF, or None if it has none or its pages changed since.
+
+        Raises:
+            OSError: If the file cannot be read as a PDF.
+        """
+        ...
+
+
+class SoundFileListener(Protocol):
+    """Reads a sound file and hears the pitch of its one voice, frame by frame."""
+
+    def can_read(self, suffix: str) -> bool:
+        """Whether files with this suffix (``.wav``, ``.mp3``) can be read here."""
+        ...
+
+    def listen(self, path: Path, limit: float) -> list[PitchFrame]:
+        """The pitch frames of the file's first ``limit`` seconds, mixed down to one channel.
+
+        Raises:
+            OSError: If the file cannot be read or decoded.
+        """
+        ...

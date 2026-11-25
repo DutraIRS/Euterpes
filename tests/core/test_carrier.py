@@ -1,0 +1,168 @@
+"""A copy of the score inside exported files: put in, read back, refused once changed."""
+
+import io
+import struct
+import wave
+import zlib
+
+import pytest
+
+from euterpes.core import carrier
+from euterpes.core.midifile import write_midi
+from euterpes.core.playback import performance
+from euterpes.core.timing import Timeline
+from tests.builders import simple_score
+
+SOURCE = "\\version \"2.26.0\"\n\\header { title = \"Ünïcödé — 歌\" }\n{ c'4 d' e' f' }\n"
+
+
+def _png() -> bytes:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        )
+
+    header = struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(b"\x00\x80"))
+        + chunk(b"IEND", b"")
+    )
+
+
+def _jpeg() -> bytes:
+    app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    table = b"\xff\xdb" + struct.pack(">H", 67) + bytes(65)
+    scan = b"\xff\xda" + struct.pack(">H", 8) + bytes(6) + b"\x12\x34\xff\x00\x56"
+    return b"\xff\xd8" + app0 + table + scan + b"\xff\xd9"
+
+
+def _wav() -> bytes:
+    target = io.BytesIO()
+    with wave.open(target, "wb") as writer:
+        writer.setnchannels(1)
+        writer.setsampwidth(2)
+        writer.setframerate(8000)
+        writer.writeframes(bytes(range(101)))  # odd, so the chunk is padded
+    return target.getvalue()
+
+
+def _midi() -> bytes:
+    score = simple_score("C4:1/4 D4:1/4 E4:1/2")
+    target = io.BytesIO()
+    write_midi(performance(score, Timeline(score)), target, score=score)
+    return target.getvalue()
+
+
+FILES = {
+    "png": _png,
+    "jpg": _jpeg,
+    "xml": lambda: b'<?xml version="1.0"?>\n<score-partwise/>\n',
+    "midi": _midi,
+    "wav": _wav,
+    "mp3": lambda: b"\xff\xfb\x90\x64" + bytes(400),
+}
+
+
+@pytest.mark.parametrize("form", sorted(FILES))
+def test_a_copy_comes_back_exactly(form):
+    original = FILES[form]()
+    carried = carrier.embed(original, form, SOURCE)
+    assert carried != original
+    assert carrier.extract(carried, form) == SOURCE
+
+
+@pytest.mark.parametrize("form", sorted(FILES))
+def test_a_file_without_a_copy_has_none(form):
+    assert carrier.extract(FILES[form](), form) is None
+
+
+@pytest.mark.parametrize("form", sorted(FILES))
+def test_embedding_twice_keeps_one_copy_the_newest(form):
+    once = carrier.embed(FILES[form](), form, "old")
+    twice = carrier.embed(once, form, SOURCE)
+    assert carrier.extract(twice, form) == SOURCE
+    assert len(twice) - len(once) == len(carrier.embed(FILES[form](), form, SOURCE)) - len(
+        carrier.embed(FILES[form](), form, "old")
+    )
+
+
+def test_a_copy_does_not_change_the_file_s_own_content():
+    for form, make in FILES.items():
+        original = make()
+        own, _copy = carrier._SPLIT[form](carrier.embed(original, form, SOURCE))
+        assert own == original or form == "wav", form
+
+
+def test_a_wav_file_keeps_its_sound():
+    carried = carrier.embed(_wav(), "wav", SOURCE)
+    with wave.open(io.BytesIO(carried)) as reader:
+        assert reader.readframes(1000) == bytes(range(101))
+
+
+@pytest.mark.parametrize(
+    ("form", "edit"),
+    [
+        ("png", lambda data: data.replace(zlib.compress(b"\x00\x80"), zlib.compress(b"\x00\x81"))),
+        ("jpg", lambda data: data.replace(b"\x12\x34", b"\x12\x35")),
+        (
+            "xml",
+            lambda data: data.replace(b"<score-partwise/>", b"<score-partwise></score-partwise>"),
+        ),
+        ("wav", lambda data: data[:60] + bytes([data[60] ^ 1]) + data[61:]),
+        ("mp3", lambda data: data[:-1] + b"\x01"),
+    ],
+)
+def test_a_file_changed_elsewhere_is_read_the_ordinary_way(form, edit):
+    carried = carrier.embed(FILES[form](), form, SOURCE)
+    assert carrier.extract(edit(carried), form) is None
+
+
+def test_a_midi_file_with_another_note_is_changed():
+    carried = carrier.embed(_midi(), "midi", SOURCE)
+    edited = carried.replace(b"\x90\x3c", b"\x90\x3d", 1)
+    assert edited != carried
+    assert carrier.extract(edited, "midi") is None
+
+
+def test_a_large_score_spreads_over_several_jpeg_comments():
+    import random
+
+    chance = random.Random(1)
+    noise = "".join(chance.choice("abcdefghij{}\\'") for _ in range(300_000))
+    carried = carrier.embed(_jpeg(), "jpg", noise)
+    assert carried.count(b"\xff\xfe") > 1
+    assert carrier.extract(carried, "jpg") == noise
+
+
+def test_a_damaged_copy_is_ignored():
+    carried = carrier.embed(_wav(), "wav", SOURCE)
+    at = carried.index(carrier.MARK) + len(carrier.MARK) + 5
+    damaged = carried[:at] + b"!" + carried[at + 1 :]
+    assert carrier.extract(damaged, "wav") is None
+
+
+def test_garbage_is_not_a_copy():
+    for form in FILES:
+        assert carrier.extract(b"garbage", form) is None
+
+
+def test_files_by_suffix(tmp_path):
+    path = tmp_path / "piece.WAV"
+    path.write_bytes(_wav())
+    assert carrier.embed_file(path, SOURCE)
+    assert carrier.extract_file(path) == SOURCE
+    other = tmp_path / "piece.ly"
+    other.write_text(SOURCE, encoding="utf-8")
+    assert not carrier.embed_file(other, SOURCE)
+    assert carrier.extract_file(other) is None
+
+
+def test_a_file_of_an_odd_shape_is_left_alone(tmp_path):
+    path = tmp_path / "single.mid"
+    data = bytearray(_midi())
+    data[8:10] = b"\x00\x00"  # format 0, which holds one track only
+    path.write_bytes(bytes(data))
+    assert not carrier.embed_file(path, SOURCE)
+    assert path.read_bytes() == bytes(data)

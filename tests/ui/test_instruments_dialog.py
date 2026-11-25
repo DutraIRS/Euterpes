@@ -1,12 +1,12 @@
 """The composition page: adding a staff, checking its range, extracting a part."""
 
-from euterpes.ui.composition_page import CompositionPage
+from euterpes.ui.instruments_dialog import InstrumentsDialog
 
 from ..builders import melody, score, staff
 
 
 def test_set_score_lists_the_staves_by_name_or_number(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     whole = score(
         staff(melody("C4:1"), number=0, name="Flute"),
         staff(melody("C3:1"), number=1),
@@ -16,7 +16,7 @@ def test_set_score_lists_the_staves_by_name_or_number(qt):
 
 
 def test_set_score_of_none_clears_the_staff_list(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     page.set_score(score(staff(melody("C4:1"), number=0)))
     page.set_score(None)
     assert page._staff.count() == 0
@@ -24,7 +24,7 @@ def test_set_score_of_none_clears_the_staff_list(qt):
 
 
 def test_insert_clicked_asks_for_a_staff_for_the_chosen_instrument(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     page._add_instrument.setCurrentText("Cello")
     received = []
     page.insert_requested.connect(received.append)
@@ -33,7 +33,7 @@ def test_insert_clicked_asks_for_a_staff_for_the_chosen_instrument(qt):
 
 
 def test_check_clicked_lists_notes_outside_the_chosen_instruments_range(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     whole = score(staff(melody("C4:1/4 C8:1/4 C4:1/4"), number=0))
     page.set_score(whole)
     page._check_instrument.setCurrentText("Flute")
@@ -45,7 +45,7 @@ def test_check_clicked_lists_notes_outside_the_chosen_instruments_range(qt):
 
 
 def test_check_clicked_reports_when_everything_fits(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     whole = score(staff(melody("C5:1/4 D5:1/4"), number=0))
     page.set_score(whole)
     page._check_instrument.setCurrentText("Flute")
@@ -57,7 +57,7 @@ def test_check_clicked_reports_when_everything_fits(qt):
 
 
 def test_activating_a_result_emits_its_event_id(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     whole = score(staff(melody("C8:1/4"), number=0))
     page.set_score(whole)
     page._check_instrument.setCurrentText("Flute")
@@ -71,7 +71,7 @@ def test_activating_a_result_emits_its_event_id(qt):
 
 
 def test_extract_clicked_emits_the_chosen_staff_number(qt):
-    page = CompositionPage()
+    page = InstrumentsDialog()
     whole = score(
         staff(melody("C4:1"), number=0),
         staff(melody("C3:1"), number=1),

@@ -23,7 +23,7 @@ Setting up and rendering the audio happen in the background, and the page says s
 
 ## Browse and open
 
-Open **Library** (**Ctrl+6**). The tree is the library's folder tree, exactly: each folder is a category, each piece a leaf. Folder names are kebab-case on disk and shown in Title Case (`late-romantic` shows as *Late Romantic*); a piece shows its title. Click one to see its composer, catalogue number, year, character, source and licence. When the piece's folder holds a PDF, its pages show beside the details, the first twelve, to scroll through.
+Open **Library** (**Ctrl+5**). The tree is the library's folder tree, exactly: each folder is a category, each piece a leaf. Folder names are kebab-case on disk and shown in Title Case (`late-romantic` shows as *Late Romantic*); a piece shows its title. Click one to see its composer, catalogue number, year, character, source and licence. When the piece's folder holds a PDF, its pages show beside the details, the first twelve, to scroll through.
 
 ## Arrange it
 

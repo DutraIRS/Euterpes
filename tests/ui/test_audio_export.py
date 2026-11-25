@@ -75,7 +75,11 @@ def test_mp3_goes_through_the_encoder(qt, tmp_path, monkeypatch):
     shown.export("mp3")
     assert wait_for_background()
     qt.processEvents()
-    assert target.read_bytes() == b"fake mp3"
+    from euterpes.core import carrier
+
+    data = target.read_bytes()
+    assert data.endswith(b"fake mp3")  # the encoder's bytes, after the tag holding the score
+    assert carrier.extract(data, "mp3") == shown._editor.toPlainText()
     assert encoder.calls and encoder.calls[0][1] == 44100
     finish(qt, shown)
 

@@ -1,0 +1,349 @@
+"""A copy of the score inside the files Euterpes exports, so opening one again loses nothing.
+
+Every format but LilyPond's own forgets something: MIDI has no slurs or words under the music,
+a picture has no pitches until it is read again, a recording has no notation at all. So each
+file Euterpes exports also carries the score's LilyPond text, where the format keeps private
+data and other programs ignore it: a text chunk in PNG, comments in JPEG, an XML comment in
+MusicXML and SVG, a sequencer-specific event in MIDI, a RIFF chunk in WAV and an ID3 frame in
+MP3. (PDF keeps it as an attachment, which an adapter writes.)
+
+The copy carries a fingerprint of the rest of the file. A file changed by another program no
+longer matches it and is read the ordinary way, so an edit made elsewhere is never undone.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import re
+import struct
+import zlib
+from collections.abc import Callable
+from pathlib import Path
+
+MARK = b"euterpes-score/1"
+"""What every copy begins with: the name and the version of the way it is written."""
+
+FORMS: dict[str, str] = {
+    ".png": "png",
+    ".jpg": "jpg",
+    ".jpeg": "jpg",
+    ".svg": "xml",
+    ".musicxml": "xml",
+    ".xml": "xml",
+    ".mid": "midi",
+    ".midi": "midi",
+    ".wav": "wav",
+    ".mp3": "mp3",
+}
+"""The suffixes whose files can carry a copy, each with the way it is kept."""
+
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+_PNG_KEYWORD = b"euterpes-score\x00"
+_JPEG_PIECE = 65_000  # a JPEG comment holds at most 65,533 bytes
+_XML_COPY = re.compile(rb"<!--euterpes-score/1 [A-Za-z0-9+/=]+ [0-9a-f]{64}-->\n")
+_MIDI_COPY = b"\x00\xff\x7f"
+_NON_COMMERCIAL = b"\x7d"  # the MIDI manufacturer number kept for private use
+_WAV_CHUNK = b"eutp"
+_ID3_OWNER = b"euterpes-score\x00"
+
+
+def fingerprint(data: bytes) -> str:
+    """The fingerprint of a file's own content: its SHA-256, in hexadecimal."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def pack(source: str, stamp: str) -> bytes:
+    """A copy of ``source`` with ``stamp``, the fingerprint of the file around it, in ASCII."""
+    body = base64.b64encode(zlib.compress(source.encode("utf-8"), 9))
+    return MARK + b" " + body + b" " + stamp.encode("ascii")
+
+
+def unpack(copy: bytes) -> tuple[str, str] | None:
+    """The source and the fingerprint in a copy, or None if it is not one."""
+    parts = copy.split(b" ")
+    if len(parts) != 3 or parts[0] != MARK:
+        return None
+    try:
+        source = zlib.decompress(base64.b64decode(parts[1], validate=True)).decode("utf-8")
+    except (ValueError, zlib.error):
+        return None
+    return source, parts[2].decode("ascii", errors="replace")
+
+
+def form_of(path: Path) -> str | None:
+    """How a file of this suffix keeps a copy, or None if it cannot."""
+    return FORMS.get(path.suffix.lower())
+
+
+def embed(data: bytes, form: str, source: str) -> bytes:
+    """The file with a copy of ``source`` in it, in place of any copy it had."""
+    own, _copy = _SPLIT[form](data)
+    return _INSERT[form](own, pack(source, fingerprint(own)))
+
+
+def extract(data: bytes, form: str) -> str | None:
+    """The score copied into a file, or None if it has none or was changed since."""
+    try:
+        own, copy = _SPLIT[form](data)
+    except (ValueError, IndexError, struct.error):
+        return None
+    found = unpack(copy) if copy else None
+    if found is None or found[1] != fingerprint(own):
+        return None
+    return found[0]
+
+
+def embed_file(path: Path, source: str) -> bool:
+    """Put a copy of ``source`` into a file just written. False for a kind that cannot carry one.
+
+    Raises:
+        OSError: If the file cannot be read or written.
+    """
+    form = form_of(path)
+    if form is None:
+        return False
+    try:
+        carried = embed(path.read_bytes(), form, source)
+    except (ValueError, IndexError, struct.error):
+        return False  # a file of an unusual shape is left as it is
+    path.write_bytes(carried)
+    return True
+
+
+def extract_file(path: Path) -> str | None:
+    """The score copied into a file, or None.
+
+    Raises:
+        OSError: If the file cannot be read.
+    """
+    form = form_of(path)
+    return extract(path.read_bytes(), form) if form else None
+
+
+# PNG: a tEXt chunk before IEND ----------------------------------------------------------------
+
+
+def _png_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
+    """Each chunk as its type and its whole bytes."""
+    if not data.startswith(_PNG_SIGNATURE):
+        raise ValueError("not a PNG file")
+    chunks, at = [], len(_PNG_SIGNATURE)
+    while at < len(data):
+        (length,) = struct.unpack(">I", data[at : at + 4])
+        end = at + 12 + length
+        chunks.append((data[at + 4 : at + 8], data[at:end]))
+        at = end
+    return chunks
+
+
+def _split_png(data: bytes) -> tuple[bytes, bytes]:
+    own, copy = [_PNG_SIGNATURE], b""
+    for kind, whole in _png_chunks(data):
+        if kind == b"tEXt" and whole[8:].startswith(_PNG_KEYWORD):
+            copy = whole[8 + len(_PNG_KEYWORD) : -4]
+        else:
+            own.append(whole)
+    return b"".join(own), copy
+
+
+def _insert_png(data: bytes, copy: bytes) -> bytes:
+    body = b"tEXt" + _PNG_KEYWORD + copy
+    chunk = struct.pack(">I", len(body) - 4) + body + struct.pack(">I", zlib.crc32(body))
+    end = data.rindex(b"IEND") - 4
+    return data[:end] + chunk + data[end:]
+
+
+# JPEG: comment segments after the application segments ----------------------------------------
+
+
+def _jpeg_segments(data: bytes) -> tuple[list[tuple[int, bytes]], bytes]:
+    """The segments before the picture data, each as its marker and whole bytes, and the rest."""
+    if not data.startswith(b"\xff\xd8"):
+        raise ValueError("not a JPEG file")
+    segments, at = [], 2
+    while at < len(data) and data[at] == 0xFF:
+        marker = data[at + 1]
+        if marker == 0xDA:  # start of scan: the picture data follow
+            break
+        (length,) = struct.unpack(">H", data[at + 2 : at + 4])
+        segments.append((marker, data[at : at + 2 + length]))
+        at += 2 + length
+    return segments, data[at:]
+
+
+def _split_jpg(data: bytes) -> tuple[bytes, bytes]:
+    segments, rest = _jpeg_segments(data)
+    own, copy = [b"\xff\xd8"], []
+    for marker, whole in segments:
+        if marker == 0xFE and whole[4:].startswith(MARK + b"#"):
+            copy.append(whole[4 + len(MARK) + 1 :])
+        else:
+            own.append(whole)
+    return b"".join(own) + rest, b"".join(copy)
+
+
+def _insert_jpg(data: bytes, copy: bytes) -> bytes:
+    segments, rest = _jpeg_segments(data)
+    first = next(
+        (index for index, (marker, _w) in enumerate(segments) if not 0xE0 <= marker <= 0xEF),
+        len(segments),
+    )
+    head = [whole for _marker, whole in segments[:first]]
+    tail = [whole for _marker, whole in segments[first:]]
+    comments = []
+    for start in range(0, len(copy), _JPEG_PIECE):
+        body = MARK + b"#" + copy[start : start + _JPEG_PIECE]
+        comments.append(b"\xff\xfe" + struct.pack(">H", len(body) + 2) + body)
+    return b"\xff\xd8" + b"".join(head) + b"".join(comments) + b"".join(tail) + rest
+
+
+# MusicXML and SVG: a comment at the end ------------------------------------------------------
+
+
+def _split_xml(data: bytes) -> tuple[bytes, bytes]:
+    found = _XML_COPY.search(data)
+    if found is None:
+        return data, b""
+    copy = found.group()[4:-4]
+    return data[: found.start()] + data[found.end() :], copy
+
+
+def _insert_xml(data: bytes, copy: bytes) -> bytes:
+    return data + b"<!--" + copy + b"-->\n"
+
+
+# MIDI: a track of its own holding one sequencer-specific event -------------------------------
+
+
+def _midi_tracks(data: bytes) -> tuple[bytes, list[bytes]]:
+    if data[:4] != b"MThd":
+        raise ValueError("not a MIDI file")
+    (length,) = struct.unpack(">I", data[4:8])
+    header, at, tracks = data[: 8 + length], 8 + length, []
+    while at < len(data):
+        (size,) = struct.unpack(">I", data[at + 4 : at + 8])
+        tracks.append(data[at : at + 8 + size])
+        at += 8 + size
+    return header, tracks
+
+
+def _with_tracks(header: bytes, count: int) -> bytes:
+    return header[:10] + struct.pack(">H", count) + header[12:]
+
+
+def _split_midi(data: bytes) -> tuple[bytes, bytes]:
+    header, tracks = _midi_tracks(data)
+    own, copy = [], b""
+    for track in tracks:
+        body = track[8:]
+        if body.startswith(_MIDI_COPY) and MARK in body[:32]:
+            copy = body[body.index(MARK) : -4]
+        else:
+            own.append(track)
+    return _with_tracks(header, len(own)) + b"".join(own), copy
+
+
+def _variable(value: int) -> bytes:
+    found = [value & 0x7F]
+    value >>= 7
+    while value:
+        found.append((value & 0x7F) | 0x80)
+        value >>= 7
+    return bytes(reversed(found))
+
+
+def _insert_midi(data: bytes, copy: bytes) -> bytes:
+    header, tracks = _midi_tracks(data)
+    if struct.unpack(">H", header[8:10])[0] != 1:
+        raise ValueError("only a MIDI file of several tracks can take one more")
+    event = _NON_COMMERCIAL + copy
+    body = _MIDI_COPY + _variable(len(event)) + event + b"\x00\xff\x2f\x00"
+    track = b"MTrk" + struct.pack(">I", len(body)) + body
+    return _with_tracks(header, len(tracks) + 1) + b"".join(tracks) + track
+
+
+# WAV: a RIFF chunk of its own ---------------------------------------------------------------
+
+
+def _wav_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
+    """Each chunk as its kind and whole bytes, padded to an even length as RIFF asks.
+
+    Some writers leave out the pad byte after an odd chunk at the end of the file; it is
+    put back, so a chunk added after it starts where readers look for it.
+    """
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ValueError("not a WAV file")
+    chunks, at = [], 12
+    while at + 8 <= len(data):
+        (size,) = struct.unpack("<I", data[at + 4 : at + 8])
+        end = at + 8 + size + (size & 1)
+        whole = data[at:end]
+        chunks.append((data[at : at + 4], whole + b"\x00" * (end - at - len(whole))))
+        at = end
+    return chunks
+
+
+def _riff(chunks: list[bytes]) -> bytes:
+    body = b"WAVE" + b"".join(chunks)
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def _split_wav(data: bytes) -> tuple[bytes, bytes]:
+    own, copy = [], b""
+    for kind, whole in _wav_chunks(data):
+        if kind == _WAV_CHUNK:
+            (size,) = struct.unpack("<I", whole[4:8])
+            copy = whole[8 : 8 + size]
+        else:
+            own.append(whole)
+    return _riff(own), copy
+
+
+def _insert_wav(data: bytes, copy: bytes) -> bytes:
+    chunk = _WAV_CHUNK + struct.pack("<I", len(copy)) + copy + b"\x00" * (len(copy) & 1)
+    return _riff([whole for _kind, whole in _wav_chunks(data)] + [chunk])
+
+
+# MP3: an ID3v2.3 tag in front holding one private frame --------------------------------------
+
+
+def _syncsafe(value: int) -> bytes:
+    return bytes((value >> shift) & 0x7F for shift in (21, 14, 7, 0))
+
+
+def _split_mp3(data: bytes) -> tuple[bytes, bytes]:
+    if data[:3] != b"ID3":
+        return data, b""
+    size = 0
+    for byte in data[6:10]:
+        size = (size << 7) | byte
+    frames = data[10 : 10 + size]
+    if frames[:4] != b"PRIV" or not frames[10:].startswith(_ID3_OWNER):
+        return data, b""
+    (length,) = struct.unpack(">I", frames[4:8])
+    return data[10 + size :], frames[10 + len(_ID3_OWNER) : 10 + length]
+
+
+def _insert_mp3(data: bytes, copy: bytes) -> bytes:
+    body = _ID3_OWNER + copy
+    frame = b"PRIV" + struct.pack(">I", len(body)) + b"\x00\x00" + body
+    return b"ID3\x03\x00\x00" + _syncsafe(len(frame)) + frame + data
+
+
+_SPLIT: dict[str, Callable[[bytes], tuple[bytes, bytes]]] = {
+    "png": _split_png,
+    "jpg": _split_jpg,
+    "xml": _split_xml,
+    "midi": _split_midi,
+    "wav": _split_wav,
+    "mp3": _split_mp3,
+}
+_INSERT: dict[str, Callable[[bytes, bytes], bytes]] = {
+    "png": _insert_png,
+    "jpg": _insert_jpg,
+    "xml": _insert_xml,
+    "midi": _insert_midi,
+    "wav": _insert_wav,
+    "mp3": _insert_mp3,
+}

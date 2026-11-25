@@ -1,8 +1,11 @@
-"""Bringing music in from other files: MusicXML, MIDI, LilyPond in LaTeX, and scanned pages.
+"""Bringing music in from other files: MusicXML, MIDI, LaTeX, scanned pages and recordings.
 
 Every import ends as LilyPond text, which opens as a new, unsaved score to read and edit like
-any other. Scanned pages go through a recognition engine installed on this computer; its files
-live in a temporary folder that is deleted as soon as the music has been read.
+any other. A file Euterpes exported carries a copy of its score (:mod:`euterpes.core.carrier`);
+while the file is unchanged, that copy comes back exactly, whatever the format. Otherwise
+scanned pages go through a recognition engine installed on this computer, whose files live in a
+temporary folder deleted as soon as the music has been read, and recordings are listened to
+and their one voice written down (:mod:`euterpes.core.transcription`).
 """
 
 from __future__ import annotations
@@ -12,8 +15,11 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from euterpes.core import carrier
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
-from euterpes.core.ports import OmrEngine
+from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener
+from euterpes.core.recording import MAX_SECONDS
+from euterpes.core.transcription import transcribe
 
 LONGEST_FILE = 50_000_000
 """Files larger than this are refused before they are read."""
@@ -26,6 +32,9 @@ class FileKind(Enum):
     MIDI = "midi"
     TEX = "tex"
     SCAN = "scan"
+    PICTURE = "picture"
+    """An SVG drawing: drawn as a page first, which only the window does."""
+    AUDIO = "audio"
 
 
 SUFFIXES = {
@@ -43,7 +52,15 @@ SUFFIXES = {
     ".jpeg": FileKind.SCAN,
     ".tif": FileKind.SCAN,
     ".tiff": FileKind.SCAN,
+    ".svg": FileKind.PICTURE,
+    ".wav": FileKind.AUDIO,
+    ".mp3": FileKind.AUDIO,
+    ".flac": FileKind.AUDIO,
+    ".ogg": FileKind.AUDIO,
 }
+
+SLOW = frozenset({FileKind.SCAN, FileKind.PICTURE, FileKind.AUDIO})
+"""The kinds whose reading can take a while, and is done in the background."""
 
 
 class ImportFailedError(Exception):
@@ -62,10 +79,13 @@ class Imported:
         texts: The LilyPond text of each piece found: one for most files, one per fragment for
             a LaTeX document.
         name: A name for the new score, from the file's name.
+        exact: Whether it is the copy of the score Euterpes kept inside the file, as it was
+            exported, rather than what could be read from the format itself.
     """
 
     texts: tuple[str, ...]
     name: str
+    exact: bool = False
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -76,8 +96,15 @@ def kind_of(path: Path) -> FileKind | None:
 class Importer:
     """Reads files of every kind it knows into LilyPond text."""
 
-    def __init__(self, engine: OmrEngine | None = None) -> None:
+    def __init__(
+        self,
+        engine: OmrEngine | None = None,
+        pdfs: PdfAttachments | None = None,
+        listener: SoundFileListener | None = None,
+    ) -> None:
         self._engine = engine
+        self._pdfs = pdfs
+        self._listener = listener
 
     @property
     def engine(self) -> OmrEngine | None:
@@ -97,9 +124,40 @@ class Importer:
             raise ImportFailedError(f"{path.name} is not a file that can be imported")
         if path.stat().st_size > LONGEST_FILE:
             raise ImportFailedError(f"{path.name} is too large to import")
+        copy = self.copy_in(path)
+        if copy is not None:
+            return Imported((copy,), path.stem, exact=True)
         if kind is FileKind.SCAN:
             return self._scan(path)
+        if kind is FileKind.PICTURE:
+            raise ImportFailedError(f"{path.name} is a drawing: open it in the window to read it")
+        if kind is FileKind.AUDIO:
+            return self._listen(path)
         return Imported(self._texts(kind, path), path.stem)
+
+    def copy_in(self, path: Path) -> str | None:
+        """The score Euterpes kept inside a file it exported, if the file is unchanged since.
+
+        Raises:
+            OSError: If the file cannot be read.
+        """
+        if path.suffix.lower() == ".pdf":
+            return self._pdfs.attached(path) if self._pdfs is not None else None
+        return carrier.extract_file(path)
+
+    def can_listen(self, path: Path) -> bool:
+        """Whether a recording of this kind can be listened to here."""
+        return self._listener is not None and self._listener.can_read(path.suffix)
+
+    def _listen(self, path: Path) -> Imported:
+        if self._listener is None or not self._listener.can_read(path.suffix):
+            raise ImportFailedError(f"{path.suffix} recordings cannot be read on this computer")
+        frames = self._listener.listen(path, MAX_SECONDS)
+        try:
+            score = transcribe(frames, title=path.stem)
+        except ValueError as error:
+            raise ImportFailedError(f"{path.name}: {error}") from error
+        return Imported((write_score(score),), path.stem)
 
     def _texts(self, kind: FileKind, path: Path) -> tuple[str, ...]:
         try:

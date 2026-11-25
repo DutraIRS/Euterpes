@@ -6,9 +6,11 @@
   chord the music waits for breathes gently until it is played.
 - **Bars:** after each note head a bar as long as the note lasts, as in a piano roll, ending
   where the note ends on the line.
-- **Effects:** as in a rhythm game, a note you hit bursts: a halo, a glow, sparks, stars or
-  hearts, as chosen in Options, green when it was right and in time, amber when it was right
-  but early or late. A wrong or missed note does not burst; its colour says it.
+- **Effects:** as in a rhythm game, a note you hit bursts: a halo, a glow, sparks, stars,
+  hearts or fireworks, as chosen in Options (:mod:`euterpes.ui.burst_effects` paints them).
+  The halo and glow are green when it was right and in time, amber when it was right but early
+  or late; the particles shine in every colour. A wrong or missed note does not burst; its
+  colour says it.
 
 The maths is in small pure functions so it can be tested without a window; :class:`PracticeDisplay`
 holds the switches and the notes, and paints.
@@ -32,6 +34,7 @@ from euterpes.core.pitch import Pitch
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
 from euterpes.ui import theme
+from euterpes.ui.burst_effects import lifetime
 
 PULSE_SECONDS = 0.35
 """How long the current note takes to swell and shrink."""
@@ -135,12 +138,17 @@ class PracticeDisplay:
                 self._bursts[judgement.event_id] = (now, role)
 
     def bursts(self) -> list[tuple[int, float, str]]:
-        """The notes bursting now: event, progress from 0 to 1, and colour. Spent ones go."""
+        """The notes bursting now: event, progress and colour. Spent ones go.
+
+        Progress runs from 0 to 1 over :data:`BURST_SECONDS`, and on past 1 while fireworks
+        are still in the air.
+        """
         now = self._clock()
         live = []
+        life = lifetime(self.effects)
         for event_id, (start, role) in list(self._bursts.items()):
             progress = (now - start) / BURST_SECONDS
-            if 0.0 <= progress < 1.0:
+            if 0.0 <= progress < life:
                 live.append((event_id, progress, role))
             else:
                 del self._bursts[event_id]

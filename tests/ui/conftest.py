@@ -4,6 +4,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 
 
@@ -11,3 +12,30 @@ from PySide6.QtWidgets import QApplication
 def qt():
     """The application every widget needs."""
     return QApplication.instance() or QApplication(["test"])
+
+
+@pytest.fixture(autouse=True)
+def no_leftover_windows():
+    """Delete the windows and dialogs a test leaves behind, and put the font back.
+
+    Left alive, they pile up: each later theme change restyles all of them, and a test looking
+    for "the" open dialog may find an old one. A larger font left by a test makes the bars of
+    every later window taller.
+    """
+    app = QApplication.instance()
+    font = app.font() if app is not None else None
+    yield
+    app = QApplication.instance()
+    if app is None:
+        return
+    if font is not None and app.font() != font:
+        app.setFont(font)
+    for widget in app.topLevelWidgets():
+        widget.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(autouse=True)
+def no_loss_warning(monkeypatch):
+    """Exports go ahead without the modal list of what a format loses; tested on its own."""
+    monkeypatch.setattr("euterpes.ui.main_window.confirm_losses", lambda *_args: True)

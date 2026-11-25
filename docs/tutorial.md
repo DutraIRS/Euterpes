@@ -107,8 +107,7 @@ Open **Tuner** (**Ctrl+3**). Choose an instrument, for example *Violin*, and pre
 ## 15. Look around
 
 - **Metronome** (**Ctrl+4**): a stand-alone click with tap tempo.
-- **Composition** (**Ctrl+5**): add a staff for a flute, a cello and more.
-- **Library** (**Ctrl+6**): the pieces you keep. *Open to practice* opens one.
+- **Library** (**Ctrl+5**): the pieces you keep. *Open to practice* opens one.
 - *View ▸ Theme*: try Dark or Sepia.
 
 ## What next?

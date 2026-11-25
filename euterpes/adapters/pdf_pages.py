@@ -1,7 +1,9 @@
-"""PDF pages as pictures, through PDFium (the PDF engine of Chrome), for previews."""
+"""PDF through PDFium (the PDF engine of Chrome): pages as pictures, and a score attached."""
 
 from __future__ import annotations
 
+import hashlib
+import io
 from pathlib import Path
 
 import pypdfium2 as pdfium
@@ -27,3 +29,81 @@ class PdfiumPages:
             return pages
         finally:
             document.close()
+
+
+ATTACHMENT = "score.ly"
+"""The name a score attached to a PDF goes by in a PDF reader's list of attachments."""
+
+_STAMP_KEY = "Desc"
+_STAMP = "euterpes-score/1 "
+
+
+class PdfiumAttachments:
+    """Keeps a score inside a PDF with PDFium; see :class:`euterpes.core.ports.PdfAttachments`.
+
+    The fingerprint is taken from the text PDFium finds on the pages, the music's symbols
+    included, so a PDF whose pages were changed by another program no longer matches.
+    """
+
+    def attach(self, path: Path, source: str) -> None:
+        """Attach ``source`` as ``score.ly``, in place of any score attached before."""
+        document = _open(path)
+        try:
+            _drop_attachment(document)
+            attachment = document.new_attachment(ATTACHMENT)
+            attachment.set_data(source.encode("utf-8"))
+            attachment.set_str_value(_STAMP_KEY, _STAMP + _fingerprint(document))
+            target = io.BytesIO()
+            document.save(target)
+        finally:
+            document.close()
+        path.write_bytes(target.getvalue())
+
+    def attached(self, path: Path) -> str | None:
+        """The score attached to the PDF, or None."""
+        document = _open(path)
+        try:
+            for index in range(document.count_attachments()):
+                attachment = document.get_attachment(index)
+                if attachment.get_name() != ATTACHMENT:
+                    continue
+                stamp = _value(attachment, _STAMP_KEY)
+                if stamp != _STAMP + _fingerprint(document):
+                    return None
+                return bytes(attachment.get_data()).decode("utf-8", errors="replace")
+            return None
+        finally:
+            document.close()
+
+
+def _open(path: Path) -> pdfium.PdfDocument:
+    try:
+        return pdfium.PdfDocument(path.read_bytes())
+    except pdfium.PdfiumError as error:
+        raise OSError(f"{path.name}: {error}") from error
+
+
+def _value(attachment: pdfium.PdfAttachment, key: str) -> str:
+    try:
+        return str(attachment.get_str_value(key))
+    except pdfium.PdfiumError:
+        return ""
+
+
+def _drop_attachment(document: pdfium.PdfDocument) -> None:
+    for index in reversed(range(document.count_attachments())):
+        if document.get_attachment(index).get_name() == ATTACHMENT:
+            document.del_attachment(index)
+
+
+def _fingerprint(document: pdfium.PdfDocument) -> str:
+    """A fingerprint of every page's size and text."""
+    digest = hashlib.sha256(str(len(document)).encode())
+    for index in range(len(document)):
+        page = document[index]
+        text = page.get_textpage()
+        digest.update(f"{page.get_width():.1f}x{page.get_height():.1f}".encode())
+        digest.update(text.get_text_range().encode("utf-8", errors="replace"))
+        text.close()
+        page.close()
+    return digest.hexdigest()

@@ -10,6 +10,7 @@
 <h2 id="install">Install</h2>
 <ol>
 <li>Download <strong>Euterpes-Setup.exe</strong> from the <a href="https://github.com/DutraIRS/Euterpes/releases/latest">latest release</a> and run it. Or unzip <strong>Euterpes-Portable.zip</strong> and run <code>Euterpes.exe</code>.</li>
+<li>The installer asks which soundfont to download, if any, and where to keep your <strong>library</strong> of pieces (<em>Documents\Euterpes\Library</em> unless you choose another folder); see <a href="library.html#choose-where-it-lives">The library</a>. A silent install takes <code>/LIBRARY=&lt;folder&gt;</code> and <code>/SOUNDFONT=light|standard|best|none</code>.</li>
 <li>The installer can also make a desktop icon and associate <code>.ly</code> files with Euterpes, so a double-click opens them. Euterpes keeps one window: a file opened while it runs goes to that window, which asks to save your changes first and comes to the front.</li>
 </ol>
 <p>On Linux, install <strong>Euterpes-Linux-amd64.deb</strong> on Debian or Ubuntu (<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>), or unpack <strong>Euterpes-Linux-x86_64.tar.gz</strong> anywhere and run <code>Euterpes/Euterpes</code>. Sound needs PortAudio (<code>libportaudio2</code>), which the .deb installs; for print-quality engraving, <code>sudo apt install lilypond</code>.</p>
@@ -18,7 +19,7 @@
 <p><strong>You should see</strong> the Write page with the <em>Song of Seikilos</em> open: the LilyPond text on the left, the staff on the right and the play bar along the bottom.</p>
 <p>Two things may be offered once:</p>
 <ul>
-<li><strong>Choose your library.</strong> Pick a folder for your <a href="library.html">library</a>. The default is <em>Documents\Euterpes\Library</em>. Seven pieces to try are put there.</li>
+<li><strong>Choose your library.</strong> Pick a folder for your <a href="library.html">library</a>. The default is <em>Documents\Euterpes\Library</em>. Eight pieces to try are put there. After the Windows installer, which asked already, this is skipped and the library is filled at once.</li>
 <li><strong>Orpheus' Journey.</strong> A short adventure that teaches the program, one skill at a time. Choose <em>Begin the adventure</em> or <em>Not now</em>. It waits under <strong>Help</strong> whenever you want it.</li>
 </ul>
 <h2 id="the-window">The window</h2>
@@ -53,13 +54,8 @@
 <td>A click with a swinging pendulum.</td>
 </tr>
 <tr>
-<td>Composition</td>
-<td>Ctrl+5</td>
-<td>Adding instrument staves.</td>
-</tr>
-<tr>
 <td>Library</td>
-<td>Ctrl+6</td>
+<td>Ctrl+5</td>
 <td>Your pieces.</td>
 </tr>
 </tbody>

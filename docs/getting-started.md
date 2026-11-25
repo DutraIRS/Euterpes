@@ -37,8 +37,7 @@ A rail on the left chooses the page:
 | Practice | Ctrl+2 | Playing your part. |
 | Tuner | Ctrl+3 | Tuning an instrument. |
 | Metronome | Ctrl+4 | A click with a swinging pendulum. |
-| Composition | Ctrl+5 | Adding instrument staves. |
-| Library | Ctrl+6 | Your pieces. |
+| Library | Ctrl+5 | Your pieces. |
 
 Below the rail are **Donate** (Euterpes is free; Donate opens Ko-fi) and **Options** (Ctrl+,).
 

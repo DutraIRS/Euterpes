@@ -170,3 +170,42 @@ def test_tempo_and_metre_changes_are_written_each_time_the_performance_reaches_t
     rates = [rate for _seconds, rate in tempo.changes]
     assert rates == [75.0, 90.0, 90.0]  # the repeat reaches the second mark twice
     assert tempo.beats(60 / 75 * 3) == pytest.approx(3.0)
+
+
+def _written(text: str) -> bytes:
+    import io
+
+    from euterpes.core.lilypond import parse
+    from euterpes.core.playback import performance
+    from euterpes.core.timing import Timeline
+
+    score = parse(text).score
+    target = io.BytesIO()
+    write_midi(performance(score, Timeline(score)), target, score=score)
+    return target.getvalue()
+
+
+def test_the_title_key_instrument_and_lyrics_come_back_through_midi():
+    from euterpes.core.importers import read_midi
+
+    back = read_midi(
+        _written(
+            r'\header { title = "Canção — 歌" }'
+            "\n"
+            r'\new Staff \with { instrumentName = "Flute" } '
+            r"{ \key d \major d'4 e' fis'2 | a'1 } \addlyrics { Ma -- ria sol __ dó }"
+        )
+    )
+    assert back.title == "Canção — 歌"
+    assert back.staves[0].instrument == "Flute"
+    assert back.staves[0].keys[0].key.fifths == 2
+    sung = [(s.text, s.hyphen) for e in back.events() for s in e.lyrics]
+    assert sung == [("Ma", True), ("ria", False), ("sol", False), ("dó", False)]
+
+
+def test_a_repeated_passage_sings_its_second_verse_the_second_time():
+    from euterpes.core.importers.midi import parse_midi
+
+    data = _written(r"\repeat volta 2 { c'2 d' } \addlyrics { one two } \addlyrics { three four }")
+    words = [text for _track, _tick, text in parse_midi(data).lyrics]
+    assert words == ["one", "two", "three", "four"]

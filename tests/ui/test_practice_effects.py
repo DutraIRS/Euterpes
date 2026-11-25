@@ -24,7 +24,9 @@ from euterpes.ui.practice_display import BURST_SECONDS, PracticeDisplay
 
 SCORE = parse(r"\relative c' { c4 d e f | g1 }").score
 
-EFFECTS = {"halo", "glow", "sparks", "stars", "hearts"}
+EFFECTS = {"halo", "glow", "sparks", "stars", "hearts", "fireworks"}
+PARTICLES = {"sparks", "stars", "hearts", "fireworks"}
+"""The effects that shine in every colour; the halo and glow take the verdict's."""
 
 
 class Clock:
@@ -51,7 +53,9 @@ def view(qt):
     widget.close()
 
 
-def _burst(view, effects: set[str], verdict: Verdict = Verdict.CORRECT) -> QImage:
+def _burst(
+    view, effects: set[str], verdict: Verdict = Verdict.CORRECT, moment: float = 0.3
+) -> QImage:
     """Hit the first note and paint the view a moment into its burst."""
     clock = Clock()
     view.practice = PracticeDisplay(clock)
@@ -60,21 +64,33 @@ def _burst(view, effects: set[str], verdict: Verdict = Verdict.CORRECT) -> QImag
     view.practice.effects = effects
     first = min(view.layout.boxes)
     view.practice.hit([_hit(first, verdict)])
-    clock.time += BURST_SECONDS * 0.3
+    clock.time += BURST_SECONDS * moment
     image = QImage(view.size(), QImage.Format.Format_ARGB32)
     image.fill(QColor("white"))
     view.render(image, QPoint(0, 0))
     return image
 
 
-def _coloured(image: QImage, colour: QColor) -> int:
+def _coloured(image: QImage, colour: QColor | None = None) -> int:
+    """Samples of a colour, or of any bright colour at all when none is given."""
     count = 0
     for x in range(0, image.width(), 2):
         for y in range(0, image.height(), 2):
             pixel = image.pixelColor(x, y)
-            if abs(pixel.hue() - colour.hue()) < 12 and pixel.saturation() > 60:
+            near = colour is None or abs(pixel.hue() - colour.hue()) < 12
+            if near and pixel.saturation() > 60:
                 count += 1
     return count
+
+
+def _hues(image: QImage) -> set[int]:
+    """The hues of the bright samples, in steps of 30 degrees."""
+    return {
+        image.pixelColor(x, y).hue() // 30
+        for x in range(0, image.width(), 2)
+        for y in range(0, image.height(), 2)
+        if image.pixelColor(x, y).saturation() > 60
+    }
 
 
 @pytest.mark.parametrize("effect", sorted(EFFECTS))
@@ -82,8 +98,44 @@ def test_every_effect_bursts_from_a_note_hit_and_is_big_enough_to_see(qt, view, 
     from euterpes.ui import theme
 
     image = _burst(view, {effect})
-    marks = _coloured(image, QColor(theme.score_theme().success))
+    colour = None if effect in PARTICLES else QColor(theme.score_theme().success)
+    marks = _coloured(image, colour)
     assert marks > 15, f"the {effect} effect drew almost nothing ({marks} samples)"
+
+
+@pytest.mark.parametrize("effect", sorted(PARTICLES))
+def test_the_particles_shine_in_many_colours(qt, view, effect):
+    assert len(_hues(_burst(view, {effect}))) >= 3
+
+
+def test_fireworks_rise_then_fall_below_the_note(qt, view):
+    def lowest_and_highest(image: QImage) -> tuple[int, int]:
+        rows = [
+            y
+            for y in range(image.height())
+            for x in range(0, image.width(), 3)
+            if image.pixelColor(x, y).saturation() > 60
+        ]
+        return min(rows), max(rows)
+
+    early_top, _bottom = lowest_and_highest(_burst(view, {"fireworks"}, moment=0.5))
+    late_top, late_bottom = lowest_and_highest(_burst(view, {"fireworks"}, moment=1.35))
+    box = view.layout.boxes[min(view.layout.boxes)]
+    note_y = view.view_point(0, (box.top + box.bottom) / 2).y()
+    assert early_top < note_y - 20, "they shoot up"
+    assert late_bottom > note_y + 10, "then fall past the note"
+    assert late_top > early_top, "on the way down"
+
+
+def test_fireworks_keep_the_burst_alive_longer():
+    clock = Clock()
+    display = PracticeDisplay(clock)
+    display.effects = {"fireworks"}
+    display.hit([_hit(3)])
+    clock.time += BURST_SECONDS * 1.5
+    assert display.bursts()
+    display.effects = {"sparks"}
+    assert not display.bursts()
 
 
 def test_all_the_effects_burst_together_without_error(qt, view):
@@ -152,13 +204,12 @@ def test_a_burst_flies_past_the_lines_of_its_sheet(qt):
         image = view.grab().toImage()
         from euterpes.ui import theme
 
-        green = QColor(theme.score_theme().success)
+        assert theme.score_theme()
         above = [
             y
             for y in range(0, int(top_line))
             for x in range(0, image.width(), 3)
-            if abs(image.pixelColor(x, y).hue() - green.hue()) < 12
-            and image.pixelColor(x, y).saturation() > 60
+            if image.pixelColor(x, y).saturation() > 60
         ]
         assert above, "the hearts were cut off at the top of the lines"
     finally:

@@ -53,6 +53,7 @@ PAGES = [
 ]
 
 KEPT_ELSEWHERE: dict[str, str] = {
+    settings.LIBRARY_SEED: "a note from the installer to fill a new library at the first start",
     settings.LAST_FOLDER: "where the file dialogs last were",
     settings.RECENT_FILES: "the File menu's list",
     settings.WINDOW_PLACE: "the window's last size and place",
@@ -103,6 +104,7 @@ EFFECT_LABELS = {
     "sparks": N_("Flying sparks"),
     "stars": N_("Twinkling stars"),
     "hearts": N_("Floating hearts"),
+    "fireworks": N_("Fireworks: up, over and falling"),
 }
 CURSOR_STYLES = [
     ("bar", N_("Vertical bar")),
@@ -314,6 +316,18 @@ class OptionsDialog(QDialog):
         self.updates = QCheckBox(_("Check for updates at startup"))
         self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
         self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
+        self.export_copy = QCheckBox(_("Keep a copy of the score inside exported files"))
+        self.export_copy.setToolTip(
+            _(
+                "A PDF, picture, MIDI, MusicXML or audio file then opens here again with "
+                "nothing lost, as long as no other program has changed it."
+            )
+        )
+        self.export_copy.setChecked(settings.get(settings.EXPORT_COPY))
+        self.export_copy.toggled.connect(lambda on: settings.put(settings.EXPORT_COPY, on))
+        self.export_warn = QCheckBox(_("Say what a format cannot hold before exporting to it"))
+        self.export_warn.setChecked(settings.get(settings.EXPORT_WARN))
+        self.export_warn.toggled.connect(lambda on: settings.put(settings.EXPORT_WARN, on))
         self.language = QComboBox()
         self.language.addItem(_("The same as the system"), i18n.SYSTEM)
         for code, name in i18n.LANGUAGES.items():
@@ -356,6 +370,8 @@ class OptionsDialog(QDialog):
         lay.addLayout(form)
         lay.addWidget(self.wrap)
         lay.addWidget(self.updates)
+        lay.addWidget(self.export_copy)
+        lay.addWidget(self.export_warn)
         privacy = QLabel(
             _("{name} keeps your scores and settings on this computer.").format(name=APP_NAME)
             + " "

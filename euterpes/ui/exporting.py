@@ -1,10 +1,10 @@
-"""Writing the score as PDF, SVG or PNG files, engraved by the program itself.
+"""Writing the score as PDF, SVG, PNG or JPEG files, engraved by the program itself.
 
 Files are always black on white, whatever the theme. PDF pages are sheets of the chosen
 paper — one of the usual sizes or one of the user's own, as :mod:`euterpes.ui.papers`
 keeps them, A4 until one is chosen — with the title on the first; lines of music never
-split across pages, and later pages carry their number. SVG and PNG hold the whole score
-as one tall picture.
+split across pages, and later pages carry their number. SVG, PNG and JPEG hold the whole
+score as one tall picture.
 """
 
 from __future__ import annotations
@@ -170,8 +170,12 @@ def export_png(
     zoom: float = 20.0,
     constant_speed: bool = False,
     seconds_at: Callable[[Fraction], float] | None = None,
+    picture_format: str = "PNG",
+    quality: int = -1,
 ) -> QSize:
     """Write the whole score as one PNG picture, ``zoom`` pixels per staff space.
+
+    ``picture_format`` and ``quality`` choose another kind of picture, as Qt names them.
 
     Raises:
         OSError: If the file cannot be written.
@@ -186,9 +190,22 @@ def export_png(
     painter = QPainter(image)
     ScorePainter(music_font).paint(painter, layout, zoom, PRINT)
     painter.end()
-    if not image.save(str(path), "PNG"):
+    if not image.save(str(path), picture_format, quality):
         raise OSError(f"cannot write {path}")
     return image.size()
 
 
-__all__ = ["export_pdf", "export_png", "export_svg"]
+JPEG_QUALITY = 92
+"""How faithfully a JPEG keeps the picture, out of 100: high, as notation has sharp edges."""
+
+
+def export_jpg(path: Path, score: Score, music_font: str, zoom: float = 20.0) -> QSize:
+    """Write the whole score as one JPEG picture, ``zoom`` pixels per staff space.
+
+    Raises:
+        OSError: If the file cannot be written.
+    """
+    return export_png(path, score, music_font, zoom, picture_format="JPG", quality=JPEG_QUALITY)
+
+
+__all__ = ["export_jpg", "export_pdf", "export_png", "export_svg"]

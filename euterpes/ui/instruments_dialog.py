@@ -1,4 +1,7 @@
-"""The composition page: the score's instruments, adding one, checking ranges, extracting parts.
+"""The Instruments window: the score's instruments, adding one, checking ranges, extracting parts.
+
+It opens from the Score tab's Instruments group, beside the score and without blocking it, so a
+note found out of range is selected on the score in view.
 
 Inserting a staff and extracting a part are both text edits: a staff added to the score's text,
 or a new file cut from the score's text with every other staff taken out, never a silent change
@@ -13,6 +16,7 @@ from fractions import Fraction
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
@@ -49,7 +53,7 @@ def guess_instrument(staff: Staff) -> Instrument | None:
     )
 
 
-class CompositionPage(QWidget):
+class InstrumentsDialog(QDialog):
     """The score's staves, a staff to add for an instrument, a range check and a part to save."""
 
     insert_requested = Signal(str)
@@ -63,7 +67,9 @@ class CompositionPage(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setObjectName("Page")
+        self.setWindowTitle(_("Instruments"))
+        self.setModal(False)
+        self.resize(560, 480)
         self._score: Score | None = None
         self._add_instrument = QComboBox()
         self._add_instrument.addItems([instrument.name for instrument in INSTRUMENTS])
@@ -90,9 +96,6 @@ class CompositionPage(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(16, 12, 16, 12)
         column.setSpacing(12)
-        title = QLabel(_("Composition"))
-        title.setProperty("role", "title")
-        column.addWidget(title)
         intro = QLabel(
             _(
                 "Add instruments to the score, see whether each staff fits what its instrument "

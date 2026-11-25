@@ -10,6 +10,8 @@
 - **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
 - **Text size of the editor**, and whether long lines **break at the window's edge**.
 - **Check for updates at startup**: the only time Euterpes uses the network (see [Privacy](privacy.md)).
+- **Keep a copy of the score inside exported files**, on at first: a PDF, picture, MIDI, MusicXML or audio file then opens here again with nothing lost ([Import and export](import-export.md#a-copy-of-the-score-in-every-file)). Anyone you send the file to receives the copy too.
+- **Say what a format cannot hold before exporting to it**, on at first ([What each format holds](import-export.md#what-each-format-holds)).
 
 ## Score view
 

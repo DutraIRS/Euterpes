@@ -24,8 +24,7 @@ Every menu also has access keys: press **Alt**, then the underlined letter. Hove
 | Practice | Ctrl+2 |
 | Tuner | Ctrl+3 |
 | Metronome | Ctrl+4 |
-| Composition | Ctrl+5 |
-| Library | Ctrl+6 |
+| Library | Ctrl+5 |
 | Show or hide the text of the score | Ctrl+T |
 
 ## Playback

@@ -261,7 +261,11 @@ class TunerPage(QWidget):
     def _tone_row(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(QLabel(_("Tone")))
+        row.addWidget(QLabel(_("Tune")))
+        self._instrument.setToolTip(
+            _("What to tune: any note, or an instrument, with a button for each string")
+        )
+        self._instrument.setAccessibleName(_("What to tune"))
         for value, name in INSTRUMENTS.items():
             self._instrument.addItem(_(name), value)
         chosen = self._instrument.findData(settings.get(settings.TUNER_INSTRUMENT))
@@ -291,6 +295,7 @@ class TunerPage(QWidget):
         row.addWidget(self._strike)
         self._sound.setAccessibleName(_("Sound of the tone"))
         self._sound.activated.connect(self._sound_chosen)
+        row.addWidget(QLabel(_("Played as")))
         row.addWidget(self._sound)
         row.addStretch(1)
         self.refresh_sounds()

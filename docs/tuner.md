@@ -20,11 +20,11 @@ The tuner listens to the microphone. It opens it only while Listen is on; what i
 
 Press **Play tone** to sound the note to tune to, and **Stop tone** to end it. Choose the note with the note and octave boxes (octaves 0 to 8) or, for an instrument, a string.
 
-**Instrument.** *Any note* tunes whatever you play. *Guitar*, *Bass guitar*, *Ukulele*, *Violin*, *Viola* and *Cello* list their open strings in standard tuning; pick a string and its note is chosen for you.
+**Tune.** The list after **Tune** chooses what you tune: *Any note* tunes whatever you play. *Guitar*, *Bass guitar*, *Ukulele*, *Violin*, *Viola* and *Cello* list their open strings in standard tuning; pick a string and its note is chosen for you.
 
 **Strike.** **Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the instrument's own sound when your soundfont has it (a guitar for the guitar's strings), otherwise as a pure tone.
 
-**Sound.** The box after **Strike** gives the held tone its sound: the pure sine wave, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the pure tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
+**Played as.** The list after **Played as** gives the held tone its sound: the pure sine wave, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the pure tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
 
 ## Fixed mode
 

@@ -2,7 +2,9 @@
 
 MusicXML, MIDI and LaTeX files are read at once. A scanned page (PDF or picture) is read by a
 recognition engine in the background, with a busy note, and an SVG page is drawn as a picture
-first. What comes in is LilyPond text: opened as a new score, or handed to the library.
+first; a recording is listened to in the background too. A file Euterpes exported gives back
+the copy of its score it carries, without any of that. What comes in is LilyPond text: opened
+as a new score, or handed to the library.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QProgressD
 from euterpes import APP_NAME, AUDIVERIS_URL, settings
 from euterpes.i18n import _
 from euterpes.services.importing import (
+    SLOW,
     FileKind,
     Imported,
     Importer,
@@ -29,7 +32,7 @@ from euterpes.ui.background import run_in_background
 
 IMPORT_FILTER = (
     "Music (*.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg *.jpeg "
-    "*.tif *.tiff *.svg);;All files (*)"
+    "*.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
 )
 
 PAGE_PIXELS = 2480
@@ -57,21 +60,37 @@ class Imports(QObject):
             self.read(Path(name), to_library)
 
     def read(self, path: Path, to_library: bool = False) -> None:
-        """Read a file: scans in the background, everything else at once."""
+        """Read a file: scans and recordings in the background, everything else at once."""
         settings.put(settings.LAST_FOLDER, str(path.parent))
-        if path.suffix.lower() == ".svg":
+        kind = kind_of(path)
+        if kind is FileKind.PICTURE:
             self._picture(path, to_library)
-        elif kind_of(path) is FileKind.SCAN:
-            self._scan(path, None, to_library)
+        elif kind in SLOW:
+            message = (
+                _("Listening to {name}…")
+                if kind is FileKind.AUDIO
+                else _("Reading the music on {name}…")
+            )
+            self._in_background(path, None, to_library, message.format(name=path.name))
         else:
-            try:
-                result: object = self.importer.read(path)
-            except (ImportFailedError, OSError) as error:
-                result = error
-            self._done(result, to_library)
+            self._done(self._read_now(path), to_library)
+
+    def _read_now(self, path: Path) -> object:
+        try:
+            return self.importer.read(path)
+        except (ImportFailedError, OSError) as error:
+            return error
 
     def _picture(self, path: Path, to_library: bool) -> None:
         """An SVG page is drawn as a picture first, which recognition engines can read."""
+        try:
+            copy = self.importer.copy_in(path)
+        except OSError as error:
+            self._done(error, to_library)
+            return
+        if copy is not None:
+            self._done(Imported((copy,), path.stem, exact=True), to_library)
+            return
         renderer = QSvgRenderer(str(path))
         if not renderer.isValid():
             self._done(
@@ -90,20 +109,18 @@ class Imports(QObject):
         folder = tempfile.TemporaryDirectory(prefix="euterpes-svg-")
         page = Path(folder.name) / (path.stem + ".png")
         image.save(str(page), "PNG")
-        self._scan(page, folder, to_library)
+        message = _("Reading the music on {name}…").format(name=path.name)
+        self._in_background(page, folder, to_library, message)
 
-    def _scan(
-        self, path: Path, folder: tempfile.TemporaryDirectory[str] | None, to_library: bool
+    def _in_background(
+        self,
+        path: Path,
+        folder: tempfile.TemporaryDirectory[str] | None,
+        to_library: bool,
+        message: str,
     ) -> None:
-        engine = self.importer.engine
-        if engine is None or not engine.available():
-            if folder is not None:
-                folder.cleanup()
-            self._done(NoEngineError("no recognition engine is installed"), to_library)
-            return
-        busy = QProgressDialog(
-            _("Reading the music on {name}…").format(name=path.name), "", 0, 0, self._window
-        )
+        """Read a file on a worker thread, with a busy note, and clean up after it."""
+        busy = QProgressDialog(message, "", 0, 0, self._window)
         busy.setCancelButton(None)
         busy.setWindowModality(Qt.WindowModality.WindowModal)
         busy.show()
@@ -114,7 +131,7 @@ class Imports(QObject):
                 folder.cleanup()
             self._done(result, to_library)
 
-        run_in_background(lambda: self.importer.read(path), done)
+        run_in_background(lambda: self._read_now(path), done)
 
     def _done(self, result: object, to_library: bool) -> None:
         """Hand over what an import found, or say what went wrong."""

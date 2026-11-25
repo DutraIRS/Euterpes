@@ -1,4 +1,4 @@
-"""The Composition page in the window: every control driven, and each result read back (K1)."""
+"""The Instruments window and the Score tab's Instruments group: every control driven (K1)."""
 
 from __future__ import annotations
 
@@ -18,14 +18,14 @@ from tests.fakes import FakeClock, RecordingSynth
 
 @pytest.fixture
 def window(qt):
-    from euterpes.ui.main_window import COMPOSITION, MainWindow
+    from euterpes.ui.main_window import MainWindow
 
     shown = MainWindow(
         Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     shown.resize(1200, 800)
     shown.show()
-    shown.show_page(COMPOSITION)
+    shown.instruments_dialog()
     qt.processEvents()
     yield shown
     shown._session.set_text(shown._session._saved)
@@ -39,7 +39,7 @@ def _choose(box, text):
 
 
 def test_adding_a_staff_writes_a_named_transposing_staff_and_lists_it(window):
-    page = window._composition
+    page = window._instruments
     staves = len(window._document.score.staves)
     _choose(page._add_instrument, "Clarinet in B flat")
     page._add_button.click()
@@ -58,14 +58,15 @@ def test_adding_a_staff_writes_a_named_transposing_staff_and_lists_it(window):
 def test_checking_a_range_lists_the_notes_outside_it_and_a_result_shows_the_note(window):
     from euterpes.ui.main_window import WRITE
 
-    page = window._composition
+    page = window._instruments
     page._staff.setCurrentIndex(0)  # the right hand
     _choose(page._check_instrument, "Tuba")
     page._check_button.click()
     assert page._results.count() > 0  # a tuba cannot reach the melody
     first = page._results.item(0)
     page._results.itemClicked.emit(first)
-    assert window._stack.currentIndex() == WRITE
+    assert window._stack.currentIndex() == WRITE  # the score stays in view
+    assert window._instruments.isVisible()  # and the window stays open beside it
     cursor = window._editor.textCursor()
     assert cursor.hasSelection()  # the note is selected in the text and on the staff
     chosen = window._document.event_at(window._editor.offset(cursor.selectionStart()))
@@ -73,7 +74,7 @@ def test_checking_a_range_lists_the_notes_outside_it_and_a_result_shows_the_note
 
 
 def test_checking_an_instrument_that_fits_says_so(window):
-    page = window._composition
+    page = window._instruments
     page._staff.setCurrentIndex(0)
     _choose(page._check_instrument, "Violin")
     page._check_button.click()
@@ -86,7 +87,7 @@ def test_extracting_a_part_saves_that_staff_alone_with_its_marks(window, tmp_pat
 
     target = tmp_path / "right-hand.ly"
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_args, **_kwargs: (str(target), ""))
-    page = window._composition
+    page = window._instruments
     page._staff.setCurrentIndex(0)
     page._extract_button.click()
     part = parse(target.read_text(encoding="utf-8"))
@@ -98,3 +99,30 @@ def test_extracting_a_part_saves_that_staff_alone_with_its_marks(window, tmp_pat
         n.pitch for e in written for n in e.notes
     ]
     assert "mf" in target.read_text(encoding="utf-8")  # the marks come along
+
+
+def test_the_score_tab_adds_an_instrument_and_extracts_a_part(window, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog, QMenu
+
+    menu = QMenu()
+    window._fill_instrument_menu(menu)
+    names = [action.text() for action in menu.actions()]
+    assert "Flute" in names
+    staves = len(window._document.score.staves)
+    menu.actions()[names.index("Flute")].trigger()
+    window._reread_now()
+    assert window._document.score.staves[-1].instrument == "Flute"
+    assert len(window._document.score.staves) == staves + 1
+    target = tmp_path / "flute.ly"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_args, **_kwargs: (str(target), ""))
+    window._fill_part_menu(menu)
+    assert len(menu.actions()) == staves + 1
+    menu.actions()[-1].trigger()
+    assert len(parse(target.read_text(encoding="utf-8")).score.staves) == 1
+
+
+def test_the_instruments_group_is_on_the_score_tab(window):
+    from PySide6.QtWidgets import QToolButton
+
+    texts = {button.text() for button in window._toolbar.findChildren(QToolButton)}
+    assert {"Add instrument", "Check ranges…", "Extract part"} <= texts

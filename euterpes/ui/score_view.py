@@ -27,7 +27,6 @@ from fractions import Fraction
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
-    QBrush,
     QColor,
     QDesktopServices,
     QDragEnterEvent,
@@ -42,8 +41,6 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QPen,
-    QPolygonF,
-    QRadialGradient,
     QResizeEvent,
     QWheelEvent,
 )
@@ -66,7 +63,7 @@ from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE, y_of
 from euterpes.core.model import Event, GroupKind, Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
-from euterpes.ui import theme
+from euterpes.ui import burst_effects, theme
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.score_painter import (
     Colours,
@@ -112,9 +109,6 @@ HAND_SCROLL_HOLD = 4.0
 
 BURST_HEAD = 0.9
 """The least radius a note's burst starts from, in staff spaces: big enough to see."""
-
-SPARKS = 12
-"""How many sparks fly from a note you hit."""
 
 _VERDICT_COLOURS = {
     Verdict.CORRECT: "success",
@@ -1026,143 +1020,16 @@ class ScoreView(QWidget):
             cx = (box.left + box.right) / 2 * z
             cy = (box.top + box.bottom) / 2 * z
             radius = max((box.right - box.left) / 2, BURST_HEAD) * z
-            colour = QColor(palette.q(role))
-            pen = max(1.5, z * 0.18)
-            self._paint_glow(painter, cx, cy, radius, progress, colour)
-            self._paint_halo(painter, cx, cy, radius, progress, colour, pen)
-            self._paint_sparks(painter, cx, cy, radius, progress, colour, pen)
-            self._paint_stars(painter, cx, cy, radius, progress, colour)
-            self._paint_hearts(painter, cx, cy, radius, progress, colour)
+            burst_effects.paint(
+                painter,
+                self.practice.effects,
+                QPointF(cx, cy),
+                radius,
+                progress,
+                QColor(palette.q(role)),
+                event_id,
+            )
         painter.restore()
-
-    def _paint_halo(
-        self,
-        painter: QPainter,
-        cx: float,
-        cy: float,
-        r: float,
-        p: float,
-        colour: QColor,
-        pen: float,
-    ) -> None:
-        """An expanding ring that fades as it grows."""
-        if "halo" not in self.practice.effects:
-            return
-        ring = r * (1.2 + p * 3.0)
-        c = QColor(colour)
-        c.setAlpha(int(200 * (1.0 - p)))
-        painter.setPen(QPen(c, pen * (1.6 - p)))
-        painter.setBrush(Qt.GlobalColor.transparent)
-        painter.drawEllipse(QPointF(cx, cy), ring, ring)
-
-    def _paint_glow(
-        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
-    ) -> None:
-        """A soft light around the note that swells and fades."""
-        if "glow" not in self.practice.effects:
-            return
-        glow_r = r * (2.0 + 1.2 * math.sin(math.pi * p))
-        gradient = QRadialGradient(QPointF(cx, cy), glow_r)
-        inner = QColor(colour)
-        inner.setAlpha(int(130 * (1.0 - p)))
-        outer = QColor(colour)
-        outer.setAlpha(0)
-        gradient.setColorAt(0.0, inner)
-        gradient.setColorAt(1.0, outer)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QBrush(gradient))
-        painter.drawEllipse(QPointF(cx, cy), glow_r, glow_r)
-
-    def _paint_sparks(
-        self,
-        painter: QPainter,
-        cx: float,
-        cy: float,
-        r: float,
-        p: float,
-        colour: QColor,
-        pen: float,
-    ) -> None:
-        """Sparks flying out from the note, slowing and fading as they go."""
-        if "sparks" not in self.practice.effects:
-            return
-        c = QColor(colour)
-        c.setAlpha(int(235 * (1.0 - p)))
-        painter.setPen(QPen(c, pen, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        flight = 1.0 - (1.0 - p) ** 2  # fast at first, then slowing
-        for i in range(SPARKS):
-            angle = i * math.tau / SPARKS + (0.35 if i % 2 else 0.0)
-            reach = r * (1.0 + flight * (3.2 if i % 2 else 4.2))
-            tail = reach - r * (1.4 * (1.0 - p) + 0.3)
-            x0 = cx + math.cos(angle) * max(tail, r)
-            y0 = cy + math.sin(angle) * max(tail, r)
-            x1 = cx + math.cos(angle) * reach
-            y1 = cy + math.sin(angle) * reach
-            painter.drawLine(QPointF(x0, y0), QPointF(x1, y1))
-
-    def _paint_stars(
-        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
-    ) -> None:
-        """Five-point stars that wheel out around the note, twinkle and fade."""
-        if "stars" not in self.practice.effects:
-            return
-        c = QColor(colour)
-        c.setAlpha(int(225 * (1.0 - p)))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(c)
-        twinkle = 0.88 + 0.12 * math.sin(p * math.tau * 2)
-        for i in range(5):
-            angle = i * math.tau / 5 + p * math.pi * 0.6 - math.pi / 2
-            dist = r * (1.6 + p * 2.6)
-            sx = cx + math.cos(angle) * dist
-            sy = cy + math.sin(angle) * dist
-            self._draw_star(painter, QPointF(sx, sy), r * 1.0 * twinkle * (1.0 - p * 0.35))
-
-    def _paint_hearts(
-        self, painter: QPainter, cx: float, cy: float, r: float, p: float, colour: QColor
-    ) -> None:
-        """Hearts that float up from the note, swaying, and fade."""
-        if "hearts" not in self.practice.effects:
-            return
-        c = QColor(colour)
-        c.setAlpha(int(215 * (1.0 - p)))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(c)
-        for i in range(3):
-            sway = math.sin(p * math.tau + i) * r * 0.35
-            offset = (i - 1) * r * 1.5 + sway
-            rise = r * (0.8 + p * (3.6 + 0.6 * (i % 2)))
-            self._draw_heart(painter, QPointF(cx + offset, cy - rise), r * 1.15 * (1.0 - p * 0.3))
-
-    @staticmethod
-    def _draw_star(painter: QPainter, centre: QPointF, radius: float) -> None:
-        """Draw a five-point star at centre with the given outer radius."""
-        points = []
-        for i in range(10):
-            angle = i * math.pi / 5 - math.pi / 2
-            r = radius if i % 2 == 0 else radius * 0.4
-            points.append(
-                QPointF(centre.x() + math.cos(angle) * r, centre.y() + math.sin(angle) * r)
-            )
-        painter.drawPolygon(QPolygonF(points))
-
-    @staticmethod
-    def _draw_heart(painter: QPainter, centre: QPointF, size: float) -> None:
-        """Draw a small heart at centre using two circles and a triangle."""
-        s = size
-        painter.drawEllipse(QPointF(centre.x() - s * 0.3, centre.y() - s * 0.2), s * 0.35, s * 0.35)
-        painter.drawEllipse(QPointF(centre.x() + s * 0.3, centre.y() - s * 0.2), s * 0.35, s * 0.35)
-        painter.drawPolygon(
-            QPolygonF(
-                [
-                    QPointF(centre.x() - s * 0.65, centre.y() - s * 0.1),
-                    QPointF(centre.x() + s * 0.65, centre.y() - s * 0.1),
-                    QPointF(centre.x(), centre.y() + s * 0.6),
-                ]
-            )
-        )
-
-    # The mouse, drops and keys -----------------------------------------------------------
 
     def _bar_under(self, point: QPointF) -> int | None:
         """The index of the bar under a point of the view, or None off the music."""

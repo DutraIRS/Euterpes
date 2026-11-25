@@ -4,13 +4,13 @@ A recording has no notation: just keys pressed and released at moments in time. 
 places those moments on a grid (semiquavers by default), joins notes that start together into
 chords, splits a piano recording into two staves at middle C, cuts notes at bar lines with ties
 and fills the gaps with rests. Tempo, time and key signatures come from the file when it has
-them.
+them, and so do the title, each track's name (the instrument of its staff) and the lyrics.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.bars import build_bars
@@ -27,6 +27,7 @@ from euterpes.core.model import (
     Section,
     Staff,
     StaffGroup,
+    Syllable,
     TempoMark,
     TimeChange,
     TimeSignature,
@@ -115,6 +116,9 @@ class MidiFile:
     fifths: int = 0
     minor: bool = False
     name: str = ""
+    track_names: dict[int, str] = field(default_factory=dict)
+    lyrics: list[tuple[int, int, str]] = field(default_factory=list)
+    """Each lyric event as its track, its tick and its text."""
 
 
 def read_midi(data: bytes, grid: Fraction = GRID) -> Score:
@@ -223,8 +227,20 @@ class _Track:
         elif kind == 0x59 and len(data) == 2:
             into.fifths = int.from_bytes(data[:1], "big", signed=True)
             into.minor = bool(data[1])
-        elif kind == 0x03 and not into.name:
-            into.name = data.decode("latin-1").strip()
+        elif kind == 0x03 and self._number == 0 and not into.name:
+            into.name = _decoded(data)
+        elif kind == 0x03:
+            into.track_names.setdefault(self._number, _decoded(data))
+        elif kind == 0x05 and data.strip():
+            into.lyrics.append((self._number, self._tick, _decoded(data)))
+
+
+def _decoded(data: bytes) -> str:
+    """Text in a MIDI file: UTF-8 when it reads as such, else Latin-1, as older files have it."""
+    try:
+        return data.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        return data.decode("latin-1").strip()
 
 
 def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
@@ -251,9 +267,10 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
         Staff(
             number,
             "",
-            (Voice(0, tuple(_notated(chords, lines, counter))),),
+            (Voice(0, _sung(tuple(_notated(chords, lines, counter)), hand, midi, grid)),),
             (ClefChange(Fraction(0), _clef(hand)),),
             (KeyChange(Fraction(0), key),),
+            instrument=_track_name(hand, hands, midi),
         )
         for number, (hand, chords) in enumerate(hands)
     )
@@ -267,6 +284,37 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
         play_order=(Section(Fraction(0), length),) if length else (),
         header=(("title", midi.name),) if midi.name else (),
     )
+
+
+def _track_name(
+    hand: list[RawNote], hands: Sequence[tuple[list[RawNote], object]], midi: MidiFile
+) -> str:
+    """The name of the track a staff comes from, unless the track was split between hands."""
+    track = hand[0].track if hand else -1
+    shared = sum(1 for other, _chords in hands if other and other[0].track == track)
+    return midi.track_names.get(track, "") if shared == 1 else ""
+
+
+def _sung(
+    events: tuple[Event, ...], hand: list[RawNote], midi: MidiFile, grid: Fraction
+) -> tuple[Event, ...]:
+    """The events of a staff, each note given the lyric of its track sung where it starts."""
+    track = hand[0].track if hand else -1
+    words: dict[Fraction, str] = {}
+    for lyric_track, tick, text in midi.lyrics:
+        if lyric_track == track:
+            onset = round(Fraction(tick, midi.ticks_per_beat * 4) / grid) * grid
+            words.setdefault(onset, text)
+    if not words:
+        return events
+    found = []
+    for event in events:
+        sung = words.pop(event.onset, None) if event.notes else None
+        if sung is not None:
+            hyphen = sung.endswith("-") and len(sung) > 1
+            event = replace(event, lyrics=(Syllable(sung[:-1] if hyphen else sung, 0, hyphen),))
+        found.append(event)
+    return tuple(found)
 
 
 @dataclass(frozen=True, slots=True)

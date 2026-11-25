@@ -26,6 +26,8 @@ from euterpes.paths import runtime_dir
 
 MAX_MESSAGE = 8192
 """The most bytes read from one message: a path and a token, never more."""
+RECEIVED = b"ok"
+"""The running window's answer once it has the whole message."""
 
 Message = dict[str, Any]
 
@@ -66,7 +68,11 @@ def valid_token(token: object) -> bool:
 
 
 def send_to_running(message: Message, name: str | None = None, wait: int = 400) -> bool:
-    """Give the message to a running Euterpes. Returns False if none answers."""
+    """Give the message to a running Euterpes. Returns False if none answers.
+
+    It waits for the window to say it has the message before hanging up: on Windows, bytes not
+    yet read when the sender's end closes are lost, and a busy window may read late.
+    """
     socket = QLocalSocket()
     socket.connectToServer(name or server_name())
     if not socket.waitForConnected(wait):
@@ -74,6 +80,7 @@ def send_to_running(message: Message, name: str | None = None, wait: int = 400) 
     socket.write(QByteArray(json.dumps(message).encode("utf-8")))
     socket.flush()
     socket.waitForBytesWritten(1000)
+    socket.waitForReadyRead(5000)  # the window's answer
     socket.disconnectFromServer()
     if socket.state() != QLocalSocket.LocalSocketState.UnconnectedState:
         socket.waitForDisconnected(1000)
@@ -115,6 +122,8 @@ def _receive(socket: QLocalSocket, handle: Callable[[Message], None]) -> None:
         except (ValueError, UnicodeDecodeError):
             return  # not all here yet, or not a message at all
         done = True
+        socket.write(QByteArray(RECEIVED))
+        socket.flush()
         if isinstance(message, dict):
             handle(message)
 

@@ -120,7 +120,7 @@ def test_wrong_files_and_suffixes_fail_with_a_reason(score, tmp_path, capsys):
 
 def test_export_writes_musicxml_that_converts_back(score, tmp_path):
     target = tmp_path / "melody.musicxml"
-    assert cli.main(["export", str(score), "-o", str(target)]) == 0
+    assert cli.main(["export", str(score), "-o", str(target), "--no-copy"]) == 0
     assert "<score-partwise" in target.read_text(encoding="utf-8")
     back = tmp_path / "back.ly"
     assert cli.main(["convert", str(target), "-o", str(back)]) == 0
@@ -167,3 +167,19 @@ def test_export_with_lilypond_explains_what_is_wrong(score, tmp_path, monkeypatc
     midi = ["export", str(score), "-o", str(tmp_path / "x.mid"), "--engraver", "lilypond"]
     assert cli.main(midi) == 1
     assert ".pdf, .png or .svg" in capsys.readouterr().err
+
+
+def test_an_exported_file_converts_back_exactly_and_to_any_format(score, tmp_path):
+    midi = tmp_path / "melody.mid"
+    assert cli.main(["export", str(score), "-o", str(midi)]) == 0
+    back = tmp_path / "back.ly"
+    assert cli.main(["convert", str(midi), "-o", str(back)]) == 0
+    assert back.read_text(encoding="utf-8") == score.read_text(encoding="utf-8")
+    xml = tmp_path / "again.musicxml"
+    assert cli.main(["convert", str(midi), "-o", str(xml)]) == 0
+    assert "<score-partwise" in xml.read_text(encoding="utf-8")
+
+
+def test_export_notes_what_the_format_cannot_hold(score, tmp_path, capsys):
+    assert cli.main(["export", str(score), "-o", str(tmp_path / "m.mid")]) == 0
+    assert "note: mid cannot hold" in capsys.readouterr().err

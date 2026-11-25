@@ -97,7 +97,7 @@ All these are also in the *Edit* menu.
 
 ## Keys, metres and clefs
 
-Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. For a new key, click a note and choose one in the Score tab's **Key** group (seven common keys, or *Another key…* for all thirty); it is written as `\key d \major` at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves on the [Composition](composition.md) page.
+Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. For a new key, click a note and choose one in the Score tab's **Key** group (seven common keys, or *Another key…* for all thirty); it is written as `\key d \major` at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Score tab's **Add instrument** ([Composition](composition.md)).
 
 ## Playing as you write
 

@@ -26,7 +26,7 @@ def playing(qt):
     settings.put(settings.TEXT_PANEL, False)
     clock = FakeClock(10.0)
     shown = MainWindow(Session(LONG), Player(clock, RecordingSynth()), load_music_font())
-    shown.resize(1000, 450)
+    shown.resize(1000, 700)  # the view must be taller than the cursor
     shown.show()
     qt.processEvents()
     shown._view.clock = clock.now

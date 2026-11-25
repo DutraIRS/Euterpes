@@ -2,13 +2,16 @@
 
 MusicXML is what notation programs and recognition engines exchange. The importer reads the
 partwise form: parts and their staves, voices, chords, rests, ties, tuplets, grace notes, keys,
-clefs, time signatures, tempo, dynamics, articulations and bar lines. Lyrics, slurs and layout
-are left out. Files are untrusted: sizes are limited and entities are never resolved.
+clefs, time signatures, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at
+notes, the sustain pedal, bar lines, the names of the parts and the title, subtitle, composer,
+poet and arranger. Layout is left out. Files are untrusted: sizes are limited and entities
+are never resolved.
 """
 
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
@@ -30,6 +33,7 @@ from euterpes.core.model import (
     Section,
     Staff,
     StaffGroup,
+    Syllable,
     TempoMark,
     TextMark,
     TimeChange,
@@ -91,7 +95,7 @@ def read_musicxml(data: bytes) -> Score:
         raise MusicXmlError("timewise MusicXML is not supported; save it as partwise")
     if root.tag != "score-partwise":
         raise MusicXmlError("this is not a MusicXML score")
-    reader = _Reader()
+    reader = _Reader(_part_names(root))
     for part in root.findall("part"):
         reader.read_part(part)
     return reader.score(_header(root))
@@ -140,21 +144,87 @@ def _rootfile(archive: zipfile.ZipFile) -> str:
     return names[0]
 
 
+_CREATOR_FIELDS = {
+    "composer": "composer",
+    "lyricist": "poet",
+    "poet": "poet",
+    "arranger": "arranger",
+}
+_FIELD_NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
+"""A header field name LilyPond can take back."""
+_NUMBERED = re.compile(r"(Part|P)\s*\d+", re.IGNORECASE)
+
+
 def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
-    title = root.findtext("work/work-title") or root.findtext("movement-title") or ""
-    composer = next(
-        (
-            creator.text or ""
-            for creator in root.findall("identification/creator")
-            if creator.get("type") == "composer"
-        ),
-        "",
-    )
-    return tuple(
-        (name, value.strip())
-        for name, value in (("title", title), ("composer", composer))
-        if value.strip()
-    )
+    found = {"title": root.findtext("work/work-title") or root.findtext("movement-title") or ""}
+    for credit in root.findall("credit"):
+        if credit.findtext("credit-type") == "subtitle":
+            found.setdefault("subtitle", credit.findtext("credit-words") or "")
+    for creator in root.findall("identification/creator"):
+        field_name = _CREATOR_FIELDS.get(creator.get("type", ""))
+        if field_name:
+            found.setdefault(field_name, creator.text or "")
+    rights = root.findtext("identification/rights")
+    if rights:
+        found["copyright"] = rights
+    for entry in root.findall("identification/miscellaneous/miscellaneous-field"):
+        name = entry.get("name", "")
+        if name and _FIELD_NAME.fullmatch(name):
+            found.setdefault(name, entry.text or "")
+    first = ("title", "subtitle", "composer", "poet", "arranger")
+    order = [*first, *(name for name in found if name not in first)]
+    return tuple((name, found[name].strip()) for name in order if found.get(name, "").strip())
+
+
+def _part_names(root: ElementTree.Element) -> dict[str, tuple[str, bool]]:
+    """Each part's name by its id, and whether it is printed beside the staff.
+
+    Names that only number the parts (``Part 2``, ``P2``) are left out.
+    """
+    names = {}
+    for entry in root.findall("part-list/score-part"):
+        element = entry.find("part-name")
+        if element is None:
+            continue
+        text = (element.text or "").strip()
+        if text and not _NUMBERED.fullmatch(text):
+            names[entry.get("id", "")] = (text, element.get("print-object") != "no")
+    return names
+
+
+def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartState) -> None:
+    """Hairpins and the sustain pedal, waiting for the next note of their staff."""
+    for wedge in element.findall("direction-type/wedge"):
+        kind = wedge.get("type")
+        if kind == "stop":
+            state.pending_hairpin_end.add(staff)
+        elif kind in ("crescendo", "diminuendo"):
+            state.pending_hairpin[staff] = "cresc" if kind == "crescendo" else "dim"
+    for pedal in element.findall("direction-type/pedal"):
+        steps = {"start": ["down"], "stop": ["up"], "change": ["up", "down"]}
+        state.pending_pedal.setdefault(staff, []).extend(steps.get(pedal.get("type") or "", []))
+
+
+def _pending_marks(staff: int, state: _PartState) -> tuple[str, bool, tuple[str, ...]]:
+    """The hairpin start, hairpin end and pedal steps waiting for a staff's next note, taken."""
+    ended = staff in state.pending_hairpin_end
+    state.pending_hairpin_end.discard(staff)
+    return state.pending_hairpin.pop(staff, ""), ended, tuple(state.pending_pedal.pop(staff, ()))
+
+
+def _lyrics(element: ElementTree.Element) -> tuple[Syllable, ...]:
+    """The syllables sung on a note, one per verse."""
+    found = []
+    for lyric in element.findall("lyric"):
+        text = "".join(part.text or "" for part in lyric.findall("text"))
+        if not text:
+            continue
+        number = lyric.get("number", "1")
+        verse = int(number) - 1 if number.isdigit() and int(number) > 0 else 0
+        place = lyric.findtext("syllabic") or "single"
+        extender = lyric.find("extend") is not None
+        found.append(Syllable(text, verse, place in ("begin", "middle"), extender))
+    return tuple(found)
 
 
 @dataclass
@@ -168,12 +238,16 @@ class _PartState:
     pending_dynamic: dict[int, str] = field(default_factory=dict)
     pending_texts: dict[int, list[TextMark]] = field(default_factory=dict)
     """Words met in directions, waiting for the next note of their staff."""
+    pending_hairpin: dict[int, str] = field(default_factory=dict)
+    pending_hairpin_end: set[int] = field(default_factory=set)
+    pending_pedal: dict[int, list[str]] = field(default_factory=dict)
 
 
 class _Reader:
     """Reads every part into events per staff and voice, and the global changes."""
 
-    def __init__(self) -> None:
+    def __init__(self, part_names: dict[str, tuple[str, bool]] | None = None) -> None:
+        self._part_names = part_names or {}
         self._events: dict[tuple[int, int, str], list[Event]] = {}
         self._clefs: dict[tuple[int, int], dict[Fraction, Clef]] = {}
         self._keys: dict[tuple[int, int], dict[Fraction, Key]] = {}
@@ -268,6 +342,7 @@ class _Reader:
         lane = self._events.setdefault((part, staff, voice), [])
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
+        slurs = element.findall("notations/slur")
         if element.find("chord") is not None and lane and pitch is not None:
             last = lane[-1]
             lane[-1] = replace(last, notes=(*last.notes, Note(pitch, tie=tie)))
@@ -279,6 +354,9 @@ class _Reader:
         rest = element.find("rest")
         if rest is not None and rest.get("measure") == "yes":
             kind = EventKind.MEASURE_REST
+        hairpin_start, hairpin_end, pedal = (
+            ("", False, ()) if grace else _pending_marks(staff, state)
+        )
         lane.append(
             Event(
                 id=self._next_id,
@@ -292,6 +370,12 @@ class _Reader:
                 articulations=_articulations(element),
                 dynamic=state.pending_dynamic.pop(staff, ""),
                 texts=tuple(state.pending_texts.pop(staff, ())),
+                slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
+                slur_ends=sum(1 for slur in slurs if slur.get("type") == "stop"),
+                lyrics=_lyrics(element),
+                hairpin_start=hairpin_start,
+                hairpin_end=hairpin_end,
+                pedal=pedal,
             )
         )
         self._next_id += 1
@@ -318,6 +402,7 @@ class _Reader:
         self, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
         staff = int(element.findtext("staff") or 1)
+        _marks_of_direction(element, staff, state)
         for dynamics in element.findall("direction-type/dynamics"):
             for mark in dynamics:
                 if mark.tag in _DYNAMICS:
@@ -414,6 +499,9 @@ class _Reader:
         )
         clefs = self._clefs.get((part, staff), {})
         keys = self._keys.get((part, staff), {})
+        name, printed = ("", False)
+        if self._staff_counts[part] == 1:
+            name, printed = self._part_names.get(self._names[part], ("", False))
         clefs.setdefault(Fraction(0), Clef.TREBLE)
         keys.setdefault(Fraction(0), C_MAJOR)
         return Staff(
@@ -421,6 +509,8 @@ class _Reader:
             voices=voices,
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
+            name="" if printed else name,
+            instrument=name if printed else "",
         )
 
 

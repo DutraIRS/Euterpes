@@ -3,7 +3,9 @@
 The file has one tempo track and one track of notes per staff. Given the score, the tempo track
 holds its tempo marks and time signatures where the performance reaches them, repeats
 included, and the notes are placed in beats under that tempo map: another program, or Euterpes
-reading the file back, finds the metre, the tempo and the written lengths again. Without the
+reading the file back, finds the metre, the tempo and the written lengths again. The title, the
+key signatures, the instrument of each staff (as its track's name) and the lyrics (as lyric
+events, a hyphenated syllable ending in ``-``) are written too. Without the
 score the file runs at 120 crotchets a minute, where a second is exactly two beats.
 """
 
@@ -14,7 +16,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from typing import BinaryIO
 
-from euterpes.core.model import DEFAULT_TEMPO, Score
+from euterpes.core.model import DEFAULT_TEMPO, Event, Score
 from euterpes.core.playback import PlayedNote
 from euterpes.core.timing import Timeline
 
@@ -92,11 +94,17 @@ def write_midi(
     staves = sorted({note.staff for note in notes})
     meta = _tempo_events(tempo, tick)
     if score is not None and timeline is not None:
-        meta += _time_events(score, timeline, tick)
+        meta += _time_events(score, timeline, tick) + _key_events(score, timeline, tick)
+        if score.title:
+            meta.append((0, _text_event(0x03, score.title)))
     tracks = [_meta_track(meta)]
+    events = {event.id: event for event in score.events()} if score is not None else {}
     for index, staff in enumerate(staves):
         staff_notes = [note for note in notes if note.staff == staff]
-        tracks.append(_note_track(staff_notes, channel_for(index), tick))
+        words = _words(staff_notes, events, tick)
+        if score is not None and staff < len(score.staves) and score.staves[staff].instrument:
+            words.insert(0, (0, _text_event(0x03, score.staves[staff].instrument)))
+        tracks.append(_note_track(staff_notes, channel_for(index), tick, words))
     header = (1).to_bytes(2, "big") + len(tracks).to_bytes(2, "big")
     target.write(_chunk(b"MThd", header + ticks_per_beat.to_bytes(2, "big")))
     for track in tracks:
@@ -145,6 +153,48 @@ def _time_events(score: Score, timeline: Timeline, tick: Ticks) -> list[tuple[in
     return events
 
 
+def _text_event(kind: int, text: str) -> bytes:
+    """A meta event holding text: a track name (3) or a lyric (5), in UTF-8."""
+    data = text.encode("utf-8")
+    return bytes((0xFF, kind)) + variable_length(len(data)) + data
+
+
+def _key_events(score: Score, timeline: Timeline, tick: Ticks) -> list[tuple[int, bytes]]:
+    """A key-signature event wherever the performance reaches a key of the first staff."""
+    if not score.staves:
+        return []
+    events = []
+    for change in score.staves[0].keys:
+        fifths = max(min(change.key.fifths, 7), -7)
+        data = b"\xff\x59\x02" + bytes((fifths & 0xFF, 1 if change.key.mode == "minor" else 0))
+        events += [(tick(seconds), data) for seconds in timeline.occurrences(change.position)]
+    return events
+
+
+def _words(
+    notes: Sequence[PlayedNote], events: dict[int, Event], tick: Ticks
+) -> list[tuple[int, bytes]]:
+    """The lyric events of a staff: the syllable of each note as it is played.
+
+    The n-th time a passage is played sings its n-th verse, when it has one, else the first.
+    """
+    found: list[tuple[int, bytes]] = []
+    played: dict[int, int] = {}
+    sung: set[tuple[int, float]] = set()
+    for note in sorted(notes, key=lambda each: each.start):
+        event = events.get(note.event_id)
+        if event is None or not event.lyrics or (note.event_id, note.start) in sung:
+            continue
+        sung.add((note.event_id, note.start))
+        time = played.get(note.event_id, 0)
+        played[note.event_id] = time + 1
+        syllable = next((s for s in event.lyrics if s.verse == time), event.lyrics[0])
+        found.append(
+            (tick(note.start), _text_event(0x05, syllable.text + ("-" if syllable.hyphen else "")))
+        )
+    return found
+
+
 def _meta_track(events: list[tuple[int, bytes]]) -> bytes:
     data = bytearray()
     previous = 0
@@ -154,8 +204,13 @@ def _meta_track(events: list[tuple[int, bytes]]) -> bytes:
     return bytes(data) + _END_OF_TRACK
 
 
-def _note_track(notes: Sequence[PlayedNote], channel: int, tick: Ticks) -> bytes:
-    """The note events of one staff, each with the time since the previous one."""
+def _note_track(
+    notes: Sequence[PlayedNote],
+    channel: int,
+    tick: Ticks,
+    words: Sequence[tuple[int, bytes]] = (),
+) -> bytes:
+    """The events of one staff: its notes, name and lyrics, each after the time since the last."""
     events: list[tuple[int, int, int, int]] = []  # tick, 1 for on and 0 for off, pitch, velocity
     for note in notes:
         pitch = min(max(note.pitch, 0), 127)
@@ -164,11 +219,21 @@ def _note_track(notes: Sequence[PlayedNote], channel: int, tick: Ticks) -> bytes
         events.append((start, 1, pitch, min(max(note.velocity, 1), 127)))
         events.append((end, 0, pitch, 0))
     events.sort()
+    timed: list[tuple[int, int, bytes]] = [
+        (at, -1, bytes((0x80 | channel, pitch, velocity)))
+        for at, is_on, pitch, velocity in events
+        if not is_on
+    ]
+    timed += [
+        (at, 1, bytes((0x90 | channel, pitch, velocity)))
+        for at, is_on, pitch, velocity in events
+        if is_on
+    ]
+    timed += [(at, 0, event) for at, event in words]  # words before the note they are sung on
     data = bytearray()
     previous = 0
-    for at, is_on, pitch, velocity in events:
-        status = (0x90 if is_on else 0x80) | channel
-        data += variable_length(at - previous) + bytes((status, pitch, velocity))
+    for at, _order, event in sorted(timed, key=lambda item: (item[0], item[1])):
+        data += variable_length(at - previous) + event
         previous = at
     return bytes(data) + _END_OF_TRACK
 

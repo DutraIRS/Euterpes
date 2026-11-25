@@ -40,9 +40,7 @@ SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in sta
 SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
 SCORE_TITLE_GAP = "score/titleGap"  # free room between title and subtitle, in staff spaces
 SCORE_SUBTITLE_GAP = "score/subtitleGap"  # free room above the composer, in staff spaces
-SCORE_THEME = (
-    "score/theme"  # the score's own look: match | light | dark | sepia | midnight | contrast
-)
+SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | contrast
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
@@ -62,7 +60,7 @@ PRACTICE_ECHO = "practice/soundMyNotes"
 PRACTICE_OCTAVE_FREE = "practice/anyOctave"
 PRACTICE_SHADOW = "practice/showShadow"  # draw the notes you played, faintly, on the staff
 PRACTICE_PULSE = "practice/pulseCurrentNote"  # the note at the cursor swells and shrinks
-PRACTICE_EFFECTS = "practice/effects"  # head, halo, glow, sparks, stars, hearts
+PRACTICE_EFFECTS = "practice/effects"  # head, halo, glow, sparks, stars, hearts, fireworks
 PRACTICE_CURSOR_STYLE = "practice/cursorStyle"  # bar, dot, bounce, emoji
 PRACTICE_CURSOR_EMOJI = "practice/cursorEmoji"  # the emoji character when style is emoji
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
@@ -90,6 +88,8 @@ SOUNDFONT_PLAYBACK = "sound/playbackPreset"  # "bank:program" of the preset; "" 
 SOUNDFONT_TUNER = "sound/tunerPreset"  # the same, for the tuner's tone; "" means a pure tone
 SOUNDFONT_COPY = "sound/copyIntoProgramFolder"  # keep a copy of an added file
 LILYPOND_PATH = "lilypond/path"  # LilyPond's file or folder; "" means look in the usual places
+EXPORT_COPY = "export/scoreCopy"  # keep a copy of the score inside every exported file
+EXPORT_WARN = "export/warnLosses"  # say what a format cannot hold before exporting to it
 
 DEFAULTS: dict[str, Any] = {
     THEME: "system",
@@ -158,6 +158,8 @@ DEFAULTS: dict[str, Any] = {
     SOUNDFONT_TUNER: "",
     SOUNDFONT_COPY: False,
     LILYPOND_PATH: "",
+    EXPORT_COPY: True,
+    EXPORT_WARN: True,
 }
 
 SETTINGS_FILE_VARIABLE = "EUTERPES_SETTINGS_FILE"

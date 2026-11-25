@@ -53,7 +53,7 @@ from euterpes import APP_NAME, DOCS_URL, SPONSOR_URL, __version__, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers.writing import write_score
-from euterpes.core.instruments import by_name
+from euterpes.core.instruments import INSTRUMENTS, by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.blank import BLANK_SCORE
@@ -81,10 +81,11 @@ from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
 from euterpes.ui import icons, papers, score_painter, soundfonts, theme, title_bar
 from euterpes.ui.background import run_in_background, wait_for_background
-from euterpes.ui.composition_page import CompositionPage
 from euterpes.ui.editor import LilyPondEditor, problem_text
-from euterpes.ui.exporting import export_pdf, export_png, export_svg
+from euterpes.ui.export_checks import carry, confirm_losses
+from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
 from euterpes.ui.imports import Imports
+from euterpes.ui.instruments_dialog import InstrumentsDialog, staff_label
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
@@ -92,7 +93,7 @@ from euterpes.ui.lilypond_controller import LilyPondController
 from euterpes.ui.loop_controller import LoopController
 from euterpes.ui.lyric_entry import LyricEntry
 from euterpes.ui.metronome_page import MetronomePage
-from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTICE, TUNER, WRITE, NavRail
+from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE, NavRail
 from euterpes.ui.palette import Palette
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
@@ -120,6 +121,7 @@ SCORE_FILTER = "LilyPond (*.ly *.ily);;All files (*)"
 EXPORTS = {
     "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
     "png": (N_("Export as a PNG picture"), "PNG (*.png)", ".png"),
+    "jpg": (N_("Export as a JPEG picture"), "JPEG (*.jpg *.jpeg)", ".jpg"),
     "svg": (N_("Export as an SVG picture"), "SVG (*.svg)", ".svg"),
     "midi": (N_("Export as MIDI"), "MIDI (*.mid)", ".mid"),
     "wav": (N_("Export as WAV"), "WAV (*.wav)", ".wav"),
@@ -164,7 +166,7 @@ MP3_MISSING = N_(
     "Exporting MP3 needs an encoder, and none is installed here. "
     "Export as WAV instead, or reinstall Euterpes."
 )
-_STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3, COMPOSITION: 4}
+_STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 
 PANEL_WIDTH = 290
 """The practice panel's width when it comes back with none, in pixels."""
@@ -280,7 +282,7 @@ class MainWindow(QMainWindow):
         self._library = LibraryController(self, self._library_page, music_font)
         self._imports = Imports(self, importer or Importer())
         self._recording = RecordingController(self, player, Recorder(player), midi, listener)
-        self._composition = CompositionPage()
+        self._instruments = InstrumentsDialog(self)
         self._practice = PracticeController(
             Practice(player),
             player,
@@ -411,7 +413,7 @@ class MainWindow(QMainWindow):
         # scroll areas: one that needs more room than the window scrolls, instead of
         # dragging the whole window's minimum size past the screen.
         self._stack.addWidget(score_page)
-        for page in (self._tuner, self._metronome, self._library_page, self._composition):
+        for page in (self._tuner, self._metronome, self._library_page):
             self._stack.addWidget(PageScroller(page))
         right = QWidget()
         right_column = QVBoxLayout(right)
@@ -494,9 +496,19 @@ class MainWindow(QMainWindow):
             ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
             ("redo", "", self._editor.redo, _("Redo (Ctrl+Y)")),
             None,
-            ("import", _("Import"), self.import_dialog, _("Bring in MusicXML, MIDI or a scan")),
+            (
+                "import",
+                _("Import"),
+                self.import_dialog,
+                _("Bring in MusicXML, MIDI, a scan or a recording"),
+            ),
             ("record", _("Record"), self.record_dialog, _("Play and get the notes written")),
-            ("export", _("Export"), None, _("Save as PDF, a picture, MIDI or LilyPond")),
+            (
+                "export",
+                _("Export"),
+                None,
+                _("Save as PDF, a picture, MIDI, MusicXML, audio or LilyPond"),
+            ),
         ]
         corner: dict[str, QToolButton] = {}
         for tool in quick:
@@ -590,6 +602,7 @@ class MainWindow(QMainWindow):
                 _("Change the title, the subtitle and the composer (or double-click them)"),
             )
         )
+        self._instrument_group(pages["score"])
         transpose = pages["score"].add_group(_("Transpose"))
         transpose.add_large(
             self._tool(
@@ -598,6 +611,46 @@ class MainWindow(QMainWindow):
                 self.transpose_dialog,
                 _("Transpose the selection or the whole score (Ctrl+Shift+T)"),
             )
+        )
+
+    def _menu_tool(
+        self, glyph: str, text: str, tip: str, fill: Callable[[QMenu], None]
+    ) -> QToolButton:
+        """A ribbon button that opens a menu, filled afresh each time it opens."""
+        menu = QMenu(self)
+        menu.aboutToShow.connect(lambda: fill(menu))
+        button = self._tool(glyph, text, lambda: None, tip)
+        button.setMenu(menu)
+        button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        return button
+
+    def _instrument_group(self, page: RibbonPage) -> None:
+        """The Score tab's instruments: add a staff, check ranges, save a part on its own."""
+        group = page.add_group(_("Instruments"))
+        group.add_large(
+            self._menu_tool(
+                "composition",
+                _("Add instrument"),
+                _("Add a staff for an instrument, beside the others"),
+                self._fill_instrument_menu,
+            )
+        )
+        group.add_rows(
+            [
+                self._tool(
+                    "select",
+                    _("Check ranges…"),
+                    self.instruments_dialog,
+                    _("See whether each staff fits what its instrument can play"),
+                ),
+                self._menu_tool(
+                    "export",
+                    _("Extract part"),
+                    _("Save one staff as a score of its own"),
+                    self._fill_part_menu,
+                ),
+            ],
+            rows=3,
         )
 
     def _view_groups(self, page: RibbonPage) -> None:
@@ -759,8 +812,7 @@ class MainWindow(QMainWindow):
                 view, page, lambda _c=False, i=index: self.show_page(i), f"Ctrl+{index + 1}"
             )
         self._action(view, _("&Metronome"), lambda: self.show_page(METRONOME), "Ctrl+4")
-        self._action(view, _("&Composition"), lambda: self.show_page(COMPOSITION), "Ctrl+5")
-        self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+6")
+        self._action(view, _("&Library"), lambda: self.show_page(LIBRARY), "Ctrl+5")
         view.addSeparator()
         self._action(view, _("Show the &text"), lambda: self.show_text_panel(None), "Ctrl+T")
         self._action(view, _("Zoom &in"), lambda: self._zoom(1.15), QKeySequence.StandardKey.ZoomIn)
@@ -857,9 +909,9 @@ class MainWindow(QMainWindow):
         self._recording.opened.connect(self._open_recorded)
         self._recording.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
         self._imports.for_library.connect(self._library.add)
-        self._composition.insert_requested.connect(self._insert_staff)
-        self._composition.extract_requested.connect(self._extract_part)
-        self._composition.event_clicked.connect(self._composition_event_clicked)
+        self._instruments.insert_requested.connect(self._insert_staff)
+        self._instruments.extract_requested.connect(self._extract_part)
+        self._instruments.event_clicked.connect(self._instrument_note_clicked)
 
     def _restore_options(self) -> None:
         count_in = settings.get(settings.COUNT_IN_BARS)
@@ -1056,7 +1108,7 @@ class MainWindow(QMainWindow):
         self._view.set_score(self._document.score, timeline.written_seconds)
         self._practice.set_score(self._document.score)
         self._loop.set_score(self._document.score)
-        self._composition.set_score(self._document.score)
+        self._instruments.set_score(self._document.score)
         self._editor.mark(self._document.diagnostics)
         self._bar.show_problems(len(self._editor.problems))
         self._update_title()
@@ -1450,6 +1502,8 @@ class MainWindow(QMainWindow):
             return
         if self._reread.isActive():
             self._reread_now()
+        if not confirm_losses(self, self._document.score, kind):
+            return
         stem = Path(self._session.name).stem if self._session.path else "score"
         suggestion = str(Path(self._folder()) / (stem + suffix))
         name, _filter = QFileDialog.getSaveFileName(self, _(title), suggestion, pattern)
@@ -1482,7 +1536,7 @@ class MainWindow(QMainWindow):
             self._bar.flash(_("Still rendering the last export: please wait."))
             return
         self._rendering = True
-        score, encoder = self._document.score, self._mp3
+        score, encoder, source = self._document.score, self._mp3, self._editor.toPlainText()
         self._bar.flash(_("Rendering {name}: this can take a few seconds…").format(name=path.name))
 
         def done(result: object) -> None:
@@ -1497,7 +1551,11 @@ class MainWindow(QMainWindow):
             settings.put(settings.LAST_FOLDER, str(path.parent))
             self._bar.flash(_("Saved {name}").format(name=path.name))
 
-        run_in_background(lambda: render_audio(kind, score, path, encoder), done)
+        def write() -> None:
+            render_audio(kind, score, path, encoder)
+            carry(path, source)
+
+        run_in_background(write, done)
 
     def write_export(self, kind: str, path: Path) -> None:
         """Write one export to a path, without asking anything.
@@ -1508,6 +1566,8 @@ class MainWindow(QMainWindow):
         score = self._document.score
         if kind in AUDIO_EXPORTS:
             render_audio(kind, score, path, self._mp3)
+        elif kind == "jpg":
+            export_jpg(path, score, self._music_font)
         elif kind == "pdf":
             export_pdf(
                 path,
@@ -1530,6 +1590,8 @@ class MainWindow(QMainWindow):
             path.write_text(write_musicxml(score), encoding="utf-8", newline="")
         else:
             path.write_text(self._editor.toPlainText(), encoding="utf-8", newline="")
+            return
+        carry(path, self._editor.toPlainText())
 
     # Import -------------------------------------------------------------------------------------
 
@@ -1614,10 +1676,33 @@ class MainWindow(QMainWindow):
             return
         self._bar.flash(_("Saved {name}").format(name=path.name))
 
-    def _composition_event_clicked(self, event_id: int) -> None:
-        """An out-of-range note was chosen: show it on the Write page."""
-        self.show_page(WRITE)
+    def _instrument_note_clicked(self, event_id: int) -> None:
+        """An out-of-range note was chosen in the Instruments window: select it on the score."""
+        if self.page not in (WRITE, PRACTICE):
+            self.show_page(WRITE)
         self._note_clicked(event_id)
+
+    def instruments_dialog(self) -> None:
+        """Show the Instruments window beside the score: add, check ranges, extract parts."""
+        self._instruments.set_score(self._document.score)
+        self._instruments.show()
+        self._instruments.raise_()
+        self._instruments.activateWindow()
+
+    def _fill_instrument_menu(self, menu: QMenu) -> None:
+        menu.clear()
+        for instrument in INSTRUMENTS:
+            action = menu.addAction(instrument.name)
+            action.triggered.connect(lambda _c=False, n=instrument.name: self._insert_staff(n))
+
+    def _fill_part_menu(self, menu: QMenu) -> None:
+        menu.clear()
+        staves = self._document.score.staves
+        for staff in staves:
+            action = menu.addAction(staff_label(staff) + "…")
+            action.triggered.connect(lambda _c=False, n=staff.number: self._extract_part(n))
+        if not staves:
+            menu.addAction(_("This score has no staff yet")).setEnabled(False)
 
     # Dialogs and closing ------------------------------------------------------------------------
 

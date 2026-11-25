@@ -89,7 +89,7 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
     from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.main_window import WRITE, MainWindow
-    from euterpes.ui.nav_rail import COMPOSITION, LIBRARY, METRONOME, PRACTICE, TUNER
+    from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER
     from euterpes.ui.score_view import load_music_font
 
     settings.put(settings.THEME, mode)
@@ -128,7 +128,7 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
     window.grab().save(str(out / f"tuner-{mode}.png"))
     tuner.set_listening(False)
 
-    pages = ((METRONOME, "metronome"), (COMPOSITION, "composition"), (LIBRARY, "library"))
+    pages = ((METRONOME, "metronome"), (LIBRARY, "library"))
     for page, name in pages:
         window.show_page(page)
         settle(app)

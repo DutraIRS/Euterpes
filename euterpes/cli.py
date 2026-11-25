@@ -1,15 +1,19 @@
 """The command line: check, convert, export and render scores without opening a window.
 
     euterpes-cli check piece.ly                     # problems, exit code 1 if any
-    euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MIDI, LaTeX or a scan
-    euterpes-cli export piece.ly -o piece.pdf       # pdf, png, svg, mid, wav, mp3 or ly
+    euterpes-cli convert song.musicxml -o song.ly   # MusicXML, MIDI, LaTeX, a scan or a recording
+    euterpes-cli convert take.wav -o take.musicxml  # any format to any other, through LilyPond
+    euterpes-cli export piece.ly -o piece.pdf       # pdf, png, jpg, svg, mid, wav, mp3 or ly
     euterpes-cli render piece.ly -o piece.wav       # the built-in synthesiser
     euterpes-cli check *.ly --json                  # machine-readable output
 
 Each command is a thin layer over the program's own reading, importing, engraving and
-synthesis; nothing here decides anything about music. Pictures (PDF, PNG, SVG) are painted
-by the engraver offscreen, so Qt is loaded for them alone. Exit codes: 0 when all went
-well, 1 when a score has problems or a file could not be made, 2 for wrong arguments.
+synthesis; nothing here decides anything about music. Pictures (PDF, PNG, JPEG, SVG) are
+painted by the engraver offscreen, so Qt is loaded for them alone. Every file exported carries a
+copy of the score (``--no-copy`` leaves it out), so converting it back loses nothing; what the
+format itself cannot hold is listed on standard error, or under ``loses`` with ``--json``.
+Exit codes: 0 when all went well, 1 when a score has problems or a file could not be made, 2
+for wrong arguments.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -24,7 +29,20 @@ from typing import Any
 from euterpes import APP_NAME, __version__, cli_tools
 from euterpes.core.lilypond import Document, Severity, parse
 
-EXPORTS = (".pdf", ".png", ".svg", ".mid", ".midi", ".wav", ".mp3", ".musicxml", ".xml", ".ly")
+EXPORTS = (
+    ".pdf",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".svg",
+    ".mid",
+    ".midi",
+    ".wav",
+    ".mp3",
+    ".musicxml",
+    ".xml",
+    ".ly",
+)
 """The suffixes ``export`` can write."""
 
 
@@ -81,11 +99,10 @@ def check(paths: Sequence[Path], as_json: bool) -> int:
 
 def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int:
     """Import a file of another kind as LilyPond text, to a file or to standard output."""
-    from euterpes.adapters.omr import AudiverisEngine
-    from euterpes.services.importing import Importer, ImportFailedError
+    from euterpes.services.importing import ImportFailedError
 
     try:
-        imported = Importer(AudiverisEngine()).read(source)
+        imported = cli_tools.importer().read(source)
     except (ImportFailedError, OSError) as error:
         return _fail(f"could not convert {source}: {error}", as_json)
     if not 1 <= piece <= len(imported.texts):
@@ -96,6 +113,11 @@ def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int
     if output is None:
         sys.stdout.write(text)
         return 0
+    if output.suffix.lower() not in (".ly", ""):
+        with tempfile.TemporaryDirectory(prefix="euterpes-convert-") as folder:
+            score = Path(folder) / (source.stem + ".ly")
+            score.write_text(text, encoding="utf-8", newline="")
+            return export(score, output, as_json)
     output.write_text(text, encoding="utf-8", newline="")
     return _done({"written": str(output), "pieces": len(imported.texts)}, as_json)
 
@@ -139,33 +161,76 @@ def export(
     as_json: bool,
     engraver: str = "builtin",
     lilypond: str = "",
+    copy: bool = True,
 ) -> int:
     """Write a score as a picture, MIDI, audio or a copy of its text, by the output's suffix.
 
-    ``engraver`` is ``builtin`` or ``lilypond`` and chooses who sets PDF, PNG and SVG files.
+    ``engraver`` is ``builtin`` or ``lilypond`` and chooses who sets PDF, PNG and SVG files;
+    ``copy`` keeps a copy of the score inside the file written.
     """
     suffix = output.suffix.lower()
     if suffix not in EXPORTS:
         return _fail(f"cannot export to {suffix or 'a file without a suffix'}", as_json)
     document = _read(source)
+    _tell_losses(document, suffix, as_json)
     if engraver == "lilypond":
-        return _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
-    try:
-        if suffix in (".pdf", ".png", ".svg"):
-            _picture(document, output, suffix)
-        elif suffix in (".mid", ".midi"):
-            _midi(document, output)
-        elif suffix in (".wav", ".mp3"):
-            return render(source, output, as_json)
-        elif suffix in (".musicxml", ".xml"):
-            from euterpes.core.exporters import write_musicxml
+        done = _engrave_with_lilypond(document, output, lilypond, as_json, (source.parent,))
+    elif suffix in (".wav", ".mp3"):
+        done = render(source, output, as_json)
+    else:
+        try:
+            _write(document, output, suffix)
+        except OSError as error:
+            return _fail(f"could not write {output}: {error}", as_json)
+        done = _done({"written": str(output), "loses": _losses(document, suffix)}, as_json)
+    if done == 0 and copy and suffix != ".ly":
+        try:
+            _carry(output, document.text)
+        except OSError as error:  # the file is written; only the copy inside it is missing
+            print(f"note: no copy of the score kept in {output.name}: {error}", file=sys.stderr)
+    return done
 
-            output.write_text(write_musicxml(document.score), encoding="utf-8", newline="")
-        else:
-            output.write_text(document.text, encoding="utf-8", newline="")
-    except OSError as error:
-        return _fail(f"could not write {output}: {error}", as_json)
-    return _done({"written": str(output)}, as_json)
+
+def _write(document: Document, output: Path, suffix: str) -> None:
+    """Write a picture, MIDI, MusicXML or the text itself, by the output's suffix."""
+    if suffix in (".pdf", ".png", ".jpg", ".jpeg", ".svg"):
+        _picture(document, output, suffix)
+    elif suffix in (".mid", ".midi"):
+        _midi(document, output)
+    elif suffix in (".musicxml", ".xml"):
+        from euterpes.core.exporters import write_musicxml
+
+        output.write_text(write_musicxml(document.score), encoding="utf-8", newline="")
+    else:
+        output.write_text(document.text, encoding="utf-8", newline="")
+
+
+_FORMS = {".jpeg": "jpg", ".mid": "midi", ".midi": "midi", ".xml": "musicxml"}
+
+
+def _losses(document: Document, suffix: str) -> list[str]:
+    """What the format of ``suffix`` cannot hold of the score, in English."""
+    from euterpes.core.conversion import losses
+
+    return losses(document.score, _FORMS.get(suffix, suffix.lstrip(".")))
+
+
+def _tell_losses(document: Document, suffix: str, as_json: bool) -> None:
+    lost = _losses(document, suffix)
+    if lost and not as_json:
+        print(f"note: {suffix.lstrip('.')} cannot hold " + "; ".join(lost), file=sys.stderr)
+
+
+def _carry(output: Path, text: str) -> None:
+    """Keep a copy of the score inside an exported file, as the window does."""
+    from euterpes.core import carrier
+
+    if output.suffix.lower() == ".pdf":
+        from euterpes.adapters.pdf_pages import PdfiumAttachments
+
+        PdfiumAttachments().attach(output, text)
+    else:
+        carrier.embed_file(output, text)
 
 
 def _soundfont_factory(path: Path, preset: str | None):  # type: ignore[no-untyped-def]
@@ -242,11 +307,17 @@ def _picture(document: Document, output: Path, suffix: str) -> None:
     cli_tools.offscreen()
     from PySide6.QtWidgets import QApplication
 
-    from euterpes.ui.exporting import export_pdf, export_png, export_svg
+    from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
     from euterpes.ui.score_view import load_music_font
 
     _application = QApplication.instance() or QApplication([APP_NAME])
-    writer = {".pdf": export_pdf, ".png": export_png, ".svg": export_svg}[suffix]
+    writer = {
+        ".pdf": export_pdf,
+        ".png": export_png,
+        ".jpg": export_jpg,
+        ".jpeg": export_jpg,
+        ".svg": export_svg,
+    }[suffix]
     writer(output, document.score, load_music_font())
 
 
@@ -276,14 +347,19 @@ def parser() -> argparse.ArgumentParser:
     commands = found.add_subparsers(dest="command", required=True)
     checking = commands.add_parser("check", help="report the problems of LilyPond scores")
     checking.add_argument("scores", nargs="+", type=Path)
-    converting = commands.add_parser("convert", help="MusicXML, MIDI, LaTeX or a scan to LilyPond")
+    converting = commands.add_parser(
+        "convert", help="MusicXML, MIDI, LaTeX, a scan or a recording to LilyPond or any export"
+    )
     converting.add_argument("source", type=Path)
     converting.add_argument(
-        "-o", "--output", type=Path, help="the .ly to write; standard output if none"
+        "-o",
+        "--output",
+        type=Path,
+        help="the file to write, its kind by its suffix; LilyPond on standard output if none",
     )
     converting.add_argument("--piece", type=int, default=1, help="which piece of a LaTeX file")
     exporting = commands.add_parser(
-        "export", help="a score as PDF, PNG, SVG, MIDI, WAV or LilyPond"
+        "export", help="a score as PDF, PNG, JPEG, SVG, MIDI, MusicXML, WAV, MP3 or LilyPond"
     )
     exporting.add_argument("score", type=Path)
     exporting.add_argument("-o", "--output", type=Path, required=True)
@@ -295,6 +371,11 @@ def parser() -> argparse.ArgumentParser:
     )
     exporting.add_argument(
         "--lilypond", default="", help="LilyPond's file or folder, when it is not on the PATH"
+    )
+    exporting.add_argument(
+        "--no-copy",
+        action="store_true",
+        help="leave out the copy of the score kept inside the file",
     )
     rendering = commands.add_parser("render", help="a score's sound as a WAV file")
     rendering.add_argument("score", type=Path)
@@ -326,6 +407,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.json,
             arguments.engraver,
             arguments.lilypond,
+            not arguments.no_copy,
         )
     return render(
         arguments.score, arguments.output, arguments.json, arguments.soundfont, arguments.preset

@@ -10,12 +10,19 @@
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
 | A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [Audiveris](https://audiveris.github.io/audiveris/). |
+| A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings). |
+
+A file Euterpes exported opens with **nothing lost**, whatever its format: see [A copy of the score in every file](#a-copy-of-the-score-in-every-file).
 
 ### Scans and Audiveris
 
 Reading printed music needs **Audiveris**, a free program that runs on this computer. Euterpes does not install it. Without it, importing a scan shows a window with **Get Audiveris**; install it and import the page again. The work happens in the background, with a progress window. Nothing is uploaded.
 
 Recognition is never perfect. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
+
+### Recordings
+
+Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 4/4, to change if the piece is in another metre. A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
 
 ### Record into notation
 
@@ -29,6 +36,7 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 |---|---|
 | Export as PDF | The score, engraved by Euterpes' own engraver, on the paper chosen in Options. |
 | Export as a PNG picture | The same, as a picture. |
+| Export as a JPEG picture | The same, as a JPEG picture. |
 | Export as an SVG picture | The same, as a scalable drawing. |
 | Export as MIDI | The performance as a Standard MIDI File, with the score's tempo marks and time signatures, so another program (or Euterpes, importing it back) finds the metre and the written lengths. |
 | Export as WAV | The performance as 16-bit audio. |
@@ -44,7 +52,19 @@ WAV and MP3 are rendered in the background, with a progress note, using the buil
 
 ### MusicXML
 
-The export holds notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres, tempo, dynamics, articulations, slurs and bar lines. Reading the file back gives the same notes.
+The export holds notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at notes, the sustain pedal, bar lines, the staves' names and every header field. Words set under the music (`\markup` paragraphs) and pictures have no place in MusicXML. Read back by another program and then by Euterpes, the notes come back exactly; a mark written on a spacer rest (`s`) or a grace note may be lost or move to the next note.
+
+MIDI holds the notes, the tempo, the metre, the key, the title, each staff's instrument and the lyrics; not slurs, clefs, tuplets, grace notes or how notes are spelled.
+
+### What each format holds
+
+Before writing a format that cannot hold all of your score, Euterpes lists what it would lose, for this score: the words under the music for MusicXML, the slurs and clefs for MIDI, everything written for a recording. Press **Export** to go on, or **Cancel**. Tick *Do not tell me again* to stop the list; *Options ▸ General ▸ Say what a format cannot hold before exporting to it* brings it back.
+
+### A copy of the score in every file
+
+Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named `score.ly` in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).
+
+The copy carries a fingerprint of the rest of the file. If another program changes the file, the copy no longer matches and Euterpes reads the file the ordinary way, so an edit made elsewhere is never undone. Anyone you send the file to receives the copy too; turn it off in *Options ▸ General ▸ Keep a copy of the score inside exported files*, or with `--no-copy` on the command line.
 
 ### From scripts
 
