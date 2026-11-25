@@ -73,6 +73,9 @@ class Colours:
     ink: QColor
     events: Mapping[int, QColor]
     scales: Mapping[int, float] = field(default_factory=dict)
+    notes: Mapping[tuple[int, int], QColor] = field(default_factory=dict)
+    """Colours of single notes, by (event id, note of the chord): their heads and accidentals,
+    under the colours of ``events`` (a selection or a practice mark wins)."""
 
 
 def grown(glyph: Glyph, factor: float) -> Glyph:
@@ -117,6 +120,14 @@ class ScorePainter:
         colour = colours.ink
         if item.event_id is not None:
             colour = colours.events.get(item.event_id, colours.ink)
+            if (
+                colours.notes
+                and isinstance(item, Glyph)
+                and item.note is not None
+                and item.event_id not in colours.events
+                and item.name.startswith(("notehead", "accidental"))
+            ):
+                colour = colours.notes.get((item.event_id, item.note), colour)
         if isinstance(item, Glyph):
             grow = colours.scales.get(item.event_id, 1.0) if item.event_id is not None else 1.0
             if grow != 1.0 and item.name.startswith("notehead"):

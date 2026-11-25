@@ -749,12 +749,17 @@ class SystemDrawer:
     def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> None:
         """Accidentals left of the heads, in columns so that none overlap."""
         shown = [
-            (places[index], self._analysis.shown[(event.id, index)], event.notes[index].cautionary)
+            (
+                places[index],
+                self._analysis.shown[(event.id, index)],
+                event.notes[index].cautionary,
+                index,
+            )
             for index in range(len(places))
             if (event.id, index) in self._analysis.shown
         ]
         columns: list[list[int]] = []
-        for position, alter, cautionary in sorted(shown, reverse=True):
+        for position, alter, cautionary, index in sorted(shown, reverse=True):
             column = next(
                 (
                     n
@@ -769,7 +774,9 @@ class SystemDrawer:
             glyph = ACCIDENTAL_GLYPHS[alter]
             right = edge - 0.18 - column * 1.15
             y = y_of(position, top)
-            self._add(Glyph(right - metrics.box(glyph).width, y, glyph, event_id=event.id))
+            self._add(
+                Glyph(right - metrics.box(glyph).width, y, glyph, event_id=event.id, note=index)
+            )
             if cautionary:
                 self._add(Glyph(right, y, "accidentalParensRight", event_id=event.id))
                 left = right - metrics.box(glyph).width - metrics.box("accidentalParensLeft").width

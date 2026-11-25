@@ -18,6 +18,12 @@ All notable changes to Euterpes are documented here. The format follows
   saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
   opening score. A test also opens the window with no piece at all and walks every page.
 
+- **Colour the notes to read them** (View page of Options): *Colour sharps and flats* (sharps
+  red, flats blue by default) and *Colour every note by its name* (all the Cs one colour, all
+  the Ds another), each colour changeable. An altered note takes its accidental's colour when
+  both are on; a selected note or a practice mark keeps its own colour over these. Heads and
+  accidentals are coloured, chord notes one by one. To check: switch both on in Options ▸ View,
+  open a piece with sharps and flats, change a colour.
 - The library's right column no longer shows a greyed-out *Open to practice* button while no
   piece is chosen. A test now pins that the bottom bar's metronome follows a new Tempo %, even
   one set while the music plays (it already did).

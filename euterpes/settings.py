@@ -65,6 +65,9 @@ PRACTICE_PULSE = "practice/pulseCurrentNote"  # the note at the cursor swells an
 PRACTICE_EFFECTS = "practice/effects"  # head, halo, glow, sparks, stars, hearts, fireworks
 PRACTICE_CURSOR_STYLE = "practice/cursorStyle"  # bar, dot, bounce, emoji
 PRACTICE_CURSOR_EMOJI = "practice/cursorEmoji"  # the emoji character when style is emoji
+NOTES_COLOUR_ACCIDENTALS = "notes/colourAccidentals"  # sharps and flats in colours of their own
+NOTES_COLOUR_NAMES = "notes/colourNames"  # every note coloured by its name
+NOTES_COLOUR = "notes/colour/"  # + a key of core.note_colours.KEYS: "#rrggbb"
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
 LOOP_ON = "loop/on"  # repeat the chosen bars
@@ -98,6 +101,8 @@ DEFAULTS: dict[str, Any] = {
     UI_LANGUAGE: "system",
     LAST_FOLDER: "",
     OPEN_LAST_PIECE: False,
+    NOTES_COLOUR_ACCIDENTALS: False,
+    NOTES_COLOUR_NAMES: False,
     LAST_PIECE: "",
     EDITOR_FONT_SIZE: 11,
     EDITOR_WRAP: False,
@@ -205,6 +210,26 @@ def theme_colours() -> dict[str, str]:
     """The colours chosen over the theme, by name (THEME_COLOURS); unset ones left out."""
     chosen = {name: str(store().value(THEME_COLOUR + name, "") or "") for name in THEME_COLOURS}
     return {name: value for name, value in chosen.items() if value}
+
+
+NOTE_COLOUR_DEFAULTS = {
+    "sharp": "#d93636",
+    "flat": "#2f6fe0",
+    "name:C": "#d93636",
+    "name:D": "#e8832a",
+    "name:E": "#d4b012",
+    "name:F": "#3aa655",
+    "name:G": "#2f6fe0",
+    "name:A": "#7b4fd1",
+    "name:B": "#c64a9a",
+}
+"""The colour of each key of ``core.note_colours`` until the person chooses another."""
+
+
+def note_colour(key: str) -> str:
+    """The ``#rrggbb`` colour for a note colour key: the chosen one, or the default."""
+    chosen = str(store().value(NOTES_COLOUR + key, "") or "")
+    return chosen or NOTE_COLOUR_DEFAULTS.get(key, "")
 
 
 def has(key: str) -> bool:

@@ -941,6 +941,7 @@ class MainWindow(QMainWindow):
         self._view.set_constant_speed(constant)
         self._view.set_zoom(settings.get(settings.SCORE_ZOOM))
         self._apply_cursor_style()
+        self._apply_reading_aids()
         self._view.set_page_size(*self._paper_spaces())
         self._spacing_changed()
         if settings.get(settings.SCORE_PAGE_MODE):
@@ -1206,6 +1207,13 @@ class MainWindow(QMainWindow):
         """Begin the practice run again from the start, on the Practice page."""
         if self._page == PRACTICE:
             self._practice.restart()
+
+    def _apply_reading_aids(self) -> None:
+        """Colour the notes as Options says: sharps and flats, and notes by their names."""
+        self._view.set_reading_aids(
+            settings.get(settings.NOTES_COLOUR_ACCIDENTALS),
+            settings.get(settings.NOTES_COLOUR_NAMES),
+        )
 
     def _apply_cursor_style(self) -> None:
         """Show the cursor as Options says, in playback and in practice alike."""
@@ -1843,6 +1851,7 @@ class MainWindow(QMainWindow):
         dialog.landscape.toggled.connect(self._page_size_changed)
         dialog.spacing_changed.connect(self._spacing_changed)
         dialog.cursor_changed.connect(self._apply_cursor_style)
+        dialog.note_colours_changed.connect(self._apply_reading_aids)
         dialog.effects_changed.connect(self._practice.refresh_display)
         dialog.library_requested.connect(self._library.choose_location)
         dialog.exec()

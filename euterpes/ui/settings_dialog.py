@@ -8,7 +8,7 @@ the zoom, the bars of a loop, the Metronome's and the Tuner's own choices) stays
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QDoubleSpinBox,
     QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QListWidget,
@@ -173,9 +174,49 @@ class ColourChoice(QWidget):
             self.choose(colour.name())
 
 
+NOTE_COLOUR_LABELS = (
+    ("sharp", N_("Sharps")),
+    ("flat", N_("Flats")),
+    *((f"name:{name}", name) for name in "CDEFGAB"),
+)
+"""The colour keys of the reading aids and what each is called."""
+
+
+class NoteSwatch(QPushButton):
+    """A swatch that opens a colour picker and keeps the colour of one note colour key."""
+
+    chosen = Signal()
+    """A colour was picked and kept."""
+
+    def __init__(self, key: str, title: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.key = key
+        self.title = title
+        self.setAccessibleName(title)
+        self.setFixedWidth(64)
+        self.clicked.connect(self._pick)
+        self.show_colour()
+
+    def show_colour(self) -> None:
+        """Draw the swatch in the colour now kept."""
+        swatch = QPixmap(40, 16)
+        swatch.fill(QColor(settings.note_colour(self.key)))
+        self.setIcon(QIcon(swatch))
+        self.setIconSize(QSize(40, 16))
+
+    def _pick(self) -> None:
+        colour = QColorDialog.getColor(QColor(settings.note_colour(self.key)), self, self.title)
+        if colour.isValid():
+            settings.put(settings.NOTES_COLOUR + self.key, colour.name())
+            self.show_colour()
+            self.chosen.emit()
+
+
 class OptionsDialog(QDialog):
     """Changes take effect at once and are kept. Pages on the left, content on the right."""
 
+    note_colours_changed = Signal()
+    """A reading aid (coloured accidentals or note names) or one of its colours changed."""
     theme_changed = Signal(str)
     score_theme_changed = Signal(str)
     spacing_changed = Signal()
@@ -415,6 +456,43 @@ class OptionsDialog(QDialog):
             settings.CONSTANT_SPEED, _("Space the notes by time, so the cursor moves at one speed")
         )
         lay.addWidget(self.constant)
+        lay.addWidget(self._reading_aids())
+
+    def _reading_aids(self) -> QGroupBox:
+        """Colour the notes to read them: sharps and flats, or every note by its name."""
+        box = QGroupBox(_("Colour the notes to read them"))
+        column = QVBoxLayout(box)
+        self.colour_accidentals = self._switch(
+            settings.NOTES_COLOUR_ACCIDENTALS, _("Colour sharps and flats")
+        )
+        self.colour_names = self._switch(
+            settings.NOTES_COLOUR_NAMES, _("Colour every note by its name (all the Cs alike…)")
+        )
+        for switch in (self.colour_accidentals, self.colour_names):
+            switch.toggled.connect(lambda _on: self.note_colours_changed.emit())
+        column.addWidget(self.colour_accidentals)
+        column.addWidget(self.colour_names)
+        grid = QHBoxLayout()
+        self.note_swatches: list[NoteSwatch] = []
+        for key, label in NOTE_COLOUR_LABELS:
+            swatch = NoteSwatch(key, _(label))
+            swatch.chosen.connect(self.note_colours_changed)
+            self.note_swatches.append(swatch)
+            cell = QVBoxLayout()
+            name = QLabel(_(label))
+            name.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            cell.addWidget(name)
+            cell.addWidget(swatch)
+            grid.addLayout(cell)
+        grid.addStretch(1)
+        column.addLayout(grid)
+        note = QLabel(
+            _("An altered note takes its accidental's colour; the others take their name's.")
+        )
+        note.setWordWrap(True)
+        note.setProperty("role", "caption")
+        column.addWidget(note)
+        return box
 
     def _view_mode_chosen(self, button: QAbstractButton, on: bool) -> None:
         if on:

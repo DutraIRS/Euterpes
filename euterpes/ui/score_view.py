@@ -46,6 +46,8 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QSizePolicy, QStyle, QWidget
 
+from euterpes import settings
+from euterpes.core import note_colours
 from euterpes.core.engraving import (
     Anchor,
     Box,
@@ -216,6 +218,9 @@ class ScoreView(QWidget):
         self._selected: frozenset[int] = frozenset()
         self._awaited: frozenset[int] = frozenset()
         self._marks: Mapping[int, Verdict] = {}
+        self._reading_aids = (False, False)
+        """Whether sharps and flats, and whether note names, are coloured."""
+        self._note_colours: dict[tuple[int, int], QColor] = {}
         self._drag: _Drag | None = None
         self._band: tuple[QPointF, QPointF, bool] | None = None
         self._pan: tuple[QPointF, int, int] | None = None
@@ -261,7 +266,24 @@ class ScoreView(QWidget):
         self._seconds_at = seconds_at
         self.practice.set_score(score, seconds_at)
         self._pinned_bar = None
+        self._colour_notes()
         self._relayout()
+
+    def set_reading_aids(self, accidentals: bool, names: bool) -> None:
+        """Colour sharps and flats, and/or every note by its name, in the colours of Options."""
+        self._reading_aids = (accidentals, names)
+        self._colour_notes()
+        self.update()
+
+    def _colour_notes(self) -> None:
+        """Work out each note's colour once, not at every paint."""
+        accidentals, names = self._reading_aids
+        if self._score is None or not (accidentals or names):
+            self._note_colours = {}
+            return
+        palette = {key: QColor(settings.note_colour(key)) for key in note_colours.KEYS}
+        keys = note_colours.note_keys(self._score, accidentals, names)
+        self._note_colours = {note: palette[key] for note, key in keys.items()}
 
     def tick_animation(self) -> None:
         """Redraw while something moves on its own: the awaited chord, a note bursting."""
@@ -768,7 +790,7 @@ class ScoreView(QWidget):
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
         events.update(dict.fromkeys(self._selected | self._hover, current.q("highlight")))
         scales = self.practice.scales(self._cursor, self._awaited)
-        return Colours(current.q("paper"), current.q("ink"), events, scales)
+        return Colours(current.q("paper"), current.q("ink"), events, scales, self._note_colours)
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the sheets, the music that shows, the cursor and the held signs."""
