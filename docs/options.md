@@ -20,6 +20,7 @@
 - **Paper**, sideways or not, or a **custom** size; **page margins**; the **space between lines of music**, **between staves**, **between title and subtitle** and **above the composer**. The page view and a PDF export follow them.
 - **Show the score as** one long scroll, pages one at a time, or one line with the music moving past the cursor.
 - **Space the notes by time**, so the cursor moves at one speed.
+- **Colour the notes to read them**: *Colour sharps and flats* paints every altered note — its head, sign, stem, flag, dots and its own stretch of a beam — in the sharps' or flats' colour; *Colour every note by its name* paints every C, D and so on in a colour of its own. A note in a chord keeps its colour to its own head unless every note of the chord shares it. Each colour can be changed with a swatch.
 
 ## Practice
 

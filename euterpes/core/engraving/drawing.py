@@ -842,8 +842,8 @@ class SystemDrawer:
             stem_end = high - GRACE_STEM if up else low + GRACE_STEM
         self._add(Line(x_stem, low - 0.1 if up else low + 0.1, x_stem, stem_end, _STEM, event.id))
         if beamed and rank == len(siblings) - 1:
-            first = x_of(0) + width / 2 - _STEM / 2
-            self._grace_beams(event, first, x_stem, stem_end, siblings)
+            stems_x = [x_of(index) + width / 2 - _STEM / 2 for index in range(len(siblings))]
+            self._grace_beams(siblings, stems_x, stem_end)
         elif not beamed:
             self._grace_flag(event, x_stem, stem_end, up)
         if event.grace_slash and (not beamed or rank == 0):
@@ -868,15 +868,25 @@ class SystemDrawer:
             x = x_stem - _STEM / 2 - anchor[0]
             self._add(Glyph(x, stem_end - anchor[1], flag, GRACE_SCALE, event.id))
 
-    def _grace_beams(
-        self, event: Event, first: float, last: float, y: float, siblings: list[Event]
-    ) -> None:
-        """The beams of a group of grace notes, from the first stem to the last."""
+    def _grace_beams(self, siblings: list[Event], stems_x: list[float], y: float) -> None:
+        """The beams of a group of grace notes: a segment for each, meeting between the stems."""
         thickness = _BEAM * GRACE_SCALE
+        bounds = [
+            stems_x[0],
+            *((stems_x[i] + stems_x[i + 1]) / 2 for i in range(len(stems_x) - 1)),
+            stems_x[-1],
+        ]
         for level in range(min(beam_count(other.duration) for other in siblings)):
             top = y + level * BEAM_STEP * GRACE_SCALE
-            corners = ((first, top), (last, top), (last, top + thickness), (first, top + thickness))
-            self._add(Polygon(corners, event.id))
+            for index, event in enumerate(siblings):
+                left, right = bounds[index], bounds[index + 1]
+                corners = (
+                    (left, top),
+                    (right, top),
+                    (right, top + thickness),
+                    (left, top + thickness),
+                )
+                self._add(Polygon(corners, event.id))
 
     def _rest(self, item: Placed, centre: float, glyph: str, position: int) -> None:
         number = item.voice.number
@@ -1014,7 +1024,22 @@ class SystemDrawer:
                     x1 = x2 - BEAMLET
                 else:
                     x2 = x1 + BEAMLET
-            self._add(self._beam_polygon(x1, x2, beam_y, offset, inward, group[run[0]].id))
+                self._add(self._beam_polygon(x1, x2, beam_y, offset, inward, group[run[0]].id))
+                continue
+            # A segment for each note, ending halfway to the next, so each can take its own
+            # note's colour while the run still reads as one beam.
+            bounds = [x1, *((stems[i].x + stems[i + 1].x) / 2 for i in range(run[0], run[-1])), x2]
+            for segment, here in enumerate(range(run[0], run[-1] + 1)):
+                self._add(
+                    self._beam_polygon(
+                        bounds[segment],
+                        bounds[segment + 1],
+                        beam_y,
+                        offset,
+                        inward,
+                        group[here].id,
+                    )
+                )
 
     def _beam_polygon(
         self, x1: float, x2: float, beam_y: _BeamLine, offset: float, inward: float, event_id: int

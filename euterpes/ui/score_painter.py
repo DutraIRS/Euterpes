@@ -76,6 +76,9 @@ class Colours:
     notes: Mapping[tuple[int, int], QColor] = field(default_factory=dict)
     """Colours of single notes, by (event id, note of the chord): their heads and accidentals,
     under the colours of ``events`` (a selection or a practice mark wins)."""
+    note_events: Mapping[int, QColor] = field(default_factory=dict)
+    """Colour of an event's shared parts (stem, flag, dots, its stretch of a beam), when every
+    note of it takes the same colour."""
 
 
 def grown(glyph: Glyph, factor: float) -> Glyph:
@@ -85,6 +88,41 @@ def grown(glyph: Glyph, factor: float) -> Glyph:
 
 
 PRINT = Colours(QColor("#ffffff"), QColor("#000000"), {})
+
+
+def _ink(item: Primitive, colours: Colours) -> QColor:
+    """The colour one primitive is painted in: a mark's, a reading aid's, or the ink."""
+    if item.event_id is None:
+        return colours.ink
+    colour = colours.events.get(item.event_id, colours.ink)
+    if not colours.notes or item.event_id in colours.events:
+        return colour
+    if (
+        isinstance(item, Glyph)
+        and item.note is not None
+        and item.name.startswith(("notehead", "accidental"))
+    ):
+        return colours.notes.get((item.event_id, item.note), colour)
+    if item.event_id in colours.note_events and _note_part(item):
+        return colours.note_events[item.event_id]
+    return colour
+
+
+def _note_part(item: Primitive) -> bool:
+    """Whether a primitive is a part one event keeps to itself: stem, flag, dots or beam segment.
+
+    Beams are drawn as a segment for each note, meeting halfway to the next, so a coloured note
+    beside a plain one paints only its own stretch of the beam.
+    """
+    if isinstance(item, Glyph):
+        return item.name.startswith("flag") or item.name == "augmentationDot"
+    if isinstance(item, Polygon):
+        return True
+    return (
+        isinstance(item, Line)
+        and item.x1 == item.x2
+        and item.width == metrics.default("stemThickness")
+    )
 """Black on white, for files and paper."""
 
 
@@ -117,17 +155,7 @@ class ScorePainter:
 
     def primitive(self, painter: QPainter, item: Primitive, zoom: float, colours: Colours) -> None:
         """Paint one primitive."""
-        colour = colours.ink
-        if item.event_id is not None:
-            colour = colours.events.get(item.event_id, colours.ink)
-            if (
-                colours.notes
-                and isinstance(item, Glyph)
-                and item.note is not None
-                and item.event_id not in colours.events
-                and item.name.startswith(("notehead", "accidental"))
-            ):
-                colour = colours.notes.get((item.event_id, item.note), colour)
+        colour = _ink(item, colours)
         if isinstance(item, Glyph):
             grow = colours.scales.get(item.event_id, 1.0) if item.event_id is not None else 1.0
             if grow != 1.0 and item.name.startswith("notehead"):

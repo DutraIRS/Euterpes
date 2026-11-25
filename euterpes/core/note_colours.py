@@ -44,3 +44,19 @@ def note_keys(score: Score, accidentals: bool, names: bool) -> dict[tuple[int, i
             elif names:
                 found[(event.id, index)] = NAME_PREFIX + NAMES[pitch.step]
     return found
+
+
+def event_keys(score: Score, accidentals: bool, names: bool) -> dict[int, str]:
+    """The colour key of a whole event, when every note of it takes the same one.
+
+    The parts an event's notes share — the stem, a flag, the dots — may be coloured only then:
+    a stem shared with a plainer note (a chord of F sharp and A) stays in ink. Beams are drawn
+    as a segment for each note, so a coloured note paints only its own stretch of the beam.
+    """
+    keys = note_keys(score, accidentals, names)
+    found: dict[int, str] = {}
+    for event in score.events():
+        own = [keys.get((event.id, index)) for index in range(len(event.notes))]
+        if own and own[0] is not None and all(key == own[0] for key in own):
+            found[event.id] = own[0]
+    return found

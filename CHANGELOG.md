@@ -8,6 +8,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Colour the notes, whole** (user report: only the head was painted). In the *Colour the notes
+  to read them* modes the colour now paints the whole note: head, accidental, stem, flag, dots
+  and the note's own stretch of a beam — a beam between a coloured note and a plain one is
+  coloured under the coloured note only (beams are drawn as a segment for each note, meeting
+  halfway to the next, on single and double beams alike), and a tied pair of coloured eighths
+  gets a fully coloured beam. A chord whose notes do not all share the colour keeps it to its
+  own heads and signs, its stem in ink. To check: Options ▸ Score view ▸ Colour sharps and
+  flats, on a score with beamed and flagged notes.
 - Small fixes of 2026-11-25 (menus and buttons): the Export button no longer draws a drop-down
   arrow beside its text (Import and Record have none); Help shows *Restart the Adventure* only
   while the adventure is under way, when it differs from *Orpheus' Journey*; *Playback ▸ Mute or

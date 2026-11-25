@@ -222,6 +222,7 @@ class ScoreView(QWidget):
         self._reading_aids = (False, False)
         """Whether sharps and flats, and whether note names, are coloured."""
         self._note_colours: dict[tuple[int, int], QColor] = {}
+        self._note_event_colours: dict[int, QColor] = {}
         self._drag: _Drag | None = None
         self._band: tuple[QPointF, QPointF, bool] | None = None
         self._pan: tuple[QPointF, int, int] | None = None
@@ -281,10 +282,13 @@ class ScoreView(QWidget):
         accidentals, names = self._reading_aids
         if self._score is None or not (accidentals or names):
             self._note_colours = {}
+            self._note_event_colours = {}
             return
         palette = {key: QColor(settings.note_colour(key)) for key in note_colours.KEYS}
         keys = note_colours.note_keys(self._score, accidentals, names)
         self._note_colours = {note: palette[key] for note, key in keys.items()}
+        events = note_colours.event_keys(self._score, accidentals, names)
+        self._note_event_colours = {event: palette[key] for event, key in events.items()}
 
     def tick_animation(self) -> None:
         """Redraw while something moves on its own: the awaited chord, a note bursting."""
@@ -799,7 +803,14 @@ class ScoreView(QWidget):
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
         events.update(dict.fromkeys(self._selected | self._hover, current.q("highlight")))
         scales = self.practice.scales(self._cursor, self._awaited)
-        return Colours(current.q("paper"), current.q("ink"), events, scales, self._note_colours)
+        return Colours(
+            current.q("paper"),
+            current.q("ink"),
+            events,
+            scales,
+            self._note_colours,
+            self._note_event_colours,
+        )
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the sheets, the music that shows, the cursor and the held signs."""
