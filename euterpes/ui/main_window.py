@@ -295,6 +295,8 @@ class MainWindow(QMainWindow):
         )
         self._staff_editor.seek = self._seek_unless_playing
         self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
+        self._staff_editor.lyrics_requested.connect(self._lyrics.start)
+        self._staff_editor.armed_changed.connect(self._on_armed_changed)
         self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
         self._library_page = LibraryPage(pdf_pages)
@@ -754,12 +756,16 @@ class MainWindow(QMainWindow):
         )
 
     def type_lyrics(self) -> None:
-        """Open the box for words under the selected note."""
-        selected = self._staff_editor.selected
-        if selected is None:
-            self.flash(_("Click a note first; its words are typed under it"))
-            return
-        self._lyrics.start(selected[0])
+        """Open the box for words under the selected note, or arm it for the next clicked note."""
+        self._staff_editor.command("lyrics")
+
+    def _on_armed_changed(self, armed: str | None) -> None:
+        """Keep the ribbon button pressed in while the tool is waiting for a note."""
+        button = self.tool_button("lyrics")
+        if button is not None:
+            is_armed = armed == "lyrics"
+            button.setCheckable(is_armed)
+            button.setChecked(is_armed)
 
     def _sing(self, edit: TextEdit) -> None:
         """Make an edit of the lyrics as one Undo step, and read the score again."""
@@ -1412,7 +1418,11 @@ class MainWindow(QMainWindow):
         self._bar.show_state(playing, where)
         ticking = self._player.pulse_running or (playing and self._metronome.on)
         swinging = ticking and self._show_pendulum
-        self._bar.set_swing(self._player.swing() if swinging else None, swinging)
+        self._bar.set_swing(
+            self._player.swing() if swinging else None,
+            swinging,
+            side=self._metronome.pendulum.side,
+        )
 
     # The microphone and the sound ---------------------------------------------------------------
 

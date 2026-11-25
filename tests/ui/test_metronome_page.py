@@ -229,6 +229,12 @@ def test_the_ball_rests_against_the_wall_on_a_click_and_paints_lit_walls(qt):
 
     view = BallView()
     box = QRectF(0, 0, 400, 200)
+    view.set_swing(Swing(0.0, 1, True), 4)
+    left_x = view.ball_x(box)
+    view.set_swing(Swing(1.0, 2, False), 4)
+    right_x = view.ball_x(box)
+    assert left_x < 200 < right_x  # left wall on beat 0 (matching wall_flash side 0), right on beat 1
+
     for beats in (0.0, 0.1, 1.0, 1.1, 1.5):
         view.set_swing(Swing(beats, 1, True), 4)
         image = QImage(400, 200, QImage.Format.Format_ARGB32)
@@ -237,3 +243,24 @@ def test_the_ball_rests_against_the_wall_on_a_click_and_paints_lit_walls(qt):
         view.draw(painter, box)
         painter.end()
         assert not image.isNull()
+
+
+def test_clicking_the_slider_track_jumps_to_that_tempo(qt):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QMouseEvent
+
+    from euterpes.ui.metronome_page import JumpSlider
+
+    slider = JumpSlider(Qt.Orientation.Horizontal)
+    slider.setRange(40, 240)
+    slider.resize(200, 30)
+    slider.setValue(40)
+    event = QMouseEvent(
+        QMouseEvent.Type.MouseButtonPress,
+        QPointF(170, 15),
+        Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    slider.mousePressEvent(event)
+    assert slider.value() > 180

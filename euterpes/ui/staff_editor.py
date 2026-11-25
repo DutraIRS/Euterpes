@@ -85,6 +85,12 @@ class StaffEditor(QObject):
     edited = Signal()
     """An edit was made."""
 
+    lyrics_requested = Signal(int)
+    """Start typing lyrics on an event, by id."""
+
+    armed_changed = Signal(object)
+    """The armed command changed (command string or None)."""
+
     def __init__(
         self,
         view: ScoreView,
@@ -153,6 +159,7 @@ class StaffEditor(QObject):
         if self.armed is not None:
             command, self.armed = self.armed, None
             self._palette.set_armed(None)
+            self.armed_changed.emit(None)
             self.command(command)
 
     def _choose(self, ids: list[int]) -> None:
@@ -326,6 +333,7 @@ class StaffEditor(QObject):
         elif self.selected is None and _armable(command):
             self.armed = command
             self._palette.set_armed(command)
+            self.armed_changed.emit(command)
             self._flash(_("Now click the note it goes on (Esc to cancel)"))
         elif self.selected is None:
             self._flash(_("Click a note first, then choose what to do with it"))
@@ -336,6 +344,7 @@ class StaffEditor(QObject):
         if self.armed is not None:
             self.armed = None
             self._palette.set_armed(None)
+            self.armed_changed.emit(None)
 
     def _on_selection(self, command: str, event_id: int, note: int) -> None:
         """Apply a command to the selection: all of it, or the one note clicked."""
@@ -359,6 +368,8 @@ class StaffEditor(QObject):
             self._edit(set_text_mark, event_id, rehearsal_markup(self._document().score))
         elif word == "tempo":
             self._edit(set_tempo, event_id, *_tempo_of(argument))
+        elif command == "lyrics":
+            self.lyrics_requested.emit(event_id)
         else:
             self._marking(command, word, argument)
 
@@ -619,7 +630,7 @@ def shown(pitch: Pitch) -> str:
 
 _ARMABLE = frozenset(
     {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
-    | {"dot", "tie"}
+    | {"dot", "tie", "lyrics"}
 )
 _ARMABLE_WORDS = frozenset(
     {"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal", "tempo"}

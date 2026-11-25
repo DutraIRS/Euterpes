@@ -105,3 +105,27 @@ def test_a_note_under_a_slur_cannot_take_its_own_syllable():
 
     with pytest.raises(EditError):
         _edit_syllable(r"{ c'4( d') }", 1, "la")
+
+
+def test_find_singable_note_resolves_slurred_tied_and_rest_events():
+    from euterpes.core.lilypond.lyric_edits import find_singable_note
+
+    doc = parse(r"\relative c' { c4 d~ d e( f) | r g }")
+    events = list(doc.score.events())
+    c4, d4_1, d4_2, e4, f4, rest, g4 = events
+
+    notes, target = find_singable_note(doc, c4.id)
+    assert target == c4.id
+    assert notes == [c4.id, d4_1.id, e4.id, g4.id]
+
+    # Tied note resolves to first note of tie
+    _notes, target = find_singable_note(doc, d4_2.id)
+    assert target == d4_1.id
+
+    # Slurred note resolves to first note of slur
+    _notes, target = find_singable_note(doc, f4.id)
+    assert target == e4.id
+
+    # Rest resolves to closest preceding singable note
+    _notes, target = find_singable_note(doc, rest.id)
+    assert target == e4.id

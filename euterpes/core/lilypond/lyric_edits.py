@@ -47,6 +47,39 @@ def singable_notes(document: Document, event_id: int) -> list[int]:
     return [event.id for event in singable(voice.events)] if voice is not None else []
 
 
+def find_singable_note(document: Document, event_id: int) -> tuple[list[int], int | None]:
+    """The singable notes of an event's voice (or score), and the note id closest to event_id.
+
+    If event_id itself is singable, it is returned as the second element.
+    If event_id is in a voice but is slurred, tied, a rest, or grace note, the preceding
+    singable note taking that syllable/melisma is returned.
+    """
+    notes = singable_notes(document, event_id)
+    if event_id in notes:
+        return notes, event_id
+
+    voice = next(
+        (v for staff in document.score.staves for v in staff.voices if _holds(v.events, event_id)),
+        None,
+    )
+    if voice is not None and notes:
+        singable_events = singable(voice.events)
+        event = next((e for e in voice.events if e.id == event_id), None)
+        if event is not None:
+            before = [e for e in singable_events if e.onset <= event.onset]
+            target = before[-1].id if before else notes[0]
+            return notes, target
+        return notes, notes[0]
+
+    all_voices = [v for staff in document.score.staves for v in staff.voices]
+    for v in all_voices:
+        v_notes = [e.id for e in singable(v.events)]
+        if v_notes:
+            return v_notes, v_notes[0]
+
+    return [], None
+
+
 def _note(document: Document, event_id: int) -> Event:
     event = next((e for e in document.score.events() if e.id == event_id), None)
     if event is None or event.kind is not EventKind.NOTE or event.span is None:

@@ -66,3 +66,35 @@ def test_escape_leaves_without_singing_and_one_undo_takes_a_syllable_back(window
     QTest.keyClicks(window._lyrics._box, "zz")
     QTest.keyClick(window._lyrics._box, Qt.Key.Key_Escape)
     assert _sung(window)[0] == []
+
+
+def test_clicking_lyrics_with_no_selection_arms_it_and_clicking_a_note_opens_entry(window):
+    window._staff_editor.command("cancel")
+    assert window._staff_editor.selected is None
+    button = window.tool_button("lyrics")
+    window.type_lyrics()
+    assert window._staff_editor.armed == "lyrics"
+    if button is not None:
+        assert button.isChecked()
+    first = next(e for e in window._document.score.events() if e.notes)
+    window._view.note_pressed.emit(first.id, 0)
+    assert window._staff_editor.armed is None
+    if button is not None:
+        assert not button.isChecked()
+    assert window._lyrics.active
+    assert window._lyrics._box.isVisible()
+    QTest.keyClick(window._lyrics._box, Qt.Key.Key_Escape)
+
+
+def test_clicking_a_slurred_note_then_lyrics_opens_box_on_slur_start(window):
+    events = [e for e in window._document.score.events() if e.notes]
+    # TUNE is \relative c' { \time 4/4 c4 d e( f) | g1 }
+    # e( f) has e as start of slur (index 2) and f as slurred note (index 3)
+    slurred_note = events[3]
+    window._view.note_pressed.emit(slurred_note.id, 0)
+    window.type_lyrics()
+    assert window._lyrics.active
+    assert window._lyrics._box.isVisible()
+    # Should resolve to start of slur (events[2])
+    assert window._lyrics._note == events[2].id
+    QTest.keyClick(window._lyrics._box, Qt.Key.Key_Escape)

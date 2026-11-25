@@ -346,12 +346,12 @@ class TransportBar(QWidget):
         """The tempo box, for the adventure to point at."""
         return self._tempo
 
-    def set_swing(self, swing: Swing | None, visible: bool) -> None:
+    def set_swing(self, swing: Swing | None, visible: bool, side: float = 1.0) -> None:
         """Swing the pendulum of the metronome button's icon, or stand it upright."""
         if not visible and not self.swinging:
             return  # already upright
         self.swinging = visible
-        self.pendulum.set_swing(swing if visible else None)
+        self.pendulum.set_swing(swing if visible else None, side=side)
         self._metronome.setIcon(QIcon(self._pendulum_picture()))
 
     def _pendulum_picture(self) -> QPixmap:

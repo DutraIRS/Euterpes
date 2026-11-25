@@ -119,9 +119,7 @@ def _metronome(painter: QPainter, size: int) -> None:
         body.lineTo(QPointF(x * s, y * s))
     body.closeSubpath()
     painter.drawPath(body)
-    painter.drawLine(QPointF(10 * s, 15 * s), QPointF(14.2 * s, 4.5 * s))
-    painter.drawLine(QPointF(4.4 * s, 14.2 * s), QPointF(15.6 * s, 14.2 * s))
-    painter.drawEllipse(QPointF(12.4 * s, 9 * s), 1.1 * s, 1.1 * s)
+    painter.drawLine(QPointF(10 * s, 16 * s), QPointF(10 * s, 2.5 * s))
 
 
 def _fork(painter: QPainter, size: int) -> None:

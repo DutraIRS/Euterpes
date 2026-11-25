@@ -58,10 +58,26 @@ class PendulumView(QWidget):
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
             self.setCursor(Qt.CursorShape.OpenHandCursor)  # the stick can be taken and dragged
 
-    def set_swing(self, swing: Swing | None, per_minute: float | None = None) -> None:
+    @property
+    def side(self) -> float:
+        """Which end the swing starts from: 1 the right, -1 the left."""
+        return self._side
+
+    @side.setter
+    def side(self, value: float) -> None:
+        self._side = value
+
+    def set_swing(
+        self,
+        swing: Swing | None,
+        per_minute: float | None = None,
+        side: float | None = None,
+    ) -> None:
         """Move the stick, or rest it upright with None. ``per_minute`` places the weight."""
         if per_minute is not None:
             self._per_minute = per_minute
+        if side is not None:
+            self._side = side
         if swing != self._swing:
             self._swing = swing
             self.update()

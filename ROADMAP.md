@@ -298,3 +298,15 @@ options is a mess, terribly categorized and hard to navigate, no subsections div
 in practice, the dot ghosts appear as soon as the key is pressed. nice. but the duration ghosts only appear after release, so i dont get the "charging" feel. also why are they below the correct duration bar? make this very charging bar-like
 
 when the app boots for the first time, propose to the user a few configurations he may set, and explain what they mean. this should be a pop up window guiding the initial setup. like "woud u like to set up your program or skip for now?" if yes, page 1: "should we use A B C or Do Re Mi for note names?" etc for the important settings. JUST ONCE, IN THE FIRST LAUNCH, IN THE MAIN PAGE, NO CLUTTERING THE USER WITH ADOBE LIKE ONE THOUSAND POP UPS. the intro quest should stay in its lower right corner waiting for this quietly. (hm maybe its too clutered to have both the intro and this pop up, maybe this should be the first task of the intro quest? or the last?)
+
+i should be able to click the metronome slider bar and have the pointer jump to that position
+
+in metronome page, the lower bar metronome and the big metronome need to swing in the same direction
+
+the swinging ball view highlights the wall that was NOT hit? lol
+
+in nav rail, use the correct metronome icon
+
+i think i thought of a way we can keep text as source of truth while implementing all the features we want without abandoning .ly as default. what if we used lilypond comments to store latex commands/our custom commands? is this a terrible idea? our parser/builder/compiler/interpreter/whatever is the right name can check if a comment is a real comment or a hiding command and apply it. lilypond will still have all features it can support and we can convert to latex, jpg etc carrying to them all the features they can handle. is this a bad choice?
+
+go over each page and subpath in the application and evaluate critically the design, accessibility, ux etc. could you understand it if you where an old music teacher with limited tech skills? then draft an anti-regression document detailing in excrutiating detail how each element should behave, how interactions should work, and what the expected outcomes are for every possible user action. this document should serve as a reference to ensure that future changes do not break the established user experience. (UML?)

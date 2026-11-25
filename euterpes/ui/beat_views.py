@@ -125,21 +125,27 @@ class BallView(BeatView):
     The wall it touches lights up and fades.
     """
 
+    def ball_x(self, box: QRectF) -> float:
+        """Where the ball sits horizontally in ``box``, touching one wall on each click."""
+        radius = min(box.height() * 0.12, box.width() * 0.06)
+        wall = 2.0
+        left, right = box.left() + radius + wall / 2, box.right() - radius - wall / 2
+        if self._swing is None:
+            return (left + right) / 2
+        return (left + right) / 2 - (right - left) / 2 * math.cos(math.pi * self._swing.beats)
+
     def draw(self, painter: QPainter, box: QRectF) -> None:
         """Draw the box, the wall just hit lit, and the ball where the swing puts it."""
         current = theme.current()
         y = box.center().y()
         radius = min(box.height() * 0.12, box.width() * 0.06)
         wall = 2.0  # the frame's line: the ball stops against its inner edge
-        left, right = box.left() + radius + wall / 2, box.right() - radius - wall / 2
         painter.setPen(QPen(current.q("border_strong"), wall))
         painter.setBrush(current.q("surface_alt"))
         frame = QRectF(box.left(), y - radius - wall / 2, box.width(), 2 * radius + wall)
         painter.drawRoundedRect(frame, 3, 3)
-        if self._swing is None:
-            x = (left + right) / 2
-        else:  # at a wall on every whole beat, like the pendulum, easing through the middle
-            x = (left + right) / 2 + (right - left) / 2 * math.cos(math.pi * self._swing.beats)
+        x = self.ball_x(box)
+        if self._swing is not None:
             side, strength = wall_flash(self._swing.beats)
             if strength > 0.0:
                 lit = QColor(current.q("accent") if self._swing.beat == 1 else current.q("text"))

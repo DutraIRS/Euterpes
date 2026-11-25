@@ -62,16 +62,12 @@ def test_every_note_comes_back_through_musicxml_and_through_text(path):
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
 def test_the_marks_come_back(path):
-    """Slurs, hairpins, pedal, lyrics and words, on spacers too.
-
-    Two may differ: Chopin's text has a slur end with no start, which has nowhere to go, and
-    spacing inside a markup is read again as written.
-    """
+    """Slurs, hairpins, pedal, lyrics and words, on spacers too: every mark comes back (D8)."""
     original, through, back = _both_ways(path.read_text(encoding="utf-8"))
     marks = _marks(original)
     for result in (through, back):
         lost = marks - _marks(result)
-        assert len(lost) <= 2, sorted(lost)[:5]
+        assert not lost, sorted(lost)[:5]
 
 
 def test_lyrics_with_hyphens_extenders_and_two_verses_come_back():

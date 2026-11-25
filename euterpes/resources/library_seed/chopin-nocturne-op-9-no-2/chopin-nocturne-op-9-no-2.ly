@@ -98,7 +98,7 @@ ppt = \markup{ \center-align {\line  { \italic ( \italic più  \dynamic p
 	   \dis
 \did
 	   \once \override TextScript.extra-offset = #'( -5.0 . 2.0 )
-	    bf8-1^\markup{ \bold "Andante ( " \tiny \note-by-number #3 #0 #1 \tiny "=132)"}
+	    bf8-1^\markup{ \bold "Andante (" \tiny \note-by-number #3 #0 #1 \tiny "=132)"}
 		
 	   \once \override TextScript.extra-offset = #'( 0.0 . -4.8 )
 	   g'4.^\markup { \finger "54" }~
@@ -280,12 +280,12 @@ s1  s s s s8 s\pes  \cadenzaOff \bar "|"	%32
 <<{ \oneVoice \stemUp 
 s8  bf,4  s8 bf4 s8 bf4 s8 bf4~
 \stemNeutral
-<ef, bf'>4.)
+<ef, bf'>4.
 
 }
 \\
 { \voiceTwo  \stemDown \slurUp \once \override Slur.extra-offset = #'(0.0 . 2.5) \once \override Slur.positions = #'(-1.0 . -1.0) ef,8^.\ped  ( bf'' bf, ef8 bf' bf,) \once \override Slur.extra-offset = #'(0.0 . 1.0) \once \override Slur.positions = #'(0.0 . 0.5) ef,^. (bf'' bf, ef bf' bf,
-bf'4 s8 )\stemNeutral
+bf'4) s8\stemNeutral
 \clef treble
 <ef bf'>4.
 \clef bass

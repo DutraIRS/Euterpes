@@ -13,6 +13,7 @@ from __future__ import annotations
 import time
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -21,6 +22,8 @@ from PySide6.QtWidgets import (
     QSlider,
     QSpinBox,
     QStackedWidget,
+    QStyle,
+    QStyleOptionSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -50,6 +53,31 @@ def marking(per_minute: float) -> str:
     return next((name for limit, name in MARKINGS if per_minute < limit), "Prestissimo")
 
 
+class JumpSlider(QSlider):
+    """A horizontal slider where a click anywhere on the groove jumps straight to that position."""
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        if event.button() == Qt.MouseButton.LeftButton:
+            opt = QStyleOptionSlider()
+            self.initStyleOption(opt)
+            style = self.style()
+            handle = style.subControlRect(
+                QStyle.ComplexControl.CC_Slider, opt, QStyle.SubControl.SC_SliderHandle, self
+            )
+            if not handle.contains(event.position().toPoint()):
+                groove = style.subControlRect(
+                    QStyle.ComplexControl.CC_Slider, opt, QStyle.SubControl.SC_SliderGroove, self
+                )
+                pos = event.position().x()
+                half = handle.width() / 2.0
+                available = groove.width() - handle.width()
+                fraction = (pos - groove.left() - half) / available if available > 0 else 0.0
+                clamped = min(max(fraction, 0.0), 1.0)
+                val = round(self.minimum() + clamped * (self.maximum() - self.minimum()))
+                self.setValue(val)
+        super().mousePressEvent(event)
+
+
 class MetronomePage(QWidget):
     """Runs the player's stand-alone metronome, shows its pendulum, and sets the score's clicks."""
 
@@ -74,7 +102,7 @@ class MetronomePage(QWidget):
         self._view = QComboBox()
         self._number = QLabel()
         self._word = QLabel()
-        self._slider = QSlider(Qt.Orientation.Horizontal)
+        self._slider = JumpSlider(Qt.Orientation.Horizontal)
         self._beats = QSpinBox()
         self._start = QPushButton(_("Start"))
         self._count_in = QSpinBox()

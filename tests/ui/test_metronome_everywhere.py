@@ -68,3 +68,13 @@ def test_the_tuner_listening_or_sounding_its_tone_stops_the_metronome(window, qt
     shown._metronome.set_on(True)
     shown._tone_toggled(False)
     assert shown.metronome_on, "silencing the tone is not a reason to stop it"
+
+
+def test_both_pendulums_swing_in_the_same_direction(window, qt):
+    shown, _clock = window
+    shown.show_page(METRONOME)
+    shown._metronome.pendulum.side = -1.0
+    shown._metronome._start.click()
+    shown._tick()
+    assert shown._bar.pendulum.side == -1.0
+    assert (shown._metronome.pendulum.angle() < 0) == (shown._bar.pendulum.angle() < 0)

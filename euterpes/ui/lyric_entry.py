@@ -17,7 +17,7 @@ from euterpes.core.engraving.analysis import LYRIC_SIZE
 from euterpes.core.engraving.drawing import LYRIC_TOP
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.lyric_edits import set_syllable, singable_notes
+from euterpes.core.lilypond.lyric_edits import find_singable_note, set_syllable, singable_notes
 from euterpes.core.lilypond.note_edits import EditError
 from euterpes.i18n import _
 from euterpes.ui.score_view import ScoreView
@@ -52,22 +52,33 @@ class LyricEntry(QObject):
 
     def start(self, event_id: int) -> None:
         """Open the box on a note, holding the syllable it already has."""
-        notes = singable_notes(self._document(), event_id)
-        if event_id not in notes:
+        notes, target_id = find_singable_note(self._document(), event_id)
+        if target_id is None:
             self._flash(_("Click a note that takes its own syllable"))
             return
-        self._open(event_id)
+        self._view.select([target_id])
+        self._open(target_id)
         self._flash(_("Type the syllable; Space for the next note, - to join, Enter to stop"))
 
     def _open(self, event_id: int) -> None:
         self._note = event_id
-        event = next(e for e in self._document().score.events() if e.id == event_id)
+        event = next((e for e in self._document().score.events() if e.id == event_id), None)
+        if event is None:
+            self.stop()
+            return
         self._box.setText(event.lyrics[0].text if event.lyrics else "")
         rect = self._view.event_rect(event_id)
         layout = self._view.layout
         if rect is None or layout is None:
+            self.stop()
             return
-        system = next(s for s in layout.systems if s.start <= event.onset < s.end)
+        system = next(
+            (s for s in layout.systems if s.start <= event.onset <= s.end),
+            layout.systems[0] if layout.systems else None,
+        )
+        if system is None:
+            self.stop()
+            return
         z = self._view.zoom
         tops = [self._view.view_point(0, top).y() for top in system.staff_tops]
         # The note's staff: the lowest top line not far below the note itself.
