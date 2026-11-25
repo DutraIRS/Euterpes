@@ -5,12 +5,6 @@
    "euterpes/ui/recording_dialog.py:82"
   ]
  },
- " bars": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/metronome_page.py:166"
-  ]
- },
  "&About {name}": {
   "plural": null,
   "where": [
@@ -696,10 +690,16 @@
    "euterpes/ui/main_window.py:573"
   ]
  },
+ "Bars of clicks before the music starts": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/metronome_page.py:164"
+  ]
+ },
  "Bars of clicks before the music starts; 0 starts it at once": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:167"
+   "euterpes/ui/metronome_page.py:169"
   ]
  },
  "Bars of clicks before the music starts; 0 starts it at once.": {
@@ -1169,12 +1169,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/transport_bar.py:278"
-  ]
- },
- "Count-in ": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/metronome_page.py:165"
   ]
  },
  "Count-in before playing, in bars": {
@@ -2066,7 +2060,7 @@
    "euterpes/ui/transpose_dialog.py:96"
   ]
  },
- "it clicks along, at the score's tempo;": {
+ "it clicks along at the score's tempo.": {
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:160"
@@ -2644,6 +2638,7 @@
  "None": {
   "plural": null,
   "where": [
+   "euterpes/ui/metronome_page.py:168",
    "euterpes/ui/titles_dialog.py:26",
    "euterpes/ui/transport_bar.py:281"
   ]
@@ -3949,7 +3944,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:79",
-   "euterpes/ui/metronome_page.py:264",
+   "euterpes/ui/metronome_page.py:266",
    "euterpes/ui/recording_dialog.py:90"
   ]
  },
@@ -3993,7 +3988,7 @@
  "Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:264",
+   "euterpes/ui/metronome_page.py:266",
    "euterpes/ui/practice_panel.py:327"
   ]
  },
@@ -5466,7 +5461,7 @@
  "{tempo} a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:213"
+   "euterpes/ui/metronome_page.py:215"
   ]
  },
  "{value} is not a note value": {
