@@ -8,181 +8,181 @@
  "&About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:887"
+   "euterpes/ui/main_window.py:890"
   ]
  },
  "&Copy notes": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:811"
+   "euterpes/ui/main_window.py:814"
   ]
  },
  "&Documentation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:878"
+   "euterpes/ui/main_window.py:881"
   ]
  },
  "&Edit": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:803"
+   "euterpes/ui/main_window.py:806"
   ]
  },
  "&File": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:791"
+   "euterpes/ui/main_window.py:794"
   ]
  },
  "&Follow the cursor on one line": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:846"
+   "euterpes/ui/main_window.py:849"
   ]
  },
  "&Help": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:875"
+   "euterpes/ui/main_window.py:878"
   ]
  },
  "&Import…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:797"
+   "euterpes/ui/main_window.py:800"
   ]
  },
  "&Library": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:825"
+   "euterpes/ui/main_window.py:828"
   ]
  },
  "&Lyrics": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:818"
+   "euterpes/ui/main_window.py:821"
   ]
  },
  "&Metronome": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:824"
+   "euterpes/ui/main_window.py:827"
   ]
  },
  "&New": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:792"
+   "euterpes/ui/main_window.py:795"
   ]
  },
  "&Open…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:793"
+   "euterpes/ui/main_window.py:796"
   ]
  },
  "&Options…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:886"
+   "euterpes/ui/main_window.py:889"
   ]
  },
  "&Paste notes": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:813"
+   "euterpes/ui/main_window.py:816"
   ]
  },
  "&Play or pause": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:867"
+   "euterpes/ui/main_window.py:870"
   ]
  },
  "&Playback": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:866"
+   "euterpes/ui/main_window.py:869"
   ]
  },
  "&Practice": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:820"
+   "euterpes/ui/main_window.py:823"
   ]
  },
  "&Quit": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:802"
+   "euterpes/ui/main_window.py:805"
   ]
  },
  "&Record from keyboard or microphone…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:799"
+   "euterpes/ui/main_window.py:802"
   ]
  },
  "&Redo": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:806"
+   "euterpes/ui/main_window.py:809"
   ]
  },
  "&Restart practice": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:869"
+   "euterpes/ui/main_window.py:872"
   ]
  },
  "&Save": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:794"
+   "euterpes/ui/main_window.py:797"
   ]
  },
  "&Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:868"
+   "euterpes/ui/main_window.py:871"
   ]
  },
  "&Theme": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:850"
+   "euterpes/ui/main_window.py:853"
   ]
  },
  "&Transpose…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:817"
+   "euterpes/ui/main_window.py:820"
   ]
  },
  "&Tuner": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:820"
+   "euterpes/ui/main_window.py:823"
   ]
  },
  "&Undo": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:805"
+   "euterpes/ui/main_window.py:808"
   ]
  },
  "&View": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:819"
+   "euterpes/ui/main_window.py:822"
   ]
  },
  "&Write": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:820"
+   "euterpes/ui/main_window.py:823"
   ]
  },
  "\\\\ separates voices only inside << >>": {
@@ -404,7 +404,7 @@
  "A staff of the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:118"
+   "euterpes/ui/instruments_dialog.py:117"
   ]
  },
  "A tempo: back to the tempo": {
@@ -434,7 +434,7 @@
  "A4 =": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:250"
+   "euterpes/ui/tuner.py:260"
   ]
  },
  "about {megabytes} MB · {licence}": {
@@ -446,7 +446,7 @@
  "About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1889"
+   "euterpes/ui/main_window.py:1892"
   ]
  },
  "Accelerando: speeding up": {
@@ -488,7 +488,7 @@
  "Add a soundfont under Options ▸ Sound to give the tone an instrument's sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:456"
+   "euterpes/ui/tuner.py:475"
   ]
  },
  "Add a soundfont…": {
@@ -500,37 +500,37 @@
  "Add a staff for an instrument, beside the others": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:644"
+   "euterpes/ui/main_window.py:647"
   ]
  },
  "Add an instrument": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:111"
+   "euterpes/ui/instruments_dialog.py:110"
   ]
  },
  "Add instrument": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:643"
+   "euterpes/ui/main_window.py:646"
   ]
  },
  "Add instruments to the score, see whether each staff fits what its instrument can play, and save one staff as a part of its own. Every change is made in the text, so Undo takes it back.": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:101"
+   "euterpes/ui/instruments_dialog.py:100"
   ]
  },
  "Add staff": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:77"
+   "euterpes/ui/instruments_dialog.py:76"
   ]
  },
  "Add to &library…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:798"
+   "euterpes/ui/main_window.py:801"
   ]
  },
  "Add to library": {
@@ -543,7 +543,7 @@
  "Added a staff for {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1724"
+   "euterpes/ui/main_window.py:1727"
   ]
  },
  "Added {name} to the library": {
@@ -615,7 +615,7 @@
  "Any note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:163"
+   "euterpes/ui/tuner.py:164"
   ]
  },
  "Any octave counts": {
@@ -645,7 +645,7 @@
  "As one long scroll": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:683"
+   "euterpes/ui/main_window.py:686"
   ]
  },
  "At the foot of the stair, under the pale sun of the underworld, a river runs two ways: slow and wide, fast and white.": {
@@ -675,7 +675,7 @@
  "Auto-break lines to fit the panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:389"
+   "euterpes/ui/main_window.py:392"
   ]
  },
  "Automatic ({ms} ms)": {
@@ -699,13 +699,13 @@
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1336"
+   "euterpes/ui/main_window.py:1339"
   ]
  },
  "Bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:582"
+   "euterpes/ui/main_window.py:585"
   ]
  },
  "Bars of clicks before the music starts": {
@@ -741,7 +741,7 @@
  "Bass guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:165"
+   "euterpes/ui/tuner.py:166"
   ]
  },
  "Beats per bar": {
@@ -808,7 +808,7 @@
  "Bring in MusicXML, MIDI, a scan or a recording": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:513"
+   "euterpes/ui/main_window.py:516"
   ]
  },
  "Browse the pieces kept in your library": {
@@ -881,7 +881,7 @@
  "Cello": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:169"
+   "euterpes/ui/tuner.py:170"
   ]
  },
  "Change the pedal: lift it and press it again": {
@@ -899,7 +899,7 @@
  "Change the title, the subtitle and the composer (or double-click them)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:612"
+   "euterpes/ui/main_window.py:615"
   ]
  },
  "Change…": {
@@ -924,20 +924,20 @@
  "Check for updates at startup": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:879",
+   "euterpes/ui/main_window.py:882",
    "euterpes/ui/settings_dialog.py:368"
   ]
  },
  "Check range": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:84"
+   "euterpes/ui/instruments_dialog.py:83"
   ]
  },
  "Check ranges…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:652"
+   "euterpes/ui/main_window.py:655"
   ]
  },
  "Choose a library…": {
@@ -999,7 +999,7 @@
  "Click a note first; its words are typed under it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:717"
+   "euterpes/ui/main_window.py:720"
   ]
  },
  "Click a note first; new notes are written after it": {
@@ -1047,7 +1047,7 @@
  "Clipboard": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:541"
+   "euterpes/ui/main_window.py:544"
   ]
  },
  "Close": {
@@ -1088,7 +1088,7 @@
  "Compare with the chosen note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:196"
+   "euterpes/ui/tuner.py:197"
   ]
  },
  "Composer": {
@@ -1125,7 +1125,7 @@
  "Copy": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:560"
+   "euterpes/ui/main_window.py:563"
   ]
  },
  "Copy notes from one staff at a time": {
@@ -1149,7 +1149,7 @@
  "Copy the selected notes (Ctrl+C)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:562"
+   "euterpes/ui/main_window.py:565"
   ]
  },
  "Could not copy this file: {reason}": {
@@ -1185,14 +1185,14 @@
  "Could not open {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1510",
+   "euterpes/ui/main_window.py:1513",
    "euterpes/ui/practice_controller.py:170"
   ]
  },
  "Could not save {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1568"
+   "euterpes/ui/main_window.py:1571"
   ]
  },
  "Could not use this file: {reason}": {
@@ -1208,9 +1208,9 @@
   "plural": null,
   "where": [
    "euterpes/ui/lilypond_controller.py:175",
-   "euterpes/ui/main_window.py:1602",
-   "euterpes/ui/main_window.py:1628",
-   "euterpes/ui/main_window.py:1754"
+   "euterpes/ui/main_window.py:1605",
+   "euterpes/ui/main_window.py:1631",
+   "euterpes/ui/main_window.py:1757"
   ]
  },
  "Count-in": {
@@ -1252,19 +1252,19 @@
  "Ctrl+Minus": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:837"
+   "euterpes/ui/main_window.py:840"
   ]
  },
  "Ctrl+Plus": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:831"
+   "euterpes/ui/main_window.py:834"
   ]
  },
  "Cu&t notes": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:812"
+   "euterpes/ui/main_window.py:815"
   ]
  },
  "Cursor emoji": {
@@ -1306,13 +1306,13 @@
  "Cut": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:554"
+   "euterpes/ui/main_window.py:557"
   ]
  },
  "Cut the selected notes (Ctrl+X)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:556"
+   "euterpes/ui/main_window.py:559"
   ]
  },
  "D major or B minor: two sharps": {
@@ -1324,7 +1324,7 @@
  "D&uplicate notes": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:814"
+   "euterpes/ui/main_window.py:817"
   ]
  },
  "Da capo al fine: from the start to Fine": {
@@ -1361,7 +1361,7 @@
  "Delete bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:599"
+   "euterpes/ui/main_window.py:602"
   ]
  },
  "Delete the counts kept on this computer about where practice went wrong": {
@@ -1421,13 +1421,13 @@
  "Donate on &Ko-fi…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:885"
+   "euterpes/ui/main_window.py:888"
   ]
  },
  "Donate on Ko-fi": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1897"
+   "euterpes/ui/main_window.py:1900"
   ]
  },
  "Dot (.)": {
@@ -1463,7 +1463,7 @@
  "Double-click a tab to fold the ribbon away; click one to bring it back": {
   "plural": null,
   "where": [
-   "euterpes/ui/ribbon.py:142"
+   "euterpes/ui/ribbon.py:149"
   ]
  },
  "Down": {
@@ -1542,13 +1542,13 @@
  "Duplicate": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:566"
+   "euterpes/ui/main_window.py:569"
   ]
  },
  "Duplicate bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:593"
+   "euterpes/ui/main_window.py:596"
   ]
  },
  "Dynamics": {
@@ -1644,7 +1644,7 @@
  "Every note fits {instrument}'s range.": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:192"
+   "euterpes/ui/instruments_dialog.py:191"
   ]
  },
  "Every voice needs music in each part of the repeat": {
@@ -1663,8 +1663,8 @@
   "plural": null,
   "where": [
    "euterpes/ui/export_checks.py:86",
-   "euterpes/ui/main_window.py:305",
-   "euterpes/ui/main_window.py:518"
+   "euterpes/ui/main_window.py:308",
+   "euterpes/ui/main_window.py:521"
   ]
  },
  "Export as a JPEG picture": {
@@ -1748,19 +1748,19 @@
  "Extract part": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:658"
+   "euterpes/ui/main_window.py:661"
   ]
  },
  "Extract this part": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1743"
+   "euterpes/ui/main_window.py:1746"
   ]
  },
  "Extract this part…": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:86"
+   "euterpes/ui/instruments_dialog.py:85"
   ]
  },
  "E♭ major or C minor: three flats": {
@@ -1869,7 +1869,7 @@
  "Follow": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:684"
+   "euterpes/ui/main_window.py:687"
   ]
  },
  "Follow the clue": {
@@ -1917,7 +1917,7 @@
  "Free and public domain (Unlicense). Your music stays on this computer.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1895"
+   "euterpes/ui/main_window.py:1898"
   ]
  },
  "Free General MIDI soundfonts, for a fuller sound than the built-in one. They are downloaded only when you ask, and checked before they are kept.": {
@@ -1983,7 +1983,7 @@
  "Guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:164"
+   "euterpes/ui/tuner.py:165"
   ]
  },
  "Half note (2)": {
@@ -2074,7 +2074,7 @@
  "Import": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:511"
+   "euterpes/ui/main_window.py:514"
   ]
  },
  "Import music": {
@@ -2086,7 +2086,7 @@
  "Imported {name}: save it to keep it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1700"
+   "euterpes/ui/main_window.py:1703"
   ]
  },
  "In the lamp's circle the music grows large and clear, and the passage leads on.": {
@@ -2140,8 +2140,9 @@
  "Instruments": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:71",
-   "euterpes/ui/main_window.py:639"
+   "euterpes/ui/instruments_dialog.py:70",
+   "euterpes/ui/main_window.py:642",
+   "euterpes/ui/main_window.py:501"
   ]
  },
  "Instruments in the soundfont": {
@@ -2216,19 +2217,19 @@
  "Larger": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:675"
+   "euterpes/ui/main_window.py:678"
   ]
  },
  "Larger (Ctrl++)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:675"
+   "euterpes/ui/main_window.py:678"
   ]
  },
  "Last session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:546"
+   "euterpes/ui/tuner.py:565"
   ]
  },
  "late": {
@@ -2374,8 +2375,9 @@
  "Listen": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:195",
-   "euterpes/ui/tuner.py:504"
+   "euterpes/ui/tuner.py:196",
+   "euterpes/ui/tuner.py:223",
+   "euterpes/ui/tuner.py:523"
   ]
  },
  "Listening to {name}…": {
@@ -2423,7 +2425,7 @@
  "Lyrics": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:577"
+   "euterpes/ui/main_window.py:580"
   ]
  },
  "Lyrics need their syllables in braces": {
@@ -2495,7 +2497,7 @@
  "Marks": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:496"
+   "euterpes/ui/main_window.py:499"
   ]
  },
  "Match the program": {
@@ -2513,7 +2515,7 @@
  "Measure against the note or string chosen below": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:245"
+   "euterpes/ui/tuner.py:255"
   ]
  },
  "Measure the input delay": {
@@ -2563,13 +2565,13 @@
  "Microphone allowed": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1380"
+   "euterpes/ui/main_window.py:1383"
   ]
  },
  "Microphone muted": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1380"
+   "euterpes/ui/main_window.py:1383"
   ]
  },
  "Microphone muted: click to allow listening": {
@@ -2691,13 +2693,13 @@
  "Mute or unmute the &microphone": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:874"
+   "euterpes/ui/main_window.py:877"
   ]
  },
  "Mute or unmute the &sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:872"
+   "euterpes/ui/main_window.py:875"
   ]
  },
  "Name": {
@@ -2833,13 +2835,13 @@
  "On one line that slides past a cursor that stays put": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:684"
+   "euterpes/ui/main_window.py:687"
   ]
  },
  "On sheets of paper, one after another": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:682"
+   "euterpes/ui/main_window.py:685"
   ]
  },
  "On the grey shore, the chill of the river has cracked the arm of the lyre.": {
@@ -2877,7 +2879,7 @@
  "One note falls outside {instrument}'s range. Click it to see it.": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:196"
+   "euterpes/ui/instruments_dialog.py:195"
   ]
  },
  "Only a note can be tied": {
@@ -2929,13 +2931,13 @@
  "Open a score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1477"
+   "euterpes/ui/main_window.py:1480"
   ]
  },
  "Open a score (Ctrl+O)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:504"
+   "euterpes/ui/main_window.py:508"
   ]
  },
  "Open Practice, choose your part and press Start practicing.": {
@@ -2971,7 +2973,7 @@
  "Opened {name}: save it to keep your changes": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:370"
+   "euterpes/ui/main_window.py:373"
   ]
  },
  "Opening the file here again will not bring these back: the copy of the score kept inside exported files is turned off in Options.": {
@@ -3056,15 +3058,15 @@
  "Page {page} of {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1296",
-   "euterpes/ui/main_window.py:1301"
+   "euterpes/ui/main_window.py:1299",
+   "euterpes/ui/main_window.py:1304"
   ]
  },
  "Pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:690",
-   "euterpes/ui/main_window.py:682"
+   "euterpes/ui/main_window.py:693",
+   "euterpes/ui/main_window.py:685"
   ]
  },
  "Pages, one at a time": {
@@ -3088,13 +3090,13 @@
  "Paste": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:545"
+   "euterpes/ui/main_window.py:548"
   ]
  },
  "Paste after the selected note (Ctrl+V)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:547"
+   "euterpes/ui/main_window.py:550"
   ]
  },
  "Pedal": {
@@ -3160,7 +3162,7 @@
  "Play and get the notes written": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:515"
+   "euterpes/ui/main_window.py:518"
   ]
  },
  "Play is at the left of the bar along the bottom of the window, or press Ctrl+Space.": {
@@ -3178,8 +3180,8 @@
  "Play tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:202",
-   "euterpes/ui/tuner.py:401"
+   "euterpes/ui/tuner.py:203",
+   "euterpes/ui/tuner.py:420"
   ]
  },
  "Play with": {
@@ -3201,16 +3203,10 @@
    "euterpes/ui/nav_rail.py:15"
   ]
  },
- "Played as": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:298"
-  ]
- },
  "Played by": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:123"
+   "euterpes/ui/instruments_dialog.py:122"
   ]
  },
  "Playing sound: click to mute": {
@@ -3291,7 +3287,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:205",
-   "euterpes/ui/tuner.py:447"
+   "euterpes/ui/tuner.py:466"
   ]
  },
  "q has no chord before it to repeat": {
@@ -3340,7 +3336,7 @@
  "Record": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:515"
+   "euterpes/ui/main_window.py:518"
   ]
  },
  "Record into notation": {
@@ -3382,7 +3378,13 @@
  "Redo (Ctrl+Y)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:507"
+   "euterpes/ui/main_window.py:511"
+  ]
+ },
+ "Reference tone": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:224"
   ]
  },
  "Rehearsal mark: the next letter, in a box": {
@@ -3448,7 +3450,7 @@
  "Rendering {name}: this can take a few seconds…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1620"
+   "euterpes/ui/main_window.py:1623"
   ]
  },
  "Repeat bars": {
@@ -3472,7 +3474,7 @@
  "Repeat the selected notes after them (Ctrl+D)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:568"
+   "euterpes/ui/main_window.py:571"
   ]
  },
  "Repeat with two endings: the last selected bar, then the bar after": {
@@ -3580,7 +3582,7 @@
  "Save &As…": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:795"
+   "euterpes/ui/main_window.py:798"
   ]
  },
  "Save a copy as LilyPond": {
@@ -3592,7 +3594,7 @@
  "Save as PDF, a picture, MIDI, MusicXML, audio or LilyPond": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:520"
+   "euterpes/ui/main_window.py:523"
   ]
  },
  "Save is the disk at the top right of the window, and in the File menu. Export packs the song for the road.": {
@@ -3604,25 +3606,25 @@
  "Save one staff as a score of its own": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:659"
+   "euterpes/ui/main_window.py:662"
   ]
  },
  "Save the changes to {name}?": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1449"
+   "euterpes/ui/main_window.py:1452"
   ]
  },
  "Save the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1551"
+   "euterpes/ui/main_window.py:1554"
   ]
  },
  "Save the score (Ctrl+S)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:505"
+   "euterpes/ui/main_window.py:509"
   ]
  },
  "Save the score (Ctrl+S) so nothing is lost on the way down.": {
@@ -3641,9 +3643,9 @@
   "plural": null,
   "where": [
    "euterpes/ui/lilypond_controller.py:184",
-   "euterpes/ui/main_window.py:1606",
-   "euterpes/ui/main_window.py:1757",
-   "euterpes/ui/main_window.py:1632"
+   "euterpes/ui/main_window.py:1609",
+   "euterpes/ui/main_window.py:1760",
+   "euterpes/ui/main_window.py:1635"
   ]
  },
  "Say what a format cannot hold before exporting to it": {
@@ -3661,7 +3663,7 @@
  "Score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:497"
+   "euterpes/ui/main_window.py:500"
   ]
  },
  "Score view": {
@@ -3673,13 +3675,13 @@
  "Scroll": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:683"
+   "euterpes/ui/main_window.py:686"
   ]
  },
  "See whether each staff fits what its instrument can play": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:654"
+   "euterpes/ui/main_window.py:657"
   ]
  },
  "Segno": {
@@ -3697,7 +3699,7 @@
  "Select &all notes": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:810"
+   "euterpes/ui/main_window.py:813"
   ]
  },
  "Select a note in each bar first": {
@@ -3711,7 +3713,7 @@
  "Select bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:587"
+   "euterpes/ui/main_window.py:590"
   ]
  },
  "Select notes in the bars first": {
@@ -3753,7 +3755,7 @@
  "Select whole bars: those of the selected notes, on every staff": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:589"
+   "euterpes/ui/main_window.py:592"
   ]
  },
  "Selected text, and selected notes on the score": {
@@ -3820,19 +3822,19 @@
  "Show one &page at a time": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:843"
+   "euterpes/ui/main_window.py:846"
   ]
  },
  "Show or hide the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:709"
+   "euterpes/ui/main_window.py:712"
   ]
  },
  "Show the &text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:827"
+   "euterpes/ui/main_window.py:830"
   ]
  },
  "Show the next problem in the text": {
@@ -3850,7 +3852,7 @@
  "Show the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:677"
+   "euterpes/ui/main_window.py:680"
   ]
  },
  "Show the score as": {
@@ -3929,13 +3931,13 @@
  "Smaller": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:671"
+   "euterpes/ui/main_window.py:674"
   ]
  },
  "Smaller (Ctrl+-)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:671"
+   "euterpes/ui/main_window.py:674"
   ]
  },
  "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel work too.": {
@@ -3972,7 +3974,7 @@
  "Sound is analysed on this computer while the tuner listens, and never stored.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:231"
+   "euterpes/ui/tuner.py:232"
   ]
  },
  "Sound muted: click to hear it again": {
@@ -3990,7 +3992,7 @@
  "Sound of the tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:296"
+   "euterpes/ui/tuner.py:314"
   ]
  },
  "Sound of the tuner's tone": {
@@ -4008,13 +4010,13 @@
  "Sound the chosen note at the tuning of A4": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:287"
+   "euterpes/ui/tuner.py:305"
   ]
  },
  "Sound the chosen note once, as the instrument does, dying away": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:290"
+   "euterpes/ui/tuner.py:308"
   ]
  },
  "Sound the notes I play": {
@@ -4028,6 +4030,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:95"
+  ]
+ },
+ "Sounds like": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:317"
   ]
  },
  "Source": {
@@ -4082,7 +4090,7 @@
  "Staff": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:120"
+   "euterpes/ui/instruments_dialog.py:119"
   ]
  },
  "staff": {
@@ -4094,7 +4102,7 @@
  "Staff {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:41"
+   "euterpes/ui/instruments_dialog.py:40"
   ]
  },
  "Staff {number} ({clef})": {
@@ -4114,7 +4122,7 @@
  "Start a new score (Ctrl+N)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:503"
+   "euterpes/ui/main_window.py:507"
   ]
  },
  "Start on the piece that was open last time": {
@@ -4151,7 +4159,7 @@
  "Still rendering the last export: please wait.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1616"
+   "euterpes/ui/main_window.py:1619"
   ]
  },
  "Stop": {
@@ -4176,7 +4184,7 @@
  "Stop listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:504"
+   "euterpes/ui/tuner.py:523"
   ]
  },
  "Stop practicing to change the score": {
@@ -4188,13 +4196,13 @@
  "Stop tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:401"
+   "euterpes/ui/tuner.py:420"
   ]
  },
  "Strike": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:203"
+   "euterpes/ui/tuner.py:204"
   ]
  },
  "Subtitle": {
@@ -4224,7 +4232,7 @@
  "Take the bars of the selected notes out, on every staff": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:601"
+   "euterpes/ui/main_window.py:604"
   ]
  },
  "Tap": {
@@ -4295,8 +4303,8 @@
  "Text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:702",
-   "euterpes/ui/main_window.py:707"
+   "euterpes/ui/main_window.py:705",
+   "euterpes/ui/main_window.py:710"
   ]
  },
  "Text above the note": {
@@ -4326,7 +4334,7 @@
  "The &next page": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:849"
+   "euterpes/ui/main_window.py:852"
   ]
  },
  "The adventure is paused. Resume it any time from Help ▸ {title}.": {
@@ -4495,8 +4503,8 @@
  "The microphone could not be opened: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1376",
-   "euterpes/ui/main_window.py:1411",
+   "euterpes/ui/main_window.py:1379",
+   "euterpes/ui/main_window.py:1414",
    "euterpes/ui/practice_controller.py:201",
    "euterpes/ui/recording_controller.py:122"
   ]
@@ -4516,7 +4524,7 @@
  "The microphone is muted: click its icon below to listen.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1415"
+   "euterpes/ui/main_window.py:1418"
   ]
  },
  "The microphone opens only while the tuner or practice listens; nothing is kept.": {
@@ -4540,7 +4548,7 @@
  "The next page (Ctrl+Right)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:695"
+   "euterpes/ui/main_window.py:698"
   ]
  },
  "The note is not in any staff of the score": {
@@ -4582,13 +4590,13 @@
  "The page be&fore": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:848"
+   "euterpes/ui/main_window.py:851"
   ]
  },
  "The page before (Ctrl+Left)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:692"
+   "euterpes/ui/main_window.py:695"
   ]
  },
  "The paper the partiture's pages and a PDF export are laid out on.": {
@@ -4678,13 +4686,13 @@
  "The sound is muted: click the speaker below to hear the tone.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1429"
+   "euterpes/ui/main_window.py:1432"
   ]
  },
  "The sound of the tone: the pure tone, or an instrument of your soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:454"
+   "euterpes/ui/tuner.py:473"
   ]
  },
  "The Stair of Heartbeats": {
@@ -4792,7 +4800,7 @@
  "Theme of the &score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:858"
+   "euterpes/ui/main_window.py:861"
   ]
  },
  "Theme of the score": {
@@ -4816,7 +4824,7 @@
  "There is no microphone to listen with.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1400",
+   "euterpes/ui/main_window.py:1403",
    "euterpes/ui/practice_controller.py:190",
    "euterpes/ui/recording_controller.py:117"
   ]
@@ -4824,7 +4832,7 @@
  "There is no microphone to mute.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1368"
+   "euterpes/ui/main_window.py:1371"
   ]
  },
  "There is no such staff": {
@@ -4958,13 +4966,13 @@
  "This score has no staff yet": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1785"
+   "euterpes/ui/main_window.py:1788"
   ]
  },
  "This score has no staff yet. Add an instrument above.": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:158"
+   "euterpes/ui/instruments_dialog.py:157"
   ]
  },
  "This score includes other files or Scheme code, which LilyPond runs as a program, with the same access to this computer as you. LilyPond has had no safe mode since version 2.23.12, so only go on if you wrote this score or trust where it came from. Engrave it?": {
@@ -4976,8 +4984,8 @@
  "This session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:224",
-   "euterpes/ui/tuner.py:538"
+   "euterpes/ui/tuner.py:225",
+   "euterpes/ui/tuner.py:557"
   ]
  },
  "Three crotchets a bar": {
@@ -5033,8 +5041,8 @@
  "Titles": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:606",
-   "euterpes/ui/main_window.py:610",
+   "euterpes/ui/main_window.py:609",
+   "euterpes/ui/main_window.py:613",
    "euterpes/ui/titles_dialog.py:20"
   ]
  },
@@ -5065,15 +5073,15 @@
  "Transpose": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:616",
-   "euterpes/ui/main_window.py:620",
+   "euterpes/ui/main_window.py:619",
+   "euterpes/ui/main_window.py:623",
    "euterpes/ui/transpose_dialog.py:59"
   ]
  },
  "Transpose the selection or the whole score (Ctrl+Shift+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:622"
+   "euterpes/ui/main_window.py:625"
   ]
  },
  "Transposing needs more than a double accidental; not transposed": {
@@ -5118,12 +5126,6 @@
    "euterpes/ui/calibration_dialog.py:69"
   ]
  },
- "Tune": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:264"
-  ]
- },
  "Tune your instrument with the microphone": {
   "plural": null,
   "where": [
@@ -5134,7 +5136,13 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:16",
-   "euterpes/ui/tuner.py:218"
+   "euterpes/ui/tuner.py:219"
+  ]
+ },
+ "Tuning for": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:275"
   ]
  },
  "Turn": {
@@ -5182,13 +5190,13 @@
  "Type the words under the selected note, note by note (Ctrl+L)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:579"
+   "euterpes/ui/main_window.py:582"
   ]
  },
  "Ukulele": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:166"
+   "euterpes/ui/tuner.py:167"
   ]
  },
  "Una corda: the soft pedal, quieter": {
@@ -5200,7 +5208,7 @@
  "Undo (Ctrl+Z)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:506"
+   "euterpes/ui/main_window.py:510"
   ]
  },
  "Unexpected {text}": {
@@ -5272,20 +5280,20 @@
  "View": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:498",
+   "euterpes/ui/main_window.py:502",
    "euterpes/ui/metronome_page.py:134"
   ]
  },
  "Viola": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:168"
+   "euterpes/ui/tuner.py:169"
   ]
  },
  "Violin": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:167"
+   "euterpes/ui/tuner.py:168"
   ]
  },
  "Wait for me": {
@@ -5307,6 +5315,12 @@
    "euterpes/ui/tutorial.py:194"
   ]
  },
+ "What the reference tone sounds like": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:315"
+  ]
+ },
  "What to practice next": {
   "plural": null,
   "where": [
@@ -5316,13 +5330,13 @@
  "What to tune": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:268"
+   "euterpes/ui/tuner.py:279"
   ]
  },
  "What to tune: any note, or an instrument, with a button for each string": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:266"
+   "euterpes/ui/tuner.py:277"
   ]
  },
  "Where is LilyPond?": {
@@ -5370,13 +5384,13 @@
  "Words": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:573"
+   "euterpes/ui/main_window.py:576"
   ]
  },
  "Write": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:495",
+   "euterpes/ui/main_window.py:498",
    "euterpes/ui/nav_rail.py:14",
    "euterpes/ui/palette.py:227"
   ]
@@ -5402,7 +5416,7 @@
  "Write the bars of the selected notes again after them, on every staff": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:595"
+   "euterpes/ui/main_window.py:598"
   ]
  },
  "Write the first note of a staff in the text": {
@@ -5414,7 +5428,7 @@
  "Write, hear and practice music.": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:1893"
+   "euterpes/ui/main_window.py:1896"
   ]
  },
  "wrong": {
@@ -5468,19 +5482,19 @@
  "Zoom": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:668"
+   "euterpes/ui/main_window.py:671"
   ]
  },
  "Zoom &in": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:831"
+   "euterpes/ui/main_window.py:834"
   ]
  },
  "Zoom &out": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:837"
+   "euterpes/ui/main_window.py:840"
   ]
  },
  "Zoom in": {
@@ -5516,7 +5530,7 @@
  "{count} notes fall outside {instrument}'s range. Click one to see it.": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:198"
+   "euterpes/ui/instruments_dialog.py:197"
   ]
  },
  "{count} page(s).": {
@@ -5642,7 +5656,7 @@
  "{pitch} in bar {bar}": {
   "plural": null,
   "where": [
-   "euterpes/ui/instruments_dialog.py:203"
+   "euterpes/ui/instruments_dialog.py:202"
   ]
  },
  "{presets} presets, {instruments} instruments.": {

@@ -156,7 +156,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Tempo"),
-        "score",
+        "marks",
         2,
         (
             Symbol("tempo", "♩=", N_("Tempo mark: a word, a number or both…")),
@@ -167,7 +167,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Repeats"),
-        "score",
+        "marks",
         4,
         (
             # repeatLeft, repeatRight
@@ -194,7 +194,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Pedal"),
-        "score",
+        "marks",
         4,
         (
             Symbol("pedal down", "", N_("Press the sustain pedal (Ped.)")),  # keyboardPedalPed

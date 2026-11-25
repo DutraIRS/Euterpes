@@ -54,7 +54,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
   signatures move too; everything else in the text is kept as written.
 - **part** lists the staves of a score, or, with `--staff` and a staff's number or name,
   writes that staff as a score of its own: the text with the other staves taken out, so its
-  slurs, lyrics and header are kept, as the Score tab's *Extract part* does.
+  slurs, lyrics and header are kept, as the Instruments tab's *Extract part* does.
 - **library** works on the [library](library.md), the program's own unless `--root FOLDER`
   names another. `list` shows every piece under its folders; `add FILE` adds a `.ly` file, or
   anything `convert` reads, with its PDF, MIDI and audio, `--folder` placing it

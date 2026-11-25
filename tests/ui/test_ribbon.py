@@ -38,6 +38,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Write",
         "Marks",
         "Score",
+        "Instruments",
         "View",
     ]
     assert _captions(ribbon, 0) == [
@@ -48,26 +49,21 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Clipboard",
         "Words",
     ]
+    # Marks: everything written onto the notes to be played and read, tempo and pedal too.
     assert _captions(ribbon, 1) == [
         "Articulations",
         "Ornaments",
         "Dynamics",
         "Signs",
         "Expression",
-    ]
-    assert _captions(ribbon, 2) == [
         "Tempo",
         "Repeats",
         "Pedal",
-        "Clef",
-        "Key",
-        "Time",
-        "Bars",
-        "Titles",
-        "Instruments",
-        "Transpose",
     ]
-    assert _captions(ribbon, 3) == ["Zoom", "Show the score", "Pages", "Text"]
+    # Score: how the piece is set up.
+    assert _captions(ribbon, 2) == ["Clef", "Key", "Time", "Bars", "Titles"]
+    assert _captions(ribbon, 3) == ["Instruments", "Transpose"]
+    assert _captions(ribbon, 4) == ["Zoom", "Show the score", "Pages", "Text"]
 
 
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
@@ -106,10 +102,10 @@ def test_export_is_in_reach_on_every_tab(window):
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
     ribbon = window._toolbar
     window.show_page(PRACTICE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(4)] == [False, False, False, True]
-    assert ribbon.tabs.currentIndex() == 3
+    assert [ribbon.tabs.isTabVisible(i) for i in range(5)] == [False] * 4 + [True]
+    assert ribbon.tabs.currentIndex() == 4
     window.show_page(WRITE)
-    assert all(ribbon.tabs.isTabVisible(i) for i in range(4))
+    assert all(ribbon.tabs.isTabVisible(i) for i in range(5))
     assert ribbon.tabs.currentIndex() == 0
 
 
@@ -230,3 +226,28 @@ def test_the_pedal_group_is_no_taller_than_the_groups_beside_it(window, qt):
         assert pedal.height() <= others
         return
     pytest.fail("no Pedal group on any tab")
+
+
+def test_new_open_save_undo_and_redo_follow_the_tabs_apart_from_import_record_export(window, qt):
+    """The file and history tools stand just after the tabs; the rest keep the far right."""
+    from PySide6.QtWidgets import QToolButton
+
+    ribbon = window._toolbar
+    buttons = ribbon.findChildren(QToolButton)
+
+    def find(prefix):
+        button = next(b for b in buttons if b.toolTip().startswith(prefix))
+        return button.mapTo(ribbon, button.rect().topLeft()).x(), button
+
+    tabs_end = ribbon.tabs.mapTo(ribbon, ribbon.tabs.tabRect(ribbon.tabs.count() - 1).topRight())
+    leading = [
+        find(tip)[0]
+        for tip in ("Start a new score", "Open a score", "Save the score", "Undo", "Redo")
+    ]
+    assert all(x > tabs_end.x() + 10 for x in leading), "room after the tabs"
+    assert leading == sorted(leading), "in the order new, open, save, undo, redo"
+    import_x, _button = find("Bring in MusicXML")
+    export_x, export = find("Save as PDF")
+    assert import_x > leading[-1] + 150, "import, record and export are not beside them"
+    assert export_x > import_x
+    assert export_x + export.width() >= ribbon.width() - 20, "and they stay at the far right"

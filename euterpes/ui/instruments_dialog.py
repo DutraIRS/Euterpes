@@ -1,7 +1,6 @@
 """The Instruments window: the score's instruments, adding one, checking ranges, extracting parts.
 
-It opens from the Score tab's Instruments group, beside the score and without blocking it, so a
-note found out of range is selected on the score in view.
+It opens from the Instruments tab, beside the score and without blocking it, so a note found out of range is selected on the score in view.
 
 Inserting a staff and extracting a part are both text edits: a staff added to the score's text,
 or a new file cut from the score's text with every other staff taken out, never a silent change

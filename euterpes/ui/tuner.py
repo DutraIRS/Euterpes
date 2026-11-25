@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -219,8 +220,8 @@ class TunerPage(QWidget):
         title.setProperty("role", "title")
         column.addWidget(title)
         column.addWidget(self.gauge, 3)
-        column.addLayout(self._listen_row())
-        column.addLayout(self._tone_row())
+        column.addWidget(self._group(_("Listen"), self._listen_row()))
+        column.addWidget(self._group(_("Reference tone"), self._target_row(), self._sound_row()))
         heading = QLabel(_("This session"))
         heading.setProperty("role", "subtitle")
         column.addWidget(heading)
@@ -233,6 +234,15 @@ class TunerPage(QWidget):
         caption.setProperty("role", "caption")
         caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
         column.addWidget(caption)
+
+    @staticmethod
+    def _group(title: str, *rows: QHBoxLayout) -> QGroupBox:
+        """A captioned box round rows of controls that belong together."""
+        box = QGroupBox(title)
+        inside = QVBoxLayout(box)
+        for row in rows:
+            inside.addLayout(row)
+        return box
 
     def _listen_row(self) -> QHBoxLayout:
         row = QHBoxLayout()
@@ -258,10 +268,11 @@ class TunerPage(QWidget):
         row.addStretch(1)
         return row
 
-    def _tone_row(self) -> QHBoxLayout:
+    def _target_row(self) -> QHBoxLayout:
+        """What to tune: any note, or an instrument with a button for each of its strings."""
         row = QHBoxLayout()
         row.addStretch(1)
-        row.addWidget(QLabel(_("Tune")))
+        row.addWidget(QLabel(_("Tuning for")))
         self._instrument.setToolTip(
             _("What to tune: any note, or an instrument, with a button for each string")
         )
@@ -282,6 +293,13 @@ class TunerPage(QWidget):
         self._octave.valueChanged.connect(self._picked)
         row.addWidget(self._note)
         row.addWidget(self._octave)
+        row.addStretch(1)
+        return row
+
+    def _sound_row(self) -> QHBoxLayout:
+        """Sounding the chosen note: held or struck, and what it sounds like."""
+        row = QHBoxLayout()
+        row.addStretch(1)
         self._play.setCheckable(True)
         self._play.setProperty("tone", "go")
         self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
@@ -294,8 +312,9 @@ class TunerPage(QWidget):
         self._struck.timeout.connect(self._strike_done)
         row.addWidget(self._strike)
         self._sound.setAccessibleName(_("Sound of the tone"))
+        self._sound.setToolTip(_("What the reference tone sounds like"))
         self._sound.activated.connect(self._sound_chosen)
-        row.addWidget(QLabel(_("Played as")))
+        row.addWidget(QLabel(_("Sounds like")))
         row.addWidget(self._sound)
         row.addStretch(1)
         self.refresh_sounds()

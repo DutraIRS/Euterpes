@@ -80,6 +80,7 @@ is in the CHANGELOG entry named.
     a piece plays, a narrower Tempo box;
   - the **swinging ball** touching its walls and lighting them; a **bouncing emoji** cursor and
     a cursor size;
+  - the tuner's controls in two captioned groups, *Tuning for* and *Sounds like*;
   - **Note names** in solfège (Options ▸ General): the dragged note, Transpose, the tuner, the
     range list;
   - **Colour the notes to read them** (sharps and flats, notes by name) in Options ▸ View;
@@ -259,9 +260,6 @@ i click this, then a note, nothing happens. i click a note, click this, nothing 
 maybe send start new score, open score, save, undo and redo to the left with some space after the section tabs, but not closed to import/record/export.
 
 in practice page, send pratice panel to the left, so as to simetrize the write page layout (add collapse button and three dots). then again, this panel is very ugly and disorganised
-
-- tuner page options are a mess, like why is there two instrument selectors? it may even work, but it is unintuitive and confusing.
-![alt text](image-5.png)
 
 ![alt text](image-7.png)
 - can we do this? try to replicate this 2 page with all its features

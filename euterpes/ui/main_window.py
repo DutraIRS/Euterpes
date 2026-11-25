@@ -175,8 +175,11 @@ PANEL_LEAST = 120
 """Narrower than this, the practice panel is taken to have been squeezed away."""
 log = logging.getLogger(__name__)
 
-EDIT_TABS = (0, 1, 2)
-"""The ribbon's Write, Marks and Score tabs: put away while practicing."""
+EDIT_TABS = (0, 1, 2, 3)
+"""The ribbon's Write, Marks, Score and Instruments tabs: put away while practicing."""
+
+LEADING_TOOLS = ("new", "open", "save", "undo", "redo")
+"""The quick tools that stand just after the ribbon's tabs."""
 
 
 COMFORTABLE = QSize(1360, 860)
@@ -495,6 +498,7 @@ class MainWindow(QMainWindow):
                 ("write", _("Write")),
                 ("marks", _("Marks")),
                 ("score", _("Score")),
+                ("instruments", _("Instruments")),
                 ("view", _("View")),
             )
         }
@@ -505,7 +509,6 @@ class MainWindow(QMainWindow):
             ("save", "", self.save, _("Save the score (Ctrl+S)")),
             ("undo", "", self._editor.undo, _("Undo (Ctrl+Z)")),
             ("redo", "", self._editor.redo, _("Redo (Ctrl+Y)")),
-            None,
             (
                 "import",
                 _("Import"),
@@ -522,12 +525,12 @@ class MainWindow(QMainWindow):
         ]
         corner: dict[str, QToolButton] = {}
         for tool in quick:
-            if tool is None:
-                line = QFrame()
-                line.setFrameShape(QFrame.Shape.VLine)
-                ribbon.add_corner(line)
+            corner[tool[0]] = self._tool(*tool)
+            # The file and history tools follow the tabs; import, record and export keep the
+            # far right, apart from them.
+            if tool[0] in LEADING_TOOLS:
+                ribbon.add_leading(corner[tool[0]])
             else:
-                corner[tool[0]] = self._tool(*tool)
                 ribbon.add_corner(corner[tool[0]])
         # Undo and Redo sit with the quick tools, so every tab has them, as in a word processor.
         self._follow_history(corner["undo"], corner["redo"])
@@ -612,8 +615,8 @@ class MainWindow(QMainWindow):
                 _("Change the title, the subtitle and the composer (or double-click them)"),
             )
         )
-        self._instrument_group(pages["score"])
-        transpose = pages["score"].add_group(_("Transpose"))
+        self._instrument_group(pages["instruments"])
+        transpose = pages["instruments"].add_group(_("Transpose"))
         transpose.add_large(
             self._tool(
                 "transpose",

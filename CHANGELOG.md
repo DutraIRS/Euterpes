@@ -22,6 +22,18 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- **The ribbon, sorted again** (user report: Tempo, Pedal and Repeats were under Score, and no
+  Instruments tab). *Marks* now holds everything written onto notes: articulations, ornaments,
+  dynamics, signs, expression, **tempo, repeats and the pedals**. *Score* is how the piece is set
+  up: clef, key, time, bars, titles. A new **Instruments** tab holds *Add instrument*, *Check
+  ranges…*, *Extract part* and *Transpose*. New, Open, Save, Undo and Redo now stand just after
+  the tabs, with room between, and Import, Record and Export stay at the far right. To check:
+  look at each tab at your window width, and practice (the four editing tabs fold away).
+- The tuner's controls (user report: two instrument selectors) stand in two captioned groups:
+  **Listen** (the Listen button, *Compare with the chosen note*, A4) and **Reference tone**, whose
+  first row says what you are *Tuning for* (any note, or an instrument's strings) and whose
+  second has *Play tone*, *Strike* and what the tone *Sounds like*. Nothing was removed: the
+  first chooses what to tune, the second only how the tone sounds. To check: open the Tuner page.
 - **Note names** in Options ▸ General: letters (C D E) or **solfège** (Do Re Mi Fa Sol La Si,
   fixed Do). It changes the names the program shows, at once: the note shown while dragging, the
   keys in Transpose, the tuner's gauge, note list and string buttons, the out-of-range list and

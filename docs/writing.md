@@ -8,7 +8,7 @@ A score in Euterpes is a LilyPond `.ly` text file. You write it in two ways, sid
 
 Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.
 
-This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action. The **Undo** and **Redo** arrows sit at the right of the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.
+This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action. The **Undo** and **Redo** arrows sit just after the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.
 
 ## Writing in the text
 
@@ -54,7 +54,17 @@ Stop typing for a moment and the staff follows. The bottom bar plays the music y
 
 ### The palette
 
-The palette sits above the staff. Click a symbol to apply it to the selected notes, or drag it onto a note.
+The palette sits above the staff, in the tabs of the ribbon:
+
+- **Write**: the mouse mode (Write or Select), note values, rests, accidentals, the clipboard and words (lyrics).
+- **Marks**: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.
+- **Score**: how the piece is set up: clef, key, time, bars and titles.
+- **Instruments**: add an instrument's staff, check ranges, extract a part, and transpose.
+- **View**: zoom, how the score is shown, the pages and the text.
+
+New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.
+
+Click a symbol to apply it to the selected notes, or drag it onto a note.
 
 | Group | Symbols |
 |---|---|
@@ -67,7 +77,7 @@ The palette sits above the staff. Click a symbol to apply it to the selected not
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
-| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. |
+| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. |
 | Clefs | treble, bass, alto |
 | Metres | 2/4, 3/4, 4/4, 6/8 |
 
@@ -97,7 +107,7 @@ All these are also in the *Edit* menu.
 
 ## Keys, metres and clefs
 
-Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. For a new key, click a note and choose one in the Score tab's **Key** group (seven common keys, or *Another key…* for all thirty); it is written as `\key d \major` at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Score tab's **Add instrument** ([Composition](composition.md)).
+Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. For a new key, click a note and choose one in the Score tab's **Key** group (seven common keys, or *Another key…* for all thirty); it is written as `\key d \major` at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Instruments tab's **Add instrument** ([Composition](composition.md)).
 
 ## Playing as you write
 

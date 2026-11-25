@@ -29,6 +29,9 @@ from PySide6.QtWidgets import (
 
 from euterpes.i18n import _
 
+LEADING_GAP = 28
+"""Pixels between the last tab and the file and history tools after it."""
+
 LARGE_ICON = 24
 """The icon size of a large ribbon button, in pixels at 100 % scaling."""
 
@@ -122,6 +125,10 @@ class Ribbon(QWidget):
         # Every tab always shows whole: no scroll arrows, so the bar asks for all their width.
         self.tabs.setUsesScrollButtons(False)
         top.addWidget(self.tabs)
+        top.addSpacing(LEADING_GAP)
+        self._leading = QHBoxLayout()
+        self._leading.setSpacing(2)
+        top.addLayout(self._leading)
         top.addStretch(1)
         self._corner = QHBoxLayout()
         self._corner.setSpacing(2)
@@ -184,10 +191,18 @@ class Ribbon(QWidget):
         return page
 
     def add_corner(self, widget: QWidget) -> None:
-        """Put a tool at the right of the tabs, shown whichever tab is chosen."""
+        """Put a tool at the far right, shown whichever tab is chosen."""
+        self._place(self._corner, widget)
+
+    def add_leading(self, widget: QWidget) -> None:
+        """Put a tool just after the tabs, with room between, shown whichever tab is chosen."""
+        self._place(self._leading, widget)
+
+    @staticmethod
+    def _place(row: QHBoxLayout, widget: QWidget) -> None:
         if isinstance(widget, QFrame) and widget.frameShape() is QFrame.Shape.VLine:
             widget.setFixedHeight(20)
-        self._corner.addWidget(widget)
+        row.addWidget(widget)
 
     def page(self, index: int) -> RibbonPage:
         """The page of a tab."""

@@ -204,3 +204,18 @@ def test_a_bowed_instrument_brings_its_own_sound_and_a_plucked_one_keeps_the_hel
     assert page._sound.currentText() == "Test Violin"
     page._instrument.setCurrentIndex(page._instrument.findData("guitar"))
     assert settings.get(settings.SOUNDFONT_TUNER) == "0:40"  # a guitar's sound only strikes
+
+
+def test_the_controls_stand_in_two_captioned_groups_with_plain_labels(page):
+    from PySide6.QtWidgets import QGroupBox, QLabel
+
+    groups = {box.title(): box for box in page.findChildren(QGroupBox)}
+    assert set(groups) == {"Listen", "Reference tone"}
+    listen, tone = groups["Listen"], groups["Reference tone"]
+    assert page._listen.parentWidget() is listen and page._reference.parentWidget() is listen
+    # What to tune and how the tone sounds are both in the tone group, each under its own label.
+    for widget in (page._instrument, page._note, page._octave, page._play, page._sound):
+        assert widget.parentWidget() is tone
+    labels = {label.text() for label in tone.findChildren(QLabel)}
+    assert {"Tuning for", "Sounds like"} <= labels
+    assert "Tune" not in labels and "Played as" not in labels

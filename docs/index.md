@@ -22,7 +22,7 @@ Euterpes is pre-alpha software. It works, but expect rough edges and keep a copy
 - [Practicing](practice.md): play your part, get judged, loop hard bars, find out what to practice next.
 - [The tuner](tuner.md): tune by ear or by needle.
 - [The library](library.md): keep your pieces together.
-- [Composition](composition.md): add instrument staves, check their range and extract parts, from the Score tab.
+- [Composition](composition.md): add instrument staves, check their range and extract parts, from the Instruments tab.
 - [Import and export](import-export.md): MusicXML, MIDI, scans, PDF, audio.
 - [Recording into notation](recording.md): play a piece in and get the score.
 - [Command line](command-line.md): do all this from scripts.
