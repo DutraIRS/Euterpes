@@ -669,7 +669,7 @@
  "Automatic ({ms} ms)": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:570"
+   "euterpes/ui/settings_dialog.py:572"
   ]
  },
  "Bar check failed: the bar is not full here": {
@@ -705,7 +705,7 @@
  "Bars of clicks before the music starts; 0 starts it at once.": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:526"
+   "euterpes/ui/settings_dialog.py:528"
   ]
  },
  "Bass clef": {
@@ -1180,7 +1180,7 @@
  "Count-in before playing, in bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:539"
+   "euterpes/ui/settings_dialog.py:541"
   ]
  },
  "Count-in… get ready.": {
@@ -1960,7 +1960,7 @@
  "How long the cursor and the pendulum wait for the sound to be heard.": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:572"
+   "euterpes/ui/settings_dialog.py:574"
   ]
  },
  "How the beat is shown": {
@@ -1978,7 +1978,7 @@
  "If the notes or clicks are heard after the cursor or the pendulum passes them, raise it while the music plays until they meet. Automatic waits as long as the sound card says it takes.": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:544"
+   "euterpes/ui/settings_dialog.py:546"
   ]
  },
  "Import": {
@@ -2088,7 +2088,7 @@
  "Keep the microphone closed, whatever asks for it": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:523"
+   "euterpes/ui/settings_dialog.py:525"
   ]
  },
  "Kept as written but not shown: {what}": {
@@ -2996,7 +2996,7 @@
  "Picture behind the sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:541"
+   "euterpes/ui/settings_dialog.py:543"
   ]
  },
  "Piece {number}": {
@@ -3008,7 +3008,7 @@
  "Pitch of A4 for the tuner": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:540"
+   "euterpes/ui/settings_dialog.py:542"
   ]
  },
  "Play a note to start the chart": {
@@ -3728,7 +3728,7 @@
  "Silence the whole program": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:521"
+   "euterpes/ui/settings_dialog.py:523"
   ]
  },
  "Six quavers a bar": {

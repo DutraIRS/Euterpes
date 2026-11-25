@@ -14,3 +14,17 @@ def test_the_library_page_offers_a_location_only_when_there_is_none(qt, tmp_path
     assert not page._choose_button.isHidden()
     page.set_library(Library(tmp_path))
     assert page._choose_button.isHidden()
+
+
+def test_the_emoji_row_shows_only_for_the_emoji_cursor(qt):
+    from euterpes import settings
+    from euterpes.ui.settings_dialog import OptionsDialog
+
+    settings.put(settings.PRACTICE_CURSOR_STYLE, "bar")
+    dialog = OptionsDialog()
+    form = dialog._cursor_form
+    assert not form.isRowVisible(dialog.cursor_emoji)
+    dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("emoji"))
+    assert form.isRowVisible(dialog.cursor_emoji)
+    dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("bounce"))
+    assert not form.isRowVisible(dialog.cursor_emoji)

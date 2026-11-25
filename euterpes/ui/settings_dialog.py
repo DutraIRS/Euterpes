@@ -515,6 +515,8 @@ class OptionsDialog(QDialog):
         self.cursor_emoji.setCurrentText(settings.get(settings.PRACTICE_CURSOR_EMOJI))
         self.cursor_emoji.currentTextChanged.connect(self._cursor_emoji_chosen)
         cursor_form.addRow(_("Cursor emoji"), self.cursor_emoji)
+        self._cursor_form = cursor_form
+        self._show_emoji_row()
         lay.addLayout(cursor_form)
 
     def _sound_page(self, lay: QVBoxLayout) -> None:
@@ -584,7 +586,14 @@ class OptionsDialog(QDialog):
 
     def _cursor_style_chosen(self) -> None:
         settings.put(settings.PRACTICE_CURSOR_STYLE, str(self.cursor_style.currentData()))
+        self._show_emoji_row()
         self.cursor_changed.emit()
+
+    def _show_emoji_row(self) -> None:
+        """The emoji row only matters for the emoji cursor."""
+        self._cursor_form.setRowVisible(
+            self.cursor_emoji, self.cursor_style.currentData() == "emoji"
+        )
 
     def _cursor_emoji_chosen(self, text: str) -> None:
         settings.put(settings.PRACTICE_CURSOR_EMOJI, text)
