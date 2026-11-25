@@ -1446,7 +1446,7 @@
  "Drag to resize the text panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:61"
+   "euterpes/ui/text_ribbon.py:64"
   ]
  },
  "Drop it on a note": {
@@ -1935,13 +1935,13 @@
  "Hide the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:201"
+   "euterpes/ui/text_ribbon.py:204"
   ]
  },
  "Hide the text of the score (Ctrl+T), or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:205"
+   "euterpes/ui/text_ribbon.py:208"
   ]
  },
  "High contrast": {
@@ -3345,7 +3345,7 @@
  "Resize the text panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:60"
+   "euterpes/ui/text_ribbon.py:63"
   ]
  },
  "Respiration mark": {
@@ -3705,13 +3705,13 @@
  "Show the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:201"
+   "euterpes/ui/text_ribbon.py:204"
   ]
  },
  "Show the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/text_ribbon.py:203"
+   "euterpes/ui/text_ribbon.py:206"
   ]
  },
  "Show what I played, as a shadow": {

@@ -9,7 +9,7 @@ pytest.importorskip("PySide6.QtWidgets")
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
-from euterpes.ui.text_ribbon import DRAG_START, CollapseButton, PanelSash
+from euterpes.ui.text_ribbon import DRAG_START, TAB_FOOT, CollapseButton, PanelSash
 
 
 @pytest.fixture
@@ -62,7 +62,7 @@ def test_the_tab_is_a_rounded_rectangle_popping_out_of_the_wall(qt, shown):
     geometry = tab.geometry()
     assert geometry.left() == sash.left()  # it grows out of the wall...
     assert geometry.right() > sash.right() + 8  # ...and reaches out into the score
-    assert abs(geometry.center().y() - sash.center().y()) <= 1  # halfway down the divide
+    assert sash.bottom() - geometry.bottom() == TAB_FOOT  # near the foot, above the bottom bar
     outline = tab.tab_path().boundingRect()
     assert outline.width() == pytest.approx(tab.width(), abs=0.5)
     corner = tab.tab_path()

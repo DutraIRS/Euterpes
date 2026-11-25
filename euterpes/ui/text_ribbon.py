@@ -2,11 +2,11 @@
 
 The sash is a dedicated six-pixel strip between the panes: solid, with a col-resize cursor and
 a highlighted hover, so the affordance to resize is unmistakable and never bleeds into either
-pane. Halfway down it a tab pops out of the wall towards the score: a rounded rectangle in the
-accent colour, square where it grows out of the sash, carrying three stacked grip dots on the
-wall and a chevron pointing where the text will go. A click on the tab hides or shows the text;
-dragging it moves the divide like the sash. With the text hidden the tab stays, popping out of
-the window's side, to bring the text back.
+pane. Halfway down the sash carries three grey grip dots. Near its foot, a little above the
+bottom bar, a tab pops out of the wall towards the score: a rounded rectangle in the accent
+colour, square where it grows out of the sash, with a chevron pointing where the text will go.
+A click on the tab hides or shows the text; dragging it moves the divide like the sash. With the
+text hidden the tab stays, popping out of the window's side, to bring the text back.
 """
 
 from __future__ import annotations
@@ -41,6 +41,9 @@ TAB_RADIUS = 7
 
 DRAG_START = 4
 """How far a press on the tab must move sideways before it drags the divide."""
+
+TAB_FOOT = 12
+"""How far the tab stands above the foot of the sash: the bottom bar, in pixels."""
 
 
 class PanelSash(QWidget):
@@ -221,20 +224,14 @@ class CollapseButton(QToolButton):
         return path.intersected(wall)
 
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt's names
-        """The tab in the accent colour, the grip dots on the wall, the chevron on the tab."""
+        """The tab in the accent colour, the chevron on it; the grip dots stay on the sash."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         colours = theme.current()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(colours.accent_hover if self._hover else colours.accent))
         painter.drawPath(self.tab_path())
-        ink = QColor(colours.on_accent)
-        painter.setBrush(ink)
-        middle = self.height() / 2
-        for dot in range(GRIP_DOTS):
-            y = middle + (dot - (GRIP_DOTS - 1) / 2) * GRIP_GAP
-            painter.drawEllipse(QPointF(SASH_WIDTH / 2, y), GRIP_DOT / 2, GRIP_DOT / 2)
-        self._chevron(painter, ink, SASH_WIDTH + TAB_REACH / 2, middle)
+        self._chevron(painter, QColor(colours.on_accent), self.width() / 2, self.height() / 2)
         painter.end()
 
     def _chevron(self, painter: QPainter, ink: QColor, x: float, y: float) -> None:
@@ -299,7 +296,7 @@ class CollapseButton(QToolButton):
     # Riding the sash ----------------------------------------------------------------------
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
-        """Ride the sash: wherever it lands, the tab pops out of it halfway down, on top."""
+        """Ride the sash: wherever it lands, the tab pops out of it near its foot, on top."""
         if watched is self._sash and event.type() in (
             QEvent.Type.Resize,
             QEvent.Type.Move,
@@ -311,13 +308,13 @@ class CollapseButton(QToolButton):
         return False
 
     def _place(self) -> None:
-        """Stand on the sash halfway down, reaching out into the score."""
+        """Stand on the sash near its foot, reaching out into the score."""
         parent = self.parentWidget()
         if parent is None or not self._sash.isVisible():
             self.setVisible(False)
             return
         top_left = self._sash.mapTo(parent, QPoint(0, 0))
-        y = top_left.y() + (self._sash.height() - self.height()) // 2
+        y = top_left.y() + max(self._sash.height() - self.height() - TAB_FOOT, 0)
         self.setGeometry(top_left.x(), y, self.width(), self.height())
         self.raise_()
         self.setVisible(True)
