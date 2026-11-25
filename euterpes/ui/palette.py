@@ -49,6 +49,7 @@ from euterpes.core.symbols import GROUPS, KEYS, Symbol, SymbolGroup
 from euterpes.i18n import _
 from euterpes.ui import icons, theme
 from euterpes.ui.score_view import SYMBOL_MIME
+from euterpes.ui.symbol_picker import TextMarkDialog
 from euterpes.ui.tempo_dialog import TempoDialog
 
 if TYPE_CHECKING:
@@ -316,14 +317,10 @@ class Palette(QObject):
 
     def _ask_text(self) -> str | None:
         """Ask for text to place above the selected note, or emoji, or an empty string to clear."""
-        text, accepted = QInputDialog.getText(
-            self._dialog_parent(),
-            _("Text above the note"),
-            _("Write text, an emoji, or leave it empty to clear:"),
-        )
-        if not accepted:
+        dialog = TextMarkDialog(self._dialog_parent())
+        if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
-        return f"text {text.strip()}"
+        return f"text {dialog.text()}"
 
     @property
     def value(self) -> int | None:

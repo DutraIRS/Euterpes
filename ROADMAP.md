@@ -80,6 +80,7 @@ is in the CHANGELOG entry named.
     a piece plays, a narrower Tempo box;
   - the **swinging ball** touching its walls and lighting them; a **bouncing emoji** cursor and
     a cursor size;
+  - the **symbols and emoji grid** (☺) beside the Text-above-a-note and Titles boxes;
   - the tuner's controls in two captioned groups, *Tuning for* and *Sounds like*;
   - **Note names** in solfège (Options ▸ General): the dragged note, Transpose, the tuner, the
     range list;
@@ -284,9 +285,6 @@ in clair de lune, it appears that only the g clef is affected by the pp. is this
 
 ![alt text](image-13.png)
 i selected this bar and clicked decrescendo
-
-![alt text](image-14.png)
-can we put a windows keyboard button? like showing a grid of symbols and emojis, like word has a selesction of symbols and special characters
 
 articulations, ornaments, and expression subsections works ok
 

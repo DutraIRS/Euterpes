@@ -22,6 +22,11 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- A **symbols and emoji grid** (user request: a Windows-keyboard-style button). A ☺ button beside
+  the text of *Text above the note* and beside the Title, Subtitle and Composer boxes opens a
+  grid under it, with tabs for Music signs, Arrows, Maths and Greek, Text marks, accented Letters
+  and Emoji; a click writes the character where the cursor is, and the grid stays open for more.
+  To check: select a note, choose *T* in Signs (Text above the note), click ☺ and pick some.
 - **The Practice page, regrouped** (user notes: options moved to a section beside View; the panel
   to the left, like the Write page's, with a collapse button and dots). A new **Practice** tab,
   beside View and shown on the Practice page only, holds *Your part*, *The music*, *You play on*

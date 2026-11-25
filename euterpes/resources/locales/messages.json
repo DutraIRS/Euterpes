@@ -290,13 +290,13 @@
  "A click on the staff writes a note of the chosen value": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:227"
+   "euterpes/ui/palette.py:228"
   ]
  },
  "A click selects notes; nothing is written": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:228"
+   "euterpes/ui/palette.py:229"
   ]
  },
  "A context type is missing": {
@@ -634,6 +634,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:256"
+  ]
+ },
+ "Arrows": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/symbol_picker.py:29"
   ]
  },
  "Articulations": {
@@ -1095,7 +1101,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/library_add_dialog.py:60",
-   "euterpes/ui/titles_dialog.py:12"
+   "euterpes/ui/titles_dialog.py:13"
   ]
  },
  "Con fuoco: with fire": {
@@ -1608,7 +1614,8 @@
  "Emoji": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:118"
+   "euterpes/ui/settings_dialog.py:118",
+   "euterpes/ui/symbol_picker.py:34"
   ]
  },
  "Engraving with LilyPond…": {
@@ -2222,7 +2229,7 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:225",
-   "euterpes/ui/palette.py:302",
+   "euterpes/ui/palette.py:303",
    "euterpes/ui/transpose_dialog.py:99"
   ]
  },
@@ -2278,6 +2285,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:59"
+  ]
+ },
+ "Letters": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/symbol_picker.py:32"
   ]
  },
  "Letters: C D E F G A B": {
@@ -2524,6 +2537,12 @@
    "euterpes/ui/theme.py:51"
   ]
  },
+ "Maths": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/symbol_picker.py:30"
+  ]
+ },
  "Maximise": {
   "plural": null,
   "where": [
@@ -2547,8 +2566,8 @@
  "Metre": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:284",
-   "euterpes/ui/palette.py:292"
+   "euterpes/ui/palette.py:285",
+   "euterpes/ui/palette.py:293"
   ]
  },
  "Metronome": {
@@ -2675,13 +2694,19 @@
  "Mouse": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:249"
+   "euterpes/ui/palette.py:250"
   ]
  },
  "Move {name} to the bin, with its folder and every file in it?": {
   "plural": null,
   "where": [
    "euterpes/ui/library_page.py:295"
+  ]
+ },
+ "Music": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/symbol_picker.py:28"
   ]
  },
  "Music with one flat in the key: {errors} of {notes} notes went wrong.": {
@@ -2767,7 +2792,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:168",
-   "euterpes/ui/titles_dialog.py:26",
+   "euterpes/ui/titles_dialog.py:27",
    "euterpes/ui/transport_bar.py:304"
   ]
  },
@@ -3713,7 +3738,7 @@
  "Select": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:228"
+   "euterpes/ui/palette.py:229"
   ]
  },
  "Select &all notes": {
@@ -4235,7 +4260,7 @@
  "Subtitle": {
   "plural": null,
   "where": [
-   "euterpes/ui/titles_dialog.py:12"
+   "euterpes/ui/titles_dialog.py:13"
   ]
  },
  "Swing a pendulum while the music clicks": {
@@ -4248,6 +4273,13 @@
   "plural": null,
   "where": [
    "euterpes/ui/beat_views.py:23"
+  ]
+ },
+ "Symbols and emoji": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/symbol_picker.py:104",
+   "euterpes/ui/symbol_picker.py:105"
   ]
  },
  "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play.": {
@@ -4331,13 +4363,14 @@
   "plural": null,
   "where": [
    "euterpes/ui/main_window.py:736",
-   "euterpes/ui/main_window.py:741"
+   "euterpes/ui/main_window.py:741",
+   "euterpes/ui/symbol_picker.py:31"
   ]
  },
  "Text above the note": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:321"
+   "euterpes/ui/symbol_picker.py:137"
   ]
  },
  "Text colour": {
@@ -4475,7 +4508,7 @@
  "The key from the selected note on:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:303"
+   "euterpes/ui/palette.py:304"
   ]
  },
  "The Lamp of Hermes": {
@@ -5063,7 +5096,7 @@
   "where": [
    "euterpes/ui/library_add_dialog.py:59",
    "euterpes/ui/library_page.py:287",
-   "euterpes/ui/titles_dialog.py:12"
+   "euterpes/ui/titles_dialog.py:13"
   ]
  },
  "Titles": {
@@ -5071,7 +5104,7 @@
   "where": [
    "euterpes/ui/main_window.py:640",
    "euterpes/ui/main_window.py:644",
-   "euterpes/ui/titles_dialog.py:20"
+   "euterpes/ui/titles_dialog.py:21"
   ]
  },
  "to": {
@@ -5200,7 +5233,7 @@
  "Two numbers, such as 3/4 or 3+2/8:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:285"
+   "euterpes/ui/palette.py:286"
   ]
  },
  "Type a syllable to sing on this note": {
@@ -5420,13 +5453,13 @@
   "where": [
    "euterpes/ui/main_window.py:516",
    "euterpes/ui/nav_rail.py:14",
-   "euterpes/ui/palette.py:227"
+   "euterpes/ui/palette.py:228"
   ]
  },
  "Write a metre such as 3/4 or 3+2/8.": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:292"
+   "euterpes/ui/palette.py:293"
   ]
  },
  "Write and edit the score": {
@@ -5438,7 +5471,7 @@
  "Write text, an emoji, or leave it empty to clear:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:322"
+   "euterpes/ui/symbol_picker.py:139"
   ]
  },
  "Write the bars of the selected notes again after them, on every staff": {

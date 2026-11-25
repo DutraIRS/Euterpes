@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLineEdit,
 
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS
 from euterpes.i18n import N_, _
+from euterpes.ui.symbol_picker import with_picker
 
 LABELS = {"title": N_("Title"), "subtitle": N_("Subtitle"), "composer": N_("Composer")}
 
@@ -25,7 +26,7 @@ class TitlesDialog(QDialog):
             line.setMinimumWidth(320)
             line.setPlaceholderText(_("None"))
             self.fields[name] = line
-            form.addRow(_(LABELS[name]), line)
+            form.addRow(_(LABELS[name]), with_picker(line))
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
