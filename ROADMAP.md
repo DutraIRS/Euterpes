@@ -27,7 +27,7 @@ the user attached are in the repository root (`image.png` and on), not committed
 
 The groups come in the order they are best taken up.
 
-**Count (2026-11-24):** 19 to check by hand, 34 to do.
+**Count (2026-11-25):** 22 to check by hand, 34 to do.
 
 ## 1. Check by hand
 
@@ -65,6 +65,26 @@ is in the CHANGELOG entry named.
   Enter, one pendulum icon on the metronome button, practice colours left on the Practice
   page, effects applied at once, the save question before a library piece, whole ribbon tabs,
   the collapse tab near the sash's foot, the title bar's menus centred.
+- [~] **G27 Small fixes and features of 2026-11-25 (evening)**, from the notes below; what to
+  try is in the CHANGELOG entry of each:
+  - the opening score named *The Epitaph of Seikilos*, not Untitled; **Start on the piece that
+    was open last time** in Options; a window with no piece at all (tested to open and walk
+    every page);
+  - dragging a note: a diagonal pitch drag never read as a move in time, the ghost cleared on
+    release (I could not make the plain drag fail in a test, so try it);
+  - the speaker lit while the program makes sound; arrow keys, Home, End and Alt+arrows in
+    paged view;
+  - pointers: no text cursor over the staff, an open hand on the metronome stick;
+  - the metronome independent of the page (stopped only by a practice run's end, the tuner or
+    Stop), its bottom-bar pendulum also on the Metronome page, the Tempo % following only while
+    a piece plays, a narrower Tempo box;
+  - the **swinging ball** touching its walls and lighting them; a **bouncing emoji** cursor and
+    a cursor size;
+  - **Colour the notes to read them** (sharps and flats, notes by name) in Options ▸ View;
+  - number boxes: no wheel changes and no wheel focus, room on the left of the text; the
+    library's greyed-out Open button hidden; the *Page n of m* label of fixed width; the Pedal
+    group in columns, not a taller ribbon.
+- [~] **A24 Sostenuto and una corda** (the bracket style is still to do, section 3).
 - [~] **I1, I2 The website and the docs**, read through in each language.
 - [~] **K1 Composition on the Score tab** (2026-11-24): the Composition page is gone; *Add
   instrument*, *Check ranges…* (a window beside the score) and *Extract part*.
@@ -215,22 +235,10 @@ The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.
 
 
 more tasks
-the app intro piece is called untitled. why do you hate me? its seikilos, its already in the library. also add an option to open the app in the last opened piece and also check if the app works with no opened piece, like vscode welcome page.
-
-you fucked dragging a note, now i drag and when i release nothing happens, i need to click somewhere else to make it register. this is broken and needs fixing.
-
 playing prelude in c sharp with bouncing ball cursor at 140% speed with the best quality soundfonts is super laggy on my machine. we need to work on efficiency and performance optimizations for high-speed playback with high-quality soundfonts. also this needs to work on regular and low-end machines. WITHOUT SACRIFICING QUALITY AND FLUIDITY. it is happening a lot if the sound lagging mid piece. maybe we can add an "pre-render sound" option. wwould this help?
-
-in many places my mouse pointer changes to cursor mode (as if it were hovering editable text) in the wildest places, like in the middle of editing staffs. do a major recheck of all mouse pointer states and ensure they reflect the correct context.
-
-using keyboard arrows on paged view should navigate between pages, but currently it doesn't work as expected. this needs fixing.
-
-the microphone and speaker icons in the lower bar should change when the program is playing or recording audio. maybe blue or somethign to indicate active status.
 
 ![alt text](image.png)
 where's the instruments tab that replaced composition? we have write, marks, score and view. my god, terrible categorizing, everything is mixed up and hard to find. score has marks, do we not write with marks are marks not score?
-
-- going from practice to write, the notes continue green/red
 
 
 - lets silence-fill every "empty" space on bars, so we can do vertical dragging. this also helps cutting, copying, and pasting sections of music accurately.
@@ -253,9 +261,6 @@ in practice page, send pratice panel to the left, so as to simetrize the write p
 - tuner page options are a mess, like why is there two instrument selectors? it may even work, but it is unintuitive and confusing.
 ![alt text](image-5.png)
 
--![alt text](image-6.png)
-practice highlights carrying over to write
-
 ![alt text](image-7.png)
 - can we do this? try to replicate this 2 page with all its features
 The lines extending from the number 3 are tuplet brackets used to denote triplets. In standard music engraving, brackets are omitted when a continuous beam already defines the boundaries of the triplet, and they are included whenever the rhythmic values within the triplet are not connected by a single, unbroken beam.
@@ -272,16 +277,10 @@ Piano Right Hand (throughout): Each triplet consists of a quarter note followed 
 
 - select bars, delete bars and duplicate bars dont work.
 
-- practice ghosts carry from one piece to the other
-
-- practice effects only apply after a new piece is loaded. maybe add an apply button in options.
-
 -![alt text](image-8.png)
 lets better separate this into subsections
 for example, fireworks mode is mingled with the effects, and there should be a effects colors subsection (what color(s)/palletes etc)
 also maybe a new effect thats not just a head throb, but a full note zoom and twist, like growing and shaking, then back to normal
-
-- scrolling changes the selected option in the dropdowns and numerical inputs. this is bad ui 
 
 ![alt text](image-9.png)
 the zoom, show the score and pages sections work. are they still in roadmap for check? if yes, move to roadmap and write regression tests
@@ -289,23 +288,14 @@ the zoom, show the score and pages sections work. are they still in roadmap for 
 ![alt text](image-10.png)
 ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps?
 
-we had done a "delay visuals to adapt to sound lags" feat in android. do something similar here
 
-make an option to auto highlight all accidents (like all flats blue, all sharps red). customizable colors. 
-do something similar but coloring by note name (all C's one color, all D's another color, etc). customizable colors. this is nice for people who still didnt memorize all positions in the staff
-
-
-
-bouncing dot cursor works, congrats. make bouncing emoji. also customizable dot/emoji size
 
 clicking and dragging the metronome stick now is super laggy, but before was fluid. what changed? investigate performance regression and optimize dragging behavior.
 
-swinging ball metronome should hit horizontal walls, maybe even blink the walls when they are hit
+in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
 
 ![alt text](image-12.png)
 most of these options can be moved to a new section beside View. Think about how better to organize this
-
-edit a piece, then open another from the library. a warning asking it should be saved before switching should appear.
 
 ![alt text](image-13.png)
 i selected this bar and clicked decrescendo
@@ -319,26 +309,11 @@ it's still hard for me to understand if i should click on the staff, then a thin
 
 option to tell the app wheter to use A, B, C or Do, RE, Mi, etc (solfège) for note and key names
 
-ok, so the lower bar metronome stops when we enter certain pages and for others it doesnt. this should be consistent. probably its best to let it be independent of page (stopping when music plays or practice starts or tuner plays/starts listening). curiously, the lower metronome doesnt work on metronome page itself. what a joke. make both metronomes play on metronome page
-
-![alt text](image-18.png)
-its not clear when changing this comes into effect: when i write? when i hit enter? when i click away? i dont like it coming it into effect while typing because it would allow 0% time. make it more obvious when the change is applied. like editing and hitting enter selects the whole number, which is bad, hitting enter should apply and deselect this element.
-
-
-![alt text](image-24.png)
-the right panel should be empty when no piece is selected. remove this greyed out placeholder WHEN NO PIECE IS SELECTED
-
 ![alt text](image-20.png)
 what this count in is not intuitive
 
 in general, your ui presents the options in a very confusing and unintuitive way. consider grouping related options together and providing clearer labels or visual cues to indicate their purpose.
 
-![alt text](image-23.png)
-this and other numerical options have no left margin inside their boxes
-
 options is a mess, terribly categorized and hard to navigate, no subsections divisions, like thing were just thrown together without any logical grouping.
 
-
-does changing tempo % also change metronome? it should, when a piece is playing. WHEN A PIECE IS PLAYING, the metronome should follow the tempo change.
-
-A20 and A24 seem easy enough, do them
+in practice, the dot ghosts appear as soon as the key is pressed. nice. but the duration ghosts only appear after release, so i dont get the "charging" feel. also why are they below the correct duration bar? make this very charging bar-like
