@@ -18,6 +18,12 @@ All notable changes to Euterpes are documented here. The format follows
   saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
   opening score. A test also opens the window with no piece at all and walks every page.
 
+- Dragging a note (user report: nothing happened on release). I could not make a plain drag
+  fail in a test, but three ways a drag could end silently are closed: a diagonal drag that had
+  already moved the pitch on the ghost counted as a move in time and, dropped on the note
+  itself, did nothing; a release that changed nothing never repainted, leaving the ghost; and a
+  move in time dropped off any note said nothing, now it says where to drop. To check: drag a
+  note up and slightly sideways, and one straight up, in paged and continuous view.
 - The opening score was called *Untitled*: a score never saved is now named by its title, so the
   Epitaph of Seikilos shows under its own name in the title bar and the save question.
 - What D5 left of any format to any other (D6). Through MusicXML: dynamics, hairpins, pedal

@@ -240,8 +240,11 @@ class StaffEditor(QObject):
         target = next(
             (e for e in events if not e.grace and e.onset <= position < e.onset + e.length), None
         )
-        if target is None or target.id == event_id:
+        if target is None:
+            self._flash(_("Drop the note on a note or rest of its own voice to move it in time"))
             return
+        if target.id == event_id:
+            return  # let go where it began
         self._edit(move_in_time, event_id, target.id)
         after = self._document().score
         if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):

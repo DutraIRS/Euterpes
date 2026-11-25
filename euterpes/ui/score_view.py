@@ -1278,6 +1278,8 @@ class ScoreView(QWidget):
             self._finish_band(*band)
         drag, self._drag = self._drag, None
         self.unsetCursor()
+        if drag is not None:
+            self.update()  # the drag ghost goes at once, whatever the drop does
         if drag is not None and self._shifted(drag, event.position()):
             return
         if drag is not None and drag.cross is not None:
@@ -1289,7 +1291,12 @@ class ScoreView(QWidget):
             self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
 
     def _shifted(self, drag: _Drag, end: QPointF) -> bool:
-        """A drag mostly sideways, of more than a note's width: move the note in time (A19)."""
+        """A drag mostly sideways, of more than a note's width: move the note in time (A19).
+
+        A drag that already changed the pitch on the ghost is a pitch drag, whatever its drift.
+        """
+        if drag.steps or drag.cross is not None:
+            return False
         across = end.x() - drag.start_x
         down = end.y() - drag.start_y
         if abs(across) < SHIFT_MINIMUM * self._zoom or abs(across) < 2 * abs(down):
