@@ -122,6 +122,7 @@ class PracticeController(QObject):
         self._view.set_cursor_style(
             settings.get(settings.PRACTICE_CURSOR_STYLE),
             settings.get(settings.PRACTICE_CURSOR_EMOJI),
+            settings.get(settings.PRACTICE_CURSOR_SIZE),
         )
         self._view.update()
 

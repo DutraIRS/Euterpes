@@ -214,6 +214,7 @@ class ScoreView(QWidget):
         self._spacing = Spacing.ENGRAVED
         self._cursor: Fraction | None = None
         self._cursor_style: str = "bar"
+        self._cursor_size = 100
         self._cursor_emoji: str = "🎵"
         self._selected: frozenset[int] = frozenset()
         self._awaited: frozenset[int] = frozenset()
@@ -412,9 +413,16 @@ class ScoreView(QWidget):
 
     # Look of the cursor, selection and marks ------------------------------------------------
 
-    def set_cursor_style(self, style: str, emoji: str = "") -> None:
-        """Change how the cursor looks: 'bar', 'dot', 'bounce', or 'emoji'."""
+    def set_cursor_style(self, style: str, emoji: str = "", size: int = 100) -> None:
+        """Change how the cursor looks.
+
+        Args:
+            style: 'bar', 'dot', 'bounce', 'emoji' or 'bounce_emoji'.
+            emoji: The emoji for the two emoji styles; the last one is kept when empty.
+            size: How big the dot or emoji is, in percent of the usual.
+        """
         self._cursor_style = style
+        self._cursor_size = min(max(size, 40), 300)
         if emoji:
             self._cursor_emoji = emoji
         self.update()
@@ -993,25 +1001,29 @@ class ScoreView(QWidget):
         bottom = place.bottom * z
         colour = QColor(theme.score_theme().cursor)
         style = self._cursor_style
+        size = self._cursor_size / 100.0
         if style == "dot":
             colour.setAlpha(220)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(colour)
-            painter.drawEllipse(QPointF(x, top + 0.6 * z), 0.45 * z, 0.45 * z)
+            painter.drawEllipse(QPointF(x, top + 0.6 * z), 0.45 * z * size, 0.45 * z * size)
         elif style == "bounce":
             # The ball lands on each note as it sounds and arcs up between two notes.
             lift = self._bounce(place) * BOUNCE_SPACES * z
             colour.setAlpha(225)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(colour)
-            painter.drawEllipse(QPointF(x, top + 0.6 * z - lift), 0.5 * z, 0.5 * z)
-        elif style == "emoji":
+            painter.drawEllipse(QPointF(x, top + 0.6 * z - lift), 0.5 * z * size, 0.5 * z * size)
+        elif style in ("emoji", "bounce_emoji"):
+            lift = self._bounce(place) * BOUNCE_SPACES * z if style == "bounce_emoji" else 0.0
             font = QFont()
-            font.setPixelSize(max(int(2.2 * z), 12))
+            font.setPixelSize(max(int(2.2 * z * size), 12))
             painter.setFont(font)
             painter.setPen(colour)
             painter.drawText(
-                QRectF(x - 1.5 * z, top - 2.2 * z, 3.0 * z, 2.6 * z),
+                QRectF(
+                    x - 1.5 * z * size, top - 2.2 * z * size - lift, 3.0 * z * size, 2.6 * z * size
+                ),
                 Qt.AlignmentFlag.AlignCenter,
                 self._cursor_emoji,
             )

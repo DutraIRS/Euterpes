@@ -65,6 +65,7 @@ PRACTICE_PULSE = "practice/pulseCurrentNote"  # the note at the cursor swells an
 PRACTICE_EFFECTS = "practice/effects"  # head, halo, glow, sparks, stars, hearts, fireworks
 PRACTICE_CURSOR_STYLE = "practice/cursorStyle"  # bar, dot, bounce, emoji
 PRACTICE_CURSOR_EMOJI = "practice/cursorEmoji"  # the emoji character when style is emoji
+PRACTICE_CURSOR_SIZE = "practice/cursorSizePercent"  # the dot's or emoji's size, 40 to 300
 NOTES_COLOUR_ACCIDENTALS = "notes/colourAccidentals"  # sharps and flats in colours of their own
 NOTES_COLOUR_NAMES = "notes/colourNames"  # every note coloured by its name
 NOTES_COLOUR = "notes/colour/"  # + a key of core.note_colours.KEYS: "#rrggbb"
@@ -142,6 +143,7 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_EFFECTS: ["head"],
     PRACTICE_CURSOR_STYLE: "bar",
     PRACTICE_CURSOR_EMOJI: "🎵",
+    PRACTICE_CURSOR_SIZE: 100,
     PRACTICE_BARS: False,
     PRACTICE_DELAY_MS: 0,
     LOOP_ON: False,

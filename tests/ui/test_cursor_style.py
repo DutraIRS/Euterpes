@@ -71,3 +71,42 @@ def test_the_practice_page_keeps_the_chosen_style(qt):
         assert shown._view._cursor_style == "bounce"
     finally:
         shown.close()
+
+
+def test_the_size_chosen_in_options_applies_at_once_and_the_bouncing_emoji_is_offered(qt):
+    shown, _clock = _window(qt)
+    seen = []
+
+    def choose():
+        dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, OptionsDialog))
+        dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("bounce_emoji"))
+        seen.append(shown._view._cursor_style)
+        seen.append(dialog._cursor_form.isRowVisible(dialog.cursor_size))
+        dialog.cursor_size.setValue(180)
+        seen.append(shown._view._cursor_size)
+        dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("bar"))
+        seen.append(dialog._cursor_form.isRowVisible(dialog.cursor_size))
+        dialog.accept()
+
+    try:
+        QTimer.singleShot(0, choose)
+        shown.show_options()
+        assert seen == ["bounce_emoji", True, 180, False]
+    finally:
+        shown.close()
+
+
+def test_the_bouncing_emoji_and_a_bigger_cursor_paint_without_error(qt):
+    shown, _clock = _window(qt)
+    try:
+        view = shown._view
+        stops = view.layout.systems[0].stops
+        view.set_cursor(stops[1].position)
+        for style in ("dot", "bounce", "emoji", "bounce_emoji"):
+            for size in (40, 100, 300):
+                view.set_cursor_style(style, "🎵", size)
+                assert not view.grab().isNull()
+        view.set_cursor_style("dot", "", 9999)
+        assert view._cursor_size == 300  # kept within its range
+    finally:
+        shown.close()

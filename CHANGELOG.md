@@ -18,6 +18,9 @@ All notable changes to Euterpes are documented here. The format follows
   saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
   opening score. A test also opens the window with no piece at all and walks every page.
 
+- A **Bouncing emoji** cursor beside the bouncing dot, and a **Cursor size** (40 to 300 %) in
+  Options for the dot, the bouncing dot and both emoji. To check: choose each style on the
+  Practice page and watch it land on each note at 50 % and 200 %.
 - **Colour the notes to read them** (View page of Options): *Colour sharps and flats* (sharps
   red, flats blue by default) and *Colour every note by its name* (all the Cs one colour, all
   the Ds another), each colour changeable. An altered note takes its accidental's colour when

@@ -1220,6 +1220,7 @@ class MainWindow(QMainWindow):
         self._view.set_cursor_style(
             settings.get(settings.PRACTICE_CURSOR_STYLE),
             settings.get(settings.PRACTICE_CURSOR_EMOJI),
+            settings.get(settings.PRACTICE_CURSOR_SIZE),
         )
 
     def _practice_running(self, running: bool) -> None:

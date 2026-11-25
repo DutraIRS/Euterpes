@@ -113,6 +113,7 @@ CURSOR_STYLES = [
     ("dot", N_("Dot above the staff")),
     ("bounce", N_("Bouncing dot")),
     ("emoji", N_("Emoji")),
+    ("bounce_emoji", N_("Bouncing emoji")),
 ]
 
 
@@ -603,6 +604,10 @@ class OptionsDialog(QDialog):
         self.cursor_emoji.setCurrentText(settings.get(settings.PRACTICE_CURSOR_EMOJI))
         self.cursor_emoji.currentTextChanged.connect(self._cursor_emoji_chosen)
         cursor_form.addRow(_("Cursor emoji"), self.cursor_emoji)
+        self.cursor_size = self._spin(settings.PRACTICE_CURSOR_SIZE, 40, 300, " %")
+        self.cursor_size.setToolTip(_("How big the dot or the emoji is; 100 % is the usual size."))
+        self.cursor_size.valueChanged.connect(lambda _value: self.cursor_changed.emit())
+        cursor_form.addRow(_("Cursor size"), self.cursor_size)
         self._cursor_form = cursor_form
         self._show_emoji_row()
         lay.addLayout(cursor_form)
@@ -679,10 +684,10 @@ class OptionsDialog(QDialog):
         self.cursor_changed.emit()
 
     def _show_emoji_row(self) -> None:
-        """The emoji row only matters for the emoji cursor."""
-        self._cursor_form.setRowVisible(
-            self.cursor_emoji, self.cursor_style.currentData() == "emoji"
-        )
+        """The emoji row matters for the emoji cursors, the size row for all but the bar."""
+        style = self.cursor_style.currentData()
+        self._cursor_form.setRowVisible(self.cursor_emoji, style in ("emoji", "bounce_emoji"))
+        self._cursor_form.setRowVisible(self.cursor_size, style != "bar")
 
     def _cursor_emoji_chosen(self, text: str) -> None:
         settings.put(settings.PRACTICE_CURSOR_EMOJI, text)
