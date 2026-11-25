@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- A **Black** theme (G24): the dark one on true black, for OLED screens, for the program and
+  for the score. Two more colours of one's own in Options, beside the accent and the text:
+  **Link colour** and **Selection colour** (selected text, and selected notes on the score, also
+  over the score's own theme). Unless chosen, both follow the accent; text on the selection turns
+  black or white, whichever reads better. To check: choose Black and both colours in Options,
+  select notes and text, open a tutorial card's link.
 - From any format to any other (D5). Every file Euterpes exports (PDF, PNG, JPEG, SVG, MIDI,
   MusicXML, WAV, MP3) carries a copy of the score, so opening it here again gives back the score
   exactly, through any chain of formats; a file another program has changed since is read the

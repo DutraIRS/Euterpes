@@ -27,7 +27,7 @@ the user attached are in the repository root (`image.png` and on), not committed
 
 The groups come in the order they are best taken up.
 
-**Count (2026-11-24):** 17 to check by hand, 34 to do.
+**Count (2026-11-24):** 18 to check by hand, 33 to do.
 
 ## 1. Check by hand
 
@@ -54,6 +54,8 @@ is in the CHANGELOG entry named.
 - [~] **F4 The Store package's tiles**, and **F5 the installer's Library page.**
 - [~] **G20 Undo and Redo above the ribbon**, **G21 scrolling while the music plays**, **G22
   colours of one's own.**
+- [~] **G24 The Black theme and the link and selection colours** (2026-11-24), on the desktop.
+  Still to do: the same themes and all four colours in the Android app, on `android-port`.
 - [~] **G25 Small fixes of 2026-11-24:** the idle microphone icon as bright as the speaker's, a
   round handle on the sliders, a box round the swinging ball, the tuner's *Tune* and *Played as*
   labels.
@@ -69,13 +71,6 @@ is in the CHANGELOG entry named.
   languages of the docs: Arabic, German, Spanish, French, Italian, Japanese, Korean, Brazilian
   Portuguese, Russian and Simplified Chinese. *Done when* a test finds no string untranslated in
   any of them, and the window is seen in Arabic (right to left) and Japanese.
-- [ ] **G24 A Black theme and two more colours of one's own** (user, 2026-11-24: "we need an
-  oled black theme and custom themes", on the desktop and on Android). As ZettelApp does it: a
-  **Black** theme (the dark one on true #000, for OLED screens) beside the others, and the two
-  colours G22 left out, *secondary* (links) and *highlight* (the selection), each a swatch with
-  *Use the theme's colour*; text on a chosen colour stays readable. Android: the themes and all
-  four colours. *Done when* the Black theme and the four colours are chosen, kept and applied in
-  a UI test on the desktop and seen on the Android emulator, and docs/options.md says how.
 - [ ] **A16 The ribbon at 150 %.** The ribbon was redesigned (G12); look at it at 100 % and
   150 %, light and dark, with the Instruments group added, and tidy what is uneven.
 

@@ -4,8 +4,8 @@
 
 ## General
 
-- **Theme** of the program: follow Windows, light, dark, sepia, midnight or high contrast.
-- **Accent colour** and **Text colour**: your own colours over whichever theme is chosen. Click the swatch to pick a colour; the program changes at once and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent turns black or white, whichever reads better.
+- **Theme** of the program: follow Windows, light, dark, sepia, midnight, black or high contrast. **Black** is the dark theme on true black: on an OLED screen black pixels are switched off, which saves power and looks deepest in a dark room.
+- **Accent colour**, **Text colour**, **Link colour** and **Selection colour**: your own colours over whichever theme is chosen. The link colour is for links, such as those on the tutorial's cards; the selection colour is for selected text and for selected notes on the score. Unless you choose them, links and the selection take the accent colour. Click the swatch to pick a colour; the program changes at once and keeps it, also when you switch themes. **Use the theme's colour** puts the theme's own back. Text on the accent, and on the selection, turns black or white, whichever reads better.
 - **Language** of the interface. It is used from the next start.
 - **Library**: where your pieces are kept. **Change…** moves it to another folder (see [The library](library.md)).
 - **Text size of the editor**, and whether long lines **break at the window's edge**.

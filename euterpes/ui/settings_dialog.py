@@ -117,8 +117,10 @@ CURSOR_STYLES = [
 COLOUR_CHOICES = (
     ("accent", N_("Accent colour"), N_("Buttons, tabs, check boxes and the other accents")),
     ("text", N_("Text colour"), N_("The text of the whole program")),
+    ("link", N_("Link colour"), N_("Links, such as those on the tutorial's cards")),
+    ("highlight", N_("Selection colour"), N_("Selected text, and selected notes on the score")),
 )
-"""The colours a person may choose over the theme: setting name, label, what it colours (G22)."""
+"""The colours a person may choose over the theme: setting name, label, what it colours."""
 
 
 class ColourChoice(QWidget):

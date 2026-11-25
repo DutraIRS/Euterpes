@@ -39,6 +39,7 @@ THEMES: dict[str, str] = {
     "dark": N_("Dark"),
     "sepia": N_("Sepia"),
     "midnight": N_("Midnight"),
+    "black": N_("Black"),
     "contrast": N_("High contrast"),
 }
 """The themes by setting value, with their names for the interface (translate on display)."""
@@ -52,6 +53,7 @@ SCORE_THEMES: dict[str, str] = {
     "dark": N_("Dark"),
     "sepia": N_("Sepia"),
     "midnight": N_("Midnight"),
+    "black": N_("Black"),
     "contrast": N_("High contrast"),
 }
 """The themes the score can have of its own, by setting value, with their names."""
@@ -97,6 +99,10 @@ class Theme:
     accent_hover: str
     on_accent: str
     accent_subtle: str
+    link: str
+    highlight: str
+    """The selection: of text, and of notes on the score."""
+    on_highlight: str
     success: str
     warning: str
     danger: str
@@ -132,6 +138,9 @@ _LIGHT = Theme(
     accent_hover="#7d62b3",
     on_accent="#ffffff",
     accent_subtle="#246b4fa0",
+    link="#6b4fa0",
+    highlight="#6b4fa0",
+    on_highlight="#ffffff",
     success="#1a7f37",
     warning="#b35900",
     danger="#c42b1c",
@@ -162,6 +171,9 @@ _DARK = Theme(
     accent_hover="#cbb8ec",
     on_accent="#1b1430",
     accent_subtle="#33b9a2e0",
+    link="#b9a2e0",
+    highlight="#b9a2e0",
+    on_highlight="#1b1430",
     success="#6ccb5f",
     warning="#f0b35a",
     danger="#ff99a4",
@@ -191,6 +203,9 @@ _SEPIA = replace(
     accent="#9c4f2e",
     accent_hover="#b0603c",
     accent_subtle="#249c4f2e",
+    link="#9c4f2e",
+    highlight="#9c4f2e",
+    on_highlight="#ffffff",
     paper="#f6edd8",
     ink="#33281c",
     cursor="#b8452f",
@@ -217,6 +232,9 @@ _MIDNIGHT = replace(
     accent_hover="#94b6fa",
     on_accent="#0b1220",
     accent_subtle="#337aa2f7",
+    link="#7aa2f7",
+    highlight="#7aa2f7",
+    on_highlight="#0b1220",
     paper="#121c2b",
     ink="#dde6f3",
     cursor="#ff7a90",
@@ -241,6 +259,9 @@ _CONTRAST = replace(
     accent_hover="#ffe14d",
     on_accent="#000000",
     accent_subtle="#55ffd400",
+    link="#ffd400",
+    highlight="#ffd400",
+    on_highlight="#000000",
     success="#3ff23f",
     warning="#ffb000",
     danger="#ff4d4d",
@@ -261,7 +282,22 @@ _CONTRAST = replace(
     },
 )
 
-_BY_NAME = {theme.name: theme for theme in (_LIGHT, _DARK, _SEPIA, _MIDNIGHT, _CONTRAST)}
+_BLACK = replace(
+    _DARK,
+    name="black",
+    window="#000000",
+    surface="#000000",
+    surface_alt="#0a0a0a",
+    sidebar="#000000",
+    hover="#1affffff",
+    pressed="#10ffffff",
+    border="#262626",
+    border_strong="#3a3a3a",
+    paper="#000000",
+)
+"""The dark theme on true black, for OLED screens: black pixels are switched off."""
+
+_BY_NAME = {theme.name: theme for theme in (_LIGHT, _DARK, _SEPIA, _MIDNIGHT, _BLACK, _CONTRAST)}
 
 _current: Theme = _LIGHT
 _score_theme: Theme | None = None
@@ -278,9 +314,16 @@ def score_theme() -> Theme:
 
 
 def apply_score_theme(name: str) -> None:
-    """Set the score's theme; ``match`` (or any unknown value) follows the program's."""
+    """Set the score's theme; ``match`` (or any unknown value) follows the program's.
+
+    A selection colour chosen in Options goes over the score's own theme too.
+    """
     global _score_theme
-    _score_theme = None if name in ("match", "") or name not in _BY_NAME else _BY_NAME[name]
+    if name in ("match", "") or name not in _BY_NAME:
+        _score_theme = None
+    else:
+        chosen = settings.theme_colours().get("highlight", "")
+        _score_theme = customised(_BY_NAME[name], {"highlight": chosen})
 
 
 _NO_DESKTOP = {"offscreen", "minimal", "minimalegl"}  # Qt platforms without a desktop
@@ -406,7 +449,8 @@ def system_prefers_dark() -> bool:
 def build_theme(name: str, colours: Mapping[str, str] | None = None) -> Theme:
     """The theme for a setting value; ``system`` follows the operating system's appearance.
 
-    ``colours`` are the person's own over it (G22): ``accent`` and ``text``, as ``#rrggbb``.
+    ``colours`` are the person's own over it (G22, G24): ``accent``, ``text``, ``link``
+    (links) and ``highlight`` (the selection), as ``#rrggbb``.
     """
     if name == "system" or name not in _BY_NAME:
         base = _DARK if system_prefers_dark() else _LIGHT
@@ -420,10 +464,15 @@ def customised(theme: Theme, colours: Mapping[str, str]) -> Theme:
 
     The shades that go with each are worked out from it: the accent's hover and pale tint, and
     black or white on the accent, whichever reads better; the text's secondary and muted greys.
+    Links and the selection that were the theme's accent follow a chosen accent.
     """
-    chosen = {k: v for k, v in colours.items() if v and QColor.isValidColorName(v)}
+    chosen = {k: QColor(v).name() for k, v in colours.items() if v and QColor.isValidColorName(v)}
     if "accent" in chosen:
-        accent = QColor(chosen["accent"]).name()
+        accent = chosen["accent"]
+        if theme.link == theme.accent:
+            chosen.setdefault("link", accent)
+        if theme.highlight == theme.accent:
+            chosen.setdefault("highlight", accent)
         theme = replace(
             theme,
             accent=accent,
@@ -431,8 +480,14 @@ def customised(theme: Theme, colours: Mapping[str, str]) -> Theme:
             accent_subtle=_mix(accent, theme.window, 0.2),
             on_accent=_readable_on(accent),
         )
+    if "link" in chosen:
+        theme = replace(theme, link=chosen["link"])
+    if "highlight" in chosen:
+        theme = replace(
+            theme, highlight=chosen["highlight"], on_highlight=_readable_on(chosen["highlight"])
+        )
     if "text" in chosen:
-        text = QColor(chosen["text"]).name()
+        text = chosen["text"]
         theme = replace(
             theme,
             text=text,
@@ -564,8 +619,8 @@ QLabel[role="hero"] {{ font-size: 40pt; font-weight: 600; }}
 QLabel[role="danger"] {{ color: {danger}; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
     background: {surface}; border: 1px solid {border}; border-bottom-color: {border_strong};
-    border-radius: 4px; padding: 4px 8px; selection-background-color: {accent};
-    selection-color: {on_accent}; }}
+    border-radius: 4px; padding: 4px 8px; selection-background-color: {highlight};
+    selection-color: {on_highlight}; }}
 QPlainTextEdit#Editor {{ border: none; border-radius: 0; padding: 6px; }}
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
     border-bottom: 2px solid {accent}; padding-bottom: 3px; }}
@@ -683,12 +738,12 @@ def palette(theme: Theme) -> QPalette:
         QPalette.ColorRole.Text: theme.text,
         QPalette.ColorRole.Button: theme.surface,
         QPalette.ColorRole.ButtonText: theme.text,
-        QPalette.ColorRole.Highlight: theme.accent,
-        QPalette.ColorRole.HighlightedText: theme.on_accent,
+        QPalette.ColorRole.Highlight: theme.highlight,
+        QPalette.ColorRole.HighlightedText: theme.on_highlight,
         QPalette.ColorRole.ToolTipBase: theme.surface,
         QPalette.ColorRole.ToolTipText: theme.text,
         QPalette.ColorRole.PlaceholderText: theme.text_muted,
-        QPalette.ColorRole.Link: theme.accent,
+        QPalette.ColorRole.Link: theme.link,
         QPalette.ColorRole.Mid: theme.border_strong,
         QPalette.ColorRole.Midlight: theme.border,
         QPalette.ColorRole.Light: theme.surface,
@@ -721,6 +776,8 @@ def apply_theme(
     global _current
     theme = build_theme(name, settings.theme_colours() if colours is None else colours)
     _current = theme
+    if _score_theme is not None:
+        apply_score_theme(_score_theme.name)  # its selection colour may have changed
     app.setStyle("Fusion")
     app.setPalette(palette(theme))
     app.setFont(ui_font(font_size))

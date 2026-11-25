@@ -18,10 +18,10 @@ from PySide6.QtCore import QSettings
 from euterpes import APP_NAME, ORG_NAME
 
 # Keys -----------------------------------------------------------------------
-THEME = "ui/theme"  # system | light | dark | sepia | midnight | contrast
+THEME = "ui/theme"  # system | light | dark | sepia | midnight | black | contrast
 THEME_COLOUR = "ui/colour/"  # + a name from THEME_COLOURS: "#rrggbb", or "" for the theme's own
-THEME_COLOURS = ("accent", "text")
-"""The colours a person may choose over any theme (G22)."""
+THEME_COLOURS = ("accent", "text", "link", "highlight")
+"""The colours a person may choose over any theme (G22, G24)."""
 UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
 RECENT_FILES = "files/recent"
@@ -40,7 +40,7 @@ SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in sta
 SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
 SCORE_TITLE_GAP = "score/titleGap"  # free room between title and subtitle, in staff spaces
 SCORE_SUBTITLE_GAP = "score/subtitleGap"  # free room above the composer, in staff spaces
-SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | contrast
+SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | black | contrast
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs

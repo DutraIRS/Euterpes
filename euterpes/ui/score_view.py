@@ -766,7 +766,7 @@ class ScoreView(QWidget):
             event: current.q(_VERDICT_COLOURS[verdict]) for event, verdict in self._marks.items()
         }
         events.update(dict.fromkeys(self._awaited, current.q("accent")))
-        events.update(dict.fromkeys(self._selected | self._hover, current.q("accent")))
+        events.update(dict.fromkeys(self._selected | self._hover, current.q("highlight")))
         scales = self.practice.scales(self._cursor, self._awaited)
         return Colours(current.q("paper"), current.q("ink"), events, scales)
 

@@ -326,7 +326,7 @@ class QuestCard(QFrame):
             f" border-radius: {RADIUS:.0f}px; }}"
             f"QFrame#QuestTask {{ background: {t.surface_alt}; border: 1px solid {t.border};"
             f" border-left: 3px solid {t.accent}; border-radius: 6px; }}"
-            f"QPushButton#LinkButton {{ color: {t.accent}; border: none; background: transparent;"
+            f"QPushButton#LinkButton {{ color: {t.link}; border: none; background: transparent;"
             " padding: 4px 6px; }"
             "QPushButton#LinkButton:hover { text-decoration: underline; }"
         )
