@@ -1,6 +1,7 @@
 """The player and the session services, with a fake clock and a recording synthesiser."""
 
 from fractions import Fraction
+from itertools import pairwise
 
 import pytest
 
@@ -100,7 +101,7 @@ def test_the_metronome_follows_a_new_tempo_percentage_while_the_music_plays(play
     player.set_rate(0.5)
     run(player, clock, 5.0)
     clicks = [call[2] for call in synth.of("click") if call[2] > slow_from + 0.2]
-    gaps = {round(b - a, 2) for a, b in zip(clicks, clicks[1:], strict=False)}
+    gaps = {round(b - a, 2) for a, b in pairwise(clicks)}
     assert len(clicks) >= 3
     assert gaps == {1.0}, "after the change the clicks are twice as far apart"
 
