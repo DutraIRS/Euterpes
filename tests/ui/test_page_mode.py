@@ -353,3 +353,16 @@ def test_alt_and_an_arrow_turn_the_page_even_with_a_note_selected(paged):
 def test_the_scroll_area_hands_its_keyboard_focus_to_the_sheets(paged):
     shown, _clock = paged
     assert shown._scroll.focusProxy() is shown._view
+
+
+def test_the_page_label_keeps_its_width_from_page_one_to_the_last(paged, qt):
+    shown, _clock = paged
+    label = shown._page_label
+    widths = set()
+    for page in range(shown._view.page_count):
+        shown._view.turn_page(page - shown._view.page)
+        qt.processEvents()
+        widths.add(label.width())
+    assert len(widths) == 1
+    wide = label.fontMetrics().horizontalAdvance("Page 888 of 888")
+    assert label.minimumWidth() >= wide  # three digits each side are always reserved

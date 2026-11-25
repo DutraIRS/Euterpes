@@ -22,6 +22,9 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- The *Page n of m* label keeps room for three digits on each side, so the buttons around it no
+  longer twitch as pages turn; and the Pedal group's seven buttons stand four to a row (two
+  rows, as before), not two to a row, which had made the whole ribbon taller.
 - A wheel turn over a number box or drop-down list no longer gives it keyboard focus (the blinking
   cursor or highlight left behind): they take focus by a click or Tab only.
 - Paged view keys: **Alt and an arrow** always turn the page, even with a note selected (plain

@@ -1281,6 +1281,11 @@ class MainWindow(QMainWindow):
 
     def _update_page_label(self) -> None:
         if self._view.page_mode and self._view.page_count > 0:
+            # Room for three digits on each side, so the neighbours never shift as pages turn.
+            widest = _("Page {page} of {count}").format(page=888, count=888)
+            width = self._page_label.fontMetrics().horizontalAdvance(widest)
+            self._page_label.setMinimumWidth(width)
+            self._page_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self._page_label.setText(
                 _("Page {page} of {count}").format(
                     page=self._view.page + 1, count=self._view.page_count

@@ -195,7 +195,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Pedal"),
         "score",
-        2,
+        4,
         (
             Symbol("pedal down", "", N_("Press the sustain pedal (Ped.)")),  # keyboardPedalPed
             Symbol("pedal up", "", N_("Lift the sustain pedal")),  # keyboardPedalUp

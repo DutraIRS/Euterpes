@@ -214,3 +214,19 @@ def test_every_tab_shows_whole_after_the_practice_page(qt):
     assert len(shown) > 1
     assert all(tabs.rect().contains(tabs.tabRect(i)) for i in shown)
     window.close()
+
+
+def test_the_pedal_group_is_no_taller_than_the_groups_beside_it(window, qt):
+    """Seven pedal buttons stand in two rows, not a tall stack that deepens the ribbon."""
+    ribbon = window._toolbar
+    for index in range(ribbon.tabs.count()):
+        groups = ribbon.page(index).groups
+        if "Pedal" not in [g.caption.text() for g in groups]:
+            continue
+        ribbon.tabs.setCurrentIndex(index)
+        qt.processEvents()
+        pedal = next(g for g in groups if g.caption.text() == "Pedal")
+        others = max(g.height() for g in groups if g is not pedal)
+        assert pedal.height() <= others
+        return
+    pytest.fail("no Pedal group on any tab")
