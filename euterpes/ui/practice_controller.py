@@ -107,6 +107,10 @@ class PracticeController(QObject):
         self._panel.loop.set_enabled(True)
         self._panel.choose_staves({staff})
 
+    def refresh_display(self) -> None:
+        """Show the practice effects and switches as they are set now, as Options changes them."""
+        self._show_display()
+
     def _show_display(self) -> None:
         """Show on the score the parts the panel has switched on, only while practicing."""
         shadow, pulse, bars = self._panel.display() if self._active else (False, False, False)

@@ -244,3 +244,35 @@ def test_painting_with_an_unknown_effect_is_quiet():
     display.set_score(SCORE, lambda position: float(position))
     display.effects = {"confetti"}
     assert display.scales(Fraction(1, 16), frozenset()) == {}
+
+
+def test_an_effect_switched_in_options_applies_at_once_on_the_practice_page(qt):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication
+
+    from euterpes import settings
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import PRACTICE, MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from euterpes.ui.settings_dialog import OptionsDialog
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    settings.put(settings.PRACTICE_EFFECTS, [])
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    window.show_page(PRACTICE)
+    seen = []
+
+    def switch():
+        dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, OptionsDialog))
+        dialog._effect_boxes["stars"].setChecked(True)
+        seen.append(set(window._view.practice.effects))
+        dialog.accept()
+
+    QTimer.singleShot(0, switch)
+    window.show_options()
+    assert seen == [{"stars"}]
+    window.close()

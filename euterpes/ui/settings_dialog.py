@@ -180,6 +180,8 @@ class OptionsDialog(QDialog):
     spacing_changed = Signal()
     cursor_changed = Signal()
     """The cursor's style or emoji was chosen: show it at once."""
+    effects_changed = Signal()
+    """A practice effect was switched on or off: use it from the next note on."""
     font_size_changed = Signal(int)
     library_requested = Signal()
     """Asked to choose where the library lives."""
@@ -583,6 +585,7 @@ class OptionsDialog(QDialog):
         effects = set(settings.get(settings.PRACTICE_EFFECTS))
         effects.add(key) if on else effects.discard(key)
         settings.put(settings.PRACTICE_EFFECTS, sorted(effects))
+        self.effects_changed.emit()
 
     def _cursor_style_chosen(self) -> None:
         settings.put(settings.PRACTICE_CURSOR_STYLE, str(self.cursor_style.currentData()))

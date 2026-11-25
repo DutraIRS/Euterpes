@@ -961,6 +961,7 @@ class MainWindow(QMainWindow):
         """Show what Options changed: the panel, the bar, the view, the mutes and the tuner."""
         self._panel.restore()
         self._panel.loop.restore()
+        self._practice.refresh_display()
         self._tuner.show_reference(settings.get(settings.TUNER_REFERENCE))
         if settings.get(settings.SCORE_PAGE_MODE) != self._view.page_mode:
             self.set_page_mode(settings.get(settings.SCORE_PAGE_MODE))
@@ -1802,6 +1803,7 @@ class MainWindow(QMainWindow):
         dialog.landscape.toggled.connect(self._page_size_changed)
         dialog.spacing_changed.connect(self._spacing_changed)
         dialog.cursor_changed.connect(self._apply_cursor_style)
+        dialog.effects_changed.connect(self._practice.refresh_display)
         dialog.library_requested.connect(self._library.choose_location)
         dialog.exec()
         self.apply_preferences()
