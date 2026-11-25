@@ -156,9 +156,7 @@ class LibraryPage(QWidget):
         self._tree.clear()
         self._empty.setVisible(library is None)
         self._hint.setVisible(library is not None)
-        self._choose_button.setText(
-            _("Choose a library…") if library is None else _("Change library location…")
-        )
+        self._choose_button.setVisible(library is None)
         if library is not None:
             tree = group_tree(library.entries(), folders=library.folders())
             self._fill(self._tree.invisibleRootItem(), tree, ())
