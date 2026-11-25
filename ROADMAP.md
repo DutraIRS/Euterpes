@@ -61,6 +61,10 @@ is in the CHANGELOG entry named.
 - [~] **G25 Small fixes of 2026-11-24:** the idle microphone icon as bright as the speaker's, a
   round handle on the sliders, a box round the swinging ball, the tuner's *Tune* and *Played as*
   labels.
+- [~] **G26 Small fixes of 2026-11-25:** the wheel over drop-down lists, the Tempo box on
+  Enter, one pendulum icon on the metronome button, practice colours left on the Practice
+  page, effects applied at once, the save question before a library piece, whole ribbon tabs,
+  the collapse tab near the sash's foot, the title bar's menus centred.
 - [~] **I1, I2 The website and the docs**, read through in each language.
 - [~] **K1 Composition on the Score tab** (2026-11-24): the Composition page is gone; *Add
   instrument*, *Check ranges…* (a window beside the score) and *Extract part*.

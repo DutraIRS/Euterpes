@@ -145,6 +145,19 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Small fixes of 2026-11-25 (G26). The mouse wheel scrolls the page instead of changing a
+  drop-down list it passes over. A tempo typed in the bottom bar applies on Enter or a click
+  away, never halfway through typing, and Enter lets go of the box. The metronome button has
+  one icon, a pendulum upright when still and swinging when it ticks, and an outline that holds
+  its arrow. A practice run's colours and shadows no longer follow onto the Write page or into
+  the next piece, and practice effects switched in Options apply at once. Opening a library
+  piece over unsaved changes offers to save them. The ribbon's tabs show whole after the
+  Practice page, without scroll arrows. The text panel's collapse tab sits near the foot of
+  its sash, the grip dots alone in the middle. Smaller: the menus centred in the title bar, the
+  auto-break check box centred, *Ctrl+Plus* and *Ctrl+Minus* written out in the View menu, the
+  cursor emoji row only for the emoji cursor, the metronome page's count-in written out, and no
+  *Change library location* button on the Library page (Options has it). To check: each of
+  these in the window.
 - A `\!` on a later note than the hairpin's start was ignored, so the hairpin ran on to the
   next dynamic or the end of the voice; it now ends where the `\!` stands. A `\!` with no
   hairpin to end is left out.
