@@ -122,7 +122,12 @@ class TransportBar(QWidget):
         self._tempo.setSingleStep(5)
         self._tempo.setValue(100)
         self._tempo.setSuffix(" %")
-        self._tempo.setToolTip(_("Tempo, in per cent of the written tempo"))
+        self._tempo.setToolTip(
+            _("Tempo, in per cent of the written tempo. Type a number and press Enter to apply it.")
+        )
+        # Typing changes nothing until Enter or a click away: no 1 % on the way to 120 %.
+        self._tempo.setKeyboardTracking(False)
+        self._tempo.editingFinished.connect(self._tempo_applied)
         self._constant.setToolTip(_("Space the notes by time, so the cursor moves at one speed"))
         self._metronome.setText(_("Metronome"))
         self._metronome.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -152,6 +157,11 @@ class TransportBar(QWidget):
         row.addWidget(self._mic)
         row.addWidget(self._sound)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+    def _tempo_applied(self) -> None:
+        """Enter applies the typed tempo and lets go of the box, its number no longer selected."""
+        self._tempo.lineEdit().deselect()
+        self._tempo.clearFocus()
 
     def _connect(self) -> None:
         self._play.clicked.connect(self.play_pause)
