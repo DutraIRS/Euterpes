@@ -88,7 +88,7 @@ def test_the_pointer_shows_what_a_click_will_do(window):
     point, _position = _bare(view)
     _event, on_note = _note(view)
     window._staff_editor.mode = MouseMode.SELECT
-    assert view.hover_shape(point) is Qt.CursorShape.IBeamCursor  # moves the cursor
+    assert view.hover_shape(point) is None  # the arrow, never a text cursor: moves Play
     assert view.hover_shape(on_note) is None  # the arrow: selects
     window._staff_editor.mode = MouseMode.WRITE
     window._palette.set_value(4)
@@ -97,4 +97,4 @@ def test_the_pointer_shows_what_a_click_will_do(window):
     assert view.cursor().shape() is Qt.CursorShape.CrossCursor
     window._palette.set_value(None)
     QTest.mouseMove(view, point + QPoint(1, 0))
-    assert view.cursor().shape() is Qt.CursorShape.IBeamCursor
+    assert view.cursor().shape() is Qt.CursorShape.ArrowCursor

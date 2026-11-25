@@ -98,25 +98,55 @@ class BarView(BeatView):
             painter.drawRoundedRect(mark, 4, 4)
 
 
+WALL_FLASH = 0.22
+"""How much of a beat a wall stays lit after the ball touches it."""
+
+
+def wall_flash(beats: float) -> tuple[int, float]:
+    """Which wall the ball last touched and how brightly it still shows, from 0 to 1.
+
+    The ball is at one wall on every whole beat, the left one on even beats and the right one on
+    odd ones, and the flash fades over :data:`WALL_FLASH` of a beat after it.
+
+    Args:
+        beats: Clicks gone by since the first, with a fraction, as in ``Swing.beats``.
+
+    Returns:
+        The wall (0 left, 1 right) and the flash's strength.
+    """
+    whole = math.floor(beats)
+    since = beats - whole
+    return whole % 2, max(0.0, 1.0 - since / WALL_FLASH)
+
+
 class BallView(BeatView):
-    """A ball that swings from end to end of a box, reaching one end on each click."""
+    """A ball that swings from wall to wall of a box, touching one wall on each click.
+
+    The wall it touches lights up and fades.
+    """
 
     def draw(self, painter: QPainter, box: QRectF) -> None:
-        """Draw the box around the ball's path and the ball where the swing puts it."""
+        """Draw the box, the wall just hit lit, and the ball where the swing puts it."""
         current = theme.current()
         y = box.center().y()
         radius = min(box.height() * 0.12, box.width() * 0.06)
-        room = radius * 0.35
-        left, right = box.left() + radius + room, box.right() - radius - room
-        painter.setPen(QPen(current.q("border_strong"), 2))
+        wall = 2.0  # the frame's line: the ball stops against its inner edge
+        left, right = box.left() + radius + wall / 2, box.right() - radius - wall / 2
+        painter.setPen(QPen(current.q("border_strong"), wall))
         painter.setBrush(current.q("surface_alt"))
-        reach = radius + room
-        frame = QRectF(left - reach, y - reach, right - left + 2 * reach, 2 * reach)
-        painter.drawRoundedRect(frame, room, room)
+        frame = QRectF(box.left(), y - radius - wall / 2, box.width(), 2 * radius + wall)
+        painter.drawRoundedRect(frame, 3, 3)
         if self._swing is None:
             x = (left + right) / 2
-        else:  # at an end on every whole beat, like the pendulum, easing through the middle
+        else:  # at a wall on every whole beat, like the pendulum, easing through the middle
             x = (left + right) / 2 + (right - left) / 2 * math.cos(math.pi * self._swing.beats)
+            side, strength = wall_flash(self._swing.beats)
+            if strength > 0.0:
+                lit = QColor(current.q("accent") if self._swing.beat == 1 else current.q("text"))
+                lit.setAlphaF(strength)
+                painter.setPen(QPen(lit, wall * 3, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                edge = frame.left() if side == 0 else frame.right()
+                painter.drawLine(QPointF(edge, frame.top() + 2), QPointF(edge, frame.bottom() - 2))
         beat = self._swing.beat if self._swing is not None else 0
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(self.beat_colour(beat) if self.fresh() else current.q("text_secondary"))

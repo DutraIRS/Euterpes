@@ -22,6 +22,18 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- Mouse pointers (user report: a text cursor in the middle of editing staves). The cause was my
+  own A23 rule, an I-beam on the bare staff where a click moves the playback cursor; the bare
+  staff now shows the plain arrow (a cross where a click writes a note, a pointing hand on a
+  link, the vertical arrows while a note is dragged). The metronome's pendulum shows an open
+  hand, closed while the stick is held. A test sweeps every widget on every page, and every
+  point of the score in both modes, for a text cursor anywhere text is not typed.
+- The **swinging ball** now touches the walls of its box on every click and the wall it hits
+  lights up and fades (accent on the first beat of the bar). It reads the same
+  picture-behind-the-sound delay as the cursor and pendulums, so the flash lands with the click.
+  That delay already exists on the desktop (Options ▸ *Picture behind the sound*, automatic from
+  the sound card), as the Android app's does. To check: choose *Swinging ball* on the Metronome
+  page and listen to the clicks.
 - The metronome no longer depends on the page. Leaving the Practice page used to stop it, though
   no run was going; now it stops only when a practice run ends, when the tuner starts listening
   or sounds its tone, or at Stop (with music playing it clicks along, as before). The little

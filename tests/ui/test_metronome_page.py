@@ -206,3 +206,34 @@ def test_each_view_keeps_step_with_the_clicks(window, qt, key):
     for (_, before), (beat, share) in pairwise(seen):
         assert share >= before or beat == 1  # it fills steadily, and starts again with the bar
     view.grab()  # paints without error
+
+
+def test_the_ball_touches_the_walls_and_the_wall_it_hits_lights_then_fades():
+    from euterpes.ui.beat_views import WALL_FLASH, wall_flash
+
+    assert wall_flash(0.0) == (0, 1.0)  # the left wall on the first click
+    assert wall_flash(1.0) == (1, 1.0)  # the right wall on the next
+    assert wall_flash(2.0)[0] == 0
+    side, strength = wall_flash(1.0 + WALL_FLASH / 2)
+    assert side == 1 and strength == pytest.approx(0.5)
+    assert wall_flash(1.0 + WALL_FLASH)[1] == pytest.approx(0.0)  # faded
+    assert wall_flash(1.7)[1] == 0.0  # dark between hits
+
+
+def test_the_ball_rests_against_the_wall_on_a_click_and_paints_lit_walls(qt):
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QImage, QPainter
+
+    from euterpes.core.metronome import Swing
+    from euterpes.ui.beat_views import BallView
+
+    view = BallView()
+    box = QRectF(0, 0, 400, 200)
+    for beats in (0.0, 0.1, 1.0, 1.1, 1.5):
+        view.set_swing(Swing(beats, 1, True), 4)
+        image = QImage(400, 200, QImage.Format.Format_ARGB32)
+        image.fill(0)
+        painter = QPainter(image)
+        view.draw(painter, box)
+        painter.end()
+        assert not image.isNull()

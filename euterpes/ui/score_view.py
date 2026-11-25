@@ -1201,8 +1201,9 @@ class ScoreView(QWidget):
     def _point_at_links(self, point: QPointF) -> None:
         """Show by the pointer what a click would do there (A23).
 
-        A pointing hand on a link, a text cursor on the bare staff where a click moves the
-        playback cursor, a cross where it writes a note, the arrow on a note it selects.
+        A pointing hand on a link, a cross where a click writes a note, and the plain arrow
+        elsewhere: on a note it selects, on the bare staff it moves the playback cursor. A text
+        cursor is kept for the places where text is typed.
         """
         shape = self.hover_shape(point)
         if shape is None:
@@ -1226,7 +1227,7 @@ class ScoreView(QWidget):
             return None  # a note or rest: a click selects it
         if self._layout.position_at(*found) is None:
             return None  # off the lines of music
-        return Qt.CursorShape.CrossCursor if writes else Qt.CursorShape.IBeamCursor
+        return Qt.CursorShape.CrossCursor if writes else None  # else the arrow: a click moves Play
 
     def _start_pan(self, event: QMouseEvent) -> None:
         """The middle button is pressed: hold the score, ready to move it in any direction."""
