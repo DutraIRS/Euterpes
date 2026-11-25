@@ -22,6 +22,8 @@ All notable changes to Euterpes are documented here. The format follows
   already did for drop-down lists), and their text has room on its left instead of touching the
   border (Tempo %, the spaces in Options, and the rest). To check: scroll over Tempo % in the
   bottom bar and over the number boxes in Options.
+- A wheel turn over a number box or drop-down list no longer gives it keyboard focus (the blinking
+  cursor or highlight left behind): they take focus by a click or Tab only.
 - Paged view keys: **Alt and an arrow** always turn the page, even with a note selected (plain
   arrows still turn it only when none is, as they edit a selected note otherwise), and the
   scroll area hands its keyboard focus to the sheets.

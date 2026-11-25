@@ -173,3 +173,51 @@ def test_every_number_box_shown_is_padded_by_the_filter(qt):
         assert box.lineEdit().textMargins().left() == field_polish.TEXT_MARGIN
     finally:
         qt.removeEventFilter(polish)
+
+
+def test_a_wheel_turn_over_a_number_box_or_drop_down_gives_it_no_focus(qt):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import (
+        QApplication,
+        QComboBox,
+        QLineEdit,
+        QSpinBox,
+        QVBoxLayout,
+        QWidget,
+    )
+
+    from euterpes.ui import field_polish, wheel_guard
+
+    polish = field_polish.install(qt)
+    guard = wheel_guard.install(qt)
+    try:
+        page = QWidget()
+        column = QVBoxLayout(page)
+        first, spin, combo = QLineEdit(), QSpinBox(), QComboBox()
+        combo.addItems(["one", "two"])
+        for widget in (first, spin, combo):
+            column.addWidget(widget)
+        page.show()
+        first.setFocus()
+        qt.processEvents()
+        assert spin.focusPolicy() == combo.focusPolicy() == Qt.FocusPolicy.StrongFocus
+        for widget in (spin, combo):
+            centre = QPointF(widget.rect().center())
+            turn = QWheelEvent(
+                centre,
+                QPointF(widget.mapToGlobal(centre.toPoint())),
+                QPoint(0, 0),
+                QPoint(0, 120),
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            )
+            QApplication.sendEvent(widget, turn)
+            qt.processEvents()
+        assert first.hasFocus()
+        assert not spin.hasFocus() and not spin.lineEdit().hasFocus() and not combo.hasFocus()
+    finally:
+        qt.removeEventFilter(polish)
+        qt.removeEventFilter(guard)

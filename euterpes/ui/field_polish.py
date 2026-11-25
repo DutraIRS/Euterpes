@@ -1,13 +1,14 @@
-"""Number boxes get room between their left edge and their text.
+"""Number boxes and drop-down lists, polished as each first shows.
 
-A spin box's inner line edit ignores the style sheet's padding, so the text sat against the
-border. The margin is set on that line edit as each box first shows.
+A number box's inner line edit ignores the style sheet's padding, so the text sat against the
+border: it gets a text margin. Both kinds take keyboard focus by Tab or a click only, never by a
+turn of the mouse wheel passing over them (Qt's default), which showed a cursor or a highlight.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QObject
-from PySide6.QtWidgets import QAbstractSpinBox, QApplication
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QWidget
 
 TEXT_MARGIN = 6
 """Pixels between a number box's left edge and its text."""
@@ -18,23 +19,30 @@ def pad(box: QAbstractSpinBox) -> None:
     box.lineEdit().setTextMargins(TEXT_MARGIN, 0, 0, 0)
 
 
+def polish(widget: QWidget) -> None:
+    """Polish a number box or a drop-down list: no focus from the wheel, text room."""
+    if isinstance(widget, QAbstractSpinBox):
+        pad(widget)
+    widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+
 class FieldPolish(QObject):
-    """Pads every number box in the program as it is shown."""
+    """Polishes every number box and drop-down list in the program as it is shown."""
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 (Qt's name)
-        """Pad a number box the first time it is shown."""
+        """Polish a number box or drop-down list the first time it is shown."""
         if (
             event.type() == QEvent.Type.Show
-            and isinstance(watched, QAbstractSpinBox)
+            and isinstance(watched, QAbstractSpinBox | QComboBox)
             and not watched.property("padded")
         ):
-            pad(watched)
+            polish(watched)
             watched.setProperty("padded", True)
         return False
 
 
 def install(app: QApplication) -> FieldPolish:
-    """Pad every number box in the program; the app keeps the filter."""
-    polish = FieldPolish(app)
-    app.installEventFilter(polish)
-    return polish
+    """Polish every number box and drop-down list in the program; the app keeps the filter."""
+    found = FieldPolish(app)
+    app.installEventFilter(found)
+    return found
