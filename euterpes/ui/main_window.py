@@ -1415,6 +1415,7 @@ class MainWindow(QMainWindow):
 
     def _show_text(self, text: str) -> None:
         self._player.stop()
+        self._practice.stop()  # a run of the last piece ends; the reread clears its marks
         self._editor.setPlainText(text)
         self._reread_now()
         self.show_page(WRITE)

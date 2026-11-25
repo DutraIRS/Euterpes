@@ -163,3 +163,41 @@ def test_a_held_note_shows_a_bar_as_long_as_it_was_held(qt):
     short = _shadow_pixels(display, layout)
     display.set_played([Played(60, Fraction(0), Fraction(3, 4))], {0})
     assert _shadow_pixels(display, layout) > short + 10
+
+
+def _window_with_a_run(qt):
+    from euterpes.core.practice import Verdict
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import PRACTICE, MainWindow
+    from euterpes.ui.score_view import load_music_font
+    from tests.builders import minuet
+    from tests.fakes import FakeClock, RecordingSynth
+
+    window = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    window.show_page(PRACTICE)
+    first = next(e for e in window._document.score.events() if e.notes)
+    window._view.set_marks({first.id: Verdict.WRONG})
+    window._view.practice.set_played([Played(60, Fraction(0), Fraction(1, 4))], {0})
+    return window
+
+
+def test_a_run_s_colours_and_shadows_stay_on_the_practice_page(qt):
+    from euterpes.ui.main_window import WRITE
+
+    window = _window_with_a_run(qt)
+    window.show_page(WRITE)
+    assert window._view._marks == {}
+    assert window._view.practice._played == ()
+    window.close()
+
+
+def test_a_run_s_colours_and_shadows_do_not_follow_into_the_next_piece(qt):
+    window = _window_with_a_run(qt)
+    window._show_text(r"\relative c' { e4 f g a | b1 }")  # as a piece opens from the library
+    assert window._view._marks == {}
+    assert window._view.practice._played == ()
+    window._session.set_text(window._session._saved)
+    window.close()

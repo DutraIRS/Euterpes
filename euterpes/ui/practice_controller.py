@@ -128,13 +128,20 @@ class PracticeController(QObject):
         self.stop()
         self._close_midi()
         self._keyboard.release_all()
+        self._clear_run()  # the run's colours and shadows stay on the Practice page
+
+    def _clear_run(self) -> None:
+        """Take the last run's verdict colours and shadow notes off the score."""
+        self._view.set_marks({})
+        self._view.practice.set_played((), ())
+        self._view.update()
 
     def set_score(self, score: Score) -> None:
         """A new reading of the text: offer its staves, and drop marks that no longer fit."""
         self._panel.set_score(score)
         self._score = score
         if not self.running:
-            self._view.set_marks({})
+            self._clear_run()
             self._show_suggestions()
 
     def refresh_ports(self) -> None:
