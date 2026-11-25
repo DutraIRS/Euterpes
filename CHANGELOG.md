@@ -119,6 +119,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- Orpheus' Journey is told as the descent itself: from the cave that leads down, over the Styx,
+  down the stair, through the meadows of asphodel to the throne of Hades. Chapter 6 is now *The
+  Stair of Heartbeats* and chapter 11 *The Last Stair*; Euterpe's lines and the clues are less
+  alike. All thirteen pictures redrawn in one look: among them the lyre's slack strings, the
+  tuning peg, the crack in the lyre's own arm, the stair of heartbeats in place of Cerberus,
+  one Orpheus and one dial at the rivers of time, and the lamp's light as the magnifying rim.
 - The Composition page is gone: its tools are in the Score tab's Instruments group. *Add
   instrument* adds a staff from a menu, *Check ranges…* opens a window beside the score (a note
   found out of range is selected on the score while the window stays open) and *Extract part*
@@ -145,6 +151,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Orpheus' Journey: the zoom and save chapters, reached from the Tuner page, outlined a button
+  hidden on the Write page; any chapter about the Write page now points at its button in the
+  rail first. A new test walks every chapter, doing what it asks, start to finish.
 - Small fixes of 2026-11-25 (G26). The mouse wheel scrolls the page instead of changing a
   drop-down list it passes over. A tempo typed in the bottom bar applies on Enter or a click
   away, never halfway through typing, and Enter lets go of the box. The metronome button has

@@ -162,3 +162,69 @@ def test_the_story_reads_as_justified_escaped_paragraphs() -> None:
     assert "&lt;b&gt;" in shown
     assert f"margin-bottom:{PARAGRAPH_GAP}px" in shown
     assert shown.endswith('margin-bottom:0px">Second line.</p>')
+
+
+def _do_the_task(shown, key):
+    """What a reader does for each chapter, in the window."""
+    from euterpes.ui.main_window import PRACTICE, TUNER
+
+    text = shown._editor.toPlainText()
+    actions = {
+        "silence": lambda: shown._bar.play_button.click(),
+        "feather": lambda: shown._editor.setPlainText(text + "\n% tuned\n"),
+        "pulse": lambda: shown._bar.metronome_button.click(),
+        "tempo": lambda: shown._bar.tempo_box.setValue(80),
+        "glass": lambda: shown.tool_button("zoom_in").click(),
+    }
+    if key == "eye":
+        shown.note_click_count += 1
+    elif key == "stones":
+        shown.staff_edit_count += 1
+    elif key == "keep":
+        shown.save_count += 1
+    elif key == "crack":
+        shown._editor.setPlainText(text + " zz4")
+        shown._reread_now()
+        shown.tutorial.check()
+        shown._editor.setPlainText(text)
+    elif key == "chorus":
+        shown.show_page(PRACTICE)
+        panel = shown._practice._panel
+        panel._input.setCurrentIndex(panel._input.findData("keyboard"))
+        panel.choose_staves({0})
+        shown._practice.start_button.click()
+    elif key == "fork":
+        shown.show_page(TUNER)
+        shown._tuner.play_button.click()
+    else:
+        actions[key]()
+    shown._reread_now()
+
+
+def test_every_chapter_points_at_a_control_in_sight_and_is_solved_by_doing_it(quest, qt):
+    from euterpes.ui.main_window import WRITE
+    from euterpes.ui.tutorial import target
+
+    adventure, shown = quest
+    adventure.begin()
+    for index, key in enumerate(CHAPTER_KEYS):
+        qt.processEvents()
+        assert adventure.chapter is not None and adventure.chapter.key == key
+        found = target(shown, key)
+        assert found is not None and found.isVisible(), f"{key}: the spotlight points at nothing"
+        if key == "glass":  # reached from the Tuner page: the rail leads back
+            assert found is shown._nav.button_for(WRITE)
+            shown.show_page(WRITE)
+            qt.processEvents()
+            assert target(shown, key).isVisible()
+        _do_the_task(shown, key)
+        qt.processEvents()
+        adventure.check()
+        assert key in adventure.clues(), f"{key}: doing the task did not solve it"
+        if shown._player.state.name == "PLAYING":
+            shown._player_stop()
+        if shown._practice.running:
+            shown._practice.stop()
+        if index + 1 < len(CHAPTER_KEYS):
+            adventure._begin(index + 1)
+    assert adventure.state() == "finished"

@@ -1,7 +1,8 @@
 """Orpheus' Journey: an optional adventure that teaches Euterpes.
 
-Orpheus means to walk into Hades to bring back Eurydice, and he asks the help of the Muse
-Euterpe. She trains him through the program itself: each chapter is one skill.
+Orpheus walks down into Hades to bring back Eurydice, and the Muse Euterpe walks with him.
+Each stage of the descent teaches one skill of the program, and the last brings him before
+the throne.
 
 Each chapter points at one feature. The program notices when the reader has really used it
 (playback started, the text edited, a note dragged…) by looking at the window while a chapter
@@ -25,7 +26,7 @@ from PySide6.QtWidgets import QMainWindow, QMenu
 from euterpes import settings
 from euterpes.core.transport import TransportState
 from euterpes.i18n import N_, _, n_
-from euterpes.ui.nav_rail import METRONOME, PRACTICE, TUNER
+from euterpes.ui.nav_rail import METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.quest_card import CardContent, QuestCard, Spotlight, Target
 
 OFFER_DELAY_MS = 900
@@ -127,12 +128,12 @@ CHAPTERS: list[Chapter] = [
         "♪",
         N_("The Silent Strings"),
         (
-            N_("“The strings have gone quiet,” says Euterpe."),
-            N_("“Tonight they must sing. Only a listener can wake them.”"),
+            N_("Past the gate the air is dead, and the strings of the lyre have gone quiet."),
+            N_("“Only a listener can wake them,” Euterpe whispers."),
         ),
         N_("Press Play and let the old song sound, just to hear the strings again."),
         N_("Play is at the left of the bar along the bottom of the window, or press Ctrl+Space."),
-        (N_("The strings wake one by one, like birds at dawn. The first skill is yours."),),
+        (N_("The strings wake one by one, like birds at dawn, and the dark steps back."),),
         _playing,
         _on,
     ),
@@ -140,10 +141,13 @@ CHAPTERS: list[Chapter] = [
         "feather",
         "✎",
         N_("The Tuning of the Lyre"),
-        (N_("“A lyre holds its tune only if you dare to touch it,” says Euterpe."),),
+        (
+            N_("The damp of the cave has loosened the pegs, and one note has slipped."),
+            N_("“A lyre holds its tune only if you dare to touch it,” says Euterpe."),
+        ),
         N_("Edit the music: change any note in the text, like d4 to e4."),
         N_("The music is the text on the left. Pause a moment after typing; the score follows."),
-        (N_("Your note glows. The second skill hums back, in tune."),),
+        (N_("The note slides back into place, and the lyre hums in tune again."),),
         _text,
         _changed,
     ),
@@ -152,12 +156,12 @@ CHAPTERS: list[Chapter] = [
         "◉",
         N_("The Eye of the Ferryman"),
         (
-            N_("“Charon watches every note,” says Euterpe. “Show him you see them too.”"),
-            N_("“Point at one with your eye, and the other answers.”"),
+            N_("At the river Styx, Charon waits in his boat. He carries only music he can see."),
+            N_("“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”"),
         ),
         N_("Click a note in the score: its text lights up in the editor."),
         N_("Click any notehead in the score on the right."),
-        (N_("Where you clicked, the staves ripple, and the third skill surfaces."),),
+        (N_("Where you looked, the water sparks. Charon nods and pushes off."),),
         _note_clicks,
         _changed,
     ),
@@ -166,15 +170,15 @@ CHAPTERS: list[Chapter] = [
         "↕",
         N_("The Stepping Stones of the Styx"),
         (
-            N_("“The river is crossed on stones,” says Euterpe. “Some lie out of place.”"),
-            N_("“Lift one with your hand and set it where it sings.”"),
+            N_("The boat cannot reach the far shore: the last of the river is crossed on stones."),
+            N_("Some lie out of place. “Lift one,” says Euterpe, “and set it where it sings.”"),
         ),
         N_("Drag a note up or down on the staff to change it."),
         N_(
             "Press on a notehead, move the mouse up or down and let go. The text changes "
             "with it, and Ctrl+Z puts it back."
         ),
-        (N_("The stone settles with a clear note. The fourth skill is yours."),),
+        (N_("The stone settles with a clear note, and the far shore is under your feet."),),
         _staff_edits,
         _changed,
     ),
@@ -183,31 +187,32 @@ CHAPTERS: list[Chapter] = [
         "!",
         N_("The Cracked Lyre"),
         (
-            N_(
-                "“A lyre cracked in its wood goes false before the throne,” Euterpe warns. "
-                "“Mend it now.”"
-            ),
+            N_("On the grey shore, the chill of the river has cracked the arm of the lyre."),
+            N_("“A cracked lyre goes false before the throne,” Euterpe warns. “Mend it now.”"),
         ),
         N_("Break a note (type zz4 in the text), then mend the text again."),
         N_(
             "What cannot be read is underlined in the text; rest the mouse on it to read why. "
             "The warning sign in the bottom bar jumps to it."
         ),
-        (N_("The wood closes under the golden thread, and the fifth skill is yours."),),
+        (N_("The wood closes under the golden thread. The lyre is whole again."),),
         _problems,
         _grew,
     ),
     Chapter(
         "pulse",
         "⏱",
-        N_("The Heartbeat of Eurydice"),
-        (N_("“Down there you will walk to a heartbeat,” says Euterpe. “Learn to keep it.”"),),
+        N_("The Stair of Heartbeats"),
+        (
+            N_("A long stair winds into the mist. On every step a soft light beats, like a heart."),
+            N_("“Hers, as you remember it,” says Euterpe. “Keep in time, and you will not stray.”"),
+        ),
         N_("Turn on the metronome."),
         N_(
             "The Metronome button beside the tempo, in the bottom bar, starts and stops it; "
             "its arrow opens the Metronome page."
         ),
-        (N_("Click by click, the sixth skill settles into your hands."),),
+        (N_("Click by click, your feet find the beat, and the mist parts ahead."),),
         _metronome,
         _on,
     ),
@@ -217,13 +222,14 @@ CHAPTERS: list[Chapter] = [
         N_("The Rivers of Time"),
         (
             N_(
-                "“Below, time pools and rushes like the rivers,” says Euterpe. "
-                "“Slow it to hear inside it; speed it up to feel it fly.”"
+                "At the foot of the stair, under the pale sun of the underworld, a river runs "
+                "two ways: slow and wide, fast and white."
             ),
+            N_("“Here time pools and rushes,” Euterpe says. “Slow it to hear inside it.”"),
         ),
         N_("Change the tempo to anything other than 100 per cent."),
         N_("The Tempo box sits beside Play. It changes the speed without changing the score."),
-        (N_("Time bends like water, and the seventh skill is yours."),),
+        (N_("Time bends like water around you, and you cross where it runs smooth."),),
         _tempo,
         _changed,
     ),
@@ -232,15 +238,15 @@ CHAPTERS: list[Chapter] = [
         "♫",
         N_("The Chorus of Shades"),
         (
-            N_("“The shades sing only with those who keep their part,” says Euterpe."),
-            N_("“Let them sing the rest, and play yours.”"),
+            N_("In the meadows of asphodel the shades sit in a ring and sing. One place is empty."),
+            N_("“Let them sing the rest,” Euterpe whispers, “and play your part.”"),
         ),
         N_("Open Practice, choose your part and press Start practicing."),
         N_(
             "Practice is in the rail on the left (Ctrl+2). Play on the keys on screen, the "
             "computer keys, a MIDI keyboard or into the microphone."
         ),
-        (N_("The shades answer your notes. The eighth skill is yours."),),
+        (N_("The shades answer your notes, and their song carries you on."),),
         _practicing,
         _on,
     ),
@@ -248,10 +254,13 @@ CHAPTERS: list[Chapter] = [
         "fork",
         "⑂",
         N_("Apollo's Tuning Fork"),
-        (N_("“Apollo tunes his lyre to one true note,” says Euterpe. “Hear it, then match it.”"),),
+        (
+            N_("Beyond the meadows a golden fork stands in the sand, left there by Apollo."),
+            N_("“One true note,” says Euterpe. “Hear it, then match it.”"),
+        ),
         N_("Open the Tuner and play its tone, or let it listen to you."),
         N_("The Tuner is in the rail on the left (Ctrl+3). Play tone sounds the note you pick."),
-        (N_("The fork hums, and your string hums with it. The ninth skill is yours."),),
+        (N_("The fork hums, and your string hums with it, true as sunlight."),),
         _tuning,
         _on,
     ),
@@ -259,21 +268,27 @@ CHAPTERS: list[Chapter] = [
         "glass",
         "🔍",
         N_("The Lamp of Hermes"),
-        (N_("“The way down is dim,” Euterpe murmurs. “Hermes lends his lamp. Look closer.”"),),
+        (
+            N_("The road narrows into a dim passage. Hermes, guide of souls, lends his lamp."),
+            N_("“Look closer,” Euterpe murmurs. “Small in the dark is plain in the light.”"),
+        ),
         N_("Zoom the score in or out (Ctrl+plus / Ctrl+minus)."),
         N_(
             "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel "
             "work too."
         ),
-        (N_("The staff grows wide as the road to Tartarus. On it waits the tenth skill."),),
+        (N_("In the lamp's circle the music grows large and clear, and the passage leads on."),),
         _zoom,
         _changed,
     ),
     Chapter(
         "keep",
         "💾",
-        N_("The Descent"),
-        (N_("“The gate is open. Go,” says Euterpe, her voice thinning into song."),),
+        N_("The Last Stair"),
+        (
+            N_("The last stair winds down to the throne of Hades, where the song will be played."),
+            N_("“Keep it safe,” says Euterpe. “Nothing must be lost now.”"),
+        ),
         N_("Save the score (Ctrl+S) so nothing is lost on the way down."),
         N_(
             "Save is the disk at the top right of the window, and in the File menu. Export "
@@ -281,8 +296,8 @@ CHAPTERS: list[Chapter] = [
         ),
         (
             N_(
-                "The song is safe on the page. Night falls; the lyre hums on Orpheus' back as "
-                "he steps onto the long stair."
+                "The song is safe, rolled and tied. The lyre hums on Orpheus' back as he "
+                "steps onto the last stair."
             ),
         ),
         _saves,
@@ -293,16 +308,19 @@ CHAPTER_KEYS = [chapter.key for chapter in CHAPTERS]
 
 PROLOGUE = (
     N_(
-        "Orpheus means to walk into Hades and bring back Eurydice. He asks the help "
-        "of the Muse Euterpe, and she answers from the strings of his own lyre."
+        "Eurydice is gone, taken into Hades. Orpheus stands at the cave that leads down, "
+        "and the Muse Euterpe answers him from the strings of his own lyre."
     ),
     N_(
-        "“Practice first,” she says. “Each skill hides in a corner of this program. Learn "
-        "them all before nightfall, and Hades itself will listen to you.”"
+        "“I will walk down with you,” she says. “Each step will teach you a skill of this "
+        "program. Learn them all, and Hades himself will listen to you.”"
     ),
 )
 FINALE = (
-    N_("The last skill is learned. The lyre rings like a bell, and the road to Hades lies open."),
+    N_(
+        "Orpheus plays before the throne, and the hall rings like a bell. Hades listens, "
+        "and Eurydice may follow him back to the light."
+    ),
     N_(
         "“Sing, and she will follow,” says Euterpe. “But do not look back until you "
         "are both in the light.”"
@@ -319,13 +337,20 @@ def _lines(pieces: tuple[str, ...]) -> str:
 
 
 def target(window: Any, key: str) -> Target | None:
-    """The control a chapter is about, for the spotlight to outline."""
+    """The control a chapter is about, for the spotlight to outline.
+
+    A control on a page not open is reached through that page's button in the rail first.
+    """
+
+    def on_write(find: Callable[[], Target | None]) -> Callable[[], Target | None]:
+        return lambda: find() if window.page == WRITE else window._nav.button_for(WRITE)
+
     finders: dict[str, Callable[[], Target | None]] = {
         "silence": lambda: window._bar.play_button,
-        "feather": lambda: window._editor,
-        "eye": lambda: window._scroll,
-        "stones": lambda: window._scroll,
-        "crack": lambda: window._editor,
+        "feather": on_write(lambda: window._editor),
+        "eye": on_write(lambda: window._scroll),
+        "stones": on_write(lambda: window._scroll),
+        "crack": on_write(lambda: window._editor),
         "pulse": lambda: (
             window._metronome.start_button
             if window.page == METRONOME
@@ -340,8 +365,8 @@ def target(window: Any, key: str) -> Target | None:
         "fork": lambda: (
             window._tuner.play_button if window.page == TUNER else window._nav.button_for(TUNER)
         ),
-        "glass": lambda: window.tool_button("zoom_in"),
-        "keep": lambda: window.tool_button("save"),
+        "glass": on_write(lambda: window.tool_button("zoom_in")),
+        "keep": on_write(lambda: window.tool_button("save")),
     }
     finder = finders.get(key)
     try:

@@ -4,6 +4,11 @@ The first-run adventure (`euterpes/ui/tutorial.py`) shows one picture across the
 prologue, each of the eleven chapters and the finale: **13 images**. This page says exactly how each one
 should look, and gives a prompt ready to paste into an image model or to hand to an illustrator.
 
+The story is the descent itself: Orpheus enters the cave that leads down, and each chapter is a
+stage on the way to the throne of Hades. The gate, the Styx and its far shore, the stair, the
+rivers, the meadows of asphodel, a passage and the last stair. Places under the open sky belong to
+the underworld's own country (the myths give it plains and a pale sun of its own).
+
 The program works without them: while a file is missing, the card draws a soft purple banner with the
 chapter's symbol. Add the pictures one at a time if you like; each file replaces its banner as soon as it
 is in the folder.
@@ -34,12 +39,12 @@ the same width, so nothing is lost, but a face or an object on the very edge rea
 | 4 | `eye.png` | Chapter 3, The Eye of the Ferryman | Click a note |
 | 5 | `stones.png` | Chapter 4, The Stepping Stones of the Styx | Drag a note on the staff |
 | 6 | `crack.png` | Chapter 5, The Cracked Lyre | Break and mend the text |
-| 7 | `pulse.png` | Chapter 6, The Heartbeat of Eurydice | The metronome |
+| 7 | `pulse.png` | Chapter 6, The Stair of Heartbeats | The metronome |
 | 8 | `tempo.png` | Chapter 7, The Rivers of Time | Change the tempo |
 | 9 | `chorus.png` | Chapter 8, The Chorus of Shades | Practice |
 | 10 | `fork.png` | Chapter 9, Apollo's Tuning Fork | The tuner |
 | 11 | `glass.png` | Chapter 10, The Lamp of Hermes | Zoom |
-| 12 | `keep.png` | Chapter 11, The Descent | Save |
+| 12 | `keep.png` | Chapter 11, The Last Stair | Save |
 | 13 | `finale.png` | the end | none |
 
 The same file shows on the chapter's card and on the card that says "Skill learned!" after it.
@@ -161,7 +166,7 @@ bound. **Feeling:** something wrong being put right, not a disaster.
 > *Prompt:* a close view of the wooden arm of a lyre with a jagged crack glowing terracotta, hands binding
 > it with a golden thread, a small glow of Euterpe looking on from the corner.
 
-### 7. `pulse.png`: The Heartbeat of Eurydice
+### 7. `pulse.png`: The Stair of Heartbeats
 
 A stone stair going down into soft indigo mist. On each step, a faint pink glow in the shape of a heart
 pulses, getting smaller with distance, evenly spaced like the beats of a metronome. Orpheus, small, on the
@@ -219,7 +224,7 @@ lamp. **Focus:** the lit circle where the music is large. **Feeling:** looking c
 > magnifying glass, inside the circle a few bars of music drawn large and clear, outside it small and
 > faint, Orpheus lit from below by the lamp.
 
-### 12. `keep.png`: The Descent
+### 12. `keep.png`: The Last Stair
 
 The long stone stair, seen from above and behind Orpheus as he starts down it, the lyre on his back
 humming, a faint lavender glow around it. In his left hand a scroll of music, tied with a purple ribbon,
@@ -247,26 +252,24 @@ the quiet "do not look back".
 
 ## The pictures shipped now, checked against their scenes
 
-Checked on 2026-11-23, each 1200 × 400, opaque, under 400 KB. Three files held the wrong scenes
-and were renamed (`keep.png` was the tuning fork, `pulse.png` the descent, `fork.png` a scene of
-Cerberus); the frames drawn round `crack.png`, `tempo.png` and the Cerberus picture, which showed
-as a pale or dark edge on the card, were cropped off.
+Checked on 2026-11-25, each 1200 × 400, opaque, under 400 KB. All thirteen were redrawn on
+2026-11-25 in one inked, lightly shaded picture-book look, with the same Orpheus, Euterpe and lyre.
 
 | File | Matches its scene? | To adjust in a better version |
 |---|---|---|
-| `prologue.png` | Yes: the cave, Orpheus with his lyre, Euterpe in light, stars. | Orpheus faces her rather than being seen from behind; the cave mouth sits left of centre. |
-| `silence.png` | Mostly: the lyre on a stone, one glowing string, Euterpe's hand. | The strings are not slack and grey, and the fallen grey notes are hard to see. |
-| `feather.png` | Mostly: notes rising, a staff in the air. | He plucks the strings; the tuning peg turned by hand, and one note nudged up, are not shown. |
-| `eye.png` | Yes: the ferryman's golden eye, the page, the spark from the water. | None. |
-| `stones.png` | Yes: the lifted stone, its dotted arc, the staff lines. | The staff lines are faint; the stones could climb more clearly. |
-| `crack.png` | Partly: a glowing crack bound with gold thread. | The crack is in a loose wooden post while Orpheus holds a whole lyre; it should be the lyre's own arm. |
-| `pulse.png` | **No.** Orpheus lulls Cerberus to sleep, a fine episode of the myth but not this chapter's. | Draw the stair of evenly spaced pink heartbeats; the only pink of the set. |
-| `tempo.png` | Partly: the slow and the fast water. | Orpheus is drawn twice; two clock faces stand where one gold half-circle dial should be. |
-| `chorus.png` | Yes: the half ring of shades, the lit gap, Orpheus stepping in. | None. |
-| `fork.png` | Yes: the golden fork, its rings, the star where the lavender ring meets them. | None. |
-| `glass.png` | Yes: the winged lamp, the music large inside the glass. | The glass is held in his hand rather than being the rim of the lamp's light. |
-| `keep.png` | Yes: the stair from behind, the glowing lyre, the scroll tied in purple. | None. |
-| `finale.png` | Yes: the ringing lyre, Eurydice far off in warm light, Euterpe behind. | None. |
+| `prologue.png` | Yes: Orpheus from behind at the cave mouth, Euterpe whispering at his shoulder, stars, a sand horizon. | None. |
+| `silence.png` | Yes: slack grey strings, fallen grey notes, one string glowing, Euterpe's hand. | None. |
+| `feather.png` | Yes: his hand on the peg, notes rising on a staff in the air. | Euterpe is not in it; fine on its own. |
+| `eye.png` | Yes: the golden eye's beam to one note, the spark answering from the water. | None. |
+| `stones.png` | Yes: the glowing lifted stone, its dashed place a step higher, the staff across the river. | None. |
+| `crack.png` | Yes: the crack in the lyre's own arm, bound with gold thread, Euterpe worried and kind. | None. |
+| `pulse.png` | Yes: the stair of evenly spaced pink hearts, one large heart ahead. | Orpheus stands near the left edge. |
+| `tempo.png` | Yes: one gold half-circle dial, the slow and the fast water, one Orpheus. | Olive trees and a bright sky read as above ground; a dimmer, misty sky would sit better below. |
+| `chorus.png` | Yes: the half ring of shades, the lit gap, Orpheus stepping in, Euterpe behind. | Bookshelves stand in the cave walls, which the scene does not ask for. |
+| `fork.png` | Yes: the golden fork in the sand, its rings, the star where the lavender ring meets them. | None. |
+| `glass.png` | Yes: the winged lamp, its light a golden rim on the wall with the music large inside and small outside. | None. |
+| `keep.png` | Yes: the spiral stair from behind, lamps along it, the glowing lyre, the scroll in hand. | None. |
+| `finale.png` | Yes: the ringing lyre, Eurydice far off in warm light turning to him, Euterpe smiling behind. | None. |
 
 None of them contains letters or numbers.
 
