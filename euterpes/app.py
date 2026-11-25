@@ -155,6 +155,8 @@ def main(argv: list[str] | None = None) -> int:
     path = next((arg for arg in args if not arg.startswith("-")), None)
     if path:
         window.open_path(Path(path))
+    else:
+        window.reopen_last_piece()
 
     def follow_the_desktop() -> None:
         if settings.get(settings.THEME) == "system":

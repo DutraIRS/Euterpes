@@ -55,6 +55,7 @@ PAGES = [
 KEPT_ELSEWHERE: dict[str, str] = {
     settings.LIBRARY_SEED: "a note from the installer to fill a new library at the first start",
     settings.LAST_FOLDER: "where the file dialogs last were",
+    settings.LAST_PIECE: "the piece open when the program closed, for the option that reopens it",
     settings.RECENT_FILES: "the File menu's list",
     settings.WINDOW_PLACE: "the window's last size and place",
     settings.SCORE_ZOOM: "the zoom, set on the View tab and with Ctrl and the wheel",
@@ -320,6 +321,12 @@ class OptionsDialog(QDialog):
         self.updates = QCheckBox(_("Check for updates at startup"))
         self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
         self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
+        self.open_last = QCheckBox(_("Start on the piece that was open last time"))
+        self.open_last.setToolTip(
+            _("Otherwise the program opens on the Epitaph of Seikilos, its opening score.")
+        )
+        self.open_last.setChecked(settings.get(settings.OPEN_LAST_PIECE))
+        self.open_last.toggled.connect(lambda on: settings.put(settings.OPEN_LAST_PIECE, on))
         self.export_copy = QCheckBox(_("Keep a copy of the score inside exported files"))
         self.export_copy.setToolTip(
             _(
@@ -373,6 +380,7 @@ class OptionsDialog(QDialog):
         form.addRow(_("Text size of the editor"), self.font_size)
         lay.addLayout(form)
         lay.addWidget(self.wrap)
+        lay.addWidget(self.open_last)
         lay.addWidget(self.updates)
         lay.addWidget(self.export_copy)
         lay.addWidget(self.export_warn)

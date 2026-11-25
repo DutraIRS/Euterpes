@@ -36,8 +36,10 @@ class Session:
 
     @property
     def name(self) -> str:
-        """The file name; for a score never saved its title, or "Untitled"."""
-        return self.path.name if self.path else self.title or UNTITLED
+        """The file name, or for a score never saved its title, or "Untitled"."""
+        if self.path:
+            return self.path.name
+        return self.title or self._document.score.title or UNTITLED
 
     def set_text(self, text: str) -> Document:
         """Change the text and read it again. Returns the new document."""

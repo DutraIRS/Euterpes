@@ -360,6 +360,8 @@ class MainWindow(QMainWindow):
             return
         self._session.new(text, title=name)  # an unsaved copy, named after the piece
         self._picture_folder = Path(folder) if folder else None
+        if folder:
+            settings.put(settings.LAST_PIECE, f"library:{folder}\n{name}")
         self._show_text(text)
         self._bar.flash(_("Opened {name}: save it to keep your changes").format(name=name))
         self.show_page(WRITE)
@@ -1475,7 +1477,33 @@ class MainWindow(QMainWindow):
             )
             return
         settings.put(settings.LAST_FOLDER, str(path.parent))
+        settings.put(settings.LAST_PIECE, f"file:{path}")
         self._show_text(self._session.text)
+
+    def reopen_last_piece(self) -> bool:
+        """Open the piece that was open when the program last closed, if the option asks.
+
+        Called by the application at start-up. A piece that has gone leaves the opening score.
+
+        Returns:
+            Whether the last piece was opened.
+        """
+        kind, _colon, rest = str(settings.get(settings.LAST_PIECE)).partition(":")
+        if not settings.get(settings.OPEN_LAST_PIECE) or not rest:
+            return False
+        if kind == "file" and Path(rest).is_file():
+            self.open_path(Path(rest))
+            return True
+        folder, _newline, name = rest.partition("\n")
+        scores = sorted(Path(folder).glob("*.ly")) if kind == "library" else []
+        if not scores:
+            return False
+        try:
+            text = scores[0].read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return False
+        self._open_from_library(text, name, folder)
+        return True
 
     def save(self) -> bool:
         """Save to the score's file, asking for a name the first time. Returns whether it saved."""
@@ -1498,6 +1526,7 @@ class MainWindow(QMainWindow):
         self._session.set_text(self._editor.toPlainText())
         try:
             self._session.save(path)
+            settings.put(settings.LAST_PIECE, f"file:{path}")
         except OSError as error:
             QMessageBox.warning(
                 self,

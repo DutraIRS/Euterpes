@@ -96,9 +96,9 @@ is in the CHANGELOG entry named.
   them.
 - [ ] **A1.a Previews and modes.** A drag picture with its hotspot, the target note lit, Select
   and Write mouse modes, the cursor placed by clicking the bare staff; de-cluttering the view.
-- [ ] **A24 More pedals:** the bracket style (`\set Staff.pedalSustainStyle = #'bracket`),
-  sostenuto and una corda, written from the Pedal group, drawn and played (A17 did the sustain
-  pedal).
+- [ ] **A24 More pedals:** sostenuto and una corda are done (CHANGELOG, 2026-11-25), to check
+  by hand. Left: the bracket style (`\set Staff.pedalSustainStyle = #'bracket`), read from the
+  text and drawn as a line under the notes.
 - [ ] **A20 Chord accompaniment** (user, 2026-11-22): chord symbols over the staff (C, Am7, G/B)
   and, as an option, the chords written out as a part (block, broken, an Alberti bass).
   `\chordmode` and `ChordNames` are kept in the text but neither drawn nor played. *Done when*
@@ -212,3 +212,133 @@ The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.
 - [ ] **M3 Instruments by USB and Bluetooth** for practice, writing and composition. USB MIDI
   works through the system; Bluetooth MIDI on Windows needs the WinRT MIDI interface, which the
   current MIDI library does not reach.
+
+
+more tasks
+the app intro piece is called untitled. why do you hate me? its seikilos, its already in the library. also add an option to open the app in the last opened piece and also check if the app works with no opened piece, like vscode welcome page.
+
+you fucked dragging a note, now i drag and when i release nothing happens, i need to click somewhere else to make it register. this is broken and needs fixing.
+
+playing prelude in c sharp with bouncing ball cursor at 140% speed with the best quality soundfonts is super laggy on my machine. we need to work on efficiency and performance optimizations for high-speed playback with high-quality soundfonts. also this needs to work on regular and low-end machines. WITHOUT SACRIFICING QUALITY AND FLUIDITY. it is happening a lot if the sound lagging mid piece. maybe we can add an "pre-render sound" option. wwould this help?
+
+in many places my mouse pointer changes to cursor mode (as if it were hovering editable text) in the wildest places, like in the middle of editing staffs. do a major recheck of all mouse pointer states and ensure they reflect the correct context.
+
+using keyboard arrows on paged view should navigate between pages, but currently it doesn't work as expected. this needs fixing.
+
+the microphone and speaker icons in the lower bar should change when the program is playing or recording audio. maybe blue or somethign to indicate active status.
+
+![alt text](image.png)
+where's the instruments tab that replaced composition? we have write, marks, score and view. my god, terrible categorizing, everything is mixed up and hard to find. score has marks, do we not write with marks are marks not score?
+
+- going from practice to write, the notes continue green/red
+
+
+- lets silence-fill every "empty" space on bars, so we can do vertical dragging. this also helps cutting, copying, and pasting sections of music accurately.
+
+- ![alt text](image-2.png)
+this is what i see mid-drag. is it hard to also see the sticks?
+
+-![alt text](image-3.png)
+i dont get the difference, as all tools seem to work in both modes
+
+![alt text](image-4.png)
+i click this, then a note, nothing happens. i click a note, click this, nothing happens either.
+
+- clair de lune still cluttered in constant speed mode
+
+maybe send start new score, open score, save, undo and redo to the left with some space after the section tabs, but not closed to import/record/export.
+
+in practice page, send pratice panel to the left, so as to simetrize the write page layout (add collapse button and three dots). then again, this panel is very ugly and disorganised
+
+- tuner page options are a mess, like why is there two instrument selectors? it may even work, but it is unintuitive and confusing.
+![alt text](image-5.png)
+
+-![alt text](image-6.png)
+practice highlights carrying over to write
+
+![alt text](image-7.png)
+- can we do this? try to replicate this 2 page with all its features
+The lines extending from the number 3 are tuplet brackets used to denote triplets. In standard music engraving, brackets are omitted when a continuous beam already defines the boundaries of the triplet, and they are included whenever the rhythmic values within the triplet are not connected by a single, unbroken beam.
+
+In this score, the two notations appear for the following reasons:
+
+No bracket (plain "3"): Starting on beat 2 of measure 1, the Flute part consists entirely of groups of three eighth notes connected by a single beam. Because the beam visually unites all three notes from start to finish, a bracket is redundant.
+
+With bracket ("┌─ 3 ─┐"): Brackets are required wherever a continuous beam does not span the entire duration of the triplet:
+
+Flute (Measure 1, Beat 1): The triplet begins with an eighth rest followed by two beamed eighth notes. Because the beam does not extend over the rest, a bracket is necessary to show that the rest is included in the triplet grouping.
+
+Piano Right Hand (throughout): Each triplet consists of a quarter note followed by a single eighth note. Because quarter notes do not have beams and the eighth note uses a flag rather than a connecting beam, a bracket is required to group the two notes into a single rhythmic unit.
+
+- select bars, delete bars and duplicate bars dont work.
+
+- practice ghosts carry from one piece to the other
+
+- practice effects only apply after a new piece is loaded. maybe add an apply button in options.
+
+-![alt text](image-8.png)
+lets better separate this into subsections
+for example, fireworks mode is mingled with the effects, and there should be a effects colors subsection (what color(s)/palletes etc)
+also maybe a new effect thats not just a head throb, but a full note zoom and twist, like growing and shaking, then back to normal
+
+- scrolling changes the selected option in the dropdowns and numerical inputs. this is bad ui 
+
+![alt text](image-9.png)
+the zoom, show the score and pages sections work. are they still in roadmap for check? if yes, move to roadmap and write regression tests
+
+![alt text](image-10.png)
+ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps?
+
+we had done a "delay visuals to adapt to sound lags" feat in android. do something similar here
+
+make an option to auto highlight all accidents (like all flats blue, all sharps red). customizable colors. 
+do something similar but coloring by note name (all C's one color, all D's another color, etc). customizable colors. this is nice for people who still didnt memorize all positions in the staff
+
+
+
+bouncing dot cursor works, congrats. make bouncing emoji. also customizable dot/emoji size
+
+clicking and dragging the metronome stick now is super laggy, but before was fluid. what changed? investigate performance regression and optimize dragging behavior.
+
+swinging ball metronome should hit horizontal walls, maybe even blink the walls when they are hit
+
+![alt text](image-12.png)
+most of these options can be moved to a new section beside View. Think about how better to organize this
+
+edit a piece, then open another from the library. a warning asking it should be saved before switching should appear.
+
+![alt text](image-13.png)
+i selected this bar and clicked decrescendo
+
+![alt text](image-14.png)
+can we put a windows keyboard button? like showing a grid of symbols and emojis
+
+articulations, ornaments, and expression subsections works ok
+
+it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing. also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
+
+option to tell the app wheter to use A, B, C or Do, RE, Mi, etc (solfège) for note and key names
+
+ok, so the lower bar metronome stops when we enter certain pages and for others it doesnt. this should be consistent. probably its best to let it be independent of page (stopping when music plays or practice starts or tuner plays/starts listening). curiously, the lower metronome doesnt work on metronome page itself. what a joke. make both metronomes play on metronome page
+
+![alt text](image-18.png)
+its not clear when changing this comes into effect: when i write? when i hit enter? when i click away? i dont like it coming it into effect while typing because it would allow 0% time. make it more obvious when the change is applied. like editing and hitting enter selects the whole number, which is bad, hitting enter should apply and deselect this element.
+
+
+![alt text](image-24.png)
+the right panel should be empty when no piece is selected. remove this greyed out placeholder WHEN NO PIECE IS SELECTED
+
+![alt text](image-20.png)
+what this count in is not intuitive
+
+in general, your ui presents the options in a very confusing and unintuitive way. consider grouping related options together and providing clearer labels or visual cues to indicate their purpose.
+
+![alt text](image-23.png)
+this and other numerical options have no left margin inside their boxes
+
+options is a mess, terribly categorized and hard to navigate, no subsections divisions, like thing were just thrown together without any logical grouping.
+
+
+does changing tempo % also change metronome? it should, when a piece is playing. WHEN A PIECE IS PLAYING, the metronome should follow the tempo change.
+
+A20 and A24 seem easy enough, do them

@@ -24,6 +24,8 @@ THEME_COLOURS = ("accent", "text", "link", "highlight")
 """The colours a person may choose over any theme (G22, G24)."""
 UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
+OPEN_LAST_PIECE = "startup/openLastPiece"  # start on the piece that was open when it closed
+LAST_PIECE = "startup/lastPiece"  # "file:<path>", "library:<folder>\n<name>", or ""
 RECENT_FILES = "files/recent"
 EDITOR_FONT_SIZE = "editor/fontSize"  # points
 EDITOR_WRAP = "editor/wrapLongLines"  # break long lines at the window's edge
@@ -95,6 +97,8 @@ DEFAULTS: dict[str, Any] = {
     THEME: "system",
     UI_LANGUAGE: "system",
     LAST_FOLDER: "",
+    OPEN_LAST_PIECE: False,
+    LAST_PIECE: "",
     EDITOR_FONT_SIZE: 11,
     EDITOR_WRAP: False,
     SCORE_ZOOM: 10.0,

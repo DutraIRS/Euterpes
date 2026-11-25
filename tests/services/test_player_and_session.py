@@ -186,6 +186,13 @@ def test_a_session_reads_its_text_and_knows_when_it_changed():
     assert session.dirty
 
 
+def test_an_unsaved_score_is_named_by_its_title_before_it_is_called_untitled():
+    session = Session('\\header { title = "The Epitaph of Seikilos" } { c4 }')
+    assert session.name == "The Epitaph of Seikilos"
+    session.title = "Seikilos Epitaph"
+    assert session.name == "Seikilos Epitaph"
+
+
 def test_a_session_saves_and_opens_files(tmp_path):
     session = Session(SCALE)
     with pytest.raises(ValueError, match="file name"):

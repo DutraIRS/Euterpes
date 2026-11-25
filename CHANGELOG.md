@@ -8,6 +8,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- More pedals (A24, bracket style still to do). The **sostenuto** pedal (`\sostenutoOn`,
+  `\sostenutoOff`) and **una corda** (`\unaCorda`, `\treCorde`) are read, drawn (*Sost. Ped.*, a
+  star, *una corda*, *tre corde*, as italic words under the staff), played (sostenuto holds only
+  the notes already sounding when it went down; una corda strikes 25 % softer), written from the
+  Pedal group of the ribbon, and kept through MusicXML and the text writer. Setting one pedal
+  leaves the others on the same note. To check: add each from the Pedal group, press Play.
+- **Start on the piece that was open last time** in Options (off by default): a file opened or
+  saved, or a library piece, is reopened at the next start; a piece that has gone leaves the
+  opening score. A test also opens the window with no piece at all and walks every page.
+
+- The opening score was called *Untitled*: a score never saved is now named by its title, so the
+  Epitaph of Seikilos shows under its own name in the title bar and the save question.
 - What D5 left of any format to any other (D6). Through MusicXML: dynamics, hairpins, pedal
   and words written on spacer rests (`s`, as pianists write them between the notes) come back
   on spacers, in a voice of their own beside the notes, or in the gap of their own voice; grace
@@ -151,9 +163,6 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
-- Orpheus' Journey: the zoom and save chapters, reached from the Tuner page, outlined a button
-  hidden on the Write page; any chapter about the Write page now points at its button in the
-  rail first. A new test walks every chapter, doing what it asks, start to finish.
 - Small fixes of 2026-11-25 (G26). The mouse wheel scrolls the page instead of changing a
   drop-down list it passes over. A tempo typed in the bottom bar applies on Enter or a click
   away, never halfway through typing, and Enter lets go of the box. The metronome button has
@@ -167,6 +176,9 @@ All notable changes to Euterpes are documented here. The format follows
   cursor emoji row only for the emoji cursor, the metronome page's count-in written out, and no
   *Change library location* button on the Library page (Options has it). To check: each of
   these in the window.
+- Orpheus' Journey: the zoom and save chapters, reached from the Tuner page, outlined a button
+  hidden on the Write page; any chapter about the Write page now points at its button in the
+  rail first. A new test walks every chapter, doing what it asks, start to finish.
 - A `\!` on a later note than the hairpin's start was ignored, so the hairpin ran on to the
   next dynamic or the end of the voice; it now ends where the `\!` stands. A `\!` with no
   hairpin to end is left out.
