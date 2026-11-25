@@ -353,8 +353,11 @@ class MainWindow(QMainWindow):
     def _open_from_library(self, text: str, name: str, folder: str = "") -> None:
         """Open a library piece's text as a new, unsaved score, without touching the library.
 
-        Pictures the piece names are found in its folder of the library.
+        Unsaved changes to the open score are offered for saving first. Pictures the piece names
+        are found in its folder of the library.
         """
+        if not self._confirm_discard():
+            return
         self._session.new(text, title=name)  # an unsaved copy, named after the piece
         self._picture_folder = Path(folder) if folder else None
         self._show_text(text)
@@ -1400,6 +1403,8 @@ class MainWindow(QMainWindow):
 
     def _confirm_discard(self) -> bool:
         """Ask to save unsaved changes. Returns whether it is safe to go on."""
+        if self._reread.isActive():
+            self._reread_now()  # typing not yet read counts as a change
         if not self._session.dirty:
             return True
         answer = QMessageBox.question(

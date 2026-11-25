@@ -130,6 +130,27 @@ def test_opening_a_library_piece_loads_it_as_a_new_unsaved_score(window):
     assert shown.windowTitle().startswith("A Piece")
 
 
+@pytest.mark.parametrize(("answer", "opened"), [("Cancel", False), ("Discard", True)])
+def test_opening_a_library_piece_over_unsaved_changes_asks_first(
+    window, monkeypatch, answer, opened
+):
+    from PySide6.QtWidgets import QMessageBox
+
+    shown, _clock, _synth = window
+    asked = []
+
+    def question(*_args, **_kwargs):
+        asked.append(True)
+        return getattr(QMessageBox.StandardButton, answer)
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    shown._editor.setPlainText(shown._editor.toPlainText() + " % edited")
+    shown._open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")
+    assert asked == [True]
+    assert shown.windowTitle().startswith("A Piece") is opened
+    assert ("% edited" in shown._editor.toPlainText()) is not opened
+
+
 def test_clicking_a_note_selects_its_text(window):
     shown, _clock, _synth = window
     first = next(shown._document.score.events())

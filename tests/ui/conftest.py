@@ -36,6 +36,19 @@ def no_leftover_windows():
 
 
 @pytest.fixture(autouse=True)
+def no_modal_questions(monkeypatch):
+    """A question box left unanswered would block the run: closing a window discards changes.
+
+    Tests of a question patch ``QMessageBox.question`` themselves, over this.
+    """
+    from PySide6.QtWidgets import QMessageBox
+
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *_args, **_kwargs: QMessageBox.StandardButton.Discard
+    )
+
+
+@pytest.fixture(autouse=True)
 def no_loss_warning(monkeypatch):
     """Exports go ahead without the modal list of what a format loses; tested on its own."""
     monkeypatch.setattr("euterpes.ui.main_window.confirm_losses", lambda *_args: True)
