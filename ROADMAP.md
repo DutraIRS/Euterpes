@@ -96,7 +96,7 @@ is in the CHANGELOG entry named.
 ## 2. Interface and languages
 
 - [ ] **G3 Translations.** The interface is English only, though the machinery is there
-  (`euterpes/i18n.py`, `tools/i18n.py`, 871 strings in `messages.json`). Every string in the ten
+  (`euterpes/i18n.py`, `tools/i18n.py`, 945 strings in `messages.json`). Every string in the ten
   languages of the docs: Arabic, German, Spanish, French, Italian, Japanese, Korean, Brazilian
   Portuguese, Russian and Simplified Chinese. *Done when* a test finds no string untranslated in
   any of them, and the window is seen in Arabic (right to left) and Japanese.
@@ -275,9 +275,6 @@ lets better separate this into subsections
 for example, fireworks mode is mingled with the effects, and there should be a effects colors subsection (what color(s)/palletes etc)
 also maybe a new effect thats not just a head throb, but a full note zoom and twist, like growing and shaking, then back to normal
 
-![alt text](image-9.png)
-the zoom, show the score and pages sections work. are they still in roadmap for check? if yes, move to roadmap and write regression tests
-
 ![alt text](image-10.png)
 ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps?
 
@@ -294,8 +291,6 @@ can we put a windows keyboard button? like showing a grid of symbols and emojis,
 articulations, ornaments, and expression subsections works ok
 
 it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing (actually this seems like a good idea for adding articulations and other marks above notes, but isnt very intuitive for adding new notes, hmmm idont know). also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
-
-option to tell the app wheter to use A, B, C or Do, RE, Mi, etc (solfège) for note and key names
 
 ![alt text](image-20.png)
 what this count in is not intuitive
