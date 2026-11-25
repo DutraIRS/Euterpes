@@ -800,6 +800,8 @@ class MainWindow(QMainWindow):
         if slot is None:
             button.setMenu(self._export_menu)
             button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            # No menu arrow beside the text: Import and Record have none either.
+            button.setStyleSheet("QToolButton::menu-arrow { image: none; width: 0; }")
         else:
             button.clicked.connect(slot)
         self._tool_buttons.append((button, glyph))
@@ -896,7 +898,7 @@ class MainWindow(QMainWindow):
         ).setCheckable(True)
         self._action(view, _("The page be&fore"), lambda: self._view.turn_page(-1), "Ctrl+Left")
         self._action(view, _("The &next page"), lambda: self._view.turn_page(1), "Ctrl+Right")
-        themes = view.addMenu(_("&Theme"))
+        themes = view.addMenu(_("Theme of the &program"))
         group = QActionGroup(self)
         for value, name in THEMES.items():
             action = QAction(_(name), self, checkable=True)
@@ -920,7 +922,9 @@ class MainWindow(QMainWindow):
         self._action(
             playback, _("Mute or unmute the &sound"), self._bar_sound_toggle, "Ctrl+Shift+M"
         )
-        self._action(playback, _("Mute or unmute the &microphone"), self._mic_clicked)
+        self._action(
+            playback, _("Mute or unmute the &microphone"), self._mic_clicked, "Ctrl+Shift+N"
+        )
         about = bar.addMenu(_("&Help"))
         self.tutorial.add_menu_actions(about)
         about.addSeparator()

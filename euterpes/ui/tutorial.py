@@ -637,7 +637,7 @@ class Tutorial(QObject):
     # --- menu ----------------------------------------------------------------------------------
 
     def add_menu_actions(self, menu: QMenu) -> None:
-        """Help ▸ <the adventure> (begin or resume) and Restart the Adventure."""
+        """Help ▸ <the adventure> (begin or resume); Restart only once it is under way."""
         title = _(QUEST_TITLE).replace("&", "&&")
         self.menu_action = QAction(title, menu)
         self.menu_action.triggered.connect(lambda *_args: self.play_from_menu())
@@ -655,4 +655,6 @@ class Tutorial(QObject):
             if playing
             else _("A short adventure through Euterpes' features")
         )
-        self.restart_action.setEnabled(playing or self.state() == "finished")
+        # Before the adventure has begun both entries would do the same; show Restart only
+        # when there is progress to start over from.
+        self.restart_action.setVisible(playing)
