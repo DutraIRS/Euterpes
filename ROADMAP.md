@@ -240,6 +240,8 @@ The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.
 
 
 more tasks
+![alt text](image-32.png) import has no v and export has a v. i dont think it needs one either.
+
 playing prelude in c sharp with bouncing ball cursor at 140% speed with the best quality soundfonts is super laggy on my machine. we need to work on efficiency and performance optimizations for high-speed playback with high-quality soundfonts. also this needs to work on regular and low-end machines. WITHOUT SACRIFICING QUALITY AND FLUIDITY. it is happening a lot if the sound lagging mid piece. maybe we can add an "pre-render sound" option. wwould this help?
 
 
@@ -270,16 +272,26 @@ Flute (Measure 1, Beat 1): The triplet begins with an eighth rest followed by tw
 
 Piano Right Hand (throughout): Each triplet consists of a quarter note followed by a single eighth note. Because quarter notes do not have beams and the eighth note uses a flag rather than a connecting beam, a bracket is required to group the two notes into a single rhythmic unit.
 
-- select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc.
+- select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc. i think probably the cursor should only move on the view mode (?) when clicking some point on the score. for the other modes, we dont care where the cursor is, as long as the intended action is performed correctly.
+
+the remove soundfont button in options is not clear that it will remove the currently in use one. then, we already have a delete button for each, so why the remove button? user-brought soundfonts could use a similar design as our free ones, just separated (of course, no download option, only delete and in use or use). currently in use should be highlighted or otherwise visually distinguished.
+
+![alt text](image-33.png) this is the sharps coloring mode. paint the full note
+
+is there a way to do p<f across a few notes? (with the dynamics marks and the hairpins)
+
+make a metronome minigame of the giving the user a random bar with random notes/silences/rythms he has to click/touch/tap when the metronome reaches each beat.
 
 - a new practice effect that is not just a head throb: the whole note grows and shakes, then returns to normal (the rest of the Options groups note, image-8, is done)
 
 ![alt text](image-10.png)
-ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps?
+ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps? lilypond has collision controls, how come we cant do it?
 
 clicking and dragging the metronome stick now is super laggy, but before was fluid. what changed? investigate performance regression and optimize dragging behavior.
 
 in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
+
+![alt text](image-34.png) i had asked for code highlight here
 
 ![alt text](image-13.png)
 i selected this bar and clicked decrescendo
@@ -305,8 +317,154 @@ in metronome page, the lower bar metronome and the big metronome need to swing i
 
 the swinging ball view highlights the wall that was NOT hit? lol
 
-in nav rail, use the correct metronome icon
+in nav rail, use the correct metronome icon (not solved)
 
-i think i thought of a way we can keep text as source of truth while implementing all the features we want without abandoning .ly as default. what if we used lilypond comments to store latex commands/our custom commands? is this a terrible idea? our parser/builder/compiler/interpreter/whatever is the right name can check if a comment is a real comment or a hiding command and apply it. lilypond will still have all features it can support and we can convert to latex, jpg etc carrying to them all the features they can handle. is this a bad choice?
+in tuner page, strike and play tone dont use the same soundfont, aparently strike alwasy uses pure tone, which is wrong
+![alt text](image-27.png) terrible ui, my god, first should be the goal note. in there, the note should show like C/B#, C#/Db etc. also pay attention if the user uses ABC or Do Re Mi for note names. the thing of separating note name and octave is ugly. maybe we can use the following design: we have a volvelle-like interface that can be slid with the mouse or keyboard arrows or with a right and left button on the screen. notes are named like C4/Bb3 etc, combining note name and octave in a single element, the volvelle visor allows to see one in the middle, one in the right (maybe 45° to the side) and one in the left (maybe 45° to the side), with the midpoints as a clock traces. theres a check mark to set a goal note. if this check is set, the volvelle locks in the current note and the needle indicates how the microphone input deviates from the goal note (the cents, a green area of 5 cents around the center note). if the goal is not set, the volvelle turns to the best-matching note (exactly) and the needle shows the cents (deviation from that note). besides or below this check mark, the numerical field to set A4 tuning. below this a big Listen button. below, in another section, the user can hear the reference note (whatever is displayed in the volvelle, no matter if it is set as goal or not). there needs to be a dropdown to choose "instrument" (soundfont), below (equal buttons) long tone and strike buttons to hear it. below all this, the tuning evolution chart, with the 5 cent green area
+![alt text](tuner-1.jpg) gemini made this in a terrible theming and over-the-top style, but the spirit is this. also maybe lets have two buttons to the right and two to the left, the leftmost goes down one octave, the left one goes down a semitone, the right one goes up a semitone, and the rightmost goes up one octave.
+
+![alt text](image-28.png) whats the differnce between the two? i suppose none.
+
+![alt text](image-29.png) insconsistenr
+
+![alt text](image-30.png) probably Program's theme and Score's theme.
+
+![alt text](image-31.png) it would be usefull to have a way of editing the full lyrics at once, rather than note by note. maybe some notation trick in plain text that gets converted to the correct lilypond commands. also we have two rows of lyrics, the greek and the transliteration. could we have a third? are we limited by lilypond's capabilities? did we do this? for now, allowing for 2 is ok, but we need to have this clear and documented.
+
+i think i thought of a way we can keep text as source of truth while implementing all the features we want without abandoning .ly as default. what if we used lilypond comments to store latex commands/our custom commands? is this a terrible idea? our parser/builder/compiler/interpreter/whatever is the right name can check if a comment is a real comment or a hiding command and apply it. lilypond will still have all features it can support and we can convert to latex, jpg etc carrying to them all the features they can handle. is this a bad choice? maybe even create a lilypond macro that accepts arbitrary texts as input and on lilypond, the macro does nothing with the text, but we can parse it ourselves and apply the necessary transformations for our custom commands.
+my discussion with gemini: """
+Your intuition is sound: keeping `.ly` as the single source of truth while compiling to multiple targets (standard LilyPond scores, LaTeX documents, raster/vector images) is a standard software architecture pattern. In compiler terminology, the component you are designing is a **source-to-source compiler (transpiler)** or **multi-target compiler frontend** that lowers an extended `.ly` source into an Intermediate Representation (IR), and then emits target-specific artifacts (`.ly`, `.tex`, `.svg`/`.png`).
+
+However, the two implementation mechanisms you proposed—**magic comments** versus **no-op LilyPond macros**—have radically different engineering consequences. Using comments for anything beyond simple file-level headers will create severe architectural debt, whereas no-op Scheme macros integrate cleanly with LilyPond’s own parser and Abstract Syntax Tree (AST).
+
+---
+
+### 1. Why Magic Comments (`% ...`) Are a Poor Choice for Structural Directives
+
+Encoding metadata in comments (similar to Javadoc, Python `# type:` annotations, or TeX `%!`) is viable only for **file-level compiler pragmas** (e.g., declaring output formats or LaTeX preamble imports at line 1). Using comments inside the body of a score introduces three critical failure modes:
+
+1. **Detachment from the AST:**
+LilyPond’s lexer strips comments before constructing the syntax tree. A comment has no formal binding to the musical expression that follows it. If you place a comment above a motif, and that motif is later stored in a variable (`\motif`), transposed (`\transpose c d \motif`), or unfolded (`\repeat unfold 2 \motif`), a comment-based preprocessor cannot reliably determine which expanded musical events or measures correspond to which directive.
+2. **The Partial-Parser Trap:**
+To associate a comment with a specific note, chord, or staff, your external tool must parse enough LilyPond syntax to understand scopes, braces `{ ... }`, simultaneous music `<< ... >>`, and variable definitions. You will end up maintaining a fragile, incomplete duplicate of LilyPond’s Bison/Flex grammar that breaks on edge cases.
+3. **Ambiguity with Disabled Code:**
+Musicians and developers routinely comment out blocks of `.ly` code during editing. Unless every directive uses a strict, unambiguous sigil (such as `%!` or `%%`), commenting out valid code can collide with parser rules, or disabled directives may still be accidentally ingested.
+
+---
+
+### 2. Why No-Op Macros Are Architecturally Superior
+
+Your second idea—defining custom LilyPond functions that act as no-ops during standard LilyPond engraving while carrying structured payloads for your compiler—is the correct design.
+
+Because LilyPond embeds GNU Guile, you can define strongly typed functions that stock `lilypond` executes silently without altering the engraved output:
+
+```lilypond
+% 1. Void function for standalone/block-level directives (e.g., LaTeX sections, page breaks)
+meta =
+#(define-void-function (key payload) (symbol? scheme?)
+   *unspecified*)
+
+% 2. Music-wrapping function that attaches metadata directly to a music AST node
+annot =
+#(define-music-function (key payload mus) (symbol? scheme? ly:music?)
+   (ly:music-set-property! mus 'euterpes-meta (cons key payload))
+   mus)
+
+```
+
+In your `.ly` source file, the user writes valid, idiomatic LilyPond:
+
+```lilypond
+\meta #'latex-preamble "\\usepackage{fontspec}"
+\meta #'latex-before "\\section*{Etude I}"
+
+melody = \relative c' {
+  \annot #'latex-footnote "Played dolce on the original manuscript." { c4 d e f }
+  g2 a
+}
+
+```
+
+This approach provides four decisive advantages:
+
+* **Zero Divergence from Stock LilyPond:** Any standard installation of `lilypond` compiles the file cleanly with zero modifications.
+* **Free Lexical and Syntactic Validation:** LilyPond’s own parser validates delimiters, Scheme types, and syntax errors, reporting exact file, line, and column numbers. Note that arbitrary LaTeX strings must simply be enclosed in double quotes with escaped backslashes (`"\\textbf{...}"`) so LilyPond’s lexer reads them as standard strings.
+* **Survival Across Musical Transformations:** Because `\annot` mutates the `ly:music?` object’s property list (`mutable-property-alist`), the metadata travels *with* the AST node across variable references, `\relative` octave resolution, and `\transpose` calls (since `ly:music-deep-copy` preserves mutable properties).
+* **Exact Source Coordinates:** Every `ly:music?` object in LilyPond carries an `'origin` property (`ly:input-location?`), from which `(ly:input-file-line-char-column origin)` extracts the exact line and character span in the `.ly` file. If your application features a graphical or interactive editor, you get bidirectional source-to-UI mapping automatically.
+
+---
+
+### 3. Recommended Compiler Pipeline
+
+To avoid writing a custom `.ly` parser in another language, use LilyPond itself as the parser frontend for your compiler:
+
+1. **Header Pragmas (Optional, Pre-Parse):** Reserve strictly prefixed comments at the top of the file (e.g., `%! target: latex, svg`) exclusively for build flags that your CLI/builder must know *before* invoking LilyPond.
+2. **AST Extraction via Guile Hook:** When compiling to LaTeX or exporting structured data, invoke `lilypond` with `-dinclude-settings=extractor.scm` (or a custom Scheme engraver/hook). That Scheme script traverses the already-parsed music tree (`toplevel-music-functions` or `music-map`), reads your custom `'euterpes-meta` properties and `\meta` calls along with their source line numbers and resolved pitches/measures, and serializes a clean **JSON or S-expression IR** to disk.
+3. **Target Emitters:**
+* **Image/Vector Target:** Run stock `lilypond` directly to produce `.svg`, `.pdf`, or `.png`.
+* **LaTeX Target:** Your backend reads the emitted JSON IR, compiles the individual musical fragments via LilyPond (or emits `lyluatex` environments), and generates a `.tex` file interleaving your extracted LaTeX directives with the rendered score fragments.
+
+
+
+### Summary
+
+Do not use comments for anything attached to musical structure or document flow. Use **no-op Scheme functions (`define-void-function` and `define-music-function`)** in `.ly`, and use a **Guile Scheme AST-walker** invoked through LilyPond itself to extract that metadata into a clean intermediate representation for your LaTeX and image builders.
+Using a no-op macro to store arbitrary commands works reliably at the compiler level, **but it introduces noticeable syntactic friction** when the embedded commands contain backslashes, quotes, or multi-line blocks—most notably with LaTeX. Because LilyPond’s lexer and grammar were designed strictly for musical notation rather than general-purpose text templating, the ergonomics depend heavily on how you constrain the macro's interface.
+
+### Where It Works Nicely
+
+* **Short, Single-Line Metadata:** Directives such as layout hints, page-break rules, audio cues, or simple labels (`\tag "verse-1"`, `\layoutMode "compact"`) look natural and blend seamlessly with standard LilyPond commands.
+* **Zero Parser Ambiguity:** As long as the payload is enclosed in double quotes (`"..."`), LilyPond’s lexer consumes the entire string as a single token without attempting to parse its contents as pitches, durations, or music variables.
+* **Complete Compatibility with Stock LilyPond:** Provided the file starts with a single `\include "your-defs.ily"` line containing the no-op definitions, any standard `lilypond` binary compiles the score normally without warnings or altered engraving.
+
+### Where LilyPond Syntax Creates Friction
+
+If you intend to write substantial LaTeX snippets or arbitrary DSL commands directly inside `.ly` files, four specific limitations of LilyPond syntax will become apparent:
+
+1. **No Raw String Literals (Backslash Escaping):**
+LilyPond only supports standard double-quoted strings (`"..."`), in which `\` is an escape character. It has no equivalent to Python’s `r"..."` or Lua’s `[[...]]`. Consequently, every backslash in a LaTeX command must be doubled, and every quote escaped:
+```lilypond
+% Intended LaTeX: \textbf{Note:} See \emph{Fig. 1}.
+\tex "\\textbf{Note:} See \\emph{Fig. 1}."
+
+```
+
+
+For short commands this is tolerable; for multi-line environments or equations, it rapidly degrades readability and invites syntax errors.
+2. **Context-Sensitive Placement Rules:**
+LilyPond’s grammar enforces strict boundaries between *top-level expressions*, *sequential music* (inside `{ ... }`), *lyric mode* (`\lyricmode`), and *post-events* (items attached directly to a note, such as slurs or articulations). A single macro cannot be placed arbitrarily everywhere:
+* A `define-void-function` works at the top level and between notes inside `{ ... }`, **but fails** if attached directly to a note as a post-event (`c4\myCmd "x"`) or placed inside `\lyricmode`.
+* Attaching metadata directly to a specific note requires a separate `define-event-function` that returns a dummy event (e.g., `(make-music 'StreamEvent)`).
+
+
+3. **Scheme Syntax Exposure:**
+If your macro accepts typed keys or lists, standard LilyPond idioms require Scheme syntax (`#'key`, `'("a" "b")`), which is unintuitive if you want the `.ly` file to remain clean and accessible. Restricting macro parameters strictly to LilyPond `string?` types avoids exposing Scheme syntax in the score body.
+4. **Mandatory Header Include:**
+LilyPond does not allow undeclared `\commands`. A `.ly` file using custom macros cannot be compiled standalone unless it explicitly includes the file defining those no-ops, or your build tool prepends the definitions in memory before invoking `lilypond`.
+
+### How to Make the Pattern Ergonomic
+
+If you adopt this architecture, three design rules will keep the `.ly` syntax clean and manageable:
+
+* **Keep all macro arguments as plain strings (`string?`):** Avoid Scheme symbols or lists in user-facing `.ly` files. Define clean, single-purpose macros with positional string arguments:
+```lilypond
+\include "euterpes-defs.ily"
+
+\texSection "Introduction"
+\texText "Played with a warm tone."
+
+melody = \relative c' {
+  c4\noteTag "breathing-mark" d e f |
+  g1
+}
+
+```
+
+
+* **Externalize heavy LaTeX blocks:** Instead of embedding multi-line LaTeX inside `.ly` string literals, pass a file path (`\texInclude "commentary.tex"`) or restrict inline strings to simple text while letting your compiler generate the surrounding LaTeX structure from structured keys.
+* **Separate structural macros from note-attached macros:** Provide one `define-void-function` for document/score flow (sections, breaks, global flags) and one `define-event-function` for note-level annotations so users never encounter cryptic Bison parser errors when placing commands next to pitches.
+
+For structured metadata, short directives, and file references, no-op macros are clean, idiomatic, and robust. Only if your primary workflow involves authoring large blocks of raw LaTeX inline with every few measures would a dedicated wrapper format (such as `lyluatex`, which embeds `.ly` inside `.tex` rather than `.tex` inside `.ly`) offer better ergonomics.
+""" this needs to work for very simple users without cutting off the wings of more advanced users. maybe provide a bunch of everyday pre-made commands and teach how to make arbitrary custom macros for more advanced use cases, so a lot of documentation work
 
 go over each page and subpath in the application and evaluate critically the design, accessibility, ux etc. could you understand it if you where an old music teacher with limited tech skills? then draft an anti-regression document detailing in excrutiating detail how each element should behave, how interactions should work, and what the expected outcomes are for every possible user action. this document should serve as a reference to ensure that future changes do not break the established user experience. (UML?)
