@@ -55,7 +55,7 @@ class LilyPondHighlighter(QSyntaxHighlighter):
     def __init__(self, document: QTextDocument) -> None:
         super().__init__(document)
         self._formats: dict[TokenKind, QTextCharFormat] = {}
-        self._revision = -1
+        self._text: str | None = None
         self._tokens: tuple[Token, ...] = ()
         self._starts: list[int] = []
         self.refresh_colours()
@@ -72,9 +72,12 @@ class LilyPondHighlighter(QSyntaxHighlighter):
     def highlightBlock(self, text: str) -> None:  # noqa: N802 - Qt's name
         """Colour one line from the tokens that overlap it."""
         document = self.document()
-        if document.revision() != self._revision:
-            self._revision = document.revision()
-            self._tokens = tokenize(document.toPlainText())
+        # Key the one lexing on the text itself, not the revision: a wholesale replace lexes
+        # the empty in-between text at the same revision, and nothing would be coloured again.
+        now = document.toPlainText()
+        if now != self._text:
+            self._text = now
+            self._tokens = tokenize(now)
             self._starts = [token.start for token in self._tokens]
         begin = self.currentBlock().position()
         end = begin + len(text)

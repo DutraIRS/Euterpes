@@ -798,10 +798,11 @@ class MainWindow(QMainWindow):
             button.setText(text)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         if slot is None:
-            button.setMenu(self._export_menu)
-            button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-            # No menu arrow beside the text: Import and Record have none either.
-            button.setStyleSheet("QToolButton::menu-arrow { image: none; width: 0; }")
+            # The export menu pops under the button on a click; giving the button the menu
+            # would draw a chevron beside the text.
+            button.clicked.connect(
+                lambda: self._export_menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
+            )
         else:
             button.clicked.connect(slot)
         self._tool_buttons.append((button, glyph))
@@ -920,10 +921,10 @@ class MainWindow(QMainWindow):
         self._action(playback, _("&Restart practice"), self._restart_practice, "Ctrl+R")
         playback.addSeparator()
         self._action(
-            playback, _("Mute or unmute the &sound"), self._bar_sound_toggle, "Ctrl+Shift+M"
+            playback, _("Mute or unmute the &speaker"), self._bar_sound_toggle, "Ctrl+Shift+K"
         )
         self._action(
-            playback, _("Mute or unmute the &microphone"), self._mic_clicked, "Ctrl+Shift+N"
+            playback, _("Mute or unmute the &microphone"), self._mic_clicked, "Ctrl+Shift+M"
         )
         about = bar.addMenu(_("&Help"))
         self.tutorial.add_menu_actions(about)

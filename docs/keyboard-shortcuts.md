@@ -34,8 +34,8 @@ Every menu also has access keys: press **Alt**, then the underlined letter. Hove
 | Play or pause | Ctrl+Space |
 | Stop and go back to the start (and stop the metronome) | Ctrl+. |
 | Restart the practice run | Ctrl+R |
-| Mute or unmute all sound | Ctrl+Shift+M |
-| Mute or unmute the microphone | Ctrl+Shift+N |
+| Mute or unmute the speaker | Ctrl+Shift+K |
+| Mute or unmute the microphone | Ctrl+Shift+M |
 
 ## The score
 

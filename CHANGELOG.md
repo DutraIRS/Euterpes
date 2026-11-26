@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Code highlighting in the text of the score, fixed** (user report: the text was all one
+  colour). Opening or replacing the whole text lexed the empty in-between text and coloured
+  nothing again; the highlighter now lexes afresh whenever the text itself changes. Commands,
+  strings, numbers, comments and braces keep the theme's syntax colours. To check: open a piece
+  and show the text (Ctrl+T): `\version` in lavender, strings in green, comments in grey italic.
 - **Colour the notes, whole** (user report: only the head was painted). In the *Colour the notes
   to read them* modes the colour now paints the whole note: head, accidental, stem, flag, dots
   and the note's own stretch of a beam — a beam between a coloured note and a plain one is
@@ -19,9 +24,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Small fixes of 2026-11-25 (menus and buttons): the Export button no longer draws a drop-down
   arrow beside its text (Import and Record have none); Help shows *Restart the Adventure* only
   while the adventure is under way, when it differs from *Orpheus' Journey*; *Playback ▸ Mute or
-  unmute the microphone* has a shortcut, Ctrl+Shift+N, beside the sound's Ctrl+Shift+M; View's
-  themes are named *Theme of the program* and *Theme of the score*. To check: look at the Export
-  button, the Help menu before and during the adventure, and the View and Playback menus.
+  unmute the speaker* (was "the sound") has Ctrl+Shift+K and *Mute or unmute the microphone*
+  Ctrl+Shift+M; View's themes are named *Theme of the program* and *Theme of the score*. To
+  check: look at the Export button, the Help menu before and during the adventure, and the View
+  and Playback menus.
 - More pedals (A24, bracket style still to do). The **sostenuto** pedal (`\sostenutoOn`,
   `\sostenutoOff`) and **una corda** (`\unaCorda`, `\treCorde`) are read, drawn (*Sost. Ped.*, a
   star, *una corda*, *tre corde*, as italic words under the staff), played (sostenuto holds only

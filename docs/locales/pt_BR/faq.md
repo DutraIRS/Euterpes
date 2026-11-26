@@ -22,7 +22,7 @@ Não. O Euterpes desenha, toca, exporta e edita partituras sem ele. O LilyPond �
 
 ### Por que a reprodução está muda?
 
-Verifique se o Windows tem um dispositivo de saída ativo, se o Euterpes não está mudo no mixer de volume e se a chave de **som** da barra inferior não está no mudo (**Ctrl+Shift+M** a alterna).
+Verifique se o Windows tem um dispositivo de saída ativo, se o Euterpes não está mudo no mixer de volume e se a chave de **som** da barra inferior não está no mudo (**Ctrl+Shift+K** a alterna).
 
 ### A partitura não acompanha o que digito
 

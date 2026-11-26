@@ -93,13 +93,18 @@ def test_every_symbol_sits_in_its_group_on_its_tab(window):
     assert sum(len(group.symbols) for group in GROUPS) == len(window._palette._buttons)
 
 
-def test_export_is_in_reach_on_every_tab(window):
+def test_export_is_in_reach_on_every_tab(window, qt):
     ribbon = window._toolbar
     export = window.tool_button("export")
-    assert export is not None and export.menu() is not None
+    # No menu attached: a click pops it, so no chevron is drawn beside the text.
+    assert export is not None and export.menu() is None
     for index in range(ribbon.tabs.count()):
         ribbon.tabs.setCurrentIndex(index)
         assert export.isVisible()
+    export.click()
+    qt.processEvents()
+    assert window._export_menu.isVisible()
+    window._export_menu.close()
 
 
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):

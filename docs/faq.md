@@ -22,7 +22,7 @@ No. Euterpes draws, plays, exports and edits scores without it. LilyPond is opti
 
 ### Why is playback silent?
 
-Check that Windows has an active output device, that Euterpes is not muted in the volume mixer, and that the **sound** switch in the bottom bar is not on mute (**Ctrl+Shift+M** toggles it).
+Check that Windows has an active output device, that Euterpes is not muted in the volume mixer, and that the **speaker** switch in the bottom bar is not on mute (**Ctrl+Shift+K** toggles it).
 
 ### The score does not follow my typing
 
