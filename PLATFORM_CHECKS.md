@@ -9,7 +9,7 @@ Last updated: 24 November 2026 (small roadmap items, section 1.6).
 
 ## How to work through it
 
-- Branch **`linux-port`** (pull it first; made from `write-titles`).
+- Branch **`main`** (the old `linux-port`, `desktop-feats` and `android-port` branches were merged into it).
 - Run from source unless an item says *built program*: `.venv\Scripts\python -m euterpes` on
   Windows, `.venv/bin/python -m euterpes` on Linux. The built program: `packaging/build.ps1` on
   Windows, `packaging/build-linux.sh` on Linux.
@@ -17,7 +17,7 @@ Last updated: 24 November 2026 (small roadmap items, section 1.6).
 - Under each platform box, write the result: "as before", what you saw instead, or a screenshot
   path. Tick the box (`[x]`) once it is checked, even if it failed: the result says how it went.
 - A bug found: fix it with a test and a CHANGELOG line under *Unreleased*, or describe it under the
-  item. Commit and push to `linux-port` when done.
+  item. Commit to `main` when done.
 
 ## 1. On all three desktops
 

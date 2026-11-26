@@ -1,6 +1,6 @@
 # ADR 11: One core, every platform
 
-Status: **accepted** as a direction (2026-11-26); the audit it asks for is ROADMAP item P1.
+Status: **accepted** as a direction (2026-11-26); the audit it asks for is ROADMAP item AN2.
 Amends ADR 7 (`007-android-with-chaquopy.md`, which exists only on the `android-port` branch until it merges).
 
 ## Context
@@ -30,7 +30,7 @@ backbone features are platform independent and reusable across the board.
 
 | Kotlin implementation today | Why | Parity test | Verdict |
 |---|---|---|---|
-| WAV additive synthesiser | Android has no numpy yet | none | to replace with the shared engine (P1) |
+| WAV additive synthesiser | Android has no numpy yet | none | to replace with the shared engine (AN2) |
 | YIN tracker (`YinTrackerTest`) | real-time microphone | Kotlin test only | to audit: call the Python one |
 | Drawing the display list on a Canvas | the toolkit differs | n/a | stays (drawing is the platform's) |
 | Soundfont renderer (C19, planned) | system synthesiser has none | none | **do not build**; ADR 8 |
@@ -38,6 +38,6 @@ backbone features are platform independent and reusable across the board.
 ## Consequences
 
 - Fewer lines to maintain and one behaviour to test; a fix lands everywhere.
-- The Android build grows by numpy's size (to be measured; part of spike S1).
+- The Android build grows by numpy's size (to be measured; part of spike PL1).
 - The interface is still written twice (Qt Widgets, Compose); item 2 keeps both thin.
 - iOS is not covered; it would need the same adapters and a different embedding of Python.

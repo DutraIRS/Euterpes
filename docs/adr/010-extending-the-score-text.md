@@ -1,6 +1,6 @@
 # ADR 10: How Euterpes adds to the score text
 
-Status: **proposed** (2026-11-26). Amends [ADR 6](006-score-format.md), which settled *what* goes in the
+Status: **proposed** (2026-11-26); LilyPond side **tested**, Euterpes' parser side is ROADMAP SC1. Amends [ADR 6](006-score-format.md), which settled *what* goes in the
 file; this settles *how* anything LilyPond lacks is written.
 
 ## Context
@@ -37,10 +37,26 @@ For the student (ROADMAP), almost every annotation is already native LilyPond.
 9. **Two audiences.** Ribbon buttons write the common commands; a *Recipes* page lists everyday ones; the
    rule for advanced users is "define your own macro; Euterpes keeps it and ignores what it cannot draw".
 
+## Tested on 2026-11-26
+
+A file with custom `\header` fields (including hyphenated names), a no-op `define-void-function` and a
+`define-music-function` (string arguments) in a block at the top, and calls at the top level, inside music and
+around music:
+
+| | LilyPond 2.24.4 (Guile 2.2) | LilyPond 2.26.0 (Guile 3.0) |
+|---|---|---|
+| The file with the block | exit 0, **0 warnings, 0 errors**, PDF made | exit 0, **0 warnings, 0 errors**, PDF made |
+| The same file **without** the block | 10 errors (`unknown escaped string`) | 10 errors (`unknown command`) |
+
+So decisions 2 and 3 hold, and the control shows the self-contained block is *necessary*, not decoration.
+
+**Euterpes' own parser does not yet accept the file:** `euterpes-cli check` reports `Unexpected -` for hyphenated
+header names and `Unexpected "math"` for each call with a string argument, although `render` still plays all the
+notes (it is tolerant). Making it accept these quietly, and keep them verbatim, is ROADMAP SC1.
+
 ## Consequences
 
 - No new file type and no parser for a second language.
 - Maths, tables and LaTeX (ROADMAP L, A13) stay deferred; if built, they follow items 3 to 5.
 - Exporting to LaTeX is a separate, later back end reading Euterpes' own model, not LilyPond's AST.
-- To prove first, with real LilyPond: unknown `\header` fields, and a no-op function in the managed block,
-  compile with no warning on every supported version.
+- LilyPond side proved (see *Tested*); Euterpes' parser must now accept the same file (ROADMAP SC1).

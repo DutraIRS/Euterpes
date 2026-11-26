@@ -1,6 +1,7 @@
 # ADR 8: Playback is rendered first, from a content-addressed cache
 
-Status: **proposed** (2026-11-26). Becomes *accepted* when spike S1 (ROADMAP) shows the numbers below.
+Status: **proposed** (2026-11-26). The desktop gate passed on measured numbers (below); stays proposed until
+the weak-laptop and phone numbers of ROADMAP PL1 are in.
 Amends [ADR 5](005-one-clock.md); the sample clock stays the one clock.
 
 ## Context
@@ -40,13 +41,43 @@ mean two cursor-sync designs and two places to fix every timing bug.
 6. **The same store can keep a history of the score text** (snapshots by hash, with a time), for "restore an
    earlier version" across sessions. Optional, separate from rendering.
 
-## The gate (spike S1)
+## Measured on 2026-11-26 (ROADMAP PL1, desktop part)
 
-Measure, on the user's i5-11300H and on a real phone: render speed as a multiple of real time with the
-Light, Standard and Best soundfonts, at 100, 140 and 400 %, for Prelude in C♯, Clair de lune and the
-Beethoven sonata. **Accept** if every case is ≥ 2× (and the first 10 s of audio exist within 1 s). **Reject
-or amend** if not: the fallback is the same design with a small compiled synthesiser (such as
-TinySoundFont, one C source for Windows, Linux and Android) behind the same port. Record the numbers here.
+This PC: i5-11300H, 4 cores / 8 threads, 16 GB. The existing `euterpes-cli render`, one process per piece
+(wall time includes about 0.5 s of Python start-up), the library's golden pieces, no tempo change. "× real time" is
+audio length divided by wall time.
+
+| Piece (audio) | Built-in sound | Standard soundfont (GeneralUser GS, 32 MB) | Same, pinned to **one** core |
+|---|---|---|---|
+| Seikilos (21 s) | 0.5 s, 46× | 0.7 s, 29× | not run |
+| Petzold minuet (15 s) | 0.5 s, 31× | 0.9 s, 17× | not run |
+| Mozart menuet (98 s) | 1.0 s, 94× | 2.1 s, 46× | 2.2 s, 44× |
+| Clair de lune (5.4 min) | 7.2 s, 45× | **25.8 s, 12.6×** | 17.8 s, 18× |
+| Beethoven sonata (4.2 min) | 3.3 s, 77× | **26.2 s, 9.7×** | 17.0 s, 15× |
+
+What it says: **the slowest case renders 9.7× faster than it plays.** Playing at 140 % needs 1.4×, at 400 % 4×,
+so even a 2× margin at 400 % (8×) holds on this PC. A five-minute piece is fully rendered in 18 to 26 s, but the
+first ten seconds of audio take about a second, and a replay costs nothing from the cache. Pinning to one core was
+*not* slower, so **the renderer is single-threaded: rendering staves or chunks in parallel is a free speed-up.**
+
+**Not measured:** the 216 MB "Best" soundfont (not installed here), 400 % itself, a weak laptop, any phone,
+memory use, and the soundfont's load time at 216 MB. These are what PL1 still owes.
+
+## The gate (spike PL1), by hardware tier
+
+| Tier | Machine | Status |
+|---|---|---|
+| A | this PC (i5-11300H, 16 GB) | measured above |
+| B | weak laptop: 2 cores, about 2 GHz, 4 to 8 GB | one-core pinning as a proxy (×2.5 safety until a real one is found) |
+| C | mid-range phone | to measure on a real device (an emulator is not evidence) |
+| D | low-end phone: 3 to 4 GB of RAM, slow cores | to measure on a real device |
+
+**Budgets (accept the design if met on every tier):** the render runs at least **2× faster than playback** at any
+tempo up to 200 %, and at 400 % may show "preparing" for at most 5 s; the first 10 s of audio exist within **1 s**
+on tier A, 2.5 s on B and C, 4 s on D; peak memory with the chosen soundfont stays under 600 MB on A and B and
+300 MB on C and D. **If a tier misses,** the fallback is not to drop the design: that tier is offered only the
+smaller soundfonts (the phone's list in ROADMAP AN3), or the small compiled synthesiser behind the same port
+(for example TinySoundFont, one C source for Windows, Linux and Android).
 
 ## Consequences
 

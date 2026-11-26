@@ -29,10 +29,10 @@ A page passes only if all hold:
 **Bottom bar (transport):** play/stop, tempo %, count-in menu (*Off, 1 bar, 2 bars*), the resting pendulum, the sound drop-up, speaker mute, microphone mute.
 - Speaker mute silences *the whole program* including the metronome; the speaker icon lights while the program is making sound; the idle mic icon is as bright as the speaker's (G25).
 - Tempo % follows only while a piece plays. The box accepts Enter; the wheel never changes it by accident (number boxes ignore the wheel unless focused deliberately).
-- The sound drop-up *changes the score* when one instrument is present (writes `midiInstrument`; one Undo), and offers *All staves as…* / *Voicing options…* with several [C16].
-- **Known:** playback lags at 140 % with the best soundfont [N1, ADR 8].
+- The sound drop-up *changes the score* when one instrument is present (writes `midiInstrument`; one Undo), and offers *All staves as…* / *Voicing options…* with several [ROADMAP PL4].
+- **Known:** playback lags at 140 % with the best soundfont [ROADMAP PL1/PL3].
 
-**Quest card (intro):** quiet, lower right, never a modal; can be dismissed and reopened from Help. **First launch only** may it invite the 3-choice setup [DECISIONS D12].
+**Quest card (intro):** quiet, lower right, never a modal; can be dismissed and reopened from Help. **First launch only** may it invite the 3-choice setup [DECISIONS 6].
 
 **Dialogs:** a save question appears only when there are unsaved changes, with *Save · Don't save · Cancel* in that order, and the default is the safe one (Cancel). Error dialogs say what happened, what was kept, and what to try.
 
@@ -43,38 +43,47 @@ A page passes only if all hold:
 
 ### 2.1 Ribbon
 Tabs include **Score** (Instruments group: *Instruments…*, *Add instrument*, *Check ranges…*, *Extract part*), **Marks** (Annotations: 😀 emoji grid writes the pick above the note; ✏ Scribble greyed until A12), **View** (page mode), and a **Pedal** group in columns. `(enumerate the rest)`.
-- A ribbon can be folded; whole tabs show or hide; a control that cannot apply right now is **greyed with a tooltip saying why**, never silently inert. **Known:** the Legato button seems to do nothing [N3]: spec it as "applies a slur to the selection, greyed with no selection".
-- At 150 % scale no group clips or overlaps [A16].
+- A ribbon can be folded; whole tabs show or hide; a control that cannot apply right now is **greyed with a tooltip saying why**, never silently inert. **Known:** the Legato button seems to do nothing [ROADMAP ED3]: spec it as "applies a slur to the selection, greyed with no selection".
+- At 150 % scale no group clips or overlaps [ROADMAP UI1].
 
-### 2.2 Modes: Play, Annotate, Edit ([ADR 9](docs/adr/009-three-modes.md), proposed)
-A segmented control at the left of the ribbon (Ctrl+1/2/3) always shows the mode. **Esc** cancels the thing in progress (a drag, an armed stamp); a second Esc returns to Play. Switching modes never loses the selection, the Undo stack or the text.
+### 2.2 Read and Edit ([ADR 9](docs/adr/009-three-modes.md), accepted)
+**Read** (default; nothing in it can change the score): scroll, zoom; a click on a note or empty bar space puts the **playback start** there (a thin marker); **Space** plays from it; dragging across bars selects a loop; Practice works here. **Edit** (pencil toggle, key **E**, state always shown): a click selects, and **the start follows the selection**.
 
-| | Play (default) | Annotate | Edit |
-|---|---|---|---|
-| Click the staff | sets where playback starts | selects the note, bar or spot to annotate | puts the insertion caret |
-| Can change the notes | no | **no** (a drag never moves a note) | yes |
-| Ribbon tabs | Practice, View | Marks, View | Notes, Bars, Score |
-| Drag | selects bars for a loop | moves a mark you placed | moves a note in time and pitch |
+| You click (Edit) | Selects | Delete does |
+|---|---|---|
+| a note head | that note | leaves a rest of the same length (Overwrite) |
+| empty space in a bar | the whole bar, tinted | removes the bar in every staff, closes the gap |
+| a mark, text or chord symbol | that item | removes it |
+| nothing | nothing | nothing |
 
-- Tabs that do not apply are hidden; controls that cannot apply now are greyed with the reason in the tooltip.
-- **Annotate, placing a mark:** select a note then click a mark (attaches to it; one Undo; selection stays). With nothing selected, a mark **arms a sticky stamp** (a badge on the pointer); each click places one; Esc or right-click disarms. Dragging a mark from the ribbon works too, shown mid-drag in theme colours with a halo, lighter over invalid spots, snapping to valid anchors, committing on release.
-- **Edit, notes:** a rhythmic value enters note input; a caret previews the pitch on hover and a click commits and advances. Dragging a note shows a ghost *and the stems*; a diagonal drag moves time and pitch; the ghost clears on release.
-- **Empty bar space is a ghost grid, not text:** faint rest positions at the current snap give vertical dragging, cut, copy and paste exact targets; nothing is written until a note lands there.
-- Pointer: no text cursor over the staff; an unavailable action never shows a "no" cursor without a reason in the status line.
+Shift extends; Tab / Shift+Tab step to the next / previous note; Esc clears. **The status line always names the selection and what Delete will do.**
 
-### 2.3 Bars (Edit ▸ Bars) [N6]
-A *Notes | Bars* switch in Edit's context strip. In *Bars*: hovering a barline shows **⊕** (click inserts an empty bar); click selects a bar, Shift extends; **Delete** removes it and closes the gap; **Ctrl+D** duplicates it; dragging moves it with a drop marker. Each is one Undo and leaves other bars untouched. **Known:** select/delete/duplicate do not work today.
+**Ribbon: two visibly separate groups.** *Place* (notes, rests, articulations, dynamics, text, chord symbols, fermatas) works by stamping; *Do to the selection* (transpose, length, tie, duplicate bar, time signature) acts at once. Tabs/controls that cannot apply are hidden or greyed with the reason in the tooltip.
+
+**Placing, one rule:** click the **icon**, then the **position**. (1) The icon stays pressed, the pointer carries a miniature of it, and the status line says what is armed and how to stop. (2) Each click places one item = one Undo; the tool stays armed. (3) Stops on: the same icon again, **Esc**, **right-click**, or **Read**; another icon changes the tool. (4) Sweeping across notes stamps each. (5) A place that cannot take it shows "not here" and the reason.
+**Drag and drop:** press on an icon and move > 4 px: a ghost follows; over the score a preview shows the result; release places **once** and disarms; Esc cancels. Press-release without moving = click (arms).
+**Preview:** the ghost snaps to the exact pitch and slot (with stems) in one frame; after ~150 ms the affected line re-lays out (≤ 50 ms on a 2021 laptop; else ghost only).
+**Keyboard:** armed + arrow keys move between valid targets, **Enter** places. **Touch:** tap arms (badge); press-and-hold previews; lift places.
+
+**Overwrite / Insert** (toggle on the **Insert** key, shown in the status bar and ribbon). *Overwrite* (default): a note replaces the time it covers; the uncovered rest of a note becomes a rest; the bar never changes length; **a note longer than the space left is refused with the reason in the ghost**; Delete on a rest does nothing; marks on a deleted note go with it (Undo restores). *Insert:* a note pushes everything after it forward **in every staff** and bars re-flow (ties over barlines); Delete closes the gap in every staff.
+
+**Chord symbols:** Chord icon, click a note, a text box opens above it; "Am7" + Enter; Tab goes to the next note; Esc cancels; names follow the note-name setting; double-click edits.
+
+**Empty space** in Edit shows a faint ghost grid of rest positions at the current snap (not text) for vertical dragging, cut, copy, paste.
+
+### 2.3 Bars (Edit)
+**Create:** hover a barline → **⊕** (click inserts an empty bar in every staff); ⊕ after the last bar appends; **Ins** inserts before the selected bar. **Read:** selected bar tinted; status "Bar 14 of 32". **Update:** **Ctrl+D** duplicates, **Alt+←/→** moves, the ribbon changes time signature / key / repeat at that bar, *Clear bar* makes rests. **Delete:** removes it in every staff, closes the gap. Each is one Undo; other bars are untouched; staves stay aligned. Independent of Overwrite/Insert. **Known:** select/delete/duplicate do not work today [ROADMAP ED4].
 
 ### 2.4 Playback on the score
 - The cursor sits on the note about to sound; during playback it advances exactly with the sound (the picture waits for the sound card's delay, *Picture behind the sound*).
-- **Page mode:** one long scroll / pages / one line. **Follow the cursor** keeps the playing position visible in scroll and page views; the user can switch it off by scrolling manually and back on with one click [N8].
-- **Space the notes by time ("constant speed"):** x position is a linear function of time between tempo changes, so the cursor speed is constant for a constant tempo. At a tempo change or fermata it changes speed **only there**, and visibly says so. **Known:** wrong in Beethoven (bar 14 fast, bar 15 slow) [N2].
+- **Page mode:** one long scroll / pages / one line. **Follow the cursor** keeps the playing position visible in scroll and page views; the user can switch it off by scrolling manually and back on with one click [ROADMAP PL5].
+- **Space the notes by time ("constant speed"):** x position is a linear function of time between tempo changes, so the cursor speed is constant for a constant tempo. At a tempo change or fermata it changes speed **only there**, and visibly says so. **Known:** wrong in Beethoven (bar 14 fast, bar 15 slow) [ROADMAP PL2].
 - Tempo % from 25 to 400 works; at 400 % the cursor and sound stay together [C15].
 
 ### 2.5 Engraving
-- **No two drawn marks overlap** on the golden pieces [A22, DECISIONS D13]: dynamics, hairpins, pedal, clef changes, tuplet numbers each get a box; collisions move the *later* item.
-- Tuplet bracket: **drawn unless a single unbroken beam spans the whole group** [N5].
-- A dynamic that the source places between the staves applies to both; one placed in a staff applies to that staff only [N4].
+- **No two drawn marks overlap** on the golden pieces [ROADMAP EN3]: dynamics, hairpins, pedal, clef changes, tuplet numbers each get a box; collisions move the *later* item.
+- Tuplet bracket: **drawn unless a single unbroken beam spans the whole group** [ROADMAP EN2].
+- A dynamic that the source places between the staves applies to both; one placed in a staff applies to that staff only [ROADMAP EN1].
 - Engraving a score never rewrites its text.
 
 ### 2.6 Text editor
@@ -121,11 +130,11 @@ General · Appearance · Score view · Practice · Sound. Every control sits in 
 ## 8. Import and export
 
 - Export formats: PDF, PNG/JPEG, SVG, MIDI, WAV, MP3, MusicXML, `.ly`. **Before a lossy export, a warning says what the format cannot hold** (switchable in Options). Optionally embeds a copy of the score so the file opens here again with nothing lost.
-- Import: MusicXML, MIDI, scans via Audiveris (needs Java; says so if missing), recordings (WAV, MP3, FLAC, Ogg). **Audio→notation is Experimental** [DECISIONS D9] and says so.
+- Import: MusicXML, MIDI, scans via Audiveris (needs Java; says so if missing), recordings (WAV, MP3, FLAC, Ogg). **Audio→notation is Experimental** [DECISIONS 4] and says so.
 
 ## 9. First run and help
 
-First launch lands on Write with the opening score. The quest card offers a **3-choice setup as its first step** (note names, theme, language) [DECISIONS D12]. Help menu: tutorial, keyboard shortcuts, docs, check for updates, privacy.
+First launch lands on Write with the opening score. The quest card offers a **3-choice setup as its first step** (note names, theme, language) [DECISIONS 6]. Help menu: tutorial, keyboard shortcuts, docs, check for updates, privacy.
 
 ## 10. Cross-cutting invariants
 
