@@ -57,7 +57,15 @@ from euterpes.core.instruments import INSTRUMENTS, by_name
 from euterpes.core.library import slugify
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.blank import BLANK_SCORE
-from euterpes.core.lilypond.editing import TextEdit, insert_staff, part_text, staff_text
+from euterpes.core.lilypond.editing import (
+    TextEdit,
+    insert_staff,
+    move_staff,
+    part_text,
+    remove_staff,
+    rename_staff,
+    staff_text,
+)
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
@@ -697,7 +705,7 @@ class MainWindow(QMainWindow):
         return button
 
     def _instrument_group(self, page: RibbonPage) -> None:
-        """The Score tab's instruments: add a staff, check ranges, save a part on its own."""
+        """The Instruments tab: add, name, order and remove staves, check ranges, save a part."""
         group = page.add_group(_("Instruments"))
         group.add_large(
             self._menu_tool(
@@ -711,9 +719,12 @@ class MainWindow(QMainWindow):
             [
                 self._tool(
                     "select",
-                    _("Check ranges…"),
+                    _("Instruments…"),
                     self.instruments_dialog,
-                    _("See whether each staff fits what its instrument can play"),
+                    _(
+                        "Name, order and remove the staves, check that each fits its "
+                        "instrument, save one as a part"
+                    ),
                 ),
                 self._menu_tool(
                     "export",
@@ -1004,6 +1015,9 @@ class MainWindow(QMainWindow):
         self._recording.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
         self._imports.for_library.connect(self._library.add)
         self._instruments.insert_requested.connect(self._insert_staff)
+        self._instruments.remove_requested.connect(self._remove_staff)
+        self._instruments.rename_requested.connect(self._rename_staff)
+        self._instruments.move_requested.connect(self._move_staff)
         self._instruments.extract_requested.connect(self._extract_part)
         self._instruments.event_clicked.connect(self._instrument_note_clicked)
 
@@ -1850,6 +1864,44 @@ class MainWindow(QMainWindow):
         self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
         self._reread_now()
         self._bar.flash(_("Added a staff for {name}").format(name=_(instrument.name)))
+
+    def _remove_staff(self, staff_number: int) -> None:
+        """Take a staff out of the score's text, keeping the last one."""
+        edit = remove_staff(
+            self._editor.toPlainText(), staff_number, len(self._document.score.staves)
+        )
+        if edit is None:
+            self._bar.flash(_("The score keeps its last staff."))
+            return
+        self.show_page(WRITE)
+        self._editor.apply_edit(edit)
+        self._reread_now()
+        self._bar.flash(_("Took the staff out."))
+
+    def _rename_staff(self, staff_number: int, name: str) -> None:
+        """Name a staff of the score, written over its first line."""
+        edit = rename_staff(
+            self._editor.toPlainText(), staff_number, len(self._document.score.staves), name
+        )
+        if edit is None:
+            self._bar.flash(_("That staff could not be found in the text."))
+            return
+        self._editor.apply_edit(edit)
+        self._reread_now()
+        self._bar.flash(_("Named the staff {name}.").format(name=name))
+
+    def _move_staff(self, staff_number: int, step: int) -> None:
+        """Move a staff one place up or down in the score's text."""
+        edit = move_staff(
+            self._editor.toPlainText(), staff_number, step, len(self._document.score.staves)
+        )
+        if edit is None:
+            self._bar.flash(_("That staff cannot move: it is written in several places."))
+            return
+        self._editor.apply_edit(edit)
+        self._reread_now()
+        self._instruments.follow_staff(staff_number + step)
+        self._bar.flash(_("Moved the staff."))
 
     def _extract_part(self, staff_number: int) -> None:
         """Save one staff as a score of its own: the score's text with the other staves cut out.

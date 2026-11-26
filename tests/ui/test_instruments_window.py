@@ -121,8 +121,32 @@ def test_the_score_tab_adds_an_instrument_and_extracts_a_part(window, tmp_path, 
     assert len(parse(target.read_text(encoding="utf-8")).score.staves) == 1
 
 
+def test_removing_renaming_and_moving_a_staff_rewrites_the_text(window, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog
+
+    page = window._instruments
+    staves = len(window._document.score.staves)
+    page._staff.setCurrentIndex(0)
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Right hand", True))
+    page._rename_button.click()
+    window._reread_now()
+    assert window._document.score.staves[0].instrument == "Right hand"
+
+    page._down_button.click()  # the renamed staff, still chosen, moves under the next one
+    window._reread_now()
+    assert window._document.score.staves[1].instrument == "Right hand"
+
+    page._remove_button.click()
+    window._reread_now()
+    assert len(window._document.score.staves) == staves - 1
+    assert "Right hand" not in window._editor.toPlainText()
+    window._editor.undo()
+    window._reread_now()
+    assert len(window._document.score.staves) == staves
+
+
 def test_the_instruments_group_is_on_the_score_tab(window):
     from PySide6.QtWidgets import QToolButton
 
     texts = {button.text() for button in window._toolbar.findChildren(QToolButton)}
-    assert {"Add instrument", "Check ranges…", "Extract part"} <= texts
+    assert {"Add instrument", "Instruments…", "Extract part"} <= texts

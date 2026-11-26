@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from euterpes.core.lilypond.editing import TextEdit
+from euterpes.core.lilypond.editing import TextEdit, quoted
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 
 TITLE_FIELDS = ("title", "subtitle", "composer")
@@ -33,11 +33,6 @@ def set_titles(text: str, fields: Mapping[str, str]) -> TextEdit | None:
         end_old -= 1
         end_new -= 1
     return TextEdit(start, end_old, new[start:end_new], start)
-
-
-def quoted(value: str) -> str:
-    """A value as a LilyPond string, its backslashes and quotes escaped."""
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def _set_field(text: str, name: str, value: str) -> str:

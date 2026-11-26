@@ -7,6 +7,7 @@ then read again from the new text. Nothing here changes a score model and writes
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
@@ -229,6 +230,95 @@ def part_text(text: str, staff_number: int, staff_count: int) -> str | None:
             start, end = line_start, min(line_end + 1, len(text))  # the whole lines it filled
         text = text[:start] + text[end:]
     return text
+
+
+def quoted(value: str) -> str:
+    """A value as a LilyPond string, its backslashes and quotes escaped."""
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _diff(text: str, new: str) -> TextEdit:
+    """The change from a text to another, as one edit of the stretch that differs."""
+    start = 0
+    limit = min(len(text), len(new))
+    while start < limit and text[start] == new[start]:
+        start += 1
+    end_old, end_new = len(text), len(new)
+    while end_old > start and end_new > start and text[end_old - 1] == new[end_new - 1]:
+        end_old -= 1
+        end_new -= 1
+    return TextEdit(start, end_old, new[start:end_new], start)
+
+
+def _without(text: str, spans: list[Span]) -> str:
+    """The text with these stretches taken out, whole lines where they fill them."""
+    for span in sorted(spans, key=lambda span: span.start, reverse=True):
+        start, end = span.start, span.end
+        line_start = text.rfind("\n", 0, start) + 1
+        line_end = text.find("\n", end)
+        line_end = len(text) if line_end < 0 else line_end
+        if not text[line_start:start].strip() and not text[end:line_end].strip():
+            start, end = line_start, min(line_end + 1, len(text))
+        text = text[:start] + text[end:]
+    return text
+
+
+def remove_staff(text: str, staff_number: int, staff_count: int) -> TextEdit | None:
+    r"""Take a staff out of the score, as one edit; None when it cannot be found.
+
+    The score's last staff is never taken: a score keeps its music.
+    """
+    staves = staff_extents(text)
+    if len(staves) != staff_count or len(staves) < 2 or not 0 <= staff_number < len(staves):
+        return None
+    return _diff(text, _without(text, staves[staff_number]))
+
+
+def move_staff(text: str, staff_number: int, step: int, staff_count: int) -> TextEdit | None:
+    r"""Move a staff one place up (``step`` -1) or down, as one edit; None when it cannot move.
+
+    A staff written in several places (contexts of one name) is left where it is: its pieces
+    cannot be swapped whole.
+    """
+    staves = staff_extents(text)
+    other = staff_number + step
+    if (
+        len(staves) != staff_count
+        or not 0 <= staff_number < len(staves)
+        or not 0 <= other < len(staves)
+        or len(staves[staff_number]) != 1
+        or len(staves[other]) != 1
+    ):
+        return None
+    (first,) = staves[staff_number] if staff_number < other else staves[other]
+    (second,) = staves[other] if staff_number < other else staves[staff_number]
+    if first.end > second.start:
+        return None
+    block = (
+        text[second.start : second.end]
+        + text[first.end : second.start]
+        + text[first.start : first.end]
+    )
+    moved = first.start + len(text[second.start : second.end]) + len(text[first.end : second.start])
+    return TextEdit(first.start, second.end, block, moved if staff_number < other else first.start)
+
+
+def rename_staff(text: str, staff_number: int, staff_count: int, name: str) -> TextEdit | None:
+    r"""Name a staff (its ``instrumentName``), or rename it; None when it cannot be found."""
+    staves = staff_extents(text)
+    if len(staves) != staff_count or not 0 <= staff_number < len(staves):
+        return None
+    start = staves[staff_number][0].start
+    head = text[start : start + 300]
+    named = re.search(r'instrumentName\s*=\s*"((?:[^"\\]|\\.)*)"', head)
+    if named is not None:
+        at = start + named.start(1) - 1  # the opening quote
+        return TextEdit(at, start + named.end(1) + 1, quoted(name), at)
+    command = re.match(r"\\new\s+\w+(?:\s*=\s*[^\s{=]+)?", head)
+    if command is None:
+        return None
+    at = start + command.end()
+    return TextEdit(at, at, f" \\with {{ instrumentName = {quoted(name)} }}", at)
 
 
 def staff_text(name: str, clef: Clef, score: Score, transposition: Interval = UNTRANSPOSED) -> str:

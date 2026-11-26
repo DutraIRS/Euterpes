@@ -84,3 +84,61 @@ def test_extract_clicked_emits_the_chosen_staff_number(qt):
     page._extract_clicked()
 
     assert received == [1]
+
+
+def test_the_order_buttons_follow_the_chosen_staffs_place(qt):
+    page = InstrumentsDialog()
+    whole = score(
+        staff(melody("C4:1"), number=0),
+        staff(melody("C3:1"), number=1),
+        staff(melody("C2:1"), number=2),
+    )
+    page.set_score(whole)
+    page._staff.setCurrentIndex(0)
+    assert not page._up_button.isEnabled() and page._down_button.isEnabled()
+    page._staff.setCurrentIndex(2)
+    assert page._up_button.isEnabled() and not page._down_button.isEnabled()
+
+
+def test_the_last_staff_cannot_be_removed(qt):
+    page = InstrumentsDialog()
+    page.set_score(score(staff(melody("C4:1"), number=0)))
+    assert not page._remove_button.isEnabled()
+
+
+def test_move_and_remove_emit_the_chosen_staff(qt):
+    page = InstrumentsDialog()
+    whole = score(
+        staff(melody("C4:1"), number=0),
+        staff(melody("C3:1"), number=1),
+    )
+    page.set_score(whole)
+    page._staff.setCurrentIndex(1)
+
+    moves, removed = [], []
+    page.move_requested.connect(lambda number, step: moves.append((number, step)))
+    page.remove_requested.connect(removed.append)
+    page._up_button.click()
+    page._remove_button.click()
+
+    assert moves == [(1, -1)]
+    assert removed == [1]
+
+
+def test_rename_emits_the_chosen_staff_and_the_written_name(qt, monkeypatch):
+    from PySide6.QtWidgets import QInputDialog
+
+    page = InstrumentsDialog()
+    whole = score(
+        staff(melody("C4:1"), number=0, name="Flute"),
+        staff(melody("C3:1"), number=1),
+    )
+    page.set_score(whole)
+    page._staff.setCurrentIndex(0)
+    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Flute I", True))
+
+    received = []
+    page.rename_requested.connect(lambda number, name: received.append((number, name)))
+    page._rename_button.click()
+
+    assert received == [(0, "Flute I")]

@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Name, order and remove staves from the Instruments window** (user report: the instruments
+  part of the ribbon was too small). The window the Instruments tab opens (its button now reads
+  *Instruments…*) gains **Move up**, **Move down**, **Rename…** and **Remove** for the chosen
+  staff. Renaming writes the name over the staff's first line, and the last staff is never
+  removed. Everything is a text edit, so Undo takes it back. To check: Instruments ▸
+  Instruments…, rename a staff, move it, remove it, and undo each.
 - **Options, one page per subject** (user report: a mess, no subsections). The dialog grows from
   four pages to five, each short and focused: **General** (Language and names; Starting up and
   updating; Exporting), **Appearance** (The program's theme and colours; The score's; The text

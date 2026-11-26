@@ -1,7 +1,17 @@
 """Edits of the score worked out as edits of its text."""
 
+from fractions import Fraction
+
 from euterpes.core.lilypond import Severity, parse
-from euterpes.core.lilypond.editing import TextEdit, bar_rests, insert_staff, staff_text
+from euterpes.core.lilypond.editing import (
+    TextEdit,
+    bar_rests,
+    insert_staff,
+    move_staff,
+    remove_staff,
+    rename_staff,
+    staff_text,
+)
 from euterpes.core.model import Clef
 from tests.builders import MINUET
 
@@ -65,3 +75,65 @@ def test_a_staff_joins_a_staff_group():
 def test_a_file_without_music_gets_the_staff_as_its_music():
     edited = insert_staff(r'\version "2.26.0"', FLUTE).apply(r'\version "2.26.0"')
     assert len(parse(edited).score.staves) == 1
+
+
+TWO_STAVES = r"""<<
+  \new Staff \with { instrumentName = "Flute" } { c'1 }
+  \new Staff { \clef bass c1 }
+>>
+"""
+
+
+def test_a_staff_is_taken_out_and_the_rest_keeps_playing():
+    edit = remove_staff(TWO_STAVES, 0, 2)
+    edited = edit.apply(TWO_STAVES)
+    assert _clean(edited) == []
+    assert "Flute" not in edited
+    score = parse(edited).score
+    assert len(score.staves) == 1
+    assert score.staves[0].clef_at(Fraction(0)) is Clef.BASS
+
+
+def test_the_last_staff_is_never_taken_out():
+    assert remove_staff(TWO_STAVES, 0, 1) is None
+    assert remove_staff(r"{ c'1 }", 0, 1) is None
+    assert remove_staff(TWO_STAVES, 5, 2) is None
+
+
+def test_a_staff_moves_past_its_neighbour():
+    edit = move_staff(TWO_STAVES, 0, 1, 2)
+    edited = edit.apply(TWO_STAVES)
+    assert _clean(edited) == []
+    assert edited.index("clef bass") < edited.index("Flute")
+    score = parse(edited).score
+    assert len(score.staves) == 2
+    assert score.staves[0].clef_at(Fraction(0)) is Clef.BASS
+    edit = move_staff(edited, 1, -1, 2)
+    assert edit.apply(edited) == TWO_STAVES
+
+
+def test_a_staff_at_the_edge_cannot_move_further():
+    assert move_staff(TWO_STAVES, 0, -1, 2) is None
+    assert move_staff(TWO_STAVES, 1, 1, 2) is None
+
+
+def test_a_staff_written_in_several_places_is_left_where_it_is():
+    text = r"""<<
+  \new Staff = "violin" { c'1 }
+  \new Staff { c'1 }
+  \context Staff = "violin" { c'1 }
+>>
+"""
+    assert move_staff(text, 0, 1, 2) is None
+
+
+def test_a_staff_is_named_and_renamed():
+    edit = rename_staff(TWO_STAVES, 1, 2, "Cello")
+    edited = edit.apply(TWO_STAVES)
+    assert _clean(edited) == []
+    assert 'instrumentName = "Cello"' in edited
+    edit = rename_staff(edited, 0, 2, 'The "first" flute')
+    renamed = edit.apply(edited)
+    assert r'instrumentName = "The \"first\" flute"' in renamed
+    assert _clean(renamed) == []
+    assert rename_staff(TWO_STAVES, 5, 2, "Gone") is None
