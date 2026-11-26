@@ -98,6 +98,7 @@ SOUNDFONT_PATH = "sound/soundfont"  # the SF2 file the user added; "" means none
 SOUNDFONT_PLAYBACK = "sound/playbackPreset"  # "bank:program" of the preset; "" means built-in
 SOUNDFONT_TUNER = "sound/tunerPreset"  # the same, for the tuner's tone; "" means a pure tone
 SOUNDFONT_COPY = "sound/copyIntoProgramFolder"  # keep a copy of an added file
+SOUNDFONT_KNOWN = "sound/knownFiles"  # paths of the files the user added and kept in place
 LILYPOND_PATH = "lilypond/path"  # LilyPond's file or folder; "" means look in the usual places
 EXPORT_COPY = "export/scoreCopy"  # keep a copy of the score inside every exported file
 EXPORT_WARN = "export/warnLosses"  # say what a format cannot hold before exporting to it
@@ -177,6 +178,7 @@ DEFAULTS: dict[str, Any] = {
     SOUNDFONT_PLAYBACK: "",
     SOUNDFONT_TUNER: "",
     SOUNDFONT_COPY: False,
+    SOUNDFONT_KNOWN: [],
     LILYPOND_PATH: "",
     EXPORT_COPY: True,
     EXPORT_WARN: True,

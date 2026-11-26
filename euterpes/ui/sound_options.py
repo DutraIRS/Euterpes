@@ -11,10 +11,12 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QFormLayout,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QListWidget,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -35,9 +37,12 @@ class SoundOptions(QGroupBox):
         super().__init__(_("Sound"), parent)
         self.file_name = QLabel()
         self.add_button = QPushButton(_("Add a soundfont…"))
-        self.remove_button = QPushButton(_("Remove"))
         self.copy = QCheckBox(_("Keep a copy in this program's own folder"))
-        self.installed = QComboBox()
+        self.own = QWidget()
+        self._own_grid = QGridLayout(self.own)
+        self.use_buttons: dict[str, QPushButton] = {}
+        """A button per soundfont row, by file path; "" for the built-in sound."""
+        self.delete_buttons: dict[str, QPushButton] = {}
         self.playback = QComboBox()
         self.tuner = QComboBox()
         self.presets = QListWidget()
@@ -55,11 +60,9 @@ class SoundOptions(QGroupBox):
         )
         self.add_button.clicked.connect(self._ask_for_file)
         self.add_button.setToolTip(_("Any SoundFont 2 file you have, from anywhere."))
-        self.remove_button.clicked.connect(self.remove)
         self.folder_button.clicked.connect(self._open_folder)
         self.downloads.use_requested.connect(self.use_font)
         self.downloads.deleted.connect(self._deleted)
-        self.installed.activated.connect(self._switch_font)
         self.playback.activated.connect(
             lambda: self._chosen(settings.SOUNDFONT_PLAYBACK, self.playback)
         )
@@ -71,17 +74,19 @@ class SoundOptions(QGroupBox):
         self.file_name.setWordWrap(True)
         buttons = QHBoxLayout()
         buttons.addWidget(self.add_button)
-        buttons.addWidget(self.remove_button)
         buttons.addWidget(self.folder_button)
         buttons.addStretch(1)
         form = QFormLayout()
-        form.addRow(_("Installed soundfonts"), self.installed)
         form.addRow(_("Sound of the music"), self.playback)
         form.addRow(_("Sound of the tuner's tone"), self.tuner)
         column = QVBoxLayout(self)
         column.addWidget(self.file_name)
         column.addWidget(self.downloads)  # the easy way first, then a file of one's own
         column.addLayout(buttons)
+        own_title = QLabel(_("Your soundfonts"))
+        own_title.setProperty("role", "subtitle")
+        column.addWidget(own_title)
+        column.addWidget(self.own)
         column.addWidget(self.copy)
         column.addWidget(self.presets)
         column.addLayout(form)
@@ -117,30 +122,56 @@ class SoundOptions(QGroupBox):
         if old and Path(old) != kept:
             soundfonts.forget(Path(old))
         settings.put(settings.SOUNDFONT_PATH, str(kept))
+        self._remember(kept)
         first = soundfonts.preset_key(soundfonts.first_choice(font))
         settings.put(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
         self._changed()
         return True
 
-    def remove(self) -> None:
-        """Stop using the soundfont, and delete it if it is the program's own copy."""
-        old = settings.get(settings.SOUNDFONT_PATH)
+    @staticmethod
+    def _remember(path: Path) -> None:
+        """Keep a file the user added in the list, even while another sound plays."""
+        known = list(settings.get(settings.SOUNDFONT_KNOWN))
+        if str(path) not in known:
+            settings.put(settings.SOUNDFONT_KNOWN, [*known, str(path)])
+
+    def use_builtin(self) -> None:
+        """Play the built-in sound: the soundfont stays on the disk, unused."""
         for key in (settings.SOUNDFONT_PATH, settings.SOUNDFONT_PLAYBACK, settings.SOUNDFONT_TUNER):
             settings.put(key, "")
-        if old:
-            soundfonts.forget(Path(old))
         self._changed()
+
+    def delete_font(self, path: Path) -> None:
+        """Delete one of the program's own copies, or only forget a file kept in place.
+
+        The user's own file is never deleted. The built-in sound takes over if it was playing.
+        """
+        copy = path in soundfonts.installed_fonts()
+        question = (
+            _("Delete {name} from the program's folder? Your original file is not touched.")
+            if copy
+            else _("Remove {name} from this list? The file itself is not touched.")
+        )
+        answer = QMessageBox.question(
+            self, _("Delete the soundfont"), question.format(name=path.name)
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        playing = settings.get(settings.SOUNDFONT_PATH) == str(path)
+        if copy:
+            soundfonts.forget(path)
+        else:
+            known = [p for p in settings.get(settings.SOUNDFONT_KNOWN) if p != str(path)]
+            settings.put(settings.SOUNDFONT_KNOWN, known)
+        if playing:
+            self.use_builtin()
+        else:
+            self._changed()
 
     def _chosen(self, key: str, box: QComboBox) -> None:
         settings.put(key, box.currentData())
         self._changed()
-
-    def _switch_font(self) -> None:
-        """Switch to a different installed soundfont without re-adding it."""
-        path = self.installed.currentData()
-        if path:
-            self.use_font(Path(path))
 
     def use_font(self, path: Path) -> None:
         """Play an installed or downloaded soundfont, keeping every other one on the disk."""
@@ -150,6 +181,7 @@ class SoundOptions(QGroupBox):
             self.status.setText(_("Could not use this file: {reason}").format(reason=error))
             return
         settings.put(settings.SOUNDFONT_PATH, str(path))
+        self._remember(path)
         first = soundfonts.preset_key(soundfonts.first_choice(font))
         settings.put(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
@@ -199,7 +231,6 @@ class SoundOptions(QGroupBox):
         self.file_name.setText(
             path or _("No soundfont: the built-in sound is used. You can add one of your own.")
         )
-        self.remove_button.setEnabled(bool(path))
         for box, key, plain in (
             (self.playback, settings.SOUNDFONT_PLAYBACK, _("Built-in sound")),
             (self.tuner, settings.SOUNDFONT_TUNER, _("Pure tone")),
@@ -234,21 +265,49 @@ class SoundOptions(QGroupBox):
             return None, str(error)
 
     def _fill_installed(self, current_path: str) -> None:
-        """List every soundfont copied into the program's folder, with the chosen one selected."""
-        self.installed.blockSignals(True)
-        self.installed.clear()
-        self.installed.addItem(_("None (built-in sound)"), "")
-        for font_path in soundfonts.installed_fonts():
-            megabytes = font_path.stat().st_size / 1_000_000
-            label = _("{name} ({megabytes:.0f} MB)").format(
-                name=font_path.name, megabytes=megabytes
-            )
-            self.installed.addItem(label, str(font_path))
+        """Show one row per soundfont, the one in use marked and its name in bold.
+
+        The rows are the built-in sound, the program's copies and a file kept elsewhere that is
+        playing.
+        """
+        while self._own_grid.count():
+            item = self._own_grid.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        self.use_buttons.clear()
+        self.delete_buttons.clear()
+        self._own_row("", _("Built-in sound"), not current_path, deletable=False)
+        copies = soundfonts.installed_fonts()
+        known = [str(p) for p in copies] + list(settings.get(settings.SOUNDFONT_KNOWN))
         if current_path:
-            index = self.installed.findData(current_path)
-            if index >= 0:
-                self.installed.setCurrentIndex(index)
-        self.installed.blockSignals(False)
+            known.append(current_path)
+        for text in dict.fromkeys(known):  # each file once, in order
+            path = Path(text)
+            if not path.is_file() and text != current_path:
+                continue  # a file since deleted by hand is no longer listed
+            megabytes = path.stat().st_size / 1_000_000 if path.is_file() else 0.0
+            label = _("{name} ({megabytes:.0f} MB)").format(name=path.name, megabytes=megabytes)
+            self._own_row(text, label, text == current_path, deletable=True)
+
+    def _own_row(self, key: str, label: str, playing: bool, deletable: bool) -> None:
+        row = self._own_grid.rowCount()
+        name = QLabel(f"<b>{label}</b>" if playing else label)
+        self._own_grid.addWidget(name, row, 0)
+        use = QPushButton(_("In use") if playing else _("Use"))
+        use.setEnabled(not playing)
+        if key:
+            use.clicked.connect(lambda _checked=False, p=key: self.use_font(Path(p)))
+        else:
+            use.clicked.connect(self.use_builtin)
+        self._own_grid.addWidget(use, row, 1)
+        self.use_buttons[key] = use
+        if deletable:
+            copy = Path(key) in soundfonts.installed_fonts()
+            delete = QPushButton(_("Delete") if copy else _("Remove from list"))
+            delete.clicked.connect(lambda _checked=False, p=key: self.delete_font(Path(p)))
+            self._own_grid.addWidget(delete, row, 2)
+            self.delete_buttons[key] = delete
+        self._own_grid.setColumnStretch(0, 1)
 
     @staticmethod
     def _fill(box: QComboBox, font: SoundFont | None, plain: str, current: str) -> None:

@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
 from euterpes import SOUNDFONT_DOWNLOADS, settings
 from euterpes.adapters.downloads import DownloadCancelledError, DownloadError
@@ -69,8 +69,9 @@ def test_a_download_is_kept_used_and_listed(sound, fetched, qt):
     assert settings.get(settings.SOUNDFONT_PLAYBACK) == "0:0"
     assert sound.downloads.action_buttons["light"].text() == "In use"
     assert sound.downloads.delete_buttons["light"].isEnabled()
-    assert sound.installed.findData(str(light)) > 0
-    assert "MB)" in sound.installed.itemText(sound.installed.findData(str(light)))
+    assert sound.use_buttons[str(light)].text() == "In use"
+    texts = [label.text() for label in sound.own.findChildren(QLabel)]
+    assert any("TimGM6mb.sf2" in text and "MB)" in text for text in texts)
 
 
 def test_switching_keeps_the_other_download_and_delete_falls_back(sound, fetched, qt, monkeypatch):

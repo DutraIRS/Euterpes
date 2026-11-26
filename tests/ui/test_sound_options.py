@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -36,7 +38,7 @@ def options(qt):
 
 def test_with_no_soundfont_the_built_in_sound_is_shown(options):
     assert "built-in" in options.file_name.text()
-    assert not options.remove_button.isEnabled()
+    assert options.use_buttons[""].text() == "In use"
     assert not options.playback.isEnabled()
     assert options.presets.count() == 0
     assert soundfonts.render_factory() is None
@@ -52,7 +54,7 @@ def test_adding_a_soundfont_lists_it_and_plays_its_first_preset(options, tmp_pat
     assert options.presets.count() == 2
     assert "Test Organ (bank 0, program 19)" in options.presets.item(1).text()
     assert options.playback.count() == 3  # built-in + two presets
-    assert options.remove_button.isEnabled()
+    assert options.use_buttons[str(path)].text() == "In use"
     assert path.exists()  # the file stays where it is
     assert soundfonts.render_factory() is not None
 
@@ -100,7 +102,12 @@ def test_a_font_that_goes_missing_is_reported_and_playback_falls_back(options, t
     assert np.any(switch.render(2048))  # the program still sounds
 
 
-def test_a_copy_goes_into_the_program_folder_and_is_deleted_on_removal(options, tmp_path):
+def test_a_copy_goes_into_the_program_folder_and_is_deleted_on_delete(
+    options, tmp_path, monkeypatch
+):
+    from PySide6.QtWidgets import QMessageBox
+
+    monkeypatch.setattr(QMessageBox, "question", lambda *_args: QMessageBox.StandardButton.Yes)
     options.copy.setChecked(True)
     path = simple_font(tmp_path / "mine.sf2")
     options.add_soundfont(path)
@@ -109,19 +116,20 @@ def test_a_copy_goes_into_the_program_folder_and_is_deleted_on_removal(options, 
     assert kept != str(path)
     assert (soundfonts.copies_dir() / "mine.sf2").is_file()
 
-    options.remove()
+    options.delete_font(Path(kept))
 
     assert not (soundfonts.copies_dir() / "mine.sf2").exists()
     assert path.exists()  # the user's own file is never touched
-    assert settings.get(settings.SOUNDFONT_PATH) == ""
+    assert settings.get(settings.SOUNDFONT_PATH) == ""  # deleting the one in use falls back
 
 
-def test_removing_a_font_that_stays_in_place_leaves_the_file(options, tmp_path):
+def test_using_the_built_in_sound_leaves_the_file_in_place(options, tmp_path):
     path = simple_font(tmp_path / "mine.sf2")
     options.add_soundfont(path)
-    options.remove()
+    options.use_builtin()
     assert path.exists()
-    assert not options.remove_button.isEnabled()
+    assert options.use_buttons[""].text() == "In use"
+    assert options.use_buttons[str(path)].text() == "Use"  # kept in the list, not deleted
     assert settings.get(settings.SOUNDFONT_PLAYBACK) == ""
 
 
