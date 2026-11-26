@@ -88,6 +88,7 @@ def grown(glyph: Glyph, factor: float) -> Glyph:
 
 
 PRINT = Colours(QColor("#ffffff"), QColor("#000000"), {})
+"""Black on white, for files and paper."""
 
 
 def _ink(item: Primitive, colours: Colours) -> QColor:
@@ -123,7 +124,6 @@ def _note_part(item: Primitive) -> bool:
         and item.x1 == item.x2
         and item.width == metrics.default("stemThickness")
     )
-"""Black on white, for files and paper."""
 
 
 class ScorePainter:

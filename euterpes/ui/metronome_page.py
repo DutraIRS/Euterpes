@@ -57,6 +57,7 @@ class JumpSlider(QSlider):
     """A horizontal slider where a click anywhere on the groove jumps straight to that position."""
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
+        """Move the handle under a click on the groove, then drag it from there."""
         if event.button() == Qt.MouseButton.LeftButton:
             opt = QStyleOptionSlider()
             self.initStyleOption(opt)

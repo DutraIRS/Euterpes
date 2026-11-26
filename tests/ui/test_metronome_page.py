@@ -233,7 +233,7 @@ def test_the_ball_rests_against_the_wall_on_a_click_and_paints_lit_walls(qt):
     left_x = view.ball_x(box)
     view.set_swing(Swing(1.0, 2, False), 4)
     right_x = view.ball_x(box)
-    assert left_x < 200 < right_x  # left wall on beat 0 (matching wall_flash side 0), right on beat 1
+    assert left_x < 200 < right_x  # beat 0 at the left wall, as wall_flash says
 
     for beats in (0.0, 0.1, 1.0, 1.1, 1.5):
         view.set_swing(Swing(beats, 1, True), 4)

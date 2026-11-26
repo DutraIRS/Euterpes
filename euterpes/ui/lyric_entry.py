@@ -52,7 +52,7 @@ class LyricEntry(QObject):
 
     def start(self, event_id: int) -> None:
         """Open the box on a note, holding the syllable it already has."""
-        notes, target_id = find_singable_note(self._document(), event_id)
+        _notes, target_id = find_singable_note(self._document(), event_id)
         if target_id is None:
             self._flash(_("Click a note that takes its own syllable"))
             return
