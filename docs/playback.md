@@ -33,7 +33,7 @@ While it is on, it clicks along with the score when the score plays, on every be
 
 **The Metronome page** has a large swinging pendulum, the tempo with its Italian name, **−** (slower) and **+** (faster), beats per bar and **Tap** (tap the tempo you want, and the metronome follows). You can also take hold of the stick: the height you drag it to sets the tempo (higher is slower, as with the weight of a clockwork metronome), and letting go starts the metronome at that tempo, swinging from the side you let go on. A click on the swinging stick stops it. Tempos go from 30 to 250 a minute. **View** shows the beat another way instead of the pendulum: a **bar of beats** (a mark for each beat, filling up through the bar), a **swinging ball** (it reaches an end on each click) or a **circle** (a slice growing to a full circle over the bar, a tick for each beat). The first beat of a bar lights in the accent colour. The page remembers the view.
 
-**Count-in** (on the page, or from the arrow of the bottom bar's button) sets the bars of clicks, up to four, before the music starts from the top. It is 0 by default: the music starts at once.
+**Count-in before the score starts** (on the page, or *Count-in before playing* in the arrow of the bottom bar's button) sets how many bars, up to four, the metronome clicks after you press Play and before the music starts from the top. It is *Off* by default: the music starts at once.
 
 While the metronome ticks, on whatever page, a small pendulum swings beside its button in the bottom bar. Turn the small pendulum off in Options.
 

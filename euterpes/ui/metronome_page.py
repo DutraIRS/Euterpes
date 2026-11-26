@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.core.metronome import TapTempo
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.services.player import Player
 from euterpes.ui.beat_views import VIEWS, BallView, BarView, BeatView, CircleView
 from euterpes.ui.pendulum import FASTEST, SLOWEST, PendulumView
@@ -178,34 +178,45 @@ class MetronomePage(QWidget):
         row.addStretch(1)
         return row
 
-    def _score_row(self) -> QHBoxLayout:
-        """The clicks of the score: along with the music, and before it."""
+    def _score_row(self) -> QVBoxLayout:
+        """The count-in before the score, and what the metronome does while it plays."""
+        column = QVBoxLayout()
         row = QHBoxLayout()
         row.addStretch(1)
-        heading = QLabel(_("With the score:"))
-        heading.setProperty("role", "subtitle")
-        row.addWidget(heading)
-        row.addSpacing(6)
-        note = QLabel(_("it clicks along at the score's tempo."))
-        note.setProperty("role", "secondary")
-        row.addWidget(note)
-        row.addSpacing(18)
-        count_label = QLabel(_("Bars of clicks before the music starts"))
+        count_label = QLabel(_("Count-in before the score starts:"))
         count_label.setBuddy(self._count_in)
         row.addWidget(count_label)
         self._count_in.setRange(0, 4)
-        self._count_in.setSpecialValueText(_("None"))
-        self._count_in.setToolTip(_("Bars of clicks before the music starts; 0 starts it at once"))
-        self._count_in.valueChanged.connect(self.count_in_changed)
+        self._count_in.setSpecialValueText(_("Off"))
+        self._count_in.setMinimumWidth(110)
+        self._count_in.setToolTip(
+            _("Press Play and the metronome clicks this many bars first, then the music starts")
+        )
+        self._count_in.valueChanged.connect(self._count_in_edited)
+        self._count_in_suffix(self._count_in.value())
         row.addWidget(self._count_in)
         row.addStretch(1)
-        return row
+        column.addLayout(row)
+        note = QLabel(_("While the score plays, the metronome clicks at the score's tempo."))
+        note.setProperty("role", "secondary")
+        note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        column.addWidget(note)
+        return column
+
+    def _count_in_suffix(self, bars: int) -> None:
+        """Say "bar" or "bars" after the number."""
+        self._count_in.setSuffix(" " + n_("bar", "bars", bars))
+
+    def _count_in_edited(self, bars: int) -> None:
+        self._count_in_suffix(bars)
+        self.count_in_changed.emit(bars)
 
     def show_count_in(self, bars: int) -> None:
         """Show the stored bars of count-in, without a signal."""
         self._count_in.blockSignals(True)
         self._count_in.setValue(bars)
         self._count_in.blockSignals(False)
+        self._count_in_suffix(bars)
 
     @property
     def start_button(self) -> QWidget:

@@ -8,21 +8,25 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **The count-in, in plain words** (user report: "Count-in 0 bars" was not intuitive). The
+  Metronome page asks *Count-in before the score starts:* with *Off*, *1 bar*, *2 bars* and so
+  on, and says on its own line that the metronome clicks at the score's tempo while it plays.
+  The bottom bar's menu reads *Count-in before playing*. To check: choose 2 bars, press Play.
 - **Crescendo and decrescendo draw as different hairpins** (user report: both looked like a
   decrescendo, though the buttons wrote `\<` and `\>`). A crescendo now opens from a point on the
   left, a decrescendo closes to one on the right. To check: add each from Marks ▸ Hairpins on a
   note, and look at the staff.
 
-- **The tuner's note wheel and a plainer layout** (user report: the goal note should come first,
-  and the note name and octave were two boxes). A volvelle shows the note to tune to in its
-  visor, with its neighbours a semitone either side at 45°, named as one element with the other
-  spelling after a slash (*C4/B♯3*, *C♯4/D♭4*, or *Do♯4/Re♭4* in solfège). It is slid with the
-  mouse or the arrow keys, or with four buttons: an octave and a semitone each way. **Set as goal
-  note** locks the wheel on its note and measures against it; without a goal the wheel turns to
-  the note heard. Listen is one big button; *Long tone* and *Strike* share a row at equal width,
-  and the sound is chosen under *Instrument*. To check: Tuner page, slide the wheel with each
-  control, tick the goal, and play a note.
-
+- **The tuner is one dial** (user report: the goal note should come first, the note name and
+  octave were two boxes, and a first redesign was a loose stack of widgets). A wheel of notes
+  shows the note to tune to in its visor, with its neighbours at 45°, each named as one element
+  with its other spelling (*C♯4 / D♭4*, or *Do♯4 / Re♭4* in solfège). The needle and its green
+  5-cent zone sit inside the wheel and the round **Listen** button in the hub. The wheel is
+  turned by dragging, clicking a neighbour, the arrow keys, or round buttons for an octave and a
+  semitone each way. **Set as goal note** locks it; without a goal it turns to the note heard.
+  Below are the instrument (soundfont) with *Long tone* and *Strike*, what you are tuning for,
+  and *Tuning evolution*, a dot for each reading over the 5-cent band. To check: Tuner page, in
+  a dark and a light theme.
 - **Your soundfonts in one list** (user report: the Remove button did not say it removed the one
   in use, and duplicated the delete). The Remove button is gone. Each soundfont you added is a
   row like the free ones: **Use**, or **In use** with its name in bold, and **Delete**. A file kept

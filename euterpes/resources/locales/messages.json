@@ -440,7 +440,7 @@
  "A4 =": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:267"
+   "euterpes/ui/tuner.py:171"
   ]
  },
  "about {megabytes} MB · {licence}": {
@@ -494,7 +494,7 @@
  "Add a soundfont under Options ▸ Sound to give the tone an instrument's sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:506"
+   "euterpes/ui/tuner.py:397"
   ]
  },
  "Add a soundfont…": {
@@ -621,7 +621,7 @@
  "Any note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:163"
+   "euterpes/ui/tuner.py:52"
   ]
  },
  "Any octave counts": {
@@ -702,6 +702,12 @@
    "euterpes/ui/settings_dialog.py:798"
   ]
  },
+ "bar": {
+  "plural": "bars",
+  "where": [
+   "euterpes/ui/metronome_page.py:208"
+  ]
+ },
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
@@ -726,18 +732,6 @@
    "euterpes/ui/main_window.py:627"
   ]
  },
- "Bars of clicks before the music starts": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/metronome_page.py:193"
-  ]
- },
- "Bars of clicks before the music starts; 0 starts it at once": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/metronome_page.py:198"
-  ]
- },
  "Bars of clicks before the music starts; 0 starts it at once.": {
   "plural": null,
   "where": [
@@ -759,7 +753,7 @@
  "Bass guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:165"
+   "euterpes/ui/tuner.py:54"
   ]
  },
  "Beats per bar": {
@@ -900,7 +894,7 @@
  "Cello": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:169"
+   "euterpes/ui/tuner.py:58"
   ]
  },
  "Change the pedal: lift it and press it again": {
@@ -1232,7 +1226,7 @@
    "euterpes/ui/main_window.py:1842"
   ]
  },
- "Count-in": {
+ "Count-in before playing": {
   "plural": null,
   "where": [
    "euterpes/ui/transport_bar.py:301"
@@ -1242,6 +1236,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/settings_dialog.py:767"
+  ]
+ },
+ "Count-in before the score starts:": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/metronome_page.py:186"
   ]
  },
  "Count-in… get ready.": {
@@ -1502,13 +1502,13 @@
  "Down a semitone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:284"
+   "euterpes/ui/tuner.py:149"
   ]
  },
  "Down an octave": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:283"
+   "euterpes/ui/tuner.py:149"
   ]
  },
  "Download": {
@@ -2017,13 +2017,13 @@
  "going flat by {cents} ¢ a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:161"
+   "euterpes/ui/tuner_charts.py:165"
   ]
  },
  "going sharp by {cents} ¢ a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:165"
+   "euterpes/ui/tuner_charts.py:169"
   ]
  },
  "Gold": {
@@ -2041,7 +2041,7 @@
  "Guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:164"
+   "euterpes/ui/tuner.py:53"
   ]
  },
  "Half note (2)": {
@@ -2102,7 +2102,7 @@
  "Hold the note on the wheel at the tuning of A4": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:323"
+   "euterpes/ui/tuner.py:195"
   ]
  },
  "How big the dot or the emoji is; 100 % is the usual size.": {
@@ -2180,7 +2180,7 @@
  "in tune, ±{cents} ¢": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:103"
+   "euterpes/ui/tuner_charts.py:100"
   ]
  },
  "In use": {
@@ -2208,16 +2208,16 @@
    "euterpes/ui/imports.py:175"
   ]
  },
- "Instrument": {
+ "Instrument (soundfont)": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:335"
+   "euterpes/ui/tuner.py:189"
   ]
  },
  "Instrument of the tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:336"
+   "euterpes/ui/tuner.py:190"
   ]
  },
  "Instruments": {
@@ -2238,12 +2238,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/transpose_dialog.py:97"
-  ]
- },
- "it clicks along at the score's tempo.": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/metronome_page.py:189"
   ]
  },
  "Keep a copy in this program's own folder": {
@@ -2318,7 +2312,7 @@
  "Last session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:601"
+   "euterpes/ui/tuner.py:492"
   ]
  },
  "late": {
@@ -2470,8 +2464,8 @@
  "Listen": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:197",
-   "euterpes/ui/tuner.py:554"
+   "euterpes/ui/tuner.py:81",
+   "euterpes/ui/tuner.py:445"
   ]
  },
  "Listening to {name}…": {
@@ -2489,14 +2483,14 @@
  "Lock the wheel on the note it shows, and measure the sound against that note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:261"
+   "euterpes/ui/tuner.py:164"
   ]
  },
  "Long tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:202",
-   "euterpes/ui/tuner.py:445"
+   "euterpes/ui/tuner.py:91",
+   "euterpes/ui/tuner.py:336"
   ]
  },
  "Look for keyboards": {
@@ -2867,9 +2861,7 @@
  "None": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:197",
-   "euterpes/ui/titles_dialog.py:27",
-   "euterpes/ui/transport_bar.py:304"
+   "euterpes/ui/titles_dialog.py:27"
   ]
  },
  "Not a duration multiplier": {
@@ -2912,7 +2904,7 @@
  "Note wheel": {
   "plural": null,
   "where": [
-   "euterpes/ui/volvelle.py:61"
+   "euterpes/ui/tuner_dial.py:188"
   ]
  },
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": {
@@ -2949,6 +2941,13 @@
   "plural": null,
   "where": [
    "euterpes/core/lilypond/interpreter.py:635"
+  ]
+ },
+ "Off": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/metronome_page.py:190",
+   "euterpes/ui/transport_bar.py:305"
   ]
  },
  "On one line that slides past a cursor that stays put": {
@@ -3288,7 +3287,7 @@
  "Play a note to start the chart": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:106"
+   "euterpes/ui/tuner_charts.py:103"
   ]
  },
  "Play and get the notes written": {
@@ -3379,6 +3378,12 @@
    "euterpes/ui/tutorial.py:134"
   ]
  },
+ "Press Play and the metronome clicks this many bars first, then the music starts": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/metronome_page.py:193"
+  ]
+ },
  "Press the sostenuto pedal: hold the sounding notes": {
   "plural": null,
   "where": [
@@ -3413,7 +3418,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:236",
-   "euterpes/ui/tuner.py:497"
+   "euterpes/ui/tuner.py:388"
   ]
  },
  "q has no chord before it to repeat": {
@@ -3511,12 +3516,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/main_window.py:541"
-  ]
- },
- "Reference tone": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:233"
   ]
  },
  "Rehearsal mark: the next letter, in a box": {
@@ -3925,7 +3924,7 @@
  "Set as goal note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:198"
+   "euterpes/ui/tuner.py:87"
   ]
  },
  "Seven quavers a bar": {
@@ -4073,12 +4072,6 @@
    "euterpes/ui/tutorial.py:542"
   ]
  },
- "Slide the wheel, or use the arrow keys and the buttons beside it": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/volvelle.py:62"
-  ]
- },
  "Slower": {
   "plural": null,
   "where": [
@@ -4132,7 +4125,7 @@
  "Sound is analysed on this computer while the tuner listens, and never stored.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:241"
+   "euterpes/ui/tuner.py:117"
   ]
  },
  "Sound muted: click to hear it again": {
@@ -4162,7 +4155,7 @@
  "Sound the note on the wheel once, dying away": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:325"
+   "euterpes/ui/tuner.py:197"
   ]
  },
  "Sound the notes I play": {
@@ -4255,7 +4248,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:108",
-   "euterpes/ui/metronome_page.py:295",
+   "euterpes/ui/metronome_page.py:306",
    "euterpes/ui/recording_dialog.py:90"
   ]
  },
@@ -4287,13 +4280,13 @@
  "Start the metronome (its page and the count-in: the arrow, or Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:329"
+   "euterpes/ui/transport_bar.py:330"
   ]
  },
  "steady": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:169"
+   "euterpes/ui/tuner_charts.py:173"
   ]
  },
  "Still rendering the last export: please wait.": {
@@ -4305,7 +4298,7 @@
  "Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:295",
+   "euterpes/ui/metronome_page.py:306",
    "euterpes/ui/practice_panel.py:382"
   ]
  },
@@ -4324,7 +4317,7 @@
  "Stop listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:554"
+   "euterpes/ui/tuner.py:445"
   ]
  },
  "Stop practicing to change the score": {
@@ -4336,13 +4329,13 @@
  "Stop tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:445"
+   "euterpes/ui/tuner.py:336"
   ]
  },
  "Strike": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:203"
+   "euterpes/ui/tuner.py:92"
   ]
  },
  "Subtitle": {
@@ -4657,7 +4650,7 @@
  "The metronome ticks: click to stop it (its page: the arrow, or Ctrl+4)": {
   "plural": null,
   "where": [
-   "euterpes/ui/transport_bar.py:327"
+   "euterpes/ui/transport_bar.py:328"
   ]
  },
  "The microphone could not be opened: {error}": {
@@ -4859,7 +4852,7 @@
  "The sound of the tone: the pure tone, or an instrument of your soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:504"
+   "euterpes/ui/tuner.py:395"
   ]
  },
  "The Stair of Heartbeats": {
@@ -5158,8 +5151,7 @@
  "This session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:234",
-   "euterpes/ui/tuner.py:593"
+   "euterpes/ui/tuner.py:484"
   ]
  },
  "Three crotchets a bar": {
@@ -5316,13 +5308,19 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:16",
-   "euterpes/ui/tuner.py:220"
+   "euterpes/ui/tuner.py:110"
+  ]
+ },
+ "Tuning evolution": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:226"
   ]
  },
  "Tuning for": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:301"
+   "euterpes/ui/tuner.py:205"
   ]
  },
  "Turn": {
@@ -5335,6 +5333,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:210"
+  ]
+ },
+ "Turn the wheel with the mouse, the arrow keys or the buttons": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner_dial.py:189"
   ]
  },
  "Twinkling stars": {
@@ -5376,7 +5380,7 @@
  "Ukulele": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:166"
+   "euterpes/ui/tuner.py:55"
   ]
  },
  "Una corda: the soft pedal, quieter": {
@@ -5418,13 +5422,13 @@
  "Up a semitone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:285"
+   "euterpes/ui/tuner.py:150"
   ]
  },
  "Up an octave": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:286"
+   "euterpes/ui/tuner.py:150"
   ]
  },
  "Update available": {
@@ -5480,13 +5484,13 @@
  "Viola": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:168"
+   "euterpes/ui/tuner.py:57"
   ]
  },
  "Violin": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:167"
+   "euterpes/ui/tuner.py:56"
   ]
  },
  "Wait for me": {
@@ -5517,7 +5521,7 @@
  "What the reference tone sounds like": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:337"
+   "euterpes/ui/tuner.py:191"
   ]
  },
  "What to practice next": {
@@ -5529,13 +5533,13 @@
  "What to tune": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:305"
+   "euterpes/ui/tuner.py:209"
   ]
  },
  "What to tune: any note, or an instrument, with a button for each string": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:303"
+   "euterpes/ui/tuner.py:207"
   ]
  },
  "Where is LilyPond?": {
@@ -5556,6 +5560,12 @@
    "euterpes/ui/tutorial.py:164"
   ]
  },
+ "While the score plays, the metronome clicks at the score's tempo.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/metronome_page.py:200"
+  ]
+ },
  "Whole note (1)": {
   "plural": null,
   "where": [
@@ -5566,12 +5576,6 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:73"
-  ]
- },
- "With the score:": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/metronome_page.py:185"
   ]
  },
  "Word": {
@@ -5722,8 +5726,8 @@
    "euterpes/ui/tutorial.py:275"
   ]
  },
- "{bars} bar(s)": {
-  "plural": null,
+ "{bars} bar": {
+  "plural": "{bars} bars",
   "where": [
    "euterpes/ui/transport_bar.py:304"
   ]
@@ -5731,7 +5735,7 @@
  "{cents} ¢ at {time}": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:151"
+   "euterpes/ui/tuner_charts.py:155"
   ]
  },
  "{count} notes fall outside {instrument}'s range. Click one to see it.": {
@@ -5755,7 +5759,7 @@
  "{date}: {minutes} min, {share} in tune, {drift}": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:170"
+   "euterpes/ui/tuner_charts.py:174"
   ]
  },
  "{format} cannot hold everything in this score. It loses:": {
@@ -5875,7 +5879,7 @@
  "{tempo} a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:244"
+   "euterpes/ui/metronome_page.py:255"
   ]
  },
  "{value} is not a note value": {

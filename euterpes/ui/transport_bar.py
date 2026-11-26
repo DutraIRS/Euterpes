@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes.core.metronome import Swing
-from euterpes.i18n import _
+from euterpes.i18n import _, n_
 from euterpes.ui import icons, theme
 from euterpes.ui.pendulum import PendulumView
 
@@ -298,10 +298,11 @@ class TransportBar(QWidget):
         menu = QMenu(self)
         page = menu.addAction(_("Open the Metronome page (Ctrl+4)"))
         page.triggered.connect(self.metronome_page_requested)
-        bars = menu.addMenu(_("Count-in"))
+        bars = menu.addMenu(_("Count-in before playing"))
         group = QActionGroup(bars)
         for count in range(5):
-            text = _("None") if not count else _("{bars} bar(s)").format(bars=count)
+            words = n_("{bars} bar", "{bars} bars", count)
+            text = _("Off") if not count else words.format(bars=count)
             action = bars.addAction(text)
             action.setCheckable(True)
             action.triggered.connect(

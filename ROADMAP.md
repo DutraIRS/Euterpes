@@ -98,6 +98,8 @@ is in the CHANGELOG entry named.
   with *Use* or *In use* (bold) and *Delete*; *Built-in sound* is the first row. Check it with a
   copy and a file kept in place.
 - [~] **Tuner strike sound** (a9d0bc5): Strike plays the chosen *Instrument* sound (see B13).
+- [~] **Count-in wording** (2026-11-26): *Count-in before the score starts:* Off, 1 bar, 2
+  bars, on the Metronome page and in the bottom bar's menu.
 - [~] **2026-11-26 round** (the raw notes at the end of this file, moved here; what to try is in
   the CHANGELOG entry of each):
   - **One hairpin across several notes**: crescendo or decrescendo on a selection, and *p* on the
@@ -158,12 +160,9 @@ is in the CHANGELOG entry named.
 - [ ] **A12 A freehand scribble tool:** draw on the score with the mouse or a pen, kept as a
   `\path` markup on the nearest note so it moves with it (ADR 6). *Done when* scribbles survive
   saving, reopening and zooming.
-- [~] **B13 Tuner note wheel and layout** (2026-11-26, built and tested, not yet seen in the
-  window): the note wheel with its neighbours at 45°, notes named as one element with the other
-  spelling after a slash, slid by mouse, arrows or four buttons; *Set as goal note* locks it and
-  the needle measures from the goal; Listen is one big button; Long tone and Strike share a row;
-  *Instrument* chooses the sound. Still to check: the tuning chart's green band, and the wheel's
-  look in light and dark themes.
+- [~] **B13 Tuner dial** (2026-11-26): the note wheel, needle and Listen button as one dial,
+  after `tuner.jpg`; goal lock; the sound card and the dotted *Tuning evolution* chart. Seen in
+  screenshots in the dark and light themes; still to try with a microphone and the mouse.
 - [ ] **A25 Placing symbols: one clear way in** (user, 2026-11-26). Today it is unclear whether
   to click the staff then the symbol, or the symbol then the staff. Proposed: selection first
   (click a note, then a modifier such as an articulation, fermata or dynamic attaches to it);
@@ -331,9 +330,6 @@ ff overlapping. why is it so hard for you to prevent this? cant we treat render 
 in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
 
 (see A25) it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing (actually this seems like a good idea for adding articulations and other marks above notes, but isnt very intuitive for adding new notes, hmmm idont know). also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
-
-![alt text](image-20.png)
-what this count in is not intuitive
 
 in general, your ui presents the options in a very confusing and unintuitive way. consider grouping related options together and providing clearer labels or visual cues to indicate their purpose.
 
