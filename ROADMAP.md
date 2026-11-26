@@ -468,3 +468,5 @@ For structured metadata, short directives, and file references, no-op macros are
 """ this needs to work for very simple users without cutting off the wings of more advanced users. maybe provide a bunch of everyday pre-made commands and teach how to make arbitrary custom macros for more advanced use cases, so a lot of documentation work
 
 go over each page and subpath in the application and evaluate critically the design, accessibility, ux etc. could you understand it if you where an old music teacher with limited tech skills? then draft an anti-regression document detailing in excrutiating detail how each element should behave, how interactions should work, and what the expected outcomes are for every possible user action. this document should serve as a reference to ensure that future changes do not break the established user experience. (UML?)
+
+an option to record a practice session, replay to watch for mistakes, and optionally export in audio or video (accompaniment + microphone capture + the scores effects live)
