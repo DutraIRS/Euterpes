@@ -56,7 +56,7 @@ Open Options and find Sound.
 3. Choose "Sound of the music" and "Sound of the tuner's tone" from the lists. The tuner's
    tone is the pure tone unless you choose a preset. A preset with a looped sample holds the
    tone for as long as you like; a one-shot sample (a drum, say) sounds once.
-4. Remove stops using the file. A copy Euterpes made is deleted; your original never is.
+4. Your soundfonts are listed under "Your soundfonts", each with **Use** or **In use** (the one playing is in bold) and **Delete**. Delete removes a copy Euterpes made, after asking; a file kept in place only leaves the list. Your original file is never deleted. "Built-in sound" in the same list stops using a soundfont and keeps the file.
 
 Changes take effect at once, without restarting the sound. If the file cannot be read (damaged,
 not a SoundFont 2 file, moved or deleted), Options says why and the built-in sound plays.

@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Your soundfonts in one list** (user report: the Remove button did not say it removed the one
+  in use, and duplicated the delete). The Remove button is gone. Each soundfont you added is a
+  row like the free ones: **Use**, or **In use** with its name in bold, and **Delete**. A file kept
+  in place (not copied) is listed too and its button reads *Remove from list*; your original is
+  never deleted. *Built-in sound* is the first row: choosing it stops the soundfont and keeps the
+  file. To check: Options ▸ Sound, add a file with and without *Keep a copy*, use each, delete one.
 - **The bar of a note you hold charges up** (user report: the duration bar appeared only on
   release, and sat below the note). While a key is held, its bar grows from the note's own
   height as the music moves on, and is complete on release. To check: Options ▸ Practice ▸ *Show

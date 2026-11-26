@@ -94,6 +94,9 @@ is in the CHANGELOG entry named.
 - [~] **K1 Composition on the Score tab** (2026-11-24): the Composition page is gone; *Add
   instrument*, *Check ranges…* (a window beside the score) and *Extract part*.
 - [~] **M5 One window at a time**, from a file manager.
+- [~] **Your soundfonts list** (2026-11-26): the Remove button is replaced by a row per soundfont
+  with *Use* or *In use* (bold) and *Delete*; *Built-in sound* is the first row. Check it with a
+  copy and a file kept in place.
 - [~] **2026-11-26 round** (the raw notes at the end of this file, moved here; what to try is in
   the CHANGELOG entry of each):
   - **One hairpin across several notes**: crescendo or decrescendo on a selection, and *p* on the
@@ -253,7 +256,6 @@ The Android and iOS app (M2) and its sound (C19) are planned in `MOBILE_ROADMAP.
 
 
 more tasks
-![alt text](image-32.png) import has no v and export has a v. i dont think it needs one either.
 
 playing prelude in c sharp with bouncing ball cursor at 140% speed with the best quality soundfonts is super laggy on my machine. we need to work on efficiency and performance optimizations for high-speed playback with high-quality soundfonts. also this needs to work on regular and low-end machines. WITHOUT SACRIFICING QUALITY AND FLUIDITY. it is happening a lot if the sound lagging mid piece. maybe we can add an "pre-render sound" option. wwould this help?
 
@@ -265,9 +267,6 @@ this is what i see mid-drag. is it hard to also see the sticks?
 
 -![alt text](image-3.png)
 i dont get the difference, as all tools seem to work in both modes
-
-![alt text](image-4.png)
-i click this, then a note, nothing happens. i click a note, click this, nothing happens either.
 
 - clair de lune still cluttered in constant speed mode
 
@@ -287,29 +286,16 @@ Piano Right Hand (throughout): Each triplet consists of a quarter note followed 
 
 - select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc. i think probably the cursor should only move on the view mode (?) when clicking some point on the score. for the other modes, we dont care where the cursor is, as long as the intended action is performed correctly.
 
-the remove soundfont button in options is not clear that it will remove the currently in use one. then, we already have a delete button for each, so why the remove button? user-brought soundfonts could use a similar design as our free ones, just separated (of course, no download option, only delete and in use or use). currently in use should be highlighted or otherwise visually distinguished.
-
-![alt text](image-33.png) this is the sharps coloring mode. paint the full note
+(done: see *Your soundfonts list* in section 1)
 
 is there a way to do p<f across a few notes? (with the dynamics marks and the hairpins)
 
 make a metronome minigame of the giving the user a random bar with random notes/silences/rythms he has to click/touch/tap when the metronome reaches each beat.
 
-- a new practice effect that is not just a head throb: the whole note grows and shakes, then returns to normal (the rest of the Options groups note, image-8, is done)
-
 ![alt text](image-10.png)
 ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps? lilypond has collision controls, how come we cant do it?
 
-clicking and dragging the metronome stick now is super laggy, but before was fluid. what changed? investigate performance regression and optimize dragging behavior.
-
 in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
-
-![alt text](image-34.png) i had asked for code highlight here
-
-![alt text](image-13.png)
-i selected this bar and clicked decrescendo
-
-articulations, ornaments, and expression subsections works ok
 
 it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing (actually this seems like a good idea for adding articulations and other marks above notes, but isnt very intuitive for adding new notes, hmmm idont know). also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
 
@@ -324,25 +310,9 @@ in practice, the dot ghosts appear as soon as the key is pressed. nice. but the 
 
 when the app boots for the first time, propose to the user a few configurations he may set, and explain what they mean. this should be a pop up window guiding the initial setup. like "woud u like to set up your program or skip for now?" if yes, page 1: "should we use A B C or Do Re Mi for note names?" etc for the important settings. JUST ONCE, IN THE FIRST LAUNCH, IN THE MAIN PAGE, NO CLUTTERING THE USER WITH ADOBE LIKE ONE THOUSAND POP UPS. the intro quest should stay in its lower right corner waiting for this quietly. (hm maybe its too clutered to have both the intro and this pop up, maybe this should be the first task of the intro quest? or the last?)
 
-i should be able to click the metronome slider bar and have the pointer jump to that position
-
-in metronome page, the lower bar metronome and the big metronome need to swing in the same direction
-
-the swinging ball view highlights the wall that was NOT hit? lol
-
-in nav rail, use the correct metronome icon (not solved)
-
 in tuner page, strike and play tone dont use the same soundfont, aparently strike alwasy uses pure tone, which is wrong
 ![alt text](image-27.png) terrible ui, my god, first should be the goal note. in there, the note should show like C/B#, C#/Db etc. also pay attention if the user uses ABC or Do Re Mi for note names. the thing of separating note name and octave is ugly. maybe we can use the following design: we have a volvelle-like interface that can be slid with the mouse or keyboard arrows or with a right and left button on the screen. notes are named like C4/Bb3 etc, combining note name and octave in a single element, the volvelle visor allows to see one in the middle, one in the right (maybe 45° to the side) and one in the left (maybe 45° to the side), with the midpoints as a clock traces. theres a check mark to set a goal note. if this check is set, the volvelle locks in the current note and the needle indicates how the microphone input deviates from the goal note (the cents, a green area of 5 cents around the center note). if the goal is not set, the volvelle turns to the best-matching note (exactly) and the needle shows the cents (deviation from that note). besides or below this check mark, the numerical field to set A4 tuning. below this a big Listen button. below, in another section, the user can hear the reference note (whatever is displayed in the volvelle, no matter if it is set as goal or not). there needs to be a dropdown to choose "instrument" (soundfont), below (equal buttons) long tone and strike buttons to hear it. below all this, the tuning evolution chart, with the 5 cent green area
 ![alt text](tuner-1.jpg) gemini made this in a terrible theming and over-the-top style, but the spirit is this. also maybe lets have two buttons to the right and two to the left, the leftmost goes down one octave, the left one goes down a semitone, the right one goes up a semitone, and the rightmost goes up one octave.
-
-![alt text](image-28.png) whats the differnce between the two? i suppose none.
-
-![alt text](image-29.png) insconsistenr
-
-![alt text](image-30.png) probably Program's theme and Score's theme.
-
-![alt text](image-31.png) it would be usefull to have a way of editing the full lyrics at once, rather than note by note. maybe some notation trick in plain text that gets converted to the correct lilypond commands. also we have two rows of lyrics, the greek and the transliteration. could we have a third? are we limited by lilypond's capabilities? did we do this? for now, allowing for 2 is ok, but we need to have this clear and documented.
 
 i think i thought of a way we can keep text as source of truth while implementing all the features we want without abandoning .ly as default. what if we used lilypond comments to store latex commands/our custom commands? is this a terrible idea? our parser/builder/compiler/interpreter/whatever is the right name can check if a comment is a real comment or a hiding command and apply it. lilypond will still have all features it can support and we can convert to latex, jpg etc carrying to them all the features they can handle. is this a bad choice? maybe even create a lilypond macro that accepts arbitrary texts as input and on lilypond, the macro does nothing with the text, but we can parse it ourselves and apply the necessary transformations for our custom commands.
 my discussion with gemini: """
