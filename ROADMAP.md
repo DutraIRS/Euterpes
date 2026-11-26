@@ -97,6 +97,7 @@ is in the CHANGELOG entry named.
 - [~] **Your soundfonts list** (2026-11-26): the Remove button is replaced by a row per soundfont
   with *Use* or *In use* (bold) and *Delete*; *Built-in sound* is the first row. Check it with a
   copy and a file kept in place.
+- [~] **Tuner strike sound** (a9d0bc5): Strike plays the chosen *Sounds like* sound; see B13 for the redesign.
 - [~] **2026-11-26 round** (the raw notes at the end of this file, moved here; what to try is in
   the CHANGELOG entry of each):
   - **One hairpin across several notes**: crescendo or decrescendo on a selection, and *p* on the
@@ -148,6 +149,16 @@ is in the CHANGELOG entry named.
 - [ ] **A12 A freehand scribble tool:** draw on the score with the mouse or a pen, kept as a
   `\path` markup on the nearest note so it moves with it (ADR 6). *Done when* scribbles survive
   saving, reopening and zooming.
+- [ ] **B13 Tuner redesign** (user, 2026-11-26). The goal note comes first and reads as C/B#,
+  C#/Db (in ABC or Do Re Mi, as chosen). Notes are one element, C4 or Bb3, not a name and an
+  octave apart. A volvelle, slid by mouse, arrow keys or buttons, shows the middle note and the
+  notes 45° either side, with a clock-like midpoint. A goal check locks the wheel: the needle
+  shows the cents from the goal, with a green band of 5 cents. Without a goal, the wheel turns
+  to the best match and the needle shows the cents from that note. Then the A4 field, a big
+  Listen button, the reference tone (instrument dropdown, Long tone and Strike with equal width),
+  and the tuning chart with its green 5-cent band. Two buttons each side step an octave or a
+  semitone. Plain, not over-styled; the theme's colours. *Done when* each control is a UI test
+  and docs/tuner.md says how to use it.
 - [ ] **A25 Placing symbols: one clear way in** (user, 2026-11-26). Today it is unclear whether
   to click the staff then the symbol, or the symbol then the staff. Proposed: selection first
   (click a note, then a modifier such as an articulation, fermata or dynamic attaches to it);
@@ -295,7 +306,6 @@ Piano Right Hand (throughout): Each triplet consists of a quarter note followed 
 
 - select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc. i think probably the cursor should only move on the view mode (?) when clicking some point on the score. for the other modes, we dont care where the cursor is, as long as the intended action is performed correctly.
 
-(done: see *Your soundfonts list* in section 1)
 
 is there a way to do p<f across a few notes? (with the dynamics marks and the hairpins)
 
@@ -315,11 +325,9 @@ in general, your ui presents the options in a very confusing and unintuitive way
 
 options is a mess, terribly categorized and hard to navigate, no subsections divisions, like thing were just thrown together without any logical grouping.
 
-in practice, the dot ghosts appear as soon as the key is pressed. nice. but the duration ghosts only appear after release, so i dont get the "charging" feel. also why are they below the correct duration bar? make this very charging bar-like
-
 when the app boots for the first time, propose to the user a few configurations he may set, and explain what they mean. this should be a pop up window guiding the initial setup. like "woud u like to set up your program or skip for now?" if yes, page 1: "should we use A B C or Do Re Mi for note names?" etc for the important settings. JUST ONCE, IN THE FIRST LAUNCH, IN THE MAIN PAGE, NO CLUTTERING THE USER WITH ADOBE LIKE ONE THOUSAND POP UPS. the intro quest should stay in its lower right corner waiting for this quietly. (hm maybe its too clutered to have both the intro and this pop up, maybe this should be the first task of the intro quest? or the last?)
 
-in tuner page, strike and play tone dont use the same soundfont, aparently strike alwasy uses pure tone, which is wrong
+(done: a9d0bc5, see section 1) in tuner page, strike and play tone dont use the same soundfont, aparently strike alwasy uses pure tone, which is wrong
 ![alt text](image-27.png) terrible ui, my god, first should be the goal note. in there, the note should show like C/B#, C#/Db etc. also pay attention if the user uses ABC or Do Re Mi for note names. the thing of separating note name and octave is ugly. maybe we can use the following design: we have a volvelle-like interface that can be slid with the mouse or keyboard arrows or with a right and left button on the screen. notes are named like C4/Bb3 etc, combining note name and octave in a single element, the volvelle visor allows to see one in the middle, one in the right (maybe 45° to the side) and one in the left (maybe 45° to the side), with the midpoints as a clock traces. theres a check mark to set a goal note. if this check is set, the volvelle locks in the current note and the needle indicates how the microphone input deviates from the goal note (the cents, a green area of 5 cents around the center note). if the goal is not set, the volvelle turns to the best-matching note (exactly) and the needle shows the cents (deviation from that note). besides or below this check mark, the numerical field to set A4 tuning. below this a big Listen button. below, in another section, the user can hear the reference note (whatever is displayed in the volvelle, no matter if it is set as goal or not). there needs to be a dropdown to choose "instrument" (soundfont), below (equal buttons) long tone and strike buttons to hear it. below all this, the tuning evolution chart, with the 5 cent green area
 ![alt text](tuner-1.jpg) gemini made this in a terrible theming and over-the-top style, but the spirit is this. also maybe lets have two buttons to the right and two to the left, the leftmost goes down one octave, the left one goes down a semitone, the right one goes up a semitone, and the rightmost goes up one octave.
 
