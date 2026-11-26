@@ -94,6 +94,19 @@ is in the CHANGELOG entry named.
 - [~] **K1 Composition on the Score tab** (2026-11-24): the Composition page is gone; *Add
   instrument*, *Check ranges…* (a window beside the score) and *Extract part*.
 - [~] **M5 One window at a time**, from a file manager.
+- [~] **2026-11-26 round** (the raw notes at the end of this file, moved here; what to try is in
+  the CHANGELOG entry of each):
+  - **One hairpin across several notes**: crescendo or decrescendo on a selection, and *p* on the
+    first, *f* on the last for *p* < *f* (the raw note on p<f).
+  - **The rail's metronome icon** is the bottom bar's resting pendulum.
+  - **A new practice effect**: the whole note you hit grows and shakes, head, stem, flag, dots
+    and beam stretch; Options ▸ Practice ▸ *The note you hit*.
+  - **The held note's bar charges** while the key is down, at the note's own height.
+  - Already done before this round, to check by hand: the metronome slider jumps to a click
+    (f6ba0ae); the two pendulums swing one way and the swinging ball lights the wall it hits;
+    the tuner's Strike plays the chosen sound (a9d0bc5); sharps and flats paint the whole note
+    (dcb2589); code highlighting in the text (b142579); the Export chevron, mute shortcuts, the
+    Help and View menus (93ef23f, b142579).
 
 ## 2. Interface and languages
 

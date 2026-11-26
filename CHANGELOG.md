@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **The bar of a note you hold charges up** (user report: the duration bar appeared only on
+  release, and sat below the note). While a key is held, its bar grows from the note's own
+  height as the music moves on, and is complete on release. To check: Options ▸ Practice ▸ *Show
+  how long each note was held*, then hold a key for a few beats.
 - **A new practice effect: the whole note grows and shakes** (user request), head, stem, flag,
   dots and its stretch of beam, then settles. To check: Options ▸ Practice ▸ *The note you hit*,
   then play a run.
