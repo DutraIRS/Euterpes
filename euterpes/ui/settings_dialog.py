@@ -1,9 +1,11 @@
-"""Options: every preference of the program, on four pages.
+"""Options: every preference of the program, each on the page of its subject.
 
-The look, the language, the editor and the library; how the score is shown; practice; sound
-and LilyPond. What a page of the program keeps for itself as it is used (the window's place,
-the zoom, the bars of a loop, the Metronome's and the Tuner's own choices) stays there:
-:data:`KEPT_ELSEWHERE` names each such setting and why.
+**General**: the language, the note names, the library, starting and updating, exporting.
+**Appearance**: the themes and colours of the program and the score, and the text editor.
+**Score view**: the paper and its spacing, how the score shows, the reading aids.
+**Practice** and **Sound** follow. What a page of the program keeps for itself as it is used
+(the window's place, the zoom, the bars of a loop, the Metronome's and the Tuner's own
+choices) stays there: :data:`KEPT_ELSEWHERE` names each such setting and why.
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ from euterpes.ui.theme import SCORE_THEMES, THEMES
 
 PAGES = [
     N_("General"),
+    N_("Appearance"),
     N_("Score view"),
     N_("Practice"),
     N_("Sound"),
@@ -281,7 +284,13 @@ class OptionsDialog(QDialog):
         self.nav.setAccessibleName(_("Option pages"))
         self.nav.setSpacing(1)
         self.pages = QStackedWidget()
-        builders = [self._general_page, self._view_page, self._practice_page, self._sound_page]
+        builders = [
+            self._general_page,
+            self._appearance_page,
+            self._view_page,
+            self._practice_page,
+            self._sound_page,
+        ]
         for name, build in zip(PAGES, builders, strict=True):
             item = QListWidgetItem(_(name))
             item.setSizeHint(QSize(0, NAV_ROW_HEIGHT))
@@ -316,100 +325,7 @@ class OptionsDialog(QDialog):
         self.setLayout(body)
 
     def _general_page(self, lay: QVBoxLayout) -> None:
-        self.theme = QComboBox()
-        for value, name in THEMES.items():
-            self.theme.addItem(_(name), value)
-        self.theme.setCurrentIndex(max(self.theme.findData(settings.get(settings.THEME)), 0))
-        self.theme.currentIndexChanged.connect(self._theme_chosen)
-        chosen = settings.theme_colours()
-        self.colours: list[ColourChoice] = []
-        for key, title, tip in COLOUR_CHOICES:
-            choice = ColourChoice(key, _(title), chosen.get(key, ""))
-            choice.setToolTip(_(tip))
-            choice.changed.connect(self._colour_chosen)
-            self.colours.append(choice)
-        self.score_theme = QComboBox()
-        for value, name in SCORE_THEMES.items():
-            self.score_theme.addItem(_(name), value)
-        self.score_theme.setCurrentIndex(
-            max(self.score_theme.findData(settings.get(settings.SCORE_THEME)), 0)
-        )
-        self.score_theme.currentIndexChanged.connect(self._score_theme_chosen)
-        self.paper = QComboBox()
-        for paper in (*papers.PAPERS, papers.FIT):
-            self.paper.addItem(_(paper.name), paper.key)
-        self.paper.addItem(_("Custom…"), "custom")
-        self.paper.setCurrentIndex(max(self.paper.findData(settings.get(settings.SCORE_PAPER)), 0))
-        self.paper.currentIndexChanged.connect(self._paper_chosen)
-        self.paper.setToolTip(
-            _("The paper the partiture's pages and a PDF export are laid out on.")
-        )
-        self.paper_width = QSpinBox()
-        self.paper_width.setRange(20, 2000)
-        self.paper_width.setSuffix(" mm")
-        self.paper_width.setValue(round(settings.get(settings.SCORE_PAPER_WIDTH)))
-        self.paper_width.valueChanged.connect(self._paper_measures_changed)
-        self.paper_height = QSpinBox()
-        self.paper_height.setRange(20, 2000)
-        self.paper_height.setSuffix(" mm")
-        self.paper_height.setValue(round(settings.get(settings.SCORE_PAPER_HEIGHT)))
-        self.paper_height.valueChanged.connect(self._paper_measures_changed)
-        self.landscape = QCheckBox(_("Lay the page out sideways"))
-        self.landscape.setChecked(settings.get(settings.SCORE_PAPER_LANDSCAPE))
-        self.landscape.toggled.connect(self._paper_turned)
-        self.margin = self._measure(settings.SCORE_MARGIN, 5.0, 50.0, 1.0, " mm")
-        self.margin.setToolTip(_("The blank rim around the music on each page, and in a PDF."))
-        self.line_space = self._measure(settings.SCORE_LINE_SPACE, 2.0, 24.0, 0.5, "")
-        self.line_space.setToolTip(
-            _(
-                "The free room between two lines of music, in staff spaces (the gap between "
-                "two lines of a staff)."
-            )
-        )
-        self.staff_space = self._measure(settings.SCORE_STAFF_SPACE, 3.0, 24.0, 0.5, "")
-        self.staff_space.setToolTip(
-            _("The free room between the staves of one line of music, in staff spaces.")
-        )
-        self.title_gap = self._measure(settings.SCORE_TITLE_GAP, 0.0, 12.0, 0.2, "")
-        self.title_gap.setToolTip(
-            _("The free room between the title and the subtitle, in staff spaces.")
-        )
-        self.subtitle_gap = self._measure(settings.SCORE_SUBTITLE_GAP, 0.0, 12.0, 0.2, "")
-        self.subtitle_gap.setToolTip(
-            _(
-                "The free room between the subtitle (or the title) and the composer, in staff "
-                "spaces."
-            )
-        )
-        self.font_size = QSpinBox()
-        self.font_size.setRange(8, 28)
-        self.font_size.setSuffix(" pt")
-        self.font_size.setValue(settings.get(settings.EDITOR_FONT_SIZE))
-        self.font_size.valueChanged.connect(self._font_size_chosen)
-        self.wrap = QCheckBox(_("Break long lines in the editor at the window's edge"))
-        self.wrap.setChecked(settings.get(settings.EDITOR_WRAP))
-        self.wrap.toggled.connect(self._wrap_chosen)
-        self.updates = QCheckBox(_("Check for updates at startup"))
-        self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
-        self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
-        self.open_last = QCheckBox(_("Start on the piece that was open last time"))
-        self.open_last.setToolTip(
-            _("Otherwise the program opens on the Epitaph of Seikilos, its opening score.")
-        )
-        self.open_last.setChecked(settings.get(settings.OPEN_LAST_PIECE))
-        self.open_last.toggled.connect(lambda on: settings.put(settings.OPEN_LAST_PIECE, on))
-        self.export_copy = QCheckBox(_("Keep a copy of the score inside exported files"))
-        self.export_copy.setToolTip(
-            _(
-                "A PDF, picture, MIDI, MusicXML or audio file then opens here again with "
-                "nothing lost, as long as no other program has changed it."
-            )
-        )
-        self.export_copy.setChecked(settings.get(settings.EXPORT_COPY))
-        self.export_copy.toggled.connect(lambda on: settings.put(settings.EXPORT_COPY, on))
-        self.export_warn = QCheckBox(_("Say what a format cannot hold before exporting to it"))
-        self.export_warn.setChecked(settings.get(settings.EXPORT_WARN))
-        self.export_warn.toggled.connect(lambda on: settings.put(settings.EXPORT_WARN, on))
+        """Words, names and the library; starting and updating; exporting; the privacy note."""
         self.note_names = QComboBox()
         self.note_names.addItem(_("Letters: C D E F G A B"), naming.LETTERS)
         self.note_names.addItem(_("Solfège: Do Re Mi Fa Sol La Si"), naming.SOLFEGE)
@@ -438,34 +354,42 @@ class OptionsDialog(QDialog):
         library_row = QHBoxLayout()
         library_row.addWidget(self.library, 1)
         library_row.addWidget(library_button)
-        self.score_form = QFormLayout()
-        """The score's theme, paper and spacing, shown on the Score view page."""
-        score = self.score_form
-        score.addRow(_("Theme of the score"), self.score_theme)
-        score.addRow(_("Paper"), self.paper)
-        score.addRow("", self.landscape)
-        score.addRow(_("Custom width"), self.paper_width)
-        score.addRow(_("Custom height"), self.paper_height)
-        score.addRow(_("Page margins"), self.margin)
-        score.addRow(_("Space between lines of music"), self.line_space)
-        score.addRow(_("Space between staves"), self.staff_space)
-        score.addRow(_("Space between title and subtitle"), self.title_gap)
-        score.addRow(_("Space above the composer"), self.subtitle_gap)
-        self._custom_visible()
+        words, words_box = self._group(_("Language and names"))
         form = QFormLayout()
-        form.addRow(_("Theme"), self.theme)
-        for choice in self.colours:
-            form.addRow(choice.title, choice)
         form.addRow(_("Language"), self.language)
         form.addRow(_("Note names"), self.note_names)
         form.addRow(_("Library"), library_row)
-        form.addRow(_("Text size of the editor"), self.font_size)
-        lay.addLayout(form)
-        lay.addWidget(self.wrap)
-        lay.addWidget(self.open_last)
-        lay.addWidget(self.updates)
-        lay.addWidget(self.export_copy)
-        lay.addWidget(self.export_warn)
+        words.addLayout(form)
+        lay.addWidget(words_box)
+        self.open_last = QCheckBox(_("Start on the piece that was open last time"))
+        self.open_last.setToolTip(
+            _("Otherwise the program opens on the Epitaph of Seikilos, its opening score.")
+        )
+        self.open_last.setChecked(settings.get(settings.OPEN_LAST_PIECE))
+        self.open_last.toggled.connect(lambda on: settings.put(settings.OPEN_LAST_PIECE, on))
+        self.updates = QCheckBox(_("Check for updates at startup"))
+        self.updates.setChecked(settings.get(settings.UPDATE_CHECK))
+        self.updates.toggled.connect(lambda on: settings.put(settings.UPDATE_CHECK, on))
+        starting, starting_box = self._group(_("Starting up and updating"))
+        starting.addWidget(self.open_last)
+        starting.addWidget(self.updates)
+        lay.addWidget(starting_box)
+        self.export_copy = QCheckBox(_("Keep a copy of the score inside exported files"))
+        self.export_copy.setToolTip(
+            _(
+                "A PDF, picture, MIDI, MusicXML or audio file then opens here again with "
+                "nothing lost, as long as no other program has changed it."
+            )
+        )
+        self.export_copy.setChecked(settings.get(settings.EXPORT_COPY))
+        self.export_copy.toggled.connect(lambda on: settings.put(settings.EXPORT_COPY, on))
+        self.export_warn = QCheckBox(_("Say what a format cannot hold before exporting to it"))
+        self.export_warn.setChecked(settings.get(settings.EXPORT_WARN))
+        self.export_warn.toggled.connect(lambda on: settings.put(settings.EXPORT_WARN, on))
+        exporting, exporting_box = self._group(_("Exporting"))
+        exporting.addWidget(self.export_copy)
+        exporting.addWidget(self.export_warn)
+        lay.addWidget(exporting_box)
         privacy = QLabel(
             _("{name} keeps your scores and settings on this computer.").format(name=APP_NAME)
             + " "
@@ -475,8 +399,121 @@ class OptionsDialog(QDialog):
         privacy.setProperty("role", "caption")
         lay.addWidget(privacy)
 
+    def _appearance_page(self, lay: QVBoxLayout) -> None:
+        """The themes and colours of the program and of the score, and the text editor."""
+        self.theme = QComboBox()
+        for value, name in THEMES.items():
+            self.theme.addItem(_(name), value)
+        self.theme.setCurrentIndex(max(self.theme.findData(settings.get(settings.THEME)), 0))
+        self.theme.currentIndexChanged.connect(self._theme_chosen)
+        chosen = settings.theme_colours()
+        self.colours: list[ColourChoice] = []
+        for key, title, tip in COLOUR_CHOICES:
+            choice = ColourChoice(key, _(title), chosen.get(key, ""))
+            choice.setToolTip(_(tip))
+            choice.changed.connect(self._colour_chosen)
+            self.colours.append(choice)
+        program, program_box = self._group(_("The program"))
+        form = QFormLayout()
+        form.addRow(_("Theme"), self.theme)
+        for choice in self.colours:
+            form.addRow(choice.title, choice)
+        program.addLayout(form)
+        lay.addWidget(program_box)
+        self.score_theme = QComboBox()
+        for value, name in SCORE_THEMES.items():
+            self.score_theme.addItem(_(name), value)
+        self.score_theme.setCurrentIndex(
+            max(self.score_theme.findData(settings.get(settings.SCORE_THEME)), 0)
+        )
+        self.score_theme.currentIndexChanged.connect(self._score_theme_chosen)
+        score, score_box = self._group(_("The score"))
+        score_form = QFormLayout()
+        score_form.addRow(_("Theme of the score"), self.score_theme)
+        score.addLayout(score_form)
+        lay.addWidget(score_box)
+        self.font_size = QSpinBox()
+        self.font_size.setRange(8, 28)
+        self.font_size.setSuffix(" pt")
+        self.font_size.setValue(settings.get(settings.EDITOR_FONT_SIZE))
+        self.font_size.valueChanged.connect(self._font_size_chosen)
+        self.wrap = QCheckBox(_("Break long lines in the editor at the window's edge"))
+        self.wrap.setChecked(settings.get(settings.EDITOR_WRAP))
+        self.wrap.toggled.connect(self._wrap_chosen)
+        editor, editor_box = self._group(_("The text editor"))
+        editor_form = QFormLayout()
+        editor_form.addRow(_("Text size of the editor"), self.font_size)
+        editor.addLayout(editor_form)
+        editor.addWidget(self.wrap)
+        lay.addWidget(editor_box)
+
     def _view_page(self, lay: QVBoxLayout) -> None:
-        lay.addLayout(self.score_form)
+        """Paper and its spacing, how the score is shown, and the reading aids."""
+        self.paper = QComboBox()
+        for paper in (*papers.PAPERS, papers.FIT):
+            self.paper.addItem(_(paper.name), paper.key)
+        self.paper.addItem(_("Custom…"), "custom")
+        self.paper.setCurrentIndex(max(self.paper.findData(settings.get(settings.SCORE_PAPER)), 0))
+        self.paper.currentIndexChanged.connect(self._paper_chosen)
+        self.paper.setToolTip(
+            _("The paper the partiture's pages and a PDF export are laid out on.")
+        )
+        self.paper_width = QSpinBox()
+        self.paper_width.setRange(20, 2000)
+        self.paper_width.setSuffix(" mm")
+        self.paper_width.setValue(round(settings.get(settings.SCORE_PAPER_WIDTH)))
+        self.paper_width.valueChanged.connect(self._paper_measures_changed)
+        self.paper_height = QSpinBox()
+        self.paper_height.setRange(20, 2000)
+        self.paper_height.setSuffix(" mm")
+        self.paper_height.setValue(round(settings.get(settings.SCORE_PAPER_HEIGHT)))
+        self.paper_height.valueChanged.connect(self._paper_measures_changed)
+        self.landscape = QCheckBox(_("Lay the page out sideways"))
+        self.landscape.setChecked(settings.get(settings.SCORE_PAPER_LANDSCAPE))
+        self.landscape.toggled.connect(self._paper_turned)
+        self.margin = self._measure(settings.SCORE_MARGIN, 5.0, 50.0, 1.0, " mm")
+        self.margin.setToolTip(_("The blank rim around the music on each page, and in a PDF."))
+        paper, paper_box = self._group(_("Paper"))
+        self.paper_form = QFormLayout()
+        """The paper's rows, so the custom size shows only for a custom paper."""
+        self.paper_form.addRow(_("Paper"), self.paper)
+        self.paper_form.addRow("", self.landscape)
+        self.paper_form.addRow(_("Custom width"), self.paper_width)
+        self.paper_form.addRow(_("Custom height"), self.paper_height)
+        self.paper_form.addRow(_("Page margins"), self.margin)
+        self._custom_visible()
+        paper.addLayout(self.paper_form)
+        lay.addWidget(paper_box)
+        self.line_space = self._measure(settings.SCORE_LINE_SPACE, 2.0, 24.0, 0.5, "")
+        self.line_space.setToolTip(
+            _(
+                "The free room between two lines of music, in staff spaces (the gap between "
+                "two lines of a staff)."
+            )
+        )
+        self.staff_space = self._measure(settings.SCORE_STAFF_SPACE, 3.0, 24.0, 0.5, "")
+        self.staff_space.setToolTip(
+            _("The free room between the staves of one line of music, in staff spaces.")
+        )
+        self.title_gap = self._measure(settings.SCORE_TITLE_GAP, 0.0, 12.0, 0.2, "")
+        self.title_gap.setToolTip(
+            _("The free room between the title and the subtitle, in staff spaces.")
+        )
+        self.subtitle_gap = self._measure(settings.SCORE_SUBTITLE_GAP, 0.0, 12.0, 0.2, "")
+        self.subtitle_gap.setToolTip(
+            _(
+                "The free room between the subtitle (or the title) and the composer, in staff "
+                "spaces."
+            )
+        )
+        spacing, spacing_box = self._group(_("Spacing"))
+        spacing_form = QFormLayout()
+        spacing_form.addRow(_("Space between lines of music"), self.line_space)
+        spacing_form.addRow(_("Space between staves"), self.staff_space)
+        spacing_form.addRow(_("Space between title and subtitle"), self.title_gap)
+        spacing_form.addRow(_("Space above the composer"), self.subtitle_gap)
+        spacing.addLayout(spacing_form)
+        lay.addWidget(spacing_box)
         self.view_modes = QButtonGroup(self)
         mode = (
             "pages"
@@ -485,18 +522,19 @@ class OptionsDialog(QDialog):
             if settings.get(settings.SCORE_FOLLOW)
             else "scroll"
         )
-        lay.addWidget(QLabel(_("Show the score as")))
+        shown, shown_box = self._group(_("Show the score"))
         for value, name in VIEW_MODES:
             button = QRadioButton(_(name))
             button.setProperty("mode", value)
             button.setChecked(value == mode)
             self.view_modes.addButton(button)
-            lay.addWidget(button)
+            shown.addWidget(button)
         self.view_modes.buttonToggled.connect(self._view_mode_chosen)
         self.constant = self._switch(
             settings.CONSTANT_SPEED, _("Space the notes by time, so the cursor moves at one speed")
         )
-        lay.addWidget(self.constant)
+        shown.addWidget(self.constant)
+        lay.addWidget(shown_box)
         lay.addWidget(self._reading_aids())
 
     def _reading_aids(self) -> QGroupBox:
@@ -882,8 +920,8 @@ class OptionsDialog(QDialog):
 
     def _custom_visible(self) -> None:
         custom = self.paper.currentData() == "custom"
-        self.score_form.setRowVisible(self.paper_width, custom)
-        self.score_form.setRowVisible(self.paper_height, custom)
+        self.paper_form.setRowVisible(self.paper_width, custom)
+        self.paper_form.setRowVisible(self.paper_height, custom)
 
     def _font_size_chosen(self, size: int) -> None:
         settings.put(settings.EDITOR_FONT_SIZE, size)

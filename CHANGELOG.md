@@ -8,6 +8,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Options, one page per subject** (user report: a mess, no subsections). The dialog grows from
+  four pages to five, each short and focused: **General** (Language and names; Starting up and
+  updating; Exporting), **Appearance** (The program's theme and colours; The score's; The text
+  editor), **Score view** (Paper; Spacing; Show the score; Colour the notes), **Practice** and
+  **Sound** as before. Every control is in a captioned group of its subject. To check: Help ▸
+  Options, and walk the five pages.
 - **Record a practice run, watch it again and export it** (B14). Tick *Record this run* on the
   Practice page. *Recordings…* lists the runs, plays each with the cursor, colours, shadows and
   effects as they were, lists every early, late, wrong and missed note to jump to, and renames

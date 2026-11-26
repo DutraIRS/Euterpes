@@ -64,6 +64,7 @@ def test_a_custom_colour_is_made_kept_and_applied(window, qt):
     window.set_theme("dark")  # another theme keeps the colour over it
     assert theme.current().accent == "#2e7d32" and theme.current().dark
     again = OptionsDialog(window)  # kept: shown when Options opens again
+    again.nav.setCurrentRow(1)  # the Appearance page, where the colours are
     kept = next(choice for choice in again.colours if choice.name == "accent")
     assert kept.value == "#2e7d32" and kept.reset.isVisibleTo(again)
     again.theme_changed.connect(window.set_theme)
