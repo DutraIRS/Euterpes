@@ -148,6 +148,15 @@ is in the CHANGELOG entry named.
 - [ ] **A12 A freehand scribble tool:** draw on the score with the mouse or a pen, kept as a
   `\path` markup on the nearest note so it moves with it (ADR 6). *Done when* scribbles survive
   saving, reopening and zooming.
+- [ ] **A25 Placing symbols: one clear way in** (user, 2026-11-26). Today it is unclear whether
+  to click the staff then the symbol, or the symbol then the staff. Proposed: selection first
+  (click a note, then a modifier such as an articulation, fermata or dynamic attaches to it);
+  tool first (clicking a modifier with nothing selected arms a sticky stamp, shown as a badge on
+  the cursor, until Esc or right-click); a rhythmic value enters note input, with a caret that
+  previews the pitch on hover and advances on click; and dragging any ribbon symbol onto the
+  score, showing it mid-drag in the theme's colours (with a halo, lighter over invalid spots),
+  snapping to valid anchors and committing on release. *Done when* each path is a UI test and
+  docs/writing.md says which to use.
 - [ ] **A13 Formulas, sections and tables in Write mode** (needs L3): mathematics in TeX
   notation as pictures, sections and tables as markup.
 
@@ -297,7 +306,7 @@ ff overlapping. why is it so hard for you to prevent this? cant we treat render 
 
 in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
 
-it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing (actually this seems like a good idea for adding articulations and other marks above notes, but isnt very intuitive for adding new notes, hmmm idont know). also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
+(see A25) it's still hard for me to understand if i should click on the staff, then a thing i want to insert, or click the thing then the staff. lets make it so you click the staff to select a position, then click the thing (actually this seems like a good idea for adding articulations and other marks above notes, but isnt very intuitive for adding new notes, hmmm idont know). also allow for drag and drop (important: show symbol mid-drag. PAY ATTENTION TO THEME AND COLORS)
 
 ![alt text](image-20.png)
 what this count in is not intuitive
