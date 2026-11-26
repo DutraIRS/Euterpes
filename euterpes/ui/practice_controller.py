@@ -8,6 +8,8 @@ keys held. The MIDI port and the microphone are open only while the Practice pag
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Callable
+from datetime import datetime
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QWidget
@@ -19,8 +21,9 @@ from euterpes.core.practice import HeardNote
 from euterpes.i18n import _
 from euterpes.services.listening import Listener
 from euterpes.services.player import Player
-from euterpes.services.practice import Practice
+from euterpes.services.practice import Practice, PracticeOptions
 from euterpes.services.progress import Progress
+from euterpes.services.takes import RunInfo, TakeRecorder
 from euterpes.ui.calibration_dialog import CalibrationDialog
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.practice_panel import MICROPHONE, MIDI_PREFIX, PracticePanel
@@ -42,6 +45,9 @@ class PracticeController(QObject):
     running_changed = Signal(bool)
     """A run started (True) or ended (False)."""
 
+    recorded = Signal()
+    """A recording of a run was kept."""
+
     def __init__(
         self,
         practice: Practice,
@@ -52,8 +58,12 @@ class PracticeController(QObject):
         midi: MidiInput | None = None,
         listener: Listener | None = None,
         progress: Progress | None = None,
+        recorder: TakeRecorder | None = None,
+        describe: Callable[[], tuple[str, str]] = lambda: ("", ""),
     ) -> None:
         super().__init__(panel)
+        self._recorder = recorder
+        self._describe = describe  # the open piece's title and text, for a recording
         self._progress = progress
         self._score: Score | None = None
         panel.suggestions.forget_requested.connect(self._forget)
@@ -66,6 +76,8 @@ class PracticeController(QObject):
         self._listener = listener
         self._live: deque[tuple[int, int]] = deque(maxlen=LIVE_LIMIT)
         self._held: set[int] = set()
+        self._singing: int | None = None
+        """The note the microphone is hearing, not yet ended."""
         self._midi_open = ""
         self._was_running = False
         self._active = False
@@ -202,6 +214,7 @@ class PracticeController(QObject):
                 )
                 return
         self._view.set_marks({})
+        self._record(options)
         self._practice.start(options)
         self._panel.set_running(True)
         self._was_running = True
@@ -210,6 +223,37 @@ class PracticeController(QObject):
         self._keyboard.setFocus()
         self.running_changed.emit(True)
 
+    def _record(self, options: PracticeOptions) -> None:
+        """Begin recording the run, if the panel asks for it."""
+        if self._recorder is None or not self._panel.record.isChecked():
+            return
+        title, text = self._describe()
+        info = RunInfo(
+            title=title,
+            created=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            score=text,
+            staves=tuple(sorted(options.staves)),
+            mode=options.mode.value,
+            delay=options.delay,
+            microphone=self._panel.input() == MICROPHONE,
+        )
+        try:
+            self._recorder.start(info)
+        except OSError as error:
+            self.problem.emit(_("This run cannot be recorded: {error}").format(error=error))
+
+    def _keep_recording(self) -> None:
+        """Save the recording of the run that ended."""
+        if self._recorder is None or not self._recorder.recording:
+            return
+        try:
+            kept = self._recorder.stop()
+        except OSError as error:
+            self.problem.emit(_("The recording could not be saved: {error}").format(error=error))
+            return
+        if kept is not None:
+            self.recorded.emit()
+
     def restart(self) -> None:
         """Begin the run again from the start; with no run going, start one.
 
@@ -217,6 +261,8 @@ class PracticeController(QObject):
         """
         if self._practice.active:
             self._was_running = False  # an abandoned run does not count
+            if self._recorder is not None:
+                self._recorder.discard()
             if self._listener is not None and self._panel.input() == MICROPHONE:
                 self._listener.stop()
         self.start()
@@ -228,6 +274,7 @@ class PracticeController(QObject):
         self._finished()
 
     def _finished(self) -> None:
+        self._keep_recording()
         if self._listener is not None and self._panel.input() == MICROPHONE:
             self._listener.stop()
         self._panel.set_running(False)
@@ -289,11 +336,26 @@ class PracticeController(QObject):
             self._player.sound(pitch, velocity)
         self._live.append((pitch, velocity))
 
-    def heard(self, notes: list[HeardNote]) -> None:
-        """Notes the microphone heard, during a run that listens to it."""
-        if self.running and self._panel.input() == MICROPHONE:
-            for note in notes:
-                self._practice.note(note.pitch, HEARD_VELOCITY, note.time)
+    def heard(self, notes: list[HeardNote], quiet: bool = False) -> None:
+        """Notes the microphone heard, during a run that listens to it.
+
+        The microphone tells only where notes begin, so a note ends when the next one begins,
+        or when the sound falls ``quiet``.
+        """
+        if not (self.running and self._panel.input() == MICROPHONE):
+            self._singing = None
+            return
+        for note in notes:
+            self._release_heard(note.time)
+            self._practice.note(note.pitch, HEARD_VELOCITY, note.time)
+            self._singing = note.pitch
+        if quiet and not notes:
+            self._release_heard(None)
+
+    def _release_heard(self, at: float | None) -> None:
+        if self._singing is not None:
+            self._practice.note(self._singing, 0, at)
+            self._singing = None
 
     # Marks out ----------------------------------------------------------------------------------
 
@@ -307,6 +369,10 @@ class PracticeController(QObject):
                 self._held.discard(pitch)
         self._keyboard.set_shown(self._held)
         judgements = self._practice.tick()
+        if self._recorder is not None:
+            self._recorder.judged(judgements)
+            if self._practice.active:
+                self._recorder.sample()
         if judgements:
             self._view.practice.hit(judgements)
             self._view.set_marks(self._practice.marks)

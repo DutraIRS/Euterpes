@@ -8,6 +8,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Record a practice run, watch it again and export it** (B14). Tick *Record this run* on the
+  Practice page. *Recordings…* lists the runs, plays each with the cursor, colours, shadows and
+  effects as they were, lists every early, late, wrong and missed note to jump to, and renames
+  or deletes it. *Export audio…* writes WAV or MP3 of the program's sound mixed with your
+  microphone (or your keys); *Export video…* writes an MP4 when ffmpeg is installed. Recording
+  is off unless ticked, and everything stays in `Documents\Euterpes\Recordings`. To check:
+  record a run with the microphone and one with a keyboard, play both back, export each.
+- **A note heard by the microphone now ends** (its charging bar grew to the cursor for ever): at
+  the next note, or when the sound falls quiet.
 - **The count-in, in plain words** (user report: "Count-in 0 bars" was not intuitive). The
   Metronome page asks *Count-in before the score starts:* with *Off*, *1 bar*, *2 bars* and so
   on, and says on its own line that the metronome clicks at the score's tempo while it plays.

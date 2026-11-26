@@ -16,7 +16,8 @@ soundfont when you ask for one. Nothing else.**
 
 There are no accounts, no telemetry, no analytics, no ads and no crash uploads. Your scores,
 library, recordings and settings stay on your computer. The microphone is analysed as it
-arrives and is never stored or sent.
+arrives and is never sent. Its sound is stored only when you tick **Record this run** on the
+Practice page and play with the microphone.
 
 Links you click (Donate, the documentation, Report on GitHub) open in your own web browser;
 Euterpes sends nothing with them.

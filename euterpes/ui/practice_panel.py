@@ -157,12 +157,33 @@ class PracticePanel(QWidget):
         buttons = QHBoxLayout()
         buttons.addWidget(self._start, 1)
         buttons.addWidget(self._restart)
+        inner.addWidget(self._recording_row())
         inner.addLayout(buttons)
         inner.addWidget(self._results())
         inner.addWidget(self.suggestions)
         inner.addStretch(1)
         scroll.setWidget(body)
         self._scroll = scroll
+
+    def _recording_row(self) -> QWidget:
+        """Whether runs are recorded, and the way to the recordings."""
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        self.record = QCheckBox(_("Record this run"))
+        self.record.setToolTip(
+            _(
+                "Keep the run on this computer, to watch it again: what was played and, with "
+                "the microphone, its sound"
+            )
+        )
+        self.record.setChecked(settings.get(settings.PRACTICE_RECORD))
+        self.record.toggled.connect(lambda on: settings.put(settings.PRACTICE_RECORD, on))
+        self.recordings = QPushButton(_("Recordings…"))
+        self.recordings.setToolTip(_("Watch, hear and export recorded runs"))
+        line.addWidget(self.record, 1)
+        line.addWidget(self.recordings)
+        return row
 
     def _section_of(self, inner: QVBoxLayout, key: str, title: str, widget: QWidget) -> None:
         """Put a titled section of choices in the panel, where :meth:`detach` can take it from."""
@@ -267,6 +288,7 @@ class PracticePanel(QWidget):
         self._shadow.setChecked(settings.get(settings.PRACTICE_SHADOW))
         self._pulse.setChecked(settings.get(settings.PRACTICE_PULSE))
         self._bars.setChecked(settings.get(settings.PRACTICE_BARS))
+        self.record.setChecked(settings.get(settings.PRACTICE_RECORD))
         self.set_midi_ports([])
 
     def _connect(self) -> None:

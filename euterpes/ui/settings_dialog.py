@@ -97,6 +97,7 @@ PRACTICE_SWITCHES = [
     (settings.PRACTICE_SHADOW, N_("Show the notes I played, as shadows")),
     (settings.PRACTICE_PULSE, N_("Make the note at the cursor throb")),
     (settings.PRACTICE_BARS, N_("Show how long each note was held")),
+    (settings.PRACTICE_RECORD, N_("Record each practice run, to watch it again")),
 ]
 AUTOMATIC_DELAY = -1
 """The picture delay's value meaning "as long as the sound card reports"."""

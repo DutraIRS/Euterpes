@@ -18,7 +18,7 @@ LilyPond, Audiveris and your soundfont run or are read **on this computer**. The
 
 ## The microphone
 
-The microphone opens only while the tuner, practice or recording is listening. The sound is analysed as it arrives, to find the pitch, and is **never stored or sent**: not as audio, not in the logs. Recording into notation keeps the notes you played in memory only, until you save the score.
+The microphone opens only while the tuner, practice or recording is listening. The sound is analysed as it arrives, to find the pitch, and is **never sent**, and not written to the logs. It is stored in one case only: you tick **Record this run** on the Practice page and play with the microphone. The recording then stays in `Documents\Euterpes\Recordings` until you delete it, in *Recordings…* or by hand. Recording into notation keeps the notes you played in memory only, until you save the score.
 
 Two switches in the bottom bar override everything: the **microphone** switch keeps the microphone closed whatever asks for it, and the **sound** switch silences the whole program. They are remembered.
 

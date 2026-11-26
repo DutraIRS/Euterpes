@@ -71,6 +71,20 @@ For the feel of a rhythm game, choose **Follow** in the ribbon's View tab (or *V
 
 *Options ▸ Practice* also chooses the **effects**. **Throb the note head** makes the note at the cursor swell, as the pulse switch above does. The others burst from every note you hit: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts or **fireworks** (sparks that shoot up, arc over and fall), alone or together. The halo and the aura say how the note went: green when it was right and in time, amber when right but early or late. The sparks, stars, hearts and fireworks shine in every colour. A wrong or missed note does not burst, and its colour on the score says what happened.
 
+## Record a run and watch it again
+
+Tick **Record this run** above *Start practicing*, then practice as usual. When the run ends it is saved, if you played anything. Restarting a run throws the unfinished recording away. A recording stops growing after 30 minutes.
+
+**Recordings…** opens the saved runs:
+
+- Choose one at the left. **Rename…** gives it a name; **Delete** removes it from the computer.
+- **Play** runs the score as it ran: the cursor, the colour of each note as it was judged, the notes you played as shadows, and the effects you have chosen. Drag the slider to any moment.
+- The list under the score holds every note that was early, late, wrong or missed, with its time and bar. Click one to go to a second before it.
+- You hear the other staves and the metronome as they sounded. With the microphone you hear your own recording; with a keyboard, the notes you played, in the program's sound.
+- **Export audio…** writes that mix as WAV or MP3. **Export video…** writes an MP4 of the running score with the sound. It needs [ffmpeg](https://ffmpeg.org/) installed and on your PATH; Euterpes never downloads it, and the button stays grey without it.
+
+Each recording is a folder in `Documents\Euterpes\Recordings\<piece>`, holding `take.json` (the score's text as it was, the notes, the marks) and, with the microphone, `microphone.wav`.
+
 ## What to practice next
 
 Each finished run adds to a small history of where notes went wrong. The panel turns it into up to three suggestions: a hand and bars that keep going wrong (with a **Loop these bars** button), or a kind of note that goes wrong more than the rest: leaps of a sixth or more, notes with accidentals, dotted or syncopated rhythms, fast passages, notes on ledger lines, chords, or a key signature.

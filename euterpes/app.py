@@ -106,6 +106,7 @@ def main(argv: list[str] | None = None) -> int:
     from euterpes.adapters.mp3 import LameEncoder
     from euterpes.adapters.pdf_pages import PdfiumPages
     from euterpes.adapters.updates import available_update
+    from euterpes.adapters.video import FfmpegEncoder
     from euterpes.paths import local_data_dir, resource_path
     from euterpes.services.player import Player
     from euterpes.services.progress import Progress
@@ -138,6 +139,8 @@ def main(argv: list[str] | None = None) -> int:
         midi=midi,
         volume=volume,
         tone=tone,
+        track=synth,
+        video=FfmpegEncoder(),
         importer=importer,
         mp3=LameEncoder(),
         progress=Progress(local_data_dir()),

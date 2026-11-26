@@ -74,6 +74,7 @@ NOTES_COLOUR_NAMES = "notes/colourNames"  # every note coloured by its name
 NOTES_COLOUR = "notes/colour/"  # + a key of core.note_colours.KEYS: "#rrggbb"
 PRACTICE_EFFECT_PALETTE = "practice/effectPalette"  # rainbow | warm | cool | pastel | gold | custom
 PRACTICE_EFFECT_COLOUR = "practice/effectColour/"  # + "1" to "3": "#rrggbb" of the custom palette
+PRACTICE_RECORD = "practice/record"  # keep a recording of each run
 PRACTICE_BARS = "practice/durationBars"  # a bar as long as each note lasts
 PRACTICE_DELAY_MS = "practice/inputDelayMs"
 LOOP_ON = "loop/on"  # repeat the chosen bars
@@ -155,6 +156,7 @@ DEFAULTS: dict[str, Any] = {
     PRACTICE_CURSOR_EMOJI: "🎵",
     PRACTICE_CURSOR_SIZE: 100,
     PRACTICE_BARS: False,
+    PRACTICE_RECORD: False,
     PRACTICE_DELAY_MS: 0,
     LOOP_ON: False,
     LOOP_FROM: 1,

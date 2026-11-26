@@ -63,13 +63,19 @@ from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Key
-from euterpes.core.ports import Engraver, MidiInput, Mp3Encoder, PdfPages
+from euterpes.core.ports import (
+    Engraver,
+    MidiInput,
+    Mp3Encoder,
+    PdfPages,
+    VideoEncoder,
+)
 from euterpes.core.transport import TransportState
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.dsp.volume import MasterVolume
 from euterpes.i18n import N_, _
-from euterpes.paths import default_scores_dir, resource_path
+from euterpes.paths import default_scores_dir, default_takes_dir, resource_path
 from euterpes.services.importing import (
     Importer,
 )
@@ -79,6 +85,7 @@ from euterpes.services.practice import Practice
 from euterpes.services.progress import Progress
 from euterpes.services.recorder import Recorder
 from euterpes.services.session import Session
+from euterpes.services.takes import TakeRecorder, TakeStore
 from euterpes.ui import (
     burst_effects,
     icons,
@@ -107,6 +114,7 @@ from euterpes.ui.palette import Palette
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.recording_controller import RecordingController
+from euterpes.ui.replay import ReplayWindow, TrackPlayer
 from euterpes.ui.ribbon import Ribbon, RibbonPage
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
@@ -256,8 +264,14 @@ class MainWindow(QMainWindow):
         engraver: Engraver | None = None,
         output_latency: Callable[[], float] | None = None,
         pdf_pages: PdfPages | None = None,
+        takes_dir: Path | None = None,
+        track: TrackPlayer | None = None,
+        video: VideoEncoder | None = None,
     ) -> None:
         super().__init__()
+        self._takes = TakeStore(takes_dir or default_takes_dir())
+        self._track = track
+        self._video = video
         self._output_latency = output_latency or (lambda: 0.0)
         self._mp3 = mp3
         self._rendering = False
@@ -304,8 +318,9 @@ class MainWindow(QMainWindow):
         self._imports = Imports(self, importer or Importer())
         self._recording = RecordingController(self, player, Recorder(player), midi, listener)
         self._instruments = InstrumentsDialog(self)
+        practice = Practice(player)
         self._practice = PracticeController(
-            Practice(player),
+            practice,
             player,
             self._panel,
             self._keyboard,
@@ -313,6 +328,8 @@ class MainWindow(QMainWindow):
             midi,
             listener,
             progress,
+            TakeRecorder(player, practice, self._takes, listener),
+            lambda: (self._piece_title(), self._editor.toPlainText()),
         )
         self._loop = LoopController(
             self._panel.loop, player, self._view, self._bar, self._selected_onsets
@@ -976,6 +993,10 @@ class MainWindow(QMainWindow):
         self._tuner.tone_toggled.connect(self._tone_toggled)
         self._practice.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
         self._practice.running_changed.connect(self._practice_running)
+        self._practice.recorded.connect(
+            lambda: self.flash(_("The run was recorded: Recordings… on the Practice panel"))
+        )
+        self._panel.recordings.clicked.connect(self.show_recordings)
         self._library.opened.connect(self._open_from_library)
         self._library.message.connect(self._bar.flash)
         self._imports.opened.connect(self._open_imported)
@@ -1401,6 +1422,24 @@ class MainWindow(QMainWindow):
         )
         self._update_page_label()
 
+    def _piece_title(self) -> str:
+        """The open piece's title, or its file's name."""
+        return dict(self._document.score.header).get("title") or self._session.name
+
+    def recordings_window(self) -> ReplayWindow:
+        """The window of recorded practice runs."""
+        return ReplayWindow(
+            self._takes, self._music_font, self._track, self._mp3, self._video, self
+        )
+
+    def show_recordings(self) -> None:
+        """Watch, hear and export the recorded runs."""
+        self._practice.stop()
+        self._player.stop()
+        window = self.recordings_window()
+        window.exec()
+        window.deleteLater()
+
     def apply_picture_delay(self) -> None:
         """Hold the cursor and every pendulum back by the chosen delay, or the sound card's own."""
         ms = settings.get(settings.PICTURE_DELAY_MS)
@@ -1438,7 +1477,7 @@ class MainWindow(QMainWindow):
         frames, heard = self._listener.tick()
         if self._page == TUNER and frames:
             self._tuner.show_frame(frames[-1])
-        self._practice.heard(heard)
+        self._practice.heard(heard, bool(frames) and frames[-1].frequency is None)
         self._recording.heard(heard)
 
     def _show_mic(self) -> None:

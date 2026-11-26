@@ -1,0 +1,168 @@
+"""Recording from the Practice page, and watching, hearing and exporting the take."""
+
+import wave
+
+import pytest
+
+pytest.importorskip("PySide6.QtWidgets")
+
+from euterpes import settings
+from euterpes.core.practice import Verdict
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.background import wait_for_background
+from euterpes.ui.main_window import PRACTICE, MainWindow
+from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
+from tests.fakes import FakeClock, RecordingSynth
+
+
+class FakeTrack:
+    sample_rate = 8000
+
+    def __init__(self):
+        self.calls = []
+
+    def play_track(self, samples, start=0):
+        self.calls.append(("play", len(samples), start))
+
+    def stop_track(self):
+        self.calls.append(("stop",))
+
+
+class FakeVideo:
+    def __init__(self):
+        self.made = None
+
+    def available(self):
+        return True
+
+    def encode(self, frames, size, rate, sound, out):
+        pictures = [len(frame) for frame in frames]
+        self.made = (pictures, size, rate, sound.is_file())
+        out.write_bytes(b"video")
+
+
+@pytest.fixture
+def window(qt, tmp_path):
+    clock = FakeClock(10.0)
+    shown = MainWindow(
+        Session(minuet()),
+        Player(clock, RecordingSynth()),
+        load_music_font(),
+        takes_dir=tmp_path / "takes",
+        track=FakeTrack(),
+        video=FakeVideo(),
+    )
+    shown.clock = clock
+    shown.show()
+    shown.show_page(PRACTICE)
+    qt.processEvents()
+    yield shown
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+def _record(window, seconds=4.0):
+    """Practice in tempo mode, playing one right note, and stop."""
+    panel = window._panel
+    panel.record.setChecked(True)
+    panel._tempo.setChecked(True)
+    controller = window._practice
+    controller.start()
+    player = window._player
+    pressed = False
+    for _ in range(int(seconds / 0.05)):
+        if not pressed and player.position() >= 0.02:
+            expected = [n for n in player.notes if n.staff in panel.chosen_staves()]
+            controller._practice.note(expected[0].pitch, 90)
+            pressed = True
+        player.tick()
+        window.clock.advance(0.05)
+        controller.tick()
+    controller.stop()
+
+
+def test_recording_is_off_unless_asked_for(window):
+    assert not settings.get(settings.PRACTICE_RECORD)
+    window._practice.start()
+    window._practice.stop()
+    assert window._takes.folders() == []
+
+
+def test_a_recorded_run_replays_with_its_marks_and_jumps_to_each_mistake(window, qt):
+    _record(window)
+    replay = window.recordings_window()
+    assert replay.takes.count() == 1
+    take = replay.take
+    assert take is not None and take.marks
+    replay.seek(take.duration)
+    assert Verdict.CORRECT in replay.stage.view._marks.values()
+    assert Verdict.MISSED in replay.stage.view._marks.values()
+    assert replay.stage.view.practice._played, "the played note shows as a shadow"
+    assert replay.mistakes.count() >= 1
+    item = replay.mistakes.item(replay.mistakes.count() - 1)
+    replay.mistakes.itemClicked.emit(item)
+    assert 0.0 <= replay.time < take.duration
+    replay.seek(0.0)
+    assert replay.stage.view._marks == {}
+    replay.deleteLater()
+
+
+def test_playing_renders_the_sound_and_moves_the_score(window, qt):
+    _record(window)
+    now = [100.0]
+    replay = window.recordings_window()
+    replay._clock = lambda: now[0]
+    replay.play()
+    wait_for_background()
+    qt.processEvents()
+    assert replay.playing
+    assert replay._track.calls[-1][0] == "play"
+    now[0] += 1.0
+    replay.tick()
+    assert replay.time == pytest.approx(1.0)
+    replay.seek(2.0)
+    assert replay._track.calls[-1][2] == 16000
+    replay.pause()
+    assert replay._track.calls[-1] == ("stop",)
+    replay.deleteLater()
+
+
+def test_a_take_exports_as_wav_and_video(window, tmp_path):
+    _record(window, 1.5)
+    replay = window.recordings_window()
+    sound = tmp_path / "run.wav"
+    replay.export_audio(sound)
+    with wave.open(str(sound), "rb") as reader:
+        assert reader.getnframes() >= int(replay.take.duration * 44100)
+    replay.export_video(tmp_path / "run.mp4")
+    pictures, size, rate, had_sound = replay._video.made
+    assert size == (1280, 720) and rate == 25 and had_sound
+    assert pictures and set(pictures) == {1280 * 720 * 3}
+    with pytest.raises(RuntimeError):
+        replay.export_audio(tmp_path / "run.mp3")  # no encoder in this window
+    replay.deleteLater()
+
+
+def test_without_recordings_the_window_says_how_to_make_one(window):
+    replay = window.recordings_window()
+    assert "Record this run" in replay.status.text()
+    assert not replay.play_button.isEnabled()
+    replay.deleteLater()
+
+
+def test_a_note_heard_ends_at_the_next_one_or_when_the_sound_falls_quiet(window):
+    from euterpes.core.practice import HeardNote
+    from euterpes.ui.practice_panel import MICROPHONE
+
+    controller = window._practice
+    controller._practice.start(window._panel.options(0.0))
+    window._panel.input = lambda: MICROPHONE
+    sent = []
+    controller._practice.recorder = lambda pitch, velocity, _at: sent.append((pitch, velocity))
+    controller.heard([HeardNote(10.0, 60, 0.5)])
+    controller.heard([HeardNote(10.5, 62, 0.5)])
+    controller.heard([], quiet=True)
+    assert sent == [(60, 80), (60, 0), (62, 80), (62, 0)]
+    controller._practice.stop()
