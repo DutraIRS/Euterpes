@@ -8,6 +8,16 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **The tuner's note wheel and a plainer layout** (user report: the goal note should come first,
+  and the note name and octave were two boxes). A volvelle shows the note to tune to in its
+  visor, with its neighbours a semitone either side at 45°, named as one element with the other
+  spelling after a slash (*C4/B♯3*, *C♯4/D♭4*, or *Do♯4/Re♭4* in solfège). It is slid with the
+  mouse or the arrow keys, or with four buttons: an octave and a semitone each way. **Set as goal
+  note** locks the wheel on its note and measures against it; without a goal the wheel turns to
+  the note heard. Listen is one big button; *Long tone* and *Strike* share a row at equal width,
+  and the sound is chosen under *Instrument*. To check: Tuner page, slide the wheel with each
+  control, tick the goal, and play a note.
+
 - **Your soundfonts in one list** (user report: the Remove button did not say it removed the one
   in use, and duplicated the delete). The Remove button is gone. Each soundfont you added is a
   row like the free ones: **Use**, or **In use** with its name in bold, and **Delete**. A file kept

@@ -97,7 +97,7 @@ is in the CHANGELOG entry named.
 - [~] **Your soundfonts list** (2026-11-26): the Remove button is replaced by a row per soundfont
   with *Use* or *In use* (bold) and *Delete*; *Built-in sound* is the first row. Check it with a
   copy and a file kept in place.
-- [~] **Tuner strike sound** (a9d0bc5): Strike plays the chosen *Sounds like* sound; see B13 for the redesign.
+- [~] **Tuner strike sound** (a9d0bc5): Strike plays the chosen *Instrument* sound (see B13).
 - [~] **2026-11-26 round** (the raw notes at the end of this file, moved here; what to try is in
   the CHANGELOG entry of each):
   - **One hairpin across several notes**: crescendo or decrescendo on a selection, and *p* on the
@@ -149,16 +149,12 @@ is in the CHANGELOG entry named.
 - [ ] **A12 A freehand scribble tool:** draw on the score with the mouse or a pen, kept as a
   `\path` markup on the nearest note so it moves with it (ADR 6). *Done when* scribbles survive
   saving, reopening and zooming.
-- [ ] **B13 Tuner redesign** (user, 2026-11-26). The goal note comes first and reads as C/B#,
-  C#/Db (in ABC or Do Re Mi, as chosen). Notes are one element, C4 or Bb3, not a name and an
-  octave apart. A volvelle, slid by mouse, arrow keys or buttons, shows the middle note and the
-  notes 45° either side, with a clock-like midpoint. A goal check locks the wheel: the needle
-  shows the cents from the goal, with a green band of 5 cents. Without a goal, the wheel turns
-  to the best match and the needle shows the cents from that note. Then the A4 field, a big
-  Listen button, the reference tone (instrument dropdown, Long tone and Strike with equal width),
-  and the tuning chart with its green 5-cent band. Two buttons each side step an octave or a
-  semitone. Plain, not over-styled; the theme's colours. *Done when* each control is a UI test
-  and docs/tuner.md says how to use it.
+- [~] **B13 Tuner note wheel and layout** (2026-11-26, built and tested, not yet seen in the
+  window): the note wheel with its neighbours at 45°, notes named as one element with the other
+  spelling after a slash, slid by mouse, arrows or four buttons; *Set as goal note* locks it and
+  the needle measures from the goal; Listen is one big button; Long tone and Strike share a row;
+  *Instrument* chooses the sound. Still to check: the tuning chart's green band, and the wheel's
+  look in light and dark themes.
 - [ ] **A25 Placing symbols: one clear way in** (user, 2026-11-26). Today it is unclear whether
   to click the staff then the symbol, or the symbol then the staff. Proposed: selection first
   (click a note, then a modifier such as an articulation, fermata or dynamic attaches to it);
@@ -305,9 +301,6 @@ Flute (Measure 1, Beat 1): The triplet begins with an eighth rest followed by tw
 Piano Right Hand (throughout): Each triplet consists of a quarter note followed by a single eighth note. Because quarter notes do not have beams and the eighth note uses a flag rather than a connecting beam, a bracket is required to group the two notes into a single rhythmic unit.
 
 - select bars, delete bars and duplicate bars dont work. maybe we should have three modes: view mode that allows for panning etc, bar edit mode for adding a new bar between two bars (hover in the division: a circle with a plus appears and can be clicked), bar dragging and dropping, del for delete, adding a new bar in the end etc; and note edit mode for adding, moving, and deleting individual notes, moving them across bars etc. i think probably the cursor should only move on the view mode (?) when clicking some point on the score. for the other modes, we dont care where the cursor is, as long as the intended action is performed correctly.
-
-
-is there a way to do p<f across a few notes? (with the dynamics marks and the hairpins)
 
 make a metronome minigame of the giving the user a random bar with random notes/silences/rythms he has to click/touch/tap when the metronome reaches each beat.
 

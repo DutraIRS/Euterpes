@@ -6,6 +6,8 @@ Open **Tuner** (**Ctrl+3**).
 
 ## Tune by needle
 
+The note wheel at the top shows the note to tune to. Its middle note is the one chosen; the notes a semitone either side sit at 45°, so the next one is in sight. Slide it with the mouse, the arrow keys (left and right a semitone, up and down an octave), or the four buttons beside it: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave, with the other spelling after a slash: *C4/B♯3*, *C♯4/D♭4*. In solfège the names are in solfège.
+
 Press **Listen** and play one note at a time. The tuner shows:
 
 - the **name of the note** in the middle,
@@ -18,17 +20,17 @@ The tuner listens to the microphone. It opens it only while Listen is on; what i
 
 ## Tune by ear: the tone
 
-Press **Play tone** to sound the note to tune to, and **Stop tone** to end it. Choose the note with the note and octave boxes (octaves 0 to 8) or, for an instrument, a string.
+**Long tone** sounds the note on the wheel, held at the A4 you set; press **Stop tone** to end it. **Strike** sounds it once and lets it die away. The two buttons are the same width.
 
-**Tune.** The list after **Tune** chooses what you tune: *Any note* tunes whatever you play. *Guitar*, *Bass guitar*, *Ukulele*, *Violin*, *Viola* and *Cello* list their open strings in standard tuning; pick a string and its note is chosen for you.
+**Tuning for.** The list chooses what you tune: *Any note* tunes whatever you play, with the wheel. *Guitar*, *Bass guitar*, *Ukulele*, *Violin*, *Viola* and *Cello* list their open strings in standard tuning; pick a string and its note is chosen for you, and the wheel turns to it.
 
-**Strike.** **Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the instrument's own sound when your soundfont has it (a guitar for the guitar's strings), otherwise as a pure tone.
+**Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the sound chosen under *Instrument* when there is one, otherwise the instrument's own sound when your soundfont has it, otherwise as a pure tone.
 
-**Played as.** The list after **Played as** gives the held tone its sound: the pure sine wave, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the pure tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
+**Instrument.** The list after **Instrument** gives the held tone its sound: the pure sine wave, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the pure tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
 
-## Fixed mode
+## Goal note
 
-Tick **Compare with the chosen note** and the needle measures how far you are from the chosen note or string, rather than from the nearest note. It is the way to tune a string that is very far out: you see how much to turn the peg, instead of a different note's name.
+Tick **Set as goal note** and the wheel locks on the note it shows: its buttons and slides stop moving it, and the needle measures how far you are from that note or string, rather than from the nearest note. The green band is 5 cents either side of the goal. Untick it and the wheel turns to the note you play, and the needle shows the cents from that note. It is the way to tune a string that is very far out: you see how much to turn the peg, instead of a different note's name.
 
 ## The reference pitch
 
