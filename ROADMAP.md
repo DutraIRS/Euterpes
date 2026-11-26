@@ -201,6 +201,18 @@ next steps, to be agreed with the user:
   presets) in playback and in WAV and MP3 export; the drop-up rewrites the label and Undo takes
   it back; UI tests cover the table and the drop-up; docs/soundfonts.md and docs/playback.md say
   how.
+- [ ] **B14 Record a practice session** (user, 2026-11-26). A practice run can be kept and
+  watched again. *Capture:* the accompaniment as the program plays it, the microphone (when
+  listening) and the notes you play with their verdicts, all timed on one clock, kept in the
+  piece's folder beside the library data, never in the score. *Replay:* a Replay page with play,
+  pause and scrub; the score's effects and shadows run as they did live; a list of the marks
+  (wrong, early, late, missed) jumps the cursor to each one. *Export:* audio (WAV, MP3) of the
+  mix of accompaniment and microphone, and optionally video: the score frames with the same
+  effects, muxed with that audio through ffmpeg when it is installed. Each take can be named,
+  deleted, and exported on its own. *Done when:* a run recorded with the microphone replays with
+  its marks in place, the mistake list jumps to each, WAV export matches the live sound in a
+  test, and docs/practice.md says how to record, replay and export. The core stays pure: capture
+  and encoding go through ports with fakes in tests.
 - [ ] **B12 Follow me (M8):** the tempo follows the player, and chords are checked by microphone.
 - [ ] **B10 Listening beyond one voice:** the player plays a few notes and chords to calibrate,
   then the microphone and recordings are split into several notes at once. Today the
@@ -462,4 +474,4 @@ For structured metadata, short directives, and file references, no-op macros are
 
 go over each page and subpath in the application and evaluate critically the design, accessibility, ux etc. could you understand it if you where an old music teacher with limited tech skills? then draft an anti-regression document detailing in excrutiating detail how each element should behave, how interactions should work, and what the expected outcomes are for every possible user action. this document should serve as a reference to ensure that future changes do not break the established user experience. (UML?)
 
-an option to record a practice session, replay to watch for mistakes, and optionally export in audio or video (accompaniment + microphone capture + the scores effects live)
+(groomed into B14 in section 5, 2026-11-26)
