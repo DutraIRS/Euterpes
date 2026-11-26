@@ -6,7 +6,7 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtGui import QFont, QFontMetrics
 
-from euterpes.ui.palette import GROUPS, ICON_PIXELS, symbol_pixmap
+from euterpes.ui.palette import GROUPS, ICON_PIXELS, Palette, symbol_pixmap
 from euterpes.ui.score_view import load_music_font
 
 SMUFL = {
@@ -53,7 +53,9 @@ def test_every_glyph_is_in_the_bundled_font_and_draws_ink(qt):
     font = QFont(load_music_font())
     metrics = QFontMetrics(font)
     for symbol in SYMBOLS.values():
-        if symbol.command in ("text",) or "/" in symbol.glyph or symbol.glyph == "…":
+        # the interface's letters or emoji, not the music font's glyphs
+        own_font = symbol.command in ("text", "emoji", "scribble")
+        if own_font or "/" in symbol.glyph or symbol.glyph == "…":
             continue
         music = [c for c in symbol.glyph if ord(c) > 127]  # a plain "!" is any font's
         assert all(metrics.inFontUcs4(ord(c)) for c in music), symbol.command
@@ -65,3 +67,26 @@ def test_every_glyph_is_in_the_bundled_font_and_draws_ink(qt):
             if image.pixelColor(x, y).alpha() > 0
         )
         assert ink > 5, f"{symbol.command} draws nothing"
+
+
+def test_the_emoji_button_offers_the_emoji_tab_and_writes_the_pick(qt):
+    palette = Palette(load_music_font())
+    received = []
+    palette.chosen.connect(received.append)
+    button = next(b for b in palette._buttons if b.symbol.command == "emoji")
+
+    button.click()
+
+    picker = palette._emoji_picker
+    assert picker is not None and picker.isVisible()
+    assert picker.tabs.tabText(picker.tabs.currentIndex()) == "Emoji"
+    picker.chosen.emit("🎵")
+    assert received == ["text 🎵"]
+    assert not picker.isVisible()
+
+
+def test_the_scribble_button_is_greyed_until_scribbling_is_written(qt):
+    palette = Palette(load_music_font())
+    button = next(b for b in palette._buttons if b.symbol.command == "scribble")
+    assert not button.isEnabled()
+    assert "coming soon" in button.toolTip()

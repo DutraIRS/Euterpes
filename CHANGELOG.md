@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **The Marks tab's "Signs" group is now "Annotations", with an emoji button** (user report:
+  confusing labels). Beside the breath mark and the text mark, an *Emoji* button opens the emoji
+  grid and writes the pick above the note; a greyed *Scribble* button holds the place of freehand
+  drawing until it is written. To check: Marks ▸ Annotations, click 😀 and pick one.
 - **Name, order and remove staves from the Instruments window** (user report: the instruments
   part of the ribbon was too small). The window the Instruments tab opens (its button now reads
   *Instruments…*) gains **Move up**, **Move down**, **Rename…** and **Remove** for the chosen

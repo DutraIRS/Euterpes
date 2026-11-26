@@ -247,7 +247,7 @@ def test_the_ball_rests_against_the_wall_on_a_click_and_paints_lit_walls(qt):
 
 def test_clicking_the_slider_track_jumps_to_that_tempo(qt):
     from PySide6.QtCore import QPointF
-    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtGui import QMouseEvent, QPointingDevice
 
     from euterpes.ui.metronome_page import JumpSlider
 
@@ -255,12 +255,15 @@ def test_clicking_the_slider_track_jumps_to_that_tempo(qt):
     slider.setRange(40, 240)
     slider.resize(200, 30)
     slider.setValue(40)
+    local = QPointF(170, 15)
     event = QMouseEvent(
         QMouseEvent.Type.MouseButtonPress,
-        QPointF(170, 15),
+        local,
+        slider.mapToGlobal(local.toPoint()),
         Qt.MouseButton.LeftButton,
         Qt.MouseButton.LeftButton,
         Qt.KeyboardModifier.NoModifier,
+        QPointingDevice.primaryPointingDevice(),
     )
     slider.mousePressEvent(event)
     assert slider.value() > 180

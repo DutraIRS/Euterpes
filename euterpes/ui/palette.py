@@ -49,7 +49,7 @@ from euterpes.core.symbols import GROUPS, KEYS, Symbol, SymbolGroup
 from euterpes.i18n import _
 from euterpes.ui import icons, theme
 from euterpes.ui.score_view import SYMBOL_MIME
-from euterpes.ui.symbol_picker import TextMarkDialog
+from euterpes.ui.symbol_picker import SYMBOL_SETS, SymbolPicker, TextMarkDialog
 from euterpes.ui.tempo_dialog import TempoDialog
 
 if TYPE_CHECKING:
@@ -57,6 +57,9 @@ if TYPE_CHECKING:
 
 ICON_PIXELS = 26
 """The size of a symbol's button icon, in pixels at 100 % scaling."""
+
+COMING_SOON = ("scribble",)
+"""Commands whose buttons show, greyed, until what they promise is written."""
 
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
@@ -79,9 +82,15 @@ def symbol_pixmap(music_font: str, symbol: Symbol, pixels: int, ratio: float) ->
         _centred(painter, top, QRectF(0, 0, pixels, pixels / 2))
         _centred(painter, bottom, QRectF(0, pixels / 2, pixels, pixels / 2))
     else:
-        if symbol.glyph.isascii():  # words such as "Fine": the interface's letters, as a direction
+        if symbol.glyph.isascii() or not all(
+            QFontMetricsF(font).inFontUcs4(ord(char))
+            for char in symbol.glyph
+            if not char.isspace()
+        ):
+            # Words such as "Fine", and what the music font has not, as emoji: the interface's.
+            italic = symbol.glyph.isascii()
             font = QFont(painter.font())
-            font.setItalic(True)
+            font.setItalic(italic)
         font.setPixelSize(round(pixels * 0.72))
         painter.setFont(font)
         _centred(painter, symbol.glyph, QRectF(0, 0, pixels, pixels))
@@ -243,6 +252,7 @@ class Palette(QObject):
             (group, [self._button(symbol) for symbol in group]) for group in GROUPS
         ]
         """Each group of symbols with its buttons."""
+        self._emoji_picker: SymbolPicker | None = None
         self.refresh_icons()
 
     def fill(self, pages: Mapping[str, RibbonPage]) -> None:
@@ -255,6 +265,7 @@ class Palette(QObject):
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)
+        button.setEnabled(symbol.command not in COMING_SOON)
         if symbol.command.startswith("value "):
             button.setCheckable(True)
             self._values.addButton(button, int(symbol.command.split()[1]))
@@ -265,6 +276,9 @@ class Palette(QObject):
         return button
 
     def _clicked(self, command: str) -> None:
+        if command == "emoji":
+            self._offer_emoji()
+            return
         if command.startswith("value "):
             self.set_value(int(command.split()[1]))
         if command == "time other":
@@ -321,6 +335,23 @@ class Palette(QObject):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
         return f"text {dialog.text()}"
+
+    def _offer_emoji(self) -> None:
+        """Open the emoji grid under its button; a click writes the emoji above the note."""
+        if self._emoji_picker is None:
+            picker = SymbolPicker(self._dialog_parent())
+            emoji = next(i for i, (name, _chars) in enumerate(SYMBOL_SETS) if name == "Emoji")
+            picker.tabs.setCurrentIndex(emoji)
+            picker.chosen.connect(self._emoji_chosen)
+            self._emoji_picker = picker
+        button = next(b for b in self._buttons if b.symbol.command == "emoji")
+        self._emoji_picker.move(button.mapToGlobal(button.rect().bottomLeft()))
+        self._emoji_picker.show()
+
+    def _emoji_chosen(self, char: str) -> None:
+        """An emoji was picked in the grid: write it above the note, as the text mark would."""
+        self._emoji_picker.close()
+        self.chosen.emit(f"text {char}")
 
     @property
     def value(self) -> int | None:
