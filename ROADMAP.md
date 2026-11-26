@@ -124,12 +124,21 @@ is in the CHANGELOG entry named.
 
 ## 3. Writing on the staff
 
-- [ ] **A22 Clutter in dense music** (user, 2026-11-22, Clair de lune bars 9 to 20). Done so
-  far: rests clear of other voices, stem directions read, tempo marks above high notes. Left:
-  Debussy's diminuendo hairpin between the staves (bars 13 and 14) must clear the notes that
-  cross into that space; the mid-bar bass clef in bar 16 overlaps the *pp*; and collision checks
-  for words, dynamics and tuplet numbers in general. *Done when* a screenshot of that page shows
-  no collisions and a test asserts none there.
+- [ ] **A22 Collisions between marks and notes** (user, 2026-11-22 and 2026-11-26). Clair de
+  lune bars 9 to 20 and a *ff* over another mark show the same cause: Euterpes' own engraver
+  (`euterpes/core/engraving`) places each word, dynamic, hairpin, clef and tuplet number at a
+  fixed offset from its note and never checks the result, so LilyPond's collision handling does
+  not apply. Done so far: rests clear of other voices, stem directions read, tempo marks above
+  high notes. To do, in this order:
+  1. Give every drawn item a bounding box (a rectangle in staff spaces) in the layout.
+  2. Find overlaps between boxes of marks, notes, rests, clefs and staff lines, per system.
+  3. Move the mark that overlaps first (up or down, a few spaces at a time), then the next, until
+     nothing overlaps or the mark is as far as it may go; report what could not be placed.
+  4. Specific fixes: Debussy's diminuendo between the staves (bars 13 and 14) clears the notes
+     that cross into that space; the mid-bar bass clef in bar 16 no longer covers the *pp*.
+  *Done when* a screenshot of Clair de lune bars 9 to 20 and a *ff* over a busy note show no
+  overlaps, and a test asserts no overlapping boxes on the golden pieces. The check reads the
+  layout only; the score text is never changed by it.
 - [ ] **A5 Voices and instruments, one at a time.** Choose the voice to write in; select, show
   or play alone, edit, save, export and import each voice or instrument on its own. *Done when*
   UI tests write into a second voice, export one instrument of a two-instrument score and import
