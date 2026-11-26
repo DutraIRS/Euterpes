@@ -6,7 +6,7 @@ Open **Tuner** (**Ctrl+3**).
 
 ## Tune by needle
 
-The note wheel at the top shows the note to tune to. Its middle note is the one chosen; the notes a semitone either side sit at 45°, so the next one is in sight. Slide it with the mouse, the arrow keys (left and right a semitone, up and down an octave), or the four buttons beside it: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave, with the other spelling after a slash: *C4/B♯3*, *C♯4/D♭4*. In solfège the names are in solfège.
+The tuner is one dial. Its outer ring is a wheel of notes: the note in the visor at the top is the one to tune to, and the notes a semitone either side sit at 45°, so the next one is in sight. Turn it by dragging the ring, by clicking a note beside the visor, with the arrow keys (left and right a semitone, up and down an octave), or with the round buttons at the sides: *‹‹* down an octave, *‹* down a semitone, *›* up a semitone, *››* up an octave. Each note shows its name and octave with its other spelling: *C4 / B♯3*, *C♯4 / D♭4*. In solfège the names are in solfège. Inside the wheel, the needle shows the cents, and the round **Listen** button sits in the middle.
 
 Press **Listen** and play one note at a time. The tuner shows:
 

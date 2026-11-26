@@ -8,19 +8,16 @@ numbers.
 
 from __future__ import annotations
 
-import math
-
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QFont, QPainter, QPainterPath, QPaintEvent, QPen
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
-    QGroupBox,
+    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -28,9 +25,7 @@ from PySide6.QtWidgets import (
 from euterpes import settings
 from euterpes.core.frames import PitchFrame
 from euterpes.core.tuning import (
-    IN_TUNE_CENTS,
     STRINGS,
-    TunerReading,
     TuningLog,
     frequency_of,
     note_name,
@@ -40,124 +35,18 @@ from euterpes.core.tuning import (
 from euterpes.dsp.sf2 import SoundfontError
 from euterpes.dsp.tone import STRIKE_SECONDS, ReferenceTone
 from euterpes.i18n import N_, _
-from euterpes.ui import names, soundfonts, theme
+from euterpes.ui import names, soundfonts
 from euterpes.ui.tuner_charts import TuningChart, session_text
-from euterpes.ui.volvelle import Volvelle
-
-SWEEP_DEGREES = 50.0
-"""How far the needle leans at 50 cents."""
+from euterpes.ui.tuner_dial import ListenButton, StepButton, TunerDial
 
 EASING = 0.35
 """How far the needle moves towards a new reading at each frame: steady, but quick."""
 
+CARD_WIDTH = 1040
+"""The widest the page's cards grow, in pixels."""
+
 HOLD_FRAMES = 40
 """Frames of silence before the last note fades from the display."""
-
-NEEDLE_FROM = 0.72
-"""Where the needle starts, as a share of the arc's radius: outside the note and the cents."""
-
-
-class TunerGauge(QWidget):
-    """An arc from -50 to +50 cents with a needle, and the note in the middle."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setMinimumSize(280, 140)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.reading: TunerReading | None = None
-        self.needle = 0.0
-        """The cents the needle shows, eased towards the reading."""
-
-    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
-        """Paint the scale, the needle and the note."""
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        current = theme.current()
-        radius = min(self.width() / 2.2, self.height() / 1.35)
-        centre = QPointF(self.width() / 2, self.height() * 0.08 + radius)
-        self._scale(painter, centre, radius)
-        in_tune = self.reading is not None and abs(self.needle) <= IN_TUNE_CENTS
-        colour = current.q("success" if in_tune else "accent")
-        if self.reading is None:
-            colour = current.q("text_muted")
-        angle = math.radians(max(min(self.needle, 50.0), -50.0) / 50.0 * SWEEP_DEGREES)
-
-        def along(share: float) -> QPointF:
-            return QPointF(
-                centre.x() + radius * share * math.sin(angle),
-                centre.y() - radius * share * math.cos(angle),
-            )
-
-        # The needle sweeps the outer ring only, so it never crosses the note's name.
-        painter.setPen(
-            QPen(colour, max(3.0, radius / 45), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-        )
-        painter.drawLine(along(NEEDLE_FROM), along(0.97))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(colour)
-        painter.drawEllipse(along(NEEDLE_FROM), radius / 40, radius / 40)
-        self._note(painter, centre, radius, colour)
-        painter.end()
-
-    def _scale(self, painter: QPainter, centre: QPointF, radius: float) -> None:
-        current = theme.current()
-        box = QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius)
-        zone = QPainterPath()
-        zone.arcMoveTo(box, 90 - IN_TUNE_CENTS / 50 * SWEEP_DEGREES)
-        zone.arcTo(
-            box, 90 - IN_TUNE_CENTS / 50 * SWEEP_DEGREES, 2 * IN_TUNE_CENTS / 50 * SWEEP_DEGREES
-        )
-        painter.setPen(
-            QPen(current.q("success"), radius / 16, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
-        )
-        painter.drawPath(zone)
-        for cents in range(-50, 51, 10):
-            angle = math.radians(cents / 50 * SWEEP_DEGREES)
-            inner = radius * (0.86 if cents % 50 else 0.82)
-            painter.setPen(QPen(current.q("text_secondary"), 1.5 if cents else 2.5))
-            painter.drawLine(
-                QPointF(centre.x() + inner * math.sin(angle), centre.y() - inner * math.cos(angle)),
-                QPointF(
-                    centre.x() + radius * math.sin(angle), centre.y() - radius * math.cos(angle)
-                ),
-            )
-        font = QFont()
-        font.setPixelSize(max(10, int(radius / 14)))
-        painter.setFont(font)
-        painter.setPen(current.q("text_muted"))
-        for cents, text in ((-50, "−50"), (50, "+50")):
-            angle = math.radians(cents / 50 * SWEEP_DEGREES)
-            spot = QPointF(
-                centre.x() + radius * 1.08 * math.sin(angle),
-                centre.y() - radius * 1.08 * math.cos(angle),
-            )
-            painter.drawText(
-                QRectF(spot.x() - 30, spot.y() - 12, 60, 24), Qt.AlignmentFlag.AlignCenter, text
-            )
-
-    def _note(self, painter: QPainter, centre: QPointF, radius: float, colour) -> None:  # type: ignore[no-untyped-def]
-        current = theme.current()
-        name_font = QFont()
-        name_font.setPixelSize(max(18, int(radius / 3.2)))
-        name_font.setBold(True)
-        painter.setFont(name_font)
-        painter.setPen(current.q("text") if self.reading else current.q("text_muted"))
-        name = names.display(f"{self.reading.name}{self.reading.octave}") if self.reading else "–"
-        area = QRectF(centre.x() - radius, centre.y() - radius * 0.62, 2 * radius, radius * 0.4)
-        painter.drawText(area, Qt.AlignmentFlag.AlignCenter, name)
-        if self.reading is None:
-            return
-        detail = QFont()
-        detail.setPixelSize(max(11, int(radius / 11)))
-        painter.setFont(detail)
-        painter.setPen(colour)
-        cents = f"{self.needle:+.0f} ¢"
-        painter.drawText(
-            QRectF(centre.x() - radius, centre.y() - radius * 0.24, 2 * radius, radius * 0.16),
-            Qt.AlignmentFlag.AlignCenter,
-            f"{cents}   ·   {self.reading.frequency:.1f} Hz",
-        )
-
 
 INSTRUMENTS = {
     "chromatic": N_("Any note"),
@@ -189,12 +78,12 @@ class TunerPage(QWidget):
         super().__init__(parent)
         self.setObjectName("Page")
         self.tone = tone or ReferenceTone()
-        self.gauge = TunerGauge()
+        self._listen = ListenButton(_("Listen"))
+        self.gauge = TunerDial(self._listen)
+        self._wheel = self.gauge
         self.chart = TuningChart()
         self.log = TuningLog()
-        self._wheel = Volvelle()
-        self._steps: list[QPushButton] = []
-        self._listen = QPushButton(_("Listen"))
+        self._steps: list[StepButton] = []
         self._fixed = QCheckBox(_("Set as goal note"))
         self._reference = QDoubleSpinBox()
         self._instrument = QComboBox()
@@ -216,27 +105,14 @@ class TunerPage(QWidget):
 
     def _build(self) -> None:
         column = QVBoxLayout(self)
-        column.setContentsMargins(24, 18, 24, 12)
+        column.setContentsMargins(24, 14, 24, 8)
+        column.setSpacing(10)
         title = QLabel(_("Tuner"))
         title.setProperty("role", "title")
         column.addWidget(title)
-        column.addLayout(self._goal_row())
-        self._wheel.chosen.connect(self._wheel_moved)
-        column.addWidget(self._wheel)
-        column.addLayout(self._step_row())
-        column.addWidget(self.gauge, 3)
-        self._listen.setProperty("accent", True)
-        self._listen.setCheckable(True)
-        self._listen.setMinimumHeight(52)
-        self._listen.toggled.connect(self._toggled)
-        column.addWidget(self._listen)
-        column.addWidget(self._group(_("Reference tone"), self._target_row(), self._tone_row()))
-        heading = QLabel(_("This session"))
-        heading.setProperty("role", "subtitle")
-        column.addWidget(heading)
-        column.addWidget(self.chart, 2)
-        self._summary.setProperty("role", "secondary")
-        column.addWidget(self._summary)
+        column.addWidget(self._centred(self._dial_card()), 5)
+        column.addWidget(self._centred(self._tone_card()))
+        column.addWidget(self._centred(self._chart_card()), 2)
         caption = QLabel(
             _("Sound is analysed on this computer while the tuner listens, and never stored.")
         )
@@ -245,60 +121,88 @@ class TunerPage(QWidget):
         column.addWidget(caption)
 
     @staticmethod
-    def _group(title: str, *rows: QHBoxLayout | QVBoxLayout) -> QGroupBox:
-        """A captioned box round rows of controls that belong together."""
-        box = QGroupBox(title)
-        inside = QVBoxLayout(box)
-        for row in rows:
-            inside.addLayout(row)
-        return box
-
-    def _goal_row(self) -> QHBoxLayout:
-        """The goal note's check mark, and A4 beside it."""
-        row = QHBoxLayout()
+    def _centred(card: QFrame) -> QWidget:
+        """A card in the middle of the page, no wider than reads comfortably."""
+        holder = QWidget()
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        card.setMaximumWidth(CARD_WIDTH)
         row.addStretch(1)
+        row.addWidget(card, 1000)
+        row.addStretch(1)
+        return holder
+
+    @staticmethod
+    def _card() -> tuple[QFrame, QGridLayout]:
+        card = QFrame()
+        card.setObjectName("Card")
+        grid = QGridLayout(card)
+        grid.setContentsMargins(16, 10, 16, 12)
+        return card, grid
+
+    def _dial_card(self) -> QFrame:
+        """The dial, its step buttons at the sides, the goal and A4 in the lower corners."""
+        card, grid = self._card()
+        self.gauge.chosen.connect(self._wheel_moved)
+        self._listen.toggled.connect(self._toggled)
+        sides = (
+            ((-12, _("Down an octave")), (-1, _("Down a semitone"))),
+            ((1, _("Up a semitone")), (12, _("Up an octave"))),
+        )
+        for column, pair in zip((0, 2), sides, strict=True):
+            row = QHBoxLayout()
+            row.addStretch(1)
+            for semitones, tip in pair:
+                button = StepButton(semitones, tip)
+                button.clicked.connect(lambda _checked=False, s=semitones: self.gauge.step(s))
+                self._steps.append(button)
+                row.addWidget(button)
+            row.addStretch(1)
+            grid.addLayout(row, 0, column, Qt.AlignmentFlag.AlignVCenter)
+        grid.addWidget(self.gauge, 0, 1, 2, 1)
         self._fixed.setToolTip(
             _("Lock the wheel on the note it shows, and measure the sound against that note")
         )
         self._fixed.setChecked(settings.get(settings.TUNER_FIXED))
         self._fixed.toggled.connect(self._goal_toggled)
-        row.addWidget(self._fixed)
-        row.addSpacing(24)
-        row.addWidget(QLabel(_("A4 =")))
+        grid.addWidget(self._fixed, 1, 0, Qt.AlignmentFlag.AlignCenter)
+        tuning = QHBoxLayout()
+        tuning.addStretch(1)
+        tuning.addWidget(QLabel(_("A4 =")))
         self._reference.setRange(400.0, 480.0)
         self._reference.setDecimals(1)
         self._reference.setSingleStep(1.0)
         self._reference.setSuffix(" Hz")
         self._reference.setValue(settings.get(settings.TUNER_REFERENCE))
         self._reference.valueChanged.connect(self._reference_changed)
-        row.addWidget(self._reference)
-        row.addStretch(1)
-        return row
+        tuning.addWidget(self._reference)
+        tuning.addStretch(1)
+        grid.addLayout(tuning, 1, 2)
+        grid.setColumnStretch(1, 1)
+        grid.setRowStretch(0, 1)
+        return card
 
-    def _step_row(self) -> QHBoxLayout:
-        """Four buttons beside the wheel: an octave, then a semitone, either way."""
-        row = QHBoxLayout()
-        row.addStretch(1)
-        for text, tip, steps in (
-            ("‹‹", _("Down an octave"), -12),
-            ("‹", _("Down a semitone"), -1),
-            ("›", _("Up a semitone"), 1),
-            ("››", _("Up an octave"), 12),
-        ):
-            button = QPushButton(text)
-            button.setToolTip(tip)
-            button.setAccessibleName(tip)
-            button.clicked.connect(lambda _checked=False, s=steps: self._wheel.step(s))
-            self._steps.append(button)
-            row.addWidget(button)
-        row.addStretch(1)
-        return row
-
-    def _target_row(self) -> QHBoxLayout:
-        """What to tune: any note, or an instrument with a button for each of its strings."""
-        row = QHBoxLayout()
-        row.addStretch(1)
-        row.addWidget(QLabel(_("Tuning for")))
+    def _tone_card(self) -> QFrame:
+        """The reference tone: its instrument and two buttons, and what is being tuned."""
+        card, grid = self._card()
+        grid.setHorizontalSpacing(10)
+        grid.addWidget(QLabel(_("Instrument (soundfont)")), 0, 0, 1, 2)
+        self._sound.setAccessibleName(_("Instrument of the tone"))
+        self._sound.setToolTip(_("What the reference tone sounds like"))
+        self._sound.activated.connect(self._sound_chosen)
+        grid.addWidget(self._sound, 1, 0, 1, 2)
+        self._play.setCheckable(True)
+        self._play.setToolTip(_("Hold the note on the wheel at the tuning of A4"))
+        self._play.toggled.connect(self._play_toggled)
+        self._strike.setToolTip(_("Sound the note on the wheel once, dying away"))
+        self._strike.clicked.connect(self.strike)
+        self._struck.setSingleShot(True)
+        self._struck.setInterval(round(STRIKE_SECONDS * 1000))
+        self._struck.timeout.connect(self._strike_done)
+        for column, button in enumerate((self._play, self._strike)):
+            button.setMinimumSize(140, 34)
+            grid.addWidget(button, 2, column)
+        grid.addWidget(QLabel(_("Tuning for")), 0, 3)
         self._instrument.setToolTip(
             _("What to tune: any note, or an instrument, with a button for each string")
         )
@@ -308,39 +212,27 @@ class TunerPage(QWidget):
         chosen = self._instrument.findData(settings.get(settings.TUNER_INSTRUMENT))
         self._instrument.setCurrentIndex(max(chosen, 0))
         self._instrument.currentIndexChanged.connect(self._instrument_changed)
-        row.addWidget(self._instrument)
+        grid.addWidget(self._instrument, 1, 3, Qt.AlignmentFlag.AlignLeft)
         QHBoxLayout(self._strings).setContentsMargins(0, 0, 0, 0)
-        row.addWidget(self._strings)
-        row.addStretch(1)
-        return row
-
-    def _tone_row(self) -> QVBoxLayout:
-        """The tone: held or struck, at equal width, and the instrument it sounds like."""
-        column = QVBoxLayout()
-        buttons = QHBoxLayout()
-        self._play.setCheckable(True)
-        self._play.setProperty("tone", "go")
-        self._play.setToolTip(_("Hold the note on the wheel at the tuning of A4"))
-        self._play.toggled.connect(self._play_toggled)
-        self._strike.setToolTip(_("Sound the note on the wheel once, dying away"))
-        self._strike.clicked.connect(self.strike)
-        self._struck.setSingleShot(True)
-        self._struck.setInterval(round(STRIKE_SECONDS * 1000))
-        self._struck.timeout.connect(self._strike_done)
-        buttons.addWidget(self._play, 1)
-        buttons.addWidget(self._strike, 1)
-        column.addLayout(buttons)
-        choice = QHBoxLayout()
-        choice.addStretch(1)
-        choice.addWidget(QLabel(_("Instrument")))
-        self._sound.setAccessibleName(_("Instrument of the tone"))
-        self._sound.setToolTip(_("What the reference tone sounds like"))
-        self._sound.activated.connect(self._sound_chosen)
-        choice.addWidget(self._sound)
-        choice.addStretch(1)
-        column.addLayout(choice)
+        grid.addWidget(self._strings, 2, 3, Qt.AlignmentFlag.AlignLeft)
+        grid.setColumnMinimumWidth(2, 24)
+        grid.setColumnStretch(3, 1)
         self.refresh_sounds()
-        return column
+        return card
+
+    def _chart_card(self) -> QFrame:
+        """How the tuning went over this session."""
+        card, grid = self._card()
+        heading = QLabel(_("Tuning evolution"))
+        heading.setProperty("role", "subtitle")
+        heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        grid.addWidget(heading, 0, 0)
+        grid.addWidget(self.chart, 1, 0)
+        self._summary.setProperty("role", "secondary")
+        self._summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        grid.addWidget(self._summary, 2, 0)
+        grid.setRowStretch(1, 1)
+        return card
 
     # The tone ---------------------------------------------------------------------------
 
@@ -437,7 +329,6 @@ class TunerPage(QWidget):
     def _lock(self, on: bool) -> None:
         """Set on a goal note, the wheel stays on it and its buttons stop moving it."""
         self._wheel.locked = on
-        self._wheel.setCursor(Qt.CursorShape.ArrowCursor if on else Qt.CursorShape.OpenHandCursor)
         for button in self._steps:
             button.setEnabled(not on)
 

@@ -38,7 +38,7 @@ def test_the_dragged_note_the_keys_and_the_lists_name_notes_in_solfege(qt):
 
 
 def test_the_tuner_wheel_shows_its_notes_in_solfege_and_back(qt):
-    from euterpes.ui.volvelle import label
+    from euterpes.ui.tuner_dial import label
 
     assert label(69) == "A4"
     _solfege()

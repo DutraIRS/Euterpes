@@ -1,6 +1,6 @@
 """The tuner's charts: cents off over this session, and how in tune each past session was.
 
-Both are single series, named by their titles: the session line in the accent colour over a
+Both are single series, named by their titles: a dot for each reading over a
 band in the success colour that marks the in-tune zone (labelled, never colour alone), and the
 past sessions as bars of their in-tune share. The session line spans the whole session, from
 its first reading on the left to now on the right, so a slow drift over twenty minutes shows
@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from euterpes.core.tuning import IN_TUNE_CENTS, SessionSummary
@@ -22,8 +22,8 @@ from euterpes.ui import theme
 MIN_SPAN_SECONDS = 60.0
 """The width of the chart stands for at least a minute: the first seconds do not stretch."""
 
-GAP_POINTS = 2.5
-"""A pause longer than this many chart points breaks the line: silence is not a slope."""
+DOT = 2.6
+"""The radius of a reading's dot, in pixels."""
 
 _LEFT, _RIGHT, _TOP, _BOTTOM = 40.0, 10.0, 10.0, 8.0
 _TIME_ROW = 14.0
@@ -50,7 +50,7 @@ class TuningChart(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumHeight(90)
+        self.setMinimumHeight(140)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setMouseTracking(True)
         self._readings: Sequence[tuple[float, float]] = ()
@@ -87,44 +87,48 @@ class TuningChart(QWidget):
         band.setAlpha(46)
         top, bottom = self._y(area, IN_TUNE_CENTS), self._y(area, -IN_TUNE_CENTS)
         painter.fillRect(QRectF(area.left(), top, area.width(), bottom - top), band)
-        painter.setPen(QPen(current.q("border"), 1))
-        painter.drawLine(
-            QPointF(area.left(), area.center().y()), QPointF(area.right(), area.center().y())
-        )
+        self._grid(painter, area)
         painter.setPen(current.q("text_muted"))
         for cents, label in ((50, "+50 ¢"), (0, "0"), (-50, "−50 ¢")):
             spot = QRectF(0, self._y(area, cents) - 8, _LEFT - 6, 16)
             painter.drawText(
                 spot, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, label
             )
-        painter.drawText(  # the band's label, at the start: the line runs in from the right
-            QRectF(area.left() + 4, top - 16, 120, 14),
+        painter.drawText(  # the band's label, in the top corner, clear of the readings
+            QRectF(area.left() + 4, area.top(), 160, 14),
             Qt.AlignmentFlag.AlignLeft,
             _("in tune, ±{cents} ¢").format(cents=f"{IN_TUNE_CENTS:.0f}"),
         )
         if not self._readings:
             _empty(painter, area, _("Play a note to start the chart"))
         else:
-            self._line(painter, area)
+            self._dots(painter, area)
             self._times(painter, area)
         painter.end()
 
-    def _line(self, painter: QPainter, area: QRectF) -> None:
-        path = QPainterPath()
-        previous: float | None = None
+    def _dots(self, painter: QPainter, area: QRectF) -> None:
+        """A dot for each reading, in the success colour inside the in-tune zone."""
+        current = theme.current()
+        painter.setPen(Qt.PenStyle.NoPen)
         for seconds, cents in self._readings:
+            painter.setBrush(current.q("success" if abs(cents) <= IN_TUNE_CENTS else "accent"))
             point = QPointF(self._x(area, seconds), self._y(area, cents))
-            if previous is None or seconds - previous > GAP_POINTS * self._slice:
-                path.moveTo(point)
-                path.lineTo(point + QPointF(0.01, 0.0))  # a lone point still shows as a dot
-            else:
-                path.lineTo(point)
-            previous = seconds
-        pen = QPen(theme.current().q("accent"), 2.0)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
-        painter.drawPath(path)
+            painter.drawEllipse(point, DOT, DOT)
+
+    def _grid(self, painter: QPainter, area: QRectF) -> None:
+        """The edges of the in-tune zone, its dashed middle and upright lines to read time by."""
+        current = theme.current()
+        painter.setPen(QPen(current.q("border"), 1))
+        for share in range(1, 8):
+            x = area.left() + share / 8 * area.width()
+            painter.drawLine(QPointF(x, area.top()), QPointF(x, area.bottom()))
+        painter.setPen(QPen(current.q("success"), 1))
+        for cents in (IN_TUNE_CENTS, -IN_TUNE_CENTS):
+            y = self._y(area, cents)
+            painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y))
+        painter.setPen(QPen(current.q("success"), 1, Qt.PenStyle.DashLine))
+        middle = area.center().y()
+        painter.drawLine(QPointF(area.left(), middle), QPointF(area.right(), middle))
 
     def _times(self, painter: QPainter, area: QRectF) -> None:
         """The session's start under the left end, how long it has been under the right."""

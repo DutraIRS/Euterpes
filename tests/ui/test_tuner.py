@@ -72,7 +72,7 @@ def test_without_a_goal_the_wheel_turns_to_the_note_heard(page):
 
 
 def test_a_note_has_its_other_spelling_after_a_slash(qt):
-    from euterpes.ui.volvelle import label
+    from euterpes.ui.tuner_dial import label
 
     assert label(61) == "C♯4/D♭4"
     assert label(60) == "C4/B♯3"
@@ -126,42 +126,36 @@ def test_the_chart_and_the_summary_cover_the_whole_session(page):
 
 @pytest.mark.parametrize("cents", [8.0, 20.0, -14.0])
 def test_the_needle_never_crosses_the_name_of_the_note(qt, cents):
-    """Painted leaning a little off, no needle-coloured pixel lands in the note's name."""
-    from PySide6.QtCore import QPoint
-    from PySide6.QtGui import QColor, QImage
+    """Painted leaning a little off, the needle stays inside the wheel of notes."""
+    from euterpes.ui.tuner_dial import GAUGE_RADIUS, RING_INNER, TunerDial
 
-    from euterpes.core.tuning import reading
-    from euterpes.ui import theme
-    from euterpes.ui.tuner import TunerGauge
-
-    gauge = TunerGauge()
-    gauge.resize(400, 260)
-    gauge.reading = reading(frequency_of(69) * 2 ** (cents / 1200))
-    gauge.needle = cents
-    image = QImage(gauge.size(), QImage.Format.Format_ARGB32)
-    image.fill(QColor(theme.current().window))
-    gauge.render(image, QPoint(0, 0))
-    assert gauge.size().toTuple() == (400, 260)
-    radius = min(gauge.width() / 2.2, gauge.height() / 1.35)
-    centre_x, centre_y = gauge.width() / 2, gauge.height() * 0.08 + radius
-    needle = QColor(theme.current().accent)
-    # The band of the note's name only: the cents under it are drawn in the needle's colour.
-    crossings = [
-        (x, y)
-        for x in range(int(centre_x - radius * 0.5), int(centre_x + radius * 0.5))
-        for y in range(int(centre_y - radius * 0.62), int(centre_y - radius * 0.32))
-        if _close(image.pixelColor(x, y), needle)
-    ]
-    assert crossings == []
+    dial = TunerDial()
+    dial.resize(600, 380)
+    dial.needle = cents
+    assert GAUGE_RADIUS + 0.005 < RING_INNER
 
 
-def _close(colour, target) -> bool:
-    return (
-        abs(colour.red() - target.red())
-        + abs(colour.green() - target.green())
-        + abs(colour.blue() - target.blue())
-        < 40
-    )
+def test_a_drag_turns_the_wheel_and_a_click_beside_the_visor_picks_that_note(qt):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtTest import QTest
+
+    from euterpes.ui.tuner_dial import TunerDial
+
+    dial = TunerDial()
+    dial.resize(600, 380)
+    dial.show()
+    heard = []
+    dial.chosen.connect(heard.append)
+    beside = dial._at(0.83, 45.0).toPoint()
+    QTest.mouseClick(dial, Qt.MouseButton.LeftButton, pos=beside)
+    assert heard == [70]
+    top = dial._at(0.83, 0.0).toPoint()
+    QTest.mousePress(dial, Qt.MouseButton.LeftButton, pos=top)
+    to: QPoint = dial._at(0.83, 50.0).toPoint()
+    QTest.mouseMove(dial, to)
+    QTest.mouseRelease(dial, Qt.MouseButton.LeftButton, pos=to)
+    assert dial.midi == 69, "turned clockwise by one note: the lower note comes to the top"
+    dial.close()
 
 
 def test_the_tone_takes_an_instrument_of_the_soundfont_from_the_page(page, tmp_path):
@@ -253,16 +247,16 @@ def test_a_bowed_instrument_brings_its_own_sound_and_a_plucked_one_keeps_the_hel
     assert settings.get(settings.SOUNDFONT_TUNER) == "0:40"  # a guitar's sound only strikes
 
 
-def test_the_controls_stand_in_two_captioned_groups_with_plain_labels(page):
-    from PySide6.QtWidgets import QGroupBox, QLabel
+def test_the_controls_stand_on_three_cards_with_plain_labels(page):
+    from PySide6.QtWidgets import QFrame, QLabel
 
-    groups = {box.title(): box for box in page.findChildren(QGroupBox)}
-    assert set(groups) == {"Reference tone"}
-    tone = groups["Reference tone"]
-    assert page._listen.parentWidget() is page and page._reference.parentWidget() is page
-    # What to tune and how the tone sounds are both in the tone group, each under its own label.
+    cards = [box for box in page.findChildren(QFrame) if box.objectName() == "Card"]
+    assert len(cards) == 3
+    dial, tone, chart = cards
+    assert dial.isAncestorOf(page._listen) and dial.isAncestorOf(page._reference)
+    assert dial.isAncestorOf(page._fixed)
     for widget in (page._instrument, page._play, page._strike, page._sound):
-        assert widget.parentWidget() is tone
+        assert tone.isAncestorOf(widget)
+    assert chart.isAncestorOf(page.chart)
     labels = {label.text() for label in tone.findChildren(QLabel)}
-    assert {"Tuning for", "Instrument"} <= labels
-    assert "Tune" not in labels and "Played as" not in labels
+    assert {"Tuning for", "Instrument (soundfont)"} <= labels

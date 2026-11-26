@@ -635,6 +635,8 @@ QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{ image: url({images}/up.png); wid
     height: 9px; }}
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{ image: url({images}/down.png); width: 9px;
     height: 9px; }}
+QFrame#Card {{ background: {surface}; border: 1px solid {border}; border-radius: 10px; }}
+QFrame#Card QLabel, QFrame#Card QCheckBox {{ background: transparent; }}
 QPushButton {{ background: {surface}; border: 1px solid {border};
     border-bottom-color: {border_strong}; border-radius: 4px; padding: 5px 14px;
     min-height: 20px; }}
