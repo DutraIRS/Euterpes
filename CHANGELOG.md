@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Crescendo and decrescendo draw as different hairpins** (user report: both looked like a
+  decrescendo, though the buttons wrote `\<` and `\>`). A crescendo now opens from a point on the
+  left, a decrescendo closes to one on the right. To check: add each from Marks ▸ Hairpins on a
+  note, and look at the staff.
+
 - **The tuner's note wheel and a plainer layout** (user report: the goal note should come first,
   and the note name and octave were two boxes). A volvelle shows the note to tune to in its
   visor, with its neighbours a semitone either side at 45°, named as one element with the other

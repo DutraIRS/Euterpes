@@ -1119,11 +1119,12 @@ class SystemDrawer:
                 continue
             y = self._top(item.staff) + 4.0 + 2.2
             spread = 1.0
-            opening = event.hairpin_start == "cresc"
-            near, far = (y - spread, y + spread) if opening else (y + spread, y - spread)
             gap = 0.7
-            self._add(Line(left, near, right - gap, y, _HAIRPIN, event.id))
-            self._add(Line(left, far, right - gap, y, _HAIRPIN, event.id))
+            for offset in (-spread, spread):
+                if event.hairpin_start == "cresc":  # a point at the left, open at the right
+                    self._add(Line(left, y, right - gap, y + offset, _HAIRPIN, event.id))
+                else:  # open at the left, a point at the right
+                    self._add(Line(left, y + offset, right - gap, y, _HAIRPIN, event.id))
 
     def _trill_spans(self) -> None:
         r"""Draw each trill line of this line of music.
