@@ -1310,6 +1310,7 @@ class MainWindow(QMainWindow):
     def _note_names_changed(self) -> None:
         """Show the notes in the naming system Options chose: the tuner, the keys, the lists."""
         self._tuner.refresh_names()
+        self._keyboard.update()  # the C of each octave, now Do under Solfège
         self._view.update()
 
     def _apply_effect_palette(self) -> None:

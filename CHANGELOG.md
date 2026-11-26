@@ -58,6 +58,9 @@ All notable changes to Euterpes are documented here. The format follows
   takes it away. Setting *p* on the first note and *f* on the last then gives *p* < *f*. To
   check: select a bar, choose each hairpin, then add the dynamics.
 
+- **The piano's C marks follow the note names** (user report: choosing Solfège left them C2 to
+  C7). The on-screen piano now marks each C as Do2 to Do7 under Solfège, at once. To check:
+  Options ▸ General ▸ Note names ▸ Solfège, and look at the piano under the Practice page.
 - **Dynamics never land on notes** (user report: the Rachmaninoff Prelude's *ff* overlapping).
   Dynamics and pedal signs were drawn with their own note, before the other voices and staves
   of the line existed, so they could land on ink still to come — the Prelude's *ppp* sat on the

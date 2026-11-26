@@ -24,7 +24,7 @@ from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from euterpes.core.tuning import note_name
 from euterpes.i18n import _
-from euterpes.ui import theme
+from euterpes.ui import names, theme
 
 LOWEST, HIGHEST = 36, 96
 """The keys shown: C2 to C7, five octaves."""
@@ -130,6 +130,12 @@ class PianoKeyboard(QWidget):
             return colour
         return QColor("#1d1d22") if is_black(pitch) else QColor("#fbfbf8")
 
+    @staticmethod
+    def octave_label(pitch: int) -> str:
+        """The name a C key carries, in the naming system Options chose: C2, or Do2."""
+        name, octave = note_name(pitch)
+        return names.display(f"{name}{octave}")
+
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the white keys, then the black keys over them."""
         painter = QPainter(self)
@@ -144,12 +150,11 @@ class PianoKeyboard(QWidget):
             painter.setBrush(self._fill(pitch))
             painter.drawRoundedRect(rect.adjusted(0.5, -3, -0.5, 0), 3, 3)
             if pitch % 12 == 0:
-                name, octave = note_name(pitch)
                 painter.setPen(QColor("#77777c"))
                 painter.drawText(
                     rect.adjusted(0, 0, 0, -4),
                     Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
-                    f"{name}{octave}",
+                    self.octave_label(pitch),
                 )
         for pitch in range(LOWEST, HIGHEST + 1):
             if is_black(pitch):

@@ -48,6 +48,14 @@ def test_the_tuner_wheel_shows_its_notes_in_solfege_and_back(qt):
     assert label(69) == "A4"
 
 
+def test_the_piano_keys_mark_the_c_in_solfege(qt):
+    from euterpes.ui.keyboard import PianoKeyboard
+
+    assert PianoKeyboard.octave_label(60) == "C4"
+    _solfege()
+    assert PianoKeyboard.octave_label(60) == "Do4"
+
+
 def test_options_chooses_the_names_and_labels_follow_at_once(qt):
     from euterpes.ui.settings_dialog import OptionsDialog
 
