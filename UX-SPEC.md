@@ -17,6 +17,31 @@ A page passes only if all hold:
 6. **Mouse and keyboard reach the same things.** Targets ≥ 32 px; works at 100 % and 150 % scale; colour is never the only signal.
 7. **Failure is explained in one sentence with a next step** (no stack traces, no silent no-ops).
 
+## The four kinds of tool (read this first)
+
+Every button that changes music is **exactly one of four kinds**. The kind decides *what you click first*, *how the button looks*, *what it needs* and *how you stop*. The resting pointer in Edit is **Select**: it only selects, and never changes music.
+
+| Kind | The question it answers | You click first | Then you | The button looks | How it stops | Examples |
+|---|---|---|---|---|---|---|
+| **1. Place** | "Put something **new** here" | the tool | click a position, or drag the icon onto the score | stays **pressed**; the pointer carries the icon's miniature | click the icon again, **Esc**, right-click, or Read | notes, rests, text, chord symbols, lyrics |
+| **2. Mark** (attach to notes that exist) | "Put this **on these notes**" | **selection wins:** with notes selected, the tool (it applies at once); with nothing selected, the tool, then the notes | *point* mark: click or sweep each note. *Span* mark: click the first and last note or drag across, giving **one** mark over the range | flashes when it applies at once; stays pressed when armed | as Place | *point:* staccato, accent, tenuto, fermata, dynamics, fingering, trill sign. *span:* slur/legato, hairpin, pedal, 8va, trill line, tie, glissando |
+| **3. Move** | "**Carry** this note elsewhere" | the tool | drag a note in time and pitch (Shift keeps one axis); the destination is replaced, the origin becomes a rest | stays **pressed** | as Place | Move |
+| **4. Change** | "**Do this** to what is selected" | **select first**, then the button | nothing: it acts at once | **never** stays pressed; greyed with "Select notes first" when nothing is selected | nothing to stop | transpose, longer/shorter, dot, sharp/flat, tuplet, duplicate or clear a bar, time signature, key, repeat, copy, cut, paste, delete |
+
+**To classify a new button, ask in this order:** (1) Does it need a place that does not exist yet? **Place.** (2) Does it attach to notes that already exist, one or many? **Mark** (a *span* if it covers a range). (3) Does it carry a note somewhere else? **Move.** (4) Does it transform a selection with no pointing needed? **Change.** A button must never be two kinds. Every ribbon button is listed under its kind here when ED3 is built.
+
+**"Selection wins" in one line:** *if something is selected, a Mark tool applies to it now; if nothing is selected, it waits for you to point.* To arm a Mark tool while something is selected, press **Esc** first or **Shift+click** the icon. Place, Move and Change never depend on a selection except that Change needs one.
+
+**How you always know:** armed tools stay pressed and the pointer carries their miniature; a **hint line under the ribbon** says the rule in force ("Nothing selected: click a tool, then the notes" / "4 notes selected: tools apply to them"); the **status line** says what just happened or what is armed ("Staccato applied to 4 notes", "Placing: quarter note. Esc to stop").
+
+**Six worked examples.**
+1. *A staccato on one note:* click the note, then Staccato (applies at once). Or click Staccato, then the note (armed; Esc to stop).
+2. *Legato over eight notes:* drag across the eight notes, then Legato. Or click Legato, then drag across them: **one** slur.
+3. *Add a quarter note:* click the Quarter-note icon, click the place on the staff, click more places, then Esc.
+4. *Move a note to beat 3:* click Move, drag the note to beat 3 (the old place becomes a rest), Esc.
+5. *Transpose a bar up a tone:* click the empty space of the bar (the bar is tinted), then Transpose.
+6. *Delete bar 14:* click the empty space of bar 14, press Delete (it goes from every staff; Undo brings it back).
+
 ## 1. Frame (every page)
 
 **Title bar and menus:** File · Edit · View (with Theme of the program / of the score) · Playback · Help. On Windows the menus sit centred in the title row.
@@ -46,7 +71,7 @@ Tabs include **Score** (Instruments group: *Instruments…*, *Add instrument*, *
 - A ribbon can be folded; whole tabs show or hide; a control that cannot apply right now is **greyed with a tooltip saying why**, never silently inert. **Known:** the Legato button seems to do nothing [ROADMAP ED3]: spec it as "applies a slur to the selection, greyed with no selection".
 - At 150 % scale no group clips or overlaps [ROADMAP UI1].
 
-### 2.2 Read and Edit ([ADR 9](docs/adr/009-three-modes.md), accepted)
+### 2.2 Read and Edit ([ADR 9](docs/adr/009-read-and-edit.md), accepted)
 **Read** (default; nothing in it can change the score): scroll, zoom; a click on a note or empty bar space puts the **playback start** there (a thin marker); **Space** plays from it; dragging across bars selects a loop; Practice works here. **Edit** (pencil toggle, key **E**, state always shown): a click selects, and **the start follows the selection**.
 
 | You click (Edit) | Selects | Delete does |
@@ -58,21 +83,21 @@ Tabs include **Score** (Instruments group: *Instruments…*, *Add instrument*, *
 
 Shift extends; Tab / Shift+Tab step to the next / previous note; Esc clears. **The status line always names the selection and what Delete will do.**
 
-**Ribbon: two visibly separate groups.** *Place* (notes, rests, articulations, dynamics, text, chord symbols, fermatas) works by stamping; *Do to the selection* (transpose, length, tie, duplicate bar, time signature) acts at once. Tabs/controls that cannot apply are hidden or greyed with the reason in the tooltip.
+**Tools: four kinds, and "selection wins"** (the full taxonomy is in *The four kinds of tool* above). The resting pointer in Edit is **Select**: it only selects (a drag draws a box); it never moves a note. *Place* (notes, rests, text, chord symbols) always **arms**. *Mark* tools (point: staccato, dynamics, fermata, fingering; span: legato, hairpin, pedal, 8va, trill line): **if notes are selected they apply at once** (button flashes, status "Staccato applied to 4 notes"); **if nothing is selected they arm**, then you click a note (point) or click the first and last note / drag across (span = **one mark over the range**). Shift+click the icon or press Esc first to arm while something is selected. *Move* arms and drags a note in time and pitch (Shift = one axis); destination replaced, origin becomes a rest. *Change* (transpose, length, duplicate bar, time signature, copy, paste, delete) are plain buttons, **greyed with "Select notes first"** when nothing is selected. Armed tools stay pressed with a pointer miniature; Change buttons never stay pressed. A **hint line under the ribbon** says which rule applies now ("Nothing selected: click a tool, then the notes" / "4 notes selected: tools apply to them").
 
 **Placing, one rule:** click the **icon**, then the **position**. (1) The icon stays pressed, the pointer carries a miniature of it, and the status line says what is armed and how to stop. (2) Each click places one item = one Undo; the tool stays armed. (3) Stops on: the same icon again, **Esc**, **right-click**, or **Read**; another icon changes the tool. (4) Sweeping across notes stamps each. (5) A place that cannot take it shows "not here" and the reason.
 **Drag and drop:** press on an icon and move > 4 px: a ghost follows; over the score a preview shows the result; release places **once** and disarms; Esc cancels. Press-release without moving = click (arms).
 **Preview:** the ghost snaps to the exact pitch and slot (with stems) in one frame; after ~150 ms the affected line re-lays out (≤ 50 ms on a 2021 laptop; else ghost only).
 **Keyboard:** armed + arrow keys move between valid targets, **Enter** places. **Touch:** tap arms (badge); press-and-hold previews; lift places.
 
-**Overwrite / Insert** (toggle on the **Insert** key, shown in the status bar and ribbon). *Overwrite* (default): a note replaces the time it covers; the uncovered rest of a note becomes a rest; the bar never changes length; **a note longer than the space left is refused with the reason in the ghost**; Delete on a rest does nothing; marks on a deleted note go with it (Undo restores). *Insert:* a note pushes everything after it forward **in every staff** and bars re-flow (ties over barlines); Delete closes the gap in every staff.
+**Overwrite only.** A placed or moved note replaces the time it covers; the uncovered rest of a note becomes a rest; **the bar never changes length**; **a note longer than the space left is refused with the reason in the ghost**; Delete on a rest does nothing; marks on a deleted note go with it (Undo restores). **Paste** overwrites from the selection start; if it does not fit it is refused with the reason and a button *Insert N bars first*. (There is no Insert/push mode: making room means inserting bars.)
 
 **Chord symbols:** Chord icon, click a note, a text box opens above it; "Am7" + Enter; Tab goes to the next note; Esc cancels; names follow the note-name setting; double-click edits.
 
 **Empty space** in Edit shows a faint ghost grid of rest positions at the current snap (not text) for vertical dragging, cut, copy, paste.
 
 ### 2.3 Bars (Edit)
-**Create:** hover a barline → **⊕** (click inserts an empty bar in every staff); ⊕ after the last bar appends; **Ins** inserts before the selected bar. **Read:** selected bar tinted; status "Bar 14 of 32". **Update:** **Ctrl+D** duplicates, **Alt+←/→** moves, the ribbon changes time signature / key / repeat at that bar, *Clear bar* makes rests. **Delete:** removes it in every staff, closes the gap. Each is one Undo; other bars are untouched; staves stay aligned. Independent of Overwrite/Insert. **Known:** select/delete/duplicate do not work today [ROADMAP ED4].
+**Create:** hover a barline → **⊕** (click inserts an empty bar in every staff); ⊕ after the last bar appends; **Ins** inserts before the selected bar. **Read:** selected bar tinted; status "Bar 14 of 32". **Update:** **Ctrl+D** duplicates, **Alt+←/→** moves, the ribbon changes time signature / key / repeat at that bar, *Clear bar* makes rests. **Delete:** removes it in every staff, closes the gap. Each is one Undo; other bars are untouched; staves stay aligned. **Known:** select/delete/duplicate do not work today [ROADMAP ED4].
 
 ### 2.4 Playback on the score
 - The cursor sits on the note about to sound; during playback it advances exactly with the sound (the picture waits for the sound card's delay, *Picture behind the sound*).

@@ -1,4 +1,4 @@
-# ADR 9: Read and Edit; placing with a stamp; overwrite and insert
+# ADR 9: Read and Edit; tools and stamps; overwrite only
 
 Status: **accepted** (2026-11-26, the user). Replaces the first proposal of three modes (Play, Annotate, Edit).
 The file keeps its old name so earlier links hold.
@@ -34,12 +34,27 @@ Shift extends to a range; **Tab** and **Shift+Tab** move to the next or previous
 selection. A status line always says what is selected and what Delete will do ("Bar 14 of 32 selected: Delete
 removes the bar").
 
-### 3. Two kinds of ribbon buttons, in two visibly separate groups
+### 3. Four kinds of tool, and who goes first: "selection wins"
 
-- **Place** holds things you put somewhere: notes, rests, articulations, dynamics, text, chord symbols, fermatas.
-  They work by **stamping** (section 4).
-- **Do to the selection** holds things you do to what is selected: transpose, change the length, tie, duplicate a
-  bar, change the time signature. Plain buttons that act at once on the selection.
+In Edit the pointer's resting tool is **Select**: a click selects, a drag draws a selection box, and **nothing the
+pointer does at rest ever moves or changes a note**. Every change comes from one of four kinds of ribbon button:
+
+| Kind | Examples | What it needs | How it works |
+|---|---|---|---|
+| **Place** | notes, rests, text, chord symbols | a position | **always arms** (the stamp of section 4) |
+| **Mark** | *point:* staccato, accent, dynamics, fermata, fingering. *Span:* legato/slur, hairpin, pedal, 8va, trill line | notes | **selection wins** (below) |
+| **Move** | the Move tool | a note to carry | arms; drag a note in time and pitch (Shift keeps one axis); the destination is replaced and the origin becomes a rest |
+| **Change** | transpose, length longer/shorter, duplicate a bar, time signature, copy, paste, delete | a selection | plain buttons that act at once; **greyed with "Select notes first" when nothing is selected** |
+
+**Selection wins (Mark tools).** If notes are selected when you click a Mark tool, it **applies to them at once**
+(the button flashes and does not stay pressed; the status line says "Staccato applied to 4 notes"). If **nothing**
+is selected, it **arms**: a point tool then marks each note you click or sweep over; a **span tool makes one mark
+over the whole range**, from the first note you click to the last, or dragged across. To arm with a selection
+present, press **Esc** first or **Shift+click** the icon.
+
+**How you can tell.** Armed tools stay pressed and the pointer carries their miniature; Change buttons never stay
+pressed. A **hint line under the ribbon** always says which rule applies now: *"Nothing selected: click a tool,
+then the notes"*, or *"4 notes selected: tools apply to them"*.
 
 ### 4. Placing: one clear way, two ways to do it
 
@@ -49,7 +64,7 @@ removes the bar").
 2. Each click on the score places **one** item and one Undo. The tool stays armed.
 3. It stops when you **click the same icon again**, press **Esc**, **right-click**, or switch to **Read**. Clicking
    another icon changes the tool.
-4. Sweeping the armed tool across several notes stamps each of them.
+4. Sweeping an armed **point** tool across notes marks each; a **span** tool makes one mark over the sweep (section 3).
 5. A place that cannot take the item shows a "not here" pointer, and the status line gives the reason.
 
 **Drag and drop.** Press on an icon and move more than 4 pixels: a **ghost of the icon** follows the pointer; over
@@ -65,18 +80,17 @@ pause of about 150 ms the **affected line** is laid out again to show the result
 **Touch path** (no hover on a phone). Tap the icon to arm it (the icon stays pressed and a badge shows in the
 corner). **Press and hold** a position to see the preview; **lift** to place. Dragging an icon works as above.
 
-### 5. Overwrite and Insert (the "push" toggle)
+### 5. Overwrite only (Insert was dropped)
 
-A toggle on the **Insert** key, shown in the status bar and the ribbon: **Overwrite** (the default) or **Insert**.
+A placed or moved note covers its time: what was there is replaced, and the uncovered part of a note becomes a
+**rest**. The **bar's length never changes.** A note **longer than the space left in its bar is refused**, with the
+reason in the ghost (tying it over the barline comes later). **Delete on a note leaves a rest of the same length;
+Delete on a rest does nothing.** Marks fixed to a deleted note go with it; Undo brings them back.
+**Paste** overwrites from the start of the selection; if the passage does not fit, it is refused with the reason and
+a button *Insert N bars first*.
 
-- **Overwrite.** A placed note covers its time. What was there is replaced; the part of a note left uncovered
-  becomes a **rest**. The bar's length never changes. A note **longer than the space left in its bar is refused**
-  with the reason in the ghost (tying it over the barline comes later). **Delete on a note leaves a rest of the
-  same length; Delete on a rest does nothing.** Marks fixed to a deleted note go with it; Undo brings them back.
-- **Insert.** A placed note **pushes everything after it forward in every staff** (time is inserted everywhere, so
-  the staves stay aligned), and the bars are re-flowed to the end of the piece, tying notes over barlines. Delete
-  removes the note's time and closes the gap in every staff.
-- Bar operations (section 6) are structural and **do not depend on this toggle**.
+*Why there is no Insert (push) mode:* pushing a note into a fixed-length bar makes the bar too long, which in a metered
+piece is wrong; the real case, making room, is inserting whole bars (section 6). Reconsider only if real use shows a gap.
 
 ### 6. Bars (create, read, update, delete), in Edit
 
@@ -100,10 +114,11 @@ returned as data ([ADR 11](011-one-core-every-platform.md)); Qt and Compose only
 
 ## Consequences
 
-- The student's common path (open, mark up, practise) is safe: Read cannot damage a score, and in Edit a drag only
-  moves a note that was already selected.
-- A25 (click order), A6 (bar tools), the mid-drag stems and the empty-space dragging all follow from this ADR.
+- The student's common path (open, mark up, practise) is safe: Read cannot damage a score, and in Edit nothing moves a
+  note except the Move tool.
+- The old click order (A25), bar tools (A6), the mid-drag stems and the empty-space dragging follow from this ADR.
   The old Select and Write modes are removed.
-- Insert is much harder than Overwrite (every staff, re-barring to the end), so it is built second (ROADMAP ED9).
+- Dropping Insert removes the hardest edit in the plan (every staff, re-barring to the end).
+- Because the resting pointer only selects, a note cannot be moved by accident; moving is the Move tool.
 - Phones and keyboard-only users have their own path from the start, not as an afterthought.
 - To confirm with a prototype on a real import before the old modes are deleted.

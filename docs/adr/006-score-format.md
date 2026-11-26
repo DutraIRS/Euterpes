@@ -1,7 +1,7 @@
 # ADR 6: The score format stays LilyPond
 
 Status: **accepted** (2026-11-22). The details of mathematics are still to be tried.
-**Amended by [ADR 10](010-extending-the-score-text.md) (proposed, 2026-11-26):** how anything LilyPond lacks
+**Amended by [ADR 10](010-extending-the-score-text.md) (accepted, 2026-11-26):** how anything LilyPond lacks
 is written; PLAN §3's "structured comment at the end of the file" for practice settings is dropped in favour
 of item 5 below.
 

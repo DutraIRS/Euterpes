@@ -7,21 +7,23 @@ status. When one is decided it becomes a decision record in [docs/adr/](docs/adr
 ## Decided
 
 - **Who it is for:** a music student who imports, annotates and practises (2026-11-26).
-- **Read and Edit, stamping, overwrite and insert, bars** → [ADR 9](docs/adr/009-three-modes.md), accepted 2026-11-26.
-  Defaults chosen where you did not say, cheap to change: a note too long for its bar is **refused** in v1; **Insert inserts
-  time in every staff**.
+- **Read and Edit, the four kinds of tool, overwrite only, bars** → [ADR 9](docs/adr/009-read-and-edit.md), accepted 2026-11-26.
+  **Insert (push) mode dropped** (bar tools cover it); a note too long for its bar is **refused** in v1; paste refuses with an
+  offer to insert bars; the resting pointer only selects and **Move is its own tool**; **selection wins** for Mark tools.
 - **One core, every platform** → [ADR 11](docs/adr/011-one-core-every-platform.md): Android reuses the shared code; decide in
   core, draw in the interface.
+- **Render-first playback** → [ADR 8](docs/adr/008-render-first-playback.md), accepted 2026-11-26 (the desktop gate passed;
+  PL1 may still amend the budgets for weak laptops and phones).
+- **Extending the score text** → [ADR 10](docs/adr/010-extending-the-score-text.md), accepted 2026-11-26 (tested on LilyPond 2.24.4
+  and 2.26.0; the parser follows in SC1).
 - **Branches:** `desktop-feats` and `android-port` were merged into `main` and deleted **locally** on 2026-11-26.
 - **Parked by you:** what "1.0" means and when to freeze; the first release and tag (ROADMAP QA6).
 
-## Proposed, evidence in, waiting for your yes
+## Proposed, waiting for evidence
 
-| ADR | Question | Evidence | To accept |
-|---|---|---|---|
-| [8](docs/adr/008-render-first-playback.md) | Render score playback first, with a content-addressed cache? | Desktop gate **passed**: the slowest case renders 9.7× faster than it plays | PL1 for weak laptops and real phones |
-| [10](docs/adr/010-extending-the-score-text.md) | Native LilyPond first; header fields and a self-contained no-op block for the rest; sidecar for library data? | Tested on LilyPond 2.24.4 and 2.26.0: no warnings; without the block, 10 errors | Your yes; then SC1 |
-| *(no ADR yet)* | **OCR: build our own, or choose a ready one?** Own OCR is a research project. Audiveris (AGPL, needs Java) cannot be bundled or run on Android; homr is AGPL-3.0 by two listings; oemer's licence is unconfirmed | Nothing run yet | **IM1**, then one portable engine behind `OmrEngine`, Audiveris kept as an optional extra |
+| Question | What is known | To decide |
+|---|---|---|
+| **OCR: build our own, or choose a ready one?** Our own is a research project. Audiveris (AGPL, needs Java) cannot be bundled or run on Android; homr is AGPL-3.0 by two listings; oemer's licence is unconfirmed | Nothing run yet | **IM1**: one portable engine behind `OmrEngine`, Audiveris kept as an optional extra |
 
 ## Open
 

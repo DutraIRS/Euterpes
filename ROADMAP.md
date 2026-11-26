@@ -47,8 +47,7 @@ How long it takes to turn a score into sound, on the machines students have. Met
 [ADR 8](docs/adr/008-render-first-playback.md); **tier A (this PC) is measured: the slowest case renders 9.7× faster
 than it plays.** *Done when:* the ADR 8 table is filled for tiers B (weak laptop), C and D (real phones) with the Light,
 Standard and Best soundfonts at 100, 200 and 400 %, including time to the first 10 s of audio, peak memory and
-soundfont load time; the benchmark is kept as `tools/bench_render.py` so anyone can rerun it; ADR 8 is accepted,
-amended or rejected on the numbers. *Needs:* a weak laptop (or a one-core stand-in) and a real phone. *Effort:* agent 2
+soundfont load time; the benchmark is kept as `tools/bench_render.py` so anyone can rerun it; ADR 8 is confirmed or amended on the numbers. *Needs:* a weak laptop (or a one-core stand-in) and a real phone. *Effort:* agent 2
 days; you 1 h to run it on the devices.
 
 ### PL2 Constant-speed cursor
@@ -57,7 +56,7 @@ asserts x is linear in time between tempo changes on the five golden pieces; a s
 movement; the cause is named in the CHANGELOG. *Effort:* agent 1–2 days.
 
 ### ED1 Read and Edit
-The two states, the selection model and click-to-set-the-start of [ADR 9](docs/adr/009-three-modes.md) §1–3. *Done when*
+The two states, the selection model and click-to-set-the-start of [ADR 9](docs/adr/009-read-and-edit.md) §1–3. *Done when*
 UI tests prove: a piece opens in Read; **no gesture in Read changes the text** (a test over clicks, drags and keys); a
 click on a note or empty bar space moves the start marker and Space plays from it; **E** toggles Edit and the state is
 always visible; in Edit a click selects the note, the bar or the mark; Shift extends, Tab and Shift+Tab step, Esc clears;
@@ -65,11 +64,11 @@ the status line names the selection and what Delete will do; the start follows t
 modes are gone; `docs/writing.md` explains it. *Effort:* agent 3–4 days.
 
 ### ED2 Placing: stamp and drag-and-drop
-[ADR 9](docs/adr/009-three-modes.md) §4. *Done when* each line is a UI test: clicking an icon arms it (icon pressed,
+[ADR 9](docs/adr/009-read-and-edit.md) §4. *Done when* each line is a UI test: clicking an icon arms it (icon pressed,
 pointer miniature, status line); each click places one item and one Undo; it stops on the same icon, Esc, right-click
 and Read; another icon changes the tool; dragging an icon shows a ghost, places once on release and disarms, Esc cancels,
 and a press-release under 4 px is a click; a place that cannot take the item shows "not here" with the reason; sweeping
-the armed tool over notes stamps each; the ghost snaps to the exact pitch and slot and **shows the stems**; with a tool
+an armed *point* tool over notes marks each (span tools are ED16); the ghost snaps to the exact pitch and slot and **shows the stems**; with a tool
 armed the arrow keys and Enter place; `docs/writing.md` says "click the icon, then the place, or drag it".
 *Needs:* ED1. *Effort:* agent 4–5 days.
 
@@ -108,22 +107,24 @@ A bracket is drawn unless one unbroken beam spans the whole group. *Done when:* 
 
 Each waits for the gate named.
 
-### ED3 Two ribbon groups: Place and Do to the selection
-[ADR 9](docs/adr/009-three-modes.md) §3. Includes fixing **Legato**, which does nothing today. *Done when:* the ribbon has
-the two groups; each selection type shows the right commands (UX-SPEC §2.2); Legato slurs the selection and is greyed,
-with the reason, when nothing is selected. *Needs:* ED1.
+### ED3 Tool kinds, "selection wins" and the hint line
+[ADR 9](docs/adr/009-read-and-edit.md) §3. *Done when:* the ribbon marks the four kinds (Place, Mark, Move, Change) and
+Change buttons are greyed with "Select notes first" when nothing is selected; a Mark tool clicked **with a selection** applies
+at once and **without one** arms (Shift+click or Esc-first arms anyway); armed tools stay pressed, Change buttons never do; the
+hint line under the ribbon states the rule that applies now; each selection type shows the right commands (UX-SPEC §2.2); a UI test covers each combination; **every ribbon button is classified in the table of UX-SPEC, "The four kinds of tool"**. *Needs:* ED1.
 
 ### ED4 Bars: create, read, update, delete
-[ADR 9](docs/adr/009-three-modes.md) §6. *Done when* UI tests on a **two-staff** piece show: ⊕ on a barline inserts an
+[ADR 9](docs/adr/009-read-and-edit.md) §6. *Done when* UI tests on a **two-staff** piece show: ⊕ on a barline inserts an
 empty bar in every staff; Ins inserts before the selected bar; Ctrl+D duplicates; Alt+←/→ moves; Delete removes it in
 every staff and closes the gap; *Clear bar* makes rests; the ribbon changes the time signature, key or repeat at a bar;
 each is one Undo; the staves stay aligned and the text's bar checks still pass. *Needs:* ED1.
 
 ### ED5 Overwrite placement rules
-[ADR 9](docs/adr/009-three-modes.md) §5. *Done when* tests show: a placed note replaces the time it covers; the uncovered
+[ADR 9](docs/adr/009-read-and-edit.md) §5. *Done when* tests show: a placed note replaces the time it covers; the uncovered
 part of a note becomes a rest; a note longer than the space left in its bar is refused with the reason in the ghost; Delete
 on a note leaves a rest of the same length; Delete on a rest does nothing; marks on a deleted note go with it and Undo
-restores them; the bar's length never changes. *Needs:* ED2.
+restores them; the bar's length never changes; paste overwrites from the selection start and, if it does not fit, is refused with
+the reason and a button *Insert N bars first*. *Needs:* ED2.
 
 ### ED6 Empty space as a ghost grid
 Faint rest positions at the current snap while editing, so vertical dragging, cut, copy and paste have targets; **nothing is
@@ -131,7 +132,7 @@ written to the text until a note lands**. *Done when:* a note can be dragged ver
 passage can be pasted at a chosen slot, by test; the text has no added rests until then. *Needs:* ED5.
 
 ### ED7 Live preview while hovering and dragging
-[ADR 9](docs/adr/009-three-modes.md) §4. *Done when:* the ghost snaps within one frame (16 ms) and after 150 ms the
+[ADR 9](docs/adr/009-read-and-edit.md) §4. *Done when:* the ghost snaps within one frame (16 ms) and after 150 ms the
 affected line shows the result within 50 ms on tier A (PL1); if that cannot be met, only the ghost ships and ADR 9 says
 why. *Needs:* ED2.
 
@@ -141,11 +142,18 @@ Enter write it as text above that note in the score; Tab goes to the next note's
 note-name setting (letters or Do Re Mi); it draws in Euterpes' engraver and in the LilyPond PDF; double-click edits it;
 Undo takes it back. (Real `ChordNames`, transposing and played, is in Later.) *Needs:* ED2.
 
-### ED9 Insert (push) mode
-[ADR 9](docs/adr/009-three-modes.md) §5: the toggle on the Insert key. *Done when:* the toggle and its indicator exist;
-in Insert a placed note inserts time **in every staff** and the bars re-flow to the end with notes tied over barlines;
-Delete removes the time and closes the gap in every staff; a two-staff test shows the staves aligned after each edit.
-*Needs:* ED5. *Effort:* agent 5–6 days (the hardest edit in the plan).
+### ED15 Move tool
+Click the tool, then drag notes: in time and pitch, snapping to slots; Shift keeps one axis; across bars too. With the tool
+at rest the pointer never moves notes (ADR 9 §3). *Done when:* a note dragged to another slot or bar is replaced there and
+leaves a rest where it was; a note that does not fit is refused with the reason in the ghost; a selected block of notes moves
+together keeping its spacing; the ghost shows the stems; one Undo per move; Esc cancels. *Needs:* ED2, ED5.
+
+### ED16 Span tools: legato, hairpin, pedal, 8va, trill line
+Arm the tool, then click the first and last note or drag across them: **one mark over the range** (with a selection, it applies
+to the selection at once). Includes the **Legato button that does nothing today**. *Done when:* each tool writes one correct
+mark across a swept range of 2, 5 and 12 notes, across a barline and across both staves of a piano system where it makes
+sense; it draws in Euterpes' engraver and in the LilyPond PDF; Undo takes it back; Legato is greyed with the reason when it
+cannot apply. *Needs:* ED2, ED3.
 
 ### ED10 Voices and instruments, one at a time
 Show, play alone, edit, save, export and import each voice or instrument. *Done when:* a second voice can be written into
@@ -161,7 +169,7 @@ and a screenshot of each agrees.
 on tier A with no underrun; an edit that changes no audible event renders nothing and every audible edit changes a chunk
 key (tests); the cache is bounded and has *Render everything again*; the WAV and MP3 export use the same engine; the
 render runs in a worker process, parallel per staff; first audio meets the PL1 budget; ADR 5 is amended to match.
-Version 1 caches per staff; chunks of about 4 bars follow. *Needs:* PL1 accepted. *Effort:* agent 6–8 days.
+Version 1 caches per staff; chunks of about 4 bars follow. *Needs:* PL1's tier B to D numbers (the desktop gate has passed). *Effort:* agent 6–8 days.
 
 ### PL4 A sound for each instrument
 *(Was C16.)* Labels in the score (`midiInstrument`), a table in Options ▸ Sound from label to soundfont presets (layered),
@@ -227,7 +235,7 @@ MIDI file open from device storage both ways; a PDF or photo is read by the engi
 the phone cannot, and how to scan on the desktop). *Needs:* IM1.
 
 ### AN6 Touch version of Read, Edit and placing
-[ADR 9](docs/adr/009-three-modes.md) §4. *Done when:* on a phone and a tablet, tap arms an icon (badge), press and hold shows
+[ADR 9](docs/adr/009-read-and-edit.md) §4. *Done when:* on a phone and a tablet, tap arms an icon (badge), press and hold shows
 the preview, lift places, dragging an icon works, and Read cannot change the score. *Needs:* ED2.
 
 ### LX1 Linux packages
@@ -256,3 +264,8 @@ Not planned until after the Android alpha. Each keeps its old design in the arch
 - **LN1** English and Brazilian Portuguese first, then the other eight languages · **LN2** videos narrated by a local voice.
 - **QA6 The first release** (what 1.0 means, the Store listing, the tag): parked by the user.
 - More practice effects.
+
+## Dropped
+
+- **ED9 Insert (push) mode** (2026-11-26): inserting a note in a fixed-length bar over-fills it; making room is
+  inserting whole bars (ED4). See [ADR 9](docs/adr/009-read-and-edit.md) §5.

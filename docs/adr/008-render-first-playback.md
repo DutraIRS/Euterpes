@@ -1,7 +1,7 @@
 # ADR 8: Playback is rendered first, from a content-addressed cache
 
-Status: **proposed** (2026-11-26). The desktop gate passed on measured numbers (below); stays proposed until
-the weak-laptop and phone numbers of ROADMAP PL1 are in.
+Status: **accepted** (2026-11-26, the user), on the desktop numbers below. The weak-laptop and phone numbers of
+ROADMAP PL1 may amend the budgets and the soundfont lists, not the design.
 Amends [ADR 5](005-one-clock.md); the sample clock stays the one clock.
 
 ## Context

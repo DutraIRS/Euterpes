@@ -27,6 +27,9 @@ reset the same day.
 | A16 | UI1 | M4 | LX2 |
 | (new) | IM1, IM2, SC1, ED5 to ED9, ED11, PR1, AN1, AN4 to AN6 | M3 | LX3 |
 
+**ED9** (Insert mode) was dropped on 2026-11-26. **ED15** (Move tool) and **ED16** (span tools, Legato) are new; ED3 now means
+"tool kinds and the hint line".
+
 Old *Check by hand* IDs (A1 to A4, A11, A14, A19, A23, A24, B4 to B7, B7a, B13, B14, C14, C15, D2, D5, D6, F4, F5, G20 to G27,
 I1, I2, K1, K5, M5 and the 2026-11-26 round): see [CHECKS.md](../../CHECKS.md). D2 (scans) is also the start of IM1.
 

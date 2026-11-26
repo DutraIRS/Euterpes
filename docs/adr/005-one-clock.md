@@ -1,6 +1,6 @@
 # ADR 5: One clock
 
-Status: accepted (2026-11-16). **Amended by [ADR 8](008-render-first-playback.md) (proposed, 2026-11-26):**
+Status: accepted (2026-11-16). **Amended by [ADR 8](008-render-first-playback.md) (accepted, 2026-11-26):**
 the sample clock stays the one clock; the scheduling tick and "the audio thread only renders" give way to
 a rendered buffer for score playback.
 

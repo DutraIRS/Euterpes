@@ -1,6 +1,6 @@
 # ADR 10: How Euterpes adds to the score text
 
-Status: **proposed** (2026-11-26); LilyPond side **tested**, Euterpes' parser side is ROADMAP SC1. Amends [ADR 6](006-score-format.md), which settled *what* goes in the
+Status: **accepted** (2026-11-26, the user); the LilyPond side is **tested**; Euterpes' parser must now follow (ROADMAP SC1). Amends [ADR 6](006-score-format.md), which settled *what* goes in the
 file; this settles *how* anything LilyPond lacks is written.
 
 ## Context
