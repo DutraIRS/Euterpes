@@ -1308,6 +1308,68 @@ def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
     return _settle(document, [edit], {event_id}, span.start)
 
 
+def span_hairpin(document: Document, event_ids: Iterable[int], kind: str) -> TextEdit:
+    r"""One hairpin across the chosen notes: ``\<`` on the first, ``\!`` on the last.
+
+    Each voice gets its own. A note with a dynamic ends a hairpin by itself, so the last note
+    needs no ``\!`` then. Choosing the same hairpin again takes it away.
+
+    Raises:
+        EditError: If a note is not written on its own.
+    """
+    ids = set(event_ids)
+    edits: list[_Edit] = []
+    chosen: list[Event] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            events = [e for e in voice.events if e.id in ids and not e.grace]
+            if events:
+                edits += _hairpin_edits(document, events, kind)
+                chosen += events
+    if not chosen:
+        raise EditError(N_("Select some notes first"))
+    first = _event(document, min(chosen, key=lambda e: e.onset).id)[2]
+    return _settle(document, edits, {e.id for e in chosen}, first.start)
+
+
+def _hairpin_edits(document: Document, events: list[Event], kind: str) -> list[_Edit]:
+    """What :func:`span_hairpin` changes in one voice's run of notes."""
+    first, last = events[0], events[-1]
+    removing = (
+        first.hairpin_start == kind
+        and last.hairpin_end
+        and not any(e.hairpin_start for e in events[1:])
+    )
+    edits: list[_Edit] = []
+    for event in events:
+        edits += _hairpin_removals(document, event, event is last or removing)
+    if removing:
+        return edits
+    edits.append((_event(document, first.id)[2].end,) * 2 + (HAIRPIN_FORMS[kind][0],))
+    if last is not first and not last.dynamic:
+        edits.append((_event(document, last.id)[2].end,) * 2 + (r"\!",))
+    return edits
+
+
+def _hairpin_removals(document: Document, event: Event, ends: bool) -> list[_Edit]:
+    r"""Take away the hairpin starting on a note and, with ``ends``, the ``\!`` on it."""
+    _found, syntax, span = _event(document, event.id)
+    start = _duration_end(syntax)
+    region = document.text[start : span.end]
+    wanted: list[tuple[str, ...]] = []
+    if event.hairpin_start:
+        wanted.append(HAIRPIN_FORMS[event.hairpin_start])
+    if ends and r"\!" in region:
+        wanted.append((r"\!",))
+    edits: list[_Edit] = []
+    for forms in wanted:
+        found = _find(region, forms)
+        if found is None:
+            raise EditError(N_("This mark is written somewhere the staff cannot change"))
+        edits.append((start + found[0], start + found[0] + len(found[1]), ""))
+    return edits
+
+
 _MARKUP_START = r"-\markup"
 
 

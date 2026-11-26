@@ -73,7 +73,7 @@ Click a symbol to apply it to the selected notes, or drag it onto a note.
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, accent, tenuto, marcato, fermata, trill |
-| Dynamics | pp, p, mp, mf, f, ff |
+| Dynamics | pp, p, mp, mf, f, ff; crescendo and decrescendo hairpins. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |

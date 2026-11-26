@@ -113,13 +113,19 @@ def _pen(colour: QColor, size: int) -> QPen:
 
 
 def _metronome(painter: QPainter, size: int) -> None:
+    """The bottom bar's resting pendulum: tapering body, upright stick, weight and pivot."""
     s = size / 20
-    body = QPainterPath(QPointF(7.2 * s, 2.5 * s))
-    for x, y in ((12.8, 2.5), (16.5, 17.5), (3.5, 17.5)):
+    body = QPainterPath(QPointF(7.4 * s, 2 * s))
+    for x, y in ((12.6, 2), (17, 18), (3, 18)):
         body.lineTo(QPointF(x * s, y * s))
     body.closeSubpath()
     painter.drawPath(body)
-    painter.drawLine(QPointF(10 * s, 16 * s), QPointF(10 * s, 2.5 * s))
+    painter.drawLine(QPointF(10 * s, 14.5 * s), QPointF(10 * s, 3.5 * s))
+    painter.save()
+    painter.setBrush(painter.pen().color())
+    painter.drawRoundedRect(QRectF(8 * s, 6.5 * s, 4 * s, 2.8 * s), 0.6 * s, 0.6 * s)
+    painter.drawEllipse(QPointF(10 * s, 14.5 * s), 1.2 * s, 1.2 * s)
+    painter.restore()
 
 
 def _fork(painter: QPainter, size: int) -> None:

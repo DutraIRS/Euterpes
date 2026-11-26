@@ -35,6 +35,7 @@ from euterpes.core.lilypond.note_edits import (
     set_pedal,
     set_tempo,
     set_text_mark,
+    span_hairpin,
     to_rest,
     toggle_dot,
     toggle_hairpin,
@@ -180,12 +181,14 @@ def run(
     """
     if not chosen:
         raise EditError(N_("Click a note first, then choose what to do with it"))
+    word, _space, argument = command.partition(" ")
+    many = len(chosen) > 1
+    if word == "hairpin" and many:
+        return once(text, span_hairpin, list(chosen), argument, keep=chosen)
     found = per_note(command)
     if found is not None:
         return each(text, chosen, found[0], *found[1])
     primary = chosen[-1]
-    many = len(chosen) > 1
-    word, _space, argument = command.partition(" ")
     if command in STEPS:
         if many:
             return once(text, move_many, list(chosen), STEPS[command], keep=chosen)

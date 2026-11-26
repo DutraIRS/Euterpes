@@ -8,6 +8,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **The metronome icon on the left rail** (user report: it was not the metronome's) is now the
+  bottom bar's resting pendulum: the tapering body, the upright stick with its weight, and the
+  pivot. To check: compare the rail's Metronome button with the bottom bar's.
+- **One hairpin across several notes** (user report: *decrescendo* on a selected bar drew a
+  small hairpin under each note). With several notes selected, *Crescendo* or *Decrescendo* now
+  starts it on the first and ends it on the last, in each voice; choosing the same one again
+  takes it away. Setting *p* on the first note and *f* on the last then gives *p* < *f*. To
+  check: select a bar, choose each hairpin, then add the dynamics.
+
 - **The Strike button sounds like the chosen sound** (user report: with "Any note" it was
   always the pure tone). Strike now plays the note once in the sound chosen under *Sounds like*;
   with none chosen it keeps the instrument's own sound when the soundfont has it, and the pure

@@ -332,7 +332,7 @@
  "A note crosses the start or end of the repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1454"
+   "euterpes/core/lilypond/note_edits.py:1516"
   ]
  },
  "A note moves along its own voice only": {
@@ -729,13 +729,13 @@
  "Bars of clicks before the music starts": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:192"
+   "euterpes/ui/metronome_page.py:193"
   ]
  },
  "Bars of clicks before the music starts; 0 starts it at once": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:197"
+   "euterpes/ui/metronome_page.py:198"
   ]
  },
  "Bars of clicks before the music starts; 0 starts it at once.": {
@@ -765,7 +765,7 @@
  "Beats per bar": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:157"
+   "euterpes/ui/metronome_page.py:158"
   ]
  },
  "Begin at": {
@@ -1004,20 +1004,20 @@
  "Click a note first, then choose what to do with it": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:182",
-   "euterpes/ui/staff_editor.py:339"
+   "euterpes/core/lilypond/commands.py:183",
+   "euterpes/ui/staff_editor.py:347"
   ]
  },
  "Click a note first: pasted notes go after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:445"
+   "euterpes/ui/staff_editor.py:452"
   ]
  },
  "Click a note first; new notes are written after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:483"
+   "euterpes/ui/staff_editor.py:490"
   ]
  },
  "Click a note in the score: its text lights up in the editor.": {
@@ -1035,7 +1035,7 @@
  "Click a note: there is no music there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:525"
+   "euterpes/ui/staff_editor.py:532"
   ]
  },
  "Click any notehead in the score on the right.": {
@@ -1137,7 +1137,7 @@
  "Copied {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:441"
+   "euterpes/ui/staff_editor.py:448"
   ]
  },
  "Copies the report and opens an empty issue form to paste it into": {
@@ -1161,7 +1161,7 @@
  "Copy some notes first": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:227"
+   "euterpes/core/lilypond/commands.py:230"
   ]
  },
  "Copy the report": {
@@ -1536,7 +1536,7 @@
  "Drop it on a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:554"
+   "euterpes/ui/staff_editor.py:561"
   ]
  },
  "Drop the note on a note or a rest": {
@@ -1554,7 +1554,7 @@
  "Drop the note on a note or rest of its own voice to move it in time": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:252"
+   "euterpes/ui/staff_editor.py:260"
   ]
  },
  "Drop the note on another beat": {
@@ -1675,7 +1675,7 @@
  "Every voice needs music in each part of the repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1513"
+   "euterpes/core/lilypond/note_edits.py:1575"
   ]
  },
  "Expanding halo ring": {
@@ -1809,8 +1809,8 @@
  "Faster": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:141",
-   "euterpes/ui/metronome_page.py:143"
+   "euterpes/ui/metronome_page.py:142",
+   "euterpes/ui/metronome_page.py:144"
   ]
  },
  "Faster by": {
@@ -2105,7 +2105,7 @@
  "How the beat is shown": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:165"
+   "euterpes/ui/metronome_page.py:166"
   ]
  },
  "how the notes are spelled (G sharp or A flat)": {
@@ -2209,7 +2209,7 @@
  "it clicks along at the score's tempo.": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:188"
+   "euterpes/ui/metronome_page.py:189"
   ]
  },
  "Keep a copy in this program's own folder": {
@@ -2546,7 +2546,7 @@
  "Make this repeat in the text: some notes are not written on their own": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1458"
+   "euterpes/core/lilypond/note_edits.py:1520"
   ]
  },
  "Marcato": {
@@ -2603,7 +2603,7 @@
  "Metronome": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:117",
+   "euterpes/ui/metronome_page.py:118",
    "euterpes/ui/nav_rail.py:17",
    "euterpes/ui/recording_dialog.py:77",
    "euterpes/ui/transport_bar.py:140"
@@ -2827,7 +2827,7 @@
  "None": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:196",
+   "euterpes/ui/metronome_page.py:197",
    "euterpes/ui/titles_dialog.py:27",
    "euterpes/ui/transport_bar.py:304"
   ]
@@ -2896,7 +2896,7 @@
  "Now click the note it goes on (Esc to cancel)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:337"
+   "euterpes/ui/staff_editor.py:345"
   ]
  },
  "Octave": {
@@ -2971,7 +2971,7 @@
  "Only a note can have an accidental": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:66",
+   "euterpes/core/lilypond/commands.py:67",
    "euterpes/core/lilypond/note_edits.py:622"
   ]
  },
@@ -3005,7 +3005,7 @@
  "Only the rest's own length fits there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:578"
+   "euterpes/ui/staff_editor.py:585"
   ]
  },
  "Open a score": {
@@ -3804,9 +3804,9 @@
  "Select a note in each bar first": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:210",
-   "euterpes/ui/staff_editor.py:220",
-   "euterpes/ui/staff_editor.py:228"
+   "euterpes/ui/staff_editor.py:218",
+   "euterpes/ui/staff_editor.py:228",
+   "euterpes/ui/staff_editor.py:236"
   ]
  },
  "Select bars": {
@@ -3829,26 +3829,27 @@
    "euterpes/core/lilypond/note_edits.py:1107",
    "euterpes/core/lilypond/note_edits.py:1124",
    "euterpes/core/lilypond/note_edits.py:1145",
-   "euterpes/core/lilypond/note_edits.py:1217"
+   "euterpes/core/lilypond/note_edits.py:1217",
+   "euterpes/core/lilypond/note_edits.py:1330"
   ]
  },
  "Select some notes first, or transpose the whole score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:452"
+   "euterpes/ui/staff_editor.py:459"
   ]
  },
  "Select the notes to repeat first": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1473",
-   "euterpes/core/lilypond/note_edits.py:1522"
+   "euterpes/core/lilypond/note_edits.py:1535",
+   "euterpes/core/lilypond/note_edits.py:1584"
   ]
  },
  "Select two bars or more: the last one becomes the first ending": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1481"
+   "euterpes/core/lilypond/note_edits.py:1543"
   ]
  },
  "Select whole bars: those of the selected notes, on every staff": {
@@ -4030,8 +4031,8 @@
  "Slower": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:140",
-   "euterpes/ui/metronome_page.py:142"
+   "euterpes/ui/metronome_page.py:141",
+   "euterpes/ui/metronome_page.py:143"
   ]
  },
  "Smaller": {
@@ -4220,8 +4221,8 @@
  "Start": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:107",
-   "euterpes/ui/metronome_page.py:294",
+   "euterpes/ui/metronome_page.py:108",
+   "euterpes/ui/metronome_page.py:295",
    "euterpes/ui/recording_dialog.py:90"
   ]
  },
@@ -4271,7 +4272,7 @@
  "Stop": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:294",
+   "euterpes/ui/metronome_page.py:295",
    "euterpes/ui/practice_panel.py:382"
   ]
  },
@@ -4296,7 +4297,7 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:591"
+   "euterpes/ui/staff_editor.py:598"
   ]
  },
  "Stop tone": {
@@ -4352,7 +4353,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/calibration_dialog.py:68",
-   "euterpes/ui/metronome_page.py:170"
+   "euterpes/ui/metronome_page.py:171"
   ]
  },
  "Tap any note in time with the clicks.": {
@@ -4365,14 +4366,14 @@
  "Tap at the tempo you want": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:171"
+   "euterpes/ui/metronome_page.py:172"
   ]
  },
  "Tempo": {
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:158",
-   "euterpes/ui/metronome_page.py:147",
+   "euterpes/ui/metronome_page.py:148",
    "euterpes/ui/tempo_dialog.py:37",
    "euterpes/ui/transport_bar.py:147"
   ]
@@ -4753,7 +4754,7 @@
  "The repeat would cross a brace of the text; make it in the text": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1462"
+   "euterpes/core/lilypond/note_edits.py:1524"
   ]
  },
  "the repeats, which are written out in full": {
@@ -4783,7 +4784,7 @@
  "The second ending is the bar after the selection; there is none": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/note_edits.py:1483"
+   "euterpes/core/lilypond/note_edits.py:1545"
   ]
  },
  "The selected notes": {
@@ -5039,7 +5040,7 @@
  "This command is not available here yet": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:231"
+   "euterpes/core/lilypond/commands.py:234"
   ]
  },
  "This file holds {count} pieces of music. Which one?": {
@@ -5054,7 +5055,8 @@
    "euterpes/core/lilypond/note_edits.py:834",
    "euterpes/core/lilypond/note_edits.py:905",
    "euterpes/core/lilypond/note_edits.py:1295",
-   "euterpes/core/lilypond/note_edits.py:1303"
+   "euterpes/core/lilypond/note_edits.py:1303",
+   "euterpes/core/lilypond/note_edits.py:1368"
   ]
  },
  "This needs more than a double sharp or flat; not transposed": {
@@ -5426,7 +5428,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/main_window.py:532",
-   "euterpes/ui/metronome_page.py:162"
+   "euterpes/ui/metronome_page.py:163"
   ]
  },
  "Viola": {
@@ -5523,7 +5525,7 @@
  "With the score:": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:184"
+   "euterpes/ui/metronome_page.py:185"
   ]
  },
  "Word": {
@@ -5573,7 +5575,7 @@
  "Write the first note of a staff in the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:570"
+   "euterpes/ui/staff_editor.py:577"
   ]
  },
  "Write, hear and practice music.": {
@@ -5695,7 +5697,7 @@
  "{count} selected": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:188"
+   "euterpes/ui/staff_editor.py:196"
   ]
  },
  "{date}: {minutes} min, {share} in tune, {drift}": {
@@ -5821,7 +5823,7 @@
  "{tempo} a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/metronome_page.py:243"
+   "euterpes/ui/metronome_page.py:244"
   ]
  },
  "{value} is not a note value": {

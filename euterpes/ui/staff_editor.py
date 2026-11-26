@@ -46,6 +46,7 @@ from euterpes.core.lilypond.note_edits import (
     set_pedal,
     set_tempo,
     set_text_mark,
+    span_hairpin,
     to_rest,
     toggle_dot,
     toggle_hairpin,
@@ -68,6 +69,13 @@ _STEPS = {"up": 1, "down": -1, "octave up": 7, "octave down": -7}
 _ALTERS = {"sharp": 1, "flat": -1}
 _DOUBLES = {"double sharp": 2, "double flat": -2}
 _REMINDERS = {"reminder": "!", "courtesy": "?"}
+_PER_NOTE: dict[str, Callable[..., TextEdit]] = {
+    "mark": toggle_mark,
+    "hairpin": toggle_hairpin,
+    "dynamic": set_dynamic,
+    "pedal": set_pedal,
+    "text": set_text_mark,
+}
 
 
 class MouseMode(Enum):
@@ -350,10 +358,8 @@ class StaffEditor(QObject):
         """Apply a command to the selection: all of it, or the one note clicked."""
         word, _space, argument = command.partition(" ")
         many = len(self.chosen) > 1
-        if command in _STEPS and many:
-            self._edit(move_many, list(self.chosen), _STEPS[command], keep=True)
-        elif command in _STEPS:
-            self._edit(move, event_id, max(note, 0), _STEPS[command])
+        if command in _STEPS:
+            self._step(_STEPS[command], event_id, note)
         elif command == "rest" and many:
             self._edit(delete_many, list(self.chosen), keep=True)
         elif command == "rest":
@@ -373,6 +379,13 @@ class StaffEditor(QObject):
         else:
             self._marking(command, word, argument)
 
+    def _step(self, steps: int, event_id: int, note: int) -> None:
+        """Move the whole selection, or the one note clicked, by staff steps."""
+        if len(self.chosen) > 1:
+            self._edit(move_many, list(self.chosen), steps, keep=True)
+        else:
+            self._edit(move, event_id, max(note, 0), steps)
+
     def _marking(self, command: str, word: str, argument: str) -> None:
         """Accidentals, dots, ties, articulations and dynamics, for every selected note."""
         if command in _ALTERS or command in _DOUBLES or command == "natural":
@@ -383,16 +396,10 @@ class StaffEditor(QObject):
             self._apply(toggle_dot)
         elif command == "tie":
             self._apply(toggle_mark, "tie")
-        elif word == "mark":
-            self._apply(toggle_mark, argument)
-        elif word == "hairpin":
-            self._apply(toggle_hairpin, argument)
-        elif word == "dynamic":
-            self._apply(set_dynamic, argument)
-        elif word == "pedal":
-            self._apply(set_pedal, argument)
-        elif word == "text":
-            self._apply(set_text_mark, argument)
+        elif word == "hairpin" and len(self.chosen) > 1:
+            self._edit(span_hairpin, list(self.chosen), argument, keep=True)
+        elif word in _PER_NOTE:
+            self._apply(_PER_NOTE[word], argument)
 
     def _apply(self, make: Callable[..., TextEdit], *arguments: object) -> None:
         """Make the same change to every selected note: one step for Undo."""
