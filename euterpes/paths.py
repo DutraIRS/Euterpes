@@ -101,6 +101,11 @@ def default_library_dir() -> Path:
     return documents_dir() / APP_NAME / "Library"
 
 
+def default_takes_dir() -> Path:
+    """Where recorded practice runs are kept: a folder of ours inside Documents."""
+    return documents_dir() / APP_NAME / "Recordings"
+
+
 def local_data_dir() -> Path:
     """The folder for files that belong to this machine: logs and caches."""
     if _android_home is not None:

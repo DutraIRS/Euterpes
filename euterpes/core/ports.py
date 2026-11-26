@@ -10,7 +10,7 @@ A port is added here together with its first user, not before.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -146,6 +146,24 @@ class Mp3Encoder(Protocol):
 
     def encode(self, samples: Samples, sample_rate: int) -> bytes:
         """Encode mono samples (float32, -1 to 1) as an MP3 file.
+
+        Raises:
+            RuntimeError: If no encoder is available or encoding fails.
+        """
+        ...
+
+
+class VideoEncoder(Protocol):
+    """Turns pictures and a sound file into a video file."""
+
+    def available(self) -> bool:
+        """Whether an encoder is installed and can be used."""
+        ...
+
+    def encode(
+        self, frames: Iterable[bytes], size: tuple[int, int], rate: int, sound: Path, out: Path
+    ) -> None:
+        """Write a video of ``frames`` (rows of RGB bytes) at ``rate`` a second with the sound.
 
         Raises:
             RuntimeError: If no encoder is available or encoding fails.

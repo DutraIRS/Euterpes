@@ -129,7 +129,7 @@ def test_the_loop_button_repeats_the_bars_of_the_selected_notes_and_only_them(wi
     assert shown._panel.loop.bars == (bars[1].number, bars[2].number)
     assert shown._view.loop == (bars[1].start, bars[2].end), "the chosen bars are shaded"
     allowed = {n.pitch.midi for e in in_bars for n in e.notes}
-    synth = shown._player._synth
+    synth = shown._player._synth.synth
     synth.calls.clear()
     shown._player_toggle()
     for _ in range(round(8 / 0.05)):

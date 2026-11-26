@@ -2,8 +2,9 @@
 
 The microphone is open only while something asks to listen (:meth:`Listener.start`) and the
 global mute is off (:meth:`Listener.set_muted`). Muting closes the device itself, so nothing is
-heard at all, not merely ignored. Sound is analysed in memory and never stored: the queue
-between the audio thread and the interface holds under a second of sound, dropping the oldest.
+heard at all, not merely ignored. Sound is analysed in memory, and stored only in a practice
+take you asked to record: the queue between the audio thread and the interface holds under a
+second of sound, dropping the oldest.
 
 The interface calls :meth:`Listener.tick` often. It analyses what arrived on the interface
 thread and puts every frame on the player's clock, so practice can compare heard notes with the
@@ -13,6 +14,7 @@ music.
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
@@ -41,6 +43,13 @@ class Listener:
         self._segmenter = Segmenter(reference=self._reference)
         self.latest: PitchFrame | None = None
         """The last frame analysed, for the tuner. None while the microphone is closed."""
+        self.tap: Callable[[Any, float], None] | None = None
+        """Given each block of sound with its time on the clock, while a take is recorded."""
+
+    @property
+    def sample_rate(self) -> int:
+        """Samples per second of the microphone."""
+        return self._source.sample_rate
 
     @property
     def listening(self) -> bool:
@@ -128,6 +137,8 @@ class Listener:
             end = time + len(samples) / self._source.sample_rate
             delay = arrived - end
             self._offset = delay if self._offset is None else min(self._offset, delay)
+            if self.tap is not None and self._open:
+                self.tap(samples, time + self._offset)
             frames += self._tracker.feed(samples, time)
         if not self._open:
             return [], []

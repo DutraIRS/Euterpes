@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter, deque
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import Enum
 from fractions import Fraction
@@ -95,6 +95,8 @@ class Practice:
         self._expected = 0
         self._pass_size = 0
         self._lap = 0
+        self.recorder: Callable[[int, int, float], None] | None = None
+        """Told of every key as it comes in: pitch, velocity and clock time."""
 
     # Running ------------------------------------------------------------------------------
 
@@ -169,7 +171,11 @@ class Practice:
             velocity: How hard, 1 to 127; 0 for a release, which ends the note's shadow.
             at: When it happened on the player's clock; now if None.
         """
-        self._inbox.append((pitch, self._player.now() if at is None else at, velocity > 0))
+        when = self._player.now() if at is None else at
+        recorder = self.recorder
+        if recorder is not None:
+            recorder(pitch, velocity, when)
+        self._inbox.append((pitch, when, velocity > 0))
 
     def tick(self) -> list[Judgement]:
         """Judge what was played since the last tick and move the music on. Call it often."""

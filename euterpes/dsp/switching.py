@@ -72,6 +72,18 @@ class SwitchingSynth:
         self._current = default
         self._retiring: list[tuple[_Sound, int]] = []
         self._lock = Lock()
+        self._track: np.ndarray | None = None
+        self._played = 0
+
+    def play_track(self, samples: np.ndarray, start: int = 0) -> None:
+        """Play ready-made samples at this stream's rate, from ``start``, over the other sound."""
+        with self._lock:
+            self._track, self._played = samples, max(start, 0)
+
+    def stop_track(self) -> None:
+        """Stop the samples of :meth:`play_track`."""
+        with self._lock:
+            self._track = None
 
     @property
     def current(self) -> _Sound:
@@ -124,7 +136,20 @@ class SwitchingSynth:
         for synth, _ in retiring:
             if synth is not current:  # chosen again while fading: it renders once
                 block = block + synth.render(frames)
-        return np.clip(block, -1.0, 1.0)
+        return np.clip(self._with_track(block), -1.0, 1.0)
+
+    def _with_track(self, block: np.ndarray) -> np.ndarray:
+        """The block with the next samples of the track added to it."""
+        with self._lock:
+            if self._track is None:
+                return block
+            part = self._track[self._played : self._played + len(block)]
+            self._played += len(block)
+            if len(part) < len(block):
+                self._track = None
+        mixed = block.copy()
+        mixed[: len(part)] += part
+        return mixed
 
 
 class SoundfontTone:

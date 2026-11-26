@@ -7,7 +7,7 @@ clock and the synthesiser come in through their ports.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from fractions import Fraction
 
 from euterpes.core.looping import LoopRegion, Ramp, loop_seconds, ramp_rate
@@ -26,15 +26,49 @@ LIVE_CHANNEL = 127
 """The synthesiser channel of notes played live, apart from the channels of the score."""
 
 
+SoundListener = Callable[[str, float, int, int, int], None]
+"""Told of every sound: kind (``on``, ``off``, ``click``, ``silence``), clock time, pitch,
+velocity (1 for an accented click) and channel."""
+
+
+class _Tapped:
+    """A synthesiser that tells a listener what it is asked to sound, then sounds it."""
+
+    def __init__(self, synth: Synth, clock: Clock) -> None:
+        self.listener: SoundListener | None = None
+        self.synth = synth
+        self._clock = clock
+
+    def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
+        if self.listener is not None:
+            self.listener("on", at, pitch, velocity, channel)
+        self.synth.note_on(pitch, velocity, channel, at)
+
+    def note_off(self, pitch: int, channel: int, at: float) -> None:
+        if self.listener is not None:
+            self.listener("off", at, pitch, 0, channel)
+        self.synth.note_off(pitch, channel, at)
+
+    def click(self, accent: bool, at: float) -> None:
+        if self.listener is not None:
+            self.listener("click", at, 0, int(accent), 0)
+        self.synth.click(accent, at)
+
+    def silence(self) -> None:
+        if self.listener is not None:
+            self.listener("silence", self._clock.now(), 0, 0, 0)
+        self.synth.silence()
+
+
 class Player:
     """Plays one score at a time, with an optional metronome and count-in."""
 
     def __init__(self, clock: Clock, synth: Synth, lookahead: float = LOOKAHEAD) -> None:
         self._clock = clock
-        self._synth = synth
+        self._synth = _Tapped(synth, clock)
         self._lookahead = lookahead
         self._transport = Transport(clock)
-        self._scheduler = Scheduler(self._transport, synth, (), lookahead)
+        self._scheduler = Scheduler(self._transport, self._synth, (), lookahead)
         self._score: Score | None = None
         self._timeline: Timeline | None = None
         self._notes: tuple[PlayedNote, ...] = ()
@@ -52,6 +86,10 @@ class Player:
         self._looping = False
         self._base_rate = 1.0
         self._picture_delay = 0.0
+
+    def listen(self, listener: SoundListener | None) -> None:
+        """Tell ``listener`` of every sound from now on, or nobody with None."""
+        self._synth.listener = listener
 
     # The score ------------------------------------------------------------------------------
 
