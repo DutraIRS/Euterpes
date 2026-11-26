@@ -440,7 +440,7 @@
  "A4 =": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:260"
+   "euterpes/ui/tuner.py:267"
   ]
  },
  "about {megabytes} MB · {licence}": {
@@ -494,7 +494,7 @@
  "Add a soundfont under Options ▸ Sound to give the tone an instrument's sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:481"
+   "euterpes/ui/tuner.py:506"
   ]
  },
  "Add a soundfont…": {
@@ -621,7 +621,7 @@
  "Any note": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:164"
+   "euterpes/ui/tuner.py:163"
   ]
  },
  "Any octave counts": {
@@ -759,7 +759,7 @@
  "Bass guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:166"
+   "euterpes/ui/tuner.py:165"
   ]
  },
  "Beats per bar": {
@@ -900,7 +900,7 @@
  "Cello": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:170"
+   "euterpes/ui/tuner.py:169"
   ]
  },
  "Change the pedal: lift it and press it again": {
@@ -1102,12 +1102,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/settings_dialog.py:699"
-  ]
- },
- "Compare with the chosen note": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:197"
   ]
  },
  "Composer": {
@@ -1503,6 +1497,18 @@
   "plural": null,
   "where": [
    "euterpes/ui/transpose_dialog.py:65"
+  ]
+ },
+ "Down a semitone": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:284"
+  ]
+ },
+ "Down an octave": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:283"
   ]
  },
  "Download": {
@@ -2035,7 +2041,7 @@
  "Guitar": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:165"
+   "euterpes/ui/tuner.py:164"
   ]
  },
  "Half note (2)": {
@@ -2091,6 +2097,12 @@
   "where": [
    "euterpes/ui/theme.py:43",
    "euterpes/ui/theme.py:57"
+  ]
+ },
+ "Hold the note on the wheel at the tuning of A4": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:323"
   ]
  },
  "How big the dot or the emoji is; 100 % is the usual size.": {
@@ -2196,6 +2208,18 @@
    "euterpes/ui/imports.py:175"
   ]
  },
+ "Instrument": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:335"
+  ]
+ },
+ "Instrument of the tone": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:336"
+  ]
+ },
  "Instruments": {
   "plural": null,
   "where": [
@@ -2294,7 +2318,7 @@
  "Last session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:571"
+   "euterpes/ui/tuner.py:601"
   ]
  },
  "late": {
@@ -2446,9 +2470,8 @@
  "Listen": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:196",
-   "euterpes/ui/tuner.py:223",
-   "euterpes/ui/tuner.py:529"
+   "euterpes/ui/tuner.py:197",
+   "euterpes/ui/tuner.py:554"
   ]
  },
  "Listening to {name}…": {
@@ -2461,6 +2484,19 @@
   "plural": null,
   "where": [
    "euterpes/ui/transport_bar.py:218"
+  ]
+ },
+ "Lock the wheel on the note it shows, and measure the sound against that note": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:261"
+  ]
+ },
+ "Long tone": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:202",
+   "euterpes/ui/tuner.py:445"
   ]
  },
  "Look for keyboards": {
@@ -2587,12 +2623,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/title_bar.py:134"
-  ]
- },
- "Measure against the note or string chosen below": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:255"
   ]
  },
  "Measure the input delay": {
@@ -2877,6 +2907,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/settings_dialog.py:459"
+  ]
+ },
+ "Note wheel": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/volvelle.py:61"
   ]
  },
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": {
@@ -3273,13 +3309,6 @@
    "euterpes/ui/transport_bar.py:90"
   ]
  },
- "Play tone": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:203",
-   "euterpes/ui/tuner.py:420"
-  ]
- },
  "Play with": {
   "plural": null,
   "where": [
@@ -3384,7 +3413,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:236",
-   "euterpes/ui/tuner.py:472"
+   "euterpes/ui/tuner.py:497"
   ]
  },
  "q has no chord before it to repeat": {
@@ -3487,7 +3516,7 @@
  "Reference tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:224"
+   "euterpes/ui/tuner.py:233"
   ]
  },
  "Rehearsal mark: the next letter, in a box": {
@@ -3893,6 +3922,12 @@
    "euterpes/ui/theme.py:54"
   ]
  },
+ "Set as goal note": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:198"
+  ]
+ },
  "Seven quavers a bar": {
   "plural": null,
   "where": [
@@ -4038,6 +4073,12 @@
    "euterpes/ui/tutorial.py:542"
   ]
  },
+ "Slide the wheel, or use the arrow keys and the buttons beside it": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/volvelle.py:62"
+  ]
+ },
  "Slower": {
   "plural": null,
   "where": [
@@ -4091,7 +4132,7 @@
  "Sound is analysed on this computer while the tuner listens, and never stored.": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:232"
+   "euterpes/ui/tuner.py:241"
   ]
  },
  "Sound muted: click to hear it again": {
@@ -4106,12 +4147,6 @@
    "euterpes/ui/sound_options.py:80"
   ]
  },
- "Sound of the tone": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:314"
-  ]
- },
  "Sound of the tuner's tone": {
   "plural": null,
   "where": [
@@ -4124,16 +4159,10 @@
    "euterpes/ui/transport_bar.py:255"
   ]
  },
- "Sound the chosen note at the tuning of A4": {
+ "Sound the note on the wheel once, dying away": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:305"
-  ]
- },
- "Sound the chosen note once, dying away": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:308"
+   "euterpes/ui/tuner.py:325"
   ]
  },
  "Sound the notes I play": {
@@ -4147,12 +4176,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:100"
-  ]
- },
- "Sounds like": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/tuner.py:317"
   ]
  },
  "Source": {
@@ -4301,7 +4324,7 @@
  "Stop listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:529"
+   "euterpes/ui/tuner.py:554"
   ]
  },
  "Stop practicing to change the score": {
@@ -4313,13 +4336,13 @@
  "Stop tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:420"
+   "euterpes/ui/tuner.py:445"
   ]
  },
  "Strike": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:204"
+   "euterpes/ui/tuner.py:203"
   ]
  },
  "Subtitle": {
@@ -4836,7 +4859,7 @@
  "The sound of the tone: the pure tone, or an instrument of your soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:479"
+   "euterpes/ui/tuner.py:504"
   ]
  },
  "The Stair of Heartbeats": {
@@ -5135,8 +5158,8 @@
  "This session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:225",
-   "euterpes/ui/tuner.py:563"
+   "euterpes/ui/tuner.py:234",
+   "euterpes/ui/tuner.py:593"
   ]
  },
  "Three crotchets a bar": {
@@ -5293,13 +5316,13 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:16",
-   "euterpes/ui/tuner.py:219"
+   "euterpes/ui/tuner.py:220"
   ]
  },
  "Tuning for": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:275"
+   "euterpes/ui/tuner.py:301"
   ]
  },
  "Turn": {
@@ -5353,7 +5376,7 @@
  "Ukulele": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:167"
+   "euterpes/ui/tuner.py:166"
   ]
  },
  "Una corda: the soft pedal, quieter": {
@@ -5390,6 +5413,18 @@
   "plural": null,
   "where": [
    "euterpes/ui/transpose_dialog.py:64"
+  ]
+ },
+ "Up a semitone": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:285"
+  ]
+ },
+ "Up an octave": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/tuner.py:286"
   ]
  },
  "Update available": {
@@ -5445,13 +5480,13 @@
  "Viola": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:169"
+   "euterpes/ui/tuner.py:168"
   ]
  },
  "Violin": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:168"
+   "euterpes/ui/tuner.py:167"
   ]
  },
  "Wait for me": {
@@ -5482,7 +5517,7 @@
  "What the reference tone sounds like": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:315"
+   "euterpes/ui/tuner.py:337"
   ]
  },
  "What to practice next": {
@@ -5494,13 +5529,13 @@
  "What to tune": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:279"
+   "euterpes/ui/tuner.py:305"
   ]
  },
  "What to tune: any note, or an instrument, with a button for each string": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:277"
+   "euterpes/ui/tuner.py:303"
   ]
  },
  "Where is LilyPond?": {

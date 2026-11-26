@@ -66,6 +66,24 @@ def note_name(midi: int, sharps: bool = True) -> tuple[str, int]:
     return names[midi % 12], midi // 12 - 1
 
 
+_NATURAL_PITCH = (("C", 0), ("D", 2), ("E", 4), ("F", 5), ("G", 7), ("A", 9), ("B", 11))
+_ACCIDENTAL = {-1: "♭", 0: "", 1: "♯"}
+
+
+def spellings(midi: int) -> tuple[tuple[str, int], ...]:
+    """Every name and octave a MIDI number can be written as, with one or no accidental.
+
+    ``spellings(60)`` is ``(("C", 4), ("B♯", 3))``; ``spellings(61)`` is ``(("C♯", 4), ("D♭", 4))``.
+    """
+    found = []
+    for letter, natural in _NATURAL_PITCH:
+        for alter in (-1, 0, 1):
+            if (natural + alter) % 12 == midi % 12:
+                octave = (midi - alter - natural) // 12 - 1
+                found.append((letter + _ACCIDENTAL[alter], octave))
+    return tuple(found)
+
+
 def reading(
     frequency: float, reference: float = DEFAULT_REFERENCE, sharps: bool = True
 ) -> TunerReading:

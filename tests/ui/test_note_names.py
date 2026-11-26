@@ -37,18 +37,15 @@ def test_the_dragged_note_the_keys_and_the_lists_name_notes_in_solfege(qt):
     assert key_name(Key(1)).startswith("Sol")
 
 
-def test_the_tuner_shows_its_notes_in_solfege_and_back(qt):
-    from euterpes.ui.tuner import TunerPage
+def test_the_tuner_wheel_shows_its_notes_in_solfege_and_back(qt):
+    from euterpes.ui.volvelle import label
 
-    page = TunerPage()
-    assert page._note.itemText(9) == "A"
+    assert label(69) == "A4"
     _solfege()
-    page.refresh_names()
-    assert page._note.itemText(9) == "La" and page._note.itemText(1) == "Do♯"
+    assert label(69) == "La4" and label(61) == "Do♯4/Re♭4"
     settings.put(settings.NOTE_NAMES, "letters")
     names.refresh()
-    page.refresh_names()
-    assert page._note.itemText(9) == "A"
+    assert label(69) == "A4"
 
 
 def test_options_chooses_the_names_and_labels_follow_at_once(qt):

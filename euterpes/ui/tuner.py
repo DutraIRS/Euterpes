@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QSizePolicy,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -30,7 +29,6 @@ from euterpes import settings
 from euterpes.core.frames import PitchFrame
 from euterpes.core.tuning import (
     IN_TUNE_CENTS,
-    SHARP_NAMES,
     STRINGS,
     TunerReading,
     TuningLog,
@@ -44,6 +42,7 @@ from euterpes.dsp.tone import STRIKE_SECONDS, ReferenceTone
 from euterpes.i18n import N_, _
 from euterpes.ui import names, soundfonts, theme
 from euterpes.ui.tuner_charts import TuningChart, session_text
+from euterpes.ui.volvelle import Volvelle
 
 SWEEP_DEGREES = 50.0
 """How far the needle leans at 50 cents."""
@@ -178,7 +177,7 @@ _CHART_EVERY = 4
 
 
 class TunerPage(QWidget):
-    """The gauge, listening, the tone to tune by, and how in tune the tuning is."""
+    """The note wheel, the gauge, listening, the tone to tune by, and how in tune it is."""
 
     listen_toggled = Signal(bool)
     """Whether the tuner wants the microphone."""
@@ -193,14 +192,14 @@ class TunerPage(QWidget):
         self.gauge = TunerGauge()
         self.chart = TuningChart()
         self.log = TuningLog()
+        self._wheel = Volvelle()
+        self._steps: list[QPushButton] = []
         self._listen = QPushButton(_("Listen"))
-        self._fixed = QCheckBox(_("Compare with the chosen note"))
+        self._fixed = QCheckBox(_("Set as goal note"))
         self._reference = QDoubleSpinBox()
         self._instrument = QComboBox()
         self._strings = QWidget()
-        self._note = QComboBox()
-        self._octave = QSpinBox()
-        self._play = QPushButton(_("Play tone"))
+        self._play = QPushButton(_("Long tone"))
         self._strike = QPushButton(_("Strike"))
         self._struck = QTimer(self)
         self._sound = QComboBox()
@@ -211,6 +210,8 @@ class TunerPage(QWidget):
         self._target = int(settings.get(settings.TUNER_TONE))
         self._build()
         self._show_strings()
+        self._wheel.show_note(self._target)
+        self._lock(self._fixed.isChecked())
         settings.store().remove(OLD_HISTORY)  # the history of sessions is no more
 
     def _build(self) -> None:
@@ -219,9 +220,17 @@ class TunerPage(QWidget):
         title = QLabel(_("Tuner"))
         title.setProperty("role", "title")
         column.addWidget(title)
+        column.addLayout(self._goal_row())
+        self._wheel.chosen.connect(self._wheel_moved)
+        column.addWidget(self._wheel)
+        column.addLayout(self._step_row())
         column.addWidget(self.gauge, 3)
-        column.addWidget(self._group(_("Listen"), self._listen_row()))
-        column.addWidget(self._group(_("Reference tone"), self._target_row(), self._sound_row()))
+        self._listen.setProperty("accent", True)
+        self._listen.setCheckable(True)
+        self._listen.setMinimumHeight(52)
+        self._listen.toggled.connect(self._toggled)
+        column.addWidget(self._listen)
+        column.addWidget(self._group(_("Reference tone"), self._target_row(), self._tone_row()))
         heading = QLabel(_("This session"))
         heading.setProperty("role", "subtitle")
         column.addWidget(heading)
@@ -236,7 +245,7 @@ class TunerPage(QWidget):
         column.addWidget(caption)
 
     @staticmethod
-    def _group(title: str, *rows: QHBoxLayout) -> QGroupBox:
+    def _group(title: str, *rows: QHBoxLayout | QVBoxLayout) -> QGroupBox:
         """A captioned box round rows of controls that belong together."""
         box = QGroupBox(title)
         inside = QVBoxLayout(box)
@@ -244,19 +253,17 @@ class TunerPage(QWidget):
             inside.addLayout(row)
         return box
 
-    def _listen_row(self) -> QHBoxLayout:
+    def _goal_row(self) -> QHBoxLayout:
+        """The goal note's check mark, and A4 beside it."""
         row = QHBoxLayout()
         row.addStretch(1)
-        self._listen.setProperty("accent", True)
-        self._listen.setCheckable(True)
-        self._listen.toggled.connect(self._toggled)
-        row.addWidget(self._listen)
-        row.addSpacing(12)
-        self._fixed.setToolTip(_("Measure against the note or string chosen below"))
+        self._fixed.setToolTip(
+            _("Lock the wheel on the note it shows, and measure the sound against that note")
+        )
         self._fixed.setChecked(settings.get(settings.TUNER_FIXED))
-        self._fixed.toggled.connect(lambda on: settings.put(settings.TUNER_FIXED, on))
+        self._fixed.toggled.connect(self._goal_toggled)
         row.addWidget(self._fixed)
-        row.addSpacing(18)
+        row.addSpacing(24)
         row.addWidget(QLabel(_("A4 =")))
         self._reference.setRange(400.0, 480.0)
         self._reference.setDecimals(1)
@@ -265,6 +272,25 @@ class TunerPage(QWidget):
         self._reference.setValue(settings.get(settings.TUNER_REFERENCE))
         self._reference.valueChanged.connect(self._reference_changed)
         row.addWidget(self._reference)
+        row.addStretch(1)
+        return row
+
+    def _step_row(self) -> QHBoxLayout:
+        """Four buttons beside the wheel: an octave, then a semitone, either way."""
+        row = QHBoxLayout()
+        row.addStretch(1)
+        for text, tip, steps in (
+            ("‹‹", _("Down an octave"), -12),
+            ("‹", _("Down a semitone"), -1),
+            ("›", _("Up a semitone"), 1),
+            ("››", _("Up an octave"), 12),
+        ):
+            button = QPushButton(text)
+            button.setToolTip(tip)
+            button.setAccessibleName(tip)
+            button.clicked.connect(lambda _checked=False, s=steps: self._wheel.step(s))
+            self._steps.append(button)
+            row.addWidget(button)
         row.addStretch(1)
         return row
 
@@ -285,40 +311,36 @@ class TunerPage(QWidget):
         row.addWidget(self._instrument)
         QHBoxLayout(self._strings).setContentsMargins(0, 0, 0, 0)
         row.addWidget(self._strings)
-        self._note.addItems([names.display(name) for name in SHARP_NAMES])
-        self._note.setCurrentIndex(self._target % 12)
-        self._octave.setRange(0, 8)
-        self._octave.setValue(self._target // 12 - 1)
-        self._note.currentIndexChanged.connect(self._picked)
-        self._octave.valueChanged.connect(self._picked)
-        row.addWidget(self._note)
-        row.addWidget(self._octave)
         row.addStretch(1)
         return row
 
-    def _sound_row(self) -> QHBoxLayout:
-        """Sounding the chosen note: held or struck, and what it sounds like."""
-        row = QHBoxLayout()
-        row.addStretch(1)
+    def _tone_row(self) -> QVBoxLayout:
+        """The tone: held or struck, at equal width, and the instrument it sounds like."""
+        column = QVBoxLayout()
+        buttons = QHBoxLayout()
         self._play.setCheckable(True)
         self._play.setProperty("tone", "go")
-        self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
+        self._play.setToolTip(_("Hold the note on the wheel at the tuning of A4"))
         self._play.toggled.connect(self._play_toggled)
-        row.addWidget(self._play)
-        self._strike.setToolTip(_("Sound the chosen note once, dying away"))
+        self._strike.setToolTip(_("Sound the note on the wheel once, dying away"))
         self._strike.clicked.connect(self.strike)
         self._struck.setSingleShot(True)
         self._struck.setInterval(round(STRIKE_SECONDS * 1000))
         self._struck.timeout.connect(self._strike_done)
-        row.addWidget(self._strike)
-        self._sound.setAccessibleName(_("Sound of the tone"))
+        buttons.addWidget(self._play, 1)
+        buttons.addWidget(self._strike, 1)
+        column.addLayout(buttons)
+        choice = QHBoxLayout()
+        choice.addStretch(1)
+        choice.addWidget(QLabel(_("Instrument")))
+        self._sound.setAccessibleName(_("Instrument of the tone"))
         self._sound.setToolTip(_("What the reference tone sounds like"))
         self._sound.activated.connect(self._sound_chosen)
-        row.addWidget(QLabel(_("Sounds like")))
-        row.addWidget(self._sound)
-        row.addStretch(1)
+        choice.addWidget(self._sound)
+        choice.addStretch(1)
+        column.addLayout(choice)
         self.refresh_sounds()
-        return row
+        return column
 
     # The tone ---------------------------------------------------------------------------
 
@@ -329,7 +351,7 @@ class TunerPage(QWidget):
 
     @property
     def target(self) -> int:
-        """The chosen note, as a MIDI number: what the tone sounds and fixed mode compares to."""
+        """The note on the wheel, as a MIDI number: what the tone sounds and goal mode compares."""
         return self._target
 
     @property
@@ -368,17 +390,11 @@ class TunerPage(QWidget):
 
     def refresh_names(self) -> None:
         """Show the notes again in the naming system Options now chooses."""
-        index = self._note.currentIndex()
-        self._note.blockSignals(True)
-        self._note.clear()
-        self._note.addItems([names.display(name) for name in SHARP_NAMES])
-        self._note.setCurrentIndex(index)
-        self._note.blockSignals(False)
         self._show_strings()
-        self.update()
+        self._wheel.update()
 
     def _show_strings(self) -> None:
-        """A button for each string of the instrument, or note and octave for any note."""
+        """A button for each string of the instrument; the wheel alone for any note."""
         strings = STRINGS.get(self._instrument.currentData() or "", ())
         layout = self._strings.layout()
         while layout.count():
@@ -393,31 +409,40 @@ class TunerPage(QWidget):
             button.clicked.connect(lambda _checked=False, midi=midi: self.choose(midi))
             layout.addWidget(button)
         self._strings.setVisible(bool(strings))
-        self._note.setVisible(not strings)
-        self._octave.setVisible(not strings)
         if strings and self._target not in strings:
             self.choose(strings[0])
 
-    def _picked(self) -> None:
-        self.choose(12 * (self._octave.value() + 1) + self._note.currentIndex())
+    def _wheel_moved(self, midi: int) -> None:
+        """The wheel was slid, pressed or stepped: its note is the one chosen."""
+        self.choose(midi)
 
     def choose(self, midi: int) -> None:
-        """Choose the note to sound and to compare with."""
-        self._target = midi
+        """Choose the note on the wheel: the one to sound and to compare with."""
         settings.put(settings.TUNER_TONE, midi)
+        self._aim(midi)
+        self._retune()
+
+    def _aim(self, midi: int) -> None:
+        """Show a note on the wheel and in the strings, without sounding it or saving it."""
+        self._target = midi
+        self._wheel.show_note(midi)
         name, octave = note_name(midi)
         for button in self._strings.findChildren(QPushButton):
             button.setChecked(button.text() == names.display(f"{name}{octave}"))
-        self._note.blockSignals(True)
-        self._octave.blockSignals(True)
-        self._note.setCurrentIndex(midi % 12)
-        self._octave.setValue(midi // 12 - 1)
-        self._note.blockSignals(False)
-        self._octave.blockSignals(False)
-        self._retune()
+
+    def _goal_toggled(self, on: bool) -> None:
+        settings.put(settings.TUNER_FIXED, on)
+        self._lock(on)
+
+    def _lock(self, on: bool) -> None:
+        """Set on a goal note, the wheel stays on it and its buttons stop moving it."""
+        self._wheel.locked = on
+        self._wheel.setCursor(Qt.CursorShape.ArrowCursor if on else Qt.CursorShape.OpenHandCursor)
+        for button in self._steps:
+            button.setEnabled(not on)
 
     def _play_toggled(self, on: bool) -> None:
-        self._play.setText(_("Stop tone") if on else _("Play tone"))
+        self._play.setText(_("Stop tone") if on else _("Long tone"))
         if on:
             self._end_strike()
             self._retune()
@@ -431,7 +456,7 @@ class TunerPage(QWidget):
         self._end_strike()
 
     def strike(self) -> None:
-        """Sound the chosen note once, dying away, in the sound chosen for the tone."""
+        """Sound the note on the wheel once, dying away, in the sound chosen for the tone."""
         self._play.setChecked(False)
         use = getattr(self.tone, "use", None)  # the app's tone can change its sound
         if use is not None:
@@ -515,7 +540,7 @@ class TunerPage(QWidget):
 
     @property
     def play_button(self) -> QWidget:
-        """The Play tone button, for the adventure to point at."""
+        """The Long tone button, for the adventure to point at."""
         return self._play
 
     def set_listening(self, on: bool) -> None:
@@ -532,7 +557,11 @@ class TunerPage(QWidget):
         self._listening = on
 
     def show_frame(self, frame: PitchFrame | None) -> None:
-        """Show the pitch of a frame; silence keeps the last note a moment, then clears it."""
+        """Show the pitch of a frame; silence keeps the last note a moment, then clears it.
+
+        With no goal note set, the wheel turns to the note heard. The tone keeps the note it was
+        given: it follows the wheel only when the wheel is moved.
+        """
         gauge = self.gauge
         if frame is None or frame.frequency is None:
             self._quiet += 1
@@ -546,6 +575,7 @@ class TunerPage(QWidget):
             found = reading_against(frame.frequency, self._target, self.reference)
         else:
             found = reading(frame.frequency, self.reference)
+            self._aim(found.midi)
         if gauge.reading is None or found.midi != gauge.reading.midi:
             gauge.needle = found.cents
         else:

@@ -37,11 +37,45 @@ def test_a_string_button_chooses_the_note_and_the_tone_sounds_it(page):
     assert settings.get(settings.TUNER_TONE) == 45
 
 
-def test_any_note_is_chosen_by_name_and_octave(page):
+def test_the_wheel_chooses_any_note_by_keys_and_buttons(page, qt):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
     page._instrument.setCurrentIndex(page._instrument.findData("chromatic"))
-    page._note.setCurrentIndex(0)
-    page._octave.setValue(5)
+    page.choose(60)
+    page._wheel.setFocus()
+    QTest.keyClick(page._wheel, Qt.Key.Key_Up)  # an octave up
     assert page.target == 72  # C5
+    QTest.keyClick(page._wheel, Qt.Key.Key_Left)  # a semitone down
+    assert page.target == 71
+    page._steps[0].click()  # the leftmost button: down an octave
+    assert page.target == 59
+
+
+def test_a_goal_note_locks_the_wheel_and_its_buttons(page):
+    page.choose(69)
+    page._fixed.setChecked(True)
+    assert page._wheel.locked and not page._steps[1].isEnabled()
+    page._wheel.step(5)
+    assert page.target == 69
+    page._fixed.setChecked(False)
+    page._wheel.step(1)
+    assert page.target == 70
+
+
+def test_without_a_goal_the_wheel_turns_to_the_note_heard(page):
+    page._fixed.setChecked(False)
+    page.show_frame(PitchFrame(0.0, frequency_of(64), 0.5))  # E4
+    assert page.target == 64
+    assert page._wheel.midi == 64
+    assert page.gauge.reading.name == "E"
+
+
+def test_a_note_has_its_other_spelling_after_a_slash(qt):
+    from euterpes.ui.volvelle import label
+
+    assert label(61) == "C♯4/D♭4"
+    assert label(60) == "C4/B♯3"
 
 
 def test_fixed_mode_measures_against_the_chosen_note(page):
@@ -223,12 +257,12 @@ def test_the_controls_stand_in_two_captioned_groups_with_plain_labels(page):
     from PySide6.QtWidgets import QGroupBox, QLabel
 
     groups = {box.title(): box for box in page.findChildren(QGroupBox)}
-    assert set(groups) == {"Listen", "Reference tone"}
-    listen, tone = groups["Listen"], groups["Reference tone"]
-    assert page._listen.parentWidget() is listen and page._reference.parentWidget() is listen
+    assert set(groups) == {"Reference tone"}
+    tone = groups["Reference tone"]
+    assert page._listen.parentWidget() is page and page._reference.parentWidget() is page
     # What to tune and how the tone sounds are both in the tone group, each under its own label.
-    for widget in (page._instrument, page._note, page._octave, page._play, page._sound):
+    for widget in (page._instrument, page._play, page._strike, page._sound):
         assert widget.parentWidget() is tone
     labels = {label.text() for label in tone.findChildren(QLabel)}
-    assert {"Tuning for", "Sounds like"} <= labels
+    assert {"Tuning for", "Instrument"} <= labels
     assert "Tune" not in labels and "Played as" not in labels
