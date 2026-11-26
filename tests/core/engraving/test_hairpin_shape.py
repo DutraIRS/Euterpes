@@ -1,4 +1,4 @@
-"""A crescendo and a decrescendo are drawn as opposite shapes (their lines meet on opposite ends)."""
+"""A crescendo and a decrescendo are drawn as opposite shapes: their lines meet at opposite ends."""
 
 from euterpes.core.engraving import LayoutOptions, layout_score
 from euterpes.core.engraving.primitives import Line
