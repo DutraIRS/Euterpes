@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interface text, in British English as on the desktop, but always "practice", never
+     "practise". The words match the desktop's own, so its translations can follow later. -->
+<resources>
+    <string name="app_name">Euterpes</string>
+    <string name="starting">Starting…</string>
+    <string name="engraving">Engraving…</string>
+
+    <!-- The navigation rail -->
+    <string name="page_write">Write</string>
+    <string name="page_practice">Practice</string>
+    <string name="page_tuner">Tuner</string>
+    <string name="page_metronome">Metronome</string>
+    <string name="page_composition">Composition</string>
+    <string name="page_library">Library</string>
+    <string name="donate">Donate</string>
+    <string name="options">Options</string>
+    <string name="more">More</string>
+
+    <!-- The ribbon -->
+    <string name="tab_write">Write</string>
+    <string name="tab_marks">Marks</string>
+    <string name="tab_score">Score</string>
+    <string name="tab_view">View</string>
+    <string name="group_clipboard">Clipboard</string>
+    <string name="group_words">Words</string>
+    <string name="group_history">History</string>
+    <string name="group_titles">Titles</string>
+    <string name="group_transpose">Transpose</string>
+    <string name="group_zoom">Zoom</string>
+    <string name="group_show">Show the score</string>
+    <string name="group_pages">Pages</string>
+    <string name="group_text">Text</string>
+    <string name="group_marks">Marks</string>
+    <string name="paste">Paste</string>
+    <string name="cut">Cut</string>
+    <string name="copy">Copy</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="titles">Titles</string>
+    <string name="transpose">Transpose</string>
+    <string name="smaller">Smaller</string>
+    <string name="larger">Larger</string>
+    <string name="fit">Fit</string>
+    <string name="show_pages">Pages</string>
+    <string name="show_scroll">Scroll</string>
+    <string name="show_follow">Follow</string>
+    <string name="text">Text</string>
+    <string name="page_of">%1$d of %2$d</string>
+    <string name="editing_later">Editing comes to Android in a later version: for now, read and hear.</string>
+    <string name="new_score">New</string>
+    <string name="open_score">Open</string>
+    <string name="save_score">Save</string>
+    <string name="import_score">Import</string>
+    <string name="record">Record</string>
+    <string name="export">Export</string>
+    <string name="not_yet">Not on Android yet</string>
+    <string name="export_pdf">Export as PDF…</string>
+    <string name="export_png">Export as a PNG picture…</string>
+    <string name="export_svg">Export as an SVG picture…</string>
+    <string name="export_midi">Export as MIDI…</string>
+    <string name="export_wav">Export as WAV…</string>
+    <string name="export_mp3">Export as MP3…</string>
+    <string name="export_musicxml">Export as MusicXML…</string>
+    <string name="export_lilypond">Save a copy as LilyPond…</string>
+    <string name="mp3_missing">Exporting MP3 needs an encoder, and Android has none for MP3. Export as WAV instead.</string>
+    <string name="still_exporting">Still writing the last export: please wait.</string>
+    <string name="rendering">Rendering the sound: this can take a few seconds…</string>
+    <string name="not_written">The file could not be written</string>
+
+    <!-- The transport bar -->
+    <string name="play_pause">Play or pause</string>
+    <string name="stop">Stop and go back to the start</string>
+    <string name="loop">Repeat the chosen bars</string>
+    <string name="tempo">Tempo</string>
+    <string name="slower">Slower</string>
+    <string name="faster">Faster</string>
+    <string name="metronome">Metronome</string>
+    <string name="constant_speed">Constant speed</string>
+    <string name="where">Bar %1$s · %2$d:%3$04.1f</string>
+    <string name="mic_off">Microphone off</string>
+    <string name="sound_on">Sound on: tap to mute</string>
+    <string name="sound_muted">Sound muted: tap to hear it again</string>
+    <string name="opened">Opened %1$s</string>
+    <string name="problems">The text has %1$d problem(s): what can be read is shown</string>
+
+    <!-- The library -->
+    <string name="open_to_practice">Open to practice</string>
+    <string name="library_hint">Tap a piece to see what is known of it; tap it again, or Open, to open it.</string>
+    <string name="library_empty">The library is empty.</string>
+
+    <!-- The metronome -->
+    <string name="per_minute">%1$d a minute</string>
+    <string name="beats_per_bar">Beats per bar</string>
+    <string name="accent_first">Accent the first beat</string>
+    <string name="tap">Tap</string>
+    <string name="start">Start</string>
+    <string name="stop_short">Stop</string>
+    <string name="metronome_hint">Drag the stick to start and to set the tempo; tap it to stop.</string>
+    <string name="beat_view_hint">Tap the view, or Start, to start and stop; set the tempo with the slider or Tap.</string>
+    <string name="show_beat">View</string>
+    <string name="view_pendulum">Pendulum</string>
+    <string name="view_bar">Bar of beats</string>
+    <string name="view_ball">Swinging ball</string>
+    <string name="view_circle">Circle</string>
+
+    <!-- The tuner -->
+    <string name="tuner">Tuner</string>
+    <string name="listen">Listen</string>
+    <string name="a4">A4 =</string>
+    <string name="hz">%1$.1f Hz</string>
+    <string name="tone">Tone</string>
+    <string name="play_tone">Play tone</string>
+    <string name="stop_tone">Stop tone</string>
+    <string name="strike">Strike</string>
+    <string name="any_note">Any note</string>
+    <string name="guitar">Guitar</string>
+    <string name="bass">Bass guitar</string>
+    <string name="ukulele">Ukulele</string>
+    <string name="violin">Violin</string>
+    <string name="viola">Viola</string>
+    <string name="cello">Cello</string>
+    <string name="octave">Octave</string>
+    <string name="tuner_hint">Listen, then play one note at a time: the needle shows how far it is from the nearest note, or from the chosen one. Nothing heard is kept.</string>
+    <string name="stop_listening">Stop listening</string>
+    <string name="compare_chosen">Compare with the chosen note</string>
+    <string name="mic_on">Microphone on: tap to mute</string>
+    <string name="mic_muted">Microphone muted: tap to allow</string>
+    <string name="mic_muted_first">The microphone is muted: tap the microphone in the bar to allow it</string>
+    <string name="mic_refused">Euterpes may not use the microphone: allow it in Android\'s settings to listen</string>
+    <string name="mic_failed">The microphone could not be opened</string>
+    <string name="cents_hz">%1$+.0f ¢ · %2$.1f Hz</string>
+
+    <!-- Pages still to come -->
+    <string name="practice_later">Practice comes to Android in a later version: play your part while Euterpes plays the rest, with marks for every note.</string>
+    <string name="composition_later">Composition comes to Android in a later version: add instrument staves and check their range.</string>
+
+    <!-- Options -->
+    <string name="theme">Theme</string>
+    <string name="theme_system">Follow the system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_midnight">Midnight</string>
+    <string name="theme_contrast">High contrast</string>
+    <string name="about">%1$s %2$s for Android (alpha)</string>
+    <string name="close">Close</string>
+    <string name="save_title">Save the score</string>
+    <string name="save_prompt">Its title, as the library will show it:</string>
+    <string name="save_folder">In the library\'s folder:</string>
+    <string name="library_top">None: at the top of the library</string>
+    <string name="saved">Saved %1$s</string>
+    <string name="untitled">Untitled</string>
+    <string name="confirm_title">Save the changes to %1$s?</string>
+    <string name="discard">Don\'t save</string>
+    <string name="about_title">About</string>
+    <string name="sound">Sound</string>
+    <string name="picture_delay">Picture behind the sound</string>
+    <string name="picture_delay_ms">%1$d ms</string>
+    <string name="picture_delay_hint">If the notes or clicks are heard after the cursor or the pendulum passes them, raise it until they meet: start the metronome and watch its pendulum in the bar below as you move it.</string>
+    <string name="try_metronome">Start the metronome to try it</string>
+    <string name="stop_trying">Stop the metronome</string>
+    <string name="donate_why">Write, hear and practice music. Free and public domain (Unlicense). Your music stays on this device.</string>
+    <string name="donate_kofi">Donate on Ko-fi</string>
+    <string name="something_wrong">Something went wrong: %1$s</string>
+
+    <!-- Editing on the staff -->
+    <string name="choose_first">Tap a note first, then choose what to do with it</string>
+    <string name="edit">Edit</string>
+    <string name="edit_first">Turn on Edit, tap a note, then choose what to do with it</string>
+    <string name="editing_on">Editing: tap a note to choose it</string>
+    <string name="editing_off">Reading: drag to move, pinch or double-tap to zoom</string>
+    <string name="group_pitch">Pitch</string>
+    <string name="up">Up a step</string>
+    <string name="down">Down a step</string>
+    <string name="octave_up">Up an octave</string>
+    <string name="octave_down">Down an octave</string>
+    <string name="group_add">Add a note</string>
+    <string name="add_note">Write %1$s after the chosen note</string>
+    <string name="text_title">Text above the note</string>
+    <string name="text_prompt">Write text, an emoji, or leave it empty to clear:</string>
+    <string name="tempo_title">Tempo</string>
+    <string name="tempo_prompt">A word, a number or both, such as Allegro 120:</string>
+    <string name="metre_title">Metre</string>
+    <string name="metre_prompt">Two numbers, such as 3/4 or 3+2/8:</string>
+    <string name="metre_wrong">Write a metre such as 3/4 or 3+2/8.</string>
+    <string name="key_title">Key</string>
+    <string name="key_prompt">The key from the selected note on:</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+</resources>

@@ -1,0 +1,168 @@
+package io.github.dutrairs.euterpes
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * The score as Euterpes' own engraver laid it out, read from `euterpes.mobile.engrave`: sheets
+ * of paper with every glyph, line, beam, tie and word on them, in staff spaces from each sheet's
+ * top left corner, and the table that moves the playback cursor.
+ */
+sealed interface Primitive
+
+/** A glyph of the music font (Bravura), its origin on the baseline; the event and note it draws. */
+class GlyphItem(
+    val x: Float,
+    val y: Float,
+    val text: String,
+    val scale: Float,
+    val event: Int = -1,
+    val note: Int = -1,
+) : Primitive
+
+/** A straight line with flat ends: a staff line, a stem, a bar line. */
+class LineItem(
+    val x1: Float,
+    val y1: Float,
+    val x2: Float,
+    val y2: Float,
+    val width: Float,
+    val event: Int = -1,
+) : Primitive
+
+/** A filled polygon: a beam. Points as x, y, x, y... */
+class PolygonItem(val points: FloatArray) : Primitive
+
+/** A tie or a slur: a curve from 0 to 3 through 1 and 2, thicker in the middle. */
+class CurveItem(val points: FloatArray, val thickness: Float) : Primitive
+
+/** Words on a baseline: a title, a bar number, a dynamic in words, lyrics. */
+class TextItem(
+    val x: Float,
+    val y: Float,
+    val text: String,
+    val size: Float,
+    val anchor: Char,
+    val style: Char,
+    val justify: Float,
+    val url: String = "",
+) : Primitive
+
+/** A picture a score names, top at y, set on x by its anchor. */
+class PictureItem(
+    val x: Float,
+    val y: Float,
+    val height: Float,
+    val path: String,
+    val anchor: Char,
+) : Primitive
+
+/** Where the cursor is at a moment of the performance, on a sheet. */
+class CursorRow(
+    val seconds: Float,
+    val page: Int,
+    val line: Int,
+    val x: Float,
+    val top: Float,
+    val bottom: Float,
+    val bar: Int,
+)
+
+/** The engraved score: sheet size in staff spaces, each sheet's items, the cursor's table. */
+class Sheets(
+    val width: Float,
+    val height: Float,
+    val pages: List<List<Primitive>>,
+    val cursor: List<CursorRow>,
+) {
+    /** Where the cursor is after [seconds] of the performance at the written tempo. */
+    fun cursorAt(seconds: Float): CursorRow? {
+        if (cursor.isEmpty()) return null
+        var low = 0
+        var high = cursor.size - 1
+        while (low < high) { // the last row at or before the moment
+            val middle = (low + high + 1) / 2
+            if (cursor[middle].seconds <= seconds) low = middle else high = middle - 1
+        }
+        val before = cursor[low]
+        val after = cursor.getOrNull(low + 1) ?: return before
+        if (after.line != before.line || after.seconds <= before.seconds) return before
+        val share = ((seconds - before.seconds) / (after.seconds - before.seconds)).coerceIn(0f, 1f)
+        return CursorRow(
+            seconds, before.page, before.line, before.x + (after.x - before.x) * share,
+            before.top, before.bottom, before.bar,
+        )
+    }
+
+    /**
+     * The note nearest a point of a sheet (in staff spaces), within reach of a finger: its event
+     * and note, or null over bare paper.
+     */
+    fun noteAt(page: Int, x: Float, y: Float): Pair<Int, Int>? {
+        var best: Pair<Int, Int>? = null
+        var nearest = REACH * REACH
+        for (item in pages.getOrNull(page) ?: return null) {
+            if (item !is GlyphItem || item.event < 0) continue
+            val dx = item.x + HEAD_HALF * item.scale - x
+            val dy = item.y - y
+            val distance = dx * dx + dy * dy
+            if (distance < nearest) {
+                nearest = distance
+                best = item.event to item.note
+            }
+        }
+        return best
+    }
+
+    companion object {
+        /** How far from a note a tap still chooses it, in staff spaces. */
+        const val REACH = 1.8f
+
+        /** Half a note head's width: a glyph's origin is its left edge. */
+        const val HEAD_HALF = 0.6f
+
+        /** Read the facade's JSON. */
+        fun parse(json: String): Sheets {
+            val root = JSONObject(json)
+            val pages = root.getJSONArray("pages")
+            val read = (0 until pages.length()).map { index ->
+                val items = pages.getJSONObject(index).getJSONArray("items")
+                (0 until items.length()).mapNotNull { primitive(items.getJSONArray(it)) }
+            }
+            val rows = root.getJSONArray("cursor")
+            val cursor = (0 until rows.length()).map { index ->
+                val row = rows.getJSONArray(index)
+                CursorRow(
+                    row.f(0), row.getInt(1), row.getInt(2), row.f(3), row.f(4), row.f(5),
+                    row.getInt(6),
+                )
+            }
+            return Sheets(
+                root.getDouble("width").toFloat(), root.getDouble("height").toFloat(), read, cursor,
+            )
+        }
+
+        private fun JSONArray.f(index: Int) = getDouble(index).toFloat()
+
+        private fun JSONArray.floats(from: Int, count: Int = length() - from) =
+            FloatArray(count) { f(from + it) }
+
+        private fun primitive(item: JSONArray): Primitive? = when (item.getString(0)) {
+            "g" -> GlyphItem(
+                item.f(1), item.f(2), String(Character.toChars(item.getInt(3))), item.f(4),
+                item.optInt(5, -1), item.optInt(6, -1),
+            )
+            "l" -> LineItem(item.f(1), item.f(2), item.f(3), item.f(4), item.f(5), item.optInt(6, -1))
+            "p" -> PolygonItem(item.floats(1))
+            "c" -> CurveItem(item.floats(1, 8), item.f(9))
+            "t" -> TextItem(
+                item.f(1), item.f(2), item.getString(3), item.f(4),
+                item.getString(5)[0], item.getString(6)[0], item.f(7), item.optString(8, ""),
+            )
+            "i" -> PictureItem(
+                item.f(1), item.f(2), item.f(3), item.getString(4), item.getString(5)[0],
+            )
+            else -> null
+        }
+    }
+}

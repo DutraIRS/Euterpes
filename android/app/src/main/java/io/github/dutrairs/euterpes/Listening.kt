@@ -1,0 +1,190 @@
+package io.github.dutrairs.euterpes
+
+import android.annotation.SuppressLint
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import kotlin.math.abs
+import kotlin.math.log2
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * Pitch tracking with the YIN method, as the desktop's (euterpes/dsp/pitch.py): the period of a
+ * sound is the shift at which it looks most like itself. One voice at a time, robust to the loud
+ * overtones that fool a simple spectrum peak. The same frame, threshold, range and silence level.
+ */
+class YinTracker(
+    val sampleRate: Int = SAMPLE_RATE,
+    private val frame: Int = FRAME,
+    private val threshold: Double = THRESHOLD,
+    lowest: Double = LOWEST,
+    highest: Double = HIGHEST,
+) {
+    private val longest = minOf((sampleRate / lowest).toInt(), frame / 2)
+    private val shortest = maxOf((sampleRate / highest).toInt(), 2)
+    private val curve = DoubleArray(longest + 1)
+
+    /** The pitch in hertz of one frame of [frame] samples, or null; and its root mean square level. */
+    fun analyse(samples: FloatArray): Pair<Double?, Double> {
+        var power = 0.0
+        for (sample in samples) power += sample * sample
+        val level = sqrt(power / samples.size)
+        if (level < SILENCE) return null to level
+        difference(samples)
+        val period = period() ?: return null to level
+        return sampleRate / period to level
+    }
+
+    /** YIN's cumulative mean normalised difference, for shifts 0 to the longest period. */
+    private fun difference(samples: FloatArray) {
+        val window = samples.size - longest
+        curve[0] = 1.0
+        var running = 0.0
+        for (shift in 1..longest) {
+            var sum = 0.0
+            for (j in 0 until window) {
+                val step = samples[j] - samples[j + shift]
+                sum += step * step
+            }
+            running += sum
+            curve[shift] = if (running > 0) sum * shift / running else 1.0
+        }
+    }
+
+    /** The first dip of the curve under the threshold, refined between samples. */
+    private fun period(): Double? {
+        var shift = (shortest until longest).firstOrNull { curve[it] < threshold } ?: return null
+        while (shift + 1 < longest && curve[shift + 1] < curve[shift]) shift++
+        val before = curve[shift - 1]
+        val here = curve[shift]
+        val after = curve[shift + 1]
+        val bend = before - 2 * here + after
+        val step = if (bend > 0) (before - after) / (2 * bend) else 0.0
+        return shift + step.coerceIn(-1.0, 1.0)
+    }
+
+    companion object {
+        /** Samples analysed at once: about 46 ms, enough for two periods of 55 Hz. */
+        const val FRAME = 2048
+
+        /** How unlike itself a sound may be at its period and still have a pitch. */
+        const val THRESHOLD = 0.15
+
+        /** The lowest and highest pitches looked for, in hertz. */
+        const val LOWEST = 55.0
+        const val HIGHEST = 1760.0
+
+        /** Frames quieter than this root mean square level have no pitch. */
+        const val SILENCE = 0.005
+    }
+}
+
+/** What the tuner shows: the note heard (or the one compared with) and how many cents off. */
+data class TunerReading(val frequency: Double, val midi: Int, val cents: Double, val name: String, val octave: Int)
+
+private val SharpNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
+
+/** The MIDI number of a frequency, with a fraction, at a tuning of A4 (euterpes/core/tuning.py). */
+fun midiOf(frequency: Double, reference: Double): Double = 69 + 12 * log2(frequency / reference)
+
+/** The nearest note to a frequency and how far from it the frequency is, -50 to 50 cents. */
+fun readingOf(frequency: Double, reference: Double): TunerReading {
+    val exact = midiOf(frequency, reference)
+    val nearest = exact.roundToInt()
+    return TunerReading(frequency, nearest, (exact - nearest) * 100, SharpNames[nearest.mod(12)], nearest / 12 - 1)
+}
+
+/** How far a frequency is from one chosen note: not folded, so a whole tone low reads -200. */
+fun readingAgainst(frequency: Double, target: Int, reference: Double): TunerReading =
+    TunerReading(frequency, target, (midiOf(frequency, reference) - target) * 100, SharpNames[target.mod(12)], target / 12 - 1)
+
+/** A note within this many cents of its target counts as in tune. */
+const val IN_TUNE_CENTS = 5.0
+
+/**
+ * The microphone, heard on a thread of its own: every [HOP] samples the last frame is tracked,
+ * and the newest pitch is left for the screen to take on its next frame. Nothing is kept or
+ * sent anywhere; the sound is gone once analysed.
+ */
+class Microphone {
+    @Volatile private var running = false
+    private var thread: Thread? = null
+    private val tracker = YinTracker()
+
+    /** Frames tracked since listening started, and the pitch of the newest (null in silence). */
+    @Volatile var frames = 0L
+        private set
+    @Volatile var latest: Double? = null
+        private set
+
+    val listening: Boolean get() = running
+
+    /** Start listening; false when the microphone could not be opened. */
+    @SuppressLint("MissingPermission") // the caller asks for the permission first
+    fun start(): Boolean {
+        if (running) return true
+        val minimum = AudioRecord.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+        )
+        if (minimum <= 0) return false
+        val record = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, maxOf(minimum, YinTracker.FRAME * 4),
+            )
+        } catch (_: Exception) {
+            return false
+        }
+        if (record.state != AudioRecord.STATE_INITIALIZED) {
+            record.release()
+            return false
+        }
+        running = true
+        frames = 0
+        latest = null
+        record.startRecording()
+        thread = Thread({ hear(record) }, "euterpes-microphone").apply { start() }
+        return true
+    }
+
+    private fun hear(record: AudioRecord) {
+        val block = ShortArray(HOP)
+        val frame = FloatArray(YinTracker.FRAME)
+        var filled = 0
+        while (running) {
+            val read = record.read(block, 0, HOP)
+            if (read <= 0) continue
+            // Slide the frame along by what was read and append it.
+            System.arraycopy(frame, read, frame, 0, frame.size - read)
+            for (i in 0 until read) frame[frame.size - read + i] = block[i] / 32768f
+            filled = minOf(filled + read, frame.size)
+            if (filled < frame.size) continue
+            latest = tracker.analyse(frame).first
+            frames++
+        }
+        record.stop()
+        record.release()
+    }
+
+    /** Stop listening and let the microphone go. */
+    fun stop() {
+        running = false
+        thread = null
+        latest = null
+    }
+
+    companion object {
+        /** Samples between two analyses: a pitch about 43 times a second. */
+        const val HOP = 1024
+    }
+}
+
+/** How far the needle moves towards a new reading at each frame: steady, but quick. */
+const val EASING = 0.35
+
+/** Frames of silence before the last note fades from the display. */
+const val HOLD_FRAMES = 20
+
+/** Whether a reading is in tune, by the eased needle the gauge shows. */
+fun inTune(needle: Double) = abs(needle) <= IN_TUNE_CENTS

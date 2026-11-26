@@ -1,0 +1,226 @@
+package io.github.dutrairs.euterpes
+
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.sin
+
+const val SAMPLE_RATE = 44100
+
+/**
+ * A stream of sound made as it plays, on a thread of its own: the metronome's clicks and the
+ * tuner's tone. Subclasses fill blocks of samples; [muted] silences every stream at once, as the
+ * desktop's speaker button does.
+ */
+abstract class SoundStream {
+    @Volatile private var running = false
+    private var thread: Thread? = null
+    protected var track: AudioTrack? = null
+
+    /** Fill [block] (samples from -1 to 1) for the frames from [first] on. */
+    protected abstract fun render(block: FloatArray, first: Long)
+
+    val playing: Boolean get() = running
+
+    protected fun open() {
+        if (running) return
+        val size = AudioTrack.getMinBufferSize(
+            SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT,
+        ).coerceAtLeast(BLOCK * 4)
+        val made = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build(),
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(SAMPLE_RATE)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .build(),
+            )
+            .setBufferSizeInBytes(size)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+            .build()
+        track = made
+        running = true
+        made.play()
+        thread = Thread({ pump(made) }, "euterpes-sound").apply {
+            priority = Thread.MAX_PRIORITY
+            start()
+        }
+    }
+
+    private fun pump(made: AudioTrack) {
+        val block = FloatArray(BLOCK)
+        val samples = ShortArray(BLOCK)
+        var frame = 0L
+        while (running) {
+            render(block, frame)
+            val gain = if (muted) 0f else 1f
+            for (i in 0 until BLOCK) {
+                samples[i] = (block[i].coerceIn(-1f, 1f) * gain * Short.MAX_VALUE).toInt().toShort()
+            }
+            made.write(samples, 0, BLOCK)
+            frame += BLOCK
+        }
+        made.stop()
+        made.release()
+    }
+
+    /** Stop the sound and let its thread end. */
+    open fun close() {
+        running = false
+        thread = null
+        track = null
+    }
+
+    /** Frames the speaker has played since the stream opened. */
+    protected fun playedFrames(): Long = track?.playbackHeadPosition?.toLong() ?: 0L
+
+    companion object {
+        const val BLOCK = 512
+
+        @Volatile var muted = false
+    }
+}
+
+/** Where the pendulum is: clicks gone by with a fraction, the beat in its bar, and its accent. */
+data class Swing(val beats: Double, val beat: Int, val accent: Boolean)
+
+/**
+ * The metronome's clicks, as the desktop sounds them (euterpes/dsp/click.py): a sine burst that
+ * dies away in a few milliseconds, higher and louder on an accented first beat.
+ */
+class Metronome : SoundStream() {
+    @Volatile var perMinute = 90
+        private set
+    @Volatile var beatsPerBar = 4
+        private set
+    @Volatile var accentFirst = true
+        private set
+
+    private val accentClick = click(1568.0, 0.9)
+    private val plainClick = click(1046.5, 0.6)
+
+    /** Start ticking at a tempo, or start again from the first beat with new settings. */
+    fun start(perMinute: Int, beatsPerBar: Int, accentFirst: Boolean) {
+        close()
+        this.perMinute = perMinute
+        this.beatsPerBar = beatsPerBar
+        this.accentFirst = accentFirst
+        open()
+    }
+
+    private val period: Double get() = 60.0 * SAMPLE_RATE / perMinute
+
+    override fun render(block: FloatArray, first: Long) {
+        val period = period
+        for (i in block.indices) {
+            val frame = first + i
+            val number = floor(frame / period).toLong()
+            val offset = (frame - floor(number * period)).toInt()
+            val accented = accentFirst && number % beatsPerBar == 0L
+            val sound = if (accented) accentClick else plainClick
+            block[i] = if (offset < sound.size) sound[offset] else 0f
+        }
+    }
+
+    /**
+     * Where the pendulum is seen, by what the speaker has played, [late] seconds behind it so it
+     * swings with the clicks heard; null when stopped.
+     */
+    fun swing(late: Float = 0f): Swing? {
+        if (!playing) return null
+        val beats = ((playedFrames() - late * SAMPLE_RATE) / period).coerceAtLeast(0.0)
+        val index = (floor(beats).toLong() % beatsPerBar).toInt()
+        return Swing(beats, index + 1, accentFirst && index == 0)
+    }
+
+    private fun click(frequency: Double, gain: Double): FloatArray {
+        val length = (CLICK_SECONDS * SAMPLE_RATE).toInt()
+        return FloatArray(length) {
+            val time = it.toDouble() / SAMPLE_RATE
+            (gain * sin(2 * PI * frequency * time) * exp(-time / DECAY_SECONDS)).toFloat()
+        }
+    }
+
+    private companion object {
+        const val CLICK_SECONDS = 0.04
+        const val DECAY_SECONDS = 0.006
+    }
+}
+
+/**
+ * The tuner's reference tone, as the desktop makes it (euterpes/dsp/tone.py): a fundamental with
+ * a few soft harmonics, fading in and out so it never clicks; struck, it dies away.
+ */
+class ReferenceTone : SoundStream() {
+    @Volatile private var frequency = 440.0
+    @Volatile private var target = 0.0
+    @Volatile private var decay = 1.0
+    private var gain = 0.0
+    private var phase = 0.0
+
+    /** Sound a frequency until [stop], or move a sounding tone to it. */
+    fun play(hertz: Double) {
+        frequency = hertz
+        decay = 1.0
+        target = LEVEL
+        open()
+    }
+
+    /** Sound a frequency once, dying away as a plucked string does. */
+    fun strike(hertz: Double) {
+        frequency = hertz
+        gain = LEVEL
+        target = LEVEL
+        decay = SILENT.pow(1.0 / (STRIKE_SECONDS * SAMPLE_RATE))
+        open()
+    }
+
+    /** Fade the tone out. */
+    fun stop() {
+        target = 0.0
+        decay = 1.0
+    }
+
+    override fun render(block: FloatArray, first: Long) {
+        val step = 2 * PI * frequency / SAMPLE_RATE
+        val fade = LEVEL / (FADE_SECONDS * SAMPLE_RATE)
+        val partials = PARTIALS.withIndex().filter { (frequency * (it.index + 1)) < SAMPLE_RATE * 0.45 }
+        val total = partials.sumOf { it.value }
+        for (i in block.indices) {
+            if (decay < 1.0) {
+                gain *= decay
+                target = gain
+            } else if (gain < target) {
+                gain = minOf(gain + fade, target)
+            } else if (gain > target) {
+                gain = maxOf(gain - fade, target)
+            }
+            var sample = 0.0
+            for ((index, weight) in partials) sample += weight * sin(phase * (index + 1))
+            block[i] = (gain * sample / total).toFloat()
+            phase = (phase + step) % (2 * PI)
+        }
+    }
+
+    /** Whether a held tone sounds (or is fading out). */
+    val sounding: Boolean get() = playing && (target > 0.0 || gain > 1e-4)
+
+    private companion object {
+        const val LEVEL = 0.25
+        const val FADE_SECONDS = 0.03
+        const val STRIKE_SECONDS = 2.5
+        const val SILENT = 1e-3
+        val PARTIALS = listOf(1.0, 0.45, 0.25, 0.12)
+    }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop's drawn "piano" icon (euterpes/ui/icons.py), as a vector. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4.0,4 L16.0,4 Q17.5,4 17.5,5.5 L17.5,15.0 Q17.5,16.5 16.0,16.5 L4.0,16.5 Q2.5,16.5 2.5,15.0 L2.5,5.5 Q2.5,4 4.0,4 Z" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.25,10.5 L6.25,16.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M10,10.5 L10,16.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.54" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M13.75,10.5 L13.75,16.5" />
+    <path android:fillColor="#FF000000" android:pathData="M5.15,4 L7.3500000000000005,4 L7.3500000000000005,10.5 L5.15,10.5 Z" />
+    <path android:fillColor="#FF000000" android:pathData="M12.65,4 L14.850000000000001,4 L14.850000000000001,10.5 L12.65,10.5 Z" />
+</vector>
