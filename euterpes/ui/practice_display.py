@@ -22,6 +22,7 @@ import math
 import time
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
 from fractions import Fraction
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -58,8 +59,8 @@ BREATH_GROWTH = 0.25
 BAR_HEIGHT = 0.5
 """The thickness of a duration bar, in staff spaces."""
 
-SHADOW_BAR = 0.3
-"""The thickness of the bar under a played note, as long as the key was held."""
+RING = 0.85
+"""Half the width of the ring drawn around a played note, in staff spaces."""
 
 BURST_SECONDS = 0.7
 """How long the effects of a note you hit last."""
@@ -171,6 +172,11 @@ class PracticeDisplay:
         return live
 
     @property
+    def holding(self) -> bool:
+        """Whether a shadowed key is still held, its bar charging."""
+        return self.shadow and any(note.end is None for note in self._played)
+
+    @property
     def bursting(self) -> bool:
         """Whether some note is still bursting, so the view keeps redrawing."""
         return bool(self._bursts)
@@ -236,12 +242,16 @@ class PracticeDisplay:
         marks: Mapping[int, Verdict],
         top: float,
         bottom: float,
+        cursor: Fraction | None = None,
     ) -> None:
-        """Paint the shadow and the bars for what shows between two heights, in pixels."""
+        """Paint the shadow and the bars for what shows between two heights, in pixels.
+
+        A key still held charges its bar up to ``cursor``, where the music is now.
+        """
         if self.bars:
             self._paint_bars(painter, layout, zoom, marks, top, bottom)
         if self.shadow:
-            self._paint_shadow(painter, layout, zoom)
+            self._paint_shadow(painter, layout, zoom, cursor)
 
     def _paint_bars(
         self,
@@ -286,17 +296,22 @@ class PracticeDisplay:
         place = layout.cursor(event.end)
         return None if place is None else place.x - 0.5
 
-    def _paint_shadow(self, painter: QPainter, layout: Layout, zoom: float) -> None:
+    def _paint_shadow(
+        self, painter: QPainter, layout: Layout, zoom: float, cursor: Fraction | None
+    ) -> None:
         """Every played note: a ring larger than a head, and a bar as long as it was held.
 
         The ring is drawn around the place, not over it, so a note played right still shows
-        around the written head it lands on; the colour is the shadow's own.
+        around the written head it lands on; the colour is the shadow's own. The bar lies at the
+        note's own height, over the written duration bar, and grows while the key is held.
         """
         if self._score is None:
             return
         ink = QColor(theme.score_theme().q("shadow"))
         practiced = [s for s in self._score.staves if not self._staves or s.number in self._staves]
         for note in self._played:
+            if note.end is None and cursor is not None and cursor > note.start:
+                note = replace(note, end=cursor)
             self._shadow_note(painter, layout, zoom, practiced, note, ink)
 
     def _shadow_note(
@@ -322,18 +337,19 @@ class PracticeDisplay:
         y = y_of(steps, spot) * zoom
         x = place.x * zoom
         end = self._held_until(layout, note, index)
-        if end is not None and end - place.x > 0.4:
+        if end is not None and end - place.x > RING:
             bar = QColor(ink)
-            bar.setAlpha(150)
+            bar.setAlpha(215)
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(bar)
-            rect = QRectF(x, y + 0.42 * zoom, (end - place.x) * zoom, SHADOW_BAR * zoom)
-            painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+            height = BAR_HEIGHT * zoom
+            rect = QRectF(x + RING * zoom, y - height / 2, (end - place.x - RING) * zoom, height)
+            painter.drawRoundedRect(rect, height / 2, height / 2)
         fill = QColor(ink)
         fill.setAlpha(70)
         painter.setPen(QPen(ink, max(zoom * 0.14, 1.5)))
         painter.setBrush(fill)
-        painter.drawEllipse(QPointF(x, y), 0.85 * zoom, 0.66 * zoom)
+        painter.drawEllipse(QPointF(x, y), RING * zoom, 0.66 * zoom)
         if abs(steps) > 5:
             painter.drawLine(QPointF(x - 1.1 * zoom, y), QPointF(x + 1.1 * zoom, y))
 

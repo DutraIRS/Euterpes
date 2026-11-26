@@ -201,3 +201,30 @@ def test_a_run_s_colours_and_shadows_do_not_follow_into_the_next_piece(qt):
     assert window._view.practice._played == ()
     window._session.set_text(window._session._saved)
     window.close()
+
+
+def test_a_key_still_held_charges_its_bar_up_to_where_the_music_is(qt):
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    from euterpes.core.engraving import LayoutOptions, layout_score
+
+    layout = layout_score(SCORE, LayoutOptions(width=40, title=False))
+    display = PracticeDisplay()
+    display.set_score(SCORE, lambda position: float(position))
+    display.shadow = True
+    display.set_played([Played(60, Fraction(0))], {0})
+    assert display.holding
+
+    def pixels(cursor):
+        image = QImage(700, 300, QImage.Format.Format_ARGB32)
+        image.fill(QColor("white"))
+        painter = QPainter(image)
+        display.paint(painter, layout, 9.0, {}, 0, 300, cursor)
+        painter.end()
+        return sum(
+            image.pixelColor(x, y) != QColor("white")
+            for x in range(0, 700, 2)
+            for y in range(0, 300, 2)
+        )
+
+    assert pixels(Fraction(1, 4)) < pixels(Fraction(1, 2)) < pixels(Fraction(3, 4))

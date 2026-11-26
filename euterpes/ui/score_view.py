@@ -292,8 +292,9 @@ class ScoreView(QWidget):
         self._note_event_colours = {event: palette[key] for event, key in events.items()}
 
     def tick_animation(self) -> None:
-        """Redraw while something moves on its own: the awaited chord, a note bursting."""
-        if (self.practice.pulse and self._awaited) or self.practice.bursting:
+        """Redraw while something moves on its own: the awaited chord, a burst, a held key."""
+        practice = self.practice
+        if (practice.pulse and self._awaited) or practice.bursting or practice.holding:
             self.update()
 
     def set_constant_speed(self, enabled: bool) -> None:
@@ -862,7 +863,7 @@ class ScoreView(QWidget):
         self._paint_loop(painter, pane)
         systems = [s for s in pane.systems if s.bottom * z >= top and s.top * z <= bottom]
         self._painter.paint(painter, self._layout, z, colours, systems, header=pane.header)
-        self.practice.paint(painter, self._layout, z, self._marks, top, bottom)
+        self.practice.paint(painter, self._layout, z, self._marks, top, bottom, self._cursor)
         place = self._cursor_place()
         if place is not None and pane.holds(place.system):
             self._paint_cursor(painter, place)
