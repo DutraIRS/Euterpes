@@ -317,7 +317,7 @@ Piano Right Hand (throughout): Each triplet consists of a quarter note followed 
 make a metronome minigame of the giving the user a random bar with random notes/silences/rythms he has to click/touch/tap when the metronome reaches each beat.
 
 ![alt text](image-10.png)
-ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps? lilypond has collision controls, how come we cant do it?
+~~ff overlapping. why is it so hard for you to prevent this? cant we treat render blocks as rectangles and calculate collisions to avoid overlaps? lilypond has collision controls, how come we cant do it?~~ Done (2026-11-26): dynamics and pedal signs are placed after every note of the line is drawn, each dropped until its rectangle clears the ink in its span; a test asserts no dynamic's box overlaps a note head's in the five golden pieces.
 
 in clair de lune, it appears that only the g clef is affected by the pp. is this how this should be, considering the intended dynamics and the layout of the score? 
 
@@ -471,3 +471,6 @@ For structured metadata, short directives, and file references, no-op macros are
 
 go over each page and subpath in the application and evaluate critically the design, accessibility, ux etc. could you understand it if you where an old music teacher with limited tech skills? then draft an anti-regression document detailing in excrutiating detail how each element should behave, how interactions should work, and what the expected outcomes are for every possible user action. this document should serve as a reference to ensure that future changes do not break the established user experience. (UML?)
 
+changing to solfege doesnt change the pianos Do marks in practice page
+
+the legato in the ribbon doesnt work (or i didnt understand how to use it)

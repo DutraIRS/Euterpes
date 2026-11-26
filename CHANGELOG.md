@@ -58,6 +58,14 @@ All notable changes to Euterpes are documented here. The format follows
   takes it away. Setting *p* on the first note and *f* on the last then gives *p* < *f*. To
   check: select a bar, choose each hairpin, then add the dynamics.
 
+- **Dynamics never land on notes** (user report: the Rachmaninoff Prelude's *ff* overlapping).
+  Dynamics and pedal signs were drawn with their own note, before the other voices and staves
+  of the line existed, so they could land on ink still to come — the Prelude's *ppp* sat on the
+  bass staff's ledger notes. They are now placed once the whole line is drawn, each dropped
+  until its rectangle clears whatever is in its span (notes, ledger lines, marks, words, other
+  dynamics), with the pedal signs and the words under them following. A new test asserts no
+  dynamic's box overlaps a note head's in the five golden pieces. To check: open the
+  Rachmaninoff Prelude, first line, and look at the *ff* and the *ppp*.
 - **The Strike button sounds like the chosen sound** (user report: with "Any note" it was
   always the pure tone). Strike now plays the note once in the sound chosen under *Sounds like*;
   with none chosen it keeps the instrument's own sound when the soundfont has it, and the pure

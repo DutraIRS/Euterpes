@@ -221,6 +221,9 @@ PEDAL_WORD_SIZE = 1.5
 PEDAL_DROP = 2.8
 """How far under the dynamics' line the pedal signs stand, in staff spaces."""
 
+DYNAMIC_GAP = 0.5
+"""The least room between a dynamic and any ink over it, in staff spaces."""
+
 DYNAMICS = {
     "ppp": "dynamicPPP",
     "pp": "dynamicPP",
@@ -305,6 +308,10 @@ class SystemDrawer:
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
         self._pending: list[tuple[Event, int, float, float, float]] = []
         """Words placed so far in this line, by staff and side: (left, right, line)."""
+        self._pending_dynamics: list[tuple[Event, int, float, float]] = []
+        """Dynamics and pedal signs kept until every note is drawn: event, staff, centre, low."""
+        self._lows: dict[int, float] = {}
+        """The line each event's dynamics and pedals ended on, for the words under them."""
         self._pedal_foot: dict[int, float] = {}
         """The lowest pedal sign's baseline under each staff in this line."""
 
@@ -363,6 +370,7 @@ class SystemDrawer:
             self._barline(self._plan.barlines[bar.index], bar.barline)
         for item in self._placed():
             self._event(item)
+        self._place_dynamics()
         self._place_texts()
         self._tempos()
         self._clef_changes()
@@ -615,10 +623,8 @@ class SystemDrawer:
             self._add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
         dynamic = DYNAMICS.get(event.dynamic)
         low = max(max(ys) + 1.0, top + 4.0) + 3.4
-        if dynamic is not None:
-            self._add(Glyph(centre - 0.6, low, dynamic, 1.0, event.id))
-            self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
-        self._pedal(event, item.staff.number, centre, low)
+        if dynamic is not None or event.pedal:
+            self._pending_dynamics.append((event, item.staff.number, centre, low))
         self._texts(event, item.staff.number, centre, high, low)
 
     def _espressivo(self, centre: float, y: float, event_id: int) -> None:
@@ -656,6 +662,53 @@ class SystemDrawer:
         if event.texts:
             self._pending.append((event, staff, centre, high, low))
 
+    def _place_dynamics(self) -> None:
+        """Dynamics under each staff, once every note of the line is drawn.
+
+        Drawn with their own note, a dynamic cannot know the ink still to come — a chord
+        reaching under the staff from the next voice, or the next staff's high notes in the
+        gap between grand staves. Placed last instead, each drops until its box clears
+        whatever its span already holds, and the pedal signs and words under it follow.
+        """
+        for event, staff, centre, low in self._pending_dynamics:
+            dynamic = DYNAMICS.get(event.dynamic)
+            if dynamic is not None:
+                box = metrics.box(dynamic)
+                low = self._clear_of_ink(centre - 0.6, centre + box.width, box, low)
+                self._add(Glyph(centre - 0.6, low, dynamic, 1.0, event.id))
+                self._free_line((staff, True), centre - 0.6, centre + 1.6)
+            self._lows[event.id] = low
+            self._pedal(event, staff, centre, low)
+
+    def _clear_of_ink(self, left: float, right: float, box: Box, low: float) -> float:
+        """The nearest baseline at or under ``low`` where the box meets nothing drawn."""
+        for _ in range(40):  # bounded: room between staves is limited, but never stuck
+            if not self._ink_between(
+                left, right, low + box.top - DYNAMIC_GAP, low + box.bottom + DYNAMIC_GAP
+            ):
+                return low
+            low += 0.5
+        return low
+
+    def _ink_between(self, left: float, right: float, top: float, bottom: float) -> bool:
+        """Whether anything drawn so far between two x reaches between two y."""
+        for item in self._drawn.items:
+            if isinstance(item, Glyph):
+                box = metrics.box(item.name)
+                x1, x2 = item.x + box.left * item.scale, item.x + box.right * item.scale
+                y1, y2 = item.y + box.top * item.scale, item.y + box.bottom * item.scale
+            elif isinstance(item, Text):
+                x1, x2 = item.x, item.x + text_width(item.text) * item.size / TEXT_SIZE
+                y1, y2 = item.y - item.size * 0.8, item.y + item.size * 0.35
+            elif isinstance(item, Line):
+                x1, x2 = min(item.x1, item.x2), max(item.x1, item.x2)
+                y1, y2 = min(item.y1, item.y2), max(item.y1, item.y2)
+            else:
+                continue
+            if x2 > left and x1 < right and y2 > top and y1 < bottom:
+                return True
+        return False
+
     def _place_texts(self) -> None:
         """Words written at events: above the marks over them, or under the dynamics.
 
@@ -669,6 +722,7 @@ class SystemDrawer:
         self, event: Event, staff: int, centre: float, high: float, low: float
     ) -> None:
         """Set one event's words in the first free line of their side."""
+        low = self._lows.get(event.id, low)  # the dynamics' line, where it ended
         for mark in event.texts:
             style = (
                 TextStyle.BOLD
@@ -957,10 +1011,8 @@ class SystemDrawer:
             high -= 1.6
         dynamic = DYNAMICS.get(event.dynamic)
         low = max(y, top + 4.0) + 3.4
-        if dynamic is not None:
-            self._add(Glyph(centre - 0.6, max(y, top) + 3.4, dynamic, 1.0, event.id))
-            self._free_line((item.staff.number, True), centre - 0.6, centre + 1.6)
-        self._pedal(event, item.staff.number, centre, low)
+        if dynamic is not None or event.pedal:
+            self._pending_dynamics.append((event, item.staff.number, centre, low))
         self._texts(event, item.staff.number, centre, min(high, top - 1.2), low)
 
     def _bar_index(self, position: Fraction) -> int:

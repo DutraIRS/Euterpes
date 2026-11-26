@@ -114,6 +114,32 @@ def test_no_bar_is_wider_than_its_line(piece):
             assert end_x - start_x <= line_width + 1e-9
 
 
+def test_dynamics_clear_the_note_heads(piece):
+    """A dynamic's box never overlaps a note head's (the Rachmaninoff ppp between the staves)."""
+    from euterpes.core.engraving import metrics
+    from euterpes.core.engraving.drawing import DYNAMICS
+    from euterpes.core.engraving.primitives import Glyph
+
+    _score, layout, _timeline = piece
+    dynamics = set(DYNAMICS.values())
+    for system in layout.systems:
+        glyphs = [item for item in system.items if isinstance(item, Glyph)]
+        heads = [
+            metrics.box(item.name).moved(item.x, item.y)
+            for item in glyphs
+            if item.name.startswith("notehead")
+        ]
+        for item in glyphs:
+            if item.name not in dynamics:
+                continue
+            box = metrics.box(item.name).moved(item.x, item.y)
+            for head in heads:
+                across = box.right > head.left and box.left < head.right
+                assert not (across and box.bottom > head.top and box.top < head.bottom), (
+                    f"{item.name} at ({item.x}, {item.y})"
+                )
+
+
 def test_constant_speed_x_is_linear_in_seconds(piece):
     score, _layout, timeline = piece
     laid = layout_score(
