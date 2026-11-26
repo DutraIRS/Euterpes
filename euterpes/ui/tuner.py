@@ -305,7 +305,7 @@ class TunerPage(QWidget):
         self._play.setToolTip(_("Sound the chosen note at the tuning of A4"))
         self._play.toggled.connect(self._play_toggled)
         row.addWidget(self._play)
-        self._strike.setToolTip(_("Sound the chosen note once, as the instrument does, dying away"))
+        self._strike.setToolTip(_("Sound the chosen note once, dying away"))
         self._strike.clicked.connect(self.strike)
         self._struck.setSingleShot(True)
         self._struck.setInterval(round(STRIKE_SECONDS * 1000))
@@ -431,11 +431,17 @@ class TunerPage(QWidget):
         self._end_strike()
 
     def strike(self) -> None:
-        """Sound the chosen note once, in the instrument's own sound when the soundfont has it."""
+        """Sound the chosen note once, dying away, in the sound chosen for the tone."""
         self._play.setChecked(False)
         use = getattr(self.tone, "use", None)  # the app's tone can change its sound
         if use is not None:
-            use(soundfonts.strike_tone(self._instrument.currentData() or "", self.tone.sample_rate))
+            use(
+                soundfonts.strike_tone(
+                    self._instrument.currentData() or "",
+                    settings.get(settings.SOUNDFONT_TUNER),
+                    self.tone.sample_rate,
+                )
+            )
         self.tone.strike(frequency_of(self._target, self.reference))
         self._struck.start()
 

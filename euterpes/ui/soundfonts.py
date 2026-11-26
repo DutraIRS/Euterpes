@@ -91,14 +91,21 @@ def instrument_key(font: SoundFont, instrument: str) -> str:
     return preset_key(preset) if preset else ""
 
 
-def strike_tone(instrument: str, sample_rate: int) -> SoundfontTone | None:
-    """A tone in the instrument's own sound, from the chosen soundfont, or None for the pure one."""
+def strike_tone(instrument: str, key: str, sample_rate: int) -> SoundfontTone | None:
+    """A tone to strike: the sound chosen for the tone, else the instrument's own.
+
+    Returns None for the pure tone when the soundfont has neither the chosen preset nor the
+    instrument's.
+    """
     try:
         font = chosen_font()
     except SoundfontError:
         return None
-    key = instrument_key(font, instrument) if font else ""
-    synth = _synth_for(font, key, sample_rate) if font and key else None
+    if font is None:
+        return None
+    if choose_preset(font, key) is None:
+        key = instrument_key(font, instrument)
+    synth = _synth_for(font, key, sample_rate) if key else None
     return SoundfontTone(synth) if synth else None
 
 

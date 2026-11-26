@@ -192,6 +192,19 @@ def font(tmp_path, monkeypatch):
     settings.put(settings.SOUNDFONT_TUNER, "")
 
 
+def test_strike_sounds_like_the_chosen_sound_and_falls_back_to_the_instruments(font):
+    from euterpes.ui import soundfonts
+
+    # The sound chosen under "Sounds like" is the strike's too, even for "any note".
+    struck = soundfonts.strike_tone("chromatic", "0:19", 44100)
+    assert struck is not None and struck._synth._preset.name == "Test Organ"
+    # No sound chosen: the instrument's own, when the soundfont has it.
+    struck = soundfonts.strike_tone("guitar", "", 44100)
+    assert struck is not None and struck._synth._preset.name == "Test Guitar"
+    # A sound the font has not (the bass): the pure tone.
+    assert soundfonts.strike_tone("bass", "", 44100) is None
+
+
 def test_the_held_tone_offers_only_sounds_that_hold(page, font):
     page.refresh_sounds()
     offered = [page._sound.itemText(i) for i in range(page._sound.count())]

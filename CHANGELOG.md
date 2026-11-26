@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **The Strike button sounds like the chosen sound** (user report: with "Any note" it was
+  always the pure tone). Strike now plays the note once in the sound chosen under *Sounds like*;
+  with none chosen it keeps the instrument's own sound when the soundfont has it, and the pure
+  tone otherwise. To check: Options ▸ Sound, choose a soundfont; Tuner ▸ Sounds like ▸ an
+  instrument, then Strike.
 - **Code highlighting in the text of the score, fixed** (user report: the text was all one
   colour). Opening or replacing the whole text lexed the empty in-between text and coloured
   nothing again; the highlighter now lexes afresh whenever the text itself changes. Commands,

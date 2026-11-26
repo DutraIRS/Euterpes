@@ -494,7 +494,7 @@
  "Add a soundfont under Options ▸ Sound to give the tone an instrument's sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:475"
+   "euterpes/ui/tuner.py:481"
   ]
  },
  "Add a soundfont…": {
@@ -2284,7 +2284,7 @@
  "Last session": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:565"
+   "euterpes/ui/tuner.py:571"
   ]
  },
  "late": {
@@ -2438,7 +2438,7 @@
   "where": [
    "euterpes/ui/tuner.py:196",
    "euterpes/ui/tuner.py:223",
-   "euterpes/ui/tuner.py:523"
+   "euterpes/ui/tuner.py:529"
   ]
  },
  "Listening to {name}…": {
@@ -3380,7 +3380,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:205",
-   "euterpes/ui/tuner.py:466"
+   "euterpes/ui/tuner.py:472"
   ]
  },
  "q has no chord before it to repeat": {
@@ -4119,7 +4119,7 @@
    "euterpes/ui/tuner.py:305"
   ]
  },
- "Sound the chosen note once, as the instrument does, dying away": {
+ "Sound the chosen note once, dying away": {
   "plural": null,
   "where": [
    "euterpes/ui/tuner.py:308"
@@ -4290,7 +4290,7 @@
  "Stop listening": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:523"
+   "euterpes/ui/tuner.py:529"
   ]
  },
  "Stop practicing to change the score": {
@@ -4825,7 +4825,7 @@
  "The sound of the tone: the pure tone, or an instrument of your soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner.py:473"
+   "euterpes/ui/tuner.py:479"
   ]
  },
  "The Stair of Heartbeats": {
@@ -5124,7 +5124,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/tuner.py:225",
-   "euterpes/ui/tuner.py:557"
+   "euterpes/ui/tuner.py:563"
   ]
  },
  "Three crotchets a bar": {
