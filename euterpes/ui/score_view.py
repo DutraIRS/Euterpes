@@ -70,6 +70,7 @@ from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.score_painter import (
     Colours,
     ScorePainter,
+    Shake,
     page_breaks,
     picture_ratio,
     text_width,
@@ -810,7 +811,20 @@ class ScoreView(QWidget):
             scales,
             self._note_colours,
             self._note_event_colours,
+            self._shakes(),
         )
+
+    def _shakes(self) -> dict[int, Shake]:
+        """The notes hit just now, to draw grown and shaken about their heads."""
+        if self._layout is None:
+            return {}
+        found = {}
+        for event_id, scale, dx in self.practice.shaking():
+            box = self._layout.boxes.get(event_id)
+            if box is not None:
+                centre = ((box.left + box.right) / 2, (box.top + box.bottom) / 2)
+                found[event_id] = Shake(centre[0], centre[1], scale, dx)
+        return found
 
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt's name
         """Paint the sheets, the music that shows, the cursor and the held signs."""

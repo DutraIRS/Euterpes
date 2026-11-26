@@ -140,7 +140,7 @@ def test_fireworks_keep_the_burst_alive_longer():
 
 def test_all_the_effects_burst_together_without_error(qt, view):
     """Compoundable: every effect at once paints, and none of them stops the others."""
-    _burst(view, EFFECTS | {"head"})
+    _burst(view, EFFECTS | {"head", "shake"})
 
 
 def test_a_note_early_or_late_bursts_amber_and_a_wrong_one_not_at_all(qt, view):

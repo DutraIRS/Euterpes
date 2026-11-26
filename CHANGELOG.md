@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **A new practice effect: the whole note grows and shakes** (user request), head, stem, flag,
+  dots and its stretch of beam, then settles. To check: Options ▸ Practice ▸ *The note you hit*,
+  then play a run.
 - **The metronome icon on the left rail** (user report: it was not the metronome's) is now the
   bottom bar's resting pendulum: the tapering body, the upright stick with its weight, and the
   pivot. To check: compare the rail's Metronome button with the bottom bar's.

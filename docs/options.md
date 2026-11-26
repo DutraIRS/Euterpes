@@ -30,7 +30,7 @@
 - What the score shows while you play: the notes you played as **shadows**, the note at the cursor **throbbing**, **how long each note was held**.
 - **A loop starts slower, then speeds up**: where a slow loop begins and how much faster each pass is. The bars of the loop belong to the piece and are chosen on the practice panel.
 - **Timing**: the **input delay** and the **pendulum** that swings with the clicks.
-- **The note you hit**: its head **throbs**.
+- **The note you hit**: its head **throbs**; or the **whole note grows and shakes**, then returns to normal.
 - **Bursts from each note you hit**: an expanding halo, a glowing aura, flying sparks, twinkling stars, floating hearts. **Fireworks** have a group of their own.
 - **Effect colours**: the halo and the glow always take the colour of how the note went; the sparks, stars, hearts and fireworks take the **palette** you choose: rainbow (every colour, turning from note to note), warm, cool, pastel, gold, or **my own three colours**, which you pick with swatches. Each choice applies at once.
 - **The cursor**: its style (a bar, a dot, a bouncing dot, an emoji or a bouncing emoji), its emoji and its size.

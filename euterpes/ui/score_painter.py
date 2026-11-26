@@ -79,6 +79,18 @@ class Colours:
     note_events: Mapping[int, QColor] = field(default_factory=dict)
     """Colour of an event's shared parts (stem, flag, dots, its stretch of a beam), when every
     note of it takes the same colour."""
+    shakes: Mapping[int, Shake] = field(default_factory=dict)
+    """Events whose whole note is drawn grown and shaken, by id."""
+
+
+@dataclass(frozen=True, slots=True)
+class Shake:
+    """A whole note grown about a point and pushed sideways, in staff spaces."""
+
+    x: float
+    y: float
+    scale: float
+    dx: float
 
 
 def grown(glyph: Glyph, factor: float) -> Glyph:
@@ -107,6 +119,17 @@ def _ink(item: Primitive, colours: Colours) -> QColor:
     if item.event_id in colours.note_events and _note_part(item):
         return colours.note_events[item.event_id]
     return colour
+
+
+def _shake_of(item: Primitive, colours: Colours) -> Shake | None:
+    """How a primitive is shaken: only the note's own head, signs, stem, flag, dots and beam."""
+    if item.event_id is None:
+        return None
+    shake = colours.shakes.get(item.event_id)
+    if shake is None:
+        return None
+    head = isinstance(item, Glyph) and item.name.startswith(("notehead", "accidental"))
+    return shake if head or _note_part(item) else None
 
 
 def _note_part(item: Primitive) -> bool:
@@ -155,6 +178,18 @@ class ScorePainter:
 
     def primitive(self, painter: QPainter, item: Primitive, zoom: float, colours: Colours) -> None:
         """Paint one primitive."""
+        shake = _shake_of(item, colours)
+        if shake is None:
+            self._shape(painter, item, zoom, colours)
+            return
+        painter.save()
+        painter.translate((shake.x + shake.dx) * zoom, shake.y * zoom)
+        painter.scale(shake.scale, shake.scale)
+        painter.translate(-shake.x * zoom, -shake.y * zoom)
+        self._shape(painter, item, zoom, colours)
+        painter.restore()
+
+    def _shape(self, painter: QPainter, item: Primitive, zoom: float, colours: Colours) -> None:
         colour = _ink(item, colours)
         if isinstance(item, Glyph):
             grow = colours.scales.get(item.event_id, 1.0) if item.event_id is not None else 1.0

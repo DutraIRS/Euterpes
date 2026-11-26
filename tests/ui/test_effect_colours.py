@@ -53,7 +53,7 @@ def test_the_practice_page_has_a_group_for_each_subject(qt):
         box.title(): [k for k, c in boxes.items() if box.isAncestorOf(c)]
         for box in page.findChildren(QGroupBox)
     }
-    assert by_group["The note you hit"] == ["head"]
+    assert by_group["The note you hit"] == ["head", "shake"]
     assert by_group["Bursts from each note you hit"] == [
         "halo",
         "glow",

@@ -42,6 +42,15 @@ PULSE_SECONDS = 0.35
 PULSE_GROWTH = 0.7
 """How much bigger a head gets at the top of its pulse: 0.7 means 70 % bigger."""
 
+SHAKE_GROWTH = 0.5
+"""How much bigger a shaken note gets at its largest."""
+
+SHAKE_REACH = 0.35
+"""How far a shaken note is first pushed sideways, in staff spaces."""
+
+SHAKES = 4
+"""How many times a shaken note goes from side to side."""
+
 BREATH_SECONDS = 0.9
 """The period of the awaited chord's gentle breathing."""
 
@@ -79,6 +88,13 @@ def pulse_scale(elapsed: float) -> float:
     if not 0.0 <= elapsed < PULSE_SECONDS:
         return 1.0
     return 1.0 + PULSE_GROWTH * math.sin(math.pi * elapsed / PULSE_SECONDS)
+
+
+def shake_at(progress: float) -> tuple[float, float]:
+    """The size and sideways push of a shaken note, from 0 (just hit) to 1 (back to normal)."""
+    grow = 1.0 + SHAKE_GROWTH * math.sin(math.pi * progress)
+    push = SHAKE_REACH * math.sin(2.0 * math.pi * SHAKES * progress) * (1.0 - progress)
+    return grow, push
 
 
 def breath_scale(seconds: float) -> float:
@@ -158,6 +174,18 @@ class PracticeDisplay:
     def bursting(self) -> bool:
         """Whether some note is still bursting, so the view keeps redrawing."""
         return bool(self._bursts)
+
+    def shaking(self) -> list[tuple[int, float, float]]:
+        """The whole notes growing and shaking now: event, size and sideways push in spaces."""
+        if "shake" not in self.effects:
+            return []
+        now = self._clock()
+        found = []
+        for event_id, (start, _role) in self._bursts.items():
+            progress = (now - start) / BURST_SECONDS
+            if 0.0 <= progress < 1.0:
+                found.append((event_id, *shake_at(progress)))
+        return found
 
     def clear_bursts(self) -> None:
         """Stop every burst, as when a run ends or the page is left."""

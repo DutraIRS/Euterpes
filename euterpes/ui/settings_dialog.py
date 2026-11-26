@@ -106,6 +106,7 @@ NAV_ROW_HEIGHT = 34
 
 EFFECT_LABELS = {
     "head": N_("Throb the head of each note you hit"),
+    "shake": N_("Grow and shake the whole note you hit"),
     "halo": N_("Expanding halo ring"),
     "glow": N_("Glowing aura"),
     "sparks": N_("Flying sparks"),
@@ -651,6 +652,7 @@ class OptionsDialog(QDialog):
 
         note, note_box = self._group(_("The note you hit"))
         note.addWidget(effect("head"))
+        note.addWidget(effect("shake"))
         lay.addWidget(note_box)
         bursts, bursts_box = self._group(_("Bursts from each note you hit"))
         caption = QLabel(_("As in a rhythm game, each hit throws these out around its note."))
