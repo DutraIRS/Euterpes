@@ -82,8 +82,6 @@ class TransportBar(QWidget):
     """Whether all sound should be muted."""
     problems_clicked = Signal()
     """The problems button was clicked: show the next thing that cannot be read."""
-    edit_toggled = Signal(bool)
-    """The pencil was clicked: switch between Read and Edit (ADR 9 §1)."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -116,12 +114,6 @@ class TransportBar(QWidget):
         self._sound.setObjectName("StatusButton")
         self._problems = _tool("warning", _("Show the next problem in the text"))
         self._problems.setObjectName("StatusButton")
-        self._edit = _tool(
-            "pencil",
-            _("Edit the score (E): while Read is on, nothing on the staff changes it"),
-            checkable=True,
-        )
-        self._edit.setObjectName("StatusButton")
         self._mic_state = MicState.OFF
         self._sounding = False
         self._build()
@@ -167,7 +159,6 @@ class TransportBar(QWidget):
         self._where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._where)
         row.addSpacing(10)
-        row.addWidget(self._edit)
         row.addWidget(self._problems)
         row.addWidget(self._mic)
         row.addWidget(self._sound)
@@ -186,7 +177,6 @@ class TransportBar(QWidget):
         self._constant.toggled.connect(self.constant_speed_toggled)
         self._loop.toggled.connect(self.loop_toggled)
         self._mic.clicked.connect(self.mic_clicked)
-        self._edit.clicked.connect(self.edit_toggled)
         self._problems.clicked.connect(self.problems_clicked)
         self._sound.toggled.connect(self._sound_switched)
 
@@ -276,17 +266,6 @@ class TransportBar(QWidget):
     def sounding(self) -> bool:
         """Whether the speaker shows the program making sound."""
         return self._sounding
-
-    def show_edit_state(self, editing: bool) -> None:
-        """Show the pencil pressed while Edit is on, without emitting a signal (ADR 9 §1)."""
-        self._edit.blockSignals(True)
-        self._edit.setChecked(editing)
-        self._edit.blockSignals(False)
-
-    @property
-    def edit_button(self) -> QWidget:
-        """The pencil that switches between Read and Edit, for the adventure to point at."""
-        return self._edit
 
     def show_problems(self, count: int) -> None:
         """Show how many problems the text has; the button hides when there are none."""
@@ -409,7 +388,6 @@ class TransportBar(QWidget):
         self._play.setProperty("glyph", None)
         self._stop.setIcon(icons.icon("stop"))
         self._loop.setIcon(icons.icon("loop"))
-        self._edit.setIcon(icons.icon("pencil"))
         self.show_metronome(self._metronome.isChecked())
         self._problems.setIcon(icons.icon("warning", theme.current().warning))
         self.show_mic(self._mic_state)

@@ -650,30 +650,6 @@ class MainWindow(QMainWindow):
                 _("Type the words under the selected note, note by note (Ctrl+L)"),
             )
         )
-        bars = pages["score"].add_group(_("Bars"))
-        bars.add_rows(
-            [
-                self._tool(
-                    "select",
-                    _("Select bars"),
-                    self._staff_editor.select_bars,
-                    _("Select whole bars: those of the selected notes, on every staff"),
-                ),
-                self._tool(
-                    "copy",
-                    _("Duplicate bars"),
-                    self._staff_editor.duplicate_bars,
-                    _("Write the bars of the selected notes again after them, on every staff"),
-                ),
-                self._tool(
-                    "clear",
-                    _("Delete bars"),
-                    self._staff_editor.delete_bars,
-                    _("Take the bars of the selected notes out, on every staff"),
-                ),
-            ],
-            rows=3,
-        )
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
             self._tool(
@@ -789,12 +765,17 @@ class MainWindow(QMainWindow):
         self._staff_editor.command("lyrics")
 
     def _on_armed_changed(self, armed: str | None) -> None:
-        """Keep the ribbon button pressed in while the tool is waiting for a note."""
+        """Show the armed tool pressed in, and the state of the mouse tools (ADR 9 §3)."""
+        self._show_tool_state()
         button = self.tool_button("lyrics")
         if button is not None:
             is_armed = armed == "lyrics"
             button.setCheckable(is_armed)
             button.setChecked(is_armed)
+
+    def _show_tool_state(self, _state: object = None) -> None:
+        """Show View or Edit pressed, and the armed tool pressed, in the Mouse group."""
+        self._palette.show_tools(self.score_state is ScoreState.READ, self._staff_editor.armed)
 
     def _sing(self, edit: TextEdit) -> None:
         """Make an edit of the lyrics as one Undo step, and read the score again."""
@@ -987,10 +968,8 @@ class MainWindow(QMainWindow):
         self._staff_editor.edited.connect(self._staff_edited)
         self._bar.problems_clicked.connect(self.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
-        self._bar.edit_toggled.connect(lambda _on: self.toggle_edit_state())
-        self._staff_editor.state_changed.connect(
-            lambda state: self._bar.show_edit_state(state is ScoreState.EDIT)
-        )
+        self._staff_editor.state_changed.connect(self._show_tool_state)
+        self._show_tool_state()  # a piece opens in Read: View pressed, nothing armed
         self._bar.stop.connect(self._player_stop)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
         self._bar.metronome_toggled.connect(self._metronome.set_on)

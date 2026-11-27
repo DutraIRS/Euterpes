@@ -1,15 +1,16 @@
 """Editing on the staff: what the mouse, the keys and the palette do to the score.
 
 Every change is worked out by :mod:`euterpes.core.lilypond.note_edits` as an edit of the text,
-made in the editor as one step that Undo takes back, and the score is read again; the edited
-note stays selected, so the next key or symbol applies to it. A change that cannot be made on
-the staff says why in the bottom bar.
+made in the editor as one step that Undo takes back, and the score is read again. The resting
+pointer only selects (ADR 9 §2): every changing tool **arms** first, stays pressed, and each
+click applies it — the selection is never consulted (ADR 9 §3, amended). An armed tool stops on
+the same icon again, Esc, a right-click, another tool, or switching to Read. A change that
+cannot be made on the staff says why in the bottom bar.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from enum import Enum
 from fractions import Fraction
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -54,7 +55,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_reminder,
 )
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
-from euterpes.core.model import Event, EventKind, Staff, Voice
+from euterpes.core.model import Bar, Event, EventKind, Staff, Voice
 from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
 from euterpes.core.selection import ScoreState
 from euterpes.i18n import _
@@ -77,15 +78,25 @@ _PER_NOTE: dict[str, Callable[..., TextEdit]] = {
     "pedal": set_pedal,
     "text": set_text_mark,
 }
+_STAMP_SINGLE: dict[str, tuple[Callable[..., TextEdit], tuple]] = {
+    "dot": (toggle_dot, ()),
+    "tie": (toggle_mark, ("tie",)),
+}
+"""The armed tools of one word: the edit they make on a clicked note."""
 
-
-class MouseMode(Enum):
-    """What a click on the bare staff does."""
-
-    SELECT = "select"
-    """Click selects notes or moves the cursor; a note value must be explicitly applied."""
-    WRITE = "write"
-    """With a note value chosen, a click on the staff writes a note there."""
+_STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tuple]]] = {
+    "value": (set_duration, lambda _w, a: (Duration(int(a)),)),
+    "rest": (rest_of, lambda _w, a: (Duration(int(a)),)),
+    "clef": (insert_command, lambda w, a: (f"\\{w} {a}",)),
+    "key": (insert_command, lambda w, a: (f"\\{w} {a}",)),
+    "time": (insert_command, lambda w, a: (f"\\{w} {a}",)),
+    "tempo": (set_tempo, lambda _w, a: _tempo_of(a)),
+    "mark": (toggle_mark, lambda _w, a: (a,)),
+    "dynamic": (set_dynamic, lambda _w, a: (a,)),
+    "pedal": (set_pedal, lambda _w, a: (a,)),
+    "text": (set_text_mark, lambda _w, a: (a,)),
+}
+"""The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
 
 class StaffEditor(QObject):
@@ -98,10 +109,10 @@ class StaffEditor(QObject):
     """Start typing lyrics on an event, by id."""
 
     armed_changed = Signal(object)
-    """The armed command changed (command string or None)."""
+    """The armed tool changed: a command, 'move', 'bar one', 'bar all', or None (ADR 9 §3)."""
 
     state_changed = Signal(object)
-    """The Read/Edit state changed (a ScoreState): the pencil toggle follows it."""
+    """The Read/Edit state changed (a ScoreState): the ribbon's tools follow it."""
 
     def __init__(
         self,
@@ -121,8 +132,6 @@ class StaffEditor(QObject):
         self._reread = reread
         self._flash = flash
         self._sound = sound
-        self.mode: MouseMode = MouseMode.WRITE
-        """Whether a click on the bare staff writes a note (with a value chosen) or selects."""
         self.selected: tuple[int, int] | None = None
         """The primary selected event and which of its notes (-1 for a rest), or None."""
         self.chosen: list[int] = []
@@ -130,7 +139,14 @@ class StaffEditor(QObject):
         self.clips: list[Clip] = []
         """What Copy last kept, to paste."""
         self.armed: str | None = None
-        """A palette symbol chosen with nothing selected: the next note clicked gets it."""
+        """The armed tool: a palette command, 'move', 'bar one' or 'bar all' (ADR 9 §3).
+        An armed tool stays armed: each click applies it, one Undo each; the selection is
+        never consulted (L4). It stops on the same icon again, Esc, a right-click, another
+        tool, or switching to Read."""
+        self.anchor: int | None = None
+        """The note a span tool's first click anchored, waiting for the second (ADR 9 §4)."""
+        self._bar_scope: int | None = None
+        """The staff a this-staff bar selection is scoped to; -1 every staff; None not bars."""
         self.locked = False
         """While practicing, the staff selects but does not change the score."""
         self.state: ScoreState = ScoreState.READ
@@ -148,42 +164,149 @@ class StaffEditor(QObject):
         view.symbol_dropped.connect(self._dropped)
         view.command.connect(self.command)
         view.writes_on_rests = self._writes
-        palette.chosen.connect(self.command)
-        palette.mode_chosen.connect(self._mode_chosen)
+        view.move_armed = lambda: self.armed == "move"
+        palette.chosen.connect(self.tool)
+        palette.tool_chosen.connect(self.tool)
 
     def _writes(self) -> bool:
-        """Whether a click on the staff writes: Edit state, Write mode, a note value chosen."""
-        return (
-            self.state is ScoreState.EDIT
-            and self.mode is MouseMode.WRITE
-            and self._palette.value is not None
-            and not self.locked
-        )
+        """Whether a click writes a note: Edit state, the value tool armed, no practice going."""
+        return self.state is ScoreState.EDIT and self._palette.value is not None and not self.locked
 
-    def _mode_chosen(self, mode: str) -> None:
-        """Switch between Select and Write mouse modes."""
-        self.mode = MouseMode.WRITE if mode == "write" else MouseMode.SELECT
+    # Arming (ADR 9 §3: the selection never wins) ----------------------------------------------
+
+    def tool(self, command: str) -> None:
+        """A tool or palette button was clicked: arm it, or stop it if it is the armed one.
+
+        Every changing tool arms first and then each click says where it applies; no changing
+        tool ever looks at the selection (ADR 9 §3 amended). Selection commands and one-shot
+        actions (repeats, clipboard) go on acting on the selection.
+        """
+        if command in ("view", "edit"):
+            target = ScoreState.READ if command == "view" else ScoreState.EDIT
+            if self.state is not target:
+                self.toggle_edit_state()
+            return
+        if command == self.armed:
+            self._disarm()
+            self._flash(_("Nothing armed: a click selects; click a tool to arm it"))
+            return
+        if command in ("move", "bar one", "bar all"):
+            self._arm(command)
+            return
+        if command.startswith("value ") or _armable(command):
+            self._arm(command)
+            return
+        self.command(command)
+
+    def _arm(self, command: str) -> None:
+        """Arm a tool: it stays pressed and each click applies it (ADR 9 §3)."""
+        if self.state is ScoreState.READ:
+            self._flash(_("Press E to change the score"))
+            return
+        if self.locked:
+            self._flash(_("Stop practicing to change the score"))
+            return
+        self._disarm()
+        self.armed = command
+        self._palette.set_value(None)
+        self._palette.set_armed(None)
+        if command.startswith("value "):
+            self._palette.set_value(int(command.split()[1]))
+        elif command not in ("move", "bar one", "bar all"):
+            self._palette.set_armed(command)
+        self.armed_changed.emit(command)
+        self._flash(_hint(command))
+
+    def _disarm(self) -> None:
+        """Stop the armed tool and clear a span's anchor; no-op when nothing is armed."""
+        self.anchor = None
+        if self.armed is None:
+            return
+        self.armed = None
+        self._palette.set_armed(None)
+        self._palette.set_value(None)
+        self.armed_changed.emit(None)
+
+    def _stamp_maker(self, command: str) -> tuple[Callable[..., TextEdit], tuple] | None:
+        """The single-event edit an armed tool makes on a clicked note, and its arguments."""
+        word, _space, argument = command.partition(" ")
+        if command in _ALTERS or command in _DOUBLES or command == "natural":
+            return _altered, (command,)
+        if command in _REMINDERS:
+            return toggle_reminder, (_REMINDERS[command],)
+        if command in _STAMP_SINGLE:
+            return _STAMP_SINGLE[command]
+        if command == "rehearsal":
+            return set_text_mark, (rehearsal_markup(self._document().score),)
+        if word in _STAMP_WORDS:
+            factory, arguments = _STAMP_WORDS[word]
+            return factory, arguments(word, argument)
+        return None
+
+    def _stamp_one(self, command: str, event_id: int, note: int) -> None:
+        """Apply the armed tool to the clicked note; the tool stays armed (ADR 9 §4)."""
+        word, _space, _argument = command.partition(" ")
+        if word == "hairpin":  # a span tool: one mark over two clicked notes
+            if self.anchor is None:
+                self.anchor = event_id
+                self._flash(_("Now click the note it ends on (Esc to cancel)"))
+                return
+            anchor, self.anchor = self.anchor, None
+            self._edit(span_hairpin, [anchor, event_id], command.partition(" ")[2])
+            return
+        if command == "lyrics":
+            self.lyrics_requested.emit(event_id)
+            self._disarm()
+            return
+        found = self._stamp_maker(command)
+        if found is None:
+            return
+        make, arguments = found
+        self._edit(make, event_id, *arguments)
+
+    def _stamp_many(self, command: str, ids: list[int]) -> None:
+        """A point tool swept across notes: each is marked, one Undo for the bunch (ADR 9 §4)."""
+        found = self._stamp_maker(command)
+        if found is None or self._refused():
+            return
+        make, arguments = found
+        with self._editor.grouped():
+            for event_id in ids:
+                try:
+                    edit = make(self._document(), event_id, *arguments)
+                except EditError as error:
+                    self._flash(_(str(error)))
+                    continue
+                self._editor.apply_edit(edit)
+                self._reread()
+        self.edited.emit()
 
     # Selection ---------------------------------------------------------------------------
 
     def _pressed(self, event_id: int, note: int) -> None:
-        if event_id in self.chosen and len(self.chosen) > 1 and self.armed is None:
-            self.selected = (event_id, max(note, 0))  # a drag of the selection may start here
+        """A click on a note: at rest it selects; an armed tool applies there (ADR 9 §2-4)."""
+        if self.armed is None or self.armed == "move":
+            if event_id in self.chosen and len(self.chosen) > 1:
+                self.selected = (event_id, max(note, 0))  # a drag of the selection may start
+            else:
+                self._choose([event_id])
+                self.selected = (event_id, note)
+            found = self._event(event_id)
+            if found is not None and found.notes and note >= 0:
+                self._play(found.notes[note].pitch)
             return
-        self._choose([event_id])
-        self.selected = (event_id, note)
+        if self.armed in ("bar one", "bar all"):
+            self._select_bar_of(event_id, this_staff=self.armed == "bar one")
+            return
         found = self._event(event_id)
         if found is not None and found.notes and note >= 0:
             self._play(found.notes[note].pitch)
-        if self.armed is not None:
-            command, self.armed = self.armed, None
-            self._palette.set_armed(None)
-            self.armed_changed.emit(None)
-            self.command(command)
+        self._stamp_one(self.armed, event_id, note)
 
     def _choose(self, ids: list[int]) -> None:
         """Make these events the selection, and show it."""
         self.chosen = list(dict.fromkeys(ids))
+        self._bar_scope = None  # only a Bar tool's click makes the selection a bar's
         if not self.chosen:
             self.selected = None
         elif self.selected is None or self.selected[0] != self.chosen[-1]:
@@ -199,9 +322,17 @@ class StaffEditor(QObject):
             self._choose([*self.chosen, event_id])
 
     def _rectangle(self, ids: list, extend: bool) -> None:
-        """A rectangle (or Select all) chose these events, in the order they are played."""
+        """A drag box: an armed tool works on the bunch; at rest it selects (ADR 9 §3-4)."""
         order = {e.id: (e.onset, e.id) for e in self._document().score.events()}
         found = sorted((i for i in ids if i in order), key=lambda i: order[i])
+        if self.armed is not None and found:
+            word = self.armed.partition(" ")[0]
+            if word == "hairpin":  # a span tool: one mark over the swept range
+                self._edit(span_hairpin, found, self.armed.partition(" ")[2])
+                return
+            if _sweepable(self.armed):  # a point tool: every note of the bunch, one Undo
+                self._stamp_many(self.armed, found)
+                return
         self._choose([*self.chosen, *found] if extend else found)
         if found:
             self._flash(_("{count} selected").format(count=len(self.chosen)))
@@ -222,23 +353,14 @@ class StaffEditor(QObject):
         found = [i for i, bar in enumerate(score.bars) for o in onsets if bar.start <= o < bar.end]
         return (min(found), max(found)) if found else None
 
-    def select_bars(self) -> None:
-        """Select every note and rest of the bars the selection is in, on every staff."""
-        bars = self.chosen_bars()
-        if bars is None:
-            self._flash(_("Select a note in each bar first"))
-            return
-        score = self._document().score
-        begin, finish = score.bars[bars[0]].start, score.bars[bars[1]].end
-        self._choose([e.id for e in score.events() if begin <= e.onset < finish])
-
     def duplicate_bars(self) -> None:
-        """Write the bars of the selection again after themselves, on every staff."""
+        """Write the bars of the selection again after themselves, in the chosen scope."""
         bars = self.chosen_bars()
         if bars is None:
             self._flash(_("Select a note in each bar first"))
             return
-        self._edit(duplicate_bars, *bars)
+        scope = None if self._bar_scope == -1 else self._bar_scope
+        self._edit(duplicate_bars, *bars, scope)
 
     def delete_bars(self) -> None:
         """Take the bars of the selection out of the score, on every staff."""
@@ -248,6 +370,54 @@ class StaffEditor(QObject):
             return
         self._edit(delete_bars, *bars)
         self._choose([])
+
+    def _select_bar_of(self, event_id: int, this_staff: bool) -> None:
+        """An armed Bar tool clicked a note: its bar is selected (ADR 9 §6, 'Read')."""
+        score = self._document().score
+        event = self._event(event_id)
+        if event is None:
+            return
+        bar = next((b for b in score.bars if b.start <= event.onset < b.end), None)
+        if bar is None:
+            return
+        staff = self._staff_index_of(event_id) if this_staff else None
+        self._select_bar(bar, staff)
+
+    def _select_bar_at(self, place: Place, this_staff: bool) -> None:
+        """An armed Bar tool clicked a bar's empty space: the bar is selected, tinted."""
+        score = self._document().score
+        bar = next((b for b in score.bars if b.start <= place.position < b.end), None)
+        if bar is None:
+            self._flash(_("Click inside a bar to select it"))
+            return
+        self._select_bar(bar, place.staff if this_staff else None)
+
+    def _select_bar(self, bar: Bar, staff: int | None) -> None:
+        """Select a bar's events — one staff's when scoped — and say what Delete will do."""
+        score = self._document().score
+        events = [e for e in score.events() if bar.start <= e.onset < bar.end]
+        if staff is not None and staff < len(score.staves):
+            mine = {e.id for voice in score.staves[staff].voices for e in voice.events}
+            events = [e for e in events if e.id in mine]
+        self._choose([e.id for e in events])
+        self._bar_scope = -1 if staff is None else staff
+        self._flash(
+            _("Bar {number} of {count} selected: Delete removes the bar").format(
+                number=bar.number, count=len(score.bars)
+            )
+        )
+
+    def _staff_index_of(self, event_id: int) -> int | None:
+        """The index of the staff holding an event, for a this-staff bar selection."""
+        score = self._document().score
+        return next(
+            (
+                index
+                for index, staff in enumerate(score.staves)
+                if any(event_id == e.id for voice in staff.voices for e in voice.events)
+            ),
+            None,
+        )
 
     def _shifted(self, event_id: int, position: Fraction) -> None:
         """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""
@@ -332,17 +502,30 @@ class StaffEditor(QObject):
     # Commands ----------------------------------------------------------------------------
 
     def command(self, command: str) -> None:
-        """Do an editing command: from a key, a palette click or a drop on the selection."""
+        """Do an editing command: from a key, a menu, or a drop on the selection."""
         if self.state is ScoreState.READ and command not in _READ_SAFE:
             self._flash(_("Press E to change the score"))
             return
-        word, _space, argument = command.partition(" ")
         if command == "toggle edit":
             self.toggle_edit_state()
-        elif command == "cancel":
+            return
+        if command == "cancel":
+            # Esc stops the armed tool first; at rest it clears the selection (ADR 9 §3).
+            if self.armed is not None:
+                self._disarm()
+                self._flash(_("Nothing armed: a click selects; click a tool to arm it"))
+            else:
+                self._choose([])
+            return
+        if command == "disarm":
             self._disarm()
-            self._choose([])
-        elif command in ("previous", "next"):
+            return
+        self._act(command)
+
+    def _act(self, command: str) -> None:
+        """The commands that act: selection walking, values, the clipboard, the edits."""
+        word, _space, argument = command.partition(" ")
+        if command in ("previous", "next"):
             self._neighbour(-1 if command == "previous" else 1)
         elif word == "value":
             self._value(int(argument))
@@ -352,38 +535,27 @@ class StaffEditor(QObject):
             self._view.select_all()
         elif command in ("copy", "cut", "paste", "duplicate"):
             self._clipboard(command)
+        elif command == "rest" and self._bar_scope is not None:
+            self.delete_bars()  # Delete on a bar's selection takes the bar out (ADR 9 §6)
         elif self.selected is None:
-            self._without_selection(command)
+            if _armable(command):  # e.g. Lyrics with nothing selected: arm it (ADR 9 §3)
+                self._arm(command)
+            else:
+                self._flash(_("Click a note first, then choose what to do with it"))
         else:
             self._on_selection(command, *self.selected)
-
-    def _without_selection(self, command: str) -> None:
-        """A command with nothing selected: let an armed symbol go, arm one, or say what to do."""
-        if command == self.armed:
-            self._disarm()
-        elif _armable(command):
-            self.armed = command
-            self._palette.set_armed(command)
-            self.armed_changed.emit(command)
-            self._flash(_("Now click the note it goes on (Esc to cancel)"))
-        else:
-            self._flash(_("Click a note first, then choose what to do with it"))
 
     def toggle_edit_state(self) -> None:
         """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
         self.state = ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT
+        if self.state is ScoreState.READ:
+            self._disarm()  # switching to Read stops the armed tool (ADR 9 §3)
         self.state_changed.emit(self.state)
         self._flash(
             _("Read: a click sets where Play starts; E edits")
             if self.state is ScoreState.READ
             else _("Edit: a click selects; E returns to Read")
         )
-
-    def _disarm(self) -> None:
-        if self.armed is not None:
-            self.armed = None
-            self._palette.set_armed(None)
-            self.armed_changed.emit(None)
 
     def _on_selection(self, command: str, event_id: int, note: int) -> None:
         """Apply a command to the selection: all of it, or the one note clicked."""
@@ -453,8 +625,13 @@ class StaffEditor(QObject):
         self.edited.emit()
 
     def _value(self, log2: int) -> None:
-        """Choose a note value: it changes the selected notes, and new notes get it."""
-        self._palette.set_value(log2)
+        """A duration key: it rewrites the selection and arms the value tool (ADR 9 §4).
+
+        The value tool is the Place/Change tool of notes: armed, a click on bare staff writes
+        a note of that value and a click on a note rewrites its length.
+        """
+        if self.armed != f"value {log2}":
+            self._arm(f"value {log2}")
         if self.selected is not None:
             self._apply(set_duration, Duration(log2))
 
@@ -463,6 +640,9 @@ class StaffEditor(QObject):
     def _clipboard(self, command: str) -> None:
         if command == "paste":
             self._paste(self.selected[0] if self.selected else None)
+            return
+        if command == "duplicate" and self._bar_scope is not None:
+            self.duplicate_bars()  # a bar's selection duplicates whole bars (ADR 9 §6)
             return
         try:
             self.clips = copy_events(self._document(), self.chosen)
@@ -556,24 +736,27 @@ class StaffEditor(QObject):
         self._play(pitch)
 
     def _place_clicked(self, place: Place) -> None:
-        """Apply an armed symbol there; in Write mode with a value, write a note; else move."""
+        """A click on bare staff: the armed tool applies; at rest it clears the selection."""
         if self.armed is not None:
+            if self.armed in ("move",):
+                return  # the hand only grabs notes; empty space does nothing
+            if self.armed in ("bar one", "bar all"):
+                self._select_bar_at(place, this_staff=self.armed == "bar one")
+                return
+            if self.armed.startswith("value "):
+                self._write_at(place, Duration(int(self.armed.split()[1])))
+                return
             here = self._sounding_at(place)
             if here is None:
                 self._flash(_("Click a note: there is no music there"))
                 return
-            self._pressed(here.id, 0 if here.notes else -1)
+            self._stamp_one(self.armed, here.id, 0 if here.notes else -1)
             return
-        value = self._palette.value
-        if value is None or self.mode is MouseMode.SELECT:
-            self.selected = None
-            self._view.select([])
-            if self.state is ScoreState.READ:
-                # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
-                self._view.set_cursor(place.position)
-                self.seek(place.position)  # or the next tick puts the cursor back where playback is
-            return
-        self._write_at(place, Duration(value))
+        self._choose([])
+        if self.state is ScoreState.READ:
+            # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
+            self._view.set_cursor(place.position)
+            self.seek(place.position)  # or the next tick puts the cursor back where playback is
 
     def _sounding_at(self, place: Place) -> Event | None:
         """The event of the clicked staff that sounds at the place, the nearest voice first."""
@@ -585,18 +768,17 @@ class StaffEditor(QObject):
         return found[0] if found else None
 
     def _dropped(self, command: str, event_id: int, note: int, place: Place | None) -> None:
-        """A symbol dropped on a note acts on it; a note value dropped on the staff writes one."""
+        """A symbol dropped is placed once and becomes the armed tool (ADR 9 §4)."""
         word, _space, argument = command.partition(" ")
         if word == "value" and place is not None and (event_id < 0 or note < 0):
             self._write_at(place, Duration(int(argument)))
+            self._arm(command)
             return
         if event_id < 0:
             self._flash(_("Drop it on a note"))
             return
-        if event_id not in self.chosen:
-            self._choose([event_id])
-        self.selected = (event_id, max(note, 0))
-        self.command(command)
+        self._stamp_one(command, event_id, note)
+        self._arm(command)
 
     def _write_at(self, place: Place, duration: Duration) -> None:
         """A note at a place on the staff: into a rest there, onto a note there, or at the end."""
@@ -673,14 +855,17 @@ def shown(pitch: Pitch) -> str:
 
 _ARMABLE = frozenset(
     {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
-    | {"dot", "tie", "lyrics"}
+    | {"dot", "tie", "lyrics", "rehearsal"}
 )
 _ARMABLE_WORDS = frozenset(
     {"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal", "tempo"}
 )
+_SWEEPABLE_WORDS = frozenset({"mark", "dynamic", "text", "pedal", "value"})
 
 
-_READ_SAFE = frozenset({"cancel", "previous", "next", "select all", "copy", "toggle edit"})
+_READ_SAFE = frozenset(
+    {"cancel", "disarm", "previous", "next", "select all", "copy", "toggle edit"}
+)
 """Commands that never change the score, so Read lets them through (ADR 9 §1)."""
 
 
@@ -691,8 +876,39 @@ def _tempo_of(argument: str) -> tuple[str, int | None]:
 
 
 def _armable(command: str) -> bool:
-    """Whether a command is a symbol that can wait for the note it goes on."""
+    """Whether a command is a tool that arms and waits for the notes it applies to."""
     return command in _ARMABLE or command.partition(" ")[0] in _ARMABLE_WORDS
+
+
+def _sweepable(command: str) -> bool:
+    """Whether an armed tool works on a swept bunch: the point tools (ADR 9 §4)."""
+    word = command.partition(" ")[0]
+    return (
+        word in _SWEEPABLE_WORDS
+        or command in _ALTERS
+        or command in _DOUBLES
+        or command == "natural"
+        or command in _REMINDERS
+        or command in ("dot", "tie")
+    )
+
+
+def _hint(command: str) -> str:
+    """The hint line for an armed tool: what is armed and how to stop it (ADR 9 §3)."""
+    if command == "move":
+        return _("Move armed: grab a note and drag it (Esc or the icon to stop)")
+    if command == "bar one":
+        return _("Bars, this staff armed: click a bar to select it (Esc or the icon to stop)")
+    if command == "bar all":
+        return _("Bars, every staff armed: click a bar to select it (Esc or the icon to stop)")
+    if command.startswith("value "):
+        return _(
+            "Placing notes: click a place to write, or a note to rewrite its length "
+            "(Esc or the icon to stop)"
+        )
+    if command.partition(" ")[0] == "hairpin":
+        return _("Click the note it starts on, then the one it ends on (Esc to cancel)")
+    return _("Armed: {tool} — click notes to apply (Esc or the icon to stop)").format(tool=command)
 
 
 def _target(voices: list[Voice], position: Fraction, pitch: Pitch, step: int) -> Event | None:

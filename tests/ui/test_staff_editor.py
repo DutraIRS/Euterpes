@@ -88,13 +88,18 @@ def test_dragging_a_note_onto_the_other_staff_moves_it_there(qt):
     shown.close()
 
 
-def test_palette_symbols_apply_to_the_selection(window):
-    _select(window, 0)
+def test_palette_symbols_arm_and_apply_where_clicked(window):
+    """A palette symbol arms; clicks on notes apply it, one Undo each (ADR 9 §3 amended)."""
     window._palette.chosen.emit("mark staccato")
+    assert window._palette.armed() == "mark staccato"
+    _click_event(window, 0)
     assert _events(window)[0].articulations == ("staccato",)
-    window._palette.chosen.emit("sharp")
+    assert window._palette.armed() == "mark staccato"  # placing never disarms
+    window._staff_editor.command("cancel")
+    _select(window, 0)
+    window._staff_editor.command("sharp")
     assert _names(window)[0] == "C#4"
-    window._palette.chosen.emit("value 3")
+    window._staff_editor.command("value 3")
     assert _events(window)[0].length == Fraction(1, 8)
     assert _events(window)[1].kind.value == "rest"  # the rest that keeps the bar full
     assert window._palette.value == 3
@@ -106,8 +111,8 @@ def test_a_symbol_dropped_on_a_note_acts_on_that_note(window):
     assert _events(window)[2].dynamic == "mf"
 
 
-def test_a_click_on_the_staff_writes_the_chosen_value_into_a_rest(window):
-    window._palette.set_value(2)
+def test_a_click_on_the_staff_writes_the_armed_value_into_a_rest(window):
+    window._palette.chosen.emit("value 2")  # the quarter-note tool is armed
     rest = _events(window)[3]
     window._view.place_clicked.emit(Place(0, 0, rest.onset, 0))  # the middle line: B4
     assert _names(window)[3] == "B4"
@@ -167,10 +172,13 @@ def test_a_selection_moves_and_is_still_selected_and_undo_takes_it_back_in_one_s
     assert _names(window)[:3] == ["C4", "D4", "E4"]
 
 
-def test_marks_go_on_every_selected_note_in_one_undo_step(window):
-    _choose(window, 0, 1, 2)
+def test_a_point_tool_swept_across_notes_marks_the_bunch_in_one_undo(window):
+    """An armed point tool dragged across notes marks them all, one Undo (ADR 9 §4)."""
     window._palette.chosen.emit("mark staccato")
+    events = _events(window)
+    window._view.rectangle_selected.emit([events[0].id, events[1].id, events[2].id], False)
     assert [e.articulations for e in _events(window)[:3]] == [("staccato",)] * 3
+    assert not window._staff_editor.chosen  # the selection is never consulted (L4)
     window._editor.undo()
     window._reread_now()
     assert not any(e.articulations for e in _events(window))
@@ -205,17 +213,14 @@ def test_a_sixteen_bar_melody_is_entered_from_the_keyboard_alone(window):
     assert [e.notes[0].pitch.step for e in score.events() if e.notes][1:6] == [1, 2, 3, 4, 5]
 
 
-def test_select_mode_stops_a_click_on_the_staff_from_writing(window):
-    window._palette.chosen.emit("value 2")  # quarter notes armed
-    window._palette.mode_chosen.emit("select")
+def test_a_resting_pointer_never_writes_on_a_staff_click(window):
     place = Place(system=0, staff=0, position=Fraction(0), step=0)
     window._view.place_clicked.emit(place)
     assert _names(window)[:4] == ["C4", "D4", "E4", "r"]  # nothing written
 
 
-def test_write_mode_lets_a_click_on_the_staff_write(window):
+def test_an_armed_value_writes_on_a_staff_click(window):
     window._palette.chosen.emit("value 2")  # quarter notes armed
-    window._palette.mode_chosen.emit("write")
     place = Place(system=0, staff=0, position=Fraction(0), step=2)
     window._view.place_clicked.emit(place)
     assert _names(window)[0] != "C4"  # a new note was written
@@ -246,7 +251,7 @@ def _click_event(shown, index):
     return event
 
 
-def test_a_symbol_chosen_with_nothing_selected_goes_on_the_next_note_clicked(window):
+def test_an_armed_symbol_applies_to_each_note_clicked_and_stays_armed(window):
     editor = window._staff_editor
     editor._choose([])
     window._palette.chosen.emit("mark staccato")
@@ -254,7 +259,9 @@ def test_a_symbol_chosen_with_nothing_selected_goes_on_the_next_note_clicked(win
     _click_event(window, 1)
     assert _events(window)[1].articulations == ("staccato",)
     assert _events(window)[0].articulations == ()
-    assert window._palette.armed() is None and editor.armed is None
+    assert window._palette.armed() == "mark staccato"  # placing never disarms (ADR 9 §3)
+    window._staff_editor.command("cancel")
+    assert editor.armed is None
 
 
 def test_escape_or_the_same_symbol_again_lets_an_armed_symbol_go(window):
@@ -375,17 +382,17 @@ def test_a_letter_key_without_text_still_writes():
 
 def test_double_accidentals_reminders_and_rests_from_the_palette(window):
     _select(window, 0)
-    window._palette.chosen.emit("double sharp")
+    window._staff_editor.command("double sharp")
     assert _names(window)[0] == "C##4"
-    window._palette.chosen.emit("double flat")
+    window._staff_editor.command("double flat")
     assert _names(window)[0] == "Cbb4"
-    window._palette.chosen.emit("natural")
+    window._staff_editor.command("natural")
     assert _names(window)[0] == "C4"
-    window._palette.chosen.emit("natural")  # again: a reminder natural is printed
+    window._staff_editor.command("natural")  # again: a reminder natural is printed
     assert _events(window)[0].notes[0].forced_accidental
-    window._palette.chosen.emit("courtesy")
+    window._staff_editor.command("courtesy")
     assert _events(window)[0].notes[0].cautionary
-    window._palette.chosen.emit("rest 3")
+    window._staff_editor.command("rest 3")
     assert [e.kind.value for e in _events(window)[:2]] == ["rest", "rest"]
     assert _events(window)[0].length == Fraction(1, 8)
 
@@ -418,29 +425,29 @@ def test_a_repeat_is_made_from_the_selection_and_undone_in_one_step(window):
 
 def test_coda_segno_and_da_capo_go_on_a_note(window):
     _select(window, 0)
-    window._palette.chosen.emit("mark coda")
+    window._staff_editor.command("mark coda")
     assert "coda" in _events(window)[0].articulations
-    window._palette.chosen.emit(r"text \italic { D.C. al Fine }")
+    window._staff_editor.command(r"text \italic { D.C. al Fine }")
     marks = _events(window)[0].texts
     assert [(m.text, m.italic) for m in marks] == [("D.C. al Fine", True)]
 
 
 def test_the_pedal_group_presses_changes_and_lifts_the_pedal(window):
     _select(window, 0)
-    window._palette.chosen.emit("pedal down")
+    window._staff_editor.command("pedal down")
     assert _events(window)[0].pedal == ("down",)
-    window._palette.chosen.emit("pedal change")
+    window._staff_editor.command("pedal change")
     assert _events(window)[0].pedal == ("up", "down")
-    window._palette.chosen.emit("pedal change")
+    window._staff_editor.command("pedal change")
     assert _events(window)[0].pedal == ()
 
 
 def test_the_tempo_group_marks_the_tempo_at_a_note(window):
     _select(window, 1)
-    window._palette.chosen.emit("tempo 132 Allegro")
+    window._staff_editor.command("tempo 132 Allegro")
     mark = window._document.score.tempos[-1]
     assert (mark.text, mark.per_minute, mark.position) == ("Allegro", 132, Fraction(1, 4))
-    window._palette.chosen.emit("tempo - Adagio")
+    window._staff_editor.command("tempo - Adagio")
     marks = [m for m in window._document.score.tempos if m.position == Fraction(1, 4)]
     assert [(m.text, m.per_minute) for m in marks] == [("Adagio", None)]
     window._editor.undo()
@@ -450,9 +457,9 @@ def test_the_tempo_group_marks_the_tempo_at_a_note(window):
 
 def test_rit_and_the_expressions_are_italic_words_at_the_note(window):
     _select(window, 2)
-    window._palette.chosen.emit(r"text \italic { rit. }")
+    window._staff_editor.command(r"text \italic { rit. }")
     _select(window, 0)
-    window._palette.chosen.emit(r"text \italic { dolce }")
+    window._staff_editor.command(r"text \italic { dolce }")
     marks = {e.texts[0].text: e.texts[0].italic for e in _events(window) if e.texts}
     assert marks == {"rit.": True, "dolce": True}
 
@@ -484,10 +491,10 @@ def test_a_key_change_goes_to_the_start_of_the_bar_and_one_undo_takes_it_back(wi
 
 def test_rehearsal_marks_take_the_next_letter_in_a_box(window):
     _select(window, 0)
-    window._palette.chosen.emit("rehearsal")
+    window._staff_editor.command("rehearsal")
     window._reread_now()
     _select(window, 4)
-    window._palette.chosen.emit("rehearsal")
+    window._staff_editor.command("rehearsal")
     window._reread_now()
     marks = [mark for e in _events(window) for mark in e.texts if mark.boxed]
     assert [mark.text for mark in marks] == ["A", "B"]

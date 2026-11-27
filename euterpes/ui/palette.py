@@ -231,8 +231,8 @@ class Palette(QObject):
     chosen = Signal(str)
     """A symbol was clicked: its command."""
 
-    mode_chosen = Signal(str)
-    """A mouse mode was chosen: 'select' or 'write'."""
+    tool_chosen = Signal(str)
+    """A mouse tool was chosen: 'view', 'edit', 'move', 'bar one' or 'bar all' (ADR 9 §3)."""
 
     def __init__(self, music_font: str, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -240,25 +240,38 @@ class Palette(QObject):
         self._buttons: list[_SymbolButton] = []
         self._values = QButtonGroup(self)
         self._values.setExclusive(False)
-        self._modes = QButtonGroup(self)
-        self._modes.setExclusive(True)
-        self.mode_buttons: list[QToolButton] = []
-        """The Write and Select buttons, in that order."""
-        modes = (
-            ("write", _("Write"), _("A click on the staff writes a note of the chosen value")),
-            ("select", _("Select"), _("A click selects notes; nothing is written")),
-        )
-        for mode_id, label, tip in modes:
+        self.tool_buttons: dict[str, QToolButton] = {}
+        """The five mouse tools, by id: view, edit, move and the two Bar tools."""
+        glyphs = {"view": "eye", "edit": "pencil", "move": "hand"}
+        for tool_id, glyph_label, tip in (
+            ("view", _("View"), _("Read: a click sets where Play starts, nothing changes (E)")),
+            ("edit", _("Edit"), _("Edit: a click selects, armed tools change the score (E)")),
+            (
+                "move",
+                _("Move"),
+                _("Move: grab a note and drag it; a grabbed note of the selection carries it all"),
+            ),
+            (
+                "bar one",
+                _("Bars, this staff"),
+                _("Bars: click a bar to select it; only this staff's content moves"),
+            ),
+            (
+                "bar all",
+                _("Bars, every staff"),
+                _("Bars: click a bar to select it; every staff's content moves"),
+            ),
+        ):
             button = QToolButton()
-            button.setText(label)
+            button.setText(glyph_label)
             button.setToolTip(tip)
-            button.setAccessibleName(label)
+            button.setAccessibleName(glyph_label)
             button.setCheckable(True)
-            button.setChecked(mode_id == "write")
-            button.setProperty("glyph", mode_id)
-            button.clicked.connect(lambda _checked=False, m=mode_id: self.mode_chosen.emit(m))
-            self._modes.addButton(button)
-            self.mode_buttons.append(button)
+            button.setProperty("glyph", glyphs.get(tool_id, tool_id))
+            button.clicked.connect(
+                lambda _checked=False, t=tool_id: self.tool_chosen.emit(t)
+            )
+            self.tool_buttons[tool_id] = button
         self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
             (group, [self._button(symbol) for symbol in group]) for group in GROUPS
         ]
@@ -267,10 +280,10 @@ class Palette(QObject):
         self.refresh_icons()
 
     def fill(self, pages: Mapping[str, RibbonPage]) -> None:
-        """Put the mouse modes and the groups of symbols into the ribbon's tabs, by tab name."""
+        """Put the mouse tools and the groups of symbols into the ribbon's tabs, by tab name."""
         mouse = pages["write"].add_group(_("Mouse"))
-        for button in self.mode_buttons:
-            mouse.add_large(button)
+        for tool_id in ("view", "edit", "move", "bar one", "bar all"):
+            mouse.add_large(self.tool_buttons[tool_id])
         for group, buttons in self.groups:
             pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
 
@@ -291,8 +304,6 @@ class Palette(QObject):
         if command == "emoji":
             self._offer_emoji()
             return
-        if command.startswith("value "):
-            self.set_value(int(command.split()[1]))
         if command == "time other":
             command = self._ask_time() or ""
         if command == "key other":
@@ -385,6 +396,13 @@ class Palette(QObject):
             button.setCheckable(armed)
             button.setChecked(armed)
 
+    def show_tools(self, reading: bool, armed: str | None) -> None:
+        """Show which mouse tool is in force (ADR 9 §3): View or Edit, and the armed tool."""
+        self.tool_buttons["view"].setChecked(reading)
+        self.tool_buttons["edit"].setChecked(not reading)
+        for tool_id in ("move", "bar one", "bar all"):
+            self.tool_buttons[tool_id].setChecked(armed == tool_id)
+
     def armed(self) -> str | None:
         """The symbol shown waiting for its note, or None."""
         return next(
@@ -403,7 +421,7 @@ class Palette(QObject):
         for button in self._buttons:
             pixmap = symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio)
             button.setIcon(QIcon(pixmap))
-        for button in self.mode_buttons:
+        for button in self.tool_buttons.values():
             button.setIcon(icons.icon(str(button.property("glyph"))))
 
     def _dialog_parent(self) -> QWidget | None:

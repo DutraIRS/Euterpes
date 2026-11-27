@@ -250,6 +250,7 @@ Not planned until after the Android alpha. Each keeps its old design in the arch
 - **LN1** English and Brazilian Portuguese first, then the other eight languages · **LN2** videos narrated by a local voice.
 - **QA6 The first release** (what 1.0 means, the Store listing, the tag): parked by the user.
 - More practice effects.
+- Add to library the exercices from famous public domain method books (e.g., Czerny, Hanon, Burgmüller, Taffanel). The installer should ask which ones to include.
 
 ## Dropped
 

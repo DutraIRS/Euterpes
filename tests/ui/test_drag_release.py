@@ -12,20 +12,19 @@ from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
-from euterpes.ui.staff_editor import MouseMode
 from tests.fakes import FakeClock, RecordingSynth
 
 TEXT = "\\version \"2.26.0\"\n\\relative c'' { \\time 3/4 d4 g, g | a2. | b4 c d | e2. }\n"
 
 
-def _open(qt, mode, paged=False):
+def _open(qt, paged=False):
     settings.put(settings.SCORE_PAGE_MODE, paged)
     shown = MainWindow(Session(TEXT), Player(FakeClock(10.0), RecordingSynth()), load_music_font())
     shown.resize(1300, 700)
     shown.show()
     qt.processEvents()
     shown.toggle_edit_state()  # these drags change the score: Edit state, not Read
-    shown._staff_editor.mode = mode
+    shown._staff_editor.tool("move")  # the grabby hand carries notes (ADR 9 §3)
     return shown
 
 
@@ -54,9 +53,8 @@ def _close(shown):
 
 
 @pytest.mark.parametrize("paged", [False, True])
-@pytest.mark.parametrize("mode", [MouseMode.SELECT, MouseMode.WRITE])
-def test_the_dragged_note_is_written_on_release_without_another_click(qt, mode, paged):
-    shown = _open(qt, mode, paged)
+def test_the_dragged_note_is_written_on_release_without_another_click(qt, paged):
+    shown = _open(qt, paged)
     try:
         start = _start(shown)
         end = start + type(start)(2, -round(shown._view.zoom * 2))
@@ -70,7 +68,7 @@ def test_the_dragged_note_is_written_on_release_without_another_click(qt, mode, 
 
 
 def test_a_diagonal_drag_that_changed_the_pitch_is_a_pitch_drag_not_a_move_in_time(qt):
-    shown = _open(qt, MouseMode.SELECT)
+    shown = _open(qt)
     try:
         start = _start(shown)
         zoom = shown._view.zoom

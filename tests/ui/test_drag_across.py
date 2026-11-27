@@ -34,6 +34,7 @@ def _window(qt, text):
     shown.show()
     qt.processEvents()
     shown.toggle_edit_state()  # these drags change the score: Edit state, not Read
+    shown._staff_editor.tool("move")  # only the armed hand starts a drag of a note
     return shown
 
 

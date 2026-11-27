@@ -231,6 +231,53 @@ def _lyrics(painter: QPainter, size: int) -> None:
         painter.drawLine(QPointF(x * s, 16.5 * s), QPointF((x + 3) * s, 16.5 * s))
 
 
+def _eye(painter: QPainter, size: int) -> None:
+    """The View tool: an eye, for looking at the score without changing it (ADR 9 §1)."""
+    s = size / 20
+    pupil = QPainterPath(QPointF(2 * s, 10 * s))
+    pupil.cubicTo(QPointF(5.5 * s, 4.5 * s), QPointF(14.5 * s, 4.5 * s), QPointF(18 * s, 10 * s))
+    pupil.cubicTo(QPointF(14.5 * s, 15.5 * s), QPointF(5.5 * s, 15.5 * s), QPointF(2 * s, 10 * s))
+    painter.drawPath(pupil)
+    painter.save()
+    painter.setBrush(painter.pen().color())
+    painter.drawEllipse(QPointF(10 * s, 10 * s), 2.2 * s, 2.2 * s)
+    painter.restore()
+
+
+def _hand(painter: QPainter, size: int) -> None:
+    """The Move tool: a grabby hand (ADR 9 §3)."""
+    s = size / 20
+    palm = QPainterPath(QPointF(6 * s, 18 * s))
+    palm.lineTo(QPointF(4.5 * s, 11 * s))
+    palm.cubicTo(QPointF(4.5 * s, 9.5 * s), QPointF(6.5 * s, 9.5 * s), QPointF(6.5 * s, 11 * s))
+    palm.lineTo(QPointF(6.5 * s, 6 * s))
+    for x in (9, 11.5):
+        palm.cubicTo(QPointF(x * s, 5 * s), QPointF(x * s, 5 * s), QPointF(x * s, 6 * s))
+        palm.lineTo(QPointF(x * s, 11 * s))
+        palm.lineTo(QPointF(x * s, 6 * s))
+    palm.cubicTo(QPointF(14 * s, 5.6 * s), QPointF(14 * s, 5.6 * s), QPointF(14 * s, 6.6 * s))
+    palm.lineTo(QPointF(14 * s, 12 * s))
+    wrist = (QPointF(17 * s, 12.5 * s), QPointF(16.5 * s, 15.5 * s), QPointF(13.5 * s, 17.5 * s))
+    palm.cubicTo(*wrist)
+    palm.lineTo(QPointF(6 * s, 18 * s))
+    painter.drawPath(palm)
+
+
+def _bar_lines(painter: QPainter, size: int, staves: int) -> None:
+    """The Bar tools: a bar rectangle on one staff line, or across two (ADR 9 §6)."""
+    s = size / 20
+    tops = [6 * s] if staves == 1 else [4 * s, 12 * s]
+    for top in tops:
+        for i in range(3):
+            y = top + i * 2.4 * s
+            painter.drawLine(QPointF(2.5 * s, y), QPointF(17.5 * s, y))
+    bottom = tops[0] + 4.8 * s if staves == 1 else tops[-1] + 4.8 * s
+    painter.save()
+    painter.setBrush(painter.pen().color())
+    painter.drawRect(QRectF(7 * s, tops[0] + 1.2 * s, 6 * s, bottom - tops[0] - 1.2 * s))
+    painter.restore()
+
+
 DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "lyrics": _lyrics,
     "pages": _pages,
@@ -242,6 +289,10 @@ DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "fork": _fork,
     "piano": _piano,
     "composition": _composition,
+    "eye": _eye,
+    "hand": _hand,
+    "bar one": lambda painter, size: _bar_lines(painter, size, 1),
+    "bar all": lambda painter, size: _bar_lines(painter, size, 2),
 }
 """Icons drawn as paths, by name, in a 20 by 20 box scaled to the size asked for."""
 

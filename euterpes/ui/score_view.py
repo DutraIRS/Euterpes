@@ -225,7 +225,7 @@ class ScoreView(QWidget):
         self._note_colours: dict[tuple[int, int], QColor] = {}
         self._note_event_colours: dict[int, QColor] = {}
         self._drag: _Drag | None = None
-        self._band: tuple[QPointF, QPointF, bool] | None = None
+        self._band: tuple[QPointF, QPointF, bool, bool] | None = None
         self._pan: tuple[QPointF, int, int] | None = None
         """Where the middle button was pressed, on the screen, and the scroll bars then."""
         self._on_link = False
@@ -255,7 +255,9 @@ class ScoreView(QWidget):
         self.key_sink: QWidget | None = None
         """A widget that takes the keys instead of the score, such as the piano while practicing."""
         self.writes_on_rests: Callable[[], bool] = lambda: False
-        """Whether a click on a rest writes a note into it, as on the bare staff, or selects it."""
+        """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
+        self.move_armed: Callable[[], bool] = lambda: False
+        """Whether the Move tool is armed: only then does a press on a note start a drag."""
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.setAcceptDrops(True)
@@ -1145,6 +1147,9 @@ class ScoreView(QWidget):
         if event.button() is Qt.MouseButton.MiddleButton:
             self._start_pan(event)
             return
+        if event.button() is Qt.MouseButton.RightButton:
+            self.command.emit("disarm")  # a right-click stops the armed tool (ADR 9 §3)
+            return
         if self._layout is None or event.button() is not Qt.MouseButton.LeftButton:
             return
         if event.modifiers() & Qt.KeyboardModifier.AltModifier:
@@ -1152,6 +1157,14 @@ class ScoreView(QWidget):
             return
         self._drag = None
         self._band = None
+        self._press_on_music(event)
+
+    def _press_on_music(self, event: QMouseEvent) -> None:
+        """A left press on the music: select, start a drag, or begin a rectangle (ADR 9 §3).
+
+        Only the armed Move tool starts a drag of a note; at rest a press on a note selects
+        and a drag from it draws a selection box (L2).
+        """
         found = self._to_layout(event.position())
         if found is None:
             return
@@ -1170,7 +1183,7 @@ class ScoreView(QWidget):
         )
         if hit is not None and extend:
             self.note_toggled.emit(hit.event_id)
-        elif hit is not None:
+        elif hit is not None and self.move_armed():
             self.note_clicked.emit(hit.event_id)
             self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
             place = self._layout.place_at(x, y)
@@ -1183,8 +1196,12 @@ class ScoreView(QWidget):
                 staff=place.staff if place else -1,
                 pane=self._pane_at(event.position()),
             )
+        elif hit is not None:
+            self.note_clicked.emit(hit.event_id)
+            self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
+            self._band = (event.position(), event.position(), False, True)
         else:
-            self._band = (event.position(), event.position(), extend)
+            self._band = (event.position(), event.position(), extend, False)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """A double-click on the titles at the head of the score asks to change them."""
@@ -1207,8 +1224,8 @@ class ScoreView(QWidget):
             self._choose_bars(event, starting=False)
             return
         if self._band is not None and event.buttons() & Qt.MouseButton.LeftButton:
-            start, _now, extend = self._band
-            self._band = (start, event.position(), extend)
+            start, _now, extend, on_note = self._band
+            self._band = (start, event.position(), extend, on_note)
             self.update()
             return
         drag = self._drag
@@ -1250,7 +1267,8 @@ class ScoreView(QWidget):
         writes = self.writes_on_rests()
         hit = self._layout.event_at(*found)
         if hit is not None and not (hit.note is None and writes):
-            return None  # a note or rest: a click selects it
+            # The Move tool is a grabby hand over the notes it can carry (ADR 9 §3).
+            return Qt.CursorShape.OpenHandCursor if self.move_armed() else None
         if self._layout.position_at(*found) is None:
             return None  # off the lines of music
         return Qt.CursorShape.CrossCursor if writes else None  # else the arrow: a click moves Play
@@ -1371,12 +1389,14 @@ class ScoreView(QWidget):
         self.note_shifted.emit(drag.event_id, place.position)
         return True
 
-    def _finish_band(self, start: QPointF, end: QPointF, extend: bool) -> None:
+    def _finish_band(self, start: QPointF, end: QPointF, extend: bool, on_note: bool) -> None:
         """A rectangle selects the events it touches; a mere click reports its place."""
         assert self._layout is not None
         self.update()
-        first = self._to_layout(start)
         if (end - start).manhattanLength() < BAND_MINIMUM:
+            if on_note:
+                return  # a click on a note selected it on the press; the place stays
+            first = self._to_layout(start)
             place = self._layout.place_at(*first) if first is not None else None
             if place is not None:
                 self.place_clicked.emit(place)

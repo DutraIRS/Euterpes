@@ -18,7 +18,6 @@ from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
-from euterpes.ui.staff_editor import MouseMode
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -52,7 +51,6 @@ def _note(view):
 
 def test_a_click_on_the_bare_staff_moves_where_play_starts(window, qt):
     view = window._view
-    window._staff_editor.mode = MouseMode.SELECT
     point, position = _bare(view)
     assert position > 0
     QTest.mouseClick(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
@@ -74,7 +72,6 @@ def test_a_click_on_a_note_selects_it_and_moves_the_cursor_to_it(window, qt):
 
 def test_playing_a_click_on_the_bare_staff_does_not_jump(window, qt):
     view = window._view
-    window._staff_editor.mode = MouseMode.SELECT
     window._player_toggle()
     point, position = _bare(view)
     QTest.mouseClick(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
@@ -88,14 +85,12 @@ def test_the_pointer_shows_what_a_click_will_do(window):
     window.toggle_edit_state()  # the cross is an Edit-state pointer (ED1)
     point, _position = _bare(view)
     _event, on_note = _note(view)
-    window._staff_editor.mode = MouseMode.SELECT
     assert view.hover_shape(point) is None  # the arrow, never a text cursor: moves Play
     assert view.hover_shape(on_note) is None  # the arrow: selects
-    window._staff_editor.mode = MouseMode.WRITE
-    window._palette.set_value(4)
+    window._staff_editor.command("value 4")  # an armed value tool writes
     assert view.hover_shape(point) is Qt.CursorShape.CrossCursor  # writes a note
     QTest.mouseMove(view, point)
     assert view.cursor().shape() is Qt.CursorShape.CrossCursor
-    window._palette.set_value(None)
+    window._staff_editor.command("disarm")
     QTest.mouseMove(view, point + QPoint(1, 0))
     assert view.cursor().shape() is Qt.CursorShape.ArrowCursor

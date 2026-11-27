@@ -8,6 +8,18 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Every tool arms (ADR 9 §3 amended, ED3 first half).** A palette mark or symbol is armed by
+  one click and stays armed: each clicked note gets it, one Undo each, and placing never
+  disarms — Esc, the same icon again, a right-click, another tool or Read stops it. A drag
+  while armed sweeps the bunch (point tools mark them all in one Undo; hairpins take the swept
+  range); a hairpin also takes two clicked notes, the pointer between them saying the span
+  waits. Dragging a note now belongs to the armed **Move** hand alone; at rest a press selects
+  and a drag draws the selection box. The Lyrics button arms when nothing is selected. The
+  pencil leaves the bottom bar; the Mouse group of the Write tab holds five tools — **View**
+  (the eye, Read), **Edit**, **Move** (the grabby hand), **Bars, this staff** and **Bars, every
+  staff** — and the Bars section leaves the score ribbon: with a bar selected, **Ctrl+D**
+  duplicates the whole bar in the chosen scope and **Delete** removes it, as UX-SPEC §2.3 says.
+
 - **Read and Edit states** (ED1, first part; ADR 9 §1). A piece opens in **Read**: no click, drag
   or key on the staff changes the score, and a click on a note moves where Play starts. **E** or
   the pencil button beside Undo switches to **Edit**, where the staff edits as before, and back;

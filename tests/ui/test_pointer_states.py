@@ -20,7 +20,6 @@ from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.nav_rail import PAGES
 from euterpes.ui.score_view import load_music_font
-from euterpes.ui.staff_editor import MouseMode
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -60,19 +59,24 @@ def test_no_widget_shows_the_text_cursor_unless_text_is_typed_into_it(window, qt
                 assert _is_typed_into(widget), f"{type(widget).__name__} shows a text cursor"
 
 
-@pytest.mark.parametrize("mode", [MouseMode.SELECT, MouseMode.WRITE])
-@pytest.mark.parametrize("value", [None, 4])
-def test_no_point_of_the_score_shows_the_text_cursor_in_any_mode(window, mode, value):
-    window._staff_editor.mode = mode
-    window._palette.set_value(value)
+@pytest.mark.parametrize("armed", [None, "value 4", "move"])
+def test_no_point_of_the_score_shows_the_text_cursor_whatever_is_armed(window, armed):
+    if armed is not None:
+        window.toggle_edit_state()
+        window._staff_editor.command(armed)  # the armed tool shows what a click does
     view = window._view
     seen = set()
     for x in range(0, view.width(), 23):
         for y in range(0, min(view.height(), 700), 17):
             seen.add(view.hover_shape(QPointF(x, y)))
     assert Qt.CursorShape.IBeamCursor not in seen
-    assert seen <= {None, Qt.CursorShape.CrossCursor, Qt.CursorShape.PointingHandCursor}
-    if mode is MouseMode.SELECT or value is None:
+    assert seen <= {
+        None,
+        Qt.CursorShape.CrossCursor,
+        Qt.CursorShape.PointingHandCursor,
+        Qt.CursorShape.OpenHandCursor,
+    }
+    if armed != "value 4":
         assert Qt.CursorShape.CrossCursor not in seen, "nothing is written here"
 
 

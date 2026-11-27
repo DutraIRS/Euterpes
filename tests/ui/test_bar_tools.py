@@ -1,4 +1,4 @@
-"""The Score tab's Bars group: select, duplicate and delete whole bars on every staff (A6)."""
+"""The two Bar tools: an armed click selects a bar; Ctrl+D duplicates, Delete removes (ADR 9 §6)."""
 
 from __future__ import annotations
 
@@ -27,10 +27,6 @@ def window(qt):
     shown.close()
 
 
-def _button(window, name):
-    return next(b for b, _glyph in window._tool_buttons if b.text() == name)
-
-
 def _in_bar(window, index):
     score = window._document.score
     bar = score.bars[index]
@@ -41,19 +37,38 @@ def _pitches_of_bar(window, index):
     return sorted("+".join(n.pitch.name() for n in e.notes) or "r" for e in _in_bar(window, index))
 
 
-def test_select_duplicate_and_delete_bars_from_the_ribbon(window, qt):
+def test_an_armed_bar_tool_selects_the_whole_bar_on_every_staff(window):
+    editor = window._staff_editor
+    editor.tool("bar all")
+    assert editor.armed == "bar all"
+    window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
+    assert sorted(editor.chosen) == sorted(e.id for e in _in_bar(window, 1)), "both staves"
+    assert editor._bar_scope == -1
+
+
+def test_the_this_staff_bar_tool_selects_only_its_staffs_notes(window):
+    editor = window._staff_editor
+    score = window._document.score
+    editor.tool("bar one")
+    window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
+    mine = {e.id for voice in score.staves[0].voices for e in voice.events}
+    assert sorted(editor.chosen) == sorted(e.id for e in _in_bar(window, 1) if e.id in mine)
+    assert editor._bar_scope == 0
+
+
+def test_a_bar_selection_duplicates_with_ctrl_d_and_delete_removes_it(window):
     editor = window._staff_editor
     bars_before = len(window._document.score.bars)
     second = _pitches_of_bar(window, 1)
-    editor._choose([_in_bar(window, 1)[0].id])
-    _button(window, "Select bars").click()
-    assert sorted(editor.chosen) == sorted(e.id for e in _in_bar(window, 1)), "both staves"
-    _button(window, "Duplicate bars").click()
+    editor.tool("bar all")
+    window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
+    editor.command("duplicate")  # Ctrl+D on a bar's selection duplicates the whole bar
     window._reread_now()
     assert len(window._document.score.bars) == bars_before + 1
     assert _pitches_of_bar(window, 2) == second, "the copy sounds as the bar, on both staves"
-    editor._choose([_in_bar(window, 2)[0].id])
-    _button(window, "Delete bars").click()
+    assert editor.armed == "bar all", "placing never disarms"
+    window._view.note_pressed.emit(_in_bar(window, 2)[0].id, 0)
+    editor.command("rest")  # Delete on a bar's selection takes the bar out
     window._reread_now()
     assert len(window._document.score.bars) == bars_before
     assert _pitches_of_bar(window, 1) == second
@@ -62,9 +77,20 @@ def test_select_duplicate_and_delete_bars_from_the_ribbon(window, qt):
     assert len(window._document.score.bars) == bars_before + 1, "one Undo for one bar tool"
 
 
-def test_without_a_selection_the_bar_tools_say_what_to_do(window, qt):
-    window._staff_editor._choose([])
+def test_a_plain_selection_still_duplicates_notes_not_bars(window):
+    editor = window._staff_editor
     before = window._document.text
-    _button(window, "Duplicate bars").click()
+    editor._choose([_in_bar(window, 1)[0].id])
+    assert editor._bar_scope is None, "a plain click is not a bar's selection"
+    editor.command("duplicate")
+    window._reread_now()
+    assert window._document.text != before, "the note is duplicated"
+
+
+def test_without_a_bar_in_the_selection_the_bar_commands_say_what_to_do(window):
+    editor = window._staff_editor
+    editor._choose([])
+    before = window._document.text
+    editor.duplicate_bars()
     assert window._document.text == before
     assert "Select a note" in window._bar.message

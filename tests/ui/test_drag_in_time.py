@@ -14,7 +14,6 @@ from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
-from euterpes.ui.staff_editor import MouseMode
 from tests.fakes import FakeClock, RecordingSynth
 
 TEXT = "\\version \"2.26.0\"\n\\relative c'' { \\time 3/4 d4 g, g | a2. | b4 c d | e2. }\n"
@@ -28,7 +27,7 @@ def window(qt):
     shown.show()
     qt.processEvents()
     shown.toggle_edit_state()
-    shown._staff_editor.mode = MouseMode.SELECT
+    shown._staff_editor.tool("move")  # the grabby hand carries notes (ADR 9 §3)
     yield shown
     shown._session.set_text(shown._session._saved)
     shown.close()
