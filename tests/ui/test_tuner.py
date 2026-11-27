@@ -52,15 +52,19 @@ def test_the_wheel_chooses_any_note_by_keys_and_buttons(page, qt):
     assert page.target == 59
 
 
-def test_a_goal_note_locks_the_wheel_and_its_buttons(page):
+def test_a_goal_note_locks_the_wheel_but_the_buttons_still_move_the_goal(page):
     page.choose(69)
     page._fixed.setChecked(True)
-    assert page._wheel.locked and not page._steps[1].isEnabled()
+    assert page._wheel.locked and page._steps[1].isEnabled()
     page._wheel.step(5)
     assert page.target == 69
+    page._steps[1].click()  # down a semitone: the goal itself moves
+    assert page.target == 68
+    page._steps[3].click()  # up an octave
+    assert page.target == 80
     page._fixed.setChecked(False)
     page._wheel.step(1)
-    assert page.target == 70
+    assert page.target == 81
 
 
 def test_without_a_goal_the_wheel_turns_to_the_note_heard(page):

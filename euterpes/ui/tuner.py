@@ -154,7 +154,7 @@ class TunerPage(QWidget):
             row.addStretch(1)
             for semitones, tip in pair:
                 button = StepButton(semitones, tip)
-                button.clicked.connect(lambda _checked=False, s=semitones: self.gauge.step(s))
+                button.clicked.connect(lambda _checked=False, s=semitones: self._step(s))
                 self._steps.append(button)
                 row.addWidget(button)
             row.addStretch(1)
@@ -308,6 +308,13 @@ class TunerPage(QWidget):
         """The wheel was slid, pressed or stepped: its note is the one chosen."""
         self.choose(midi)
 
+    def _step(self, semitones: int) -> None:
+        """A step button: turn the free wheel, or move the goal note itself."""
+        if self._fixed.isChecked():
+            self.choose((self._target + semitones) % 128)
+        else:
+            self.gauge.step(semitones)
+
     def choose(self, midi: int) -> None:
         """Choose the note on the wheel: the one to sound and to compare with."""
         settings.put(settings.TUNER_TONE, midi)
@@ -327,10 +334,8 @@ class TunerPage(QWidget):
         self._lock(on)
 
     def _lock(self, on: bool) -> None:
-        """Set on a goal note, the wheel stays on it and its buttons stop moving it."""
+        """Set on a goal note, the wheel stays on it; the step buttons move the goal itself."""
         self._wheel.locked = on
-        for button in self._steps:
-            button.setEnabled(not on)
 
     def _play_toggled(self, on: bool) -> None:
         self._play.setText(_("Stop tone") if on else _("Long tone"))
