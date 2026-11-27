@@ -75,6 +75,11 @@ class BarPlan:
     staff: int | None = None
     undo_units: int = 1
 
+    @property
+    def every_staff(self) -> bool:
+        """Whether the plan touches every staff, not just the one named in ``staff``."""
+        return self.staff is None
+
 
 @dataclass(frozen=True, slots=True)
 class BarRefusal:
@@ -83,44 +88,74 @@ class BarRefusal:
     reason_id: str
 
 
-def insert_bar(score: Score, before: int | None = None) -> BarPlan | BarRefusal:
-    """The plan for the barline's ⊕: an empty bar inserted in every staff (ADR 9 §6).
+def _staff_refused(score: Score, staff: int | None) -> BarRefusal | None:
+    """A refusal for a staff the score has not, or None when the staff is fine (ADR 9 §6)."""
+    if staff is not None and not 0 <= staff < len(score.staves):
+        return BarRefusal(BAD_STAFF)
+    return None
+
+
+def insert_bar(
+    score: Score, before: int | None = None, staff: int | None = None
+) -> BarPlan | BarRefusal:
+    """The plan for the barline's ⊕: an empty bar inserted there (ADR 9 §6).
 
     Args:
         score: The score shown.
         before: The bar index the new bar goes before, or None to add one at the end, as
             the ⊕ after the last bar does.
+        staff: The only staff whose content moves, or None for every staff. A scoped
+            insert keeps the other staves' music at its own times; silence fills the rest.
 
     Returns:
-        The plan, or a refusal when the score has no bar or ``before`` is out of range.
+        The plan, or a refusal when the score has no bar, ``before`` is out of range or
+        ``staff`` names a staff the score has not.
     """
     if not score.bars:
         return BarRefusal(NO_BARS)
     if before is not None and not 0 <= before < len(score.bars):
         return BarRefusal(BAD_INDEX)
-    return BarPlan(BarOp.INSERT, len(score.bars) if before is None else before)
+    if (found := _staff_refused(score, staff)) is not None:
+        return found
+    return BarPlan(BarOp.INSERT, len(score.bars) if before is None else before, staff=staff)
 
 
-def duplicate_bar(score: Score, index: int) -> BarPlan | BarRefusal:
-    """The plan for Ctrl+D: a copy of the bar, inserted after it in every staff (ADR 9 §6)."""
+def duplicate_bar(
+    score: Score, index: int, staff: int | None = None
+) -> BarPlan | BarRefusal:
+    """The plan for Ctrl+D: a copy of the bar, inserted after it (ADR 9 §6).
+
+    Args:
+        score: The score shown.
+        index: The selected bar.
+        staff: The only staff the copy is of, or None for every staff.
+
+    Returns:
+        The plan, or a refusal when there is no such bar or staff.
+    """
     if not score.bars:
         return BarRefusal(NO_BARS)
     if not 0 <= index < len(score.bars):
         return BarRefusal(BAD_INDEX)
-    return BarPlan(BarOp.DUPLICATE, index, target_index=index + 1)
+    if (found := _staff_refused(score, staff)) is not None:
+        return found
+    return BarPlan(BarOp.DUPLICATE, index, target_index=index + 1, staff=staff)
 
 
-def move_bar(score: Score, index: int, step: int) -> BarPlan | BarRefusal:
+def move_bar(
+    score: Score, index: int, step: int, staff: int | None = None
+) -> BarPlan | BarRefusal:
     """The plan for Alt+Left/Right: the bar's content swaps with a neighbour's (ADR 9 §6).
 
     Args:
         score: The score shown.
         index: The selected bar.
         step: Bars to move: negative for Alt+Left, positive for Alt+Right.
+        staff: The only staff whose content swaps, or None for every staff.
 
     Returns:
-        The plan, or a refusal when there is no such bar, no neighbour that way, or the
-        two bars are not the same length.
+        The plan, or a refusal when there is no such bar or staff, no neighbour that way,
+        or the two bars are not the same length.
     """
     if not score.bars:
         return BarRefusal(NO_BARS)
@@ -129,25 +164,82 @@ def move_bar(score: Score, index: int, step: int) -> BarPlan | BarRefusal:
         return BarRefusal(CANNOT_MOVE)
     if score.bars[index].length != score.bars[target].length:
         return BarRefusal(LENGTH_MISMATCH)
-    return BarPlan(BarOp.MOVE, index, target_index=target, shift=step)
+    if (found := _staff_refused(score, staff)) is not None:
+        return found
+    return BarPlan(BarOp.MOVE, index, target_index=target, shift=step, staff=staff)
 
 
-def delete_bar(score: Score, index: int) -> BarPlan | BarRefusal:
-    """The plan for Delete on a bar: it goes from every staff, the gap closes (ADR 9 §6)."""
+def reorder_bar(
+    score: Score, index: int, target: int, staff: int | None = None
+) -> BarPlan | BarRefusal:
+    """The plan for the armed drag to a position: the bar swaps with bar ``target`` (ADR 9 §6).
+
+    The same swap as Alt+Left/Right, but to whichever position the drag lands on; the bars
+    themselves never change length or content, only their order swaps.
+
+    Args:
+        score: The score shown.
+        index: The bar being dragged.
+        target: The position (a bar index) the drag lands on.
+        staff: The only staff whose content swaps, or None for every staff.
+
+    Returns:
+        The plan, or a refusal when there is no such bar or position, the two bars are not
+        the same length, or the drop lands on the bar itself.
+    """
+    if not score.bars:
+        return BarRefusal(NO_BARS)
+    if not 0 <= index < len(score.bars) or not 0 <= target < len(score.bars):
+        return BarRefusal(BAD_INDEX)
+    if index == target:
+        return BarRefusal(CANNOT_MOVE)
+    if score.bars[index].length != score.bars[target].length:
+        return BarRefusal(LENGTH_MISMATCH)
+    if (found := _staff_refused(score, staff)) is not None:
+        return found
+    return BarPlan(BarOp.MOVE, index, target_index=target, staff=staff)
+
+
+def delete_bar(score: Score, index: int, staff: int | None = None) -> BarPlan | BarRefusal:
+    """The plan for Delete on a bar: it goes away, the gap closes (ADR 9 §6).
+
+    Args:
+        score: The score shown.
+        index: The selected bar.
+        staff: The only staff the bar goes from, or None for every staff. A scoped delete
+            closes the gap in that staff only; the other staves keep their music where it
+            was.
+
+    Returns:
+        The plan, or a refusal when there is no such bar or staff.
+    """
     if not score.bars:
         return BarRefusal(NO_BARS)
     if not 0 <= index < len(score.bars):
         return BarRefusal(BAD_INDEX)
-    return BarPlan(BarOp.DELETE, index)
+    if (found := _staff_refused(score, staff)) is not None:
+        return found
+    return BarPlan(BarOp.DELETE, index, staff=staff)
 
 
-def clear_bar(score: Score, index: int) -> BarPlan | BarRefusal:
-    """The plan for Clear bar: rests through the bar, its length unchanged (ADR 9 §6)."""
+def clear_bar(score: Score, index: int, staff: int | None = None) -> BarPlan | BarRefusal:
+    """The plan for Clear bar: rests through the bar, its length unchanged (ADR 9 §6).
+
+    Args:
+        score: The score shown.
+        index: The selected bar.
+        staff: The only staff whose bar becomes rests, or None for every staff.
+
+    Returns:
+        The plan, or a refusal when there is no such bar or staff.
+    """
     if not score.bars:
         return BarRefusal(NO_BARS)
     if not 0 <= index < len(score.bars):
         return BarRefusal(BAD_INDEX)
-    return BarPlan(BarOp.CLEAR, index)
+    if (found := _staff_refused(score, staff)) is not None:
+        return found
+    return BarPlan(BarOp.CLEAR, index, staff=staff)
 
 
 def apply_bar_plan(plan: BarPlan, score: Score) -> Score:
@@ -174,18 +266,22 @@ def apply_bar_plan(plan: BarPlan, score: Score) -> Score:
     if not at_end and not 0 <= plan.bar_index < len(score.bars):
         raise ValueError(f"the plan names bar {plan.bar_index}, which the score has not")
     if plan.op is BarOp.INSERT:
-        return _insert(plan.bar_index, score)
+        return _insert(plan.bar_index, score, plan.staff)
     if plan.op is BarOp.DUPLICATE:
-        return _duplicate(plan.bar_index, score)
+        return _duplicate(plan.bar_index, score, plan.staff)
     if plan.op is BarOp.MOVE:
-        return _move(plan.bar_index, plan.target_index, score)
+        return _move(plan.bar_index, plan.target_index, score, plan.staff)
     if plan.op is BarOp.DELETE:
-        return _delete(plan.bar_index, score)
-    return _clear(plan.bar_index, score)
+        return _delete(plan.bar_index, score, plan.staff)
+    return _clear(plan.bar_index, score, plan.staff)
 
 
-def _insert(before: int, score: Score) -> Score:
-    """An empty bar in every staff; the music from there on moves one bar later (§6)."""
+def _insert(before: int, score: Score, staff: int | None = None) -> Score:
+    """An empty bar there; the music from there on moves one bar later (§6).
+
+    A scoped insert moves only that staff's events; the other staves keep their music at
+    its own times, and any bar a staff has no music for simply sounds nothing.
+    """
     bars = score.bars
     at_end = before >= len(bars)
     if at_end:
@@ -198,35 +294,54 @@ def _insert(before: int, score: Score) -> Score:
     rebuilt = (*bars[:before], fresh, *bars[before:])
     staves = score.staves
     if not at_end:
-        staves = tuple(_shift(staff, start, length) for staff in score.staves)
+        staves = tuple(
+            _shift(s, start, length) if staff is None or i == staff else s
+            for i, s in enumerate(score.staves)
+        )
     return _with_bars(score, staves, _rebuilt(rebuilt))
 
 
-def _duplicate(index: int, score: Score) -> Score:
-    """A copy of the bar after itself; the music after it moves one bar later (§6)."""
+def _duplicate(index: int, score: Score, staff: int | None = None) -> Score:
+    """A copy of the bar after itself; the music after it moves one bar later (§6).
+
+    A scoped duplicate copies only that staff's bar; the other staves keep their music at
+    its own times, and silence fills the copy where they have none.
+    """
     bar = score.bars[index]
-    shifted = tuple(_shift(staff, bar.end, bar.length) for staff in score.staves)
+    shifted = tuple(
+        _shift(s, bar.end, bar.length) if staff is None or i == staff else s
+        for i, s in enumerate(score.staves)
+    )
     next_id = max((e.id for e in score.events()), default=-1) + 1
     staves: list[Staff] = []
-    for staff, moved in zip(score.staves, shifted, strict=True):
+    for i, (staff_item, moved) in enumerate(zip(score.staves, shifted, strict=True)):
         voices: list[Voice] = []
         for voice in moved.voices:
             inside = [e for e in voice.events if bar.start <= e.onset < bar.end]
-            copies = [
-                replace(e, id=next_id + i, onset=e.onset + bar.length) for i, e in enumerate(inside)
-            ]
+            copies = (
+                [
+                    replace(e, id=next_id + j, onset=e.onset + bar.length)
+                    for j, e in enumerate(inside)
+                ]
+                if staff is None or i == staff
+                else []
+            )
             events = sorted((*voice.events, *copies), key=lambda e: e.onset)
             voices.append(replace(voice, events=tuple(events)))
             next_id += len(copies)
-        staves.append(replace(staff, voices=tuple(voices)))
+        staves.append(replace(staff_item, voices=tuple(voices)))
     fresh = Bar(index + 1, 0, bar.end, bar.length, bar.barline)
     return _with_bars(
         score, tuple(staves), _rebuilt((*score.bars[: index + 1], fresh, *score.bars[index + 1 :]))
     )
 
 
-def _move(index: int, target: int, score: Score) -> Score:
-    """Two bars of the same length swap content; the bars themselves do not move (§6)."""
+def _move(index: int, target: int, score: Score, staff: int | None = None) -> Score:
+    """Two bars of the same length swap content; the bars themselves do not move (§6).
+
+    A scoped move swaps only that staff's content; the other staves keep theirs where it
+    was.
+    """
     first, second = score.bars[index], score.bars[target]
     delta = second.start - first.start
 
@@ -235,26 +350,39 @@ def _move(index: int, target: int, score: Score) -> Score:
         return replace(voice, events=tuple(sorted(events, key=lambda e: e.onset)))
 
     staves = tuple(
-        replace(staff, voices=tuple(swap(v) for v in staff.voices)) for staff in score.staves
+        replace(s, voices=tuple(swap(v) for v in s.voices)) if staff is None or i == staff else s
+        for i, s in enumerate(score.staves)
     )
     return _with_bars(score, staves, score.bars)
 
 
-def _delete(index: int, score: Score) -> Score:
-    """The bar goes from every staff; the music after it closes the gap (§6)."""
+def _delete(index: int, score: Score, staff: int | None = None) -> Score:
+    """The bar goes; the music after it closes the gap (§6).
+
+    A scoped delete takes the bar from that staff only: its later music closes the gap,
+    and the other staves keep theirs where it was.
+    """
     bar = score.bars[index]
-    staves = tuple(_dropped(staff, bar) for staff in score.staves)
+    staves = tuple(
+        _dropped(s, bar) if staff is None or i == staff else s for i, s in enumerate(score.staves)
+    )
     return _with_bars(score, staves, _rebuilt((*score.bars[:index], *score.bars[index + 1 :])))
 
 
-def _clear(index: int, score: Score) -> Score:
-    """Rests through the bar, one per voice that had music there, length unchanged (§6)."""
+def _clear(index: int, score: Score, staff: int | None = None) -> Score:
+    """Rests through the bar, one per voice that had music there, length unchanged (§6).
+
+    A scoped clear makes rests in that staff only; the other staves keep their notes.
+    """
     bar = score.bars[index]
     next_id = max((e.id for e in score.events()), default=-1) + 1
     staves: list[Staff] = []
-    for staff in score.staves:
+    for i, staff_item in enumerate(score.staves):
+        if staff is not None and i != staff:
+            staves.append(staff_item)
+            continue
         voices: list[Voice] = []
-        for voice in staff.voices:
+        for voice in staff_item.voices:
             outside = tuple(e for e in voice.events if not _overlaps(e, bar))
             had_music = any(_overlaps(e, bar) for e in voice.events)
             events = outside
@@ -265,7 +393,7 @@ def _clear(index: int, score: Score) -> Score:
                 next_id += 1
                 events = tuple(sorted((*outside, rest), key=lambda e: e.onset))
             voices.append(replace(voice, events=events))
-        staves.append(replace(staff, voices=tuple(voices)))
+        staves.append(replace(staff_item, voices=tuple(voices)))
     return _with_bars(score, tuple(staves), score.bars)
 
 

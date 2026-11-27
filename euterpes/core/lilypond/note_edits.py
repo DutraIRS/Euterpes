@@ -309,12 +309,14 @@ def move_in_time(document: Document, event_id: int, target_id: int) -> TextEdit:
     return _settle(document, edits, {event_id, target_id}, target_span.start)
 
 
-def _bar_regions(document: Document, first: int, last: int) -> list[tuple[int, int, list[Event]]]:
+def _bar_regions(
+    document: Document, first: int, last: int, staff: int | None = None
+) -> list[tuple[int, int, list[Event]]]:
     """Where each voice writes bars ``first`` to ``last`` (indices): start, end and events.
 
     The end takes in a bar check ``|`` right after the music. A voice whose bars are not
     written in one stretch of text on their own (notes of other bars or voices among them)
-    cannot be cut or copied as text.
+    cannot be cut or copied as text. With ``staff``, only that staff's voices.
 
     Raises:
         EditError: If a voice's bars are not written in one stretch of their own.
@@ -322,11 +324,31 @@ def _bar_regions(document: Document, first: int, last: int) -> list[tuple[int, i
     bars = document.score.bars
     if not 0 <= first <= last < len(bars):
         raise EditError(N_("Select notes in the bars first"))
+    return [
+        (start, end, events)
+        for _s, _v, start, end, events in _voice_regions(document, first, last, staff)
+    ]
+
+
+def _voice_regions(
+    document: Document, first: int, last: int, staff: int | None = None
+) -> list[tuple[int, int, int, int, list[Event]]]:
+    """Where each voice writes bars ``first`` to ``last``: staff, voice, start, end, events.
+
+    With ``staff`` (an index into the score's staves), only that staff's voices are looked
+    at, so a bar tool scoped to one staff edits only its text (ADR 9 §6 amended).
+
+    Raises:
+        EditError: If a voice's bars are not written in one stretch of their own.
+    """
+    bars = document.score.bars
     begin, finish = bars[first].start, bars[last].end
     spans = [(e.span.start, e.span.end, e.id) for e in document.score.events() if e.span]
     regions = []
-    for staff in document.score.staves:
-        for voice in staff.voices:
+    for number, staff_item in enumerate(document.score.staves):
+        if staff is not None and number != staff:
+            continue
+        for voice_index, voice in enumerate(staff_item.voices):
             events = [e for e in voice.events if begin <= e.onset < finish and e.span is not None]
             if not events:
                 continue
@@ -341,23 +363,26 @@ def _bar_regions(document: Document, first: int, last: int) -> list[tuple[int, i
             gap = len(rest) - len(rest.lstrip(" \t"))
             if rest[gap : gap + 1] == "|":
                 end += gap + 1
-            regions.append((start, end, events))
+            regions.append((number, voice_index, start, end, events))
     if not regions:
         raise EditError(N_("Select notes in the bars first"))
     return regions
 
 
-def duplicate_bars(document: Document, first: int, last: int) -> TextEdit:
-    """Write bars ``first`` to ``last`` (indices) again after themselves, in every voice (A6).
+def duplicate_bars(
+    document: Document, first: int, last: int, staff: int | None = None
+) -> TextEdit:
+    """Write bars ``first`` to ``last`` (indices) again after themselves (A6).
 
     In relative mode the copy's first pitch is spelled again from the note before it, so the
-    copy sounds as the bars do.
+    copy sounds as the bars do. With ``staff``, only that staff's bars are written again
+    (ADR 9 §6 amended); the other staves keep their music where it was.
 
     Raises:
         EditError: If a voice's bars are not written in one stretch of their own.
     """
     edits: list[_Edit] = []
-    for start, end, events in _bar_regions(document, first, last):
+    for start, end, events in _bar_regions(document, first, last, staff):
         after = _last_reference(document, events, None)
         edits.append((end, end, " " + _respelled(document, start, end, events, after)))
     return _settle(document, edits, set(), edits[0][0], skip=1)

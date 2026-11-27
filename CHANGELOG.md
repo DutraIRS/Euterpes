@@ -34,6 +34,13 @@ All notable changes to Euterpes are documented here. The format follows
   what Delete will do, whether a stamp may go there, the overwrite and paste rules and the bar
   operations are pure functions in `euterpes/core/editing/`, answering as plain data with reason
   IDs. The interface (Qt now, Compose later) draws the decisions instead of each deciding its own.
+- **The bar operations answer scoped plans** (ED4, core part; ADR 9 §6 amended). Every bar
+  operation — insert, duplicate, move, delete, clear — and the new drag **reorder** take a
+  ``staff`` scope: ``None`` for "Bars, every staff", or one staff for "Bars, this staff", where
+  only that staff's content moves and silence fills the rest, the bar sequence staying shared. A
+  staff the score has not is refused with a reason id, and a reorder onto the bar itself or across
+  unequal lengths is refused as the Alt+←/→ moves are. In Edit no gesture moves the playback start
+  any more: it is placed in Read, so it is never in the way of editing (ADR 9 §1 amended).
 
 - **The Marks tab's "Signs" group is now "Annotations", with an emoji button** (user report:
   confusing labels). Beside the breath mark and the text mark, an *Emoji* button opens the emoji
