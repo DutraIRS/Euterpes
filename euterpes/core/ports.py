@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes.core.frames import PitchFrame
+from euterpes.core.metronome import Click
+from euterpes.core.playback import PlayedNote
 
 type Samples = Any
 """A block of mono sound: a float32 numpy array of shape ``(frames,)`` with values in -1 to 1.
@@ -86,6 +88,95 @@ class Synth(Protocol):
 
     def silence(self) -> None:
         """Stop every sounding and scheduled note at once."""
+        ...
+
+
+class StemRenderer(Protocol):
+    """Renders one stem of the score into a :class:`StemStore`.
+
+    This is where the numpy work of rendering lives; the player only names stems and
+    asks for them. ``origin`` is a performance time the stem begins at (negative for a
+    count-in); ``tempo_percent`` scales the times, so the tempo is rendered, not
+    time-stretched (ADR 8, item 5).
+    """
+
+    def render(
+        self,
+        key: str,
+        notes: Sequence[PlayedNote],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        origin: float = 0.0,
+    ) -> None:
+        """Render a staff's notes to segment files, in this process."""
+        ...
+
+    def render_clicks(
+        self,
+        key: str,
+        clicks: Sequence[Click],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        origin: float = 0.0,
+    ) -> None:
+        """Render the metronome stem's clicks to segment files, in this process."""
+        ...
+
+    def render_async(
+        self,
+        key: str,
+        notes: Sequence[PlayedNote],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        origin: float = 0.0,
+    ) -> None:
+        """Render a staff's notes in a worker process; the segments appear as written."""
+        ...
+
+    def has(self, key: str) -> bool:
+        """Whether a stem is fully on disk."""
+        ...
+
+    def frames(self, key: str) -> int:
+        """The stem's full length in frames, 0 when it is not rendered."""
+        ...
+
+    def origin(self, key: str) -> int:
+        """The stream frame of the stem's first sample (negative for a count-in)."""
+        ...
+
+    def forget(self, key: str) -> None:
+        """Delete a stem from the store."""
+        ...
+
+    def clear(self) -> None:
+        """Empty the store (*render everything again*)."""
+        ...
+
+
+class StemMixer(Protocol):
+    """Mixes the stems on disk into the blocks the sound card asks for.
+
+    This is where mute, solo and volume apply (ADR 8, item 5): a stem whose gain is
+    zero is skipped without touching the disk, so muting is instant and renders
+    nothing.
+    """
+
+    def mix(
+        self, keys: Sequence[str], gains: Sequence[float], start: int, frames: int
+    ) -> tuple[Samples, int]:
+        """The mixed mono block, and how many of its frames a sounding stem was missing.
+
+        Args:
+            keys: The stem keys, in mixing order.
+            gains: Each stem's gain, parallel to ``keys``.
+            start: The stream frame the block begins at.
+            frames: How many frames to serve.
+
+        Returns:
+            The float32 block of ``frames`` samples within -1 to 1, and the count of
+            frames where rendering had not caught up (served as silence).
+        """
         ...
 
 

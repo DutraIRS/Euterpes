@@ -1,0 +1,502 @@
+"""Rendering stems to cached segment files, and mixing them back for the sound card.
+
+One staff (and the metronome) is one stem: its notes are rendered offline, with the
+same block-scheduling loop the whole-score offline render uses, and written as
+16-bit stereo WAV segments of about ten seconds named after the stem's key (ADR 8,
+items 4 and 5). The player asks the mixer for blocks; the mixer reads only the
+segments of stems that are not muted, so mute, solo and volume are instant and
+render nothing.
+"""
+
+from __future__ import annotations
+
+import json
+import multiprocessing
+import wave
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Protocol
+
+import numpy as np
+
+from euterpes.core.metronome import Click
+from euterpes.core.playback import PlayedNote
+from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy
+from euterpes.dsp.sf2 import SoundFont
+from euterpes.dsp.soundfont import SoundfontSynth
+from euterpes.dsp.synth import AdditiveSynth
+
+TAIL_SECONDS = 2.0
+"""Extra silence rendered after the last note, so its release is not cut short."""
+
+BLOCK_FRAMES = 4096
+"""Samples rendered at a time."""
+
+SEGMENT_SECONDS = 10.0
+"""How much audio one segment file holds (ADR 8: about 10 s)."""
+
+SEGMENT_FRAMES = round(SEGMENT_SECONDS * 44100)
+"""The fixed length of a segment file, in frames (about 10 s at 44.1 kHz)."""
+
+
+class RenderingSynth(Protocol):
+    """A synthesiser that can also be rendered in blocks."""
+
+    def render(self, frames: int) -> np.ndarray:
+        """The next ``frames`` samples."""
+        ...
+
+
+SynthFactory = Callable[[int], RenderingSynth]
+"""Makes a synthesiser for a sample rate."""
+
+
+def render_notes(
+    notes: Sequence[PlayedNote],
+    sample_rate: int,
+    synth_factory: SynthFactory,
+    scale: float = 1.0,
+    sink: Callable[[int, np.ndarray], None] | None = None,
+) -> np.ndarray:
+    """One stem's notes as float32 samples within -1 to 1, block by block.
+
+    Args:
+        notes: The stem's notes, in performance seconds at the written tempo.
+        sample_rate: Samples per second.
+        synth_factory: Makes the synthesiser that plays them.
+        scale: Multiplies every time, so the tempo is rendered (100 / tempo percent).
+        sink: Given ``(begin, block)`` per rendered block, to write segments as they
+            come; when it is given, nothing large is kept in memory.
+
+    Returns:
+        The whole stem as one float32 array (empty when a ``sink`` was given).
+    """
+    changes = sorted(
+        [(note.end * scale, 0, note) for note in notes]
+        + [(note.start * scale, 1, note) for note in notes],
+        key=lambda change: (change[0], change[1]),  # a release before an attack at one moment
+    )
+    last = max((note.end for note in notes), default=0.0)
+    total = _length_of(last, scale, sample_rate)
+    return _render_blocks(
+        changes,
+        total,
+        sample_rate,
+        synth_factory,
+        _hand_note,
+        changes,
+        sink,
+    )
+
+
+def render_clicks(
+    clicks: Sequence[Click],
+    sample_rate: int,
+    synth_factory: SynthFactory,
+    scale: float = 1.0,
+    origin: float = 0.0,
+) -> np.ndarray:
+    """The metronome stem's clicks as float32 samples, from ``origin`` (a count-in start).
+
+    Args:
+        clicks: The clicks of the whole performance, count-in included.
+        sample_rate: Samples per second.
+        synth_factory: Makes the synthesiser that clicks.
+        scale: Multiplies every time, so the tempo is rendered (100 / tempo percent).
+        origin: The performance time the render begins at, so count-in clicks before
+            zero are rendered too.
+    """
+    ordered = sorted(clicks, key=lambda click: click.time)
+    changes = [(click.time - origin, 0, click) for click in ordered]
+    last = max((click.time for click in ordered), default=origin)
+    total = _length_of(last - origin, scale, sample_rate)
+    stream = [(change[0] * scale, change[1], change[2]) for change in changes]
+    return _render_blocks(
+        changes,
+        total,
+        sample_rate,
+        synth_factory,
+        _hand_click,
+        stream,
+        None,
+    )
+
+
+def _hand_note(synth: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
+    """One change of a note: an attack or a release, on the note's staff channel."""
+    _, attack, note = change
+    if attack:
+        synth.note_on(note.pitch, note.velocity, note.staff, at)
+    else:
+        synth.note_off(note.pitch, note.staff, at)
+
+
+def _hand_click(synth: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
+    """One metronome click, accented or not."""
+    synth.click(bool(change[2].accent), at)
+
+
+def _length_of(span: float, scale: float, sample_rate: int) -> int:
+    """The frames a stretch of ``span`` performance seconds takes, tail included."""
+    return max(round(span * scale * sample_rate) + round(TAIL_SECONDS * sample_rate), 1)
+
+
+def _render_blocks(
+    changes: Sequence[tuple[float, int, Any]],
+    total: int,
+    sample_rate: int,
+    synth_factory: SynthFactory,
+    hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
+    stream: Sequence[tuple[float, int, Any]],
+    sink: Callable[[int, np.ndarray], None] | None,
+) -> np.ndarray:
+    """The one block-scheduling loop, shared with the whole-score offline render.
+
+    Every change is handed to the synthesiser just before the block it falls in, so
+    the synthesiser never holds more than the notes sounding at once. ``changes``
+    carry the payloads; ``stream`` is the same list with stream times, so ``hand``
+    is called with the change and the time it sounds at in the render.
+    """
+    synth = synth_factory(sample_rate)
+    keep = np.empty(total, dtype=np.float32)
+    upcoming = 0
+    for begin in range(0, total, BLOCK_FRAMES):
+        frames = min(BLOCK_FRAMES, total - begin)
+        until = (begin + frames) / sample_rate
+        while upcoming < len(stream) and stream[upcoming][0] < until:
+            hand(synth, changes[upcoming], stream[upcoming][0])
+            upcoming += 1
+        block = np.asarray(synth.render(frames), dtype=np.float32)
+        if sink is not None:
+            sink(begin, block)
+        else:
+            keep[begin : begin + frames] = block
+    return np.empty(0, dtype=np.float32) if sink is not None else keep
+
+
+@dataclass(frozen=True, slots=True)
+class SynthSpec:
+    """Which synthesiser renders the stems: the built-in one, or a SoundFont preset.
+
+    Simple fields only, so a worker process can be handed one.
+    """
+
+    kind: str = "builtin"
+    path: str = ""
+    bank: int = 0
+    program: int = 0
+
+    def factory(self) -> SynthFactory:
+        """The synthesiser factory the spec asks for."""
+        if self.kind != "soundfont":
+            return AdditiveSynth
+        font = SoundFont(Path(self.path))
+        preset = font.find_preset(self.bank, self.program) or font.presets[0]
+        return lambda rate: SoundfontSynth(font, preset, rate)
+
+
+class SegmentStore:
+    """The segment WAV files of the stems, named by key, under one cache folder.
+
+    A stem is a ``meta`` file (its first frame, its rate, its full length) and numbered
+    16-bit stereo segments. The meta is written before the segments, so a half-rendered
+    stem is seen as incomplete by :meth:`has` and read as silence where its segments
+    are missing.
+    """
+
+    def __init__(self, directory: Path, segment_frames: int = SEGMENT_FRAMES) -> None:
+        """A store in ``directory``, cutting stems into ``segment_frames`` apiece."""
+        self.directory = directory
+        self.segment_frames = max(segment_frames, 1)
+
+    def plan(self, key: str, origin: int, sample_rate: int, frames: int) -> None:
+        """Write a stem's meta first, so its length is known before its sound is."""
+        self.directory.mkdir(parents=True, exist_ok=True)
+        meta = {"origin": origin, "rate": sample_rate, "frames": frames}
+        (self.directory / f"{key}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    def write_segment(self, key: str, index: int, block: np.ndarray) -> None:
+        """Write one 16-bit stereo segment from a mono float32 block."""
+        pcm = (np.clip(np.asarray(block, dtype=np.float32), -1.0, 1.0) * 32767.0).astype(np.int16)
+        with wave.open(str(self.directory / f"{key}.{index:04d}.wav"), "wb") as writer:
+            writer.setnchannels(2)
+            writer.setsampwidth(2)
+            writer.setframerate(int(self._meta(key)["rate"]))
+            writer.writeframes(np.repeat(pcm.reshape(-1, 1), 2, axis=1).tobytes())
+
+    def has(self, key: str) -> bool:
+        """Whether every segment the meta promises is on disk."""
+        meta = self._meta(key)
+        if meta is None:
+            return False
+        expected = -(-int(meta["frames"]) // self.segment_frames)
+        return len(self._segments(key)) == expected
+
+    def frames(self, key: str) -> int:
+        """The stem's full length in frames, 0 when it is not in the store."""
+        meta = self._meta(key)
+        return int(meta["frames"]) if meta else 0
+
+    def origin(self, key: str) -> int:
+        """The stream frame of the stem's first sample (negative for a count-in)."""
+        meta = self._meta(key)
+        return int(meta["origin"]) if meta else 0
+
+    def layout(self, key: str) -> tuple[int, int, int]:
+        """A stem's ``(origin, frames, segment_frames)``, or ``(0, 0, 1)`` without one."""
+        meta = self._meta(key)
+        if meta is None:
+            return 0, 0, 1
+        return int(meta["origin"]), int(meta["frames"]), self.segment_frames
+
+    def segments(self, key: str) -> list[int]:
+        """The indexes of the segment files present on disk, in order."""
+        return self._segments(key)
+
+    def read_segment(self, key: str, index: int) -> np.ndarray:
+        """One segment as a stereo float32 array; silence when its file is missing."""
+        path = self.directory / f"{key}.{index:04d}.wav"
+        try:
+            with wave.open(str(path), "rb") as reader:
+                pcm = np.frombuffer(reader.readframes(reader.getnframes()), dtype=np.int16)
+        except OSError:
+            return np.zeros((self.segment_frames, 2), dtype=np.float32)
+        return (pcm.reshape(-1, 2).astype(np.float32)) / 32767.0
+
+    def write(self, key: str, samples: np.ndarray, sample_rate: int, origin: int = 0) -> None:
+        """Write a whole stem: meta first, then every segment."""
+        mono = np.asarray(samples, dtype=np.float32).reshape(-1)
+        self.plan(key, origin, sample_rate, len(mono))
+        for index, begin in enumerate(range(0, len(mono), self.segment_frames)):
+            self.write_segment(key, index, mono[begin : begin + self.segment_frames])
+
+    def read(self, key: str, start: int, frames: int) -> np.ndarray:
+        """The stem's frames from ``start``, stereo float32; silence where missing."""
+        out = np.zeros((frames, 2), dtype=np.float32)
+        origin, total, segment = self.layout(key)
+        first, last = start - origin, start - origin + frames
+        for index in self._segments(key):
+            a, b = index * segment, min((index + 1) * segment, total)
+            lo, hi = max(a, first), min(b, last)
+            if hi <= lo:
+                continue
+            block = self.read_segment(key, index)
+            out[lo - first : hi - first] = block[lo - a : hi - a]
+        return out
+
+    def forget(self, key: str) -> None:
+        """Delete a stem's files."""
+        if not self.directory.is_dir():
+            return
+        for entry in self.directory.iterdir():
+            if entry.name == f"{key}.meta.json" or entry.name.startswith(f"{key}."):
+                entry.unlink(missing_ok=True)
+
+    def clear(self) -> None:
+        """Delete every stem's files, the meta files included."""
+        if not self.directory.is_dir():
+            return
+        for entry in self.directory.iterdir():
+            if entry.suffix in {".wav", ".json"}:
+                entry.unlink(missing_ok=True)
+
+    def _segments(self, key: str) -> list[int]:
+        """The indexes of a stem's segment files, from their names."""
+        if not self.directory.is_dir():
+            return []
+        found = [
+            int(entry.stem.rsplit(".", 1)[1])
+            for entry in self.directory.iterdir()
+            if entry.name.startswith(f"{key}.") and entry.suffix == ".wav"
+        ]
+        return sorted(found)
+
+    def _meta(self, key: str) -> dict[str, int] | None:
+        """A stem's meta, or None when it has none (or it is damaged)."""
+        try:
+            return json.loads((self.directory / f"{key}.meta.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+
+class StemRenderer:
+    """Renders stems into a :class:`SegmentStore`, now or in a worker process.
+
+    The byte bound of the cache is kept with a :class:`~euterpes.core.render_plan.
+    CachePolicy` before every write. Rendering a stem whose segments are already
+    complete is skipped by the caller, via :meth:`has`.
+    """
+
+    def __init__(
+        self,
+        directory: Path,
+        spec: SynthSpec | None = None,
+        limit_bytes: int = CACHE_LIMIT_BYTES,
+        segment_frames: int = SEGMENT_FRAMES,
+    ) -> None:
+        """A renderer writing into ``directory`` with ``spec``'s synthesiser."""
+        self._store = SegmentStore(directory, segment_frames)
+        self._policy = CachePolicy(directory, limit_bytes)
+        self._spec = spec or SynthSpec()
+        self._running: list[Any] = []
+
+    def render(
+        self,
+        key: str,
+        notes: Sequence[PlayedNote],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        origin: float = 0.0,
+    ) -> None:
+        """Render a staff's notes to segment files, in this process."""
+        scale = 100.0 / tempo_percent if tempo_percent else 1.0
+        last = max((note.end for note in notes), default=0.0)
+        self._prepare(
+            key, _length_of(last - origin, scale, sample_rate), sample_rate, origin, scale
+        )
+        mono = render_notes(notes, sample_rate, self._spec.factory(), scale)
+        self._keep(key, mono, sample_rate, origin, scale)
+
+    def render_clicks(
+        self,
+        key: str,
+        clicks: Sequence[Click],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        origin: float = 0.0,
+    ) -> None:
+        """Render the metronome stem's clicks to segment files, in this process."""
+        scale = 100.0 / tempo_percent if tempo_percent else 1.0
+        last = max((click.time for click in clicks), default=origin)
+        self._prepare(
+            key, _length_of(last - origin, scale, sample_rate), sample_rate, origin, scale
+        )
+        self._keep(
+            key,
+            render_clicks(clicks, sample_rate, self._spec.factory(), scale, origin),
+            sample_rate,
+            origin,
+            scale,
+        )
+
+    def render_async(
+        self,
+        key: str,
+        notes: Sequence[PlayedNote],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        origin: float = 0.0,
+    ) -> None:
+        """Render a staff's notes in a worker process, which returns at once.
+
+        The worker renders at least as fast as the music plays (ADR 8, item 3) and
+        writes segment by segment, so playing can begin on the first seconds.
+        """
+        job = {
+            "directory": str(self._store.directory),
+            "key": key,
+            "notes": notes,
+            "rate": sample_rate,
+            "percent": tempo_percent,
+            "origin": origin,
+            "spec": self._spec,
+        }
+        process = multiprocessing.get_context("spawn").Process(target=_work, args=(job,))
+        process.daemon = True
+        process.start()
+        self._running = [old for old in self._running if old.is_alive()] + [process]
+
+    def has(self, key: str) -> bool:
+        """Whether a stem is fully on disk."""
+        return self._store.has(key)
+
+    def frames(self, key: str) -> int:
+        """The stem's full length in frames, 0 when it is not rendered."""
+        return self._store.frames(key)
+
+    def origin(self, key: str) -> int:
+        """The stream frame of the stem's first sample (negative for a count-in)."""
+        return self._store.origin(key)
+
+    def forget(self, key: str) -> None:
+        """Delete a stem from the store and from the age order."""
+        self._store.forget(key)
+        self._policy.forget(key)
+
+    def clear(self) -> None:
+        """Empty the store: *render everything again* (ADR 8)."""
+        self._store.clear()
+        self._policy.clear()
+
+    def _prepare(
+        self, key: str, frames: int, sample_rate: int, origin: float, scale: float
+    ) -> None:
+        """Announce a stem's length and make room in the cache before rendering it."""
+        origin_frames = round(origin * scale * sample_rate)
+        for stale in self._policy.admit(key, frames * 4, protect=(key,)):
+            self._store.forget(stale)
+        self._store.plan(key, origin_frames, sample_rate, frames)
+
+    def _keep(
+        self, key: str, samples: np.ndarray, sample_rate: int, origin: float, scale: float
+    ) -> None:
+        """Write a rendered stem whole, and mark it freshly used."""
+        self._store.write(key, samples, sample_rate, round(origin * scale * sample_rate))
+        self._policy.touch(key)
+
+
+def _work(job: dict[str, Any]) -> None:
+    """One stem render in a worker process (top level, because Windows spawns)."""
+    renderer = StemRenderer(Path(job["directory"]), job["spec"])
+    renderer.render(job["key"], job["notes"], job["rate"], job["percent"], job["origin"])
+
+
+class StemMixer:
+    """Mixes the stems on disk into the mono blocks the sound card asks for.
+
+    A stem whose gain is zero is skipped without a single disk read, which is what
+    makes mute instant (ADR 8, item 5). Frames no present segment covers are served as
+    silence and counted, so the player knows how many dropouts the ears heard.
+    """
+
+    def __init__(self, store: SegmentStore) -> None:
+        """A mixer over one store."""
+        self._store = store
+
+    def mix(
+        self, keys: Sequence[str], gains: Sequence[float], start: int, frames: int
+    ) -> tuple[np.ndarray, int]:
+        """The mixed block, and how many of its frames a sounding stem was missing.
+
+        Frames before frame 0 (a count-in) and blocks with no stem sounding at all are
+        never counted missing: nothing is supposed to sound there.
+        """
+        block = np.zeros(frames, dtype=np.float32)
+        covered = np.zeros(frames, dtype=bool)
+        for key, gain in zip(keys, gains, strict=False):
+            if gain:
+                self._add(key, gain, start, frames, block, covered)
+        covered[: max(-start, 0)] = True  # the count-in, before the music's first frame
+        missing = 0 if not any(gains) else int(np.count_nonzero(~covered))
+        return np.clip(block, -1.0, 1.0), missing
+
+    def _add(
+        self,
+        key: str,
+        gain: float,
+        start: int,
+        frames: int,
+        block: np.ndarray,
+        covered: np.ndarray,
+    ) -> None:
+        """One stem's present segments, over the block, marking what they cover."""
+        origin, total, segment = self._store.layout(key)
+        for index in self._store.segments(key):
+            a, b = origin + index * segment, origin + min((index + 1) * segment, total)
+            lo, hi = max(a, start), min(b, start + frames)
+            if hi <= lo:
+                continue
+            stereo = self._store.read_segment(key, index)
+            block[lo - start : hi - start] += stereo[lo - a : hi - a, 0] * gain
+            covered[lo - start : hi - start] = True
