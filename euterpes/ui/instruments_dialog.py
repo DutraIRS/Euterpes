@@ -281,7 +281,7 @@ class InstrumentsDialog(QDialog):
         name, ok = QInputDialog.getText(
             self,
             _("Name this staff"),
-            _("The name written over its first line, such as \"Violin I\":"),
+            _('The name written over its first line, such as "Violin I":'),
             text=staff.instrument or staff.name,
         )
         if ok and name.strip():

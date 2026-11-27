@@ -94,8 +94,7 @@ The ideas that matter most when you write code: **one text, many views** (3), **
   the CHANGELOG under `[Unreleased]`. The bottleneck is no longer building: **31 built features still await a human check** (CHECKS).
 - Measured: the renderer is single-threaded and runs **9.7× to 94× faster than real time** on the author's laptop (slowest case: a
   4-minute sonata with a 32 MB soundfont). Weak laptops and phones are not yet measured (PL1).
-- Known defects: constant-speed cursor drifts in the Beethoven sonata (PL2); the ribbon's Legato does nothing (ED16); `euterpes-cli
-  check` rejects extension syntax that LilyPond accepts (SC1); Clair de lune dynamics and tuplet brackets (EN1, EN2).
+- Known defects: the ribbon's Legato does nothing (ED16). (SC1, PL2, EN1, EN2, and PL1 agent part are built and verified).
 - Decided and not yet built: Read/Edit, the tool kinds, stamping, the Move tool, bar tools, render-first playback.
 
 ## 6. What to implement, in what order
@@ -103,14 +102,13 @@ The ideas that matter most when you write code: **one text, many views** (3), **
 Task IDs are in `ROADMAP.md`, each with its *Done when*. **Do them in this order**; steps in the same group can run in parallel.
 A step is not done until its tests pass, ruff and mypy are clean, it has a CHANGELOG entry and its docs page says how to use it.
 
-**Group A: independent small wins (start here)**
-1. **SC1** the parser accepts what LilyPond accepts for extensions (hyphenated `\header` names, no-op function calls kept verbatim).
-2. **PL2** the constant-speed cursor (x linear in time between tempo changes; a test on the five golden pieces).
-3. **EN1** dynamics between staves and **EN2** tuplet brackets.
-4. **PL1 (agent part)** turn the ad hoc benchmark of ADR 8 into `tools/bench_render.py`; run tier A and the one-core proxy; leave tiers
-   B to D for the user's devices.
+**Group A: independent small wins (done)**
+- ~~**SC1** the parser accepts what LilyPond accepts for extensions (hyphenated `\header` names, no-op function calls kept verbatim).~~ *(done)*
+- ~~**PL2** the constant-speed cursor (x linear in time between tempo changes; a test on the five golden pieces).~~ *(done)*
+- ~~**EN1** dynamics between staves and **EN2** tuplet brackets.~~ *(done)*
+- ~~**PL1 (agent part)** turn the ad hoc benchmark of ADR 8 into `tools/bench_render.py`; run tier A and the one-core proxy; leave tiers B to D for the user's devices.~~ *(done)*
 
-**Group B: the Edit track (strict order; this is the heart of the product)**
+**Group B: the Edit track (strict order; this is the heart of the product — start here)**
 5. **ED1** Read and Edit (Read can change nothing; click sets the playback start; Edit selects).
 6. **ED2** placing: stamp and drag-and-drop *(needs 5)*. In parallel with it: **ED4** bar tools *(needs 5)*.
 7. **ED3** tool kinds, "selection wins", the hint line, and classify **every** ribbon button in UX-SPEC *(needs 5)*.

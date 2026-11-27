@@ -140,6 +140,37 @@ def test_dynamics_clear_the_note_heads(piece):
                 )
 
 
+def test_constant_speed_is_one_speed_between_tempo_changes(piece):
+    """The cursor never speeds up or slows down between lines (PL2: bar 14 fast, 15 slow).
+
+    Every line that is not a lone bar squeezed onto the page shares one speed within a
+    stretch of one tempo; only a tempo change may change it.
+    """
+    score, _layout, timeline = piece
+    laid = layout_score(
+        score,
+        LayoutOptions(width=120, spacing=Spacing.CONSTANT_SPEED),
+        timeline.written_seconds,
+    )
+    tempos = [mark.position for mark in score.tempos if mark.per_minute is not None]
+    regions: dict[int, list[tuple[float, bool]]] = {}
+    for system in laid.systems:
+        stops = system.stops
+        s0 = timeline.written_seconds(stops[0].position)
+        s1 = timeline.written_seconds(stops[-1].position)
+        if s1 <= s0:
+            continue
+        speed = (stops[-1].x - stops[0].x) / (s1 - s0)
+        lone = sum(1 for bar in score.bars if system.start <= bar.start < system.end) <= 1
+        region = sum(1 for position in tempos if position <= system.start)
+        regions.setdefault(region, []).append((speed, lone))
+    assert regions
+    for speeds in regions.values():
+        steady = [speed for speed, lone in speeds if not lone]
+        for speed in steady:
+            assert speed == pytest.approx(steady[0], rel=0.01)
+
+
 def test_constant_speed_x_is_linear_in_seconds(piece):
     score, _layout, timeline = piece
     laid = layout_score(

@@ -1139,8 +1139,19 @@ class SystemDrawer:
         for digit in digits:
             self._add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
             x += metrics.advance(f"tuplet{digit}")
-        if not all(item.event.id in self._analysis.beamed for item in members):
+        if not self._single_unbroken_beam(members):
             self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
+
+    def _single_unbroken_beam(self, members: list[Placed]) -> bool:
+        """Whether one unbroken beam spans every note of the tuplet group."""
+        if any(item.event.kind is not EventKind.NOTE for item in members):
+            return False
+        member_ids = {item.event.id for item in members}
+        for _staff, beam_events in self._analysis.beams:
+            beam_ids = {event.id for event in beam_events}
+            if member_ids.issubset(beam_ids):
+                return True
+        return False
 
     def _tuplet_bracket(self, left: float, right: float, y: float, up: bool) -> None:
         hook = 0.6 if up else -0.6

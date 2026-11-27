@@ -42,18 +42,13 @@ Walk [CHECKS.md](CHECKS.md) in the real window, one page per session. *Done when
 failure is a fixed bug (with a test and a CHANGELOG line) or a task on this page. *Effort:* you 8–10 h in five sessions;
 agent about 1 week of fixes.
 
-### PL1 Measure rendering on real hardware
+### PL1 Measure rendering on real hardware (tiers B to D)
 How long it takes to turn a score into sound, on the machines students have. Method, tiers and budgets are in
 [ADR 8](docs/adr/008-render-first-playback.md); **tier A (this PC) is measured: the slowest case renders 9.7× faster
-than it plays.** *Done when:* the ADR 8 table is filled for tiers B (weak laptop), C and D (real phones) with the Light,
+than it plays**, and the benchmark is kept as `tools/bench_render.py`. *Done when:* the ADR 8 table is filled for tiers B (weak laptop), C and D (real phones) with the Light,
 Standard and Best soundfonts at 100, 200 and 400 %, including time to the first 10 s of audio, peak memory and
-soundfont load time; the benchmark is kept as `tools/bench_render.py` so anyone can rerun it; ADR 8 is confirmed or amended on the numbers. *Needs:* a weak laptop (or a one-core stand-in) and a real phone. *Effort:* agent 2
-days; you 1 h to run it on the devices.
-
-### PL2 Constant-speed cursor
-"Space the notes by time" must put the cursor at one speed (Beethoven: fast in bar 14, slow in 15). *Done when:* a test
-asserts x is linear in time between tempo changes on the five golden pieces; a screenshot of bars 13 to 16 shows steady
-movement; the cause is named in the CHANGELOG. *Effort:* agent 1–2 days.
+soundfont load time; ADR 8 is confirmed or amended on the numbers. *Needs:* a weak laptop (or a one-core stand-in) and a real phone. *Effort:* agent 1
+day; you 1 h to run it on the devices.
 
 ### ED1 Read and Edit
 The two states, the selection model and click-to-set-the-start of [ADR 9](docs/adr/009-read-and-edit.md) §1–3. *Done when*
@@ -72,13 +67,6 @@ an armed *point* tool over notes marks each (span tools are ED16); the ghost sna
 armed the arrow keys and Enter place; `docs/writing.md` says "click the icon, then the place, or drag it".
 *Needs:* ED1. *Effort:* agent 4–5 days.
 
-### SC1 The parser reads what LilyPond accepts for extensions
-[ADR 10](docs/adr/010-extending-the-score-text.md): `euterpes-cli check` rejects hyphenated `\header` names and calls with
-string arguments today. *Done when:* a fixture with hyphenated header fields, a no-op block and calls (at the top level,
-inside music, around music) passes `check`; plays the same notes as the file without the calls; is kept byte for byte after
-any edit; and (a `lilypond` test) compiles with no warning on LilyPond 2.24.4 and 2.26.0. The fixture is
-`tests/fixtures/scores/extensions.ly`. *Effort:* agent 1–2 days.
-
 ### IM1 OMR bake-off
 What we use Audiveris for: turning a scan, PDF or photo into MusicXML (`euterpes/adapters/omr.py`). It needs Java and is
 AGPL, so it cannot be bundled or run on Android. *Done when:* at least 10 real pages (print, scan, phone photo; piano and
@@ -92,14 +80,6 @@ Audiveris stays an optional extra). *Effort:* agent 3 days; you about 3 h to cho
 Import a MusicXML file and a scanned PDF; correct what the import got wrong; annotate; loop a hard passage and practise
 it; record a run; export. *Done when:* a written list of every break exists and each is a fix or a task here. *Effort:*
 you 2 h; agent 1 day.
-
-### EN1 Dynamics between staves
-A dynamic written between the staves applies to both hands; one written in a staff applies to that staff only. Check
-Clair de lune's text first (the *pp* seems to affect only the G clef). *Done when:* the engraver follows the source and a
-test covers both cases on the library's copy.
-
-### EN2 Tuplet brackets
-A bracket is drawn unless one unbroken beam spans the whole group. *Done when:* a test covers both cases.
 
 ---
 

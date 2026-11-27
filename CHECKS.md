@@ -16,6 +16,7 @@ numbers (`G27`, `B14`) are kept so older notes still find them.
 - [ ] **A23** where a click on the staff puts the cursor, and its pointers (no text cursor; open hand on the metronome stick).
 - [ ] **A24** sustain, sostenuto, una corda (bracket style is not built).
 - [ ] **A22** nothing overlaps in Clair de lune bars 9 to 20 and a *ff* over a busy note.
+- [ ] **EN1, EN2 (2026-11-26 round):** Clair de lune opening *pp* heard and drawn on both hands; tuplet bracket drawn on unbeamed/broken notes and omitted when a single unbroken beam spans the group.
 - [ ] **2026-11-26 round:** one hairpin across several notes (*p* on the first and *f* on the last for *p* < *f*).
 - [ ] **K1, K5** Instruments group: add an instrument, check ranges, extract a part; move, rename and remove staves (the last is never removed; Undo takes each back).
 - [ ] **G27** the opening score is *The Epitaph of Seikilos*; *Start on the piece that was open last time*; arrow keys, Home, End and Alt+arrows in paged view; the symbols and emoji grid (☺) beside Text-above-a-note and Titles; the Pedal group in columns.
@@ -26,7 +27,7 @@ numbers (`G27`, `B14`) are kept so older notes still find them.
 - [ ] **B14** *Record this run* and *Recordings…*: replay with marks, shadows and effects; the mistake list; WAV, MP3, MP4 (with ffmpeg). Try a real microphone and real sound output.
 
 ## Session 3: Metronome and Tuner
-- [ ] **C14** the pendulum beats only once let go; **C15** playback at 400 %.
+- [ ] **PL2** *Space the notes by time* on the Beethoven sonata: the cursor crosses bars 13 to 16 (over the line break) at one steady speed, and a slow piece (Clair de lune) and a dense one (Rachmaninoff) stay steady too.
 - [ ] **G27** the metronome is independent of the page, stopped only by a practice run's end, the Tuner or Stop; the bottom-bar pendulum also on the Metronome page; the Tempo % follows only while a piece plays; the swinging ball touches and lights its walls; the slider jumps to a click.
 - [ ] **Count-in:** *Off, 1 bar, 2 bars* on the Metronome page and in the bottom bar's menu.
 - [ ] **B13** the tuner dial (note wheel, needle, Listen, goal lock, sound card, dotted *Tuning evolution* chart) with a microphone and the mouse, dark and light.

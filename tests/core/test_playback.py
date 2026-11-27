@@ -179,3 +179,69 @@ def test_notes_are_sorted_by_start_then_pitch_across_staves():
 
 def test_an_empty_score_has_no_notes():
     assert play(score(staff(melody("r:1")))) == ()
+
+
+def test_dynamics_between_staves_apply_to_both_hands_in_grand_staff():
+    """EN1: A dynamic written between the staves of a grand staff applies to both hands."""
+    from euterpes.core.model import GroupKind, StaffGroup
+
+    upper = staff(melody("C4:1/1"), number=0)
+    upper_events = list(upper.voices[0].events)
+    upper_events[0] = replace(upper_events[0], dynamic="pp")
+    upper = replace(upper, voices=(replace(upper.voices[0], events=tuple(upper_events)),))
+
+    lower = staff(melody("C3:1/1"), number=1)
+
+    built = score(upper, lower)
+    braced_score = replace(built, groups=(StaffGroup(GroupKind.BRACE, (0, 1)),))
+
+    notes = play(braced_score)
+    upper_note = next(n for n in notes if n.staff == 0)
+    lower_note = next(n for n in notes if n.staff == 1)
+
+    assert upper_note.velocity == 33  # 'pp'
+    assert lower_note.velocity == 33  # lower staff inherits 'pp' from grand staff
+
+
+def test_independent_staff_dynamics_are_preserved():
+    """EN1: Independent dynamics on each staff of a grand staff are kept for each hand."""
+    from euterpes.core.model import GroupKind, StaffGroup
+
+    upper = staff(melody("C4:1/1"), number=0)
+    upper_events = list(upper.voices[0].events)
+    upper_events[0] = replace(upper_events[0], dynamic="p")
+    upper = replace(upper, voices=(replace(upper.voices[0], events=tuple(upper_events)),))
+
+    lower = staff(melody("C3:1/1"), number=1)
+    lower_events = list(lower.voices[0].events)
+    lower_events[0] = replace(lower_events[0], dynamic="f")
+    lower = replace(lower, voices=(replace(lower.voices[0], events=tuple(lower_events)),))
+
+    built = score(upper, lower)
+    braced_score = replace(built, groups=(StaffGroup(GroupKind.BRACE, (0, 1)),))
+
+    notes = play(braced_score)
+    upper_note = next(n for n in notes if n.staff == 0)
+    lower_note = next(n for n in notes if n.staff == 1)
+
+    assert upper_note.velocity == 49  # 'p'
+    assert lower_note.velocity == 96  # 'f'
+
+
+def test_clair_de_lune_dynamics_between_staves():
+    """EN1: Clair de lune opening pp dynamic affects both upper and lower staves."""
+    from pathlib import Path
+
+    from euterpes.core.lilypond import parse
+    from euterpes.paths import resource_path
+
+    seed = Path(resource_path("library_seed"))
+    path = seed / "debussy-clair-de-lune" / "debussy-clair-de-lune.ly"
+    de_bussy_score = parse(path.read_text(encoding="utf-8")).score
+    notes = play(de_bussy_score)
+
+    upper_first = next(n for n in notes if n.staff == 0)
+    lower_first = next(n for n in notes if n.staff == 1)
+
+    assert upper_first.velocity == 33  # 'pp'
+    assert lower_first.velocity == 33  # 'pp'

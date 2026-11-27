@@ -83,9 +83,7 @@ def symbol_pixmap(music_font: str, symbol: Symbol, pixels: int, ratio: float) ->
         _centred(painter, bottom, QRectF(0, pixels / 2, pixels, pixels / 2))
     else:
         if symbol.glyph.isascii() or not all(
-            QFontMetricsF(font).inFontUcs4(ord(char))
-            for char in symbol.glyph
-            if not char.isspace()
+            QFontMetricsF(font).inFontUcs4(ord(char)) for char in symbol.glyph if not char.isspace()
         ):
             # Words such as "Fine", and what the music font has not, as emoji: the interface's.
             italic = symbol.glyph.isascii()

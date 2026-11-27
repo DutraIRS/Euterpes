@@ -95,6 +95,7 @@ class Planner:
         self._seconds_at = seconds_at
         self._time_changes = {change.position for change in self._score.times}
         self._needs: dict[int, float] = {}
+        self._speed: float | None = None
 
     def plans(self) -> list[Plan]:
         """The lines of music, each with its columns placed."""
@@ -240,26 +241,35 @@ class Planner:
 
     # Constant speed ------------------------------------------------------------------------
 
-    def _speed_floor(self, index: int) -> float:
-        """The least speed a line holding this bar may have: its need, or the nominal speed."""
-        return max(self._need(index), self._options.speed, self.MIN_SPEED)
+    def _constant_speed(self) -> float:
+        """The one speed of the whole piece: the nominal speed, or what its busiest bar needs.
+
+        The speed is the same on every line, so the cursor never speeds up or slows down
+        between lines of a piece at one tempo (PL2): this is the speed the single-line view
+        already uses.
+        """
+        if self._speed is None:
+            self._speed = max(
+                self._options.speed,
+                self.MIN_SPEED,
+                *(self._need(bar.index) for bar in self._score.bars),
+            )
+        return self._speed
 
     def _break_by_time(self) -> list[list[int]]:
-        """Fill lines with whole bars while they fit at the speed their busiest bar needs."""
+        """Fill lines with whole bars while they fit at the piece's one speed."""
         bars = [bar.index for bar in self._score.bars]
         if self._options.single_line:
             return [bars]
+        speed = self._constant_speed()
         lines: list[list[int]] = []
         current: list[int] = []
-        speed = 0.0
         for index in bars:
-            floor = self._speed_floor(index)
-            wide = self._time_width(current[0], index, max(speed, floor)) if current else 0.0
+            wide = self._time_width(current[0], index, speed) if current else 0.0
             if wide > self._room(len(lines)):
                 lines.append(current)
-                current, speed = [], 0.0
+                current = []
             current.append(index)
-            speed = max(speed, floor)
         if current:
             lines.append(current)
         return lines
@@ -267,8 +277,8 @@ class Planner:
     def _need(self, index: int) -> float:
         """The speed at which no two columns of a bar touch, nor its last column the bar line.
 
-        Dense bars ask for more staff spaces a second, so a line holding one spreads out
-        instead of crushing its notes into the room a sparse bar would take.
+        Dense bars ask for more staff spaces a second, so a piece holding one spreads out
+        instead of crushing the bar's notes into the room a sparse bar would take.
         """
         if index not in self._needs:
             bar = self._score.bars[index]
@@ -316,21 +326,20 @@ class Planner:
         return self._origin(first) + speed * seconds + BARLINE_WIDTHS[end.barline]
 
     def _place_by_time(self, plan: Plan, target: float) -> None:
-        """Place columns so that x grows with seconds at one speed along the line.
+        """Place columns so that x grows with seconds at the piece's one speed.
 
-        The speed is the greatest of what the line's busiest bar needs and the one that fills
-        the line's width, so a line with little music spreads out instead of contracting to
-        the left, and one with dense music is given the room its notes take.
+        Every line uses the speed of :meth:`_constant_speed`, so the cursor's speed is the
+        same on the last line as on the first; only a lone bar too long for any line is
+        squeezed rather than cut off, the one place the speed may bend.
         """
         first = self._score.bars[plan.bars[0]]
         last = self._score.bars[plan.bars[-1]]
         origin = self._origin(first.index)
         seconds = self._seconds(last.end) - self._seconds(first.start)
         room = max(target - origin - BARLINE_WIDTHS[last.barline], 0.0)
-        filling = room / seconds if seconds > 0 and not self._options.single_line else 0.0
-        speed = max(filling, *(self._speed_floor(index) for index in plan.bars))
-        if filling:  # a lone bar too dense for any line is squeezed rather than cut off
-            speed = min(speed, max(filling, self.MIN_SPEED))
+        speed = self._constant_speed()
+        if seconds > 0 and speed * seconds > room and not self._options.single_line:
+            speed = max(room / seconds, self.MIN_SPEED)
         start_seconds = self._seconds(first.start)
 
         def x_of(position: Fraction) -> float:

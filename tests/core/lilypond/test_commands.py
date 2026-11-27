@@ -68,7 +68,7 @@ def test_a_tempo_mark_from_its_word_and_number():
 
 
 def test_every_palette_symbol_is_understood_or_known_to_need_more():
-    """Symbols that need a dialog (tempo, free text, emoji, other key or metre) or are not yet wired (scribble) are left to the screen."""
+    """Symbols needing a dialog (tempo, text, emoji, key/metre) or unwired are left to screen."""
     needs_more = {"tempo", "text", "key other", "time other", "emoji", "scribble"}
     for group in GROUPS:
         for symbol in group.symbols:

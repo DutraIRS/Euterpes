@@ -162,3 +162,55 @@ def test_a_slur_across_a_line_break_draws_one_half_in_each_system_on_the_stem_si
     assert _curves(layout) == [1, 1]
     halves = [c for s in layout.systems for c in s.items if isinstance(c, Curve)]
     assert all(c.control1[1] > c.start[1] for c in halves)  # stems up: both halves below
+
+
+def test_tuplet_bracket_omitted_when_single_unbroken_beam_spans_tuplet():
+    """EN2: A tuplet bracket is omitted when one unbroken beam spans the whole group."""
+    from euterpes.core.engraving.primitives import Glyph, Line
+
+    score = parse(r"{ \tuplet 3/2 { c8[ d8 e8] } }").score
+    layout = layout_score(score, LayoutOptions(width=40, title=False))
+    system = layout.systems[0]
+    # Check that tuplet number "3" is drawn
+    numeral = [item for item in system.items if isinstance(item, Glyph) and item.name == "tuplet3"]
+    assert len(numeral) == 1
+    # Check that no bracket lines are drawn for the tuplet
+    # Lines drawn near tuplet y (y = numeral[0].y - 0.75)
+    tuplet_y = numeral[0].y - 0.75
+    bracket_lines = [
+        item for item in system.items if isinstance(item, Line) and abs(item.y1 - tuplet_y) < 0.1
+    ]
+    assert bracket_lines == []
+
+
+def test_tuplet_bracket_drawn_when_beam_is_broken_or_unbeamed():
+    """EN2: A tuplet bracket is drawn when beams are broken or notes are unbeamed."""
+    from euterpes.core.engraving.primitives import Glyph, Line
+
+    # Unbeamed quarter note triplet
+    score = parse(r"{ \tuplet 3/2 { c4 d4 e4 } }").score
+    layout = layout_score(score, LayoutOptions(width=40, title=False))
+    system = layout.systems[0]
+    numeral = [item for item in system.items if isinstance(item, Glyph) and item.name == "tuplet3"]
+    assert len(numeral) == 1
+    tuplet_y = numeral[0].y - 0.75
+    bracket_lines = [
+        item for item in system.items if isinstance(item, Line) and abs(item.y1 - tuplet_y) < 0.1
+    ]
+    assert len(bracket_lines) > 0  # Bracket is drawn!
+
+    # Broken beam tuplet: two 3-note beams inside a 6-note tuplet
+    score_broken = parse(r"{ \tuplet 6/4 { c16[ d16 e16] f16[ g16 a16] } }").score
+    layout_broken = layout_score(score_broken, LayoutOptions(width=40, title=False))
+    system_broken = layout_broken.systems[0]
+    numeral_broken = [
+        item for item in system_broken.items if isinstance(item, Glyph) and item.name == "tuplet6"
+    ]
+    assert len(numeral_broken) == 1
+    tuplet_y_broken = numeral_broken[0].y - 0.75
+    bracket_lines_broken = [
+        item
+        for item in system_broken.items
+        if isinstance(item, Line) and abs(item.y1 - tuplet_y_broken) < 0.1
+    ]
+    assert len(bracket_lines_broken) > 0  # Bracket is drawn!

@@ -8,6 +8,15 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Dynamics between staves in a grand staff apply to both hands** (EN1). When a dynamic is notated
+  between the staves of a piano grand staff, playback applies the dynamic level to both upper and
+  lower staves unless independent staff dynamics are explicitly given for each hand.
+- **Tuplet brackets drawn only when unspanned by a single unbroken beam** (EN2). Tuplet brackets are
+  omitted when a single unbroken beam spans all notes of the tuplet group, and drawn when notes are
+  unbeamed, contain rests, or split across multiple beams.
+- **Playback rendering benchmark script** (PL1). Added `tools/bench_render.py` to measure offline
+  rendering speed, peak memory, and time to first audio across the golden library pieces.
+
 - **The Marks tab's "Signs" group is now "Annotations", with an emoji button** (user report:
   confusing labels). Beside the breath mark and the text mark, an *Emoji* button opens the emoji
   grid and writes the pick above the note; a greyed *Scribble* button holds the place of freehand
@@ -359,6 +368,21 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **The constant-speed cursor keeps one speed for the whole piece** (PL2; it ran fast in bar 14
+  of the Beethoven sonata and slow in bar 15). The cause: each *line* picked its own speed —
+  the room-filling speed stretched sparse lines and a dense bar raised the speed of its line
+  alone — so the speed changed at every line break, up to five-fold. Now the speed is computed
+  once for the whole piece (the busiest bar sets it, as the single-line view already did) and
+  every line uses it; only a lone bar too long for any line is squeezed. A test asserts one
+  speed between tempo changes on the five golden pieces.
+- **`euterpes-cli check` accepts the extension syntax LilyPond accepts** (SC1, ADR 10):
+  hyphenated names (`euterpes-source = "..."` in the `\header`, `euterpes-note = ...` assignments)
+  and calls of the no-op functions a file defines for itself
+  (`name = #(define-void-function ...)` / `define-music-function`), at the top level, inside
+  music and around music. Their plain-string arguments are kept with them, byte for byte, and
+  play none of the notes away. The fixture `tests/fixtures/scores/extensions.ly` passes
+  `check`, plays the same notes as the file without the calls, stays byte for byte after an
+  edit, and compiles with no warning on every installed LilyPond.
 - Small fixes of 2026-11-25 (G26). The mouse wheel scrolls the page instead of changing a
   drop-down list it passes over. A tempo typed in the bottom bar applies on Enter or a click
   away, never halfway through typing, and Enter lets go of the box. The metronome button has

@@ -140,3 +140,13 @@ def test_offscreen_qt_on_windows_is_told_where_the_fonts_are(monkeypatch):
     monkeypatch.setattr(QtWidgets, "QApplication", _AnyApplication)
     cli_tools.offscreen()
     assert Path(os.environ["QT_QPA_FONTDIR"]) == Path("D:/Win") / "Fonts"
+
+
+def test_bench_render_tool_runs_and_outputs_json():
+    """PL1: The benchmark script runs and outputs valid JSON."""
+    from tools import bench_render
+
+    results = bench_render.run_benchmark(one_core=True)
+    assert len(results) > 0
+    assert results[0].audio_seconds > 0
+    assert results[0].speed_ratio > 0

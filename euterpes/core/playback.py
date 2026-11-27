@@ -81,7 +81,7 @@ def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
     notes = [
         note
         for staff in score.staves
-        for note in _staff_notes(staff, timeline, pedals.get(staff.number, _Pedals()))
+        for note in _staff_notes(staff, timeline, pedals.get(staff.number, _Pedals()), score)
     ]
     notes.sort(key=lambda note: (note.start, note.pitch, note.staff, note.voice))
     return tuple(notes)
@@ -169,9 +169,11 @@ def _softened(onset: Fraction, velocity: int, pedals: _Pedals) -> int:
     return velocity
 
 
-def _staff_notes(staff: Staff, timeline: Timeline, pedals: _Pedals) -> Iterator[PlayedNote]:
+def _staff_notes(
+    staff: Staff, timeline: Timeline, pedals: _Pedals, score: Score | None = None
+) -> Iterator[PlayedNote]:
     """The notes of one staff, placed in performance time."""
-    loudness = _Loudness(staff)
+    loudness = _Loudness(staff, score)
     pedalled = bool(pedals.sustain or pedals.sostenuto)
     for voice in staff.voices:
         for sound in _sounds(voice):
@@ -264,15 +266,32 @@ def _tie_follower(events: Sequence[Event], index: int, note_index: int) -> tuple
 class _Loudness:
     """The velocity of each event of a staff, from the dynamics written on it."""
 
-    def __init__(self, staff: Staff) -> None:
-        marks = sorted(
-            (event.onset, VELOCITIES[event.dynamic])
+    def __init__(self, staff: Staff, score: Score | None = None) -> None:
+        own_marks = {
+            event.onset: VELOCITIES[event.dynamic]
             for voice in staff.voices
             for event in voice.events
             if event.dynamic in VELOCITIES
-        )
-        self._positions = [position for position, _ in marks]
-        self._levels = [level for _, level in marks]
+        }
+        braced_marks: dict[Fraction, int] = {}
+        if score is not None:
+            for group in score.groups:
+                if group.kind is GroupKind.BRACE and staff.number in group.staves:
+                    for other_num in group.staves:
+                        if other_num != staff.number and 0 <= other_num < len(score.staves):
+                            other_staff = score.staves[other_num]
+                            for voice in other_staff.voices:
+                                for event in voice.events:
+                                    if (
+                                        event.dynamic in VELOCITIES
+                                        and event.onset not in own_marks
+                                        and event.onset not in braced_marks
+                                    ):
+                                        braced_marks[event.onset] = VELOCITIES[event.dynamic]
+        combined = {**braced_marks, **own_marks}
+        sorted_marks = sorted(combined.items())
+        self._positions = [position for position, _ in sorted_marks]
+        self._levels = [level for _, level in sorted_marks]
 
     def at(self, event: Event) -> int:
         """The velocity of an event: its own accent, or the last dynamic at or before it."""

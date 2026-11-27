@@ -102,7 +102,7 @@ Shift extends; Tab / Shift+Tab step to the next / previous note; Esc clears. **T
 ### 2.4 Playback on the score
 - The cursor sits on the note about to sound; during playback it advances exactly with the sound (the picture waits for the sound card's delay, *Picture behind the sound*).
 - **Page mode:** one long scroll / pages / one line. **Follow the cursor** keeps the playing position visible in scroll and page views; the user can switch it off by scrolling manually and back on with one click [ROADMAP PL5].
-- **Space the notes by time ("constant speed"):** x position is a linear function of time between tempo changes, so the cursor speed is constant for a constant tempo. At a tempo change or fermata it changes speed **only there**, and visibly says so. **Known:** wrong in Beethoven (bar 14 fast, bar 15 slow) [ROADMAP PL2].
+- **Space the notes by time ("constant speed"):** x position is a linear function of time between tempo changes, so the cursor speed is constant for a constant tempo. At a tempo change or fermata it changes speed **only there**, and visibly says so. The speed is the one the single-line view uses: the piece's busiest bar sets it, dense pieces spread over more lines instead of crowding; only a lone bar too long for any line is squeezed, and the speed bends there.
 - Tempo % from 25 to 400 works; at 400 % the cursor and sound stay together [C15].
 
 ### 2.5 Engraving

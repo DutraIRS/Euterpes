@@ -43,6 +43,20 @@ Slurs, ties, articulations, fermatas, trills and dynamics are drawn on the staff
 
 What Euterpes does not understand is kept in the text, never deleted, and listed as a problem: underlined in the text, explained when the mouse rests on it, and counted in the bottom bar. The rest of the score still shows and plays. Things the reader keeps but does not draw are not problems.
 
+## Euterpes' own additions
+
+A file may carry data Euterpes alone reads (for example where a picture came from), in two
+LilyPond-safe ways:
+
+- **custom `\header` fields**, whose names may be hyphenated (`euterpes-source = "..."`);
+  LilyPond keeps unknown header fields without complaint, and
+- **no-op functions with plain-string arguments**, defined in a block at the top of the file
+  (`euterpes-note = #(define-void-function (text) (string?) #t)`) and called at the top level,
+  inside music or around music (`\euterpes-note "from page 12 of the scan"`). The file compiles
+  on any LilyPond with no include, and Euterpes keeps each call and its arguments byte for byte.
+
+Both read quietly: they are not problems, and no note is lost to them.
+
 ## Two engravers
 
 The staff you edit is Euterpes' own live engraver: quick, and good enough to read and edit. For the page you print, LilyPond engraves the same text better. See [LilyPond engraving](lilypond.md).

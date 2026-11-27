@@ -61,6 +61,12 @@ from euterpes.core.model import (
 )
 from euterpes.core.text import N_
 
+DEFINED_FUNCTION = re.compile(r"\(define-(?:void|music)-function\s+([A-Za-z][\w-]*)")
+r"""The old spelling of a function definition, its name inside: ``#(define-void-function f ...``."""
+
+FUNCTION_BODY = re.compile(r"\(define-(?:void|music)-function\b")
+r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-function ...``."""
+
 INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined together."""
 
@@ -293,6 +299,13 @@ class _Parser:
         self._mark_variables: dict[str, _MarkCollector] = {}
         self._duration_at = 0
         self._score_header: dict[str, str] = {}
+        self._defined = {
+            match.group(1)
+            for token in self._tokens
+            if token.kind is TokenKind.SCHEME
+            for match in DEFINED_FUNCTION.finditer(token.text)
+        }
+        """The no-op functions the file defines for itself (ADR 10): called, kept, ignored."""
         self.result = ParsedFile()
 
     # Reading tokens ------------------------------------------------------------------------
@@ -349,8 +362,7 @@ class _Parser:
     def _top_level_item(self) -> None:
         token = self._peek()
         assert token is not None
-        following = self._peek(1)
-        if token.kind is TokenKind.WORD and following is not None and following.text == "=":
+        if token.kind is TokenKind.WORD and self._word_assigns():
             self._assignment()
         elif token.kind is TokenKind.COMMAND and token.text[1:] in _FILE_COMMANDS:
             _FILE_COMMANDS[token.text[1:]](self)
@@ -366,27 +378,47 @@ class _Parser:
         else:
             self._report(Severity.INFO, N_("Only the first score is shown; this one is kept"), span)
 
+    def _word_assigns(self) -> bool:
+        """Whether the word ahead starts an assignment: ``name =``, hyphens included."""
+        ahead = 1
+        while (
+            (dash := self._peek(ahead)) is not None
+            and dash.text == "-"
+            and (word := self._peek(ahead + 1)) is not None
+            and word.kind is TokenKind.WORD
+            and dash.start == self._peek(ahead - 1).end
+            and word.start == dash.end
+        ):
+            ahead += 2
+        following = self._peek(ahead)
+        return following is not None and following.text == "="
+
     def _assignment(self) -> None:
-        name = self._take()
+        start = self._peek()
+        assert start is not None
+        name = self._joined_word()
+        assert name is not None
         self._take()  # '='
         token = self._peek()
         if token is None:
-            self._report(Severity.ERROR, N_("{name} is given no value"), name.span, name=name.text)
+            self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
         if token.kind is TokenKind.DIRECTION:
             collected = _MarkCollector()
             while self._peek() is not None and self._mark(collected):
                 pass
-            self._mark_variables[name.text] = collected
+            self._mark_variables[name] = collected
         elif token.kind in (TokenKind.STRING, TokenKind.SCHEME, TokenKind.NUMBER):
             self._take()
-            self._variables[name.text] = None
+            if token.kind is TokenKind.SCHEME and FUNCTION_BODY.search(token.text):
+                self._defined.add(name)  # a no-op function Euterpes must keep, not run
+            self._variables[name] = None
         elif self._at_command("markup"):
             self._take()
             self._skip_markup()
-            self._variables[name.text] = None
+            self._variables[name] = None
         else:
-            self._variables[name.text] = self._music()
+            self._variables[name] = self._music()
 
     def _version(self) -> None:
         self._take()
@@ -439,13 +471,13 @@ class _Parser:
             self._header_field(target)
 
     def _header_field(self, target: dict[str, str]) -> None:
-        name = self._accept(TokenKind.WORD)
+        name = self._joined_word()
         if name is None or not self._accept(TokenKind.PUNCTUATION, "="):
             self._unexpected()
             return
         value = self._accept(TokenKind.STRING)
         if value is not None:
-            target[name.text] = value.text[1:-1]
+            target[name] = value.text[1:-1]
         elif self._at_command("markup"):
             self._take()
             start = self._index
@@ -453,14 +485,33 @@ class _Parser:
             end = self._index
             image = _image_of(self._tokens[start:end])
             if image:
-                target[IMAGE_FIELD + name.text] = image
+                target[IMAGE_FIELD + name] = image
             self._index = start  # read it again for its words: "Seikilos" under a picture
             found = self._markup_words()
             self._index = end
             if found is not None:
-                target[name.text] = found[0]
+                target[name] = found[0]
         elif self._peek() is not None:
             self._take()
+
+    def _joined_word(self) -> str | None:
+        r"""A word with its hyphenated parts joined: ``euterpes-source``; None without a word."""
+        token = self._accept(TokenKind.WORD)
+        if token is None:
+            return None
+        parts = [token.text]
+        end = token.end
+        while True:
+            dash, word = self._peek(), self._peek(1)
+            if dash is None or word is None or dash.start != end or dash.text != "-":
+                break
+            if word.kind is not TokenKind.WORD or word.start != dash.end:
+                break
+            self._take()
+            self._take()
+            parts.append(word.text)
+            end = word.end
+        return "-".join(parts)
 
     def _silent_block(self) -> None:
         self._take()
@@ -859,24 +910,62 @@ class _Parser:
     def _command(self) -> Node | None:
         token = self._peek()
         assert token is not None
-        name = token.text[1:]
-        handler = _MUSIC_COMMANDS.get(name)
+        base = token.text[1:]
+        handler = _MUSIC_COMMANDS.get(base)
         if handler is not None:
             return handler(self)
+        name = self._joined_command()
+        if name in self._defined:
+            start = token.start
+            self._take_command()
+            while self._at(TokenKind.STRING):
+                self._take()  # the call's plain-string arguments (ADR 10); music reads on
+            self._kept(name, start)
+            return None
         if name in self._variables:
-            self._take()
+            self._take_command()
             return self._variables[name]
-        if name in VOICE_NUMBERS:
-            return VoiceNumberNode(self._take().span, VOICE_NUMBERS[name])
-        if name in STEMS:
-            return StemNode(self._take().span, STEMS[name])
-        if name in GRACES:
-            return self._grace(name in SLASHED_GRACES)
+        if base in VOICE_NUMBERS:
+            return VoiceNumberNode(self._take().span, VOICE_NUMBERS[base])
+        if base in STEMS:
+            return StemNode(self._take().span, STEMS[base])
+        if base in GRACES:
+            return self._grace(base in SLASHED_GRACES)
         self._other_command(name)
         return None
 
+    def _joined_command(self) -> str:
+        r"""The name of the command ahead, its hyphenated parts joined: ``euterpes-note``."""
+        token = self._peek()
+        assert token is not None
+        name, end, ahead = token.text[1:], token.end, 1
+        while True:
+            dash, word = self._peek(ahead), self._peek(ahead + 1)
+            if dash is None or word is None or dash.start != end or dash.text != "-":
+                return name
+            if word.kind is not TokenKind.WORD or word.start != dash.end:
+                return name
+            name, end, ahead = f"{name}-{word.text}", word.end, ahead + 2
+
+    def _take_command(self) -> None:
+        r"""Take the command ahead and its hyphenated parts (see :meth:`_joined_command`)."""
+        token = self._take()
+        end = token.end
+        while True:
+            dash, word = self._peek(), self._peek(1)
+            if dash is None or word is None or dash.start != end or dash.text != "-":
+                return
+            if word.kind is not TokenKind.WORD or word.start != dash.end:
+                return
+            self._take()
+            self._take()
+            end = word.end
+
     def _other_command(self, name: str) -> None:
-        start = self._take().start
+        token = self._peek()
+        assert token is not None
+        start = token.start
+        self._take_command()
         if name in LAYOUT_ONLY:
             return
         if name in KEPT_BLOCKS:
