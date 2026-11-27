@@ -219,7 +219,7 @@ Editing the text and editing the staff are the same document (ADR 3). Errors und
 
 **Job:** play your part; the program plays the rest and judges you.
 - **Mode:** *Wait for me* (the score waits at each note until you play the right one) or *Keep tempo* (it goes on and marks what you missed).
-- **Input:** computer keys / on-screen piano, microphone, or a MIDI keyboard. The piano's C marks follow the chosen note names (Do/C).
+- **Input:** computer keys / on-screen piano, microphone, or a MIDI keyboard. The piano's C marks follow the chosen note names (Do/C). The piano folds down behind a strip under the score: the text's folding tab lies on the strip and lowers or raises the piano, on and off at one size.
 - **Judging:** each note gets a verdict (right, early, late, wrong, missed) with a **colour and a shape or word**, never colour alone. Shadows show what you played; the held note's bar charges while the key is down.
 - **Effects** (halo, glow, sparks, stars, hearts, fireworks, the note grows and shakes) are *decoration*: **all off by one switch**, and never hide the verdict.
 - **Loop:** pick bars on the panel; starts slower and speeds up each pass; stored with the piece.

@@ -14,9 +14,10 @@ All notable changes to Euterpes are documented here. The format follows
 - **Instrument names on every line (CO).** A named staff is named at the left of every
   system, as a printed score is; before, the name stood only over the first line and later
   pages left the staves nameless.
-- **The practice piano has a wall and a switch (PR).** A separator wall stands at the E4/F4
-  seam nearest the keyboard's middle, hands either side; a **Keyboard** switch on the
-  Practice page collapses the piano and brings it back, on and off, nothing in between.
+- **The practice piano folds down behind a tab (PR).** A strip stands over the piano under the
+  score on the Practice page, and the text's folding tab lies on it at the left end: a click
+  sends the piano down and brings it back, at one size, and the strip stays to raise it again.
+  The choice is kept between runs.
 
 ### Changed
 

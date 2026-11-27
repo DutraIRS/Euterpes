@@ -46,6 +46,7 @@ SCORE_SUBTITLE_GAP = "score/subtitleGap"  # free room above the composer, in sta
 SCORE_THEME = "score/theme"  # match | light | dark | sepia | midnight | black | contrast
 PRACTICE_PANEL = "practice/panelShown"  # the practice panel at the left, open or folded
 PRACTICE_PANEL_WIDTH = "practice/panelWidth"  # its width when shown, in pixels
+PRACTICE_PIANO = "practice/pianoShown"  # the piano under the score, up or folded down
 TEXT_PANEL = "write/textPanel"  # whether the text of the score is shown beside it
 TEXT_PANEL_WIDTH = "write/textPanelWidth"  # its width when shown, in pixels
 RIBBON_COLLAPSED = "write/ribbonCollapsed"  # the ribbon folded away to its tabs
@@ -132,6 +133,7 @@ DEFAULTS: dict[str, Any] = {
     SCORE_THEME: "light",
     PRACTICE_PANEL: True,
     PRACTICE_PANEL_WIDTH: 290,
+    PRACTICE_PIANO: True,
     TEXT_PANEL: True,
     TEXT_PANEL_WIDTH: 380,
     RIBBON_COLLAPSED: False,

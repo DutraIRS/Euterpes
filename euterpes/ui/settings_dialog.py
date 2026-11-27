@@ -69,6 +69,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.TEXT_PANEL: "the text beside the score, shown and hidden with its tab",
     settings.PRACTICE_PANEL: "the practice panel at the left, folded and opened with its tab",
     settings.PRACTICE_PANEL_WIDTH: "the width it was dragged to",
+    settings.PRACTICE_PIANO: "the piano under the score, folded down and raised with its tab",
     settings.TEXT_PANEL_WIDTH: "the width it was dragged to",
     settings.RIBBON_COLLAPSED: "the ribbon folded with its arrow",
     settings.LOOP_ON: "the loop of the piece open, on the practice panel",

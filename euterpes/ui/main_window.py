@@ -129,7 +129,7 @@ from euterpes.ui.score_view import ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.single_instance import valid_token
 from euterpes.ui.staff_editor import StaffEditor
-from euterpes.ui.text_ribbon import SASH_WIDTH, CollapseButton, PanelSash
+from euterpes.ui.text_ribbon import SASH_WIDTH, CollapseButton, FoldStrip, PanelSash
 from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
 from euterpes.ui.titles_dialog import TitlesDialog
 from euterpes.ui.transport_bar import MicState, TransportBar
@@ -466,26 +466,26 @@ class MainWindow(QMainWindow):
         self._splitter.setCollapsible(1, False)
         self._splitter.splitterMoved.connect(self._splitter_moved)
         column.addWidget(self._splitter, 1)
-        self._keyboard_row = QWidget()
-        row = QHBoxLayout(self._keyboard_row)
-        row.setContentsMargins(0, 2, 0, 2)
-        row.setSpacing(6)
-        self._keyboard_toggle = QToolButton()
-        self._keyboard_toggle.setText(_("Keyboard"))
-        self._keyboard_toggle.setCheckable(True)
-        self._keyboard_toggle.setChecked(True)
-        self._keyboard_toggle.setToolTip(_("Show the piano under the score on the Practice page"))
-        self._keyboard_toggle.toggled.connect(self._show_keyboard)
-        row.addWidget(self._keyboard_toggle)
-        row.addStretch(1)
-        row.addWidget(self._keyboard)
-        column.addWidget(self._keyboard_row)
+        # The piano under the score on the Practice page folds down behind a strip, as the text
+        # folds behind the sash; the strip stays to bring it back.
+        self._piano_fold = QWidget()
+        under = QVBoxLayout(self._piano_fold)
+        under.setContentsMargins(0, 0, 0, 0)
+        under.setSpacing(0)
+        self._piano_strip = FoldStrip()
+        under.addWidget(self._piano_strip)
+        under.addWidget(self._keyboard)
+        column.addWidget(self._piano_fold)
         # The sash and its pill are made after the splitter joins a layout: a widget whose
         # parent is not settled would be swallowed by the splitter as an extra pane.
         self._sash = PanelSash(self._splitter)
         self._sash.drag_finished.connect(self._sash_dragged)
         self._ribbon = CollapseButton(self._sash)
         self._ribbon.clicked.connect(self.toggle_left_panel)
+        # It stands on the score page, above the strip: the fold under it is too thin to hold it.
+        self._piano_tab = CollapseButton(self._piano_strip, score_page, piano=True)
+        self._piano_tab.clicked.connect(self.toggle_piano)
+        self._sync_piano()
         self._text_toggle.toggled.connect(
             lambda _on: self._ribbon.set_text_shown(self._left_open())
         )
@@ -1136,10 +1136,6 @@ class MainWindow(QMainWindow):
         """The page shown: WRITE, PRACTICE, TUNER, METRONOME or LIBRARY."""
         return self._page
 
-    def _show_keyboard(self, shown: bool) -> None:
-        """Show the piano where a page can hold it: only Practice, and only when asked."""
-        self._keyboard.setVisible(shown and self._page == PRACTICE)
-
     def show_page(self, index: int) -> None:
         """Show a page; leaving one closes what it opened, such as the microphone."""
         if self._page == TUNER and index != TUNER:
@@ -1151,8 +1147,7 @@ class MainWindow(QMainWindow):
         self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
         practicing = index == PRACTICE
         self._text_group.setVisible(not practicing)
-        self._keyboard_row.setVisible(practicing)
-        self._show_keyboard(self._keyboard_toggle.isChecked())
+        self._piano_fold.setVisible(practicing)
         self._sync_left()
         if practicing:
             for tab in EDIT_TABS:
@@ -1188,6 +1183,20 @@ class MainWindow(QMainWindow):
         width = max(int(settings.get(key)), PANEL_LEAST if practicing else 80)
         if abs(sizes[0] - width) > 2:
             self._splitter.setSizes([width, max(sum(sizes) - width, 200)])
+
+    def toggle_piano(self) -> None:
+        """The tab over the piano was clicked: send the piano down, or bring it back."""
+        self.show_piano(self._keyboard.isHidden())
+
+    def show_piano(self, shown: bool) -> None:
+        """Show the piano on the Practice page or fold it down behind its strip, at one size."""
+        settings.put(settings.PRACTICE_PIANO, shown)
+        self._keyboard.setVisible(shown)
+        self._piano_tab.set_text_shown(shown)
+
+    def _sync_piano(self) -> None:
+        """Lay the piano out as it was left: shown, or folded down behind its strip."""
+        self.show_piano(bool(settings.get(settings.PRACTICE_PIANO)))
 
     def toggle_left_panel(self) -> None:
         """The folding tab was clicked: fold or open the practice panel, or the text."""
