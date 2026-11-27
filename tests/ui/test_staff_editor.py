@@ -24,6 +24,7 @@ def window(qt):
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()  # these tests edit the score: Edit state, not Read
     yield shown
     shown._session.set_text(shown._session._saved)
     shown.close()
@@ -73,6 +74,7 @@ def test_dragging_a_note_onto_the_other_staff_moves_it_there(qt):
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()
     first = _events(shown)[0]
     shown._view.staff_dragged.emit(first.id, 1, 0)
     qt.processEvents()
@@ -133,7 +135,7 @@ def test_keys_map_to_commands():
     assert key_command(Qt.Key.Key_Up, none, "") == "up"
     assert key_command(Qt.Key.Key_Up, control, "") == "octave up"
     assert key_command(Qt.Key.Key_3, none, "3") == "value 2"
-    assert key_command(Qt.Key.Key_E, none, "e") == "add e"
+    assert key_command(Qt.Key.Key_E, none, "e") == "toggle edit"  # E switches Read and Edit (ED1)
     assert key_command(Qt.Key.Key_Delete, none, "") == "rest"
     assert key_command(Qt.Key.Key_S, control, "s") is None
 
@@ -328,6 +330,7 @@ def test_a_click_into_the_lower_voice_s_rest_writes_in_the_lower_voice(qt):
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()
     try:
         shown._palette.chosen.emit("value 2")
         shown._staff_editor._choose([])

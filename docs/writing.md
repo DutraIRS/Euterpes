@@ -36,6 +36,14 @@ Stop typing for a moment and the staff follows. The bottom bar plays the music y
 
 ## Writing on the staff
 
+### Read and Edit
+
+A piece opens in **Read**: nothing you do on the staff changes it — not a click, not a drag, not a
+key. A click on a note moves where Play starts, so you can listen from there. Press **E** to switch
+to **Edit**, where clicks select and the palette, the keys and drags change the score, and **E**
+again to return to Read. In Read a change you attempt says "Press E to change the score" in the
+bottom bar.
+
 ### Select
 
 - Click a note or rest to select it. A click on a note also sounds it.

@@ -85,6 +85,7 @@ def test_playing_a_click_on_the_bare_staff_does_not_jump(window, qt):
 
 def test_the_pointer_shows_what_a_click_will_do(window):
     view = window._view
+    window.toggle_edit_state()  # the cross is an Edit-state pointer (ED1)
     point, _position = _bare(view)
     _event, on_note = _note(view)
     window._staff_editor.mode = MouseMode.SELECT

@@ -262,6 +262,7 @@ def test_the_arrow_keys_turn_pages_when_no_note_is_selected(paged):
 
 def test_the_arrow_keys_still_edit_a_selected_note_and_do_not_turn_the_page(paged):
     shown, _clock = paged
+    shown.toggle_edit_state()  # the arrow keys edit in Edit state (ED1)
     view = shown._view
     first = next(iter(shown._document.score.events()))
     shown._staff_editor._choose([first.id])

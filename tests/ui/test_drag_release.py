@@ -24,6 +24,7 @@ def _open(qt, mode, paged=False):
     shown.resize(1300, 700)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()  # these drags change the score: Edit state, not Read
     shown._staff_editor.mode = mode
     return shown
 

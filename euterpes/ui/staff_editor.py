@@ -56,6 +56,7 @@ from euterpes.core.lilypond.note_edits import (
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.model import Event, EventKind, Staff, Voice
 from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
+from euterpes.core.selection import ScoreState
 from euterpes.i18n import _
 from euterpes.ui import names
 from euterpes.ui.editor import LilyPondEditor
@@ -129,6 +130,8 @@ class StaffEditor(QObject):
         """A palette symbol chosen with nothing selected: the next note clicked gets it."""
         self.locked = False
         """While practicing, the staff selects but does not change the score."""
+        self.state: ScoreState = ScoreState.READ
+        """Read or Edit (ADR 9 §1): in Read no gesture changes the score; 'E' toggles."""
         self.seek: Callable[[Fraction], None] = lambda _position: None
         """Move playback to a written position: a click on the bare staff puts the cursor there."""
         view.note_pressed.connect(self._pressed)
@@ -146,8 +149,13 @@ class StaffEditor(QObject):
         palette.mode_chosen.connect(self._mode_chosen)
 
     def _writes(self) -> bool:
-        """Whether a click on the staff writes: Write mode with a note value chosen."""
-        return self.mode is MouseMode.WRITE and self._palette.value is not None and not self.locked
+        """Whether a click on the staff writes: Edit state, Write mode, a note value chosen."""
+        return (
+            self.state is ScoreState.EDIT
+            and self.mode is MouseMode.WRITE
+            and self._palette.value is not None
+            and not self.locked
+        )
 
     def _mode_chosen(self, mode: str) -> None:
         """Switch between Select and Write mouse modes."""
@@ -323,7 +331,9 @@ class StaffEditor(QObject):
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a palette click or a drop on the selection."""
         word, _space, argument = command.partition(" ")
-        if command == "cancel":
+        if command == "toggle edit":
+            self.toggle_edit_state()
+        elif command == "cancel":
             self._disarm()
             self._choose([])
         elif command in ("previous", "next"):
@@ -336,17 +346,31 @@ class StaffEditor(QObject):
             self._view.select_all()
         elif command in ("copy", "cut", "paste", "duplicate"):
             self._clipboard(command)
-        elif self.selected is None and command == self.armed:
+        elif self.selected is None:
+            self._without_selection(command)
+        else:
+            self._on_selection(command, *self.selected)
+
+    def _without_selection(self, command: str) -> None:
+        """A command with nothing selected: let an armed symbol go, arm one, or say what to do."""
+        if command == self.armed:
             self._disarm()
-        elif self.selected is None and _armable(command):
+        elif _armable(command):
             self.armed = command
             self._palette.set_armed(command)
             self.armed_changed.emit(command)
             self._flash(_("Now click the note it goes on (Esc to cancel)"))
-        elif self.selected is None:
-            self._flash(_("Click a note first, then choose what to do with it"))
         else:
-            self._on_selection(command, *self.selected)
+            self._flash(_("Click a note first, then choose what to do with it"))
+
+    def toggle_edit_state(self) -> None:
+        """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
+        self.state = ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT
+        self._flash(
+            _("Read: a click sets where Play starts; E edits")
+            if self.state is ScoreState.READ
+            else _("Edit: a click selects; E returns to Read")
+        )
 
     def _disarm(self) -> None:
         if self.armed is not None:
@@ -593,7 +617,10 @@ class StaffEditor(QObject):
     # Making the edit ------------------------------------------------------------------------
 
     def _refused(self) -> bool:
-        """Whether edits are refused now, saying why: a practice run is going on."""
+        """Whether edits are refused now, saying why: Read state, or a practice run going on."""
+        if self.state is ScoreState.READ:
+            self._flash(_("Press E to change the score"))
+            return True
         if self.locked:
             self._flash(_("Stop practicing to change the score"))
         return self.locked

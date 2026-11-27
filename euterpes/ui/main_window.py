@@ -78,6 +78,7 @@ from euterpes.core.ports import (
     PdfPages,
     VideoEncoder,
 )
+from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
 from euterpes.dsp.offline import render_score, write_wav
 from euterpes.dsp.tone import ReferenceTone
@@ -1281,6 +1282,15 @@ class MainWindow(QMainWindow):
         """Stopped or paused, a click moves where Play starts; playing, it does not jump."""
         if not self._player.playing:
             self._player.seek(position)
+
+    @property
+    def score_state(self) -> ScoreState:
+        """Whether the score is read-only (Read) or editable (Edit): ED1, ADR 9 §1."""
+        return self._staff_editor.state
+
+    def toggle_edit_state(self) -> None:
+        """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1)."""
+        self._staff_editor.toggle_edit_state()
 
     def _note_clicked(self, event_id: int) -> None:
         self.note_click_count += 1

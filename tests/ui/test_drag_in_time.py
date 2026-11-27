@@ -27,6 +27,7 @@ def window(qt):
     shown.resize(1300, 700)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()
     shown._staff_editor.mode = MouseMode.SELECT
     yield shown
     shown._session.set_text(shown._session._saved)

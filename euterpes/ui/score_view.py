@@ -1559,7 +1559,9 @@ def key_command(key: int, modifiers: Qt.KeyboardModifier, text: str) -> str | No
     typed = (text or _TYPED.get(key, "")).lower()
     if typed and typed in "123456":
         return f"value {int(typed) - 1}"
-    if typed and typed in "abcdefg":
+    if typed == "e":
+        return "toggle edit"  # E switches Read and Edit (ADR 9 §1); it no longer writes a note
+    if typed and typed in "abcdfg":
         return f"add {typed}"
     return None
 

@@ -53,11 +53,12 @@ Click a note first. These keys work while the score has the focus.
 
 | Action | Key |
 |---|---|
+| Switch between Read and Edit | E |
 | Move a step up or down | Up, Down |
 | Move an octave | Ctrl+Up, Ctrl+Down |
 | Select the previous or next note | Left, Right |
 | Note value: whole, half, quarter, eighth, sixteenth, thirty-second | 1, 2, 3, 4, 5, 6 |
-| Add a note after the selection | A to G |
+| Add a note after the selection | A to D, F, G (E switches Read and Edit) |
 | Dot | . |
 | Sharp, flat, natural | +, -, = |
 | Turn into a rest | Delete or Backspace |

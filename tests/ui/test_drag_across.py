@@ -33,6 +33,7 @@ def _window(qt, text):
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()  # these drags change the score: Edit state, not Read
     return shown
 
 

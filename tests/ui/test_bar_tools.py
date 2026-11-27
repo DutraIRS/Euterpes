@@ -21,6 +21,7 @@ def window(qt):
     )
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()  # these tests edit the score: Edit state, not Read
     yield shown
     shown._session.set_text(shown._session._saved)
     shown.close()

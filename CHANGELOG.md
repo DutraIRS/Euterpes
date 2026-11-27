@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Read and Edit states** (ED1, first part; ADR 9 §1). A piece opens in **Read**: no click, drag
+  or key on the staff changes the score, and a click on a note moves where Play starts. **E**
+  switches to **Edit**, where the staff edits as before, and back. In Read a refused change says
+  so in the bottom bar. The selection status line and the pencil toggle of ADR 9 follow with the
+  rest of ED1; the **E** key no longer writes the note E from the keyboard.
 - **Dynamics between staves in a grand staff apply to both hands** (EN1). When a dynamic is notated
   between the staves of a piano grand staff, playback applies the dynamic level to both upper and
   lower staves unless independent staff dynamics are explicitly given for each hand.
