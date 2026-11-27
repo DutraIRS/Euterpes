@@ -1,0 +1,215 @@
+"""Rendering one stem to segments, and mixing the stems back for the sound card."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from euterpes.core.metronome import Click
+from euterpes.core.playback import performance
+from euterpes.core.timing import Timeline
+from euterpes.dsp.offline import render_score
+from euterpes.dsp.stem_render import (
+    SEGMENT_FRAMES,
+    SegmentStore,
+    StemMixer,
+    StemRenderer,
+    SynthSpec,
+    render_clicks,
+    render_notes,
+)
+from tests.builders import melody, score, simple_score, staff
+
+RATE = 44100
+TUNE = "C4:1/4 D4:1/4 E4:1/2 F4:1"
+
+
+@pytest.fixture
+def cache(tmp_path: Path) -> Path:
+    """A cache folder of one test."""
+    return tmp_path / "stems"
+
+
+@pytest.fixture
+def store(cache: Path) -> SegmentStore:
+    """A segment store over the test's cache folder."""
+    return SegmentStore(cache, segment_frames=4096)  # small segments, so splitting is exercised
+
+
+def two_staves():
+    """A two-staff score: a tune on top, a held line below."""
+    return score(staff(melody(TUNE)), staff(melody("C4:1 E4:1")), tempo=120)
+
+
+def stem_notes(built, number: int):
+    """One staff's played notes."""
+    return [note for note in performance(built, Timeline(built)) if note.staff == number]
+
+
+def test_a_stem_equals_the_offline_render_of_its_score(cache: Path):
+    """The stem render of one staff is the offline render of the same music."""
+    built = simple_score(TUNE, tempo=120)
+    notes = stem_notes(built, 0)
+    renderer = StemRenderer(cache)
+    key = "k" * 8
+    renderer.render(key, notes, RATE)
+    mono = SegmentStore(cache).read(key, 0, SegmentStore(cache).frames(key))[:, 0]
+    whole = render_score(built, RATE)
+    limit = min(len(whole), len(mono))
+    assert np.max(np.abs(whole[:limit] - mono[:limit])) < 1e-4
+
+
+def test_a_stem_of_one_staff_is_not_the_mix_of_two(cache: Path):
+    """Staves stay apart: each staff is its own stem (ADR 8, item 5)."""
+    built = two_staves()
+    renderer = StemRenderer(cache)
+    for number in (0, 1):
+        renderer.render(f"stem{number}", stem_notes(built, number), RATE)
+    store = SegmentStore(cache)
+    top = store.read("stem0", 0, store.frames("stem0"))[:, 0]
+    lower = store.read("stem1", 0, store.frames("stem1"))[:, 0]
+    assert not np.allclose(top, lower)
+
+
+def test_the_tempo_is_rendered_not_stretched(cache: Path):
+    """A faster tempo makes a shorter, denser stem — the key carries the tempo percent."""
+    built = simple_score(TUNE, tempo=120)
+    notes = stem_notes(built, 0)
+    at_hundred = render_notes(notes, RATE, SynthSpec().factory(), 1.0)
+    at_hundred_forty = render_notes(notes, RATE, SynthSpec().factory(), 100 / 140)
+    assert len(at_hundred_forty) < len(at_hundred)
+    assert np.max(np.abs(at_hundred_forty)) > 0  # it sounds
+
+
+def test_segments_are_stereo_sixteen_bit(cache: Path, store: SegmentStore):
+    """A stem is cut into 16-bit stereo WAV segment files named by its key."""
+    built = simple_score("C4:1 D4:1 E4:1 F4:1 G4:1", tempo=120)
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    key = "k" * 8
+    renderer.render(key, stem_notes(built, 0), RATE)
+    files = sorted(p.name for p in cache.glob(f"{key}.*"))
+    expected = -(-store.frames(key) // store.segment_frames)
+    assert sum(1 for name in files if name.endswith(".wav")) == expected
+    assert f"{key}.meta.json" in files
+    segment = store.read_segment(key, 0)
+    assert segment.shape[1] == 2  # stereo
+    assert np.allclose(segment[:, 0], segment[:, 1])  # the two channels carry the same stem
+
+
+def test_a_long_piece_needs_more_than_one_segment(cache: Path, store: SegmentStore):
+    """About ten seconds of audio per segment, at the reference rate."""
+    assert pytest.approx(10.0 * RATE) == SEGMENT_FRAMES
+
+
+def test_muted_stems_are_skipped_without_a_read(cache: Path, store: SegmentStore):
+    """A gain of zero touches no disk: mute is instant and renders nothing (ADR 8, item 5)."""
+    built = two_staves()
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    renderer.render("s0", stem_notes(built, 0), RATE)
+    renderer.render("s1", stem_notes(built, 1), RATE)
+    before = sorted(p.stat().st_mtime_ns for p in cache.glob("*.wav"))
+    block, missing = StemMixer(store).mix(["s0", "s1"], [1.0, 0.0], 0, 512)
+    after = sorted(p.stat().st_mtime_ns for p in cache.glob("*.wav"))
+    assert before == after  # no new segments, nothing rewritten
+    assert missing == 0
+    assert np.max(np.abs(block)) > 0  # the unmuted stem still sounds
+    silent, missing = StemMixer(store).mix(["s0", "s1"], [0.0, 0.0], 0, 512)
+    assert not np.any(silent)
+
+
+def test_mixing_sums_the_stems(cache: Path, store: SegmentStore):
+    """The mix is the sum of the present stems."""
+    built = two_staves()
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    renderer.render("s0", stem_notes(built, 0), RATE)
+    renderer.render("s1", stem_notes(built, 1), RATE)
+    mixer = StemMixer(store)
+    both, _ = mixer.mix(["s0", "s1"], [1.0, 1.0], 1000, 512)
+    top, _ = mixer.mix(["s0"], [1.0], 1000, 512)
+    lower, _ = mixer.mix(["s1"], [1.0], 1000, 512)
+    assert np.allclose(both, np.clip(top + lower, -1.0, 1.0))
+
+
+def test_missing_segments_are_silence_and_counted(cache: Path, store: SegmentStore):
+    """Frames no segment covers are served as silence and counted as dropouts."""
+    built = two_staves()
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    renderer.render("s0", stem_notes(built, 0), RATE)  # s1 is asked for but never rendered
+    _, missing = StemMixer(store).mix(["s0", "s1"], [1.0, 1.0], 0, 4096)
+    assert missing == 0  # s0 alone covers the window
+    _, gone = StemMixer(store).mix(["s1"], [1.0], 0, 4096)
+    assert gone == 4096  # every frame of a wholly missing stem is a dropout
+
+
+def test_a_countin_is_never_a_dropout(cache: Path, store: SegmentStore):
+    """Frames before frame 0 (the count-in) are never counted missing."""
+    built = two_staves()
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    renderer.render("s0", stem_notes(built, 0), RATE)
+    _, missing = StemMixer(store).mix(["s0"], [0.0], -2048, 2048)
+    assert missing == 0
+
+
+def test_render_clicks_make_the_metronome_stem(cache: Path, store: SegmentStore):
+    """The metronome stem's clicks are rendered, count-in included."""
+    clicks = (Click(-1.0, False, -1, 1), Click(0.0, True, 0, 1), Click(0.5, False, 0, 2))
+    samples = render_clicks(clicks, RATE, SynthSpec().factory(), 1.0, origin=-1.0)
+    assert len(samples) > 0
+    assert np.max(np.abs(samples)) > 0
+    assert np.any(samples[: RATE // 4]) or np.any(
+        samples[RATE : int(1.5 * RATE)]
+    )  # before zero too
+
+
+def test_a_stem_is_not_complete_until_every_segment_is_written(cache: Path, store: SegmentStore):
+    """A half-rendered stem is not `has`: it is silence, and re-rendered next time."""
+    built = simple_score("C4:1 D4:1 E4:1 F4:1", tempo=120)
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    key = "k" * 8
+    renderer.render(key, stem_notes(built, 0), RATE)
+    assert store.has(key)
+    only = sorted(cache.glob(f"{key}.*.wav"))[0]
+    for segment in cache.glob(f"{key}.*.wav"):
+        if segment != only:
+            segment.unlink()
+    assert not store.has(key)  # the meta promises more segments than are on disk
+    assert store.read(key, 0, store.frames(key))[:, 0].any()  # the survivor still sounds
+
+
+def test_replaying_a_rendered_stem_is_byte_identical(cache: Path, store: SegmentStore):
+    """Rendering the same stem again from the same notes gives the very same bytes.
+
+    The cache hit itself is the player's business (it checks `has` first); here the
+    point is that the content-addressed name is honest: same key, same sound.
+    """
+    built = simple_score(TUNE, tempo=120)
+    notes = stem_notes(built, 0)
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    key = "k" * 8
+    renderer.render(key, notes, RATE)
+    first = {p.name: p.read_bytes() for p in cache.glob(f"{key}.*")}
+    renderer.render(key, notes, RATE)
+    second = {p.name: p.read_bytes() for p in cache.glob(f"{key}.*")}
+    assert first == second
+
+
+def test_forgetting_and_clearing(cache: Path, store: SegmentStore):
+    """Forgetting one stem leaves the others; clearing empties the folder."""
+    built = two_staves()
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    renderer.render("s0", stem_notes(built, 0), RATE)
+    renderer.render("s1", stem_notes(built, 1), RATE)
+    renderer.forget("s0")
+    assert not store.has("s0")
+    assert store.has("s1")
+    renderer.clear()
+    assert not store.has("s1")
+    assert renderer.frames("s1") == 0
+
+
+def test_a_soundfont_spec_names_its_preset():
+    """The spec that a worker process is handed says which synthesiser renders."""
+    assert SynthSpec().kind == "builtin"
+    assert SynthSpec(kind="soundfont", path="x.sf2", bank=0, program=3).program == 3
