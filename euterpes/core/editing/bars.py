@@ -1,9 +1,12 @@
 """Bar create, read, update and delete as data (ADR 9 §6, §8).
 
-Each operation returns a plan tagged as one Undo unit and names the bar it touches; every
-plan affects every staff, and :func:`apply_bar_plan` turns a plan into a new score without
-touching any text, so the interface can preview it and the text layer can mirror it
-(ADR 11). The other bars' content is left alone, and no bar ever changes length.
+Each operation returns a plan tagged as one Undo unit and names the bar it touches; a plan
+carries its scope (``staff``: None for every staff, or one staff — ADR 9 §6 amended, the
+"Bars, every staff" and "Bars, this staff" tools), and :func:`apply_bar_plan` turns a plan
+into a new score without touching any text, so the interface can preview it and the text
+layer can mirror it (ADR 11). The bar sequence is shared: a this-staff operation moves only
+that staff's content and silence fills the rest. The other bars' content is left alone, and
+no bar ever changes length.
 """
 
 from __future__ import annotations
@@ -21,6 +24,9 @@ NO_BARS = "bars.no-bars"
 
 BAD_INDEX = "bars.no-such-bar"
 """Refusal: the bar named does not exist."""
+
+BAD_STAFF = "bars.no-such-staff"
+"""Refusal: the staff named does not exist."""
 
 CANNOT_MOVE = "bars.cannot-move"
 """Refusal: Alt+Left on the first bar, or Alt+Right on the last (ADR 9 §6)."""
@@ -53,10 +59,12 @@ class BarPlan:
         bar_index: The bar the operation names: the selected bar, or the bar before which
             an insertion lands.
         target_index: Where that bar sits after the operation: one later after a duplicate,
-            the neighbour's index after a move.
+            the neighbour's index after a move, the drop position after a reorder.
         shift: How far the content moves, in bars: -1 or 1 for a move, 0 otherwise.
-        every_staff: Whether the operation touches every staff. Always True: staves stay
-            aligned (ADR 9 §6).
+        staff: The only staff the operation touches, or None for every staff (ADR 9 §6,
+            amended: "Bars, every staff" and "Bars, this staff"). The bar sequence stays
+            shared; a this-staff operation moves only that staff's content and silence
+            fills the rest.
         undo_units: How many Undo units the operation is, always 1 (ADR 9 §6).
     """
 
@@ -64,7 +72,7 @@ class BarPlan:
     bar_index: int
     target_index: int = 0
     shift: int = 0
-    every_staff: bool = True
+    staff: int | None = None
     undo_units: int = 1
 
 

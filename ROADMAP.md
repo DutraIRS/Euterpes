@@ -87,17 +87,23 @@ you 2 h; agent 1 day.
 
 Each waits for the gate named.
 
-### ED3 Tool kinds, "selection wins" and the hint line
-[ADR 9](docs/adr/009-read-and-edit.md) §3. *Done when:* the ribbon marks the four kinds (Place, Mark, Move, Change) and
-Change buttons are greyed with "Select notes first" when nothing is selected; a Mark tool clicked **with a selection** applies
-at once and **without one** arms (Shift+click or Esc-first arms anyway); armed tools stay pressed, Change buttons never do; the
-hint line under the ribbon states the rule that applies now; each selection type shows the right commands (UX-SPEC §2.2); a UI test covers each combination; **every ribbon button is classified in the table of UX-SPEC, "The four kinds of tool"**. *Needs:* ED1.
+### ED3 Tool kinds, arming and the hint line
+[ADR 9](docs/adr/009-read-and-edit.md) §3 (amended 2026-11-27: the selection never wins). *Done when:* the ribbon keeps the four kinds (Place, Mark, Move, Change) and **every changing tool arms** (pressed, pointer miniature) — a Mark tool clicked **with** a selection still arms and waits for the point; the duration tools arm and rewrite the clicked note's length; the Move tool shows a **grabby hand**, the armed cursor is the **hand**, and dragging a grabbed note of the selection carries the selection; armed tools stop on the same icon, **Esc**, a **right-click** or **Read**, and another tool switches; **Copy, Paste, Delete and Transpose** sit in their own group **above the ribbon**, never arm, and are greyed with "Select notes first" when nothing is selected; the hint line under the ribbon states what is armed or what the commands will do; each behaviour has a UI test; **every ribbon button is classified in the table of UX-SPEC, "The four kinds of tool"**. *Needs:* ED1.
 
-### ED4 Bars: create, read, update, delete
-[ADR 9](docs/adr/009-read-and-edit.md) §6. *Done when* UI tests on a **two-staff** piece show: ⊕ on a barline inserts an
-empty bar in every staff; Ins inserts before the selected bar; Ctrl+D duplicates; Alt+←/→ moves; Delete removes it in
-every staff and closes the gap; *Clear bar* makes rests; the ribbon changes the time signature, key or repeat at a bar;
-each is one Undo; the staves stay aligned and the text's bar checks still pass. *Needs:* ED1.
+### ED4 Bars: create, read, update, delete — under the two Bar tools
+[ADR 9](docs/adr/009-read-and-edit.md) §6 (amended 2026-11-27: **two Bar tools** beside the Move hand —
+"Bars, every staff" and "Bars, this staff"; the bar sequence stays shared, a this-staff operation moves
+only that staff's content and **silence fills the rest**). *Done when* the core answers scoped plans
+(`BarPlan.staff`) for all five operations plus the drag reorder, with tests that a this-staff operation
+on a **two-staff** piece moves that staff only and silence fills; and UI tests show: arming either Bar
+tool shows the **⊕** handles on the barlines and none appear without one; ⊕ on a barline inserts an
+empty bar (every staff, or that staff with silence filling); the ⊕ after the last bar appends; Ins
+inserts before the selected bar; an armed drag of a bar sideways reorders it to the drop position
+(different lengths refuse with the reason); an armed click on a bar (or a plain click on its empty
+space) selects it — tinted, status "Bar 14 of 32"; Ctrl+D duplicates; Alt+←/→ moves; Delete (the
+selection command) removes it and closes the gap; *Clear bar* makes rests; the ribbon changes the time
+signature, key or repeat at the selected bar; each is one Undo; the staves stay aligned and the text's
+bar checks still pass. *Needs:* ED1.
 
 ### ED5 Overwrite placement rules
 [ADR 9](docs/adr/009-read-and-edit.md) §5. *Done when* tests show: a placed note replaces the time it covers; the uncovered
@@ -129,8 +135,8 @@ leaves a rest where it was; a note that does not fit is refused with the reason 
 together keeping its spacing; the ghost shows the stems; one Undo per move; Esc cancels. *Needs:* ED2, ED5.
 
 ### ED16 Span tools: legato, hairpin, pedal, 8va, trill line
-Arm the tool, then click the first and last note or drag across them: **one mark over the range** (with a selection, it applies
-to the selection at once). Includes the **Legato button that does nothing today**. *Done when:* each tool writes one correct
+Arm the tool, then click the first and last note or drag across them: **one mark over the range** (every tool arms
+first; the selection never applies a mark). Includes the **Legato button that does nothing today**. *Done when:* each tool writes one correct
 mark across a swept range of 2, 5 and 12 notes, across a barline and across both staves of a piano system where it makes
 sense; it draws in Euterpes' engraver and in the LilyPond PDF; Undo takes it back; Legato is greyed with the reason when it
 cannot apply. *Needs:* ED2, ED3.

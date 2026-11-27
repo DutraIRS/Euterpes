@@ -22,11 +22,11 @@ NEEDS_SELECTION = "change.needs-selection"
 HINT_READ = "hint.read-state"
 """Hint line: Read is in force; a click puts the playback start."""
 
-HINT_NOTHING_SELECTED = "hint.nothing-selected"
-"""Hint line: nothing selected, so a Mark tool arms and Change is greyed (ADR 9 §3)."""
+HINT_ARM = "hint.arm"
+"""Hint line: nothing is armed; a click selects, and clicking a tool arms it (ADR 9 §3)."""
 
-HINT_SELECTION_WINS = "hint.selection-wins"
-"""Hint line: a selection is present, so Mark tools apply to it at once (ADR 9 §3)."""
+HINT_SELECTION_COMMANDS = "hint.selection-commands"
+"""Hint line: a selection is present, and the commands above the ribbon act on it (ADR 9 §3)."""
 
 
 class Gesture(Enum):
@@ -138,10 +138,11 @@ def gesture_plan(
     return _edit_plan(gesture, chosen)
 
 
-def change_enabled(state: ScoreState, selection: Selection | None = None) -> bool:
-    """Whether Change buttons are offered: Edit state and something selected (ADR 9 §3).
+def selection_commands_enabled(state: ScoreState, selection: Selection | None = None) -> bool:
+    """Whether the selection commands are offered (ADR 9 §3, amended).
 
-    Change buttons are greyed with "Select notes first" when this is False.
+    Copy, Paste, Delete and Transpose act on the selection and nothing else: they are greyed
+    with "Select notes first" when this is False. Tools never consult the selection.
     """
     chosen = selection if selection is not None else Selection()
     return state is ScoreState.EDIT and not chosen.is_empty
@@ -153,8 +154,8 @@ def hint_id(state: ScoreState, selection: Selection | None = None) -> str:
         return HINT_READ
     chosen = selection if selection is not None else Selection()
     if chosen.is_empty:
-        return HINT_NOTHING_SELECTED
-    return HINT_SELECTION_WINS
+        return HINT_ARM
+    return HINT_SELECTION_COMMANDS
 
 
 def _read_plan(gesture: Gesture) -> GesturePlan:

@@ -9,7 +9,9 @@ status. When one is decided it becomes a decision record in [docs/adr/](docs/adr
 - **Who it is for:** a music student who imports, annotates and practises (2026-11-26).
 - **Read and Edit, the four kinds of tool, overwrite only, bars** → [ADR 9](docs/adr/009-read-and-edit.md), accepted 2026-11-26.
   **Insert (push) mode dropped** (bar tools cover it); a note too long for its bar is **refused** in v1; paste refuses with an
-  offer to insert bars; the resting pointer only selects and **Move is its own tool**; **selection wins** for Mark tools.
+  offer to insert bars; the resting pointer only selects and **Move is its own tool** (a grabby hand).
+  **Amended 2026-11-27: the selection never wins** — every changing tool arms first, and Copy, Paste,
+  Delete and Transpose are selection commands in their own group above the ribbon.
 - **One core, every platform** → [ADR 11](docs/adr/011-one-core-every-platform.md): Android reuses the shared code; decide in
   core, draw in the interface.
 - **Render-first playback** → [ADR 8](docs/adr/008-render-first-playback.md), accepted 2026-11-26 (the desktop gate passed;
@@ -27,6 +29,10 @@ status. When one is decided it becomes a decision record in [docs/adr/](docs/adr
 
 ## Open
 
+0. *(Answered 2026-11-27: per-staff Bar tools over the shared bar sequence. There are never different
+   numbers of bars per staff; a this-staff operation moves only that staff's content and **silence
+   fills the rest**. Two tools side by side — "Bars, every staff" and "Bars, this staff" — the icons
+   drawing the bar across two staff lines vs one. See ADR 9 §6.)*
 1. **Which instruments do the students play?** It decides Practice listening. A MIDI keyboard is exact; a piano heard by
    microphone needs polyphonic listening (hard); a violin or voice needs one-voice listening, which exists.
    *Recommendation:* name the first two; PR1 tests those.

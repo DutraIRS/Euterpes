@@ -81,7 +81,7 @@ Rachmaninoff, Seikilos). Evidence screenshots live in the git-ignored `scratch/`
 | [6](docs/adr/006-score-format.md) | The score file stays plain LilyPond; library data (practice logs, recordings) lives beside it; maths would come in as pictures | accepted |
 | [7](docs/adr/007-android-with-chaquopy.md) | Android = Kotlin + Compose + Chaquopy over the shared core, through `euterpes/mobile.py` | accepted |
 | [8](docs/adr/008-render-first-playback.md) | Score playback is **rendered first** (worker process, ahead of the playhead), from a **content-addressed cache** keyed on parsed events, not text | accepted |
-| [9](docs/adr/009-read-and-edit.md) | **Read and Edit** states; **four kinds of tool** (Place, Mark, Move, Change) with "selection wins"; stamping and drag-and-drop; **overwrite only**; bars create/read/update/delete | accepted |
+| [9](docs/adr/009-read-and-edit.md) | **Read and Edit** states; **four kinds of tool** (Place, Mark, Move, Change) that **arm first — the selection never wins** (amended 2026-11-27); Copy, Paste, Delete and Transpose are selection commands above the ribbon; stamping and drag-and-drop; **overwrite only**; bars create/read/update/delete | accepted |
 | [10](docs/adr/010-extending-the-score-text.md) | Native LilyPond first; custom `\header` fields; a self-contained no-op function block Euterpes owns; no comments for structure; sidecar for library data | accepted |
 | [11](docs/adr/011-one-core-every-platform.md) | Algorithms live once in the shared Python core; Kotlin ports need a measurement and a parity test; decide in core, draw in the interface | accepted |
 
@@ -111,7 +111,7 @@ A step is not done until its tests pass, ruff and mypy are clean, it has a CHANG
 **Group B: the Edit track (strict order; this is the heart of the product — start here)**
 5. **ED1** Read and Edit (Read can change nothing; click sets the playback start; Edit selects).
 6. **ED2** placing: stamp and drag-and-drop *(needs 5)*. In parallel with it: **ED4** bar tools *(needs 5)*.
-7. **ED3** tool kinds, "selection wins", the hint line, and classify **every** ribbon button in UX-SPEC *(needs 5)*.
+7. **ED3** tool kinds, arming (every tool arms; the selection never wins), the selection-command group above the ribbon, the hint line, and classify **every** ribbon button in UX-SPEC *(needs 5)*.
 8. **ED5** overwrite rules and paste *(needs 6)*.
 9. **ED16** span tools, including the Legato fix *(needs 6, 7)*; **ED15** the Move tool *(needs 6, 8)*.
 10. **ED6** ghost grid *(needs 8)*, **ED7** live preview *(needs 6)*, **ED8** chord symbols above notes *(needs 6)*.

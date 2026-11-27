@@ -24,23 +24,122 @@ Every button that changes music is **exactly one of four kinds**. The kind decid
 | Kind | The question it answers | You click first | Then you | The button looks | How it stops | Examples |
 |---|---|---|---|---|---|---|
 | **1. Place** | "Put something **new** here" | the tool | click a position, or drag the icon onto the score | stays **pressed**; the pointer carries the icon's miniature | click the icon again, **Esc**, right-click, or Read | notes, rests, text, chord symbols, lyrics |
-| **2. Mark** (attach to notes that exist) | "Put this **on these notes**" | **selection wins:** with notes selected, the tool (it applies at once); with nothing selected, the tool, then the notes | *point* mark: click or sweep each note. *Span* mark: click the first and last note or drag across, giving **one** mark over the range | flashes when it applies at once; stays pressed when armed | as Place | *point:* staccato, accent, tenuto, fermata, dynamics, fingering, trill sign. *span:* slur/legato, hairpin, pedal, 8va, trill line, tie, glissando |
-| **3. Move** | "**Carry** this note elsewhere" | the tool | drag a note in time and pitch (Shift keeps one axis); the destination is replaced, the origin becomes a rest | stays **pressed** | as Place | Move |
-| **4. Change** | "**Do this** to what is selected" | **select first**, then the button | nothing: it acts at once | **never** stays pressed; greyed with "Select notes first" when nothing is selected | nothing to stop | transpose, longer/shorter, dot, sharp/flat, tuplet, duplicate or clear a bar, time signature, key, repeat, copy, cut, paste, delete |
+| **2. Mark** (attach to notes that exist) | "Put this **on these notes**" | **the tool** (it arms) | *point* mark: click or sweep each note. *Span* mark: click the first and last note or drag across, giving **one** mark over the range | stays **pressed**; the pointer carries the icon's miniature | as Place | *point:* staccato, accent, tenuto, fermata, dynamics, fingering, trill sign. *span:* slur/legato, hairpin, pedal, 8va, trill line, tie, glissando |
+| **3. Move** | "**Carry** this note elsewhere" | the tool (a **grabby hand**; the **hand cursor** while armed) | grab a note and drag it in time and pitch (Shift keeps one axis); the destination is replaced, the origin becomes a rest; **a grabbed note of the selection carries the whole selection** | stays **pressed** | as Place | Move |
+| **4. Change** | "**Rewrite this** note" (length, dot, accidental, tuplet ratio) | **the tool** (it arms) | click a note: its length (or dot, accidental, tuplet) is rewritten; sweep to rewrite each | stays **pressed** | as Place | longer, shorter, a chosen length, dot, sharp/flat, tuplet |
 
-**To classify a new button, ask in this order:** (1) Does it need a place that does not exist yet? **Place.** (2) Does it attach to notes that already exist, one or many? **Mark** (a *span* if it covers a range). (3) Does it carry a note somewhere else? **Move.** (4) Does it transform a selection with no pointing needed? **Change.** A button must never be two kinds. Every ribbon button is listed under its kind here when ED3 is built.
+**To classify a new button, ask in this order:** (1) Does it need a place that does not exist yet? **Place.** (2) Does it attach to notes that already exist, one or many? **Mark** (a *span* if it covers a range). (3) Does it carry a note somewhere else? **Move.** (4) Does it rewrite a note you point at? **Change** (it arms). **A fifth group is not a kind:** the **selection commands** — transpose, copy, cut, paste, delete — need a selection and only a selection; they sit in their own group **above the ribbon**, never arm, and are greyed with "Select notes first" when nothing is selected. Bar-wide buttons (duplicate a bar, time signature, key, repeat) follow §2.3, not this table. A button must never be two kinds. Every ribbon button is listed under its kind here when ED3 is built.
 
-**"Selection wins" in one line:** *if something is selected, a Mark tool applies to it now; if nothing is selected, it waits for you to point.* To arm a Mark tool while something is selected, press **Esc** first or **Shift+click** the icon. Place, Move and Change never depend on a selection except that Change needs one.
+**Arming in one line:** *click the tool, it arms (pressed, the pointer carries its miniature), then click where it applies.* **The selection never wins:** no changing tool ever looks at the selection. An armed tool stops on the same icon again, **Esc**, a **right-click**, or switching to **Read**; clicking another tool switches the armed one.
 
-**How you always know:** armed tools stay pressed and the pointer carries their miniature; a **hint line under the ribbon** says the rule in force ("Nothing selected: click a tool, then the notes" / "4 notes selected: tools apply to them"); the **status line** says what just happened or what is armed ("Staccato applied to 4 notes", "Placing: quarter note. Esc to stop").
+**How you always know:** armed tools stay pressed and the pointer carries their miniature; a **hint line under the ribbon** says what is armed and how to stop ("Placing: staccato — click notes to mark · Esc or the icon to stop" / "Move: grab a note — a grabbed note of the selection carries it all"); the **status line** says what just happened ("Staccato placed on 4 notes", "Placing: quarter note"); selection commands grey with "Select notes first" when the selection is empty.
 
-**Six worked examples.**
-1. *A staccato on one note:* click the note, then Staccato (applies at once). Or click Staccato, then the note (armed; Esc to stop).
-2. *Legato over eight notes:* drag across the eight notes, then Legato. Or click Legato, then drag across them: **one** slur.
+**Worked examples.**
+1. *A staccato on one note:* click Staccato, then the note. More staccatos: keep clicking; stop with Esc or the icon.
+2. *Legato over eight notes:* click Legato, then drag across the eight notes: **one** slur.
 3. *Add a quarter note:* click the Quarter-note icon, click the place on the staff, click more places, then Esc.
-4. *Move a note to beat 3:* click Move, drag the note to beat 3 (the old place becomes a rest), Esc.
-5. *Transpose a bar up a tone:* click the empty space of the bar (the bar is tinted), then Transpose.
-6. *Delete bar 14:* click the empty space of bar 14, press Delete (it goes from every staff; Undo brings it back).
+4. *Move a note to beat 3:* click Move (the hand), drag the note to beat 3; the old place becomes a rest. *Move a passage:* select its notes first, then grab any one of them and drag: the whole selection moves.
+5. *Transpose a bar up a tone:* click the empty space of the bar (the bar is selected), then **Transpose** above the ribbon.
+6. *Delete bar 14:* click the empty space of bar 14, then **Delete** above the ribbon (it goes from every staff; Undo brings it back).
+7. *A note as a crotchet:* click Crotchet in the duration tools, then click the note; sweep to rewrite several.
+
+## The decision flows (unmistakable)
+
+This section is the complete behaviour of the tools. **If the code and this section disagree, this section wins.**
+Everything follows from five laws and one dispatch flow.
+
+**The laws (hold always, on every platform).**
+
+- **L1 — Read changes nothing.** In Read, no gesture, key or tool ever alters the score. Arming a tool in Read
+  is refused with "Press E to change the score".
+- **L2 — The resting pointer never changes the score.** With no tool armed: in Edit, a click selects (Shift
+  extends, a drag draws a box) and Tab/Esc move or clear the selection; in Read, a click puts the playback start
+  and a drag picks a loop.
+- **L3 — Every change needs an armed tool.** If nothing is armed, no pointer gesture can alter the score. There
+  is no second path.
+- **L4 — A tool never consults the selection made before it was armed.** ("The selection never wins.") A
+  selection is used only by the selection commands, and only the selection commands.
+- **L5 — One change, one Undo.** Each application of an armed tool (one click, one swept bunch, one span) is
+  exactly one Undo step.
+
+**The armed-lifecycle state table.** Exactly one of these holds: `no tool` or `armed(T)` (one tool T; a span
+tool may additionally hold one pending anchor). Every transition:
+
+| Event | From `no tool` | From `armed(T)` | From `armed(T, anchor pending)` |
+|---|---|---|---|
+| click tool T | **armed(T)** | **no tool** (toggled off) | **no tool** (anchor cleared with it) |
+| click other tool U | **armed(U)** | **armed(U)** (anchor cleared) | **armed(U)** (anchor cleared) |
+| **Esc** | clears the selection (L2) | **no tool** | **no tool** |
+| right-click | nothing (context) | **no tool** | **no tool** |
+| click on the score | selection (L2) | apply T (below); T stays armed | span: the second anchor completes the mark; others: apply |
+| switch to Read (E) | — | **no tool** | **no tool** |
+| drag-and-drop the icon onto the score | place once, **armed(T)** after | replace: **armed(T)** | — |
+
+**The master dispatch.** What a pointer gesture on the score does:
+
+```text
+                 gesture on the score
+                        |
+           +------------+------------+
+           |                         |
+        READ?                    EDIT?
+           |                         |
+   click: playback start       a tool armed?
+   drag:  pick a loop        no -------------> click: select (Shift extends)
+   (L1: nothing changes)                       drag: selection box
+                                    |         Esc: clear selection
+                                   yes
+                                    |
+        +---------+---------+-------+------*---------+---------+
+        |         |         |              |         |         |
+      PLACE   MARK-point  MARK-span     MOVE     CHANGE       BAR
+        |         |         |              |         |    (two tools:
+   click: put  click: mark  drag: ONE    grab a   click:     every staff /
+   item there  the note     mark over    note and rewrite     this staff)
+   (refused:   drag: box    the range    drag it  that note      |
+   "not here"  over a bunch or two       drag it  (length,   click a ⊕
+   + reason;   = mark them  clicked     in time/ dot,         handle: insert
+   nothing     all, ONE     notes: the  pitch,  accidental,   (this-staff tool:
+   written)    Undo         first click grabbed  tuplet        only that staff's
+               (L5)         changes the ratio);   sweep         content moves,
+                            pointer;    whole     rewrites      silence fills);
+                            second      selection each; ONE     click a bar:
+                            completes)  moves     Undo          select it (tinted,
+                            (T stays              per bunch     "Bar n of m");
+                            armed after)                        drag a bar
+                                                                sideways to
+                                                                reorder it
+```
+
+**The selection commands** (Transpose, Copy, Cut, Paste, Delete — the only selection-first controls, in their own
+group above the ribbon):
+
+```text
+      a selection command is clicked
+                   |
+     selection empty? -- yes --> greyed already; nothing happens ("Select notes first")
+                   | no
+                   v
+     act on the selection (ONE Undo); never arms; L4 guarantees no tool cared
+```
+
+**The span tool's two-click mode**, precisely:
+
+```text
+armed(span tool), click a note:
+    anchor set? -- no ---> remember it as the anchor; the pointer changes
+                  |         (miniature + "pick the end note")
+                  yes --> ONE mark from the anchor to this note (L5);
+                          the anchor is cleared; the tool stays armed
+Esc / right-click / another tool / Read: the anchor is cleared with the arming
+```
+
+**Classifying a new button, in order** (stop at the first yes): (1) puts something new at a clicked
+place → **Place**; (2) attaches to existing notes → **Mark** (*span* if it covers a range); (3) carries
+a note elsewhere → **Move**; (4) rewrites a clicked note → **Change**; (5) acts on the selection with
+no pointing → **selection command**, above the ribbon; (6) acts on a whole bar → the **Bar tool**
+governs it (§2.3): it arms, its armed clicks insert at ⊕ handles or select a bar, and the shortcuts
+and ribbon act on the selected bar. A button is exactly one of these. Never both, never neither.
 
 ## 1. Frame (every page)
 
@@ -83,10 +182,10 @@ Tabs include **Score** (Instruments group: *Instruments…*, *Add instrument*, *
 
 Shift extends; Tab / Shift+Tab step to the next / previous note; Esc clears. **The status line always names the selection and what Delete will do.**
 
-**Tools: four kinds, and "selection wins"** (the full taxonomy is in *The four kinds of tool* above). The resting pointer in Edit is **Select**: it only selects (a drag draws a box); it never moves a note. *Place* (notes, rests, text, chord symbols) always **arms**. *Mark* tools (point: staccato, dynamics, fermata, fingering; span: legato, hairpin, pedal, 8va, trill line): **if notes are selected they apply at once** (button flashes, status "Staccato applied to 4 notes"); **if nothing is selected they arm**, then you click a note (point) or click the first and last note / drag across (span = **one mark over the range**). Shift+click the icon or press Esc first to arm while something is selected. *Move* arms and drags a note in time and pitch (Shift = one axis); destination replaced, origin becomes a rest. *Change* (transpose, length, duplicate bar, time signature, copy, paste, delete) are plain buttons, **greyed with "Select notes first"** when nothing is selected. Armed tools stay pressed with a pointer miniature; Change buttons never stay pressed. A **hint line under the ribbon** says which rule applies now ("Nothing selected: click a tool, then the notes" / "4 notes selected: tools apply to them").
+**Tools: four kinds that arm, and the selection commands** (the full taxonomy is in *The four kinds of tool* above). The resting pointer in Edit is **Select**: it only selects (a drag draws a box); it never moves a note. **Every changing tool arms first; the selection never wins.** *Place* (notes, rests, text, chord symbols) arms, then each click puts the item there. *Mark* tools (*point:* staccato, dynamics, fermata, fingering; *span:* legato, hairpin, pedal, 8va, trill line) arm, then you click a note (point) or click the first and last note / drag across (span = **one mark over the range**); a point tool swept across notes marks each. *Move* arms — a **grabby hand**, and the **hand cursor** while armed — then you grab a note and drag it in time and pitch (Shift = one axis); destination replaced, origin becomes a rest; **a grabbed note of the selection carries the whole selection**. *Change* (longer, shorter, a chosen length, dot, accidental, tuplet) arms, then each clicked note is rewritten. Armed tools stay pressed with a pointer miniature, and stop on the same icon again, **Esc**, a **right-click**, or **Read**; clicking another tool switches. The **selection commands** — transpose, copy, cut, paste, delete — live in their own group **above the ribbon**: they never arm, act on the selection at once, and are **greyed with "Select notes first"** when nothing is selected. A **hint line under the ribbon** says what is armed; the **status line** says what just happened.
 
 **Placing, one rule:** click the **icon**, then the **position**. (1) The icon stays pressed, the pointer carries a miniature of it, and the status line says what is armed and how to stop. (2) Each click places one item = one Undo; the tool stays armed. (3) Stops on: the same icon again, **Esc**, **right-click**, or **Read**; another icon changes the tool. (4) Sweeping across notes stamps each. (5) A place that cannot take it shows "not here" and the reason.
-**Drag and drop:** press on an icon and move > 4 px: a ghost follows; over the score a preview shows the result; release places **once** and disarms; Esc cancels. Press-release without moving = click (arms).
+**Drag and drop:** press on an icon and move > 4 px: a ghost follows; over the score a preview shows the result; release places **once** and leaves that tool armed (only another tool, Esc, a right-click or Read un-arms it); Esc while dragging cancels. Press-release without moving = click (arms).
 **Preview:** the ghost snaps to the exact pitch and slot (with stems) in one frame; after ~150 ms the affected line re-lays out (≤ 50 ms on a 2021 laptop; else ghost only).
 **Keyboard:** armed + arrow keys move between valid targets, **Enter** places. **Touch:** tap arms (badge); press-and-hold previews; lift places.
 
@@ -96,8 +195,8 @@ Shift extends; Tab / Shift+Tab step to the next / previous note; Esc clears. **T
 
 **Empty space** in Edit shows a faint ghost grid of rest positions at the current snap (not text) for vertical dragging, cut, copy, paste.
 
-### 2.3 Bars (Edit)
-**Create:** hover a barline → **⊕** (click inserts an empty bar in every staff); ⊕ after the last bar appends; **Ins** inserts before the selected bar. **Read:** selected bar tinted; status "Bar 14 of 32". **Update:** **Ctrl+D** duplicates, **Alt+←/→** moves, the ribbon changes time signature / key / repeat at that bar, *Clear bar* makes rests. **Delete:** removes it in every staff, closes the gap. Each is one Undo; other bars are untouched; staves stay aligned. **Known:** select/delete/duplicate do not work today [ROADMAP ED4].
+### 2.3 Bars (Edit) — under the two Bar tools
+Two Bar tools sit beside the Move hand: **Bars, every staff** (the bar drawn across two staff lines) and **Bars, this staff** (the bar on one staff line). Either arms, and **while armed** the bar lines show their **⊕** handles; without either armed they do not appear. **Create:** armed click on a barline's **⊕** inserts an empty bar (every-staff tool: in every staff; this-staff tool: only that staff's content moves, and the other staves keep their music where it was — silence fills); the ⊕ after the last bar appends; **Ins** inserts before the selected bar. **Reorder:** an armed drag of a bar sideways reorders it to the drop position (same-swap rules as Alt+←/→; different lengths refuse). **Read:** an armed click on a bar (or a plain-pointer click on its empty space) selects it — tinted, status "Bar 14 of 32". **Update:** with a bar selected, **Ctrl+D** duplicates, **Alt+←/→** moves, the ribbon changes time signature / key / repeat at that bar, *Clear bar* makes rests. **Delete:** the **Delete** selection command removes it and closes the gap. Each is one Undo; other bars are untouched; staves stay aligned. **Known:** none of this is in the window yet [ROADMAP ED4].
 
 ### 2.4 Playback on the score
 - The cursor sits on the note about to sound; during playback it advances exactly with the sound (the picture waits for the sound card's delay, *Picture behind the sound*).

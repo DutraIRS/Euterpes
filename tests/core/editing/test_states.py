@@ -1,17 +1,17 @@
 """Read and Edit states as data: no read gesture may produce a change plan (ADR 9 §1-3)."""
 
 from euterpes.core.editing.states import (
-    HINT_NOTHING_SELECTED,
+    HINT_ARM,
     HINT_READ,
-    HINT_SELECTION_WINS,
+    HINT_SELECTION_COMMANDS,
     NEEDS_SELECTION,
     READ_ONLY,
     Gesture,
     active_keys,
-    change_enabled,
     gesture_plan,
     hint_id,
     is_pointer,
+    selection_commands_enabled,
 )
 from euterpes.core.selection import ScoreState, Selection, SelectionKind
 from tests.builders import melody, score, staff
@@ -125,21 +125,21 @@ def test_change_keys_act_when_something_is_selected():
         assert plan.changes_score
 
 
-def test_change_buttons_greyed_without_a_selection():
-    """Change is offered exactly when Edit holds a selection (ADR 9 §3)."""
+def test_selection_commands_greyed_without_a_selection():
+    """Copy, Paste, Delete and Transpose are offered exactly when Edit holds a selection."""
     nothing = Selection()
     note = Selection(kind=SelectionKind.NOTE, event_ids=(1,))
-    assert not change_enabled(ScoreState.EDIT, nothing)
-    assert not change_enabled(ScoreState.READ, note)
-    assert change_enabled(ScoreState.EDIT, note)
+    assert not selection_commands_enabled(ScoreState.EDIT, nothing)
+    assert not selection_commands_enabled(ScoreState.READ, note)
+    assert selection_commands_enabled(ScoreState.EDIT, note)
 
 
 def test_hint_line_follows_state_and_selection():
-    """The hint line says which rule applies now, as an id (ADR 9 §3)."""
+    """The hint line says which rule applies now, as an id (ADR 9 §3, amended)."""
     note = Selection(kind=SelectionKind.NOTE, event_ids=(1,))
     assert hint_id(ScoreState.READ, note) == HINT_READ
-    assert hint_id(ScoreState.EDIT) == HINT_NOTHING_SELECTED
-    assert hint_id(ScoreState.EDIT, note) == HINT_SELECTION_WINS
+    assert hint_id(ScoreState.EDIT) == HINT_ARM
+    assert hint_id(ScoreState.EDIT, note) == HINT_SELECTION_COMMANDS
 
 
 def test_pointer_gestures_are_told_from_keys():
