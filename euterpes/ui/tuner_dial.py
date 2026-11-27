@@ -30,10 +30,10 @@ from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, spellings
 from euterpes.i18n import _
 from euterpes.ui import icons, names, theme
 
-SPOKE_DEGREES = 60.0
+SPOKE_DEGREES = 75.0
 """The angle between two neighbouring notes of the wheel."""
 
-RING_DEGREES = 92.0
+RING_DEGREES = 90.0
 """How far the wheel reaches either side of the top."""
 
 RING_INNER = 0.66
