@@ -139,7 +139,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
         (
             Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
             Symbol("text", "T", N_("Text or emoji above the note")),
-            Symbol("emoji", "\U0001f600", N_("Emoji above the note…")),
+            Symbol("emoji", "☺", N_("Emoji above the note…")),
             Symbol("scribble", "✏", N_("Scribble freehand on the score (coming soon)")),
         ),
     ),
