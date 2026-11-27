@@ -183,9 +183,18 @@ class TuningLog:
         self._sums = [0.0] * 5  # t, cents, t², t × cents, |cents|
         self._in_tune = 0
 
-    def add(self, seconds: float, cents: float) -> None:
-        """Count one reading: when it was taken, and how many cents off it was."""
-        if abs(cents) > TUNING_RANGE:
+    def add(self, seconds: float, cents: float, unfolded: bool = False) -> None:
+        """Count one reading: when it was taken, and how many cents off it was.
+
+        Args:
+            seconds: When the reading was taken, on the input stream's clock.
+            cents: How many cents off it was. In auto mode this is folded into -50 to 50,
+                and readings beyond that band are noise the log ignores. In fixed mode
+                (``unfolded``) the cents are not folded: a string a whole tone low reads
+                -200 and is exactly what the chart and the summary are for, so it counts.
+            unfolded: Whether the cents are an unfolded distance to the chosen note.
+        """
+        if not unfolded and abs(cents) > TUNING_RANGE:
             return
         if self._origin is None:
             self._origin = seconds

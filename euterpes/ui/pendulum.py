@@ -24,6 +24,14 @@ DRAG_START = 4.0  # pixels the mouse moves before a press on a swinging stick be
 SLOWEST, FASTEST = 30.0, 250.0
 """The tempos at the top and the bottom of the weight's travel: the metronome page's range."""
 
+PIVOT_SHARE, STICK_SHARE = 0.8, 0.72
+"""Where the page pendulum's pivot sits and how long its stick is, as shares of the height."""
+
+ICON_PIVOT_SHARE, ICON_STICK_SHARE = 0.725, 0.55
+"""The same for the compact one, taken from the drawn metronome icon (its 14.5 and 11 of 20),
+so the bottom bar's small pendulum is the same instrument as the nav rail's icon, not a
+second design."""
+
 
 class PendulumView(QWidget):
     """Draws the pendulum where a :class:`~euterpes.core.metronome.Swing` puts it."""
@@ -179,8 +187,10 @@ class PendulumView(QWidget):
         top = (self.height() - height) / 2
         self._geometry = QRectF(left, top, width, height)
         self._body(painter, self._geometry)
-        pivot = QPointF(left + width / 2, top + height * 0.8)
-        length = height * 0.72
+        pivot_share = ICON_PIVOT_SHARE if self._compact else PIVOT_SHARE
+        length_share = ICON_STICK_SHARE if self._compact else STICK_SHARE
+        pivot = QPointF(left + width / 2, top + height * pivot_share)
+        length = height * length_share
         self._stick(painter, pivot, length)
         if not self._compact:
             self._beat_label(painter, QRectF(left, top + height * 0.82, width, height * 0.16))
@@ -188,10 +198,18 @@ class PendulumView(QWidget):
 
     def _body(self, painter: QPainter, box: QRectF) -> None:
         current = theme.current()
-        body = QPainterPath(QPointF(box.left() + box.width() * 0.36, box.top()))
-        body.lineTo(QPointF(box.left() + box.width() * 0.64, box.top()))
-        body.lineTo(QPointF(box.right(), box.bottom()))
-        body.lineTo(QPointF(box.left(), box.bottom()))
+        if self._compact:  # the drawn icon's silhouette: shallow body, margins all round
+            body = QPainterPath(
+                QPointF(box.left() + box.width() * 0.37, box.top() + box.height() * 0.1)
+            )
+            body.lineTo(QPointF(box.left() + box.width() * 0.63, box.top() + box.height() * 0.1))
+            body.lineTo(QPointF(box.left() + box.width() * 0.85, box.top() + box.height() * 0.9))
+            body.lineTo(QPointF(box.left() + box.width() * 0.15, box.top() + box.height() * 0.9))
+        else:
+            body = QPainterPath(QPointF(box.left() + box.width() * 0.36, box.top()))
+            body.lineTo(QPointF(box.left() + box.width() * 0.64, box.top()))
+            body.lineTo(QPointF(box.right(), box.bottom()))
+            body.lineTo(QPointF(box.left(), box.bottom()))
         body.closeSubpath()
         fill = current.q("surface_alt") if not self._compact else QColor(0, 0, 0, 0)
         # An icon's body is drawn in the text colour, to read as clearly as the icons beside it.
@@ -209,7 +227,7 @@ class PendulumView(QWidget):
 
     def weight_height(self, per_minute: float) -> float:
         """How far up the stick the weight sits for a tempo, in pixels above the pivot."""
-        length = self._geometry.height() * 0.72
+        length = self._geometry.height() * (ICON_STICK_SHARE if self._compact else STICK_SHARE)
         share = (per_minute - SLOWEST) / (FASTEST - SLOWEST)
         return length * (0.85 - 0.6 * min(max(share, 0.0), 1.0))
 

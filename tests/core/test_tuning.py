@@ -112,14 +112,32 @@ def test_a_long_session_is_summarised_whole_and_charted_whole_in_bounded_memory(
 
 
 def test_readings_of_another_note_are_not_tuning():
+    """Auto readings beyond the band are noise, but an unfolded fixed reading counts."""
     from euterpes.core.tuning import TuningLog
 
     log = TuningLog()
     for second in range(10):
         log.add(second, 3.0)
-    log.add(10, 520.0)  # fixed mode, a string a fourth away
+    log.add(10, 520.0)  # auto mode: a reading that far off is not tuning
     summary = log.summary()
     assert summary is not None
     assert summary.readings == 10
     assert summary.mean_cents == pytest.approx(3.0)
-    assert summary.drift_per_minute == pytest.approx(0.0)
+
+
+def test_a_fixed_goal_counts_readings_far_from_the_note():
+    """In fixed mode the cents are unfolded: a string a fourth low is a real reading."""
+    from euterpes.core.tuning import TuningLog
+
+    log = TuningLog()
+    for second in range(10):
+        log.add(second, -200.0, unfolded=True)  # a whole tone low, at the goal note
+    summary = log.summary()
+    assert summary is not None
+    assert summary.readings == 10
+    assert summary.mean_cents == pytest.approx(-200.0)
+    assert summary.in_tune_share == pytest.approx(0.0)
+    chart = log.readings
+    assert len(chart) >= 1
+    assert chart[0][1] == pytest.approx(-200.0)  # the chart clamps the drawing, not the log
+    assert summary.drift_per_minute == pytest.approx(0.0)  # flat off, but not drifting

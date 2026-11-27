@@ -30,10 +30,10 @@ from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, spellings
 from euterpes.i18n import _
 from euterpes.ui import icons, names, theme
 
-SPOKE_DEGREES = 45.0
+SPOKE_DEGREES = 60.0
 """The angle between two neighbouring notes of the wheel."""
 
-RING_DEGREES = 78.0
+RING_DEGREES = 92.0
 """How far the wheel reaches either side of the top."""
 
 RING_INNER = 0.66
@@ -276,7 +276,7 @@ class TunerDial(QWidget):
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """Turn the wheel with the mouse; a note passes into the visor every 45 degrees."""
+        """Turn the wheel with the mouse; a note passes into the visor every 60 degrees."""
         if self._grab is None:
             return
         angle = self._angle_of(event.position())

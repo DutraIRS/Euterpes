@@ -473,7 +473,7 @@ class TunerPage(QWidget):
             gauge.needle += (found.cents - gauge.needle) * EASING
         gauge.reading = found
         gauge.update()
-        self.log.add(frame.time, found.cents)
+        self.log.add(frame.time, found.cents, unfolded=self._fixed.isChecked())
         self._frames += 1
         if self._frames % _CHART_EVERY == 0:
             self._show_log()

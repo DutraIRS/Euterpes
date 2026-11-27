@@ -23,6 +23,17 @@ All notable changes to Euterpes are documented here. The format follows
   unbeamed, contain rests, or split across multiple beams.
 - **Playback rendering benchmark script** (PL1). Added `tools/bench_render.py` to measure offline
   rendering speed, peak memory, and time to first audio across the golden library pieces.
+- **Render-first playback, first version** (PL3; ADR 8). A score's sound is rendered per staff,
+  ahead of the playhead, into a content-addressed cache keyed on the *notes* (never the text), so
+  a replay after a title, comment or layout edit costs nothing, and an audible edit re-renders
+  only the staff that changed. Stems mix live, so mute and solo are instant; the metronome is its
+  own stem; the cursor still follows the sound card's clock. `RenderPlayer` carries the `Player`
+  surface; the window will switch to it behind a setting next. Chunks of a few bars and
+  cursor-priority render order follow once this is proven.
+- **The Read/Edit decision machinery lives in core** (ADR 9 §8; ADR 11). What a click selects,
+  what Delete will do, whether a stamp may go there, the overwrite and paste rules and the bar
+  operations are pure functions in `euterpes/core/editing/`, answering as plain data with reason
+  IDs. The interface (Qt now, Compose later) draws the decisions instead of each deciding its own.
 
 - **The Marks tab's "Signs" group is now "Annotations", with an emoji button** (user report:
   confusing labels). Beside the breath mark and the text mark, an *Emoji* button opens the emoji
@@ -372,8 +383,39 @@ All notable changes to Euterpes are documented here. The format follows
   greyed out with nothing to undo or redo, as before (G20).
 - The bottom bar's Tempo goes up to 400 % of the written tempo (it stopped at 200 %); every note
   is still sent with its exact time (C15).
+- **The tuner's note wheel spreads its side notes wider**: 60° from the centre one (was 45°),
+  with the rim widened to hold them (user request).
+- **ADR 9 amended: the selection never wins** (user decision, ending the two-path confusion).
+  Every changing tool arms first and each click says where it applies — Place and Mark as before,
+  **Move as its own armed tool with a grabby-hand icon and hand cursor** (a grabbed note of the
+  selection carries the whole selection), and **length editing as armed Change tools** that rewrite
+  the clicked note. **Copy, Paste, Delete and Transpose** are the only selection-first commands and
+  move to their own group **above the ribbon**, greyed with "Select notes first" when nothing is
+  selected. Arming keeps the standard stop rules: the same icon again, **Esc**, a right-click,
+  switching to **Read**, or choosing another tool. **Bar editing gains two Bar tools** beside the Move
+  hand (ADR 9 §6 amended): "Bars, every staff" (the bar drawn across two staff lines) and "Bars, this
+  staff" (the bar on one staff line) — a checkbox would be hidden state, the armed tool is the visible
+  truth. Arming either shows the ⊕ handles on the barlines; an armed click inserts at a handle or
+  selects a bar; an armed drag of a bar sideways reorders it; Ctrl+D / Alt+←→ / Clear / the ribbon's
+  signature, key and repeat act on the selected bar; Delete stays a selection command. The bar
+  sequence stays shared: a this-staff operation moves only that staff's content and silence fills the
+  rest. The core contracts (`core/editing/`) already
+  follow; the ribbon work is ROADMAP ED3.
 
 ### Fixed
+
+- **The bottom bar's metronome pendulum is the drawn icon's design** (user report: the nav rail,
+  the bottom bar and the practice panel showed different metronomes). The bar's small pendulum
+  had its own proportions; it now shares the drawn icon's silhouette, stick and weight.
+- **The tuner's evolution chart fills again in fixed-goal mode** (user report). Fixed mode's
+  cents are not folded into ±50 — a string a whole tone low reads −200 — and the log dropped
+  every reading beyond ±50, so the chart starved and the session summary never appeared.
+  Fixed-mode readings now count; the chart clamps its drawing, not the log. Auto mode keeps its
+  noise gate.
+- **The drag ghost of a palette symbol is drawn in the score's ink** (user report: in the dark
+  theme it was a white miniature, invisible against the light score's white page). The ghost
+  lands on the paper, so it takes the score theme's colour; the palette's own buttons keep the
+  interface's.
 
 - **The constant-speed cursor keeps one speed for the whole piece** (PL2; it ran fast in bar 14
   of the Beethoven sonata and slow in bar 15). The cause: each *line* picked its own speed —

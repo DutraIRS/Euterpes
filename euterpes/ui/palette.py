@@ -24,6 +24,7 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QColor,
     QDrag,
     QFont,
     QFontMetricsF,
@@ -65,15 +66,17 @@ COMING_SOON = ("scribble",)
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
 
-def symbol_pixmap(music_font: str, symbol: Symbol, pixels: int, ratio: float) -> QPixmap:
-    """A symbol drawn centred in a square, in the theme's text colour."""
+def symbol_pixmap(
+    music_font: str, symbol: Symbol, pixels: int, ratio: float, colour: QColor | None = None
+) -> QPixmap:
+    """A symbol drawn centred in a square, in the theme's text colour or ``colour``."""
     size = round(pixels * ratio)
     pixmap = QPixmap(size, size)
     pixmap.setDevicePixelRatio(ratio)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(theme.current().q("text"))
+    painter.setPen(colour if colour is not None else theme.current().q("text"))
     font = QFont(music_font)
     if "/" in symbol.glyph:
         top, bottom = (_TIME_DIGITS[d] for d in symbol.glyph.split("/"))
@@ -180,6 +183,8 @@ class _SymbolButton(QToolButton):
     def __init__(self, symbol: Symbol, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.symbol = symbol
+        self.music_font = ""
+        """The music font, set by the palette; the drag pixmap is drawn with it."""
         self._pressed_at: QPoint | None = None
         self.setToolTip(_(symbol.tip))
         self.setAccessibleName(_(symbol.tip))
@@ -206,7 +211,15 @@ class _SymbolButton(QToolButton):
         data.setData(SYMBOL_MIME, QByteArray(self.symbol.command.encode("utf-8")))
         drag = QDrag(self)
         drag.setMimeData(data)
-        pixmap = self.icon().pixmap(ICON_PIXELS, ICON_PIXELS)
+        # The ghost lands on the paper, so it is drawn in the score's ink, not the
+        # interface's: a white miniature vanished against the light score's white page.
+        pixmap = symbol_pixmap(
+            self.music_font,
+            self.symbol,
+            ICON_PIXELS,
+            self.devicePixelRatioF(),
+            colour=theme.score_theme().q("text"),
+        )
         drag.setPixmap(pixmap)
         drag.setHotSpot(QPoint(pixmap.width() // 2, pixmap.height() // 2))
         drag.exec(Qt.DropAction.CopyAction)
@@ -263,6 +276,7 @@ class Palette(QObject):
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)
+        button.music_font = self._music_font
         button.setEnabled(symbol.command not in COMING_SOON)
         if symbol.command.startswith("value "):
             button.setCheckable(True)

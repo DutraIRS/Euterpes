@@ -290,13 +290,13 @@
  "A click on the staff writes a note of the chosen value": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:235"
+   "euterpes/ui/palette.py:248"
   ]
  },
  "A click selects notes; nothing is written": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:236"
+   "euterpes/ui/palette.py:249"
   ]
  },
  "A context type is missing": {
@@ -2447,7 +2447,7 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:227",
-   "euterpes/ui/palette.py:315",
+   "euterpes/ui/palette.py:329",
    "euterpes/ui/transpose_dialog.py:99"
   ]
  },
@@ -2809,8 +2809,8 @@
  "Metre": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:297",
-   "euterpes/ui/palette.py:305"
+   "euterpes/ui/palette.py:311",
+   "euterpes/ui/palette.py:319"
   ]
  },
  "Metronome": {
@@ -2938,7 +2938,7 @@
  "Mouse": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:258"
+   "euterpes/ui/palette.py:271"
   ]
  },
  "Move down": {
@@ -4172,7 +4172,7 @@
  "Select": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:236"
+   "euterpes/ui/palette.py:249"
   ]
  },
  "Select &all notes": {
@@ -4962,7 +4962,7 @@
  "The key from the selected note on:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:316"
+   "euterpes/ui/palette.py:330"
   ]
  },
  "The Lamp of Hermes": {
@@ -5777,7 +5777,7 @@
  "Two numbers, such as 3/4 or 3+2/8:": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:298"
+   "euterpes/ui/palette.py:312"
   ]
  },
  "Type a syllable to sing on this note": {
@@ -6028,13 +6028,13 @@
   "where": [
    "euterpes/ui/main_window.py:553",
    "euterpes/ui/nav_rail.py:14",
-   "euterpes/ui/palette.py:235"
+   "euterpes/ui/palette.py:248"
   ]
  },
  "Write a metre such as 3/4 or 3+2/8.": {
   "plural": null,
   "where": [
-   "euterpes/ui/palette.py:305"
+   "euterpes/ui/palette.py:319"
   ]
  },
  "Write and edit the score": {
