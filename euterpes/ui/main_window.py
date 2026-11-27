@@ -466,7 +466,20 @@ class MainWindow(QMainWindow):
         self._splitter.setCollapsible(1, False)
         self._splitter.splitterMoved.connect(self._splitter_moved)
         column.addWidget(self._splitter, 1)
-        column.addWidget(self._keyboard)
+        self._keyboard_row = QWidget()
+        row = QHBoxLayout(self._keyboard_row)
+        row.setContentsMargins(0, 2, 0, 2)
+        row.setSpacing(6)
+        self._keyboard_toggle = QToolButton()
+        self._keyboard_toggle.setText(_("Keyboard"))
+        self._keyboard_toggle.setCheckable(True)
+        self._keyboard_toggle.setChecked(True)
+        self._keyboard_toggle.setToolTip(_("Show the piano under the score on the Practice page"))
+        self._keyboard_toggle.toggled.connect(self._show_keyboard)
+        row.addWidget(self._keyboard_toggle)
+        row.addStretch(1)
+        row.addWidget(self._keyboard)
+        column.addWidget(self._keyboard_row)
         # The sash and its pill are made after the splitter joins a layout: a widget whose
         # parent is not settled would be swallowed by the splitter as an extra pane.
         self._sash = PanelSash(self._splitter)
@@ -1123,6 +1136,10 @@ class MainWindow(QMainWindow):
         """The page shown: WRITE, PRACTICE, TUNER, METRONOME or LIBRARY."""
         return self._page
 
+    def _show_keyboard(self, shown: bool) -> None:
+        """Show the piano where a page can hold it: only Practice, and only when asked."""
+        self._keyboard.setVisible(shown and self._page == PRACTICE)
+
     def show_page(self, index: int) -> None:
         """Show a page; leaving one closes what it opened, such as the microphone."""
         if self._page == TUNER and index != TUNER:
@@ -1134,7 +1151,8 @@ class MainWindow(QMainWindow):
         self._stack.setCurrentIndex(_STACK_OF_PAGE[index])
         practicing = index == PRACTICE
         self._text_group.setVisible(not practicing)
-        self._keyboard.setVisible(practicing)
+        self._keyboard_row.setVisible(practicing)
+        self._show_keyboard(self._keyboard_toggle.isChecked())
         self._sync_left()
         if practicing:
             for tab in EDIT_TABS:
@@ -1854,7 +1872,9 @@ class MainWindow(QMainWindow):
         """Add a staff for an instrument to the score's text, beside the staves it has."""
         instrument = by_name(name)
         score = self._document.score
-        text = staff_text(instrument.name, instrument.clef, score, instrument.transposition)
+        text = staff_text(
+            instrument.name, instrument.clef, score, instrument.transposition, instrument.grand
+        )
         self.show_page(WRITE)
         self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
         self._reread_now()

@@ -268,9 +268,7 @@ class Palette(QObject):
             button.setAccessibleName(glyph_label)
             button.setCheckable(True)
             button.setProperty("glyph", glyphs.get(tool_id, tool_id))
-            button.clicked.connect(
-                lambda _checked=False, t=tool_id: self.tool_chosen.emit(t)
-            )
+            button.clicked.connect(lambda _checked=False, t=tool_id: self.tool_chosen.emit(t))
             self.tool_buttons[tool_id] = button
         self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
             (group, [self._button(symbol) for symbol in group]) for group in GROUPS

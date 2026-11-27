@@ -120,9 +120,7 @@ def insert_bar(
     return BarPlan(BarOp.INSERT, len(score.bars) if before is None else before, staff=staff)
 
 
-def duplicate_bar(
-    score: Score, index: int, staff: int | None = None
-) -> BarPlan | BarRefusal:
+def duplicate_bar(score: Score, index: int, staff: int | None = None) -> BarPlan | BarRefusal:
     """The plan for Ctrl+D: a copy of the bar, inserted after it (ADR 9 §6).
 
     Args:
@@ -142,9 +140,7 @@ def duplicate_bar(
     return BarPlan(BarOp.DUPLICATE, index, target_index=index + 1, staff=staff)
 
 
-def move_bar(
-    score: Score, index: int, step: int, staff: int | None = None
-) -> BarPlan | BarRefusal:
+def move_bar(score: Score, index: int, step: int, staff: int | None = None) -> BarPlan | BarRefusal:
     """The plan for Alt+Left/Right: the bar's content swaps with a neighbour's (ADR 9 §6).
 
     Args:

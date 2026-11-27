@@ -243,9 +243,7 @@ def test_a_scoped_clear_makes_rests_in_that_staff_only():
     before = two_staves()
     got = apply_bar_plan(clear_bar(before, 0, staff=1), before)
     bar = got.bars[0]
-    inside = [
-        e for e in got.staves[1].voices[0].events if bar.start <= e.onset < bar.end
-    ]
+    inside = [e for e in got.staves[1].voices[0].events if bar.start <= e.onset < bar.end]
     assert len(inside) == 1
     assert inside[0].kind is EventKind.REST
     assert steps(got, 0, 0) == [0, 1, 2, 3]  # the other staff keeps its notes

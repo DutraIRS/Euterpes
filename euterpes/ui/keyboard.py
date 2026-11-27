@@ -39,6 +39,8 @@ COMPUTER_KEYS = {
 
 _BLACK = {1, 3, 6, 8, 10}
 VELOCITY = 96
+WALL_AT = 65
+"""The F the separator wall stands before: the E4/F4 seam of the 61 keys, hands either side."""
 
 
 def is_black(pitch: int) -> bool:
@@ -118,6 +120,11 @@ class PianoKeyboard(QWidget):
                 return pitch
         return None
 
+    def wall_x(self) -> float:
+        """The x of the separator wall between the hands, before the F of the middle."""
+        whites = self._white_keys()
+        return whites.index(WALL_AT) * self.width() / len(whites)
+
     # Painting --------------------------------------------------------------------------------
 
     def _fill(self, pitch: int) -> QColor:
@@ -161,6 +168,13 @@ class PianoKeyboard(QWidget):
                 painter.setPen(border)
                 painter.setBrush(self._fill(pitch))
                 painter.drawRoundedRect(self.key_rect(pitch).adjusted(0, -3, 0, 0), 2, 2)
+        wall = self.wall_x()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#3a3a40"))
+        painter.drawRect(QRectF(wall - 2.5, 0, 5, self.height()))
+        painter.setBrush(QColor("#6b6b70"))
+        painter.drawRect(QRectF(wall - 1.5, 0, 1.5, self.height()))
+        painter.drawRect(QRectF(wall, 0, 1.5, self.height()))
         painter.end()
 
     # Playing ---------------------------------------------------------------------------------

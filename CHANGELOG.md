@@ -8,6 +8,24 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **A piano staff is a grand staff (CO).** Adding a Piano now writes a `PianoStaff` brace of
+  two staves, treble over bass, the instrument name over the brace — not a lone treble staff.
+  `Instrument` carries a `grand` flag, so any later grand instrument joins the same path.
+- **Instrument names on every line (CO).** A named staff is named at the left of every
+  system, as a printed score is; before, the name stood only over the first line and later
+  pages left the staves nameless.
+- **The practice piano has a wall and a switch (PR).** A separator wall stands at the E4/F4
+  seam nearest the keyboard's middle, hands either side; a **Keyboard** switch on the
+  Practice page collapses the piano and brings it back, on and off, nothing in between.
+
+### Changed
+
+- **The tuner's step buttons work on a goal (PR-adjacent).** With a goal note set, the
+  `<< < > >>` buttons stay enabled and move the goal itself a semitone or an octave; without
+  one they turn the free wheel as before.
+- **One metronome design everywhere.** The nav rail's metronome icon is now drawn by the same
+  code that paints the bottom bar's compact pendulum; the second, drifting silhouette is gone.
+
 - **Every tool arms (ADR 9 §3 amended, ED3 first half).** A palette mark or symbol is armed by
   one click and stays armed: each clicked note gets it, one Undo each, and placing never
   disarms — Esc, the same icon again, a right-click, another tool or Read stops it. A drag

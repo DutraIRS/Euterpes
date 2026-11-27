@@ -369,9 +369,7 @@ def _voice_regions(
     return regions
 
 
-def duplicate_bars(
-    document: Document, first: int, last: int, staff: int | None = None
-) -> TextEdit:
+def duplicate_bars(document: Document, first: int, last: int, staff: int | None = None) -> TextEdit:
     """Write bars ``first`` to ``last`` (indices) again after themselves (A6).
 
     In relative mode the copy's first pitch is spelled again from the note before it, so the
