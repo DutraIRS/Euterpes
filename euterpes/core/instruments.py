@@ -25,6 +25,7 @@ class Instrument:
         transposition: The interval from a written pitch to the pitch that sounds.
         lowest: The lowest written pitch it can comfortably play.
         highest: The highest written pitch it can comfortably play.
+        grand: Whether its staff is a brace of two (treble over bass), as the piano's is.
     """
 
     name: str
@@ -32,6 +33,7 @@ class Instrument:
     transposition: Interval
     lowest: Pitch
     highest: Pitch
+    grand: bool = False
 
     def sounding_pitch(self, written: Pitch) -> Pitch:
         """The pitch that sounds when ``written`` is played on this instrument."""
@@ -66,7 +68,7 @@ INSTRUMENTS: tuple[Instrument, ...] = (
     Instrument("Viola", Clef.ALTO, NO_TRANSPOSITION, Pitch.parse("C3"), Pitch.parse("E6")),
     Instrument("Cello", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("C2"), Pitch.parse("C6")),
     Instrument("Double Bass", Clef.BASS, Interval(-7, -12), Pitch.parse("E2"), Pitch.parse("G5")),
-    Instrument("Piano", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("A0"), Pitch.parse("C8")),
+    Instrument("Piano", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("A0"), Pitch.parse("C8"), True),
 )
 """The instruments offered to add a staff for, in the order they are picked from."""
 

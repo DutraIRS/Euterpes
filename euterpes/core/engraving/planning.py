@@ -115,8 +115,12 @@ class Planner:
     # Line breaking ------------------------------------------------------------------------
 
     def _room(self, line: int) -> float:
-        """The width a line's music may fill: the first is narrower by the indent."""
-        return self._options.width - (self._indent if line == 0 else 0.0)
+        """The width a line's music may fill: every line is narrower by the indent.
+
+        Every line carries the instrument names at its left, as a printed score does,
+        so the room is the same for each (2026-11-27).
+        """
+        return self._options.width - self._indent
 
     def _break_lines(self) -> list[list[int]]:
         """Fill lines with whole bars while they fit; a bar too wide stands alone."""

@@ -313,9 +313,9 @@ def layout_score(
     for number, (plan, lines) in enumerate(zip(plans, drawn, strict=True)):
         top, bottom = _extent(lines.items)
         dy = y - top
-        dx = margin + (indent if number == 0 else 0.0)
+        dx = margin + indent
         system = _system(number, plan.bars, lines, analysis, dx, dy, plan.right)
-        if number == 0 and names:
+        if names:
             system = _named(system, names, dx - NAME_GAP)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)

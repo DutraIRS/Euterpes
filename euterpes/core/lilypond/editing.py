@@ -321,17 +321,34 @@ def rename_staff(text: str, staff_number: int, staff_count: int, name: str) -> T
     return TextEdit(at, at, f" \\with {{ instrumentName = {quoted(name)} }}", at)
 
 
-def staff_text(name: str, clef: Clef, score: Score, transposition: Interval = UNTRANSPOSED) -> str:
+def staff_text(
+    name: str,
+    clef: Clef,
+    score: Score,
+    transposition: Interval = UNTRANSPOSED,
+    grand: bool = False,
+) -> str:
     r"""A new staff for an instrument: its name, clef, the key, and rests for every bar.
 
     A transposing instrument (``transposition`` from written to sounding, as a clarinet in B
     flat's major second down) gets its ``\transposition``, so it plays at concert pitch, and
-    the key it reads: a concert D major is written E major for it.
+    the key it reads: a concert D major is written E major for it. A grand instrument (the
+    piano) gets a ``PianoStaff`` brace of two staves, treble over bass, its name over the brace.
     """
-    lines = [
-        f'\\new Staff \\with {{ instrumentName = "{name}" }} {{',
-        f"  \\clef {CLEF_WORDS[clef]}",
-    ]
+    body = _staff_text(name, clef, score, transposition)
+    if not grand:
+        return body
+    upper = _indented(body, "  ")
+    lower = _indented(_staff_text("", Clef.BASS, score, transposition), "  ")
+    return "\n".join([r"\new PianoStaff <<", upper, lower, ">>"])
+
+
+def _staff_text(name: str, clef: Clef, score: Score, transposition: Interval) -> str:
+    r"""One staff's text: ``\new Staff`` with its name when it has one, clef, key, rests."""
+    head = r"\new Staff"
+    if name:
+        head += f' \\with {{ instrumentName = "{name}" }}'
+    lines = [f"{head} {{", f"  \\clef {CLEF_WORDS[clef]}"]
     if transposition.semitones:
         sounds = Pitch(0, 0, 4).transposed(transposition)
         lines.append(f"  \\transposition {pitch_text(sounds, sounds.octave - 3)}")

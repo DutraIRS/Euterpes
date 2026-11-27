@@ -5,6 +5,7 @@ from fractions import Fraction
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.editing import (
     TextEdit,
+    _indented,
     bar_rests,
     insert_staff,
     move_staff,
@@ -12,7 +13,7 @@ from euterpes.core.lilypond.editing import (
     rename_staff,
     staff_text,
 )
-from euterpes.core.model import Clef
+from euterpes.core.model import Clef, GroupKind
 from tests.builders import MINUET
 
 FLUTE = staff_text("Flute", Clef.TREBLE, parse(r"{ \time 3/4 c'2. }").score)
@@ -137,3 +138,21 @@ def test_a_staff_is_named_and_renamed():
     assert r'instrumentName = "The \"first\" flute"' in renamed
     assert _clean(renamed) == []
     assert rename_staff(TWO_STAVES, 5, 2, "Gone") is None
+
+
+def test_a_grand_instrument_gets_a_brace_of_treble_over_bass():
+    score = parse(r"{ \time 4/4 c'1 }").score
+    text = staff_text("Piano", Clef.TREBLE, score, grand=True)
+    assert text.startswith(r"\new PianoStaff <<")
+    assert 'instrumentName = "Piano"' in text
+    wrapped = f"<<\n{_indented(text, '  ')}\n>>\n"
+    parsed = parse(wrapped)
+    assert _clean(wrapped) == []
+    staves = parsed.score.staves
+    assert len(staves) == 2
+    assert staves[0].clef_at(Fraction(0)) == Clef.TREBLE
+    assert staves[1].clef_at(Fraction(0)) == Clef.BASS
+    assert [(group.kind, group.staves) for group in parsed.score.groups] == [
+        (GroupKind.BRACE, (0, 1))
+    ]
+    assert staves[0].instrument == "Piano" and staves[1].instrument == ""

@@ -6,6 +6,7 @@ import pytest
 
 from euterpes.core.engraving import Curve, LayoutOptions, layout_score
 from euterpes.core.engraving.notation import pitch_at, staff_position
+from euterpes.core.engraving.primitives import Text
 from euterpes.core.lilypond import parse
 from euterpes.paths import resource_path
 from tests.builders import MINUET
@@ -48,6 +49,21 @@ def test_every_note_head_is_found_again_with_its_pitch_and_moment(laid_out):
         assert place.position == event.onset
         checked += 1
     assert checked > 20
+
+
+def test_every_line_carries_the_instrument_names():
+    """A named staff is named at the left of every line, as a printed score is (2026-11-27)."""
+    score = parse(
+        r'<< \new Staff \with { instrumentName = "Piano" }'
+        r" { \time 3/4 c'2. d'2. e'2. f'2. g'2. a'2. } \new Staff { \clef bass c1 } >>"
+    ).score
+    layout = layout_score(score, LayoutOptions(width=45))
+    assert len(layout.systems) >= 2, "the piece spans more than one line"
+    named = [
+        sum(isinstance(item, Text) and item.text == "Piano" for item in system.items)
+        for system in layout.systems
+    ]
+    assert named == [1] * len(layout.systems)
 
 
 def test_a_higher_pitch_sits_higher_on_its_staff(laid_out):
