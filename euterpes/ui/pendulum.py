@@ -278,3 +278,19 @@ class PendulumView(QWidget):
             colour = current.q("text_secondary")
         painter.setPen(colour)
         painter.drawText(box, Qt.AlignmentFlag.AlignCenter, str(self._swing.beat))
+
+
+def draw_icon(painter: QPainter, size: int) -> None:
+    """The bottom bar's compact metronome at rest, drawn exactly as :class:`PendulumView` does.
+
+    One design everywhere: the nav rail's icon is this painting, never a second silhouette
+    that can drift from the widget (2026-11-27).
+    """
+    view = PendulumView(compact=True)  # never shown: only its shared drawing is used
+    side = min(size / 0.8, size * 1.0)
+    width, height = side * 0.8, side
+    box = QRectF((size - width) / 2, (size - height) / 2, width, height)
+    view._geometry = box
+    pivot = QPointF(box.left() + box.width() / 2, box.top() + box.height() * ICON_PIVOT_SHARE)
+    view._body(painter, box)
+    view._stick(painter, pivot, box.height() * ICON_STICK_SHARE)
