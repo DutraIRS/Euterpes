@@ -21,6 +21,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The tuner's strings follow the note names from the first start (PR).** With Solfège chosen
+  in Options, the *Tuning for* string buttons came up as E2, A2, D3 until the option was chosen
+  again: the page was built before Options were read. The tuner now names its strings again
+  whenever it is shown. To check: Options ▸ General ▸ Note names ▸ Solfège, start the program
+  again, open the Tuner with Guitar chosen.
 - **The tuner's step buttons work on a goal (PR-adjacent).** With a goal note set, the
   `<< < > >>` buttons stay enabled and move the goal itself a semitone or an octave; without
   one they turn the free wheel as before.

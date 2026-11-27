@@ -233,7 +233,7 @@ Editing the text and editing the staff are the same document (ADR 3). Errors und
 - **One dial:** the note wheel around the needle; the note is shown as one element, e.g. *C4 / B♯3*, in the user's note names (letters or Do-Re-Mi).
 - **Goal lock:** with it *off*, the wheel follows the nearest note and the needle shows cents from it; with it *on*, the wheel is locked and the needle shows cents from the goal. Green zone **±5 cents**.
 - Four step buttons: octave down, semitone down, semitone up, octave up. Arrow keys too.
-- **A4 reference** field (400–480 Hz). **Listen** is the big button. *Tuning for* and *Sounds like* are separate captioned groups.
+- **A4 reference** field (400–480 Hz). **Listen** is the big button. *Tuning for* and *Sounds like* are separate captioned groups; the string buttons take the chosen note names, as the dial does, from the first start.
 - **Reference sound:** *Instrument* (a soundfont) with **Long tone** and **Strike**, both using the chosen instrument. Under it, the dotted *Tuning evolution* chart with the ±5-cent band.
 - **Starting the tuner stops the metronome.**
 

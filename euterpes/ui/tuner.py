@@ -409,8 +409,9 @@ class TunerPage(QWidget):
         soundfonts.notify()
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt's name
-        """Come back with the soundfont's instruments as they are now."""
+        """Come back with the soundfont's instruments and the note names as they are now."""
         self.refresh_sounds()
+        self.refresh_names()
         super().showEvent(event)
 
     def _retune(self) -> None:

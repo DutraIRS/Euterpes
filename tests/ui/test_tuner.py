@@ -37,6 +37,28 @@ def test_a_string_button_chooses_the_note_and_the_tone_sounds_it(page):
     assert settings.get(settings.TUNER_TONE) == 45
 
 
+def test_the_strings_come_up_in_the_note_names_chosen_before_this_start(page, qt):
+    """A start reads Options after the page is built: shown, the page names its strings again."""
+    from euterpes.core import naming
+    from euterpes.ui import names
+
+    names._system = naming.LETTERS  # the page is built before Options are read
+    page._instrument.setCurrentIndex(page._instrument.findData("guitar"))
+    settings.put(settings.NOTE_NAMES, naming.SOLFEGE)
+    names.refresh()  # what a start does, once the pages exist
+    try:
+        page.show()
+        qt.processEvents()
+        page.choose(45)
+        row = page._strings.layout()
+        buttons = [row.itemAt(index).widget() for index in range(row.count())]
+        assert [button.text() for button in buttons] == ["Mi2", "La2", "Re3", "Sol3", "Si3", "Mi4"]
+        assert [button.text() for button in buttons if button.isChecked()] == ["La2"]
+    finally:
+        names._system = naming.LETTERS
+        settings.put(settings.NOTE_NAMES, naming.LETTERS)
+
+
 def test_the_wheel_chooses_any_note_by_keys_and_buttons(page, qt):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
