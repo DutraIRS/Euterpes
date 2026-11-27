@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import multiprocessing
+import os
 import wave
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -217,13 +218,23 @@ class SegmentStore:
         (self.directory / f"{key}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
 
     def write_segment(self, key: str, index: int, block: np.ndarray) -> None:
-        """Write one 16-bit stereo segment from a mono float32 block."""
+        """Write one 16-bit stereo segment from a mono float32 block.
+
+        The segment lands whole: it is written under a temporary name and renamed, so
+        a reader (the mixer, or ``has`` counting files) never sees one half written.
+        """
         pcm = (np.clip(np.asarray(block, dtype=np.float32), -1.0, 1.0) * 32767.0).astype(np.int16)
-        with wave.open(str(self.directory / f"{key}.{index:04d}.wav"), "wb") as writer:
-            writer.setnchannels(2)
-            writer.setsampwidth(2)
-            writer.setframerate(int(self._meta(key)["rate"]))
-            writer.writeframes(np.repeat(pcm.reshape(-1, 1), 2, axis=1).tobytes())
+        final = self.directory / f"{key}.{index:04d}.wav"
+        temp = self.directory / f"{key}.{index:04d}.{os.getpid()}.part"
+        try:
+            with wave.open(str(temp), "wb") as writer:
+                writer.setnchannels(2)
+                writer.setsampwidth(2)
+                writer.setframerate(int(self._meta(key)["rate"]))
+                writer.writeframes(np.repeat(pcm.reshape(-1, 1), 2, axis=1).tobytes())
+            os.replace(temp, final)
+        finally:
+            temp.unlink(missing_ok=True)
 
     def has(self, key: str) -> bool:
         """Whether every segment the meta promises is on disk."""
@@ -255,12 +266,12 @@ class SegmentStore:
         return self._segments(key)
 
     def read_segment(self, key: str, index: int) -> np.ndarray:
-        """One segment as a stereo float32 array; silence when its file is missing."""
+        """One segment as a stereo float32 array; silence when its file is missing or damaged."""
         path = self.directory / f"{key}.{index:04d}.wav"
         try:
             with wave.open(str(path), "rb") as reader:
                 pcm = np.frombuffer(reader.readframes(reader.getnframes()), dtype=np.int16)
-        except OSError:
+        except (OSError, EOFError):
             return np.zeros((self.segment_frames, 2), dtype=np.float32)
         return (pcm.reshape(-1, 2).astype(np.float32)) / 32767.0
 
@@ -294,11 +305,11 @@ class SegmentStore:
                 entry.unlink(missing_ok=True)
 
     def clear(self) -> None:
-        """Delete every stem's files, the meta files included."""
+        """Delete every stem's files, the meta files and any part-written segment."""
         if not self.directory.is_dir():
             return
         for entry in self.directory.iterdir():
-            if entry.suffix in {".wav", ".json"}:
+            if entry.suffix in {".wav", ".json", ".part"}:
                 entry.unlink(missing_ok=True)
 
     def _segments(self, key: str) -> list[int]:

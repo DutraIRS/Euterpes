@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -207,6 +208,36 @@ def test_forgetting_and_clearing(cache: Path, store: SegmentStore):
     renderer.clear()
     assert not store.has("s1")
     assert renderer.frames("s1") == 0
+
+
+def test_a_segment_is_written_whole(cache: Path, store: SegmentStore):
+    """A segment lands by rename: no part-written file is left or ever counted."""
+    built = simple_score(TUNE, tempo=120)
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    key = "k" * 8
+    renderer.render(key, stem_notes(built, 0), RATE)
+    assert store.has(key)
+    assert not list(cache.glob("*.part"))
+    total = store.frames(key)
+    for segment in sorted(cache.glob(f"{key}.*.wav")):
+        index = int(segment.stem.rsplit(".", 1)[1])
+        with wave.open(str(segment), "rb") as reader:
+            promised = min(store.segment_frames, total - index * store.segment_frames)
+            assert reader.getnframes() == promised  # complete, never half written
+
+
+def test_a_damaged_segment_reads_as_silence(cache: Path, store: SegmentStore):
+    """A segment file cut short (a crash, a race) is silence, never a crash of the mixer."""
+    built = simple_score(TUNE, tempo=120)
+    renderer = StemRenderer(cache, segment_frames=store.segment_frames)
+    key = "k" * 8
+    renderer.render(key, stem_notes(built, 0), RATE)
+    only = sorted(cache.glob(f"{key}.*.wav"))[0]
+    only.write_bytes(b"")  # as a reader finds a file mid-write
+    index = int(only.stem.rsplit(".", 1)[1])
+    segment = store.read_segment(key, index)
+    assert segment.shape == (store.segment_frames, 2)
+    assert not segment.any()
 
 
 def test_a_soundfont_spec_names_its_preset():
