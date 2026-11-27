@@ -171,7 +171,7 @@ Tabs include **Score** (Instruments group: *Instruments…*, *Add instrument*, *
 - At 150 % scale no group clips or overlaps [ROADMAP UI1].
 
 ### 2.2 Read and Edit ([ADR 9](docs/adr/009-read-and-edit.md), accepted)
-**Read** (default; nothing in it can change the score): scroll, zoom; a click on a note or empty bar space puts the **playback start** there (a thin marker); **Space** plays from it; dragging across bars selects a loop; Practice works here. **Edit** (pencil toggle, key **E**, state always shown): a click selects, and **the start follows the selection**.
+**Read** (default; nothing in it can change the score): scroll, zoom; a click on a note or empty bar space puts the **playback start** there (a thin marker); **Space** plays from it; dragging across bars selects a loop; Practice works here. **Edit** (pencil toggle, key **E**, state always shown): a click selects, and **the playback start never moves in Edit** — it is placed in Read, so it is never in the way of editing.
 
 | You click (Edit) | Selects | Delete does |
 |---|---|---|

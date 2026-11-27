@@ -19,7 +19,8 @@ class ScoreState(Enum):
     READ = "read"
     """Read: default when opened. Nothing changes the score. Click sets playback start."""
     EDIT = "edit"
-    """Edit: toggled with 'E'. Click selects notes, bars, or marks; start follows selection."""
+    """Edit: toggled with 'E'. Click selects notes, bars, or marks; the playback start never
+    moves here — it is placed in Read (ADR 9 §1, amended)."""
 
 
 class SelectionKind(Enum):

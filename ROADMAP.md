@@ -55,7 +55,7 @@ The two states, the selection model and click-to-set-the-start of [ADR 9](docs/a
 UI tests prove: a piece opens in Read; **no gesture in Read changes the text** (a test over clicks, drags and keys); a
 click on a note or empty bar space moves the start marker and Space plays from it; **E** toggles Edit and the state is
 always visible; in Edit a click selects the note, the bar or the mark; Shift extends, Tab and Shift+Tab step, Esc clears;
-the status line names the selection and what Delete will do; the start follows the selection; the old Select and Write
+the status line names the selection and what Delete will do; the playback start never moves in Edit (it is placed in Read); the old Select and Write
 modes are gone; `docs/writing.md` explains it. *Effort:* agent 3–4 days.
 
 ### ED2 Placing: stamp and drag-and-drop

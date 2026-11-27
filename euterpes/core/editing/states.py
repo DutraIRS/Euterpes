@@ -83,8 +83,8 @@ class GesturePlan:
             the state or the selection forbids it.
         reason_id: Why the gesture is refused, as a status-line id the interface localises,
             or None when it is allowed.
-        sets_playback_start: Whether the playback start moves to what was clicked or
-            selected (ADR 9 §1-2).
+        sets_playback_start: Whether the playback start moves to what was clicked (Read
+            only; in Edit the playback cursor never moves — ADR 9 §1, amended).
         new_selection: Whether the gesture replaces the selection.
         extends_selection: Whether it extends the selection (Shift).
         clears_selection: Whether it clears the selection (Esc, ADR 9 §2).
@@ -120,7 +120,8 @@ def gesture_plan(
 
     Read answers only click (playback start), drag (loop), Space and E; every other gesture
     is refused with :data:`READ_ONLY` and would change nothing. In Edit the click selects
-    and the playback start follows the selection; a Change key such as Delete is refused
+    and the playback cursor never moves — it is placed in Read, so it is never in the way
+    of editing (ADR 9 §1, amended); a Change key such as Delete is refused
     with :data:`NEEDS_SELECTION` when nothing is selected (ADR 9 §2-3).
 
     Args:
@@ -170,11 +171,10 @@ def _read_plan(gesture: Gesture) -> GesturePlan:
 
 
 def _edit_plan(gesture: Gesture, selection: Selection) -> GesturePlan:
-    """Edit: a click selects, the start follows, Change keys need a selection (ADR 9 §2-3)."""
+    """Edit: a click selects, the start never moves, Change keys need a selection (ADR 9 §1-3)."""
     if gesture in (Gesture.CLICK, Gesture.SHIFT_CLICK, Gesture.TAB, Gesture.SHIFT_TAB):
         return GesturePlan(
             allowed=True,
-            sets_playback_start=True,
             new_selection=gesture is not Gesture.SHIFT_CLICK,
             extends_selection=gesture is Gesture.SHIFT_CLICK,
         )

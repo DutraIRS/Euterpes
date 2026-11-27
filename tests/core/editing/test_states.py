@@ -70,13 +70,20 @@ def test_space_and_e_are_the_only_keys_read_answers():
     assert active_keys(ScoreState.EDIT) == EDIT_KEYS
 
 
-def test_edit_click_selects_and_the_start_follows():
-    """In Edit a click selects, and the playback start follows the selection (ADR 9 §2)."""
+def test_edit_click_selects_and_the_start_never_moves():
+    """In Edit a click selects; the playback cursor never moves (ADR 9 §1, amended)."""
     plan = gesture_plan(ScoreState.EDIT, Gesture.CLICK)
     assert plan.allowed
     assert plan.new_selection
-    assert plan.sets_playback_start
+    assert not plan.sets_playback_start
     assert not plan.changes_score
+
+
+def test_no_edit_gesture_moves_the_playback_start():
+    """The start is placed in Read alone, so it is never in the way of editing (ADR 9 §1)."""
+    for gesture in EVERY_GESTURE:
+        plan = gesture_plan(ScoreState.EDIT, gesture)
+        assert not plan.sets_playback_start, gesture
 
 
 def test_shift_click_extends_and_tab_steps():
