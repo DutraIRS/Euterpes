@@ -60,7 +60,10 @@ ICON_PIXELS = 26
 """The size of a symbol's button icon, in pixels at 100 % scaling."""
 
 COMING_SOON = ("scribble",)
-"""Commands whose buttons show, greyed, until what they promise is written."""
+"""Commands whose buttons show, greyed, until what they promise are written."""
+
+BAR_AND_MOVE = ("move", "bar one", "bar all")
+"""The mouse tools that arm from the Mouse group: Move, and Bars on one staff or every staff."""
 
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
@@ -239,7 +242,12 @@ class Palette(QObject):
         self._music_font = music_font
         self._buttons: list[_SymbolButton] = []
         self._values = QButtonGroup(self)
-        self._values.setExclusive(False)
+        self._values.setExclusive(False)  # Qt's default is exclusive
+        # Not exclusive on purpose: Qt's exclusive group refuses to let its pressed button out,
+        # and disarming a value must. The staff editor presses one value in, or none.
+        tools = QButtonGroup(self)
+        tools.setExclusive(True)
+        """The five mouse tools: exactly one is pressed, the one in force (ADR 9 §3)."""
         self.tool_buttons: dict[str, QToolButton] = {}
         """The five mouse tools, by id: view, edit, move and the two Bar tools."""
         glyphs = {"view": "eye", "edit": "pencil", "move": "hand"}
@@ -269,6 +277,7 @@ class Palette(QObject):
             button.setCheckable(True)
             button.setProperty("glyph", glyphs.get(tool_id, tool_id))
             button.clicked.connect(lambda _checked=False, t=tool_id: self.tool_chosen.emit(t))
+            tools.addButton(button)
             self.tool_buttons[tool_id] = button
         self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
             (group, [self._button(symbol) for symbol in group]) for group in GROUPS
@@ -393,13 +402,18 @@ class Palette(QObject):
             armed = button.symbol.command == command
             button.setCheckable(armed)
             button.setChecked(armed)
+            # A button that stops being checkable is not repainted by itself, and would go on
+            # looking pressed in: ask for the repaint.
+            button.update()
 
     def show_tools(self, reading: bool, armed: str | None) -> None:
-        """Show which mouse tool is in force (ADR 9 §3): View or Edit, and the armed tool."""
-        self.tool_buttons["view"].setChecked(reading)
-        self.tool_buttons["edit"].setChecked(not reading)
-        for tool_id in ("move", "bar one", "bar all"):
-            self.tool_buttons[tool_id].setChecked(armed == tool_id)
+        """Show the one mouse tool in force (ADR 9 §3).
+
+        View in Read, an armed Move or Bar tool, and Edit otherwise.
+        """
+        in_force = "view" if reading else (armed if armed in BAR_AND_MOVE else "edit")
+        for tool_id, button in self.tool_buttons.items():
+            button.setChecked(tool_id == in_force)
 
     def armed(self) -> str | None:
         """The symbol shown waiting for its note, or None."""

@@ -785,9 +785,10 @@ class MainWindow(QMainWindow):
             is_armed = armed == "lyrics"
             button.setCheckable(is_armed)
             button.setChecked(is_armed)
+            button.update()  # one that stopped being checkable is not repainted by itself
 
     def _show_tool_state(self, _state: object = None) -> None:
-        """Show View or Edit pressed, and the armed tool pressed, in the Mouse group."""
+        """Show the one mouse tool in force pressed in the Mouse group (ADR 9 §3)."""
         self._palette.show_tools(self.score_state is ScoreState.READ, self._staff_editor.armed)
 
     def _sing(self, edit: TextEdit) -> None:

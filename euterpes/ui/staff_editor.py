@@ -61,7 +61,7 @@ from euterpes.core.selection import ScoreState
 from euterpes.i18n import _
 from euterpes.ui import names
 from euterpes.ui.editor import LilyPondEditor
-from euterpes.ui.palette import Palette
+from euterpes.ui.palette import BAR_AND_MOVE, Palette
 from euterpes.ui.score_view import ScoreView
 
 PREVIEW_MS = 280
@@ -190,7 +190,7 @@ class StaffEditor(QObject):
             self._disarm()
             self._flash(_("Nothing armed: a click selects; click a tool to arm it"))
             return
-        if command in ("move", "bar one", "bar all"):
+        if command in BAR_AND_MOVE:
             self._arm(command)
             return
         if command.startswith("value ") or _armable(command):
@@ -202,9 +202,11 @@ class StaffEditor(QObject):
         """Arm a tool: it stays pressed and each click applies it (ADR 9 §3)."""
         if self.state is ScoreState.READ:
             self._flash(_("Press E to change the score"))
+            self._unpress(command)
             return
         if self.locked:
             self._flash(_("Stop practicing to change the score"))
+            self._unpress(command)
             return
         self._disarm()
         self.armed = command
@@ -212,10 +214,18 @@ class StaffEditor(QObject):
         self._palette.set_armed(None)
         if command.startswith("value "):
             self._palette.set_value(int(command.split()[1]))
-        elif command not in ("move", "bar one", "bar all"):
+        elif command not in BAR_AND_MOVE:
             self._palette.set_armed(command)
         self.armed_changed.emit(command)
         self._flash(_hint(command))
+
+    def _unpress(self, command: str) -> None:
+        """Take back the button a refused click pressed in: the palette shows what is armed."""
+        if command.startswith("value "):
+            armed = self.armed or ""
+            self._palette.set_value(int(armed.split()[1]) if armed.startswith("value ") else None)
+        else:
+            self._palette.show_tools(self.state is ScoreState.READ, self.armed)
 
     def _disarm(self) -> None:
         """Stop the armed tool and clear a span's anchor; no-op when nothing is armed."""

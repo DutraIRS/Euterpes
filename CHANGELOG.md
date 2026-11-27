@@ -21,6 +21,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **One tool is armed at a time, and one is lit (ADR 9 §3, PR).** View, Edit, Move, Bar and
+  Bar (every staff) are one exclusive set in the Mouse group, and the palette keeps one symbol
+  pressed: a value, an accidental or a mark replaces the one before it, and a press on the
+  armed one frees it. Before, a symbol could stay lit after another was chosen, because Qt's
+  default button group lets no pressed button out and a button de-armed in code was not drawn
+  again, so several tools looked armed at once. A tool pressed in Read or while practising
+  does not stay lit either. To check: Write ▸ Edit, click a crotchet, then a minim, then
+  Move: Move alone is pressed, and no note value is.
 - **The tuner's strings follow the note names from the first start (PR).** With Solfège chosen
   in Options, the *Tuning for* string buttons came up as E2, A2, D3 until the option was chosen
   again: the page was built before Options were read. The tuner now names its strings again

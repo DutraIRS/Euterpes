@@ -1,0 +1,161 @@
+"""One armed tool at a time (ADR 9 §3): the mouse tools, the note values and the symbols."""
+
+from __future__ import annotations
+
+import pytest
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtTest import QTest
+
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.main_window import MainWindow
+from euterpes.ui.palette import BAR_AND_MOVE
+from euterpes.ui.ribbon import RibbonPage
+from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
+from tests.fakes import FakeClock, RecordingSynth
+
+
+@pytest.fixture
+def window(qt):
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1300, 700)
+    shown.show()
+    qt.processEvents()
+    yield shown
+    shown._session.set_text(shown._session._saved)
+    shown.close()
+
+
+class _PaintCounter(QObject):
+    """Counts how often the widget it watches is painted."""
+
+    def __init__(self, widget) -> None:
+        super().__init__()
+        self.count = 0
+        widget.installEventFilter(self)
+
+    def eventFilter(self, _watched, event):
+        self.count += event.type() is QEvent.Type.Paint
+        return False
+
+
+def _symbol(window, command):
+    return next(b for b in window._palette._buttons if b.symbol.command == command)
+
+
+def _pressed(window):
+    """Every palette button pressed in, symbols and values alike."""
+    return [b.symbol.command for b in window._palette._buttons if b.isChecked()]
+
+
+def _tools_in_force(window):
+    return [tool for tool, button in window._palette.tool_buttons.items() if button.isChecked()]
+
+
+def _press(window, qt, command):
+    """Click a palette button or a mouse tool as a user does, on the ribbon tab that holds it."""
+    button = window._palette.tool_buttons.get(command) or _symbol(window, command)
+    tabs = window._toolbar.tabs
+    page = button
+    while page is not None and not isinstance(page, RibbonPage):
+        page = page.parentWidget()
+    tabs.setCurrentIndex(next(i for i in range(tabs.count()) if window._toolbar.page(i) is page))
+    qt.processEvents()
+    assert button.isVisible(), command
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    qt.processEvents()
+
+
+def test_the_five_mouse_tools_are_mutually_exclusive(window, qt):
+    """View, Edit, Move and the two Bar tools: one is pressed, the last that was clicked."""
+    assert _tools_in_force(window) == ["view"], "a piece opens in Read"
+    for tool, in_force in (
+        ("edit", "edit"),
+        ("move", "move"),
+        ("bar one", "bar one"),
+        ("bar all", "bar all"),
+        ("edit", "edit"),
+        ("edit", "edit"),  # the one in force, again: it stays in force
+        ("bar one", "bar one"),
+        ("view", "view"),
+        ("move", "view"),  # refused in Read: View stays in force
+        ("bar all", "view"),
+        ("value 2", "view"),
+        ("sharp", "view"),
+        ("move", "view"),
+        ("edit", "edit"),
+    ):
+        _press(window, qt, tool)
+        assert _tools_in_force(window) == [in_force], tool
+        assert _pressed(window) == [], tool
+
+
+def test_a_value_an_accidental_and_a_mark_each_replace_the_one_before(window, qt):
+    """A click leaves one palette button pressed in: the last, never the one before it."""
+    _press(window, qt, "edit")
+    for command, expected in (
+        ("value 1", "value 1"),
+        ("sharp", "sharp"),
+        ("flat", "flat"),
+        ("mark staccato", "mark staccato"),
+        ("mark accent", "mark accent"),
+        ("value 2", "value 2"),
+        ("value 3", "value 3"),
+        ("move", "move"),
+        ("bar all", "bar all"),
+        ("bar all", None),  # the armed tool again lets it go
+        ("sharp", "sharp"),
+        ("sharp", None),  # ... and the accidental too
+        ("flat", "flat"),
+    ):
+        _press(window, qt, command)
+        armed = window._staff_editor.armed
+        assert armed == expected, command
+        is_symbol = armed is not None and armed not in BAR_AND_MOVE
+        assert _pressed(window) == ([armed] if is_symbol else []), command
+        is_mark = is_symbol and not armed.startswith("value ")
+        assert window._palette.armed() == (armed if is_mark else None), command
+    assert window._palette.value is None
+
+
+def test_a_tool_pressed_while_practising_leaves_the_armed_one_pressed(window, qt):
+    """Refused while practising, the click's button comes back out; the armed tool stays."""
+    editor = window._staff_editor
+    _press(window, qt, "edit")
+    _press(window, qt, "value 2")
+    editor.locked = True
+    _press(window, qt, "value 4")
+    assert _pressed(window) == ["value 2"]
+    assert window._palette.value == 2
+    _press(window, qt, "sharp")
+    assert _pressed(window) == ["value 2"]
+    _press(window, qt, "move")
+    assert _tools_in_force(window) == ["edit"]
+    editor.locked = False
+
+
+def test_a_button_that_stopped_being_armed_is_drawn_again(window, qt):
+    """A disarmed button is drawn again at once: it went on looking pressed in."""
+    _press(window, qt, "edit")
+    sharp = _symbol(window, "sharp")
+    _press(window, qt, "sharp")
+    painted = _PaintCounter(sharp)
+    qt.processEvents()
+    assert sharp.isChecked()
+    painted.count = 0
+    _press(window, qt, "flat")
+    assert not sharp.isChecked()
+    assert painted.count > 0
+
+    value = _symbol(window, "value 1")
+    _press(window, qt, "value 1")
+    painted = _PaintCounter(value)
+    qt.processEvents()
+    assert value.isChecked()
+    painted.count = 0
+    _press(window, qt, "move")
+    assert not value.isChecked()
+    assert painted.count > 0
