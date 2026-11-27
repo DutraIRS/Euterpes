@@ -181,9 +181,16 @@ class StaffEditor(QObject):
         tool ever looks at the selection (ADR 9 §3 amended). Selection commands and one-shot
         actions (repeats, clipboard) go on acting on the selection.
         """
-        if command in ("view", "edit"):
-            target = ScoreState.READ if command == "view" else ScoreState.EDIT
-            if self.state is not target:
+        if command == "view":
+            if self.state is not ScoreState.READ:
+                self.toggle_edit_state()  # to Read, which stops the armed tool (ADR 9 §3)
+            else:
+                self._disarm()  # View is the resting mode: a Bar mode gives way to it
+            return
+        if command == "edit":
+            if self.armed in ("bar one", "bar all"):
+                self._disarm()  # Edit and the Bar modes are exclusive (ADR 9 §6)
+            if self.state is not ScoreState.EDIT:
                 self.toggle_edit_state()
             return
         if command == self.armed:

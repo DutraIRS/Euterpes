@@ -227,7 +227,12 @@ class CollapseButton(QToolButton):
         shadow.setOffset(1, 1)
         shadow.setColor(QColor(0, 0, 0, 90))
         self.setGraphicsEffect(shadow)
-        sash.installEventFilter(self)
+        self._watched: list[QWidget] = []
+        node: QWidget | None = sash
+        while node is not None and node is not self.parentWidget():
+            node.installEventFilter(self)
+            self._watched.append(node)
+            node = node.parentWidget()
         self._place()
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt's names
@@ -364,6 +369,18 @@ class CollapseButton(QToolButton):
         ):
             self._place()
         return False
+    
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
+        """Ride the wall: wherever it lands, the tab pops out of it near its end, on top."""
+        if watched in self._watched and event.type() in (
+            QEvent.Type.Resize,
+            QEvent.Type.Move,
+            QEvent.Type.Show,
+            QEvent.Type.Hide,
+            QEvent.Type.ZOrderChange,
+        ):
+            self._place()
+        return False
 
     def _place(self) -> None:
         """Stand on the wall near its end: upright along the sash, lying on a strip."""
@@ -374,7 +391,8 @@ class CollapseButton(QToolButton):
         top_left = self._sash.mapTo(parent, QPoint(0, 0))
         if self._piano:
             foot = self._sash.height() - self.height()
-            corner = QPoint(top_left.x() + TAB_FOOT, top_left.y() + foot)
+            side = max(self._sash.width() - self.width() - TAB_FOOT, 0)
+            corner = QPoint(top_left.x() + side, top_left.y() + foot)
         else:
             foot = max(self._sash.height() - self.height() - TAB_FOOT, 0)
             corner = QPoint(top_left.x(), top_left.y() + foot)

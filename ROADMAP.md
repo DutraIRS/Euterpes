@@ -252,7 +252,6 @@ Not planned until after the Android alpha. Each keeps its old design in the arch
 - More practice effects.
 - Add to library the exercices from famous public domain method books (e.g., Czerny, Hanon, Burgmüller, Taffanel). The installer should ask which ones to include.
 
-## Dropped
+## Problems:
 
-- **ED9 Insert (push) mode** (2026-11-26): inserting a note in a fixed-length bar over-fills it; making room is
-  inserting whole bars (ED4). See [ADR 9](docs/adr/009-read-and-edit.md) §5.
+CollapseButton: my god what a terrible design, the element knows about the pages and its position on the page is inside the button class??? we just threw Clean Code in the trash bin. This is a terrible code small, all classes need to be rechecked and refactored because of this.
