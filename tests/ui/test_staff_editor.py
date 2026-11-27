@@ -221,10 +221,13 @@ def test_write_mode_lets_a_click_on_the_staff_write(window):
     assert _names(window)[0] != "C4"  # a new note was written
 
 
-def test_a_click_on_the_bare_staff_without_a_value_moves_the_cursor(window):
+def test_a_click_on_the_bare_staff_moves_the_cursor_in_read_but_never_in_edit(window):
     window._palette.set_value(None)
-    place = Place(system=0, staff=0, position=Fraction(1, 4), step=0)
-    window._view.place_clicked.emit(place)
+    window.toggle_edit_state()  # back to Read: a click sets where Play starts (ADR 9 §1)
+    window._view.place_clicked.emit(Place(system=0, staff=0, position=Fraction(1, 4), step=0))
+    assert window._view._cursor == Fraction(1, 4)
+    window.toggle_edit_state()  # Edit: the cursor does not get in the way of editing
+    window._view.place_clicked.emit(Place(system=0, staff=0, position=Fraction(1, 2), step=0))
     assert window._view._cursor == Fraction(1, 4)
 
 

@@ -39,9 +39,10 @@ Stop typing for a moment and the staff follows. The bottom bar plays the music y
 ### Read and Edit
 
 A piece opens in **Read**: nothing you do on the staff changes it — not a click, not a drag, not a
-key. A click on a note moves where Play starts, so you can listen from there. Press **E** to switch
-to **Edit**, where clicks select and the palette, the keys and drags change the score, and **E**
-again to return to Read. In Read a change you attempt says "Press E to change the score" in the
+key. A click on a note moves where Play starts, so you can listen from there. Press **E** or the
+pencil button beside Undo to switch to **Edit**, where clicks select and the palette, the keys and
+drags change the score, and **E** again to return to Read. The playback cursor never moves in Edit,
+so it is never in the way. In Read a change you attempt says "Press E to change the score" in the
 bottom bar.
 
 ### Select
@@ -52,7 +53,7 @@ bottom bar.
 - **Ctrl+A** selects every note and rest (*Edit ▸ Select all notes*).
 - Click on bare staff, with no note value chosen in the palette, to deselect.
 
-**Where Play starts.** While the music is stopped or paused, a click on a note, or on the bare staff when the click does not write a note (Select mode, or no note value chosen), moves the playback cursor there, and Play starts from it. The pointer shows what a click will do: a cross where it writes a note, the plain arrow everywhere else (over a note it selects; on the bare staff it moves the playback cursor). The text cursor is for text you type, never the staff.
+**Where Play starts.** In **Read**, while the music is stopped or paused, a click on a note or on the bare staff moves the playback cursor there, and Play starts from it. In **Edit** the cursor never moves: clicks select. The pointer shows what a click will do: a cross where it writes a note, the plain arrow everywhere else (over a note it selects; on the bare staff it moves the playback cursor in Read). The text cursor is for text you type, never the staff.
 
 ### Move
 

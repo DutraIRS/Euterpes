@@ -100,6 +100,9 @@ class StaffEditor(QObject):
     armed_changed = Signal(object)
     """The armed command changed (command string or None)."""
 
+    state_changed = Signal(object)
+    """The Read/Edit state changed (a ScoreState): the pencil toggle follows it."""
+
     def __init__(
         self,
         view: ScoreView,
@@ -330,6 +333,9 @@ class StaffEditor(QObject):
 
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a palette click or a drop on the selection."""
+        if self.state is ScoreState.READ and command not in _READ_SAFE:
+            self._flash(_("Press E to change the score"))
+            return
         word, _space, argument = command.partition(" ")
         if command == "toggle edit":
             self.toggle_edit_state()
@@ -366,6 +372,7 @@ class StaffEditor(QObject):
     def toggle_edit_state(self) -> None:
         """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
         self.state = ScoreState.READ if self.state is ScoreState.EDIT else ScoreState.EDIT
+        self.state_changed.emit(self.state)
         self._flash(
             _("Read: a click sets where Play starts; E edits")
             if self.state is ScoreState.READ
@@ -561,8 +568,10 @@ class StaffEditor(QObject):
         if value is None or self.mode is MouseMode.SELECT:
             self.selected = None
             self._view.select([])
-            self._view.set_cursor(place.position)
-            self.seek(place.position)  # or the next tick puts the cursor back where playback is
+            if self.state is ScoreState.READ:
+                # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
+                self._view.set_cursor(place.position)
+                self.seek(place.position)  # or the next tick puts the cursor back where playback is
             return
         self._write_at(place, Duration(value))
 
@@ -669,6 +678,10 @@ _ARMABLE = frozenset(
 _ARMABLE_WORDS = frozenset(
     {"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal", "tempo"}
 )
+
+
+_READ_SAFE = frozenset({"cancel", "previous", "next", "select all", "copy", "toggle edit"})
+"""Commands that never change the score, so Read lets them through (ADR 9 §1)."""
 
 
 def _tempo_of(argument: str) -> tuple[str, int | None]:

@@ -39,6 +39,7 @@ def test_the_window_comes_back_where_it_was(qt):
     size = first.minimumSizeHint().expandedTo(QSize(720, 640)) + QSize(10, 10)
     first.setGeometry(37, 61, size.width(), size.height())
     qt.processEvents()
+    size = first.size()  # what the window really became: the screen may have shrunk it
     first._session.set_text(first._session._saved)
     first.close()
     assert settings.get(settings.WINDOW_PLACE)

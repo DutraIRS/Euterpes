@@ -649,11 +649,13 @@ QPushButton[accent="true"] {{ background: {accent}; color: {on_accent}; border: 
 QPushButton[accent="true"]:hover {{ background: {accent_hover}; border-color: {accent_hover}; }}
 QPushButton[tone="go"], QPushButton[tone="go"]:checked {{ background: {success};
     color: {on_success}; border: 1px solid {success}; font-weight: 600; }}
-QToolButton {{ background: transparent; border: none; border-radius: 4px; padding: 4px; }}
+QToolButton {{ background: transparent; border: 2px solid transparent; border-radius: 4px;
+    padding: 4px; }}
 QToolButton[tone="heart"] {{ color: {heart}; }}
 QToolButton:hover {{ background: {hover}; }}
 QToolButton:pressed {{ background: {pressed}; }}
-QToolButton:checked {{ background: {accent_subtle}; }}
+QToolButton:checked {{ background: {accent_subtle}; border: 2px inset {accent}; }}
+QToolButton:checked:hover {{ background: {accent_subtle}; }}
 QToolButton::menu-indicator {{ image: url({images}/down.png); width: 8px; height: 8px;
     subcontrol-origin: padding; subcontrol-position: right center; }}
 QToolButton[popupMode="2"] {{ padding-right: 16px; }}

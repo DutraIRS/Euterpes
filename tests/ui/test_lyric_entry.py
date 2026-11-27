@@ -22,6 +22,7 @@ def window(qt):
     shown.resize(1200, 800)
     shown.show()
     qt.processEvents()
+    shown.toggle_edit_state()  # typing lyrics changes the score: Edit state, not Read
     yield shown
     shown._session.set_text(shown._session._saved)
     shown.close()

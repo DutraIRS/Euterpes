@@ -987,6 +987,10 @@ class MainWindow(QMainWindow):
         self._staff_editor.edited.connect(self._staff_edited)
         self._bar.problems_clicked.connect(self.next_problem)
         self._bar.play_pause.connect(self._player_toggle)
+        self._bar.edit_toggled.connect(lambda _on: self.toggle_edit_state())
+        self._staff_editor.state_changed.connect(
+            lambda state: self._bar.show_edit_state(state is ScoreState.EDIT)
+        )
         self._bar.stop.connect(self._player_stop)
         self._bar.tempo_changed.connect(lambda percent: self._player.set_rate(percent / 100))
         self._bar.metronome_toggled.connect(self._metronome.set_on)
@@ -1302,7 +1306,9 @@ class MainWindow(QMainWindow):
             return
         self._editor.select_span(event.span.start, event.span.end)
         self._view.select([event_id])
-        self._seek_unless_playing(event.onset)
+        if self.score_state is ScoreState.READ:
+            # Read: a click sets where Play starts. Edit: the cursor never moves (ADR 9 §1).
+            self._seek_unless_playing(event.onset)
 
     def _follow_text_cursor(self) -> None:
         event = self._document.event_at(self._editor.offset(self._editor.textCursor().position()))

@@ -32,7 +32,7 @@ LONG = (
 )
 
 
-def _window(qt, paper: str = "fit", size: tuple[int, int] = (1000, 600)):
+def _window(qt, paper: str = "fit", size: tuple[int, int] = (1000, 700)):
     from euterpes.ui.main_window import MainWindow
 
     settings.put(settings.SCORE_PAPER, paper)

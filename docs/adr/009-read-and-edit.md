@@ -19,7 +19,8 @@ student who imports, annotates and practises a piece (ROADMAP).
   **a click on a note or on the empty space of a bar puts the playback start there** (a thin marker); **Space**
   plays from it; dragging across bars selects a loop; Practice works here.
 - **Edit** (a pencil toggle, key **E**; the state is always shown). A click **selects**; what is selected decides
-  which commands are offered. **The playback start follows the selection.**
+  which commands are offered. **The playback cursor never moves in Edit** — it is placed in Read, so it is never
+  in the way of editing (the user, 2026-11-27, replacing "the start follows the selection").
 
 ### 2. What a click selects in Edit
 

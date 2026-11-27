@@ -80,3 +80,26 @@ def test_click_in_read_moves_start_marker(window, qt):
     qt.processEvents()
 
     assert window._player.written_position() == second_event.onset
+
+
+def test_the_pencil_shows_and_switches_the_state(window, qt):
+    """The pencil toggle is always shown and switches Read/Edit, and E moves it (ED1, ADR 9 §1)."""
+    pencil = window._bar.edit_button
+    assert pencil is not None and pencil.isCheckable()
+    assert not pencil.isChecked()
+    pencil.click()
+    qt.processEvents()
+    assert window.score_state is ScoreState.EDIT
+    assert pencil.isChecked()
+    window._view.command.emit("toggle edit")  # the E key: the pencil follows
+    qt.processEvents()
+    assert window.score_state is ScoreState.READ
+    assert not pencil.isChecked()
+
+
+def test_a_tool_pressed_in_read_says_to_press_e(window, qt):
+    """A tool pressed in Read arms nothing and says how editing is switched on (ED1)."""
+    window._palette.chosen.emit("mark staccato")
+    qt.processEvents()
+    assert window._staff_editor.armed is None
+    assert "E" in window._bar.message
