@@ -22,7 +22,7 @@ rpes-clean-code.md. then lets finish v1.0.0 features
 - ~~tuner and metronome page are 100% done~~
 - library page works, but pieces have many problems (collisions, features in the original pdf not being read by euterpes (check chopin nocturne: ~~where are the pedals of the original score???~~))
 - ~~practice page has most functionalities (do we have the midi/bluetooth integration for digital instruments? — wired yes, Bluetooth is LX3) but its design is vvery confusing~~
-![alt text](image-1.png) look at this, how should i know what the restart and metronome buttons do? the left panel is a bunch of options thrown with no internal logic or grouping. the ribbon sections are called "your part" 'the music' 'you play on'... so ugly
+~~![alt text](image-1.png) look at this, how should i know what the restart and metronome buttons do? the left panel is a bunch of options thrown with no internal logic or grouping. the ribbon sections are called "your part" 'the music' 'you play on'... so ugly~~
 - write page is correct, we just need to correct the ugly icons, fix ~~legato~~ and other tools' behaviour. then, we need to fix the instruments part. then we need to make the option to add freehand scribbles, add a short arbitrary latex or text section (like a paragraph), add the chord accompaniements above the staff (things like Am7). ~~add dedicatory field to "titles"~~. make the bar manipulation tools intuitive and user-friendly.
 - ~~while on view mode, clicking a tool activates edit mode. drag-and-dropping a tool should also do that. eg, in view mode, drag a staccato mark to a note.~~
 - ~~repeat bars (lower bar) should be the only tool to accept both select first, click tool and click tool, select first interactions.~~

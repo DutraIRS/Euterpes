@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterable
 from fractions import Fraction
 
 from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
 from euterpes.core.duration import Duration
@@ -165,14 +166,24 @@ class StaffEditor(QObject):
         view.command.connect(self.command)
         view.writes_on_rests = self._writes
         view.move_armed = lambda: self.armed == "move"
+        view.bar_armed = lambda: self.armed in ("bar one", "bar all")
         view.span_waiting = lambda: self.anchor is not None
-        view.pointer_miniature = self._palette.miniature
+        view.pointer_miniature = self._miniature
         palette.chosen.connect(self.tool)
         palette.tool_chosen.connect(self.tool)
 
     def _writes(self) -> bool:
         """Whether a click writes a note: Edit state, the value tool armed, no practice going."""
         return self.state is ScoreState.EDIT and self._palette.value is not None and not self.locked
+
+    def _miniature(self, ratio: float) -> QPixmap | None:
+        """The armed tool's icon at the pointer, but not for the hand and the Bar tools.
+
+        Those two change the mouse cursor into a hand instead, so no ghost rides below it.
+        """
+        if self.armed in BAR_AND_MOVE:
+            return None
+        return self._palette.miniature(ratio)
 
     # Arming (ADR 9 §3: the selection never wins) ----------------------------------------------
 

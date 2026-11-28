@@ -44,6 +44,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
     ]
     assert _captions(ribbon, 0) == [
         "Mouse",
+        "Bars",
         "Note",
         "Rests",
         "Accidentals",

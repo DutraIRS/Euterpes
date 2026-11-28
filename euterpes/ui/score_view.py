@@ -259,6 +259,7 @@ class ScoreView(QWidget):
         self.writes_on_rests: Callable[[], bool] = lambda: False
         """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
         self.move_armed: Callable[[], bool] = lambda: False
+        self.bar_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
         self.span_waiting: Callable[[], bool] = lambda: False
         """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
@@ -1304,6 +1305,12 @@ class ScoreView(QWidget):
         if self.span_waiting():
             # A span tool's first click set an anchor: the cross says it waits for the second.
             return Qt.CursorShape.CrossCursor
+        if self.move_armed():
+            # The Move tool is a grabby hand over the whole score, no icon under the mouse.
+            return Qt.CursorShape.OpenHandCursor
+        if self.bar_armed():
+            # A Bar tool points with a hand at the bar it will act on.
+            return Qt.CursorShape.PointingHandCursor
         found = self._to_layout(point) if self._layout is not None else None
         if found is None or self._layout is None:
             return None

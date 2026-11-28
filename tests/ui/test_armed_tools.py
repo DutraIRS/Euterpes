@@ -122,9 +122,28 @@ def test_the_armed_tool_is_carried_at_the_pointer(window, qt):
     qt.processEvents()
     assert view._pointer_at == QPointF(300, 200)
     _press(window, qt, "move")
-    assert view.pointer_miniature(1.0) is not None, "the Move hand is carried too"
+    assert view.pointer_miniature(1.0) is None, (
+        "the hand changes the cursor, no icon rides below it"
+    )
+    _press(window, qt, "bar one")
+    assert view.pointer_miniature(1.0) is None, "the Bar tools carry a hand cursor, no icon"
     view.leaveEvent(QEvent(QEvent.Type.Leave))
     assert view._pointer_at is None
+
+
+def test_the_hand_and_the_bar_tools_are_a_hand_cursor(window, qt):
+    """Move arms a grabby hand over the whole score; a Bar tool points with a hand."""
+    view = window._view
+    point = QPointF(400.0, 250.0)
+    assert view.hover_shape(point) is None
+    _press(window, qt, "move")
+    assert view.hover_shape(point) is Qt.CursorShape.OpenHandCursor
+    _press(window, qt, "bar one")
+    assert view.hover_shape(point) is Qt.CursorShape.PointingHandCursor
+    _press(window, qt, "bar all")
+    assert view.hover_shape(point) is Qt.CursorShape.PointingHandCursor
+    _press(window, qt, "view")
+    assert view.hover_shape(point) is None
 
 
 def test_a_value_an_accidental_and_a_mark_each_replace_the_one_before(window, qt):

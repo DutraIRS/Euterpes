@@ -55,6 +55,7 @@ GLYPHS = {
 }
 
 FLUENT = {
+    "hand": "hand",
     "new": "add_20_regular",
     "open": "folder_open_20_regular",
     "save": "save_20_regular",
@@ -235,39 +236,51 @@ def _eye(painter: QPainter, size: int) -> None:
     painter.restore()
 
 
-def _hand(painter: QPainter, size: int) -> None:
-    """The Move tool: a grabby hand (ADR 9 §3)."""
-    s = size / 20
-    palm = QPainterPath(QPointF(6 * s, 18 * s))
-    palm.lineTo(QPointF(4.5 * s, 11 * s))
-    palm.cubicTo(QPointF(4.5 * s, 9.5 * s), QPointF(6.5 * s, 9.5 * s), QPointF(6.5 * s, 11 * s))
-    palm.lineTo(QPointF(6.5 * s, 6 * s))
-    for x in (9, 11.5):
-        palm.cubicTo(QPointF(x * s, 5 * s), QPointF(x * s, 5 * s), QPointF(x * s, 6 * s))
-        palm.lineTo(QPointF(x * s, 11 * s))
-        palm.lineTo(QPointF(x * s, 6 * s))
-    palm.cubicTo(QPointF(14 * s, 5.6 * s), QPointF(14 * s, 5.6 * s), QPointF(14 * s, 6.6 * s))
-    palm.lineTo(QPointF(14 * s, 12 * s))
-    wrist = (QPointF(17 * s, 12.5 * s), QPointF(16.5 * s, 15.5 * s), QPointF(13.5 * s, 17.5 * s))
-    palm.cubicTo(*wrist)
-    palm.lineTo(QPointF(6 * s, 18 * s))
-    painter.drawPath(palm)
-
-
 def _bar_lines(painter: QPainter, size: int, staves: int) -> None:
-    """The Bar tools: a bar rectangle on one staff line, or across two (ADR 9 §6)."""
+    """The Bar tools: staff lines, a clef and the barline, one staff or two (the sketch's motif)."""
     s = size / 20
-    tops = [6 * s] if staves == 1 else [4 * s, 12 * s]
+    tops = [5 * s] if staves == 1 else [2.5 * s, 11.5 * s]
+    thin = QPen(
+        painter.pen().color(), max(0.8, size / 30), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap
+    )
+    bold = painter.pen()
     for top in tops:
-        for i in range(3):
-            y = top + i * 2.4 * s
-            painter.drawLine(QPointF(2.5 * s, y), QPointF(17.5 * s, y))
-    bottom = tops[0] + 4.8 * s if staves == 1 else tops[-1] + 4.8 * s
-    painter.save()
-    painter.setBrush(painter.pen().color())
-    painter.drawRect(QRectF(7 * s, tops[0] + 1.2 * s, 6 * s, bottom - tops[0] - 1.2 * s))
-    painter.restore()
+        painter.setPen(thin)
+        for i in range(5):
+            y = top + i * 1.2 * s
+            painter.drawLine(QPointF(6.5 * s, y), QPointF(17.5 * s, y))
+        _clef(painter, size, 9.0, top + 2.4 * s, 1.3)
+        painter.setPen(bold)
+        painter.drawLine(QPointF(5.4 * s, top), QPointF(5.4 * s, top + 4.8 * s))
+        painter.drawLine(QPointF(3.6 * s, top), QPointF(3.6 * s, top + 4.8 * s))
+        painter.drawLine(QPointF(3.6 * s, top), QPointF(4.7 * s, top))
+        painter.drawLine(QPointF(3.6 * s, top + 4.8 * s), QPointF(4.7 * s, top + 4.8 * s))
 
+
+def _clef(painter: QPainter, size: int, x: float, centre: float, spread: float) -> None:
+    """A simplified treble clef, one sweeping curve like the sketch's."""
+    s = size / 20
+    path = QPainterPath(QPointF((x + 0.9 * spread) * s, (centre - 3.1 * spread) * s))
+    path.cubicTo(
+        QPointF((x + 2.2 * spread) * s, (centre - 1.8 * spread) * s),
+        QPointF((x + 0.2 * spread) * s, (centre - 1.6 * spread) * s),
+        QPointF((x + 0.2 * spread) * s, (centre - 0.4 * spread) * s),
+    )
+    path.cubicTo(
+        QPointF((x + 0.2 * spread) * s, (centre + 0.7 * spread) * s),
+        QPointF((x - 1.2 * spread) * s, (centre + 0.9 * spread) * s),
+        QPointF((x - 1.0 * spread) * s, (centre + 1.9 * spread) * s),
+    )
+    path.cubicTo(
+        QPointF((x - 0.8 * spread) * s, (centre + 2.9 * spread) * s),
+        QPointF((x + 1.1 * spread) * s, (centre + 2.2 * spread) * s),
+        QPointF((x + 1.3 * spread) * s, (centre + 3.0 * spread) * s),
+    )
+    painter.drawPath(path)
+
+
+FILE_FIRST = {"hand"}
+"""Icons whose bundled SVG wins over a drawn one: the hand is the user's own artwork."""
 
 DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "lyrics": _lyrics,
@@ -281,7 +294,6 @@ DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "piano": _piano,
     "composition": _composition,
     "eye": _eye,
-    "hand": _hand,
     "bar one": lambda painter, size: _bar_lines(painter, size, 1),
     "bar all": lambda painter, size: _bar_lines(painter, size, 2),
 }
@@ -313,6 +325,9 @@ def _pixmap(name: str, colour: str, size: int, ratio: float) -> QPixmap:
 
 
 def _draw(painter: QPainter, name: str, colour: QColor, size: int) -> None:
+    if name in FILE_FIRST and _fluent_file(name, size) is not None:
+        _draw_fluent(painter, name, colour, size)
+        return
     if name in DRAWN:
         painter.setPen(_pen(colour, size))
         painter.setBrush(Qt.BrushStyle.NoBrush)

@@ -71,7 +71,9 @@ disagree about the tools.
 **How you can tell.** Armed tools stay pressed and the pointer carries their miniature; selection
 commands are flat buttons that act at once. A **hint line under the ribbon** states what is in force:
 *"Placing: staccato — click notes to mark · hand: choose Select or press Esc"*, or, with a selection,
-what the commands will do.
+what the commands will do. (Amended 2026-11-28: the Move tool and the Bar tools carry **no miniature** —
+they change the mouse cursor into a hand instead, the Move tool an open hand, the Bar tools a pointing
+hand, over the whole score.)
 
 ### 4. Placing: one clear way, two ways to do it
 

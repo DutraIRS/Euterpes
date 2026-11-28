@@ -29,6 +29,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+### Changed
+
+- **The Move and Bar tools look like themselves.** The Move tool carries the hand you drew
+  (the SVG from the repo root, bundled and tinted by the theme), and the Bar tools' buttons
+  draw a staff with its clef, bracket and barline — one staff, or two — after your sketch.
+  They sit in their own small **Bars** group on the Write tab, no longer large beside View and
+  Edit; armed, they change the mouse into a hand over the score instead of riding an icon
+  under it, and so does the Move tool.
 - **The Practice panel reads top to bottom.** What the score shows of your playing, then the
   bars that repeat, then whether to keep the run — each under its own heading — and only then
   Start, the result and the suggestions; the record row sat under the buttons before.
