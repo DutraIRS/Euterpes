@@ -1,4 +1,4 @@
-"""The title, subtitle and composer, changed in the text's header as one edit."""
+"""The dedication, title, subtitle and composer, changed in the text's header as one edit."""
 
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.header_edits import set_titles
@@ -17,6 +17,13 @@ def test_a_string_field_has_its_string_replaced():
     new = _changed(text, title="New song")
     assert '  title = "New song"\n  composer = "Anon"' in new
     assert parse(new).score.header_field("title") == "New song"
+
+
+def test_the_dedication_joins_the_fields_the_dialog_changes():
+    text = '\\header {\n  title = "Song"\n}\n' + MUSIC
+    new = _changed(text, dedication="To Clara")
+    assert '  title = "Song"\n  dedication = "To Clara"' in new
+    assert parse(new).score.header_field("dedication") == "To Clara"
 
 
 def test_a_missing_field_is_added_to_the_header():

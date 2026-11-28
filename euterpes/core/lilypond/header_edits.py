@@ -1,4 +1,4 @@
-r"""The title, subtitle and composer, changed in the ``\header`` of the text as one edit.
+r"""The dedication, title, subtitle and composer, changed in the ``\header`` of the text as one edit.
 
 A field written as a string has its string replaced. A field written as ``\markup`` (a picture
 over the composer's name) keeps its markup: only the string that holds its words changes. A
@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from euterpes.core.lilypond.editing import TextEdit, quoted
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 
-TITLE_FIELDS = ("title", "subtitle", "composer")
+TITLE_FIELDS = ("dedication", "title", "subtitle", "composer")
 """The fields of the header changed from the interface, in the order they are written."""
 
 

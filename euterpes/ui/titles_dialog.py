@@ -1,4 +1,4 @@
-"""The Titles dialog: the score's title, subtitle and composer, written into its header."""
+"""The Titles dialog: the score's dedication, title, subtitle and composer, written into its header."""
 
 from __future__ import annotations
 
@@ -10,11 +10,16 @@ from euterpes.core.lilypond.header_edits import TITLE_FIELDS
 from euterpes.i18n import N_, _
 from euterpes.ui.symbol_picker import with_picker
 
-LABELS = {"title": N_("Title"), "subtitle": N_("Subtitle"), "composer": N_("Composer")}
+LABELS = {
+    "dedication": N_("Dedication"),
+    "title": N_("Title"),
+    "subtitle": N_("Subtitle"),
+    "composer": N_("Composer"),
+}
 
 
 class TitlesDialog(QDialog):
-    """Asks for the title, the subtitle and the composer, filled in with the current ones."""
+    """Asks for the dedication, the title, the subtitle and the composer, filled in with the current ones."""
 
     def __init__(self, current: Mapping[str, str], parent: QWidget | None = None) -> None:
         super().__init__(parent)

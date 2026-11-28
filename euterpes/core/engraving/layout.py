@@ -454,7 +454,7 @@ def _system(
 
 
 def _header(score: Score, options: LayoutOptions) -> list[Primitive]:
-    """A dedication's picture on top, then the title in the middle and the composer on the right."""
+    """A dedication's picture or words on top, then the title in the middle and the composer on the right."""
     middle = options.width / 2 + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
     picture = _dedication_picture(score, middle)
     items = _titles(score, options, middle)
@@ -485,6 +485,12 @@ ASCENT, DESCENT = 0.8, 0.25
 TITLE_BASELINE = 3.5
 """Where the title's baseline stands under the top of the header, in staff spaces."""
 
+DEDICATION_SIZE = 1.6
+"""The size of the dedication over the title, in staff spaces."""
+
+DEDICATION_BASELINE = 1.4
+"""Where the dedication's baseline stands under the top of the header, in staff spaces."""
+
 
 def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primitive]:
     """The title, the subtitle under it and the composer's name on the right, under both.
@@ -494,8 +500,16 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
     """
     items: list[Primitive] = []
     y, size = TITLE_BASELINE - TITLE_SIZE * ASCENT, 0.0  # the foot of what is set so far
+    dedication = score.header_field("dedication")
+    if dedication:
+        y, size = DEDICATION_BASELINE, DEDICATION_SIZE
+        items.append(Text(middle, y, dedication, DEDICATION_SIZE, Anchor.CENTRE))
     if score.title:
-        y, size = TITLE_BASELINE, TITLE_SIZE
+        if dedication:
+            y = y + size * DESCENT + options.title_gap + TITLE_SIZE * ASCENT
+        else:
+            y = TITLE_BASELINE
+        size = TITLE_SIZE
         items.append(Text(middle, y, score.title, TITLE_SIZE, Anchor.CENTRE, TextStyle.BOLD))
     subtitle = score.header_field("subtitle")
     if subtitle:
@@ -543,7 +557,11 @@ def _pictured_composer(
 
 def _title_lines(score: Score) -> list[tuple[str, float]]:
     """The title and the subtitle that are written, with their sizes."""
-    lines = [(score.title, TITLE_SIZE), (score.header_field("subtitle"), SUBTITLE_SIZE)]
+    lines = [
+        (score.header_field("dedication"), DEDICATION_SIZE),
+        (score.title, TITLE_SIZE),
+        (score.header_field("subtitle"), SUBTITLE_SIZE),
+    ]
     return [(words, size) for words, size in lines if words]
 
 

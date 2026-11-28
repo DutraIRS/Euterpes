@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **A dedication field in the Titles dialog.** The dedication is asked for, written into the
+  header as one Undo step, and drawn: its words stand over the title, its picture above them,
+  in Euterpes' engraver and in the LilyPond PDF. The library's Chopin ("A M.me Marie Pleyel")
+  and Rachmaninoff ("to Mr. Anton Arensky") show theirs again; their golden engraving digests
+  are updated with the change.
 - **Library pieces carry a page mark.** \U0001F4C3 stands before a piece's title in the tree,
   so pieces and categories tell themselves apart at a glance; Rename and Remove strip the
   mark before they use the title.
