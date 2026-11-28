@@ -63,4 +63,4 @@ def test_the_titles_boxes_have_the_grid_too(qt):
 
     dialog = TitlesDialog({"title": "Song"})
     buttons = [b for b in dialog.findChildren(symbol_picker.QToolButton) if hasattr(b, "picker")]
-    assert len(buttons) == 3  # title, subtitle and composer
+    assert len(buttons) == 4  # dedication, title, subtitle and composer
