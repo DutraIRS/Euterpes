@@ -21,6 +21,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The library's Chopin has its pedal back.** The Nocturne op. 9 No. 2 wrote Pedal. and *
+  as print markup, which nothing but the printed page could see; it now writes real sustain
+  events (145 of them), so the signs draw in Euterpes' engraver, the LilyPond PDF keeps them,
+  and playback takes the pedal down and up as the score asks. The piece's golden engraving
+  digest is updated with the change.
 - **The Sound page's delay row says what it does.** "Picture behind the sound" is now
   "Delay the cursor to match the sound": the moving cursor can run ahead of what you hear
   when the audio lags, and the delay waits so the cursor meets the sound.

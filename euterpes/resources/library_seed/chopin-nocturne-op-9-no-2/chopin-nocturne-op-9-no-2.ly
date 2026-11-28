@@ -55,11 +55,8 @@ grc = ^\markup{\column {\center-align { \lower #6.5 {\finger"12121"} \tiny \lowe
 %%%Simboli dentro la legatura%%%
  sot = \override Script.avoid-slur = #'inside
  
-%%%Pedale giù Markup%%%
-ped = _\markup \small {\hspace #-1.0 \musicglyph  "pedal.Ped" \hspace #-1.0 "."} 
+%%%Pedale: \sustainOn takes it down, \sustainOff lifts it (was print markup)%%%
 
-%%%Pedale su Markup%%%
-pes = _\markup \small {\hspace #-1.0 \musicglyph "pedal.*"}
 
 %%%Diteggiatura supplementare Markup%%%
 uno = \markup { \finger "1" }
@@ -206,76 +203,76 @@ bf8-4 [ af c, d-3)]} \cadenzaOff \bar "|" \normalsize		%32
        \partial 8 r8	
 	   
  
-ef,-.\ped  <g' ef'>  ( <bf ef  g>)\pes  ef,-.\ped <af d> (<cf d af'>)\pes  ef,,-.\ped <g' ef'> (<bf ef g>)\pes d,,-.\ped  <g' ef'> (<bf ef g>)\pes	%1
+ef,-.\sustainOn  <g' ef'>  ( <bf ef  g>)\sustainOff  ef,-.\sustainOn <af d> (<cf d af'>)\sustainOff  ef,,-.\sustainOn <g' ef'> (<bf ef g>)\sustainOff d,,-.\sustainOn  <g' ef'> (<bf ef g>)\sustainOff	%1
 	   
-c,,-.\ped <g'' e'> (<bf e g>)\pes   c,-.\ped <g' e'> (<c e bf'>)\pes f,,-.\ped <f' df'> (<bf df e!>)\pes  f,-.\ped <f' c'> (<af c f>)\pes	%2
+c,,-.\sustainOn <g'' e'> (<bf e g>)\sustainOff   c,-.\sustainOn <g' e'> (<c e bf'>)\sustainOff f,,-.\sustainOn <f' df'> (<bf df e!>)\sustainOff  f,-.\sustainOn <f' c'> (<af c f>)\sustainOff	%2
 	   
-bf,-.\ped <f' d'!> (<bf d af'>)\pes b,-.\ped <g' f'> (<d' f g>)\pes c,-.\ped <g' ef'> (<c ef g>)\pes a,-.\ped <gf' ef'> (<c ef gf>)\pes	%3
+bf,-.\sustainOn <f' d'!> (<bf d af'>)\sustainOff b,-.\sustainOn <g' f'> (<d' f g>)\sustainOff c,-.\sustainOn <g' ef'> (<c ef g>)\sustainOff a,-.\sustainOn <gf' ef'> (<c ef gf>)\sustainOff	%3
 		
-bf,-.\ped <f' ef'> (<bf ef af!>)\pes   bf,,-.\ped  <f'' d'> (<bf af'>)\pes  ef,,-.\ped   <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)	%4
+bf,-.\sustainOn <f' ef'> (<bf ef af!>)\sustainOff   bf,,-.\sustainOn  <f'' d'> (<bf af'>)\sustainOff  ef,,-.\sustainOn   <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)	%4
 		
-ef,-. <g ef'>  (<bf ef g>)\pes \once \override TextScript.extra-offset = #'( 0.0 . 3.0 ) ef,-.\ped <af d> (<cf d af'>)\pes ef,-.\ped <g ef'> (<bf ef g>)\pes \once \override TextScript.extra-offset = #'(0.0 . 2.0 )d,-.\ped <g ef'> (<bf ef g>)\pes %5
+ef,-. <g ef'>  (<bf ef g>)\sustainOff \once \override TextScript.extra-offset = #'( 0.0 . 3.0 ) ef,-.\sustainOn <af d> (<cf d af'>)\sustainOff ef,-.\sustainOn <g ef'> (<bf ef g>)\sustainOff \once \override TextScript.extra-offset = #'(0.0 . 2.0 )d,-.\sustainOn <g ef'> (<bf ef g>)\sustainOff %5
 		
-c,-.\ped <g' e'> (<bf e g>) c,-. <g' e'> (<c e bf'>)\pes f,,-.\ped <f' df'> (\once \override TextScript.extra-offset = #'( 0.0 . 2.0 ) <bf df e!>)\pes \once \override TextScript.extra-offset = #'( 0.0 . 3.0 ) f,-.\ped <f' c'> ( \once \override TextScript.extra-offset = #'( 0.0 . 2.0 ) <af c f>)\pes	%6
+c,-.\sustainOn <g' e'> (<bf e g>) c,-. <g' e'> (<c e bf'>)\sustainOff f,,-.\sustainOn <f' df'> (\once \override TextScript.extra-offset = #'( 0.0 . 2.0 ) <bf df e!>)\sustainOff \once \override TextScript.extra-offset = #'( 0.0 . 3.0 ) f,-.\sustainOn <f' c'> ( \once \override TextScript.extra-offset = #'( 0.0 . 2.0 ) <af c f>)\sustainOff	%6
 		
- bf,-.\ped <f' d'!> (<bf d af'>\pes) b,-.\ped <g' f'> (<d' f g>)\pes c,-.\ped <g' ef'> (<c ef g>)\pes a,-.\ped <gf' ef'> (<c ef gf>)\pes	%7
+ bf,-.\sustainOn <f' d'!> (<bf d af'>\sustainOff) b,-.\sustainOn <g' f'> (<d' f g>)\sustainOff c,-.\sustainOn <g' ef'> (<c ef g>)\sustainOff a,-.\sustainOn <gf' ef'> (<c ef gf>)\sustainOff	%7
 		
-bf,-.\ped <f' ef'> (<bf ef af!>)\pes  bf,,-.\ped <f'' d'> (<bf af'>)\pes  ef,,-.\ped  <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\pes	%8
+bf,-.\sustainOn <f' ef'> (<bf ef af!>)\sustainOff  bf,,-.\sustainOn <f'' d'> (<bf af'>)\sustainOff  ef,,-.\sustainOn  <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\sustainOff	%8
 		
-bf,-.\ped <f' d'> (<bf d f>) bf,-. <f' d'> (<bf d f>)\pes a,-.\ped <f' c'> (<c' f>) a,-. <f' c'> (<c' f>)\pes	%9
+bf,-.\sustainOn <f' d'> (<bf d f>) bf,-. <f' d'> (<bf d f>)\sustainOff a,-.\sustainOn <f' c'> (<c' f>) a,-. <f' c'> (<c' f>)\sustainOff	%9
 		
-af,!-.\ped <ef' c'> (<af c ef>) af,,-. <ef'' cf'> (<af cf ef>)\pes ef,-.\ped  <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\pes %10
+af,!-.\sustainOn <ef' c'> (<af c ef>) af,,-. <ef'' cf'> (<af cf ef>)\sustainOff ef,-.\sustainOn  <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\sustainOff %10
 
-e,,-.\ped <e' df'> (<bf' df g>)\pes e,,-.\ped <e' c'> (<bf' c g'>)\pes f,-.\ped <f' ef'!> (<c' ef f>)\pes g,-.\ped <g' d'!> (<bf d g>)\pes	%11
+e,,-.\sustainOn <e' df'> (<bf' df g>)\sustainOff e,,-.\sustainOn <e' c'> (<bf' c g'>)\sustainOff f,-.\sustainOn <f' ef'!> (<c' ef f>)\sustainOff g,-.\sustainOn <g' d'!> (<bf d g>)\sustainOff	%11
 
-c,,-.\ped <g'' ef'> (<c ef g>)\pes f,,-.\ped <f' ef'> (<c' ef f>)\pes <bf d>-. (<a ds>-. gs-. g-. <f c' ef!>-. <bf f'>-.)	%12
+c,,-.\sustainOn <g'' ef'> (<c ef g>)\sustainOff f,,-.\sustainOn <f' ef'> (<c' ef f>)\sustainOff <bf d>-. (<a ds>-. gs-. g-. <f c' ef!>-. <bf f'>-.)	%12
 
-ef,,-.\ped <g' ef'> (<bf ef g>)\pes ef,-. <af d> (<bf d af'>) ef,-. <g ef'> (<bf g'>) d,-. <g ef'> (<bf ef g>)	%13
+ef,,-.\sustainOn <g' ef'> (<bf ef g>)\sustainOff ef,-. <af d> (<bf d af'>) ef,-. <g ef'> (<bf g'>) d,-. <g ef'> (<bf ef g>)	%13
 
 c,-. <g' e'> (<bf e g>) c,-. <g' e'> (<c e bf'>) f,,-. <f' df'> (<bf df e!>) f,-. <f' c'> (<af c f>)	%14
 
-bf,-.\ped <f' d'!> (<bf d af'>)\pes b,-.\ped <g' f'>  (<d' f g>)\pes c,-.\ped <g' ef'> (<c ef g>)\pes a,-.\ped <gf' ef'> (<c ef gf>)\pes	%15
+bf,-.\sustainOn <f' d'!> (<bf d af'>)\sustainOff b,-.\sustainOn <g' f'>  (<d' f g>)\sustainOff c,-.\sustainOn <g' ef'> (<c ef g>)\sustainOff a,-.\sustainOn <gf' ef'> (<c ef gf>)\sustainOff	%15
 
-bf,-. <f' ef'> (<bf ef af!>) bf,,-.\ped <f'' d'>\pes (<bf d af'>) ef,,-.\ped <g' ef'> (<bf g'>)\pes   ef,-. <g ef'> (<bf g'>)	%16
+bf,-. <f' ef'> (<bf ef af!>) bf,,-.\sustainOn <f'' d'>\sustainOff (<bf d af'>) ef,,-.\sustainOn <g' ef'> (<bf g'>)\sustainOff   ef,-. <g ef'> (<bf g'>)	%16
 
 bf,-. <f' d'> (<bf d f>) bf,-. <f' d'> (<bf d f>) a,-. <f' c'> (<c' f>) a,-. <f' c'> (<c' f>)	%17
 
-af,!-. <ef' c'> (<af c ef>)	af,,-.\ped <ef'' cf'> (<af cf ef>)\pes ef,-. <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)	%18
+af,!-. <ef' c'> (<af c ef>)	af,,-.\sustainOn <ef'' cf'> (<af cf ef>)\sustainOff ef,-. <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)	%18
 
-e,,-.\ped <e'! df'> (<bf' df g>)\pes e,,-. <e' c'> (<bf' c g'>) f,-.\ped <f' ef'!> (<c' ef a>)\pes g,-.\ped <g' d'> (<bf d bf'>)\pes	%19
+e,,-.\sustainOn <e'! df'> (<bf' df g>)\sustainOff e,,-. <e' c'> (<bf' c g'>) f,-.\sustainOn <f' ef'!> (<c' ef a>)\sustainOff g,-.\sustainOn <g' d'> (<bf d bf'>)\sustainOff	%19
 
-c,,-.\ped <g'' ef'> (<c ef g>)\pes f,,-. <f' ef'> (<c' ef f>) <bf d>-. (<a ds>-. gs-. g-. <f c' ef!>-. <bf f'>-.)	%20
+c,,-.\sustainOn <g'' ef'> (<c ef g>)\sustainOff f,,-. <f' ef'> (<c' ef f>) <bf d>-. (<a ds>-. gs-. g-. <f c' ef!>-. <bf f'>-.)	%20
 
-ef,,-.\ped <g' ef'> (<bf ef g>)\pes ef,-. <af d> (<bf d af'>) ef,-. <g ef'> (<bf ef g>) d,-. <g ef'> (<bf ef g>)	%21
+ef,,-.\sustainOn <g' ef'> (<bf ef g>)\sustainOff ef,-. <af d> (<bf d af'>) ef,-. <g ef'> (<bf ef g>) d,-. <g ef'> (<bf ef g>)	%21
 
 c,-. <g' e'> (<bf e g>) c,-. <g' e'> (<c e bf'>) f,,-. <f' bf df> (<bf df e!>) f,-. <f' c'> (<af c f>)	%22
 
 bf,-. <f' d'!> (<bf d af'>) b,-. <g' f'>  (<d' f g>) c,-. <g' ef'> (<c ef g>) a,-. <gf' ef'> (<c ef gf>)	%23
 
-bf,-. <f' ef'> (<bf ef af!>) bf,,-.\ped <f'' d'> (<bf d af'>)\pes ef,,-.\ped <g' ef'> (<bf ef g>)\pes   ef,-. <g ef'> (<bf ef g>)	%24
+bf,-. <f' ef'> (<bf ef af!>) bf,,-.\sustainOn <f'' d'> (<bf d af'>)\sustainOff ef,,-.\sustainOn <g' ef'> (<bf ef g>)\sustainOff   ef,-. <g ef'> (<bf ef g>)	%24
 
-ef,,-.\ped <af' cf ef> (<cf ef af>) ef,-. <af cf ef> (<cf ef af>)\pes ef,,-.\ped <g' ef'> (<bf ef g>)  ef,-. <g ef'> (<bf ef g>)\pes	%25
+ef,,-.\sustainOn <af' cf ef> (<cf ef af>) ef,-. <af cf ef> (<cf ef af>)\sustainOff ef,,-.\sustainOn <g' ef'> (<bf ef g>)  ef,-. <g ef'> (<bf ef g>)\sustainOff	%25
 
-ef,,-.\ped <af' cf ef> (<cf ef af>) ef,-. <af cf ef> (<cf ef af>)\pes ef,,-.\ped <g' bf ef> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\pes	%26
+ef,,-.\sustainOn <af' cf ef> (<cf ef af>) ef,-. <af cf ef> (<cf ef af>)\sustainOff ef,,-.\sustainOn <g' bf ef> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\sustainOff	%26
 
-ef,-.\ped <f d'> (<bf af'!>) ef,-. <f d'> (<bf af'>)\pes ef,-.\ped <g ef'> (<bf g'>)\pes a,-.\ped <f' ef'> (<c' ef f>)\pes	%27
+ef,-.\sustainOn <f d'> (<bf af'!>) ef,-. <f d'> (<bf af'>)\sustainOff ef,-.\sustainOn <g ef'> (<bf g'>)\sustainOff a,-.\sustainOn <f' ef'> (<c' ef f>)\sustainOff	%27
 
-bf,-.\ped <f' ef'> (<bf ef af!>)\pes bf,,-.\ped <f'' d'> (<bf d af'>)\pes ef,,-.\ped <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\pes 	%28
+bf,-.\sustainOn <f' ef'> (<bf ef af!>)\sustainOff bf,,-.\sustainOn <f'' d'> (<bf d af'>)\sustainOff ef,,-.\sustainOn <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\sustainOff 	%28
 
-af,,-.\ped <ef'' af cf> <af cf ef> <cf ef af> <af cf ef> <ef af cf>\pes ef,-.\ped <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\pes	%29
+af,,-.\sustainOn <ef'' af cf> <af cf ef> <cf ef af> <af cf ef> <ef af cf>\sustainOff ef,-.\sustainOn <g' ef'> (<bf ef g>) ef,-. <g ef'> (<bf ef g>)\sustainOff	%29
 
-af,,-.\ped <ef'' af cf> <af cf ef> <ef af cf> <af cf ef> <ef af cf> ef,-.\ped <g' ef'> (<bf ef g>)\pes a,\ped <f' ef'> <cf' ef f>\pes	%30
+af,,-.\sustainOn <ef'' af cf> <af cf ef> <ef af cf> <af cf ef> <ef af cf> ef,-.\sustainOn <g' ef'> (<bf ef g>)\sustainOff a,\sustainOn <f' ef'> <cf' ef f>\sustainOff	%30
 
-bf,-.\ped <f' bf ef> (<bf ef af!>)\pes b,-.\ped <g' f'> (<d' f g>)\pes c,-. <g' ef'> (<c g'>) a,-.\ped
-<<{ \oneVoice \stemUp <c' ef>8  <c ef f>\pes }
+bf,-.\sustainOn <f' bf ef> (<bf ef af!>)\sustainOff b,-.\sustainOn <g' f'> (<d' f g>)\sustainOff c,-. <g' ef'> (<c g'>) a,-.\sustainOn
+<<{ \oneVoice \stemUp <c' ef>8  <c ef f>\sustainOff }
 \\
 { \voiceTwo  f,4} >>	%31
 
-\cadenzaOn \once \override PhrasingSlur.positions = #'(3 . 5) \stemDown bf,,8\ped [ \(\once \override TextScript.extra-offset = #'( -0.4 . -5.5 ) bf'^\markup { \finger "15" } \did \once \override TextScript.extra-offset = #'( 0.0 . -4.0 ) f'^\tre \dif af!-2   d-1 \did bf-5
+\cadenzaOn \once \override PhrasingSlur.positions = #'(3 . 5) \stemDown bf,,8\sustainOn [ \(\once \override TextScript.extra-offset = #'( -0.4 . -5.5 ) bf'^\markup { \finger "15" } \did \once \override TextScript.extra-offset = #'( 0.0 . -4.0 ) f'^\tre \dif af!-2   d-1 \did bf-5
        \clef treble
 \once \override TextScript.extra-offset = #'( 0.0 . -6.0 ) f'^\tre \once \override TextScript.extra-offset = #'( 0.0 . -5.0 ) af]^\due\)  d2.-1\fermata
        \clef bass
-s1  s s s s8 s\pes  \cadenzaOff \bar "|"	%32
+s1  s s s s8 s\sustainOff  \cadenzaOff \bar "|"	%32
 
 <<{ \oneVoice \stemUp 
 s8  bf,4  s8 bf4 s8 bf4 s8 bf4~
@@ -284,12 +281,12 @@ s8  bf,4  s8 bf4 s8 bf4 s8 bf4~
 
 }
 \\
-{ \voiceTwo  \stemDown \slurUp \once \override Slur.extra-offset = #'(0.0 . 2.5) \once \override Slur.positions = #'(-1.0 . -1.0) ef,8^.\ped  ( bf'' bf, ef8 bf' bf,) \once \override Slur.extra-offset = #'(0.0 . 1.0) \once \override Slur.positions = #'(0.0 . 0.5) ef,^. (bf'' bf, ef bf' bf,
+{ \voiceTwo  \stemDown \slurUp \once \override Slur.extra-offset = #'(0.0 . 2.5) \once \override Slur.positions = #'(-1.0 . -1.0) ef,8^.\sustainOn  ( bf'' bf, ef8 bf' bf,) \once \override Slur.extra-offset = #'(0.0 . 1.0) \once \override Slur.positions = #'(0.0 . 0.5) ef,^. (bf'' bf, ef bf' bf,
 bf'4) s8\stemNeutral
 \clef treble
 <ef bf'>4.
 \clef bass
- \once \override TextScript.extra-offset = #'( 3.0 . 1.5 ) <ef,, bf'>2.\pes^\fermata
+ \once \override TextScript.extra-offset = #'( 3.0 . 1.5 ) <ef,, bf'>2.\sustainOff^\fermata
 
 } >>	%33
 
