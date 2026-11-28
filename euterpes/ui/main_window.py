@@ -1170,6 +1170,8 @@ class MainWindow(QMainWindow):
         practicing = index == PRACTICE
         self._text_group.setVisible(not practicing)
         self._piano_fold.setVisible(practicing)
+        if practicing:
+            self.show_piano(True)  # opening the Practice page always finds the piano out
         self._sync_left()
         if practicing:
             for tab in EDIT_TABS:
