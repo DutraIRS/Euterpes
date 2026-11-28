@@ -30,22 +30,22 @@ from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, spellings
 from euterpes.i18n import _
 from euterpes.ui import icons, names, theme
 
-SPOKE_DEGREES = 75.0
+SPOKE_DEGREES = 90.0
 """The angle between two neighbouring notes of the wheel."""
 
-RING_DEGREES = 90.0
+RING_DEGREES = 100.0
 """How far the wheel reaches either side of the top."""
 
 RING_INNER = 0.66
 """The inner edge of the wheel, as a share of the dial's radius."""
 
-SWEEP_DEGREES = 52.0
-"""How far the needle leans at 50 cents."""
+SWEEP_DEGREES = SPOKE_DEGREES / 2
+"""How far the needle leans at 50 cents: halfway to the neighbouring semitone."""
 
-GAUGE_RADIUS = 0.55
+GAUGE_RADIUS = 0.60
 """The radius of the cents arc, as a share of the dial's radius."""
 
-HUB_RADIUS = 0.25
+HUB_RADIUS = 0.20
 """The radius of the Listen button, as a share of the dial's radius."""
 
 KEYS = {
@@ -96,19 +96,24 @@ class ListenButton(QPushButton):
         painter.setPen(QPen(edge, ring))
         painter.drawEllipse(disc.adjusted(ring, ring, -ring, -ring))
         ink = current.q("on_accent" if on else "accent")
-        glyph = max(int(side * 0.3), 16)
+        glyph = max(int(side * 0.25), 14)
         spot = QRect(
-            int(disc.center().x() - glyph / 2), int(disc.top() + side * 0.19), glyph, glyph
+            int(disc.center().x() - glyph / 2), int(disc.top() + side * 0.14), glyph, glyph
         )
         icons.icon("mic", ink.name(), size=glyph).paint(painter, spot)
         font = QFont()
-        font.setPixelSize(max(11, int(side * 0.12)))
+        font.setPixelSize(max(11, int(side * 0.11)))
         font.setBold(True)
         painter.setFont(font)
         painter.setPen(ink)
-        words = QRectF(disc.left() + ring, disc.top() + side * 0.54, side - 2 * ring, side * 0.3)
+        label = self.text()
+        spaces = [i for i, ch in enumerate(label) if ch == " "]
+        if spaces:
+            split = min(spaces, key=lambda i: abs(i - len(label) / 2))
+            label = f"{label[:split]}\n{label[split + 1:]}"
+        words = QRectF(disc.left() + ring, disc.top() + side * 0.43, side - 2 * ring, side * 0.44)
         flags = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        painter.drawText(words, flags | int(Qt.TextFlag.TextWordWrap), self.text())
+        painter.drawText(words, flags, label)
         painter.end()
 
 

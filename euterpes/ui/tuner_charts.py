@@ -41,10 +41,18 @@ def clock_text(seconds: float) -> str:
 
 
 def _empty(painter: QPainter, area: QRectF, text: str) -> None:
-    painter.setPen(theme.current().q("text_muted"))
-    painter.drawText(area, Qt.AlignmentFlag.AlignCenter, text)
-
-
+    current = theme.current()
+    metrics = painter.fontMetrics()
+    bounds = metrics.boundingRect(text)
+    width = min(bounds.width() + 24.0, max(area.width() - 8.0, 0.0))
+    pill = QRectF(0.0, 0.0, width, bounds.height() + 10.0)
+    pill.moveCenter(area.center())
+    painter.setPen(QPen(current.q("border"), 1.0))
+    painter.setBrush(current.q("surface_alt"))
+    painter.drawRoundedRect(pill, 6.0, 6.0)
+    painter.setPen(current.q("text_secondary"))
+    painter.drawText(pill, Qt.AlignmentFlag.AlignCenter, text)
+    
 class TuningChart(QWidget):
     """Cents off over the whole of the session, from its start to now."""
 
@@ -100,7 +108,8 @@ class TuningChart(QWidget):
             _("in tune, ±{cents} ¢").format(cents=f"{IN_TUNE_CENTS:.0f}"),
         )
         if not self._readings:
-            _empty(painter, area, _("Play a note to start the chart"))
+            above_band = QRectF(0.0, area.top(), self.width(), top - area.top())
+            _empty(painter, above_band, _("Play a note to start the chart"))
         else:
             self._dots(painter, area)
             self._times(painter, area)
