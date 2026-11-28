@@ -172,7 +172,7 @@ def test_a_drag_turns_the_wheel_and_a_click_beside_the_visor_picks_that_note(qt)
     dial.show()
     heard = []
     dial.chosen.connect(heard.append)
-    beside = dial._at(0.83, 45.0).toPoint()
+    beside = dial._at(0.83, 50.0).toPoint()  # inside the first note's sector, beside the visor
     QTest.mouseClick(dial, Qt.MouseButton.LeftButton, pos=beside)
     assert heard == [70]
     top = dial._at(0.83, 0.0).toPoint()
