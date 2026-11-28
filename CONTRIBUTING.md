@@ -44,7 +44,3 @@ The rules behind them:
 - Documentation fixes. Keep claims to what the code and tests show.
 
 Ask before starting large work: open an issue first so efforts do not overlap.
-
-## Commit style
-
-Short imperative subject line, body when the reason is not obvious from the diff.
