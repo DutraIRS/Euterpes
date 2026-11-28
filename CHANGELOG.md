@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Library pieces carry a page mark.** \U0001F4C3 stands before a piece's title in the tree,
+  so pieces and categories tell themselves apart at a glance; Rename and Remove strip the
+  mark before they use the title.
 - **A piano staff is a grand staff (CO).** Adding a Piano now writes a `PianoStaff` brace of
   two staves, treble over bass, the instrument name over the brace — not a lone treble staff.
   `Instrument` carries a `grand` flag, so any later grand instrument joins the same path.
