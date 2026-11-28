@@ -73,6 +73,9 @@ class InstrumentsDialog(QDialog):
     extract_requested = Signal(int)
     """A staff number to save as a score of its own."""
 
+    assign_requested = Signal(int, str)
+    """A staff number to make an instrument play, and the instrument's name."""
+
     event_clicked = Signal(int)
     """The id of an out-of-range event, to select on the score."""
 
@@ -93,6 +96,11 @@ class InstrumentsDialog(QDialog):
         self._check_instrument.currentIndexChanged.connect(self._check_clicked)
         self._check_button = QPushButton(_("Check range"))
         self._check_button.clicked.connect(self._check_clicked)
+        self._assign_button = QPushButton(_("Make it this one"))
+        self._assign_button.setToolTip(
+            _("Write this instrument's name and transposition on the staff")
+        )
+        self._assign_button.clicked.connect(self._assign_clicked)
         self._extract_button = QPushButton(_("Extract this part…"))
         self._extract_button.clicked.connect(self._extract_clicked)
         self._up_button = QPushButton(_("Move up"))
@@ -151,6 +159,7 @@ class InstrumentsDialog(QDialog):
         grid.addWidget(QLabel(_("Played by")), 2, 0)
         grid.addWidget(self._check_instrument, 2, 1)
         grid.addWidget(self._check_button, 2, 2)
+        grid.addWidget(self._assign_button, 2, 3)
         grid.addWidget(self._status, 3, 0, 1, 4)
         grid.addWidget(self._results, 4, 0, 1, 4)
         grid.setColumnStretch(3, 1)
@@ -189,6 +198,7 @@ class InstrumentsDialog(QDialog):
             self._staff,
             self._check_instrument,
             self._check_button,
+            self._assign_button,
             self._extract_button,
             self._rename_button,
         )
@@ -203,6 +213,11 @@ class InstrumentsDialog(QDialog):
 
     def _insert_clicked(self) -> None:
         self.insert_requested.emit(by_name(self._add_instrument.currentText()).name)
+
+    def _assign_clicked(self) -> None:
+        number = self._chosen_staff_number()
+        if number is not None:
+            self.assign_requested.emit(number, self._check_instrument.currentText())
 
     def _chosen_staff(self) -> Staff | None:
         number = self._chosen_staff_number()

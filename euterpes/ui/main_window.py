@@ -59,6 +59,7 @@ from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.lilypond.editing import (
     TextEdit,
+    assign_instrument,
     insert_staff,
     move_staff,
     part_text,
@@ -1047,6 +1048,7 @@ class MainWindow(QMainWindow):
         self._instruments.rename_requested.connect(self._rename_staff)
         self._instruments.move_requested.connect(self._move_staff)
         self._instruments.extract_requested.connect(self._extract_part)
+        self._instruments.assign_requested.connect(self._assign_instrument)
         self._instruments.event_clicked.connect(self._instrument_note_clicked)
 
     def _restore_options(self) -> None:
@@ -1971,6 +1973,23 @@ class MainWindow(QMainWindow):
         self._editor.apply_edit(edit)
         self._reread_now()
         self._bar.flash(_("Named the staff {name}.").format(name=name))
+
+    def _assign_instrument(self, staff_number: int, name: str) -> None:
+        """Make a staff of the score played by an instrument: its name and transposition."""
+        instrument = by_name(name)
+        edit = assign_instrument(
+            self._editor.toPlainText(),
+            staff_number,
+            len(self._document.score.staves),
+            instrument.name,
+            instrument.transposition,
+        )
+        if edit is None:
+            self._bar.flash(_("That staff could not be found in the text."))
+            return
+        self._editor.apply_edit(edit)
+        self._reread_now()
+        self._bar.flash(_("The staff now plays the {name}.").format(name=_(instrument.name)))
 
     def _move_staff(self, staff_number: int, step: int) -> None:
         """Move a staff one place up or down in the score's text."""

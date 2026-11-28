@@ -31,6 +31,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **A staff can be made an instrument.** The Instruments window's "Played by" row gains
+  **Make it this one**: it writes the instrument's name and, for a transposing one, its
+  ``\transposition`` on the chosen staff, replacing what was there, in one Undo — the gap
+  that left a staff unplayable-as before. The button sits beside Check range, so you can
+  first see whether the notes fit.
 - **Chord names go above the notes.** A **Chord** tool next to Lyrics (Write tab): click a
   note, type "Am7", Enter writes it above the note as one Undo; Tab writes it and walks to the
   next note; Esc leaves without writing; the box opens holding the name already there. The name

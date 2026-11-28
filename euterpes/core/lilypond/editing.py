@@ -321,6 +321,42 @@ def rename_staff(text: str, staff_number: int, staff_count: int, name: str) -> T
     return TextEdit(at, at, f" \\with {{ instrumentName = {quoted(name)} }}", at)
 
 
+def assign_instrument(
+    text: str, staff_number: int, staff_count: int, name: str, transposition: Interval
+) -> TextEdit | None:
+    r"""Make a staff of the score played by an instrument: its name and its transposition.
+
+    The staff's ``\\new`` head is rebuilt with ``\\with { instrumentName = ... }``, and a
+    ``\\transposition`` is set just inside the braces when the instrument sounds other than
+    written; one already there is replaced, and none is left behind for a non-transposing
+    instrument. The written notes stay as they are: the transposition says how they sound,
+    as LilyPond reads it. None when the staff cannot be found.
+    """
+    staves = staff_extents(text)
+    if len(staves) != staff_count or not 0 <= staff_number < len(staves):
+        return None
+    start = staves[staff_number][0].start
+    command = re.match(r"\\new\s+\w+(?:\s*=\s*[^\s{=]+)?", text[start : start + 80])
+    if command is None:
+        return None
+    at = start + command.end()
+    skipped = re.match(r"\s*\\with\s*\{[^{}]*\}", text[at : at + 200])
+    if skipped is not None:
+        at += skipped.end()
+    brace = text.find("{", at)
+    if brace < 0:
+        return None
+    end = brace + 1
+    old = re.match(r"\s*\\transposition\s+\S+", text[end : end + 120])
+    if old is not None:
+        end += old.end()
+    head = command.group(0) + f" \\with {{ instrumentName = {quoted(name)} }} {{"
+    if transposition.semitones:
+        sounds = Pitch(0, 0, 4).transposed(transposition)
+        head += f"\n  \\transposition {pitch_text(sounds, sounds.octave - 3)}"
+    return TextEdit(start, end, head, start)
+
+
 def staff_text(
     name: str,
     clef: Clef,
