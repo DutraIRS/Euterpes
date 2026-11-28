@@ -21,6 +21,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **A tool clicked in View passes into Edit and arms there (L1 amended, PR).** Read still
+  changes nothing: a change attempted in it is refused with "Press E to change the score".
+  An arming click — a mark, an accidental, a duration, Move or a Bar mode — used to be
+  refused the same way; it now passes into Edit and arms. To check: open a piece, click a
+  sharp in the palette: the window is in Edit and the sharp is pressed in.
 - **The left pane keeps one floor for both of its panels (PR).** The text panel and the
   practice panel share the wider of their minimum widths as a floor: the pane never goes
   under it, the window starts with the pane at the floor, and a width the user drags above

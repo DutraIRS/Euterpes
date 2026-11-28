@@ -101,9 +101,9 @@ def test_the_edit_tool_shows_and_switches_the_state(window, qt):
     assert view.isChecked()
 
 
-def test_a_tool_pressed_in_read_says_to_press_e(window, qt):
-    """A tool pressed in Read arms nothing and says how editing is switched on (ED1)."""
-    window._palette.chosen.emit("mark staccato")
+def test_a_change_attempt_in_read_says_to_press_e(window, qt):
+    """An edit attempted in Read is refused and says how editing is switched on (ED1)."""
+    window._staff_editor.command("delete")  # a selection command, not an arming tool
     qt.processEvents()
     assert window._staff_editor.armed is None
     assert "E" in window._bar.message

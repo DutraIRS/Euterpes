@@ -50,8 +50,9 @@ Everything follows from five laws and one dispatch flow.
 
 **The laws (hold always, on every platform).**
 
-- **L1 — Read changes nothing.** In Read, no gesture, key or tool ever alters the score. Arming a tool in Read
-  is refused with "Press E to change the score".
+- **L1 — Read changes nothing.** In Read, no gesture, key or tool ever alters the score. An arming tool
+  clicked in Read passes into Edit and arms there (amended 2026-11-27: it used to be refused with
+  "Press E to change the score"); any other change attempted in Read is still refused with it.
 - **L2 — The resting pointer never changes the score.** With no tool armed: in Edit, a click selects (Shift
   extends, a drag draws a box) and Tab/Esc move or clear the selection; in Read, a click puts the playback start
   and a drag picks a loop.

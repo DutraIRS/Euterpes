@@ -43,7 +43,8 @@ key. A click on a note moves where Play starts, so you can listen from there. Pr
 pencil button beside Undo to switch to **Edit**, where clicks select and the palette, the keys and
 drags change the score, and **E** again to return to Read. The playback cursor never moves in Edit,
 so it is never in the way. In Read a change you attempt says "Press E to change the score" in the
-bottom bar.
+bottom bar; clicking a tool that arms — a mark, an accidental, a duration, Move or a Bar mode —
+passes into Edit and arms there instead.
 
 ### Select
 

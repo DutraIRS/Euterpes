@@ -207,14 +207,14 @@ class StaffEditor(QObject):
 
     def _arm(self, command: str) -> None:
         """Arm a tool: it stays pressed and each click applies it (ADR 9 §3)."""
-        if self.state is ScoreState.READ:
-            self._flash(_("Press E to change the score"))
-            self._unpress(command)
-            return
         if self.locked:
             self._flash(_("Stop practicing to change the score"))
             self._unpress(command)
             return
+        if self.state is ScoreState.READ:
+            # An arming click passes out of View into Edit (amended 2026-11-27: arming was
+            # refused in Read); the score itself is untouched until a click lands.
+            self.toggle_edit_state()
         self._disarm()
         self.armed = command
         self._palette.set_value(None)

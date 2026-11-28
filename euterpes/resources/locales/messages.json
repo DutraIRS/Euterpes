@@ -2189,13 +2189,13 @@
  "going flat by {cents} ¢ a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:174"
+   "euterpes/ui/tuner_charts.py:175"
   ]
  },
  "going sharp by {cents} ¢ a minute": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:178"
+   "euterpes/ui/tuner_charts.py:179"
   ]
  },
  "Gold": {
@@ -2358,7 +2358,7 @@
  "in tune, ±{cents} ¢": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:108"
+   "euterpes/ui/tuner_charts.py:109"
   ]
  },
  "In use": {
@@ -3633,7 +3633,7 @@
  "Play a note to start the chart": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:112"
+   "euterpes/ui/tuner_charts.py:113"
   ]
  },
  "Play and get the notes written": {
@@ -3727,7 +3727,6 @@
  "Press E to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:211",
    "euterpes/ui/staff_editor.py:524",
    "euterpes/ui/staff_editor.py:830"
   ]
@@ -4695,7 +4694,7 @@
  "steady": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:182"
+   "euterpes/ui/tuner_charts.py:183"
   ]
  },
  "Still rendering the last export: please wait.": {
@@ -4732,7 +4731,7 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:215",
+   "euterpes/ui/staff_editor.py:211",
    "euterpes/ui/staff_editor.py:833"
   ]
  },
@@ -6230,7 +6229,7 @@
  "{cents} ¢ at {time}": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:164"
+   "euterpes/ui/tuner_charts.py:165"
   ]
  },
  "{count} notes fall outside {instrument}'s range. Click one to see it.": {
@@ -6260,7 +6259,7 @@
  "{date}: {minutes} min, {share} in tune, {drift}": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_charts.py:183"
+   "euterpes/ui/tuner_charts.py:184"
   ]
  },
  "{format} cannot hold everything in this score. It loses:": {

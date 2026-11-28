@@ -6,6 +6,7 @@ import pytest
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtTest import QTest
 
+from euterpes.core.selection import ScoreState
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
@@ -81,16 +82,32 @@ def test_the_five_mouse_tools_are_mutually_exclusive(window, qt):
         ("edit", "edit"),  # the one in force, again: it stays in force
         ("bar one", "bar one"),
         ("view", "view"),
-        ("move", "view"),  # refused in Read: View stays in force
-        ("bar all", "view"),
-        ("value 2", "view"),
-        ("sharp", "view"),
-        ("move", "view"),
+        ("move", "move"),  # an arming click in Read passes into Edit and arms (L1 amended)
+        ("bar all", "bar all"),
+        ("view", "view"),
         ("edit", "edit"),
     ):
         _press(window, qt, tool)
         assert _tools_in_force(window) == [in_force], tool
         assert _pressed(window) == [], tool
+
+
+def test_an_arming_click_in_view_passes_into_edit_and_arms(window, qt):
+    """Read changes nothing, but a tool clicked in it passes into Edit and arms there (L1)."""
+    editor = window._staff_editor
+    assert editor.state is ScoreState.READ
+    _press(window, qt, "sharp")
+    assert editor.state is ScoreState.EDIT
+    assert editor.armed == "sharp"
+    assert _pressed(window) == ["sharp"]
+    assert _tools_in_force(window) == ["edit"]
+    _press(window, qt, "bar one")
+    assert editor.state is ScoreState.EDIT
+    assert editor.armed == "bar one"
+    assert _pressed(window) == []  # a Bar mode in force: no symbol pressed
+    _press(window, qt, "view")
+    assert editor.state is ScoreState.READ
+    assert editor.armed is None
 
 
 def test_a_value_an_accidental_and_a_mark_each_replace_the_one_before(window, qt):
