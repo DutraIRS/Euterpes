@@ -110,7 +110,7 @@ class ListenButton(QPushButton):
         spaces = [i for i, ch in enumerate(label) if ch == " "]
         if spaces:
             split = min(spaces, key=lambda i: abs(i - len(label) / 2))
-            label = f"{label[:split]}\n{label[split + 1:]}"
+            label = f"{label[:split]}\n{label[split + 1 :]}"
         words = QRectF(disc.left() + ring, disc.top() + side * 0.43, side - 2 * ring, side * 0.44)
         flags = int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         painter.drawText(words, flags, label)

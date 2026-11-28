@@ -53,7 +53,7 @@ DRAG_START = 4
 """How far a press on the tab must move sideways before it drags the divide."""
 
 TAB_FOOT = 12
-"""How far the tab stands from its wall's end: above the sash's foot, off a strip's left end."""
+"""How far the tab stands from its wall's end: above the sash's foot, off a strip's end."""
 
 
 class PanelSash(QWidget):
@@ -200,26 +200,35 @@ class FoldStrip(QWidget):
 class CollapseButton(QToolButton):
     """A tab popping out of a wall: a click hides or shows the pane behind it.
 
-    On the sash (the default) the tab stands upright and a drag moves the divide. Over the
-    piano (``piano``) it lies on its strip, turned the piano's way, and a drag is only a click.
+    A lying tab (``lying``) is the upright tab turned to lie along a horizontal wall, such
+    as the piano's fold strip; it only folds, it does not drag the divide. Where it stands
+    on its wall and what it says are its owner's decisions: ``end`` names the wall's end it
+    stands at, and ``words`` names the pane behind it.
     """
 
     def __init__(
-        self, sash: QWidget, parent: QWidget | None = None, *, piano: bool = False
+        self,
+        sash: QWidget,
+        parent: QWidget | None = None,
+        *,
+        lying: bool = False,
+        end: str = "start",
+        words: tuple[str, str, str | None, str | None] | None = None,
     ) -> None:
         super().__init__(parent or sash.parentWidget() or sash)
         self._sash = sash
-        self._piano = piano
+        self._lying = lying
+        self._end = end
+        self._words = (*words, None, None)[:4] if words is not None else None
         self._shown = True
-        self._practice = False
         self._hover = False
         self._pressed_at: QPointF | None = None
         self._dragging = False
         across, along = SASH_WIDTH + TAB_REACH, TAB_HEIGHT
-        self.setFixedSize(QSize(along, across) if piano else QSize(across, along))
-        # The piano's tab is the upright tab turned to lie down, its wall underneath: every
+        self.setFixedSize(QSize(along, across) if lying else QSize(across, along))
+        # A lying tab is the upright tab turned to lie down, its wall underneath: every
         # shape is drawn upright, then turned.
-        self._turn = QTransform(0, -1, 1, 0, 0, across) if piano else QTransform()
+        self._turn = QTransform(0, -1, 1, 0, 0, across) if lying else QTransform()
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.set_text_shown(True)
         shadow = QGraphicsDropShadowEffect(self)
@@ -240,33 +249,21 @@ class CollapseButton(QToolButton):
         self._place()
         super().showEvent(event)
 
-    def set_subject(self, practice: bool) -> None:
-        """Say whether the tab folds the practice panel (True) or the text of the score."""
-        self._practice = practice
+    def set_words(
+        self, shown: str, hidden: str, shown_tip: str | None = None, hidden_tip: str | None = None
+    ) -> None:
+        """Say what the tab folds, in the words its owner uses for the pane behind it."""
+        self._words = (shown, hidden, shown_tip, hidden_tip)
         self.set_text_shown(self._shown)
-
-    def _words(self) -> tuple[str, str]:
-        """The name a screen reader says and the tooltip, for the way the pane will go."""
-        if self._piano:
-            word = _("Hide the piano") if self._shown else _("Show the piano")
-            return word, word
-        if self._practice:
-            if self._shown:
-                return _("Hide the practice panel"), _(
-                    "Hide the practice panel, or drag to resize it"
-                )
-            return _("Show the practice panel"), _("Show the practice panel")
-        if self._shown:
-            return _("Hide the text"), _(
-                "Hide the text of the score (Ctrl+T), or drag to resize it"
-            )
-        return _("Show the text"), _("Show the text of the score (Ctrl+T)")
 
     def set_text_shown(self, shown: bool) -> None:
         """Turn the chevron and the tooltip the way the pane will go."""
         self._shown = shown
-        self.setAccessibleName(self._words()[0])
-        self.setToolTip(self._words()[1])
+        if self._words is not None:
+            shown_word, hidden_word, shown_tip, hidden_tip = self._words
+            word = shown_word if shown else hidden_word
+            self.setAccessibleName(word)
+            self.setToolTip((shown_tip if shown else hidden_tip) or word)
         self.update()
 
     # Painting ---------------------------------------------------------------------------
@@ -332,8 +329,8 @@ class CollapseButton(QToolButton):
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """Moved far enough sideways, the press drags the divide instead of clicking."""
-        if self._piano:
-            return super().mouseMoveEvent(event)  # the piano only folds: nothing to drag
+        if self._lying:
+            return super().mouseMoveEvent(event)  # a lying tab only folds: nothing to drag
         held = event.buttons() & Qt.MouseButton.LeftButton
         if self._pressed_at is not None and held:
             moved = abs(event.position().x() - self._pressed_at.x())
@@ -356,20 +353,6 @@ class CollapseButton(QToolButton):
         if dragged:
             self._sash.finish_drag()
 
-    # Riding the sash ----------------------------------------------------------------------
-
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
-        """Ride the wall: wherever it lands, the tab pops out of it near its end, on top."""
-        if watched is self._sash and event.type() in (
-            QEvent.Type.Resize,
-            QEvent.Type.Move,
-            QEvent.Type.Show,
-            QEvent.Type.Hide,
-            QEvent.Type.ZOrderChange,
-        ):
-            self._place()
-        return False
-    
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
         """Ride the wall: wherever it lands, the tab pops out of it near its end, on top."""
         if watched in self._watched and event.type() in (
@@ -383,19 +366,17 @@ class CollapseButton(QToolButton):
         return False
 
     def _place(self) -> None:
-        """Stand on the wall near its end: upright along the sash, lying on a strip."""
+        """Stand on the wall at its chosen end, near the wall's far end (ADR 9 §6)."""
         parent = self.parentWidget()
         if parent is None or not self._sash.isVisible():
             self.setVisible(False)
             return
         top_left = self._sash.mapTo(parent, QPoint(0, 0))
-        if self._piano:
-            foot = self._sash.height() - self.height()
-            side = max(self._sash.width() - self.width() - TAB_FOOT, 0)
-            corner = QPoint(top_left.x() + side, top_left.y() + foot)
-        else:
-            foot = max(self._sash.height() - self.height() - TAB_FOOT, 0)
-            corner = QPoint(top_left.x(), top_left.y() + foot)
+        side = (self._sash.width() - self.width() - TAB_FOOT) if self._end == "end" else 0
+        foot = 0 if self._lying else TAB_FOOT
+        corner = QPoint(
+            top_left.x() + side, top_left.y() + self._sash.height() - self.height() - foot
+        )
         self.setGeometry(QRect(corner, self.size()))
         self.raise_()
         self.setVisible(True)

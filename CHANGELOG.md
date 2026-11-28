@@ -21,6 +21,14 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The left pane keeps one floor for both of its panels (PR).** The text panel and the
+  practice panel share the wider of their minimum widths as a floor: the pane never goes
+  under it, the window starts with the pane at the floor, and a width the user drags above
+  the floor is kept for the panel it was dragged on.
+- **The folding tab's station and words belong to its owner (PR).** CollapseButton no longer
+  knows which page it serves: it is told where to stand on its wall (which end, upright or
+  lying) and what to say about the pane behind it. The nudge of the sash's grip dots on the
+  Practice page is gone with it.
 - **One tool is armed at a time, and one is lit (ADR 9 §3, PR).** View, Edit, Move, Bar and
   Bar (every staff) are one exclusive set in the Mouse group, and the palette keeps one symbol
   pressed: a value, an accidental or a mark replaces the one before it, and a press on the

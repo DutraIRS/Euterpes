@@ -52,7 +52,8 @@ def _empty(painter: QPainter, area: QRectF, text: str) -> None:
     painter.drawRoundedRect(pill, 6.0, 6.0)
     painter.setPen(current.q("text_secondary"))
     painter.drawText(pill, Qt.AlignmentFlag.AlignCenter, text)
-    
+
+
 class TuningChart(QWidget):
     """Cents off over the whole of the session, from its start to now."""
 

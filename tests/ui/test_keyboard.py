@@ -57,7 +57,7 @@ def test_the_piano_has_its_wall_and_tab_like_the_text(window):
     assert isinstance(tab, CollapseButton) and tab.isVisible()
     assert tab.width() >= 2.5 * tab.height(), "the text's tab lying down"
     wall = QRect(strip.mapTo(tab.parentWidget(), QPoint(0, 0)), strip.size())
-    assert tab.geometry().left() == wall.left() + TAB_FOOT
+    assert tab.geometry().right() == wall.right() - TAB_FOOT  # at the wall's far end
     assert tab.geometry().bottom() == wall.bottom(), "it stands on the wall"
     outline = tab.tab_path()
     assert outline.boundingRect().width() == pytest.approx(tab.width(), abs=0.5)
