@@ -29,6 +29,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The Practice panel reads top to bottom.** What the score shows of your playing, then the
+  bars that repeat, then whether to keep the run — each under its own heading — and only then
+  Start, the result and the suggestions; the record row sat under the buttons before.
 - **The Practice page's groups say what they are.** The ribbon sections "Your part",
   "The music" and "You play on" are now **Part**, **Tempo** and **Input**, in the ribbon and
   in the side panel; the metronome-icon button that actually measures the input delay now says
