@@ -146,6 +146,17 @@ def test_the_hand_and_the_bar_tools_are_a_hand_cursor(window, qt):
     assert view.hover_shape(point) is None
 
 
+def test_a_right_click_stops_the_armed_tool(window, qt):
+    """A right-click on the score disarms, as ADR 9 §3 says, and never changes the score."""
+    editor = window._staff_editor
+    _press(window, qt, "mark staccato")
+    assert editor.armed == "mark staccato"
+    before = window._document.text
+    QTest.mouseClick(window._view, Qt.MouseButton.RightButton, pos=QPoint(300, 200))
+    assert editor.armed is None
+    assert window._document.text == before
+
+
 def test_a_value_an_accidental_and_a_mark_each_replace_the_one_before(window, qt):
     """A click leaves one palette button pressed in: the last, never the one before it."""
     _press(window, qt, "edit")
