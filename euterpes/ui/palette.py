@@ -426,6 +426,32 @@ class Palette(QObject):
             None,
         )
 
+    def miniature(self, ratio: float) -> QPixmap | None:
+        """The armed tool's icon to carry at the pointer, sharp for the screen's scale.
+
+        Drawn in the score's ink, as the drag ghost is: it lands on the paper (ADR 9 §3).
+        View and Edit are modes: they arm nothing and carry nothing.
+        """
+        armed = self.armed()
+        if armed is None:
+            value = self._values.checkedId()
+            if value is not None and value >= 0:
+                armed = f"value {value}"
+        if armed is None:
+            armed = next((t for t in BAR_AND_MOVE if self.tool_buttons[t].isChecked()), None)
+        if armed is None:
+            return None
+        ink = QColor(theme.score_theme().q("text"))
+        if armed in BAR_AND_MOVE:
+            name = "hand" if armed == "move" else armed
+            return icons.icon(name, ink.name(), ICON_PIXELS).pixmap(
+                QSize(ICON_PIXELS, ICON_PIXELS), ratio
+            )
+        button = next((b for b in self._buttons if b.symbol.command == armed), None)
+        if button is None:
+            return None
+        return symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio, colour=ink)
+
     def refresh_icons(self) -> None:
         """Draw the symbols again, in the colours of the current theme."""
         screen = QGuiApplication.primaryScreen()

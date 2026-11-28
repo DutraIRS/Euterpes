@@ -165,6 +165,7 @@ class StaffEditor(QObject):
         view.command.connect(self.command)
         view.writes_on_rests = self._writes
         view.move_armed = lambda: self.armed == "move"
+        view.pointer_miniature = self._palette.miniature
         palette.chosen.connect(self.tool)
         palette.tool_chosen.connect(self.tool)
 
@@ -225,6 +226,7 @@ class StaffEditor(QObject):
             self._palette.set_armed(command)
         self.armed_changed.emit(command)
         self._flash(_hint(command))
+        self._view.update()  # the icon at the pointer follows the arming at once
 
     def _unpress(self, command: str) -> None:
         """Take back the button a refused click pressed in: the palette shows what is armed."""
@@ -243,6 +245,7 @@ class StaffEditor(QObject):
         self._palette.set_armed(None)
         self._palette.set_value(None)
         self.armed_changed.emit(None)
+        self._view.update()  # the pointer's icon goes as the arming does
 
     def _stamp_maker(self, command: str) -> tuple[Callable[..., TextEdit], tuple] | None:
         """The single-event edit an armed tool makes on a clicked note, and its arguments."""

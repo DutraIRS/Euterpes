@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from euterpes.core.selection import ScoreState
@@ -108,6 +108,23 @@ def test_an_arming_click_in_view_passes_into_edit_and_arms(window, qt):
     _press(window, qt, "view")
     assert editor.state is ScoreState.READ
     assert editor.armed is None
+
+
+def test_the_armed_tool_is_carried_at_the_pointer(window, qt):
+    """The armed tool's icon rides at the pointer over the score, and goes when it is freed."""
+    view = window._view
+    assert view.pointer_miniature is not None
+    assert view.pointer_miniature(1.0) is None, "nothing is armed at the start"
+    _press(window, qt, "sharp")
+    carried = view.pointer_miniature(2.0)
+    assert carried is not None and carried.devicePixelRatio() == 2.0
+    QTest.mouseMove(view, QPoint(300, 200))
+    qt.processEvents()
+    assert view._pointer_at == QPointF(300, 200)
+    _press(window, qt, "move")
+    assert view.pointer_miniature(1.0) is not None, "the Move hand is carried too"
+    view.leaveEvent(QEvent(QEvent.Type.Leave))
+    assert view._pointer_at is None
 
 
 def test_a_value_an_accidental_and_a_mark_each_replace_the_one_before(window, qt):

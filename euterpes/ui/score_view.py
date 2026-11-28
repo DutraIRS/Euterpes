@@ -41,6 +41,7 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QPen,
+    QPixmap,
     QResizeEvent,
     QWheelEvent,
 )
@@ -258,6 +259,9 @@ class ScoreView(QWidget):
         """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
         self.move_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
+        self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
+        """The armed tool's icon carried at the pointer, by the screen's scale; None disarmed."""
+        self._pointer_at: QPointF | None = None
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.setAcceptDrops(True)
@@ -844,7 +848,23 @@ class ScoreView(QWidget):
                     self._paint_pane(painter, pane, exposed, colours)
             self._paint_pinned(painter, colours)
         self._paint_band(painter)
+        self._paint_miniature(painter)
         painter.end()
+
+    def _paint_miniature(self, painter: QPainter) -> None:
+        """The armed tool's icon, centred on the pointer as a drag ghost is (ADR 9 §3)."""
+        if (
+            self.pointer_miniature is None
+            or self._pointer_at is None
+            or self._drag is not None
+            or self._hover
+        ):
+            return
+        pixmap = self.pointer_miniature(self.devicePixelRatioF())
+        if pixmap is None:
+            return
+        size = QPointF(pixmap.width(), pixmap.height()) / pixmap.devicePixelRatio()
+        painter.drawPixmap(self._pointer_at - size / 2, pixmap)
 
     def _paint_pane(
         self, painter: QPainter, pane: _Pane, exposed: QRectF, colours: Colours
@@ -1216,6 +1236,7 @@ class ScoreView(QWidget):
         """While a note is held, move its ghost up or down the staff, a step at a time."""
         if event.buttons() == Qt.MouseButton.NoButton:
             self._point_at_links(event.position())
+            self._follow_pointer(event.position())
             return
         if self._pan is not None and event.buttons() & Qt.MouseButton.MiddleButton:
             self._move_pan(event)
@@ -1240,6 +1261,21 @@ class ScoreView(QWidget):
             self.setCursor(Qt.CursorShape.SizeVerCursor)
             self.drag_moved.emit(drag.event_id, drag.note, steps)
             self.update()
+
+    def _follow_pointer(self, position: QPointF) -> None:
+        """Carry the armed tool's icon at the pointer; it moves only as the mouse does."""
+        if self.pointer_miniature is None:
+            return
+        if self._pointer_at != position:
+            self._pointer_at = position
+            self.update()
+
+    def leaveEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
+        """The pointer left the score: put the armed tool's icon down."""
+        if self._pointer_at is not None:
+            self._pointer_at = None
+            self.update()
+        super().leaveEvent(event)
 
     def _point_at_links(self, point: QPointF) -> None:
         """Show by the pointer what a click would do there (A23).

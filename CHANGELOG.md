@@ -21,6 +21,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The armed tool's icon rides at the pointer (ADR 9 §3, PR).** With a tool armed — a mark,
+  an accidental, a duration, Move or a Bar mode — its icon follows the mouse over the score,
+  centred on the pointer as a drag ghost is, drawn in the score's ink; it goes when the tool
+  is freed or the pointer leaves the score. View and Edit carry nothing.
 - **A tool clicked in View passes into Edit and arms there (L1 amended, PR).** Read still
   changes nothing: a change attempted in it is refused with "Press E to change the score".
   An arming click — a mark, an accidental, a duration, Move or a Bar mode — used to be
