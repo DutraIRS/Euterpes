@@ -17,10 +17,20 @@ All notable changes to Euterpes are documented here. The format follows
 - **The practice piano folds down behind a tab (PR).** A strip stands over the piano under the
   score on the Practice page, and the text's folding tab lies on it at the left end: a click
   sends the piano down and brings it back, at one size, and the strip stays to raise it again.
-  The choice is kept between runs.
+  Opening the Practice page always raises it again.
 
 ### Changed
 
+- **The tie tool is Legato (ED16's first slice).** The palette's "Tie to the next note" button is
+  now **Legato**: arm it, then click the first note and the last, or drag across them — one slur
+  (`(` … `)`) over notes of any pitch, across barlines, one Undo; the same span again takes the
+  slur off. After the first click the pointer changes and the status line says what is awaited.
+  A tie (`~`, one pitch held into a longer note) stays in the text — the MIDI import still writes
+  ties at bar lines — but loses its button.
+- **A mark's icon dropped on a note marks it and arms the tool (ADR 9 §4).** Drag-and-drop was
+  the value tools'; now a point mark — accidental, dot, articulation, dynamic, Legato — dropped
+  on a note applies there, passing out of View into Edit as a click does. Dropping a span tool
+  sets its first anchor.
 - **The armed tool's icon rides at the pointer (ADR 9 §3, PR).** With a tool armed — a mark,
   an accidental, a duration, Move or a Bar mode — its icon follows the mouse over the score,
   centred on the pointer as a drag ghost is, drawn in the score's ink; it goes when the tool

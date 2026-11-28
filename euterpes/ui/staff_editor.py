@@ -48,6 +48,7 @@ from euterpes.core.lilypond.note_edits import (
     set_tempo,
     set_text_mark,
     span_hairpin,
+    span_slur,
     to_rest,
     toggle_dot,
     toggle_hairpin,
@@ -80,7 +81,6 @@ _PER_NOTE: dict[str, Callable[..., TextEdit]] = {
 }
 _STAMP_SINGLE: dict[str, tuple[Callable[..., TextEdit], tuple]] = {
     "dot": (toggle_dot, ()),
-    "tie": (toggle_mark, ("tie",)),
 }
 """The armed tools of one word: the edit they make on a clicked note."""
 
@@ -165,6 +165,7 @@ class StaffEditor(QObject):
         view.command.connect(self.command)
         view.writes_on_rests = self._writes
         view.move_armed = lambda: self.armed == "move"
+        view.span_waiting = lambda: self.anchor is not None
         view.pointer_miniature = self._palette.miniature
         palette.chosen.connect(self.tool)
         palette.tool_chosen.connect(self.tool)
@@ -227,6 +228,7 @@ class StaffEditor(QObject):
         self.armed_changed.emit(command)
         self._flash(_hint(command))
         self._view.update()  # the icon at the pointer follows the arming at once
+        self._view.refresh_pointer()
 
     def _unpress(self, command: str) -> None:
         """Take back the button a refused click pressed in: the palette shows what is armed."""
@@ -246,6 +248,7 @@ class StaffEditor(QObject):
         self._palette.set_value(None)
         self.armed_changed.emit(None)
         self._view.update()  # the pointer's icon goes as the arming does
+        self._view.refresh_pointer()
 
     def _stamp_maker(self, command: str) -> tuple[Callable[..., TextEdit], tuple] | None:
         """The single-event edit an armed tool makes on a clicked note, and its arguments."""
@@ -266,13 +269,18 @@ class StaffEditor(QObject):
     def _stamp_one(self, command: str, event_id: int, note: int) -> None:
         """Apply the armed tool to the clicked note; the tool stays armed (ADR 9 §4)."""
         word, _space, _argument = command.partition(" ")
-        if word == "hairpin":  # a span tool: one mark over two clicked notes
+        if word in ("hairpin", "legato"):  # a span tool: one mark over two clicked notes
             if self.anchor is None:
                 self.anchor = event_id
+                self._view.refresh_pointer()  # the pointer shows the span is waiting
                 self._flash(_("Now click the note it ends on (Esc to cancel)"))
                 return
             anchor, self.anchor = self.anchor, None
-            self._edit(span_hairpin, [anchor, event_id], command.partition(" ")[2])
+            with self._editor.grouped():  # the span is one Undo (ADR 9 L5)
+                if word == "hairpin":
+                    self._edit(span_hairpin, [anchor, event_id], command.partition(" ")[2])
+                else:
+                    self._edit(span_slur, [anchor, event_id])
             return
         if command == "lyrics":
             self.lyrics_requested.emit(event_id)
@@ -347,8 +355,12 @@ class StaffEditor(QObject):
         found = sorted((i for i in ids if i in order), key=lambda i: order[i])
         if self.armed is not None and found:
             word = self.armed.partition(" ")[0]
-            if word == "hairpin":  # a span tool: one mark over the swept range
-                self._edit(span_hairpin, found, self.armed.partition(" ")[2])
+            if word in ("hairpin", "legato"):  # a span tool: one mark over the swept range
+                with self._editor.grouped():  # the span is one Undo (ADR 9 L5)
+                    if word == "hairpin":
+                        self._edit(span_hairpin, found, self.armed.partition(" ")[2])
+                    else:
+                        self._edit(span_slur, found)
                 return
             if _sweepable(self.armed):  # a point tool: every note of the bunch, one Undo
                 self._stamp_many(self.armed, found)
@@ -610,17 +622,13 @@ class StaffEditor(QObject):
             self._edit(move, event_id, max(note, 0), steps)
 
     def _marking(self, command: str, word: str, argument: str) -> None:
-        """Accidentals, dots, ties, articulations and dynamics, for every selected note."""
+        """Accidentals, dots, articulations and dynamics, for every selected note."""
         if command in _ALTERS or command in _DOUBLES or command == "natural":
             self._apply(_altered, command)
         elif command in _REMINDERS:
             self._apply(toggle_reminder, _REMINDERS[command])
         elif command == "dot":
             self._apply(toggle_dot)
-        elif command == "tie":
-            self._apply(toggle_mark, "tie")
-        elif word == "hairpin" and len(self.chosen) > 1:
-            self._edit(span_hairpin, list(self.chosen), argument, keep=True)
         elif word in _PER_NOTE:
             self._apply(_PER_NOTE[word], argument)
 
@@ -768,6 +776,8 @@ class StaffEditor(QObject):
                 return
             here = self._sounding_at(place)
             if here is None:
+                # A span's anchor waits through a click off a note; whether such a click
+                # should clear it instead is undecided (Iago, 2026-11-28) — flip here.
                 self._flash(_("Click a note: there is no music there"))
                 return
             self._stamp_one(self.armed, here.id, 0 if here.notes else -1)
@@ -797,8 +807,8 @@ class StaffEditor(QObject):
         if event_id < 0:
             self._flash(_("Drop it on a note"))
             return
+        self._arm(command)  # arming first: a drop in View passes into Edit, as a click does
         self._stamp_one(command, event_id, note)
-        self._arm(command)
 
     def _write_at(self, place: Place, duration: Duration) -> None:
         """A note at a place on the staff: into a rest there, onto a note there, or at the end."""
@@ -875,7 +885,7 @@ def shown(pitch: Pitch) -> str:
 
 _ARMABLE = frozenset(
     {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
-    | {"dot", "tie", "lyrics", "rehearsal"}
+    | {"dot", "legato", "lyrics", "rehearsal"}
 )
 _ARMABLE_WORDS = frozenset(
     {"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal", "tempo"}
@@ -909,7 +919,7 @@ def _sweepable(command: str) -> bool:
         or command in _DOUBLES
         or command == "natural"
         or command in _REMINDERS
-        or command in ("dot", "tie")
+        or command == "dot"
     )
 
 
@@ -926,7 +936,7 @@ def _hint(command: str) -> str:
             "Placing notes: click a place to write, or a note to rewrite its length "
             "(Esc or the icon to stop)"
         )
-    if command.partition(" ")[0] == "hairpin":
+    if command.partition(" ")[0] in ("hairpin", "legato"):
         return _("Click the note it starts on, then the one it ends on (Esc to cancel)")
     return _("Armed: {tool} — click notes to apply (Esc or the icon to stop)").format(tool=command)
 

@@ -501,3 +501,52 @@ def test_rehearsal_marks_take_the_next_letter_in_a_box(window):
     window._editor.undo()
     window._reread_now()
     assert [m.text for e in _events(window) for m in e.texts if m.boxed] == ["A"]
+
+
+def test_legato_armed_two_clicks_write_one_slur(window):
+    shown = window
+    shown._staff_editor.tool("legato")
+    assert shown._staff_editor.armed == "legato"
+    events = _events(shown)
+    shown._view.note_pressed.emit(events[0].id, 0)
+    assert shown._staff_editor.anchor == events[0].id
+    shown._view.note_pressed.emit(events[4].id, 0)
+    assert shown._staff_editor.anchor is None
+    assert shown._session.text == r"\relative c' { \time 4/4 c4( d e r | f2) r2 }"
+    shown._editor.undo()
+    shown._reread_now()  # the app re-reads 300 ms after the change; do it now
+    assert shown._session.text == MELODY
+
+
+def test_legato_armed_drag_writes_one_slur(window):
+    shown = window
+    shown._staff_editor.tool("legato")
+    ids = [event.id for event in _events(shown)[:4]]
+    shown._view.rectangle_selected.emit(ids, False)
+    assert shown._session.text.count("(") == 1 and shown._session.text.count(")") == 1
+    shown._editor.undo()
+    shown._reread_now()
+    assert shown._session.text == MELODY
+
+
+def test_legato_esc_clears_the_anchor(window):
+    shown = window
+    events = _events(shown)
+    shown._staff_editor.tool("legato")
+    shown._view.note_pressed.emit(events[0].id, 0)
+    shown._staff_editor.command("cancel")
+    assert shown._staff_editor.anchor is None and shown._staff_editor.armed is None
+    shown._staff_editor.tool("legato")
+    shown._view.note_pressed.emit(events[1].id, 0)
+    shown._view.note_pressed.emit(events[2].id, 0)
+    assert shown._session.text == r"\relative c' { \time 4/4 c4 d( e) r | f2 r2 }"
+
+
+def test_a_mark_dropped_on_a_note_marks_it_and_arms_the_tool(window):
+    shown = window
+    shown.toggle_edit_state()  # to Read: the drop must pass into Edit, as a click does
+    events = _events(shown)
+    shown._view.symbol_dropped.emit("mark staccato", events[0].id, 0, None)
+    assert shown._staff_editor.armed == "mark staccato"
+    assert shown._staff_editor.state.name == "EDIT"
+    assert shown._session.text != MELODY

@@ -50,7 +50,7 @@ one mental model, for every kind:
 | Kind | Examples | Once armed, a click… | Look |
 |---|---|---|---|
 | **Place** | notes, rests, text, chord symbols | puts the item there | stays **pressed**; the pointer carries the icon's miniature |
-| **Mark** | *point:* staccato, accent, dynamics, fingering, accidentals. *Span:* legato/slur, hairpin, pedal, 8va, trill line | *point:* a click marks the note; a **drag while armed gathers the bunch** — a selection box — and marks every note in it, one Undo. *Span:* **one** mark over the range, by dragging across, or by **clicking the first note and then the second**: after the first click the pointer changes to show the span is waiting for the second | as Place |
+| **Mark** | *point:* staccato, accent, dynamics, fingering, accidentals. *Span:* legato/slur, hairpin, pedal, 8va, trill line | *point:* a click marks the note; a **drag while armed gathers the bunch** — a selection box — and marks every note in it, one Undo; the icon dropped on a note marks it and arms the tool (amended 2026-11-28). *Span:* **one** mark over the range, by dragging across, or by **clicking the first note and then the second**: after the first click the pointer changes to show the span is waiting for the second | as Place |
 | **Move** | the Move tool | **grabs** what is under it: drag a note in time and pitch (Shift keeps one axis); the destination is replaced, the origin becomes a rest. **If the grabbed note is in the selection, the whole selection moves with it** | a **grabby hand**; the **hand cursor** while armed |
 | **Change** | the duration tools: longer, shorter, a chosen length | rewrites the length of the clicked note | as Place |
 

@@ -1393,6 +1393,63 @@ def _hairpin_removals(document: Document, event: Event, ends: bool) -> list[_Edi
     return edits
 
 
+def span_slur(document: Document, event_ids: Iterable[int]) -> TextEdit:
+    """One slur over the chosen notes: ``(`` on the first, ``)`` on the last.
+
+    Each voice gets its own. Notes of any pitch join, across barlines. Choosing the
+    notes of a slur again takes it away.
+
+    Raises:
+        EditError: If a voice's run holds fewer than two notes, or a note is not
+            written on its own.
+    """
+    ids = set(event_ids)
+    edits: list[_Edit] = []
+    chosen: list[Event] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            events = [e for e in voice.events if e.id in ids and not e.grace]
+            if events:
+                edits += _slur_edits(document, events)
+                chosen += events
+    if not chosen:
+        raise EditError(N_("Select some notes first"))
+    first = _event(document, min(chosen, key=lambda e: e.onset).id)[2]
+    return _settle(document, edits, {e.id for e in chosen}, first.start)
+
+
+def _slur_edits(document: Document, events: list[Event]) -> list[_Edit]:
+    """What :func:`span_slur` changes in one voice's run of notes."""
+    first, last = events[0], events[-1]
+    removing = (
+        first.slur_starts > 0
+        and last.slur_ends > 0
+        and not any(e.slur_starts or e.slur_ends for e in events[1:-1])
+    )
+    if removing:
+        return _slur_removals(document, first, last)
+    if len(events) < 2:
+        raise EditError(N_("Legato needs two notes"))
+    return [
+        (_event(document, first.id)[2].end,) * 2 + ("(",),
+        (_event(document, last.id)[2].end,) * 2 + (")",),
+    ]
+
+
+def _slur_removals(document: Document, first: Event, last: Event) -> list[_Edit]:
+    """Take the slur's ``(`` off the first note and its ``)`` off the last."""
+    edits: list[_Edit] = []
+    for event, form, from_the_end in ((first, "(", False), (last, ")", True)):
+        _found, syntax, span = _event(document, event.id)
+        start = _duration_end(syntax)
+        region = document.text[start : span.end]
+        found = region.rfind(form) if from_the_end else region.find(form)
+        if found < 0:
+            raise EditError(N_("This mark is written somewhere the staff cannot change"))
+        edits.append((start + found, start + found + 1, ""))
+    return edits
+
+
 _MARKUP_START = r"-\markup"
 
 

@@ -61,7 +61,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("value 4", "", N_("Sixteenth note (5)")),  # note16thUp
             Symbol("value 5", "", N_("Thirty-second note (6)")),  # note32ndUp
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
-            Symbol("tie", "", N_("Tie to the next note")),  # textTie
+            Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
         ),
     ),
     SymbolGroup(

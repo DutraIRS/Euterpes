@@ -28,6 +28,7 @@ from fractions import Fraction
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
+    QCursor,
     QDesktopServices,
     QDragEnterEvent,
     QDragLeaveEvent,
@@ -259,6 +260,8 @@ class ScoreView(QWidget):
         """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
         self.move_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
+        self.span_waiting: Callable[[], bool] = lambda: False
+        """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
         self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
         """The armed tool's icon carried at the pointer, by the screen's scale; None disarmed."""
         self._pointer_at: QPointF | None = None
@@ -1277,6 +1280,10 @@ class ScoreView(QWidget):
             self.update()
         super().leaveEvent(event)
 
+    def refresh_pointer(self) -> None:
+        """Re-read the pointer's shape where it now hovers: the armed state changed."""
+        self._point_at_links(QPointF(self.mapFromGlobal(QCursor.pos())))
+
     def _point_at_links(self, point: QPointF) -> None:
         """Show by the pointer what a click would do there (A23).
 
@@ -1294,6 +1301,9 @@ class ScoreView(QWidget):
 
     def hover_shape(self, point: QPointF) -> Qt.CursorShape | None:
         """The mouse pointer for a point of the view, or None for the usual arrow."""
+        if self.span_waiting():
+            # A span tool's first click set an anchor: the cross says it waits for the second.
+            return Qt.CursorShape.CrossCursor
         found = self._to_layout(point) if self._layout is not None else None
         if found is None or self._layout is None:
             return None

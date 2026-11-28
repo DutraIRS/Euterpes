@@ -12,6 +12,32 @@
 > The installer's soundfont page is driven by `packaging\test_installer.ps1` (needs Inno Setup 6
 > at `%LOCALAPPDATA%\Programs\Inno Setup 6`).
 
+
+we have drowned in slop documentation which is very startup ceo-sounding and useless. down to earth now. no more bull
+shit, no more slop, no more running after our tails. fix the issues in C:\Users\quiia\Desktop\coordination\reports\eute
+rpes-clean-code.md. then lets finish v1.0.0 features
+
+- ~~the default when the app opens should be the piano in practice page open (not collapsed)~~
+- ![alt text](image.png) is this the "delay the cursor move to account for slow audio calculations" feature? not clear
+- ~~tuner and metronome page are 100% done~~
+- library page works, but pieces have many problems (collisions, features in the original pdf not being read by euterpes (check chopin nocturne: where are the pedals of the original score???))
+- practice page has most functionalities (do we have the midi/bluetooth integration for digital instruments?) but its design is vvery confusing
+![alt text](image-1.png) look at this, how should i know what the restart and metronome buttons do? the left panel is a bunch of options thrown with no internal logic or grouping. the ribbon sections are called "your part" 'the music' 'you play on'... so ugly
+- write page is correct, we just need to correct the ugly icons, fix ~~legato~~ and other tools' behaviour. then, we need to fix the instruments part. then we need to make the option to add freehand scribbles, add a short arbitrary latex or text section (like a paragraph), add the chord accompaniements above the staff (things like Am7). add dedicatory field to "titles". make the bar manipulation tools intuitive and user-friendly.
+- ~~while on view mode, clicking a tool activates edit mode. drag-and-dropping a tool should also do that. eg, in view mode, drag a staccato mark to a note.~~
+- repeat bars (lower bar) should be the only tool to accept both select first, click tool and click tool, select first interactions.
+- can we add Rachmaninoff No. 2 at least the first movement? is this public domain? and shostakovich waltz no2? beethove 5th ta ta ta dan? to show how to handle multiple instruments?
+
+checks:
+- import from midi, wav, mp3, jpg, png, pdf, musicxml (should there be anything else?) and export to all the same formats. exporting to a format that doesnt support certain features should give a clear warning. round trips should work.
+- does the microphone pitch detection for tuning and practice work?
+- does library management work?
+- does writing, composition, playback (no audio slowing down on high CPU load parts) work?
+- memory leak? data leak? unnecessary cpu/memory usage? is performance optimized?
+- translations, website, docs, tutorials, videos
+
+if we have this and you dont break anything, we have v1.0.0. we'll then port to linux, polish a few more things, make it prettier and have a solid release. next step is android. enough philosophy, enough trash docs, enough pretty talk. JUST FUCKING DO IT.
+
 ## Now
 
 ### IM1 OMR bake-off
@@ -72,7 +98,7 @@ together keeping its spacing; the ghost shows the stems; one Undo per move; Esc 
 
 ### ED16 Span tools: legato, hairpin, pedal, 8va, trill line
 Arm the tool, then click the first and last note or drag across them: **one mark over the range** (every tool arms
-first; the selection never applies a mark). Includes the **Legato button that does nothing today**. *Done when:* each tool writes one correct
+first; the selection never applies a mark). *Done when:* each tool writes one correct
 mark across a swept range of 2, 5 and 12 notes, across a barline and across both staves of a piano system where it makes
 sense; it draws in Euterpes' engraver and in the LilyPond PDF; Undo takes it back; Legato is greyed with the reason when it
 cannot apply. *Needs:* ED2, ED3.
@@ -98,20 +124,6 @@ Version 1 caches per staff; chunks of about 4 bars follow. *Needs:* PL1's tier B
 and the bottom bar's drop-up that rewrites the label. *Done when:* two staves labelled differently play their own sounds
 (one of them two layered presets) in playback and in the WAV and MP3 export; the drop-up rewrites the label and Undo takes it
 back. *Needs:* PL3.
-
-### PL5 Follow the cursor in Pages and Scroll views
-*Done when:* the playing position stays visible; scrolling by hand pauses following; one click resumes it. (Check CHECKS
-G21 first; it may already exist.)
-
-- **ED11 Tie a long note across the barline** instead of refusing it (ED5).
-- **ED12 Freehand scribble**, stored as `\path` on a note (ADR 6). **ED13 Metronome mini-game.**
-- **CO1** a new score from a line-up · **CO2** concert or written pitch · **CO4** every part at once.
-- **PR2** a steadier tempo for recordings · **PR3** listening beyond one voice · **PR4** Follow me.
-- **ED14 Real chord symbols and accompaniment:** `ChordNames` read, transposed and played, with a part made from them.
-- **AN7** the remaining Android gaps: lyrics and titles, Composition, Scroll and Follow, the automatic picture delay (MP3 is
-  impossible on Android: no encoder).
-- **LX3** Bluetooth MIDI (needs the WinRT MIDI interface).
-- **LN1** English and Brazilian Portuguese first, then the other eight languages · **LN2** videos narrated by AI voice.
 
 ### SC3 The last marks MusicXML loses
 Matters to import. *Done when:* `tests/core/exporters/test_musicxml_marks.py` asks for every mark to come back (Chopin's
@@ -172,6 +184,16 @@ Fractional scaling (125–200 %), input methods, Orca, sound and MIDI on PipeWir
 KDE rows of [PLATFORM_CHECKS.md](PLATFORM_CHECKS.md) are ticked.
 
 ## Later
+
+- **ED11 Tie a long note across the barline** instead of refusing it (ED5).
+- **ED12 Freehand scribble**, stored as `\path` on a note (ADR 6). **ED13 Metronome mini-game.**
+- **CO1** a new score from a line-up · **CO2** concert or written pitch · **CO4** every part at once.
+- **PR2** a steadier tempo for recordings · **PR3** listening beyond one voice · **PR4** Follow me.
+- **ED14 Real chord symbols and accompaniment:** `ChordNames` read, transposed and played, with a part made from them.
+- **AN7** the remaining Android gaps: lyrics and titles, Composition, Scroll and Follow, the automatic picture delay (MP3 is
+  impossible on Android: no encoder).
+- **LX3** Bluetooth MIDI (needs the WinRT MIDI interface).
+- **LN1** English and Brazilian Portuguese first, then the other eight languages · **LN2** videos narrated by AI voice.
 
 - Add to library the exercices from famous public domain method books (e.g., Czerny, Hanon, Burgmüller, Taffanel). The installer should ask which ones to include.
 - **SC2 The managed block's writer** (ADR 10), when a command first needs it. **SC4 The document-format subsystem:**

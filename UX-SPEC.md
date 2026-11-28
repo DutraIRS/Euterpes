@@ -24,7 +24,7 @@ Every button that changes music is **exactly one of four kinds**. The kind decid
 | Kind | The question it answers | You click first | Then you | The button looks | How it stops | Examples |
 |---|---|---|---|---|---|---|
 | **1. Place** | "Put something **new** here" | the tool | click a position, or drag the icon onto the score | stays **pressed**; the pointer carries the icon's miniature | click the icon again, **Esc**, right-click, or Read | notes, rests, text, chord symbols, lyrics |
-| **2. Mark** (attach to notes that exist) | "Put this **on these notes**" | **the tool** (it arms) | *point* mark: click or sweep each note. *Span* mark: click the first and last note or drag across, giving **one** mark over the range | stays **pressed**; the pointer carries the icon's miniature | as Place | *point:* staccato, accent, tenuto, fermata, dynamics, fingering, trill sign. *span:* slur/legato, hairpin, pedal, 8va, trill line, tie, glissando |
+| **2. Mark** (attach to notes that exist) | "Put this **on these notes**" | **the tool** (it arms) | *point* mark: click, sweep, or drop it on each note. *Span* mark: click the first and last note or drag across, giving **one** mark over the range | stays **pressed**; the pointer carries the icon's miniature | as Place | *point:* staccato, accent, tenuto, fermata, dynamics, fingering, trill sign. *span:* slur/legato, hairpin, pedal, 8va, trill line, tie, glissando |
 | **3. Move** | "**Carry** this note elsewhere" | the tool (a **grabby hand**; the **hand cursor** while armed) | grab a note and drag it in time and pitch (Shift keeps one axis); the destination is replaced, the origin becomes a rest; **a grabbed note of the selection carries the whole selection** | stays **pressed** | as Place | Move |
 | **4. Change** | "**Rewrite this** note" (length, dot, accidental, tuplet ratio) | **the tool** (it arms) | click a note: its length (or dot, accidental, tuplet) is rewritten; sweep to rewrite each | stays **pressed** | as Place | longer, shorter, a chosen length, dot, sharp/flat, tuplet |
 
@@ -168,7 +168,7 @@ and ribbon act on the selected bar. A button is exactly one of these. Never both
 
 ### 2.1 Ribbon
 Tabs include **Score** (Instruments group: *Instruments…*, *Add instrument*, *Check ranges…*, *Extract part*), **Marks** (Annotations: 😀 emoji grid writes the pick above the note; ✏ Scribble greyed until A12), **View** (page mode), and a **Pedal** group in columns. `(enumerate the rest)`.
-- A ribbon can be folded; whole tabs show or hide; a control that cannot apply right now is **greyed with a tooltip saying why**, never silently inert. **Known:** the Legato button seems to do nothing [ROADMAP ED3]: spec it as "applies a slur to the selection, greyed with no selection".
+- A ribbon can be folded; whole tabs show or hide; a control that cannot apply right now is **greyed with a tooltip saying why**, never silently inert.
 - At 150 % scale no group clips or overlaps [ROADMAP UI1].
 
 ### 2.2 Read and Edit ([ADR 9](docs/adr/009-read-and-edit.md), accepted)

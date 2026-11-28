@@ -62,7 +62,7 @@ A step is not done until its tests pass, ruff and mypy are clean, it has a CHANG
 6. **ED2** placing: stamp and drag-and-drop *(needs 5)*. In parallel with it: **ED4** bar tools *(needs 5)*.
 7. **ED3** tool kinds, arming (every tool arms; the selection never wins), the selection-command group above the ribbon, the hint line, and classify **every** ribbon button in UX-SPEC *(needs 5)*.
 8. **ED5** overwrite rules and paste *(needs 6)*.
-9. **ED16** span tools, including the Legato fix *(needs 6, 7)*; **ED15** the Move tool *(needs 6, 8)*.
+9. **ED16** the rest of the span tools: hairpin, pedal, 8va, trill line *(needs 6, 7)*; **ED15** the Move tool *(needs 6, 8)*.
 10. **ED6** ghost grid *(needs 8)*, **ED7** live preview *(needs 6)*, **ED8** chord symbols above notes *(needs 6)*.
 11. **UI1** the ribbon at 150 % *(after 7)*; **QA7** screenshots *(after 5 to 7 settle)*.
 
