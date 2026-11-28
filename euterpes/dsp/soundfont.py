@@ -16,7 +16,7 @@ from typing import Literal
 
 import numpy as np
 
-from euterpes.dsp.click import make_click
+from euterpes.dsp.click import make_click, mix_click
 from euterpes.dsp.sf2 import PresetInfo, Region, SoundFont, SoundfontError
 
 log = logging.getLogger(__name__)
@@ -152,7 +152,9 @@ class SoundfontSynth:
         with self._lock:
             block = np.zeros(frames, dtype=np.float64)
             self._layers = [layer for layer in self._layers if self._mix_layer(block, layer)]
-            self._clicks = [click for click in self._clicks if self._mix_click(block, click)]
+            self._clicks = [
+                click for click in self._clicks if mix_click(block, click, self._position)
+            ]
             self._position += frames
         return np.tanh(block).astype(np.float32)
 
@@ -238,12 +240,3 @@ class SoundfontSynth:
                 elapsed = np.maximum(offsets - (since - layer.start), 0.0) / self.sample_rate
                 envelope *= np.exp(-_SILENT * elapsed / length)
         return envelope
-
-    def _mix_click(self, block: np.ndarray, click: _Click) -> bool:
-        until = self._position + len(block)
-        last = click.start + len(click.samples)
-        begin, stop = max(click.start, self._position), min(until, last)
-        if stop > begin:
-            sound = click.samples[begin - click.start : stop - click.start]
-            block[begin - self._position : stop - self._position] += sound
-        return last > until

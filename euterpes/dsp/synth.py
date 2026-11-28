@@ -17,7 +17,7 @@ from threading import Lock
 
 import numpy as np
 
-from euterpes.dsp.click import make_click
+from euterpes.dsp.click import make_click, mix_click
 
 ATTACK_SECONDS = 0.004
 """How long a note takes to reach full strength."""
@@ -121,7 +121,9 @@ class AdditiveSynth:
         with self._lock:
             block = np.zeros(frames, dtype=np.float64)
             self._voices = [voice for voice in self._voices if self._mix_voice(block, voice)]
-            self._clicks = [click for click in self._clicks if self._mix_click(block, click)]
+            self._clicks = [
+                click for click in self._clicks if mix_click(block, click, self._position)
+            ]
             self._position += frames
         return np.tanh(block).astype(np.float32)
 
@@ -179,13 +181,3 @@ class AdditiveSynth:
                 elapsed = np.maximum(seconds - (since - voice.start) / self.sample_rate, 0.0)
                 envelope *= np.exp(-_SILENT * elapsed / length)
         return envelope
-
-    def _mix_click(self, block: np.ndarray, click: _Click) -> bool:
-        """Add one click to the block. Returns whether it has more to play afterwards."""
-        until = self._position + len(block)
-        last = click.start + len(click.samples)
-        begin, stop = max(click.start, self._position), min(until, last)
-        if stop > begin:
-            sound = click.samples[begin - click.start : stop - click.start]
-            block[begin - self._position : stop - self._position] += sound
-        return last > until

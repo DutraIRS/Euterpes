@@ -292,7 +292,7 @@ class Palette(QObject):
         for tool_id in ("view", "edit", "move"):
             mouse.add_large(self.tool_buttons[tool_id])
         bars = pages["write"].add_group(_("Bars"))
-        bars.add_rows([self.tool_buttons["bar one"], self.tool_buttons["bar all"]], columns=1)
+        bars.add_rows([self.tool_buttons["bar one"], self.tool_buttons["bar all"]], columns=2)
         for group, buttons in self.groups:
             pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
 

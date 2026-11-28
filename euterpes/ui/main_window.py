@@ -14,7 +14,7 @@ import contextlib
 import logging
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from fractions import Fraction
 from pathlib import Path
 
@@ -954,22 +954,10 @@ class MainWindow(QMainWindow):
         ).setCheckable(True)
         self._action(view, _("The page be&fore"), lambda: self._view.turn_page(-1), "Ctrl+Left")
         self._action(view, _("The &next page"), lambda: self._view.turn_page(1), "Ctrl+Right")
-        themes = view.addMenu(_("Theme of the &program"))
-        group = QActionGroup(self)
-        for value, name in THEMES.items():
-            action = QAction(_(name), self, checkable=True)
-            action.setChecked(value == settings.get(settings.THEME))
-            action.triggered.connect(lambda _c=False, v=value: self.set_theme(v))
-            group.addAction(action)
-            themes.addAction(action)
-        score_themes = view.addMenu(_("Theme of the &score"))
-        score_group = QActionGroup(self)
-        for value, name in SCORE_THEMES.items():
-            action = QAction(_(name), self, checkable=True)
-            action.setChecked(value == settings.get(settings.SCORE_THEME))
-            action.triggered.connect(lambda _c=False, v=value: self.set_score_theme(v))
-            score_group.addAction(action)
-            score_themes.addAction(action)
+        self._theme_menu(view, _("Theme of the &program"), THEMES, settings.THEME, self.set_theme)
+        self._theme_menu(
+            view, _("Theme of the &score"), SCORE_THEMES, settings.SCORE_THEME, self.set_score_theme
+        )
         playback = bar.addMenu(_("&Playback"))
         self._action(playback, _("&Play or pause"), self._player_toggle, "Ctrl+Space")
         self._action(playback, _("&Stop"), self._player_stop, "Ctrl+.")
@@ -1112,6 +1100,24 @@ class MainWindow(QMainWindow):
             with contextlib.suppress(RuntimeError):  # a microphone that cannot open stays shut
                 self._listener.set_muted(settings.get(settings.MIC_MUTED))
             self._show_mic()
+
+    def _theme_menu(
+        self,
+        view: QMenu,
+        title: str,
+        themes: Mapping[str, str],
+        key: str,
+        choose: Callable[[str], None],
+    ) -> None:
+        """One theme menu: every theme a checkable action, the current one checked."""
+        menu = view.addMenu(title)
+        group = QActionGroup(self)
+        for value, name in themes.items():
+            action = QAction(_(name), self, checkable=True)
+            action.setChecked(value == settings.get(key))
+            action.triggered.connect(lambda _c=False, v=value: choose(v))
+            group.addAction(action)
+            menu.addAction(action)
 
     def set_theme(self, name: str) -> None:
         """Change the theme of the whole program at once."""
@@ -1917,11 +1923,7 @@ class MainWindow(QMainWindow):
         self._imports.read(path, to_library=True)
 
     def _open_imported(self, text: str, name: str) -> None:
-        self._picture_folder = None
-        self._session.new("")
-        self._session.set_text(text)
-        self._show_text(text)
-        self._bar.flash(_("Imported {name}: save it to keep it").format(name=name))
+        self._open_text(text, _("Imported {name}: save it to keep it").format(name=name))
 
     def record_dialog(self) -> None:
         """Open the window for playing a piece in and getting it written as a new score."""
@@ -1929,6 +1931,11 @@ class MainWindow(QMainWindow):
             self._recording.show()
 
     def _open_recorded(self, text: str, note: str) -> None:
+        """Make the played take the score, and say what the recorder asked us to say."""
+        self._open_text(text, note)
+
+    def _open_text(self, text: str, note: str) -> None:
+        """Make ``text`` the whole score, in a fresh session, and say so on the bar."""
         self._picture_folder = None
         self._session.new("")
         self._session.set_text(text)

@@ -29,6 +29,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Four small copies are one.** The click mixer the two synthesizers shared is one function
+  in `dsp/click.py`; the two theme menus are built by one helper; opening an imported or a
+  recorded score goes through one `_open_text`. The Bars buttons on the Write tab sit side by
+  side, not stacked in a narrow column.
 ### Changed
 
 - **A staff can be made an instrument.** The Instruments window's "Played by" row gains
