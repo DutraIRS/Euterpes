@@ -66,7 +66,7 @@ def test_pieces_appear_in_the_tree_and_selecting_one_shows_its_details(tmp_path,
     folder_item = page._tree.topLevelItem(0)
     assert folder_item.text(0) == "Romantic"
     piece_item = folder_item.child(0)
-    assert piece_item.text(0) == "\U0001F4C3 A Piece"
+    assert piece_item.text(0) == "\U0001f4c3 A Piece"
 
     piece_item.setSelected(True)
 
@@ -132,7 +132,7 @@ def test_the_tree_is_the_folder_tree_in_title_case(tmp_path, qt):
     page.set_library(library)
 
     assert _tree_names(page) == [
-        ("Antiquity", [("Seikilos", [("\U0001F4C3 Seikilos Epitaph", [])])]),
+        ("Antiquity", [("Seikilos", [("\U0001f4c3 Seikilos Epitaph", [])])]),
         ("Late Romantic", []),
     ]
 
@@ -158,10 +158,10 @@ def test_categories_made_renamed_and_moved_on_the_page_change_the_folders(tmp_pa
     page.move(("a-piece",), ("favourites",))
 
     assert library.find("a-piece") == root / "favourites" / "a-piece"
-    assert _tree_names(page) == [("Favourites", [("\U0001F4C3 A Piece", [])])]
+    assert _tree_names(page) == [("Favourites", [("\U0001f4c3 A Piece", [])])]
     page.move(("favourites", "a-piece"), ())
     page.remove_category(("favourites",))
-    assert _tree_names(page) == [("\U0001F4C3 A Piece", [])]
+    assert _tree_names(page) == [("\U0001f4c3 A Piece", [])]
 
 
 def test_dropping_a_piece_on_a_category_moves_it_there(tmp_path, qt):
@@ -187,7 +187,7 @@ def test_dropping_a_piece_on_a_category_moves_it_there(tmp_path, qt):
     page._tree.dropEvent(drop)
 
     assert library.find("a-piece") == library.root / "baroque" / "a-piece"
-    assert _tree_names(page) == [("Baroque", [("\U0001F4C3 A Piece", [])])]
+    assert _tree_names(page) == [("Baroque", [("\U0001f4c3 A Piece", [])])]
 
 
 def _wait(qt, condition, seconds=5.0):
@@ -208,7 +208,7 @@ def test_a_piece_renamed_on_the_page_is_renamed_on_disk(tmp_path, qt):
 
     assert library.find("a-another-piece") == library.root / "a-another-piece"
     assert (library.root / "a-another-piece" / "a-another-piece.ly").is_file()
-    assert _tree_names(page) == [("\U0001F4C3 Another Piece", [])]
+    assert _tree_names(page) == [("\U0001f4c3 Another Piece", [])]
 
 
 def test_a_piece_removed_on_the_page_goes_to_the_bin(tmp_path, qt, monkeypatch):
@@ -251,7 +251,7 @@ def test_changes_made_on_disk_outside_euterpes_show_on_the_page(tmp_path, qt):
     (library.root / "romantic").mkdir()
     assert _wait(qt, lambda: page.find_item(("romantic",)) is not None)
     shutil.move(str(library.root / "a-piece"), str(library.root / "romantic" / "a-piece"))
-    assert _wait(qt, lambda: _tree_names(page) == [("Romantic", [("\U0001F4C3 A Piece", [])])])
+    assert _wait(qt, lambda: _tree_names(page) == [("Romantic", [("\U0001f4c3 A Piece", [])])])
     shutil.rmtree(library.root / "romantic")
     assert _wait(qt, lambda: _tree_names(page) == [])
 

@@ -82,7 +82,7 @@ def test_the_tab_folds_the_piano_down_and_brings_it_back(window, qt):
     assert tab.toolTip() == "Hide the piano"
 
 
-def test_the_fold_leaves_with_the_page_and_comes_back_as_it_was(window, qt):
+def test_the_fold_leaves_with_the_page_and_the_piano_comes_back_up(window, qt):
     from euterpes.ui.main_window import PRACTICE, WRITE
 
     height = window._keyboard.height()
@@ -93,18 +93,16 @@ def test_the_fold_leaves_with_the_page_and_comes_back_as_it_was(window, qt):
     assert not window._piano_tab.isVisible(), "and no tab for it"
     window.show_page(PRACTICE)
     qt.processEvents()
-    assert not window._keyboard.isVisible() and window._piano_tab.isVisible()
-    window.show_piano(True)
-    qt.processEvents()
+    assert window._keyboard.isVisible(), "opening the page always raises the piano"
     assert window._keyboard.height() == height, "up again at the same size: it only folds"
 
 
-def test_a_piano_started_folded_points_the_way_it_will_come(qt):
+def test_a_piano_started_folded_is_up_when_the_page_opens(qt):
     window = _open(qt, folded=True)
     try:
-        assert not window._keyboard.isVisible()
-        assert window._piano_tab._shown is False
-        assert window._piano_tab.toolTip() == "Show the piano"
+        assert window._keyboard.isVisible()
+        assert window._piano_tab._shown is True
+        assert window._piano_tab.toolTip() == "Hide the piano"
     finally:
         _close(window)
 

@@ -130,8 +130,6 @@ def test_header_markups_with_pictures_read_without_problems():
 
 
 def test_a_text_dedication_draws_over_the_title():
-    items = _header(
-        '\\header { dedication = "To Clara" title = "Song" }\n{ c\'4 d\' e\' f\' }'
-    )
+    items = _header("\\header { dedication = \"To Clara\" title = \"Song\" }\n{ c'4 d' e' f' }")
     texts = _texts(items)
     assert texts["To Clara"].y < texts["Song"].y

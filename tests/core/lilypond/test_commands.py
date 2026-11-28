@@ -83,5 +83,6 @@ def test_every_palette_symbol_is_understood_or_known_to_need_more():
                 "repeat",
                 "endings",
                 "rehearsal",
+                "legato",
             )
             assert known, symbol.command

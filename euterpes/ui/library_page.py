@@ -198,7 +198,7 @@ class LibraryPage(QWidget):
             self._fill(item, folder, (*parts, folder.name))
         for piece in node.pieces:
             title = piece.title or display_name(piece.slug)
-            item = QTreeWidgetItem(parent, [f"\U0001F4C3 {title}"])
+            item = QTreeWidgetItem(parent, [f"\U0001f4c3 {title}"])
             item.setData(0, SLUG_ROLE, piece.slug)
             item.setData(0, PARTS_ROLE, (*parts, piece.slug))
             item.setToolTip(0, piece.composer)
@@ -279,7 +279,7 @@ class LibraryPage(QWidget):
             remove = menu.addAction(_("Remove category"), lambda: self.remove_category(parts))
             remove.setEnabled(item.childCount() == 0)
         else:
-            title = item.text(0).removeprefix("\U0001F4C3 ")
+            title = item.text(0).removeprefix("\U0001f4c3 ")
             menu.addAction(_("Rename piece…"), lambda: self._ask_rename_piece(slug, title))
             menu.addAction(_("Remove piece…"), lambda: self._ask_remove_piece(slug, title))
         menu.addSeparator()

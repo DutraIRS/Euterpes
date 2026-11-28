@@ -454,7 +454,7 @@ def _system(
 
 
 def _header(score: Score, options: LayoutOptions) -> list[Primitive]:
-    """A dedication's picture or words on top, then the title in the middle and the composer on the right."""
+    """A dedication's picture or words on top, the title centred, the composer on the right."""
     middle = options.width / 2 + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
     picture = _dedication_picture(score, middle)
     items = _titles(score, options, middle)

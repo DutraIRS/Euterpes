@@ -1,4 +1,4 @@
-"""The Titles dialog: the score's dedication, title, subtitle and composer, written into its header."""
+"""The Titles dialog: the header's dedication, title, subtitle and composer, written back."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ LABELS = {
 
 
 class TitlesDialog(QDialog):
-    """Asks for the dedication, the title, the subtitle and the composer, filled in with the current ones."""
+    """Asks for the header's fields, filled in with the current ones."""
 
     def __init__(self, current: Mapping[str, str], parent: QWidget | None = None) -> None:
         super().__init__(parent)

@@ -1,4 +1,4 @@
-r"""The dedication, title, subtitle and composer, changed in the ``\header`` of the text as one edit.
+r"""The dedication, the title and the rest of the header, changed in the text as one edit.
 
 A field written as a string has its string replaced. A field written as ``\markup`` (a picture
 over the composer's name) keeps its markup: only the string that holds its words changes. A
