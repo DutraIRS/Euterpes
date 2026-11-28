@@ -806,7 +806,7 @@ class OptionsDialog(QDialog):
         form = QFormLayout()
         form.addRow(_("Count-in before playing, in bars"), self.count_in)
         form.addRow(_("Pitch of A4 for the tuner"), self.reference)
-        form.addRow(_("Picture behind the sound"), self.picture_delay)
+        form.addRow(_("Delay the cursor to match the sound"), self.picture_delay)
         lay.addLayout(form)
         hint = QLabel(
             _(

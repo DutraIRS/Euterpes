@@ -18,7 +18,7 @@ shit, no more slop, no more running after our tails. fix the issues in C:\Users\
 rpes-clean-code.md. then lets finish v1.0.0 features
 
 - ~~the default when the app opens should be the piano in practice page open (not collapsed)~~
-- ![alt text](image.png) is this the "delay the cursor move to account for slow audio calculations" feature? not clear
+- ~~![alt text](image.png) is this the "delay the cursor move to account for slow audio calculations" feature? not clear~~
 - ~~tuner and metronome page are 100% done~~
 - library page works, but pieces have many problems (collisions, features in the original pdf not being read by euterpes (check chopin nocturne: where are the pedals of the original score???))
 - practice page has most functionalities (do we have the midi/bluetooth integration for digital instruments?) but its design is vvery confusing

@@ -21,6 +21,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The Sound page's delay row says what it does.** "Picture behind the sound" is now
+  "Delay the cursor to match the sound": the moving cursor can run ahead of what you hear
+  when the audio lags, and the delay waits so the cursor meets the sound.
 - **The tie tool is Legato (ED16's first slice).** The palette's "Tie to the next note" button is
   now **Legato**: arm it, then click the first note and the last, or drag across them — one slur
   (`(` … `)`) over notes of any pitch, across barlines, one Undo; the same span again takes the
