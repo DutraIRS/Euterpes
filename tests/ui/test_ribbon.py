@@ -65,7 +65,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 2) == ["Clef", "Key", "Time", "Titles"]
     assert _captions(ribbon, 3) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
-    assert _captions(ribbon, 4) == ["Your part", "The music", "You play on", "On the score"]
+    assert _captions(ribbon, 4) == ["Part", "Tempo", "Input", "On the score"]
     assert _captions(ribbon, 5) == ["Zoom", "Show the score", "Pages", "Text"]
 
 

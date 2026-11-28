@@ -629,9 +629,9 @@ class MainWindow(QMainWindow):
     def _practice_groups(self, page: RibbonPage) -> None:
         """The Practice tab: the choices of a run, taken out of the side panel."""
         for key, caption in (
-            ("part", _("Your part")),
-            ("music", _("The music")),
-            ("input", _("You play on")),
+            ("part", _("Part")),
+            ("music", _("Tempo")),
+            ("input", _("Input")),
             ("score", _("On the score")),
         ):
             page.add_group(caption).add_widget(self._panel.detach(key))

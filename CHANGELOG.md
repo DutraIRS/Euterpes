@@ -29,6 +29,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **The Practice page's groups say what they are.** The ribbon sections "Your part",
+  "The music" and "You play on" are now **Part**, **Tempo** and **Input**, in the ribbon and
+  in the side panel; the metronome-icon button that actually measures the input delay now says
+  **Calibrate** in words.
 - **The library's Chopin has its pedal back.** The Nocturne op. 9 No. 2 wrote Pedal. and *
   as print markup, which nothing but the printed page could see; it now writes real sustain
   events (145 of them), so the signs draw in Euterpes' engraver, the LilyPond PDF keeps them,
