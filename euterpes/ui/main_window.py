@@ -116,7 +116,7 @@ from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
 from euterpes.ui.lilypond_controller import LilyPondController
 from euterpes.ui.loop_controller import LoopController
-from euterpes.ui.lyric_entry import LyricEntry
+from euterpes.ui.lyric_entry import ChordEntry, LyricEntry
 from euterpes.ui.metronome_page import MetronomePage
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE, NavRail
 from euterpes.ui.palette import Palette
@@ -319,6 +319,8 @@ class MainWindow(QMainWindow):
         self._staff_editor.seek = self._seek_unless_playing
         self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
         self._staff_editor.lyrics_requested.connect(self._lyrics.start)
+        self._chords = ChordEntry(self._view, lambda: self._document, self._sing, self.flash)
+        self._staff_editor.chord_requested.connect(self._chords.start)
         self._staff_editor.armed_changed.connect(self._on_armed_changed)
         self._tuner = TunerPage(tone)
         self._metronome = MetronomePage(player)
@@ -679,6 +681,14 @@ class MainWindow(QMainWindow):
                 _("Type the words under the selected note, note by note (Ctrl+L)"),
             )
         )
+        words.add_large(
+            self._tool(
+                "chord",
+                _("Chord"),
+                self.type_chord,
+                _("Type a chord name above the selected note, like Am7 (Tab to the next note)"),
+            )
+        )
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
             self._tool(
@@ -792,6 +802,10 @@ class MainWindow(QMainWindow):
     def type_lyrics(self) -> None:
         """Open the box for words under the selected note, or arm it for the next clicked note."""
         self._staff_editor.command("lyrics")
+
+    def type_chord(self) -> None:
+        """Open the box for a chord name above the selected note, or arm it for the next click."""
+        self._staff_editor.command("chord")
 
     def _on_armed_changed(self, armed: str | None) -> None:
         """Show the armed tool pressed in, and the state of the mouse tools (ADR 9 §3)."""

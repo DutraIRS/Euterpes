@@ -18,7 +18,8 @@ from euterpes.core.engraving.drawing import LYRIC_TOP
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.lyric_edits import find_singable_note, set_syllable, singable_notes
-from euterpes.core.lilypond.note_edits import EditError
+from euterpes.core.lilypond.note_edits import EditError, set_text_mark
+from euterpes.core.model import Event
 from euterpes.i18n import _
 from euterpes.ui.score_view import ScoreView
 
@@ -66,7 +67,7 @@ class LyricEntry(QObject):
         if event is None:
             self.stop()
             return
-        self._box.setText(event.lyrics[0].text if event.lyrics else "")
+        self._box.setText(self._text_for(event))
         rect = self._view.event_rect(event_id)
         layout = self._view.layout
         if rect is None or layout is None:
@@ -142,3 +143,64 @@ class LyricEntry(QObject):
             return
         self._view.select([notes[target]])
         self._open(notes[target])
+
+    def _text_for(self, event: Event) -> str:
+        """The text the box opens with: the syllable the note already sings."""
+        return event.lyrics[0].text if event.lyrics else ""
+
+
+class ChordEntry(LyricEntry):
+    """The box chord names are typed into: a name above the note, Tab to the next one.
+
+    Enter writes the name and stops; Tab writes it and moves to the next note;
+    Esc leaves without writing. Every other key just types.
+    """
+
+    def start(self, event_id: int) -> None:
+        """Open the box on a note, holding the chord name it already has."""
+        _notes, target_id = find_singable_note(self._document(), event_id)
+        if target_id is None:
+            self._flash(_("Click a note that takes its own chord"))
+            return
+        self._view.select([target_id])
+        self._open(target_id)
+        self._flash(_("Type the chord, Am7 for example; Tab for the next note, Enter to stop"))
+
+    def _key(self, event: QKeyEvent) -> bool:
+        key = event.key()
+        if key == Qt.Key.Key_Escape:
+            self.stop()
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self._write(step=0)
+        elif key == Qt.Key.Key_Backtab:
+            self._write(step=-1)
+        elif key == Qt.Key.Key_Tab:
+            self._write(step=1)
+        else:
+            return False
+        return True
+
+    def _write(self, step: int) -> None:
+        """Write the chord name above its note, then go on ``step`` notes (0: stop)."""
+        note = self._note
+        if note is None:
+            return
+        notes = singable_notes(self._document(), note)
+        index = notes.index(note)
+        try:
+            self._apply(set_text_mark(self._document(), note, self._box.text().strip()))
+        except EditError as error:
+            self._flash(_(str(error)))
+            self.stop()
+            return
+        notes = singable_notes(self._document(), notes[0]) or notes  # ids after reading again
+        target = index + step
+        if step == 0 or not 0 <= target < len(notes):
+            self.stop()
+            return
+        self._view.select([notes[target]])
+        self._open(notes[target])
+
+    def _text_for(self, event: Event) -> str:
+        """The text the box opens with: the chord name the note already carries."""
+        return next((t.text for t in event.texts if not t.below), "")

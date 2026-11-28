@@ -108,6 +108,8 @@ class StaffEditor(QObject):
 
     lyrics_requested = Signal(int)
     """Start typing lyrics on an event, by id."""
+    chord_requested = Signal(int)
+    """Start typing a chord name on an event, by id."""
 
     armed_changed = Signal(object)
     """The armed tool changed: a command, 'move', 'bar one', 'bar all', or None (ADR 9 §3)."""
@@ -295,6 +297,10 @@ class StaffEditor(QObject):
             return
         if command == "lyrics":
             self.lyrics_requested.emit(event_id)
+            self._disarm()
+            return
+        if command == "chord":
+            self.chord_requested.emit(event_id)
             self._disarm()
             return
         found = self._stamp_maker(command)
@@ -620,8 +626,10 @@ class StaffEditor(QObject):
             self._edit(set_text_mark, event_id, rehearsal_markup(self._document().score))
         elif word == "tempo":
             self._edit(set_tempo, event_id, *_tempo_of(argument))
-        elif command == "lyrics":
-            self.lyrics_requested.emit(event_id)
+        elif command in ("lyrics", "chord"):
+            # Both open their text box on the selected note (the box is the same widget shape).
+            signal = self.lyrics_requested if command == "lyrics" else self.chord_requested
+            signal.emit(event_id)
         else:
             self._marking(command, word, argument)
 

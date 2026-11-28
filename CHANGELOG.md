@@ -31,6 +31,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- **Chord names go above the notes.** A **Chord** tool next to Lyrics (Write tab): click a
+  note, type "Am7", Enter writes it above the note as one Undo; Tab writes it and walks to the
+  next note; Esc leaves without writing; the box opens holding the name already there. The name
+  is drawn above the staff in Euterpes and in the LilyPond PDF.
 - **The Move and Bar tools look like themselves.** The Move tool carries the hand you drew
   (the SVG from the repo root, bundled and tinted by the theme), and the Bar tools' buttons
   draw a staff with its clef, bracket and barline — one staff, or two — after your sketch.
