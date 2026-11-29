@@ -59,6 +59,13 @@ def test_adding_a_soundfont_lists_it_and_plays_its_first_preset(options, tmp_pat
     assert soundfonts.render_factory() is not None
 
 
+def test_sound_options_dropdowns_are_in_alphabetical_order(options, tmp_path):
+    path = simple_font(tmp_path / "mine.sf2")
+    options.add_soundfont(path)
+    playback_options = [options.playback.itemText(i) for i in range(1, options.playback.count())]
+    assert playback_options == ["Test Organ", "Test Piano"]
+
+
 def test_choosing_presets_is_kept_and_announced(options, tmp_path):
     calls = []
     soundfonts.on_change(lambda: calls.append(1) or "")

@@ -169,6 +169,10 @@ class StaffEditor(QObject):
         view.writes_on_rests = self._writes
         view.move_armed = lambda: self.armed == "move"
         view.bar_armed = lambda: self.armed in ("bar one", "bar all")
+        view.text_armed = lambda: (
+            self.armed in ("lyrics", "chord", "emoji")
+            or (self.armed is not None and (self.armed == "text" or self.armed.startswith("text ")))
+        )
         view.span_waiting = lambda: self.anchor is not None
         view.pointer_miniature = self._miniature
         palette.chosen.connect(self.tool)
@@ -179,11 +183,17 @@ class StaffEditor(QObject):
         return self.state is ScoreState.EDIT and self._palette.value is not None and not self.locked
 
     def _miniature(self, ratio: float) -> QPixmap | None:
-        """The armed tool's icon at the pointer, but not for the hand and the Bar tools.
+        """The armed tool's icon at the pointer, but not for the hand, Bar, text, or emoji tools.
 
-        Those two change the mouse cursor into a hand instead, so no ghost rides below it.
+        Those change the mouse cursor instead, so no ghost rides below it (ROADMAP.md).
         """
-        if self.armed in BAR_AND_MOVE:
+        armed = self.armed or ""
+        if (
+            self.armed in BAR_AND_MOVE
+            or self.armed in ("lyrics", "chord", "emoji")
+            or armed == "text"
+            or armed.startswith("text ")
+        ):
             return None
         return self._palette.miniature(ratio)
 
@@ -904,7 +914,7 @@ def shown(pitch: Pitch) -> str:
 
 _ARMABLE = frozenset(
     {"sharp", "flat", "natural", "double sharp", "double flat", "reminder", "courtesy"}
-    | {"dot", "legato", "lyrics", "rehearsal"}
+    | {"dot", "legato", "lyrics", "chord", "rehearsal"}
 )
 _ARMABLE_WORDS = frozenset(
     {"mark", "dynamic", "hairpin", "text", "clef", "time", "rest", "pedal", "tempo"}

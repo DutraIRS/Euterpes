@@ -223,6 +223,29 @@ def _lyrics(painter: QPainter, size: int) -> None:
         painter.drawLine(QPointF(x * s, 16.5 * s), QPointF((x + 3) * s, 16.5 * s))
 
 
+def _chord(painter: QPainter, size: int) -> None:
+    """The Chord tool: 'Am7' icon (ROADMAP.md)."""
+    font = QFont()
+    font.setFamilies([
+        "Bahnschrift Condensed",
+        "Arial Narrow",
+        "Roboto Condensed",
+        "Liberation Sans Narrow",
+        "DejaVu Sans Condensed",
+        "Calibri",
+    ])
+    font.setStretch(QFont.Stretch.Condensed)
+    font.setPixelSize(max(11, round(size * 0.65)))
+    font.setBold(True)
+    painter.setFont(font)
+    painter.setPen(painter.pen().color())
+    painter.drawText(
+        QRect(-size, 0, size * 3, size),
+        Qt.AlignmentFlag.AlignCenter,
+        "Am7",
+    )
+
+
 def _eye(painter: QPainter, size: int) -> None:
     """The View tool: an eye, for looking at the score without changing it (ADR 9 §1)."""
     s = size / 20
@@ -237,46 +260,70 @@ def _eye(painter: QPainter, size: int) -> None:
 
 
 def _bar_lines(painter: QPainter, size: int, staves: int) -> None:
-    """The Bar tools: staff lines, a clef and the barline, one staff or two (the sketch's motif)."""
+    """The Bar tools: bracket, barlines, clef and measure, for one staff or a system."""
     s = size / 20
-    tops = [5 * s] if staves == 1 else [2.5 * s, 11.5 * s]
-    thin = QPen(
-        painter.pen().color(), max(0.8, size / 30), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap
-    )
-    bold = painter.pen()
-    for top in tops:
-        painter.setPen(thin)
-        for i in range(5):
-            y = top + i * 1.2 * s
-            painter.drawLine(QPointF(6.5 * s, y), QPointF(17.5 * s, y))
-        _clef(painter, size, 9.0, top + 2.4 * s, 1.3)
-        painter.setPen(bold)
-        painter.drawLine(QPointF(5.4 * s, top), QPointF(5.4 * s, top + 4.8 * s))
-        painter.drawLine(QPointF(3.6 * s, top), QPointF(3.6 * s, top + 4.8 * s))
-        painter.drawLine(QPointF(3.6 * s, top), QPointF(4.7 * s, top))
-        painter.drawLine(QPointF(3.6 * s, top + 4.8 * s), QPointF(4.7 * s, top + 4.8 * s))
+    colour = painter.pen().color()
+    mids = [10.0] if staves == 1 else [5.2, 14.8]
+    gap = 3.2 if staves == 1 else 2.5
+
+    staff_pen = QPen(colour, 1.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
+    clef_pen = QPen(colour, max(1.0, size / 22), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+    bar_pen = QPen(colour, max(1.3, size / 15), Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
+
+    bracket_x = round(1.8 * s) + 0.5
+    hook_x = round(3.3 * s) + 0.5
+    left_bar = round(5.0 * s) + 0.5
+    right_bar = round(18.2 * s) + 0.5
+
+    spans: list[tuple[float, float]] = []
+    for mid in mids:
+        top_y = round((mid - gap) * s) + 0.5
+        mid_y = round(mid * s) + 0.5
+        bot_y = round((mid + gap) * s) + 0.5
+        spans.append((top_y, bot_y))
+
+        painter.setPen(staff_pen)
+        for y in (top_y, mid_y, bot_y):
+            painter.drawLine(QPointF(left_bar, y), QPointF(right_bar, y))
+
+        painter.setPen(clef_pen)
+        _clef(painter, size, 8.6, mid, gap / 2.3)
+
+        painter.setPen(bar_pen)
+        painter.drawLine(QPointF(left_bar, top_y), QPointF(left_bar, bot_y))
+        painter.drawLine(QPointF(right_bar, top_y), QPointF(right_bar, bot_y))
+
+    sys_top, sys_bot = spans[0][0], spans[-1][1]
+    painter.setPen(bar_pen)
+    painter.drawLine(QPointF(bracket_x, sys_top), QPointF(bracket_x, sys_bot))
+    painter.drawLine(QPointF(bracket_x, sys_top), QPointF(hook_x, sys_top))
+    painter.drawLine(QPointF(bracket_x, sys_bot), QPointF(hook_x, sys_bot))
 
 
 def _clef(painter: QPainter, size: int, x: float, centre: float, spread: float) -> None:
-    """A simplified treble clef, one sweeping curve like the sketch's."""
+    """A simplified treble clef with a vertical stem."""
     s = size / 20
-    path = QPainterPath(QPointF((x + 0.9 * spread) * s, (centre - 3.1 * spread) * s))
+    path = QPainterPath(QPointF((x + 0.3 * spread) * s, (centre - 3.3 * spread) * s))
     path.cubicTo(
-        QPointF((x + 2.2 * spread) * s, (centre - 1.8 * spread) * s),
-        QPointF((x + 0.2 * spread) * s, (centre - 1.6 * spread) * s),
-        QPointF((x + 0.2 * spread) * s, (centre - 0.4 * spread) * s),
+        QPointF((x + 1.8 * spread) * s, (centre - 2.1 * spread) * s),
+        QPointF((x - 1.1 * spread) * s, (centre - 0.6 * spread) * s),
+        QPointF((x - 1.1 * spread) * s, (centre + 0.8 * spread) * s),
     )
     path.cubicTo(
-        QPointF((x + 0.2 * spread) * s, (centre + 0.7 * spread) * s),
-        QPointF((x - 1.2 * spread) * s, (centre + 0.9 * spread) * s),
-        QPointF((x - 1.0 * spread) * s, (centre + 1.9 * spread) * s),
+        QPointF((x - 1.1 * spread) * s, (centre + 2.0 * spread) * s),
+        QPointF((x + 1.3 * spread) * s, (centre + 2.0 * spread) * s),
+        QPointF((x + 1.3 * spread) * s, (centre + 0.8 * spread) * s),
     )
     path.cubicTo(
-        QPointF((x - 0.8 * spread) * s, (centre + 2.9 * spread) * s),
-        QPointF((x + 1.1 * spread) * s, (centre + 2.2 * spread) * s),
-        QPointF((x + 1.3 * spread) * s, (centre + 3.0 * spread) * s),
+        QPointF((x + 1.3 * spread) * s, (centre - 0.2 * spread) * s),
+        QPointF((x - 0.2 * spread) * s, (centre - 0.2 * spread) * s),
+        QPointF((x - 0.1 * spread) * s, (centre + 0.9 * spread) * s),
     )
     painter.drawPath(path)
+    painter.drawLine(
+        QPointF((x + 0.3 * spread) * s, (centre - 3.3 * spread) * s),
+        QPointF((x + 0.3 * spread) * s, (centre + 3.3 * spread) * s),
+    )
 
 
 FILE_FIRST = {"hand"}
@@ -284,6 +331,7 @@ FILE_FIRST = {"hand"}
 
 DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "lyrics": _lyrics,
+    "chord": _chord,
     "pages": _pages,
     "scroll": _scroll,
     "follow": _follow,

@@ -8,10 +8,27 @@ turn of the mouse wheel passing over them (Qt's default), which showed a cursor 
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QWidget
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QApplication,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QWidget,
+)
 
 TEXT_MARGIN = 6
 """Pixels between a number box's left edge and its text."""
+
+
+def ok_cancel_buttons(dialog: QDialog) -> QDialogButtonBox:
+    """Create a standard Ok / Cancel button box connected to accept/reject (clean code)."""
+    buttons = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+    )
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    return buttons
 
 
 def pad(box: QAbstractSpinBox) -> None:

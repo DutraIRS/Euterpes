@@ -261,12 +261,12 @@ class Palette(QObject):
             ),
             (
                 "bar one",
-                _("Bars, this staff"),
+                _("This staff"),
                 _("Bars: click a bar to select it; only this staff's content moves"),
             ),
             (
                 "bar all",
-                _("Bars, every staff"),
+                _("All staves"),
                 _("Bars: click a bar to select it; every staff's content moves"),
             ),
         ):
@@ -275,6 +275,7 @@ class Palette(QObject):
             button.setToolTip(tip)
             button.setAccessibleName(glyph_label)
             button.setCheckable(True)
+            button.setIconSize(QSize(ICON_PIXELS, ICON_PIXELS))
             button.setProperty("glyph", glyphs.get(tool_id, tool_id))
             button.clicked.connect(lambda _checked=False, t=tool_id: self.tool_chosen.emit(t))
             tools.addButton(button)
@@ -292,7 +293,8 @@ class Palette(QObject):
         for tool_id in ("view", "edit", "move"):
             mouse.add_large(self.tool_buttons[tool_id])
         bars = pages["write"].add_group(_("Bars"))
-        bars.add_rows([self.tool_buttons["bar one"], self.tool_buttons["bar all"]], columns=2)
+        bars.add_large(self.tool_buttons["bar one"])
+        bars.add_large(self.tool_buttons["bar all"])
         for group, buttons in self.groups:
             pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
 
@@ -462,7 +464,7 @@ class Palette(QObject):
             pixmap = symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio)
             button.setIcon(QIcon(pixmap))
         for button in self.tool_buttons.values():
-            button.setIcon(icons.icon(str(button.property("glyph"))))
+            button.setIcon(icons.icon(str(button.property("glyph")), size=ICON_PIXELS))
 
     def _dialog_parent(self) -> QWidget | None:
         """The window the palette's buttons are in, to own its dialogs."""

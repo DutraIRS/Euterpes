@@ -18,11 +18,10 @@ shit, no more slop, no more running after our tails. fix the issues in C:\Users\
 rpes-clean-code.md. then lets finish v1.0.0 features
 
 - fix problems found in "C:\Users\quiia\Desktop\coordination\reports\euterpes-clean-code.md"
-- ~~undo = ctrl+z; redo = ctrl+y.~~
-- drop-downs like the options "Sound of the music" with options in alphabetical order
+- What's the difference between "Built-in sound" and "Pure tone"? if no difference, unify. else, make clear
 - then we need to make the option to add freehand scribbles, add a short arbitrary latex or text section (like a paragraph)
 - ![alt text](image-2.png) the bars options are ugly (maybe you can just grow them), and dont really work (the only thing i could do is click in a bar to select it) make the bar manipulation tools intuitive and user-friendly.
-- chords (besides lyrics) has no icon, maybe use Am7 as icon. lyrics and chords right now are selection first. you should click lyrics/chords, your mouse turns to cursor mode (like when you hover text, the thing that looks like |---| but rotated 90 degrees), you click the note and write. othewise drag-and-drop from the lyrics/chord button to the note. also, emoji and text tools show no ghost besides the cursor
+-  lyrics and chords right now are selection first. you should click lyrics/chords, your mouse turns to cursor mode (like when you hover text, the thing that looks like |---| but rotated 90 degrees), you click the note and write. othewise drag-and-drop from the lyrics/chord button to the note. also, emoji and text tools show no ghost besides the cursor
 - instruments page should have easy ways of adding staffs, assigning a staff to an instrument, changing a staff's instrument
 
 checks:

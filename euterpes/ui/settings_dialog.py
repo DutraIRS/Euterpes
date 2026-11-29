@@ -339,7 +339,7 @@ class OptionsDialog(QDialog):
         self.note_names.currentIndexChanged.connect(self._note_names_chosen)
         self.language = QComboBox()
         self.language.addItem(_("The same as the system"), i18n.SYSTEM)
-        for code, name in i18n.LANGUAGES.items():
+        for code, name in sorted(i18n.LANGUAGES.items(), key=lambda item: item[1].casefold()):
             self.language.addItem(name, code)
         self.language.setCurrentIndex(
             max(self.language.findData(settings.get(settings.UI_LANGUAGE)), 0)
@@ -403,7 +403,7 @@ class OptionsDialog(QDialog):
     def _appearance_page(self, lay: QVBoxLayout) -> None:
         """The themes and colours of the program and of the score, and the text editor."""
         self.theme = QComboBox()
-        for value, name in THEMES.items():
+        for value, name in sorted(THEMES.items(), key=lambda item: _(item[1]).casefold()):
             self.theme.addItem(_(name), value)
         self.theme.setCurrentIndex(max(self.theme.findData(settings.get(settings.THEME)), 0))
         self.theme.currentIndexChanged.connect(self._theme_chosen)
@@ -422,7 +422,7 @@ class OptionsDialog(QDialog):
         program.addLayout(form)
         lay.addWidget(program_box)
         self.score_theme = QComboBox()
-        for value, name in SCORE_THEMES.items():
+        for value, name in sorted(SCORE_THEMES.items(), key=lambda item: _(item[1]).casefold()):
             self.score_theme.addItem(_(name), value)
         self.score_theme.setCurrentIndex(
             max(self.score_theme.findData(settings.get(settings.SCORE_THEME)), 0)
@@ -720,7 +720,7 @@ class OptionsDialog(QDialog):
         caption.setWordWrap(True)
         column.addWidget(caption)
         self.effect_palette = QComboBox()
-        for value, name in EFFECT_PALETTE_NAMES:
+        for value, name in sorted(EFFECT_PALETTE_NAMES, key=lambda item: _(item[1]).casefold()):
             self.effect_palette.addItem(_(name), value)
         self.effect_palette.setCurrentIndex(
             max(self.effect_palette.findData(settings.get(settings.PRACTICE_EFFECT_PALETTE)), 0)
@@ -762,7 +762,7 @@ class OptionsDialog(QDialog):
         column, box = self._group(_("The cursor"))
         cursor_form = QFormLayout()
         self.cursor_style = QComboBox()
-        for value, name in CURSOR_STYLES:
+        for value, name in sorted(CURSOR_STYLES, key=lambda item: _(item[1]).casefold()):
             self.cursor_style.addItem(_(name), value)
         self.cursor_style.setCurrentIndex(
             max(self.cursor_style.findData(settings.get(settings.PRACTICE_CURSOR_STYLE)), 0)

@@ -6,7 +6,6 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
-    QDialogButtonBox,
     QFormLayout,
     QSpinBox,
     QWidget,
@@ -14,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from euterpes.core.lilypond.note_edits import TEMPO_WORDS
 from euterpes.i18n import _
+from euterpes.ui.field_polish import ok_cancel_buttons
 
 SPEEDS = {
     "Grave": 40,
@@ -50,12 +50,7 @@ class TempoDialog(QDialog):
         form = QFormLayout(self)
         form.addRow(_("Word"), self.word)
         form.addRow(self.with_number, self.number)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        form.addRow(buttons)
+        form.addRow(ok_cancel_buttons(self))
 
     def _suggest(self, word: str) -> None:
         if word in SPEEDS:

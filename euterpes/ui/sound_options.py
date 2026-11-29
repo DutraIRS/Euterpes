@@ -314,7 +314,15 @@ class SoundOptions(QGroupBox):
         box.blockSignals(True)
         box.clear()
         box.addItem(plain, "")
-        for preset in soundfonts.in_order(font) if font else ():
+        presets = (
+            sorted(
+                soundfonts.in_order(font),
+                key=lambda preset: (preset.name.casefold(), preset.bank, preset.program),
+            )
+            if font
+            else ()
+        )
+        for preset in presets:
             box.addItem(preset.name, soundfonts.preset_key(preset))
         box.setCurrentIndex(max(box.findData(current), 0))
         box.setEnabled(font is not None)

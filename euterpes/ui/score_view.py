@@ -261,6 +261,8 @@ class ScoreView(QWidget):
         self.move_armed: Callable[[], bool] = lambda: False
         self.bar_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
+        self.text_armed: Callable[[], bool] = lambda: False
+        """Whether a lyrics, chord, text or emoji tool is armed: shows an I-beam text cursor."""
         self.span_waiting: Callable[[], bool] = lambda: False
         """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
         self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
@@ -1302,6 +1304,9 @@ class ScoreView(QWidget):
 
     def hover_shape(self, point: QPointF) -> Qt.CursorShape | None:
         """The mouse pointer for a point of the view, or None for the usual arrow."""
+        if self.text_armed():
+            # Lyrics, chord, text or emoji tool is armed: mouse turns to text I-beam cursor.
+            return Qt.CursorShape.IBeamCursor
         if self.span_waiting():
             # A span tool's first click set an anchor: the cross says it waits for the second.
             return Qt.CursorShape.CrossCursor

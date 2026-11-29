@@ -391,9 +391,10 @@ class TunerPage(QWidget):
         box.blockSignals(True)
         box.clear()
         box.addItem(_("Pure tone"), "")
-        for preset in soundfonts.in_order(font) if font else ():
-            if soundfonts.sustaining(preset):  # a held tone needs a sound that holds
-                box.addItem(preset.name, soundfonts.preset_key(preset))
+        presets = [p for p in soundfonts.in_order(font) if soundfonts.sustaining(p)] if font else []
+        presets.sort(key=lambda preset: (preset.name.casefold(), preset.bank, preset.program))
+        for preset in presets:
+            box.addItem(preset.name, soundfonts.preset_key(preset))
         box.setCurrentIndex(max(box.findData(settings.get(settings.SOUNDFONT_TUNER)), 0))
         box.setEnabled(font is not None)
         box.setToolTip(
