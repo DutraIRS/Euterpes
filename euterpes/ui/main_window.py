@@ -18,13 +18,15 @@ from collections.abc import Callable, Mapping
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer, QUrl
+from PySide6.QtCore import QByteArray, QEvent, QMimeData, QPoint, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QCloseEvent,
     QDesktopServices,
+    QDrag,
     QKeySequence,
+    QMouseEvent,
     QResizeEvent,
     QShowEvent,
 )
@@ -126,7 +128,7 @@ from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.replay import ReplayWindow, TrackPlayer
 from euterpes.ui.ribbon import Ribbon, RibbonPage
-from euterpes.ui.score_view import ScoreView
+from euterpes.ui.score_view import SYMBOL_MIME, ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.single_instance import valid_token
 from euterpes.ui.staff_editor import StaffEditor
@@ -252,6 +254,38 @@ WELCOME = ("library_seed", "seikilos-epitaph", "seikilos-epitaph.ly")
 def welcome_text() -> str:
     """The score shown the first time: the Song of Seikilos, to listen to and play with."""
     return resource_path(*WELCOME).read_text(encoding="utf-8")
+
+
+class _DraggableToolButton(QToolButton):
+    """A ribbon tool button that can be clicked or dragged onto a note on the score."""
+
+    def __init__(self, glyph: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.glyph = glyph
+        self._pressed_at: QPoint | None = None
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        self._pressed_at = event.position().toPoint()
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        start = self._pressed_at
+        if start is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            if (
+                event.position().toPoint() - start
+            ).manhattanLength() >= QApplication.startDragDistance():
+                self._pressed_at = None
+                self.setDown(False)
+                data = QMimeData()
+                data.setData(SYMBOL_MIME, QByteArray(self.glyph.encode("utf-8")))
+                drag = QDrag(self)
+                drag.setMimeData(data)
+                pixmap = self.icon().pixmap(self.iconSize())
+                drag.setPixmap(pixmap)
+                drag.setHotSpot(QPoint(pixmap.width() // 2, pixmap.height() // 2))
+                drag.exec(Qt.DropAction.CopyAction)
+                return
+        super().mouseMoveEvent(event)
 
 
 class MainWindow(QMainWindow):
@@ -844,7 +878,7 @@ class MainWindow(QMainWindow):
     def _tool(
         self, glyph: str, text: str, slot: Callable[[], object] | None, tip: str
     ) -> QToolButton:
-        button = QToolButton()
+        button = _DraggableToolButton(glyph)
         button.setIcon(icons.icon(glyph))
         button.setIconSize(QSize(18, 18))
         button.setToolTip(tip)
@@ -909,8 +943,8 @@ class MainWindow(QMainWindow):
         self._action(files, _("&Quit"), self.close, QKeySequence.StandardKey.Quit)
         edit = bar.addMenu(_("&Edit"))
         self._follow_history(
-            self._action(edit, _("&Undo"), self._editor.undo),
-            self._action(edit, _("&Redo"), self._editor.redo),
+            self._action(edit, _("&Undo"), self._editor.undo, QKeySequence.StandardKey.Undo),
+            self._action(edit, _("&Redo"), self._editor.redo, QKeySequence.StandardKey.Redo),
         )
         edit.addSeparator()
         for text, command in (

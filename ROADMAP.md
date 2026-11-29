@@ -17,24 +17,24 @@ we have drowned in slop documentation which is very startup ceo-sounding and use
 shit, no more slop, no more running after our tails. fix the issues in C:\Users\quiia\Desktop\coordination\reports\eute
 rpes-clean-code.md. then lets finish v1.0.0 features
 
-- ~~the default when the app opens should be the piano in practice page open (not collapsed)~~
-- ~~![alt text](image.png) is this the "delay the cursor move to account for slow audio calculations" feature? not clear~~
-- ~~tuner and metronome page are 100% done~~
-- library page works, but pieces have many problems (collisions, features in the original pdf not being read by euterpes (check chopin nocturne: ~~where are the pedals of the original score???~~))
-- ~~practice page has most functionalities (do we have the midi/bluetooth integration for digital instruments? — wired yes, Bluetooth is LX3) but its design is vvery confusing~~
-~~![alt text](image-1.png) look at this, how should i know what the restart and metronome buttons do? the left panel is a bunch of options thrown with no internal logic or grouping. the ribbon sections are called "your part" 'the music' 'you play on'... so ugly~~
-- write page is correct, we just need to correct the ugly icons, fix ~~legato~~ and other tools' behaviour. then, ~~we need to fix the instruments part~~. then we need to make the option to add freehand scribbles, add a short arbitrary latex or text section (like a paragraph), ~~add the chord accompaniements above the staff (things like Am7)~~. ~~add dedicatory field to "titles"~~. make the bar manipulation tools intuitive and user-friendly.
-- ~~while on view mode, clicking a tool activates edit mode. drag-and-dropping a tool should also do that. eg, in view mode, drag a staccato mark to a note.~~
-- ~~repeat bars (lower bar) should be the only tool to accept both select first, click tool and click tool, select first interactions.~~
-- can we add Rachmaninoff No. 2 at least the first movement? is this public domain? and shostakovich waltz no2? beethove 5th ta ta ta dan? to show how to handle multiple instruments?
+- fix problems found in "C:\Users\quiia\Desktop\coordination\reports\euterpes-clean-code.md"
+- ~~undo = ctrl+z; redo = ctrl+y.~~
+- drop-downs like the options "Sound of the music" with options in alphabetical order
+- then we need to make the option to add freehand scribbles, add a short arbitrary latex or text section (like a paragraph)
+- ![alt text](image-2.png) the bars options are ugly (maybe you can just grow them), and dont really work (the only thing i could do is click in a bar to select it) make the bar manipulation tools intuitive and user-friendly.
+- chords (besides lyrics) has no icon, maybe use Am7 as icon. lyrics and chords right now are selection first. you should click lyrics/chords, your mouse turns to cursor mode (like when you hover text, the thing that looks like |---| but rotated 90 degrees), you click the note and write. othewise drag-and-drop from the lyrics/chord button to the note. also, emoji and text tools show no ghost besides the cursor
+- instruments page should have easy ways of adding staffs, assigning a staff to an instrument, changing a staff's instrument
 
 checks:
 - import from midi, wav, mp3, jpg, png, pdf, musicxml (should there be anything else?) and export to all the same formats. exporting to a format that doesnt support certain features should give a clear warning. round trips should work.
 - does the microphone pitch detection for tuning and practice work?
 - does library management work?
+- check if pieces have any problems (collisions, features in the original pdf not being read by euterpes)
+- add Rachmaninoff No. 2 at least the first movement and  beethove 5th ta ta ta dan to show how to handle multiple instruments
 - does writing, composition, playback (no audio slowing down on high CPU load parts) work?
 - memory leak? data leak? unnecessary cpu/memory usage? is performance optimized?
-- translations, website, docs, tutorials, videos
+- translations, website, docs, tutorials, videos, fork guides (uml diagrams and technical reports on how each part works to help other people use this repo to do whatever they want with it)
+- write a FEATURE_FREEZE.md describing extensivelly and very boringly all features and interaction paths/expected behaviour
 
 if we have this and you dont break anything, we have v1.0.0. we'll then port to linux, polish a few more things, make it prettier and have a solid release. next step is android. enough philosophy, enough trash docs, enough pretty talk. JUST FUCKING DO IT.
 

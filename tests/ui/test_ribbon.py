@@ -178,6 +178,17 @@ def test_undo_and_redo_follow_the_history(window, qt):
     assert enabled() == (True, False, True, False)
 
 
+def test_undo_and_redo_shortcuts(window, qt):
+    """Undo action has shortcut Ctrl+Z and Redo action has shortcut Ctrl+Y."""
+    from PySide6.QtGui import QKeySequence
+
+    _buttons, menu = _history(window)
+    assert menu["&Undo"].shortcut() == QKeySequence(QKeySequence.StandardKey.Undo)
+    assert menu["&Redo"].shortcut() == QKeySequence(QKeySequence.StandardKey.Redo)
+    assert menu["&Undo"].shortcut().toString() == "Ctrl+Z"
+    assert menu["&Redo"].shortcut().toString() == "Ctrl+Y"
+
+
 def test_undo_and_redo_are_on_every_tab_and_page_with_the_ribbon(window, qt):
     """G20: Undo and Redo sit with the quick tools above the groups, whatever the tab."""
     buttons, _menu = _history(window)
