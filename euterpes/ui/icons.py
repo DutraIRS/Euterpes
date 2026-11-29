@@ -261,25 +261,28 @@ def _eye(painter: QPainter, size: int) -> None:
 
 def _bar_lines(painter: QPainter, size: int, staves: int) -> None:
     """The Bar tools: bracket, barlines, clef and measure, for one staff or a system."""
-    s = size / 20
+    dev = painter.device()
+    w = dev.width() / dev.devicePixelRatio() if dev is not None else float(size)
+    sx = w / 20.0
+    sy = size / 20.0
     colour = painter.pen().color()
-    mids = [10.0] if staves == 1 else [5.2, 14.8]
-    gap = 3.2 if staves == 1 else 2.5
+    mids = [10.0] if staves == 1 else [4.5, 15.5]
+    gap = 4.8 if staves == 1 else 3.0
 
-    staff_pen = QPen(colour, 1.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
-    clef_pen = QPen(colour, max(1.0, size / 22), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-    bar_pen = QPen(colour, max(1.3, size / 15), Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
+    staff_pen = QPen(colour, 1.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
+    clef_pen = QPen(colour, max(1.1, size / 20), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+    bar_pen = QPen(colour, max(1.5, size / 14), Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap)
 
-    bracket_x = round(1.8 * s) + 0.5
-    hook_x = round(3.3 * s) + 0.5
-    left_bar = round(5.0 * s) + 0.5
-    right_bar = round(18.2 * s) + 0.5
+    bracket_x = round(1.0 * sx) + 0.5
+    hook_x = round(2.6 * sx) + 0.5
+    left_bar = round(4.2 * sx) + 0.5
+    right_bar = round(19.0 * sx) + 0.5
 
     spans: list[tuple[float, float]] = []
     for mid in mids:
-        top_y = round((mid - gap) * s) + 0.5
-        mid_y = round(mid * s) + 0.5
-        bot_y = round((mid + gap) * s) + 0.5
+        top_y = round((mid - gap) * sy) + 0.5
+        mid_y = round(mid * sy) + 0.5
+        bot_y = round((mid + gap) * sy) + 0.5
         spans.append((top_y, bot_y))
 
         painter.setPen(staff_pen)
@@ -287,7 +290,7 @@ def _bar_lines(painter: QPainter, size: int, staves: int) -> None:
             painter.drawLine(QPointF(left_bar, y), QPointF(right_bar, y))
 
         painter.setPen(clef_pen)
-        _clef(painter, size, 8.6, mid, gap / 2.3)
+        _clef(painter, size, 8.2 * sx, mid * sy, gap / 2.3)
 
         painter.setPen(bar_pen)
         painter.drawLine(QPointF(left_bar, top_y), QPointF(left_bar, bot_y))
@@ -300,30 +303,27 @@ def _bar_lines(painter: QPainter, size: int, staves: int) -> None:
     painter.drawLine(QPointF(bracket_x, sys_bot), QPointF(hook_x, sys_bot))
 
 
-def _clef(painter: QPainter, size: int, x: float, centre: float, spread: float) -> None:
-    """A simplified treble clef with a vertical stem."""
-    s = size / 20
-    path = QPainterPath(QPointF((x + 0.3 * spread) * s, (centre - 3.3 * spread) * s))
+def _clef(painter: QPainter, size: int, cx: float, cy: float, spread: float) -> None:
+    """A simplified treble clef with a vertical stem, centred at pixel ``(cx, cy)``."""
+    s = (size / 20) * spread
+    path = QPainterPath(QPointF(cx + 0.3 * s, cy - 3.3 * s))
     path.cubicTo(
-        QPointF((x + 1.8 * spread) * s, (centre - 2.1 * spread) * s),
-        QPointF((x - 1.1 * spread) * s, (centre - 0.6 * spread) * s),
-        QPointF((x - 1.1 * spread) * s, (centre + 0.8 * spread) * s),
+        QPointF(cx + 1.8 * s, cy - 2.1 * s),
+        QPointF(cx - 1.1 * s, cy - 0.6 * s),
+        QPointF(cx - 1.1 * s, cy + 0.8 * s),
     )
     path.cubicTo(
-        QPointF((x - 1.1 * spread) * s, (centre + 2.0 * spread) * s),
-        QPointF((x + 1.3 * spread) * s, (centre + 2.0 * spread) * s),
-        QPointF((x + 1.3 * spread) * s, (centre + 0.8 * spread) * s),
+        QPointF(cx - 1.1 * s, cy + 2.0 * s),
+        QPointF(cx + 1.3 * s, cy + 2.0 * s),
+        QPointF(cx + 1.3 * s, cy + 0.8 * s),
     )
     path.cubicTo(
-        QPointF((x + 1.3 * spread) * s, (centre - 0.2 * spread) * s),
-        QPointF((x - 0.2 * spread) * s, (centre - 0.2 * spread) * s),
-        QPointF((x - 0.1 * spread) * s, (centre + 0.9 * spread) * s),
+        QPointF(cx + 1.3 * s, cy - 0.2 * s),
+        QPointF(cx - 0.2 * s, cy - 0.2 * s),
+        QPointF(cx - 0.1 * s, cy + 0.9 * s),
     )
     painter.drawPath(path)
-    painter.drawLine(
-        QPointF((x + 0.3 * spread) * s, (centre - 3.3 * spread) * s),
-        QPointF((x + 0.3 * spread) * s, (centre + 3.3 * spread) * s),
-    )
+    painter.drawLine(QPointF(cx + 0.3 * s, cy - 3.3 * s), QPointF(cx + 0.3 * s, cy + 3.3 * s))
 
 
 FILE_FIRST = {"hand"}
@@ -357,8 +357,9 @@ def clear_cache() -> None:
 
 
 @cache
-def _pixmap(name: str, colour: str, size: int, ratio: float) -> QPixmap:
-    pixmap = QPixmap(QSize(round(size * ratio), round(size * ratio)))
+def _pixmap(name: str, colour: str, size: int, ratio: float, width: int | None = None) -> QPixmap:
+    w = width or size
+    pixmap = QPixmap(QSize(round(w * ratio), round(size * ratio)))
     pixmap.setDevicePixelRatio(ratio)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
@@ -433,12 +434,13 @@ def available(name: str) -> bool:
         return base in GLYPHS
     return _fluent_file(base, 20) is not None
 
-
-def icon(name: str, colour: str | None = None, size: int = 20) -> QIcon:
+def icon(name: str, colour: str | None = None, size: int = 20, width: int | None = None) -> QIcon:
     """An icon by name, in a colour or the theme's text colour, sharp at every screen scale."""
     current = theme.current()
     result = QIcon()
     for ratio in (1.0, 1.25, 1.5, 2.0):
-        result.addPixmap(_pixmap(name, colour or current.text, size, ratio), QIcon.Mode.Normal)
-        result.addPixmap(_pixmap(name, current.text_muted, size, ratio), QIcon.Mode.Disabled)
+        result.addPixmap(
+            _pixmap(name, colour or current.text, size, ratio, width), QIcon.Mode.Normal
+        )
+        result.addPixmap(_pixmap(name, current.text_muted, size, ratio, width), QIcon.Mode.Disabled)
     return result

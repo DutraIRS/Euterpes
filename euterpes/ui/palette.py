@@ -291,10 +291,14 @@ class Palette(QObject):
         """Put the mouse tools and the groups of symbols into the ribbon's tabs, by tab name."""
         mouse = pages["write"].add_group(_("Mouse"))
         for tool_id in ("view", "edit", "move"):
-            mouse.add_large(self.tool_buttons[tool_id])
+            button = self.tool_buttons[tool_id]
+            mouse.add_large(button)
+            button.setIconSize(QSize(ICON_PIXELS, ICON_PIXELS))
         bars = pages["write"].add_group(_("Bars"))
-        bars.add_large(self.tool_buttons["bar one"])
-        bars.add_large(self.tool_buttons["bar all"])
+        for tool_id in ("bar one", "bar all"):
+            button = self.tool_buttons[tool_id]
+            bars.add_large(button)
+            button.setIconSize(QSize(36, ICON_PIXELS))
         for group, buttons in self.groups:
             pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
 
@@ -463,8 +467,11 @@ class Palette(QObject):
         for button in self._buttons:
             pixmap = symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio)
             button.setIcon(QIcon(pixmap))
-        for button in self.tool_buttons.values():
-            button.setIcon(icons.icon(str(button.property("glyph")), size=ICON_PIXELS))
+        for tool_id, button in self.tool_buttons.items():
+            width = 36 if tool_id in ("bar one", "bar all") else None
+            button.setIcon(
+                icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width)
+            )
 
     def _dialog_parent(self) -> QWidget | None:
         """The window the palette's buttons are in, to own its dialogs."""
