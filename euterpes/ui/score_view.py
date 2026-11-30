@@ -1491,6 +1491,11 @@ class ScoreView(QWidget):
         if self.key_sink is not None:
             QApplication.sendEvent(self.key_sink, event)
             return
+        if self.bar_armed() and event.modifiers() & Qt.KeyboardModifier.AltModifier:
+            moves = {Qt.Key.Key_Left: "bar left", Qt.Key.Key_Right: "bar right"}
+            if event.key() in moves:  # with a Bar tool, Alt and an arrow move the bar
+                self.command.emit(moves[Qt.Key(event.key())])
+                return
         step = self._page_key_step(event)
         if step is not None:
             self.turn_page(step)
@@ -1606,6 +1611,7 @@ _KEYS = {
     Qt.Key.Key_Left: "previous",
     Qt.Key.Key_Right: "next",
     Qt.Key.Key_Delete: "rest",
+    Qt.Key.Key_Insert: "bar insert",
     Qt.Key.Key_Backspace: "rest",
     Qt.Key.Key_Period: "dot",
     Qt.Key.Key_Plus: "sharp",

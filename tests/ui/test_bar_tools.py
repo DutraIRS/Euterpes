@@ -93,4 +93,38 @@ def test_without_a_bar_in_the_selection_the_bar_commands_say_what_to_do(window):
     before = window._document.text
     editor.duplicate_bars()
     assert window._document.text == before
-    assert "Select a note" in window._bar.message
+    assert "Click a bar" in window._bar.message
+
+
+def test_a_chosen_bar_gets_an_empty_bar_before_it_and_moves(window):
+    editor = window._staff_editor
+    bars_before = len(window._document.score.bars)
+    second = _pitches_of_bar(window, 1)
+    editor.tool("bar all")
+    window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
+    editor.command("bar insert")
+    assert len(window._document.score.bars) == bars_before + 1
+    assert set(_pitches_of_bar(window, 1)) == {"r"}
+    assert _pitches_of_bar(window, 2) == second
+    editor.command("bar right")  # the empty bar changes places with the one after it
+    assert _pitches_of_bar(window, 1) == second
+    assert set(_pitches_of_bar(window, 2)) == {"r"}
+    assert editor.chosen == [e.id for e in _in_bar(window, 2)], "the moved bar stays chosen"
+    editor.command("bar delete")
+    assert len(window._document.score.bars) == bars_before
+
+
+def test_on_one_staff_a_new_bar_moves_that_staff_alone(window):
+    editor = window._staff_editor
+    bars_before = len(window._document.score.bars)
+    lower = {e.id for v in window._document.score.staves[1].voices for e in v.events}
+    low_second = sorted(
+        n.pitch.name() for e in _in_bar(window, 1) if e.id in lower for n in e.notes
+    )
+    editor.tool("bar one")
+    window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
+    editor.command("bar insert")
+    assert len(window._document.score.bars) == bars_before + 1
+    lower = {e.id for v in window._document.score.staves[1].voices for e in v.events}
+    kept = sorted(n.pitch.name() for e in _in_bar(window, 1) if e.id in lower for n in e.notes)
+    assert kept == low_second, "the other staff's music stays where it was"

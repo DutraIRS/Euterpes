@@ -316,6 +316,8 @@ class Palette(QObject):
             button = self.tool_buttons[tool_id]
             bars.add_large(button)
             button.setIconSize(QSize(36, ICON_PIXELS))
+        self.bar_group = bars
+        """The Bars group, where the window adds what can be done to a chosen bar."""
         for group, buttons in self.groups:
             pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
 

@@ -21,6 +21,7 @@ from euterpes.core.duration import Duration
 from euterpes.core.engraving import Place
 from euterpes.core.engraving.notation import pitch_at
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.bar_edits import clear_bars, delete_staff_bars, insert_bar
 from euterpes.core.lilypond.commands import altered as _altered
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
@@ -37,6 +38,7 @@ from euterpes.core.lilypond.note_edits import (
     insert_command,
     make_repeat,
     move,
+    move_bars,
     move_in_time,
     move_many,
     move_to_staff,
@@ -421,23 +423,63 @@ class StaffEditor(QObject):
         found = [i for i, bar in enumerate(score.bars) for o in onsets if bar.start <= o < bar.end]
         return (min(found), max(found)) if found else None
 
+    def bar_action(self, action: str) -> None:
+        """Do something to whole bars.
+
+        ``action`` is ``insert``, ``append``, ``duplicate``, ``delete``, ``clear``, ``left``
+        or ``right``. It works on the bars of the selection: on one staff when the
+        "this staff" Bar tool chose them, otherwise on every staff. The bar worked on
+        stays selected.
+        """
+        scope = self._bar_scope if self._bar_scope is not None and self._bar_scope >= 0 else None
+        bars = self.chosen_bars()
+        if action == "append":
+            count = len(self._document().score.bars)
+            self._bar_edit(count, scope, insert_bar, count, scope)
+            return
+        if bars is None:
+            self._flash(_("Click a bar with a Bar tool first, or select a note in it"))
+            return
+        first, last = bars
+        if action == "insert":
+            self._bar_edit(first, scope, insert_bar, first, scope)
+        elif action == "duplicate":
+            self._bar_edit(last + 1, scope, duplicate_bars, first, last, scope)
+        elif action == "clear":
+            self._bar_edit(first, scope, clear_bars, first, last, scope)
+        elif action == "delete" and scope is None:
+            self._bar_edit(first, scope, delete_bars, first, last)
+        elif action == "delete":
+            self._bar_edit(first, scope, delete_staff_bars, first, last, scope)
+        elif action in ("left", "right"):
+            step = -1 if action == "left" else 1
+            self._bar_edit(first + step, scope, move_bars, first, last, step, scope)
+
     def duplicate_bars(self) -> None:
         """Write the bars of the selection again after themselves, in the chosen scope."""
-        bars = self.chosen_bars()
-        if bars is None:
-            self._flash(_("Select a note in each bar first"))
-            return
-        scope = None if self._bar_scope == -1 else self._bar_scope
-        self._edit(duplicate_bars, *bars, scope)
+        self.bar_action("duplicate")
 
     def delete_bars(self) -> None:
-        """Take the bars of the selection out of the score, on every staff."""
-        bars = self.chosen_bars()
-        if bars is None:
-            self._flash(_("Select a note in each bar first"))
+        """Take the bars of the selection out of the score, in the chosen scope."""
+        self.bar_action("delete")
+
+    def _bar_edit(
+        self, then: int, scope: int | None, make: Callable[..., TextEdit], *arguments: object
+    ) -> None:
+        """Make an edit of whole bars, then select the bar at index ``then``."""
+        if self._refused():
             return
-        self._edit(delete_bars, *bars)
-        self._choose([])
+        try:
+            edit = make(self._document(), *arguments)
+        except EditError as error:
+            self._flash(_(str(error)))
+            return
+        self._editor.apply_edit(edit)
+        self._reread()
+        bars = self._document().score.bars
+        if bars:
+            self._select_bar(bars[max(0, min(then, len(bars) - 1))], scope)
+        self.edited.emit()
 
     def _select_bar_of(self, event_id: int, this_staff: bool) -> None:
         """An armed Bar tool clicked a note: its bar is selected (ADR 9 §6, 'Read')."""
@@ -470,9 +512,9 @@ class StaffEditor(QObject):
         self._choose([e.id for e in events])
         self._bar_scope = -1 if staff is None else staff
         self._flash(
-            _("Bar {number} of {count} selected: Delete removes the bar").format(
-                number=bar.number, count=len(score.bars)
-            )
+            _(
+                "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move"
+            ).format(number=bar.number, count=len(score.bars))
         )
 
     def _staff_index_of(self, event_id: int) -> int | None:
@@ -599,6 +641,8 @@ class StaffEditor(QObject):
             self._value(int(argument))
         elif word == "add":
             self._add_letter(argument)
+        elif word == "bar":
+            self.bar_action(argument)
         elif command == "select all":
             self._view.select_all()
         elif command in ("copy", "cut", "paste", "duplicate"):

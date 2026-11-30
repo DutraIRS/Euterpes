@@ -424,8 +424,12 @@ def _last_reference(
     return _reference_after(last, syntax) if syntax else fallback
 
 
-def move_bars(document: Document, first: int, last: int, step: int) -> TextEdit:
-    """Move bars ``first`` to ``last`` (indices) one bar earlier (-1) or later (1), everywhere.
+def move_bars(
+    document: Document, first: int, last: int, step: int, staff: int | None = None
+) -> TextEdit:
+    """Move bars ``first`` to ``last`` (indices) one bar earlier (-1) or later (1).
+
+    On every staff, or with ``staff`` on that one alone.
 
     They change places with the bar next to them, in every voice; each stretch's first pitch is
     spelled again so both sound as before.
@@ -440,7 +444,11 @@ def move_bars(document: Document, first: int, last: int, step: int) -> TextEdit:
     right = (first, last) if step < 0 else (last + 1, last + 1)
     edits: list[_Edit] = []
     touched: set[int] = set()
-    pairs = zip(_bar_regions(document, *left), _bar_regions(document, *right), strict=False)
+    pairs = zip(
+        _bar_regions(document, *left, staff),
+        _bar_regions(document, *right, staff),
+        strict=False,
+    )
     for (l_start, l_end, l_events), (r_start, r_end, r_events) in pairs:
         if l_end > r_start:
             raise EditError(N_("These bars are not written on their own; edit the text"))

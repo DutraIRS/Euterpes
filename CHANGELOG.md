@@ -8,6 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Bar actions.** With a bar chosen by a Bar tool: insert an empty bar (Insert), add one at
+  the end, duplicate, delete, empty, or move it (Alt+Left, Alt+Right). With *This staff* the
+  one staff's music moves and rests fill the others' end.
+- **A catalogue number** (*Op.*, *BWV*) in Titles, drawn under the composer.
+- MusicXML carries ornaments, bowing and string marks, arpeggios and dashed hairpins, both ways.
 - **Marks that were missing.** Up and down bow, harmonic, snap pizzicato, stopped and open;
   short and long fermata, portato, arpeggio; ppp, fff, sfz and fp; crescendo and diminuendo
   written as a word with a dashed line; and 8va / 8vb octave signs, set over a first and a
@@ -19,6 +24,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **Scanned pages come out better.** Grace notes are read (Audiveris is asked for small
+  notes); trills are kept; a PDF's title, subtitle, composer and catalogue number are read;
+  a dashed *cresc.* or *dim.* line is no longer a row of tenuto marks; no part is named
+  "Voice"; and the engine's notes about files on this computer stay out of the score.
 - **Fewer collisions.** The pedal signs of a line stand level; trill lines and words above
   the notes move up past what is already there; dynamics and pedals clear beams too; a
   crescendo or decrescendo starts after its dynamic and takes the clearest height between

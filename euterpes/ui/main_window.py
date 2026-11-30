@@ -677,8 +677,32 @@ class MainWindow(QMainWindow):
         ):
             page.add_group(caption).add_widget(self._panel.detach(key))
 
+    def _fill_bar_menu(self, menu: QMenu) -> None:
+        """What can be done to the chosen bar, with the key for each."""
+        menu.clear()
+        for words, action in (
+            (_("Insert an empty bar before it (Ins)"), "insert"),
+            (_("Add an empty bar at the end"), "append"),
+            (_("Duplicate it (Ctrl+D)"), "duplicate"),
+            (_("Delete it (Del)"), "delete"),
+            (_("Empty it: rests"), "clear"),
+            (_("Move it earlier (Alt+Left)"), "left"),
+            (_("Move it later (Alt+Right)"), "right"),
+        ):
+            menu.addAction(words).triggered.connect(
+                lambda _checked=False, a=action: self._staff_editor.command(f"bar {a}")
+            )
+
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The Write tab's clipboard and words; the Score tab's titles and transposing."""
+        self._palette.bar_group.add_large(
+            self._menu_tool(
+                "composition",
+                _("Bar actions"),
+                _("Insert, duplicate, delete, empty or move the chosen bar"),
+                self._fill_bar_menu,
+            )
+        )
         clipboard = pages["write"].add_group(_("Clipboard"))
         clipboard.add_large(
             self._tool(

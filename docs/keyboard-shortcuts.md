@@ -65,6 +65,8 @@ Click a note first. These keys work while the score has the focus.
 | Select all | Ctrl+A |
 | Copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplicate | Ctrl+D |
+| Insert an empty bar before the chosen one | Insert |
+| Move the chosen bar, with a Bar tool | Alt+Left, Alt+Right |
 
 ## The mouse on the score
 

@@ -74,7 +74,7 @@ The palette sits above the staff, in the tabs of the ribbon:
 
 New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.
 
-Click a symbol to apply it to the selected notes, or drag it onto a note.
+Click a symbol to arm it, then click the notes it goes on, or drag it onto a note. The same mark, words, emoji or rehearsal letter a second time takes it away. An accidental changes the one note of a chord you click. **Lyrics** and **Chord** work the same way: click the button, then a note, and type. A key, clef or metre may be dropped anywhere in a bar.
 
 | Group | Symbols |
 |---|---|
@@ -82,8 +82,11 @@ Click a symbol to apply it to the selected notes, or drag it onto a note.
 | Dots and ties | dot (.), tie to the next note |
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
-| Articulations | staccato, accent, tenuto, marcato, fermata, trill |
-| Dynamics | pp, p, mp, mf, f, ff; crescendo and decrescendo hairpins. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
+| Articulations | staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
+| Ornaments | trill, mordent, prall trill, turn, arpeggio. Playback plays their notes. |
+| Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open |
+| Octave | 8va and 8vb: click the first note, then the last. The notes sound as before and are printed an octave away; the same again over the same notes takes the sign off. |
+| Dynamics | ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as *cresc.* and *dim.* with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
@@ -109,15 +112,30 @@ Select, then:
 | Duplicate | **Ctrl+D** pastes a copy right after the selection. |
 | Delete | **Delete** or **Backspace** turns the notes into rests. |
 | Transpose | *Edit ▸ Transpose…* (**Ctrl+Shift+T**), by an interval, up or down, or *To a key*, for the selected notes or the whole score. |
-| Titles | *Score ▸ Titles*, or double-click the titles at the head of the page: the title, the subtitle and the composer, written into the `\header`. A picture over the composer's name stays. One Undo takes the change back. |
+| Titles | *Score ▸ Titles*, or double-click the titles at the head of the page: the dedication, title, subtitle, composer and catalogue number (*Op.*, *BWV*), written into the `\header`. A picture over the composer's name stays. One Undo takes the change back. |
 
 Each is one step for Undo, and no note outside the selection changes.
 
 All these are also in the *Edit* menu.
 
+## Whole bars
+
+Arm a **Bar** tool (*Write ▸ Bars*): **All staves**, or **This staff** to move one staff's music alone. Click a bar to choose it, then use *Bar actions* beside the two tools, or the keys:
+
+| To | Do |
+|---|---|
+| Insert an empty bar before it | **Insert** |
+| Add an empty bar at the end | *Bar actions ▸ Add an empty bar at the end* |
+| Duplicate it | **Ctrl+D** |
+| Delete it | **Delete** |
+| Empty it, leaving rests | *Bar actions ▸ Empty it: rests* |
+| Move it earlier or later | **Alt+Left**, **Alt+Right** |
+
+On one staff, a bar inserted or deleted moves that staff's later music, and rests fill the end of whichever staff comes up short. Each is one Undo.
+
 ## Keys, metres and clefs
 
-Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. For a new key, click a note and choose one in the Score tab's **Key** group (seven common keys, or *Another key…* for all thirty); it is written as `\key d \major` at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Instruments tab's **Add instrument** ([Composition](composition.md)).
+Drag a clef or metre from the palette onto a note to put `\clef` or `\time` before it. For a new key, choose one in the Score tab's **Key** group and click a note (seven common keys, or *Another key…* for all thirty); it is written as `\key d \major` at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Instruments tab's **Add instrument** ([Composition](composition.md)).
 
 ## Playing as you write
 
