@@ -26,7 +26,7 @@ rpes-clean-code.md. then lets finish v1.0.0 features
 - ~~score -> Key seems to be selection first, we need to correct. also drag and drop~~
 - ~~"Show next problem in text" should maybe show a dialog explaining what the problem is (or add lilypond comments next to the problem, whatever is easiest)~~
 - ~~accidentals treat chords as one note, i should be able to say that only one note in the chord is sharp (apparently it only modifies the lowest note)~~
-- ![alt text](image.png) chopin's nocturne is full of collisions. why are we incapable of preventing this?
+- ~~![alt text](image.png) chopin's nocturne is full of collisions. why are we incapable of preventing this?~~
 - do we have all the cannonical marks, tools, accidents, annotations etc of music notation? do they all work, both writing them and in the playback? i think we dont have and octave (ottava 8va/8vb) tool and bow up/bow down annotations for example. let's not worry about super weird stuff like microtonality signs, but let's have all the common stuff.
   - done: ottava, bow marks, dashed hairpins, arpeggio; playback of hairpins, accents, ornaments. Left: tremolo, glissando, caesura, fingering, hearing fermatas.
 - try to import C:/Users/quiia/Downloads/bach-orchestral-suite-no-2-badinerie.pdf. non-existent tenuto marks appear, there's no title, author, corpus number (lets add this option to titles), the fermatas and trilss get lost, we dont have the dashed (de)crescendos (lets make), for some reason we presumed the piece is for voice ("voice", not baritone, not soprano, "voice"). we got wrong some grace notes. check the other library's pdf and what we made of them

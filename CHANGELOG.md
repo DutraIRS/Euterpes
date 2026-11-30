@@ -19,6 +19,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **Fewer collisions.** The pedal signs of a line stand level; trill lines and words above
+  the notes move up past what is already there; dynamics and pedals clear beams too; a
+  crescendo or decrescendo starts after its dynamic and takes the clearest height between
+  the staves, with a narrower opening.
 - **The two built-in sounds have clear names.** Playback without a soundfont is the
   *Built-in synthesizer*; the tuner's own is the *Plain tuning tone*. They are different sounds.
 - **Lyrics and Chord are tools.** The buttons arm them, even with a note selected, and the

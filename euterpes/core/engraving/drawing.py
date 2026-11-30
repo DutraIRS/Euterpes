@@ -200,6 +200,12 @@ OTTAVA_SIGNS = {1: "8va", 2: "15ma", -1: "8vb", -2: "15mb"}
 OTTAVA_CLEAR = 2.4
 """How far an octave sign's line stays from the staff and the notes it covers."""
 
+HAIRPIN_HALF = 0.65
+"""Half the opening of a crescendo or decrescendo, in staff spaces."""
+
+STAFF_LINE_REACH = 12.0
+"""A level line longer than this is taken for a staff line by what looks for clear room."""
+
 TRILL_RISE = 1.6
 """How far above the highest note or the staff a trill line sits, in staff spaces."""
 TRILL_WAVE = 0.35
@@ -382,15 +388,17 @@ class SystemDrawer:
             self._barline(self._plan.barlines[bar.index], bar.barline)
         for item in self._placed():
             self._event(item)
-        self._place_dynamics()
-        self._place_texts()
-        self._tempos()
+        # What hangs over or under the notes comes after all their ink, beams included, and
+        # each kind clears what was placed before it.
         self._clef_changes()
-        self._lyrics()
         self._beams()
         self._tuplets()
-        self._hairpins()
+        self._place_dynamics()
         self._trill_spans()
+        self._place_texts()
+        self._tempos()
+        self._lyrics()
+        self._hairpins()
         self._ottavas()
         self._voltas()
         self._bar_number()
@@ -649,13 +657,12 @@ class SystemDrawer:
             self._add(Line(left, y, half, y + edge, _HAIRPIN, event_id))
             self._add(Line(half, y + edge, right, y, _HAIRPIN, event_id))
 
-    def _pedal(self, event: Event, staff: int, centre: float, low: float) -> None:
+    def _pedal(self, event: Event, staff: int, centre: float, y: float) -> None:
         """Ped. where the sustain pedal goes down, a star where it comes up, under the dynamics.
 
         A change, up and down again at one note, sets the star just before the Ped.
         """
         x = centre - 0.8
-        y = low + PEDAL_DROP
         for move in event.pedal:
             if move in PEDAL_WORDS:
                 words = PEDAL_WORDS[move]
@@ -685,6 +692,7 @@ class SystemDrawer:
         gap between grand staves. Placed last instead, each drops until its box clears
         whatever its span already holds, and the pedal signs and words under it follow.
         """
+        pedalled: dict[int, list[tuple[Event, float, float]]] = {}
         for event, staff, centre, low in self._pending_dynamics:
             dynamic = DYNAMICS.get(event.dynamic)
             if dynamic is not None:
@@ -693,7 +701,17 @@ class SystemDrawer:
                 self._add(Glyph(centre - 0.6, low, dynamic, 1.0, event.id))
                 self._free_line((staff, True), centre - 0.6, centre + 1.6)
             self._lows[event.id] = low
-            self._pedal(event, staff, centre, low)
+            if event.pedal:
+                pedalled.setdefault(staff, []).append((event, centre, low))
+        for staff, marked in pedalled.items():
+            # The pedal signs of a line stand level: under whatever reaches lowest at any.
+            box = metrics.box(PEDAL_GLYPHS["down"])
+            level = max(
+                self._clear_of_ink(centre - 0.8, centre - 0.8 + box.width, box, low + PEDAL_DROP)
+                for _event, centre, low in marked
+            )
+            for event, centre, _low in marked:
+                self._pedal(event, staff, centre, level)
 
     def _clear_of_ink(self, left: float, right: float, box: Box, low: float) -> float:
         """The nearest baseline at or under ``low`` where the box meets nothing drawn."""
@@ -707,6 +725,11 @@ class SystemDrawer:
 
     def _ink_between(self, left: float, right: float, top: float, bottom: float) -> bool:
         """Whether anything drawn so far between two x reaches between two y."""
+        return self._ink_hits(left, right, top, bottom) > 0
+
+    def _ink_hits(self, left: float, right: float, top: float, bottom: float) -> int:
+        """How many things drawn so far between two x reach between two y."""
+        hits = 0
         for item in self._drawn.items:
             if isinstance(item, Glyph):
                 box = metrics.box(item.name)
@@ -718,11 +741,27 @@ class SystemDrawer:
             elif isinstance(item, Line):
                 x1, x2 = min(item.x1, item.x2), max(item.x1, item.x2)
                 y1, y2 = min(item.y1, item.y2), max(item.y1, item.y2)
+                if item.y1 == item.y2 and x2 - x1 > STAFF_LINE_REACH:
+                    continue  # a line of a staff is not something to clear
+            elif isinstance(item, Polygon):
+                xs, ys = zip(*item.points, strict=True)
+                x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys)
             else:
                 continue
             if x2 > left and x1 < right and y2 > top and y1 < bottom:
-                return True
-        return False
+                hits += 1
+        return hits
+
+    def _clear_upwards(
+        self, left: float, right: float, rise: float, drop: float, baseline: float
+    ) -> float:
+        """The nearest baseline at or over ``baseline`` where words or signs meet no ink."""
+        y = baseline
+        for _ in range(16):  # bounded: past eight spaces it stays where it was meant
+            if not self._ink_between(left, right, y - rise, y + drop):
+                return y
+            y -= 0.5
+        return baseline
 
     def _place_texts(self) -> None:
         """Words written at events: above the marks over them, or under the dynamics.
@@ -752,6 +791,8 @@ class SystemDrawer:
             y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
             if mark.boxed and not mark.below:
                 y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
+            if not mark.below:
+                y = self._clear_upwards(left, right, TEXT_CAP, 0.1, y)
             self._add(Text(left, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id))
             if mark.boxed:
                 self._frame(left, right, y, event.id)
@@ -1223,8 +1264,14 @@ class SystemDrawer:
             if left is None or right is None or right <= left:
                 continue
             y = self._top(item.staff) + 4.0 + 2.2
-            spread = 1.0
+            spread = HAIRPIN_HALF
             gap = 0.7
+            if event.dynamic in DYNAMICS:  # it starts after its dynamic
+                left += metrics.box(DYNAMICS[event.dynamic]).width - 0.2
+            if end is not None and end.dynamic in DYNAMICS:
+                gap = 1.2
+            right = max(right, left + gap + 1.0)
+            y = self._clearest(left, right - gap, spread, y)
             if event.hairpin_text:
                 words = "cresc." if event.hairpin_start == "cresc" else "dim."
                 left -= 0.6
@@ -1238,6 +1285,21 @@ class SystemDrawer:
                     self._add(Line(left, y, right - gap, y + offset, _HAIRPIN, event.id))
                 else:  # open at the left, a point at the right
                     self._add(Line(left, y + offset, right - gap, y, _HAIRPIN, event.id))
+
+    def _clearest(self, left: float, right: float, half: float, middle: float) -> float:
+        """The height nearest ``middle`` where a hairpin crosses the least ink.
+
+        Positions further from the staff are tried first; there is not always a clear one
+        between two staves, and then the one crossing the fewest things is taken.
+        """
+        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, 3, 4, 5, 6, 7, 8)]
+        found: list[tuple[int, float]] = []
+        for y in heights:
+            hits = self._ink_hits(left, right, y - half - 0.15, y + half + 0.15)
+            if not hits:
+                return y
+            found.append((hits, y))
+        return min(found, key=lambda pair: pair[0])[1]
 
     def _dashes(self, left: float, right: float, y: float, event_id: int) -> None:
         """A dashed horizontal line."""
@@ -1322,6 +1384,8 @@ class SystemDrawer:
         ]
         y = min([top, *heads]) - TRILL_RISE
         left = self._plan.centres.get(first.event.onset, self._plan.prefix) - 0.6
+        reach = self._plan.centres.get(last.event.onset, self._plan.right)
+        y = self._clear_upwards(left, max(reach - 0.8, left + 1.0), 1.2, 0.2, y)
         if starts:
             self._add(Glyph(left, y, "ornamentTrill", 1.0, first.event.id))
             left += metrics.advance("ornamentTrill") + 0.2

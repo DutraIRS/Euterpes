@@ -211,3 +211,12 @@ def test_golden_display_lists():
         GOLDEN.write_text(json.dumps(digests, indent=2) + "\n", encoding="utf-8")
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     assert digests == golden
+
+
+def test_the_pedal_signs_of_a_line_stand_level():
+    score = _score("chopin-nocturne-op-9-no-2")
+    for system in layout_score(score, LayoutOptions(width=90)).systems:
+        levels = {
+            item.y for item in system.items if getattr(item, "name", "").startswith("keyboardPedal")
+        }
+        assert len(levels) <= 1, (system.index, levels)
