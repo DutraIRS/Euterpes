@@ -70,6 +70,8 @@ _ARTICULATIONS = {
     "tenuto": "tenuto",
     "strong-accent": "marcato",
     "detached-legato": "portato",
+    "breath-mark": "breathe",
+    "caesura": "caesura",
 }
 _NOTATIONS = {
     "notations/ornaments/trill-mark": "trill",

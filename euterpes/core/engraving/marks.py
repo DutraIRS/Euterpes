@@ -164,9 +164,7 @@ class MarkDrawer:
         ys = [y_of(position, top) for position in positions(event, item.staff)]
         reach = self._head_side(event, centre, up, ys, top)
         high = self._above(event, centre, min(min(ys), top, reach) - 1.2)
-        if "breathe" in event.articulations:
-            # A breath mark follows the note, just over the top line.
-            self._canvas.add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
+        self._after(event, centre, top)
         low = max(max(ys) + 1.0, top + 4.0) + 3.4
         self._keep(event, item.staff.number, centre, high, low)
 
@@ -182,8 +180,16 @@ class MarkDrawer:
             width = metrics.box(glyph).width
             self._canvas.add(Glyph(centre - width / 2, high, glyph, 1.0, event.id))
             high -= 1.6
+        self._after(event, centre, top)
         low = max(y, top + 4.0) + 3.4
         self._keep(event, item.staff.number, centre, min(high, top - 1.2), low)
+
+    def _after(self, event: Event, centre: float, top: float) -> None:
+        """The pauses that follow a note: a breath mark over the top line, a caesura through it."""
+        if "breathe" in event.articulations:
+            self._canvas.add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
+        if "caesura" in event.articulations:
+            self._canvas.add(Glyph(centre + 1.5, top + 0.9, "caesura", 1.0, event.id))
 
     def _keep(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
         """Keep an event's dynamic, pedals and words for after every note of the line."""

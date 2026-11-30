@@ -24,7 +24,7 @@ ARTICULATIONS = frozenset(
     | {"henzeshortfermata", "henzelongfermata", "signumcongruentiae", "accentus", "ictus"}
     | {"arpeggio"}
     # Written straight after a note, as the palette writes them, they belong to that note.
-    | {"breathe", "segno", "coda"}
+    | {"breathe", "caesura", "segno", "coda"}
 )
 SHORTHANDS = {
     ".": "staccato",

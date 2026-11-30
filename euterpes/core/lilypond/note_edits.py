@@ -48,6 +48,7 @@ ARTICULATION_FORMS = {
     "fermata": (r"\fermata", r"-\fermata", r"^\fermata", r"_\fermata"),
     "trill": (r"\trill", r"-\trill", r"^\trill", r"_\trill"),
     "breathe": (r"\breathe",),
+    "caesura": (r"\caesura", r"-\caesura"),
     "mordent": (r"\mordent", r"-\mordent", r"^\mordent", r"_\mordent"),
     "prallprall": (r"\prallprall", r"-\prallprall", r"^\prallprall", r"_\prallprall"),
     "turn": (r"\turn", r"-\turn", r"^\turn", r"_\turn"),

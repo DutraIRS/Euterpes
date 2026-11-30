@@ -112,8 +112,12 @@ GLYPHS = (
     "brassMuteHalfClosed",
     "pluckedSnapPizzicatoAbove",
     "pluckedSnapPizzicatoBelow",
+    # Tremolo strokes and fingering numbers.
+    *(f"tremolo{strokes}" for strokes in (1, 2, 3, 4)),
+    *(f"fingering{finger}" for finger in range(6)),
     # Breath marks and navigation.
     "breathMarkComma",
+    "caesura",
     "segno",
     "coda",
     "keyboardPedalPed",

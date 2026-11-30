@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Caesura.** On the Marks tab: drawn through the top line, heard as a beat of silence, read
+  from and written to MusicXML. A breath mark is now heard too, as a short lift before the next
+  note.
 - **Fermatas are heard.** A fermata holds its note or rest twice as long (a short one half as
   long again, a long one two and a half times), and every staff waits. MIDI export writes it as
   a slower tempo, so the notes keep their written lengths.

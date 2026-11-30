@@ -109,6 +109,7 @@ BARLINES = {
 }
 LAYOUT_ONLY = frozenset(
     {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
+    | {"caesura"}
     | {"slurUp", "slurDown", "slurNeutral", "tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
     | {"tupletDown", "tupletNeutral", "phrasingSlurUp", "phrasingSlurDown", "slurDashed"}

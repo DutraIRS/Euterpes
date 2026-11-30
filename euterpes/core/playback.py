@@ -15,7 +15,7 @@ from fractions import Fraction
 
 from euterpes.core.model import Event, EventKind, GroupKind, Score, Staff, Voice
 from euterpes.core.pitch import Pitch
-from euterpes.core.timing import Timeline
+from euterpes.core.timing import CAESURA_PAUSE, Timeline
 
 VELOCITIES = {"ppp": 20, "pp": 33, "p": 49, "mp": 64, "mf": 80, "f": 96, "ff": 112, "fff": 127}
 """The loudness of each dynamic, as a MIDI velocity."""
@@ -26,8 +26,8 @@ ACCENTS = {"sf": 115, "sfz": 115, "fp": 100}
 DEFAULT_VELOCITY = VELOCITIES["mf"]
 """The loudness of music before its first dynamic."""
 
-LENGTH_FACTORS = {"staccato": 0.5, "staccatissimo": 0.25, "portato": 0.75}
-"""How much of its written length a detached note sounds."""
+LENGTH_FACTORS = {"staccato": 0.5, "staccatissimo": 0.25, "portato": 0.75, "breathe": 0.85}
+"""How much of its written length a detached note sounds, or one followed by a breath."""
 
 STRESS = {"accent": 16, "marcato": 24}
 """How much louder a stressed note sounds, added to its velocity."""
@@ -274,6 +274,8 @@ def _times(sound: _Sound, section: int, timeline: Timeline) -> tuple[float, floa
         return start, start + GRACE_SECONDS
     end = timeline.seconds_in(section, sound.event.onset + sound.length)
     factor = min((LENGTH_FACTORS.get(name, 1.0) for name in sound.event.articulations), default=1.0)
+    if "caesura" in sound.event.articulations:  # the time the timeline added is silence
+        factor *= float(sound.event.length / (sound.event.length + CAESURA_PAUSE))
     stop = onset + (end - onset) * factor
     return min(onset + sound.rolled * ARPEGGIO_SECONDS, stop), stop
 

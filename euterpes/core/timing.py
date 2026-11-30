@@ -32,6 +32,9 @@ FERMATAS = {
 }
 """How many times its written length each fermata holds a note or rest."""
 
+CAESURA_PAUSE = Fraction(1, 4)
+r"""How much time a ``\caesura`` adds after its note or rest, in whole notes of silence."""
+
 type _Holds = Sequence[tuple[Fraction, Fraction, Fraction]]
 """The held stretches of the page: from, to, and how many times as long they last."""
 
@@ -251,11 +254,15 @@ def _tempo_changes(tempos: Sequence[TempoMark]) -> dict[Fraction, Fraction]:
 
 
 def _holds(score: Score) -> _Holds:
-    """The stretches of the page a fermata holds."""
+    """The stretches of the page a fermata holds, or a caesura adds its pause to."""
     found = []
     for event in score.events():
+        if event.grace or not event.length:
+            continue
         factor = max((FERMATAS.get(name, 1) for name in event.articulations), default=1)
-        if factor > 1 and not event.grace:
+        if "caesura" in event.articulations:  # its note's share is released early, in playback
+            factor = max(factor, (event.length + CAESURA_PAUSE) / event.length)
+        if factor > 1:
             found.append((event.onset, event.end, Fraction(factor)))
     return found
 
