@@ -53,6 +53,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **MusicXML and MIDI round trips.** Clef and key changes after a staff's first voice fell
+  silent no longer pile up at the end of an imported score, and no rests are printed beside
+  another voice's notes there. Through MusicXML, repeats that end inside a bar, every
+  ornament and fermata, and every dynamic come back. A MIDI file keeps all its tempo, time
+  and key changes, not only the first.
+- The warning before an export also names fingerings, 8va signs, trill lines, tremolos, stem
+  directions, brackets and double and final bar lines where the format loses them.
 - **The screenshots tool** no longer asks for the tuner's history, which is no longer kept; the
   composition picture shows the Instruments tab.
 - Scans of several pages are read side by side, in about half the time; a page that fails
