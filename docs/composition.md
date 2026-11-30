@@ -10,9 +10,15 @@ A transposing instrument is written as its player reads it and played at concert
 
 The instruments are piccolo, flute, oboe, clarinet in B flat, bassoon, French horn in F, trumpet in B flat, trombone, tuba, violin, viola, cello, double bass and piano.
 
+## Change a staff's instrument
+
+Press **Change instrument**, choose the staff and then the instrument (a score with one staff lists the instruments at once). Euterpes writes on that staff the instrument's name, its sound (`midiInstrument`), its transposition and its clef; the notes stay as written, and the rest of the staff's settings stay too. A piano changes no clef, since its two staves have one each. Music written outside any `\new Staff` gets one. If a staff cannot be changed without changing another, such as two staves sharing the music that holds their clef, Euterpes says so and leaves the text alone.
+
+With a [soundfont](playback.md#your-own-soundfont), the staff then plays the instrument's sound.
+
 ## Check a staff's range
 
-Press **Check ranges…**. The **Instruments** window opens beside the score, without blocking it. Under **A staff of the score**, choose a **Staff**. Euterpes guesses the instrument from the staff's name and checks its range at once; change **Played by** and press **Check range** to check it against another. The result is either "Every note fits" or the notes outside the range, listed with their bars. Click one to see it selected on the score, while the window stays open for the next. The window can also add an instrument and extract a part.
+Press **Instruments…**. The **Instruments** window opens beside the score, without blocking it. Under **A staff of the score**, choose a **Staff**. Euterpes guesses the instrument from the staff's name and checks its range at once; change **Played by** to check it against another. The result is either "Every note fits" or the notes outside the range, listed with their bars. Click one to see it selected on the score, while the window stays open for the next. **Use for this staff** gives the staff that instrument. The window can also add, name, order and remove staves, and extract a part.
 
 Ranges are written ranges, from the lowest to the highest practical note.
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
+
 import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
@@ -9,6 +11,7 @@ pytest.importorskip("PySide6.QtWidgets")
 from PySide6.QtCore import Qt
 
 from euterpes.core.lilypond import parse
+from euterpes.core.model import Clef
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.score_view import load_music_font
@@ -60,8 +63,7 @@ def test_checking_a_range_lists_the_notes_outside_it_and_a_result_shows_the_note
 
     page = window._instruments
     page._staff.setCurrentIndex(0)  # the right hand
-    _choose(page._check_instrument, "Tuba")
-    page._check_button.click()
+    _choose(page._check_instrument, "Tuba")  # choosing checks the range at once
     assert page._results.count() > 0  # a tuba cannot reach the melody
     first = page._results.item(0)
     page._results.itemClicked.emit(first)
@@ -77,9 +79,44 @@ def test_checking_an_instrument_that_fits_says_so(window):
     page = window._instruments
     page._staff.setCurrentIndex(0)
     _choose(page._check_instrument, "Violin")
-    page._check_button.click()
     assert page._results.count() == 0
     assert "fits" in page._status.text()
+
+
+def _staff_menus(window):
+    from PySide6.QtWidgets import QMenu
+
+    menu = QMenu()
+    window._fill_assign_menu(menu)
+    return menu, [action.menu() for action in menu.actions()]
+
+
+def test_the_ribbon_changes_a_staffs_instrument_from_a_menu(window):
+    _menu, staves = _staff_menus(window)
+    assert len(staves) == len(window._document.score.staves) == 2
+    lower = {action.text(): action for action in staves[1].actions()}
+    lower["Viola"].trigger()
+    window._reread_now()
+    changed = window._document.score.staves[1]
+    assert (changed.instrument, changed.program) == ("Viola", 41)
+    assert changed.clef_at(Fraction(0)) is Clef.ALTO
+    assert window._player.notes and {n.program for n in window._player.notes} == {None, 41}
+    _menu, staves = _staff_menus(window)  # filled afresh, it marks what each staff has
+    assert [a.text() for a in staves[1].actions() if a.isChecked()] == ["Viola"]
+
+
+def test_a_score_of_one_staff_lists_the_instruments_at_once(window):
+    from PySide6.QtWidgets import QMenu
+
+    window._editor.setPlainText("{ c'1 }")
+    window._reread_now()
+    menu = QMenu()
+    window._fill_assign_menu(menu)
+    actions = {action.text(): action for action in menu.actions()}
+    actions["Flute"].trigger()
+    window._reread_now()
+    assert window._document.score.staves[0].instrument == "Flute"
+    assert "\\new Staff" in window._editor.toPlainText()
 
 
 def test_extracting_a_part_saves_that_staff_alone_with_its_marks(window, tmp_path, monkeypatch):
@@ -149,4 +186,4 @@ def test_the_instruments_group_is_on_the_score_tab(window):
     from PySide6.QtWidgets import QToolButton
 
     texts = {button.text() for button in window._toolbar.findChildren(QToolButton)}
-    assert {"Add instrument", "Instruments…", "Extract part"} <= texts
+    assert {"Add instrument", "Change instrument", "Instruments…", "Extract part"} <= texts

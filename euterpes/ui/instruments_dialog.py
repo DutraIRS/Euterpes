@@ -95,11 +95,9 @@ class InstrumentsDialog(QDialog):
         self._check_instrument = QComboBox()
         self._check_instrument.addItems([instrument.name for instrument in sorted_instruments])
         self._check_instrument.currentIndexChanged.connect(self._check_clicked)
-        self._check_button = QPushButton(_("Check range"))
-        self._check_button.clicked.connect(self._check_clicked)
-        self._assign_button = QPushButton(_("Make it this one"))
+        self._assign_button = QPushButton(_("Use for this staff"))
         self._assign_button.setToolTip(
-            _("Write this instrument's name and transposition on the staff")
+            _("Write this instrument's name, sound, clef and transposition on the staff")
         )
         self._assign_button.clicked.connect(self._assign_clicked)
         self._extract_button = QPushButton(_("Extract this part…"))
@@ -159,8 +157,7 @@ class InstrumentsDialog(QDialog):
         grid.addLayout(order, 1, 1, 1, 3)
         grid.addWidget(QLabel(_("Played by")), 2, 0)
         grid.addWidget(self._check_instrument, 2, 1)
-        grid.addWidget(self._check_button, 2, 2)
-        grid.addWidget(self._assign_button, 2, 3)
+        grid.addWidget(self._assign_button, 2, 2)
         grid.addWidget(self._status, 3, 0, 1, 4)
         grid.addWidget(self._results, 4, 0, 1, 4)
         grid.setColumnStretch(3, 1)
@@ -198,7 +195,6 @@ class InstrumentsDialog(QDialog):
         widgets = (
             self._staff,
             self._check_instrument,
-            self._check_button,
             self._assign_button,
             self._extract_button,
             self._rename_button,

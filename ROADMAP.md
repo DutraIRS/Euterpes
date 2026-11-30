@@ -51,7 +51,7 @@ rpes-clean-code.md. then lets finish v1.0.0 features
 * ~~Fix `Palette.miniature` so that arming the **Emoji** or **Text** mark tools displays the corresponding cursor-follower ghost preview alongside the pointer.~~
 
 
-* **Instruments Management UX:** Streamline the Instruments dialog and ribbon controls so users can add new staves, bind an unassigned staff to an instrument, and reassign an existing staff's instrument (updating clef, transposition, and playback patch) in minimal steps.
+* ~~**Instruments Management UX:** Streamline the Instruments dialog and ribbon controls so users can add new staves, bind an unassigned staff to an instrument, and reassign an existing staff's instrument (updating clef, transposition, and playback patch) in minimal steps.~~
 
 ## 3. Repertoire & Library Verification
 

@@ -17,6 +17,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **LilyPond files can be imported and added to the library**, as they are written.
 - **A sound for each instrument.** With a soundfont chosen, a staff plays the General MIDI
   sound its `midiInstrument` names, in playback, replays, WAV and MP3; MIDI export sets it too.
+- **Change instrument** on the ribbon: choose a staff and its instrument from one menu. In the
+  Instruments window, the range is checked as soon as an instrument is chosen.
 
 ### Fixed
 

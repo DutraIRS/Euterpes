@@ -722,7 +722,7 @@ class MainWindow(QMainWindow):
         return button
 
     def _instrument_group(self, page: RibbonPage) -> None:
-        """The Instruments tab: add, name, order and remove staves, check ranges, save a part."""
+        """The Instruments tab: add and change instruments, order staves, check, save a part."""
         group = page.add_group(_("Instruments"))
         group.add_large(
             self._menu_tool(
@@ -734,6 +734,12 @@ class MainWindow(QMainWindow):
         )
         group.add_rows(
             [
+                self._menu_tool(
+                    "composition",
+                    _("Change instrument"),
+                    _("Give a staff an instrument: its name, sound, clef and transposition"),
+                    self._fill_assign_menu,
+                ),
                 self._tool(
                     "select",
                     _("Instruments…"),
@@ -1903,6 +1909,24 @@ class MainWindow(QMainWindow):
         for instrument in INSTRUMENTS:
             action = menu.addAction(instrument.name)
             action.triggered.connect(lambda _c=False, n=instrument.name: self._insert_staff(n))
+
+    def _assigning(self, staff_number: int, name: str) -> Callable[[], None]:
+        """What choosing an instrument for a staff in the menu does."""
+        return lambda: self._assign_instrument(staff_number, name)
+
+    def _fill_assign_menu(self, menu: QMenu) -> None:
+        """The staves, each with the instruments to give it; one staff needs no choosing."""
+        menu.clear()
+        staves = self._document.score.staves
+        for staff in staves:
+            target = menu if len(staves) == 1 else menu.addMenu(staff_label(staff))
+            for instrument in INSTRUMENTS:
+                action = target.addAction(instrument.name)
+                action.setCheckable(True)
+                action.setChecked(staff.instrument == instrument.name)
+                action.triggered.connect(self._assigning(staff.number, instrument.name))
+        if not staves:
+            menu.addAction(_("This score has no staff yet")).setEnabled(False)
 
     def _fill_part_menu(self, menu: QMenu) -> None:
         menu.clear()
