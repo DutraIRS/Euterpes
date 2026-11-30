@@ -120,7 +120,7 @@ All these are also in the *Edit* menu.
 
 ## Whole bars
 
-Arm a **Bar** tool (*Write ▸ Bars*): **All staves**, or **This staff** to move one staff's music alone. Click a bar to choose it; **Shift** and a click on another bar chooses every bar between, and so does dragging a box over their notes. Then use *Bar actions* beside the two tools, or the keys:
+Arm a **Bar** tool (*Write ▸ Bars*): **All staves**, or **This staff** to move one staff's music alone. A **⊕** shows above every bar line (above each staff with *This staff*): click it to write an empty bar there. **Drag** a bar onto another to move it to that place. Click a bar to choose it; **Shift** and a click on another bar chooses every bar between, and dragging one of them moves them all. Then use *Bar actions* under the two tools, or the keys:
 
 | To | Do |
 |---|---|

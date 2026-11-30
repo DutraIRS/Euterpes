@@ -179,6 +179,9 @@ class StaffEditor(QObject):
         view.writes_on_rests = self._writes
         view.move_armed = lambda: self.armed == "move"
         view.bar_armed = lambda: self.armed in ("bar one", "bar all")
+        view.bar_per_staff = lambda: self.armed == "bar one"
+        view.bar_insert_requested.connect(self._insert_bar_at)
+        view.bar_dragged.connect(self._bar_dropped)
         view.text_armed = lambda: self.armed in ("lyrics", "chord")
         view.span_waiting = lambda: self.anchor is not None
         view.pointer_miniature = self._miniature
@@ -481,6 +484,22 @@ class StaffEditor(QObject):
         first, last = bars
         scope = self._chosen_staff()
         self._bar_edit((to, to + last - first), scope, move_bars, first, last, to, scope)
+
+    def _insert_bar_at(self, index: int, staff: int | None) -> None:
+        """A ⊕ was clicked: an empty bar there, on its staff or on every staff."""
+        self._bar_edit((index, index), staff, insert_bar, index, staff)
+
+    def _bar_dropped(self, source: int, target: int, staff: int) -> None:
+        """A bar was dragged onto another: it, or the bars chosen with it, moves there."""
+        chosen = self.chosen_bars() if self._bar_scope is not None else None
+        if chosen is None or not chosen[0] <= source <= chosen[1]:
+            self._pick_bar(source, staff if self.armed == "bar one" else None, reach=False)
+            chosen = (source, source)
+        first, last = chosen
+        room = len(self._document().score.bars) - (last - first + 1)
+        to = max(0, min(first + target - source, room))
+        if to != first:
+            self.move_chosen_bars(to)
 
     def _chosen_staff(self) -> int | None:
         """The one staff a bar selection is scoped to; None for every staff."""

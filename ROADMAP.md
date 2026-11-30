@@ -43,7 +43,8 @@ rpes-clean-code.md. then lets finish v1.0.0 features
 * *Phase 2 (Relative Positioning):* Allow text/LaTeX blocks to be anchored and positioned arbitrarily relative to individual staves and systems (above, below, or interleaved between systems).
 
 
-* **Bar Manipulation Tools (`This staff` / `All staves`):** Complete the implementation of the bar-level editing tools beyond single-measure selection. Provide intuitive, discoverable workflows for inserting, deleting, duplicating, and reordering measures on either an isolated staff or across all staves simultaneously.
+* ~~**Bar Manipulation Tools (`This staff` / `All staves`):** Complete the implementation of the bar-level editing tools beyond single-measure selection. Provide intuitive, discoverable workflows for inserting, deleting, duplicating, and reordering measures on either an isolated staff or across all staves simultaneously.~~
+  - on the library scores 210 of 240 edits work and 30 are refused, none wrong. Refused: Debussy (`\parallelMusic`), one staff of Rachmaninoff, moves into a bar of another length.
 * **Lyrics, Chords, and Armed-Tool Cursor Feedback:**
 * ~~Shift lyrics and chord symbols from a selection-first workflow to a tool-armed workflow: clicking **Lyrics** or **Chord** arms the tool and changes the score cursor to an I-beam (`IBeamCursor`), after which clicking any note opens the inline entry field at that note.~~
 * ~~Support dragging and dropping the **Lyrics** or **Chord** ribbon buttons directly onto a target note.~~
@@ -91,7 +92,7 @@ rpes-clean-code.md. then lets finish v1.0.0 features
 
 if we have this and you dont break anything, we have v1.0.0. we'll then port to linux, polish a few more things, make it prettier and have a solid release. next step is android. enough philosophy, enough trash docs, enough pretty talk. JUST FUCKING DO IT.
 
-- bar tools: ⊕ on barlines, drag a bar
+- ~~bar tools: ⊕ on barlines, drag a bar~~
 - move tool: time and pitch in one drag, move a block, shift = one axis
 - pedal and trill line as first/last-note tools
 - second voice on a staff; solo a part

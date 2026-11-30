@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **⊕ on the bar lines and dragging a bar.** While a Bar tool is armed, a ⊕ above every bar
+  line (above each staff with *This staff*) writes an empty bar there, and a bar, or the bars
+  chosen together, can be dragged to another place.
 - **Search in the library**, by title, composer, catalogue number, year, character, source or
   folder, whatever the capitals and accents.
 - **Add a piece…** and **Change library location…** buttons on the Library page.

@@ -253,6 +253,36 @@ class Layout:
             found.append((left, system.staff_tops[0] - 1.5, right, system.staff_tops[-1] + 5.5))
         return tuple(found)
 
+    def barlines(self, starts: Sequence[Fraction]) -> tuple[tuple[int, int, float], ...]:
+        """Where each bar begins, and where the music ends: (index, line of music, x).
+
+        ``starts`` are the written positions where the bars begin; the index one past the last
+        of them is the end of the piece. A bar's x is that of the bar line before its first
+        note, or the left edge of the line it opens.
+        """
+        found = []
+        for system in self.systems:
+            if not system.staff_tops:
+                continue
+            top = system.staff_tops[0]
+            lines = [
+                item.x1
+                for item in system.items
+                if isinstance(item, Line)
+                and item.event_id is None
+                and item.x1 == item.x2
+                and min(item.y1, item.y2) <= top + 0.01
+                and max(item.y1, item.y2) >= top + 3.99
+            ]
+            for index, start in enumerate(starts):
+                if system.start <= start < system.end:
+                    note = self._x_at(system, start)
+                    x = max((x for x in lines if x < note), default=system.left)
+                    found.append((index, system.index, x))
+        if self.systems:
+            found.append((len(starts), self.systems[-1].index, self.systems[-1].right))
+        return tuple(found)
+
     @staticmethod
     def _x_at(system: System, position: Fraction) -> float:
         """The x of a written position inside a line."""

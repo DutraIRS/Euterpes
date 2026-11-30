@@ -22,7 +22,7 @@ import math
 import time
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QUrl, Signal
@@ -56,6 +56,7 @@ from euterpes.core.engraving import (
     CursorPlace,
     Layout,
     LayoutOptions,
+    Place,
     Primitive,
     Spacing,
     System,
@@ -67,7 +68,7 @@ from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE, y_of
 from euterpes.core.model import Event, GroupKind, Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
-from euterpes.ui import burst_effects, theme
+from euterpes.ui import bar_handles, burst_effects, theme
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.score_painter import (
     Colours,
@@ -195,6 +196,10 @@ class ScoreView(QWidget):
     """Ctrl and the wheel: a factor to zoom by."""
     bars_chosen = Signal(int, int)
     """Alt and a click or drag over bars: the indices of the first and the last bar."""
+    bar_insert_requested = Signal(int, object)
+    """A ⊕ was clicked: the bar index the new bar goes before, and its staff or None."""
+    bar_dragged = Signal(int, int, int)
+    """A bar was dragged with a Bar tool: its index, where it was let go, and the staff."""
     page_changed = Signal()
     titles_requested = Signal()
     """The titles at the head of the score were double-clicked: change them."""
@@ -236,6 +241,7 @@ class ScoreView(QWidget):
         self._hover: frozenset[int] = frozenset()
         self._loop: tuple[Fraction, Fraction] | None = None
         self._bars: tuple[int, int] | None = None
+        self._bar_drag: bar_handles.BarDrag | None = None
         self._page_mode = False
         self._pages: list[list[System]] = []
         self._page_width = 0.0
@@ -259,8 +265,11 @@ class ScoreView(QWidget):
         self.writes_on_rests: Callable[[], bool] = lambda: False
         """Whether a click on a rest writes a note into it (Edit state, the value tool armed)."""
         self.move_armed: Callable[[], bool] = lambda: False
-        self.bar_armed: Callable[[], bool] = lambda: False
         """Whether the Move tool is armed: only then does a press on a note start a drag."""
+        self.bar_armed: Callable[[], bool] = lambda: False
+        """Whether a Bar tool is armed: the bar lines show their ⊕ and bars can be dragged."""
+        self.bar_per_staff: Callable[[], bool] = lambda: False
+        """Whether the armed Bar tool works on one staff: each staff then has its own ⊕."""
         self.text_armed: Callable[[], bool] = lambda: False
         """Whether a lyrics, chord, text or emoji tool is armed: shows an I-beam text cursor."""
         self.span_waiting: Callable[[], bool] = lambda: False
@@ -897,6 +906,10 @@ class ScoreView(QWidget):
             self._paint_cursor(painter, place)
         if self._drag is not None and self._drag.pane is pane:
             self._paint_ghost(painter)
+        if self.bar_armed():
+            shown = [h for h in self._bar_handles() if pane.holds(h.system)]
+            accent = QColor(theme.score_theme().accent)
+            bar_handles.paint(painter, shown, z, accent, colours.paper)
         painter.restore()
         self._paint_effects(painter, pane)
 
@@ -935,7 +948,14 @@ class ScoreView(QWidget):
                 painter.drawRect(QRectF(left * z, top * z, (right - left) * z, (bottom - top) * z))
 
     def _shown_loop(self) -> tuple[Fraction, Fraction] | None:
-        """The region shaded now: the bars being chosen with Alt, else the loop."""
+        """The region shaded now.
+
+        Where a dragged bar would go, else the bars being chosen with Alt, else the loop.
+        """
+        drag = self._bar_drag
+        if drag is not None and drag.moved and drag.target is not None and self._score:
+            bar = self._score.bars[drag.target]
+            return bar.start, bar.end
         if self._bars is not None and self._score is not None:
             bars = self._score.bars
             low, high = sorted(self._bars)
@@ -1147,6 +1167,69 @@ class ScoreView(QWidget):
         if chosen is not None:
             self.bars_chosen.emit(*sorted(chosen))
 
+    # Bar tools --------------------------------------------------------------------------------
+
+    def _bar_handles(self) -> list[bar_handles.Handle]:
+        """The ⊕ signs that show while a Bar tool is armed."""
+        if self._layout is None or self._score is None:
+            return []
+        return bar_handles.handles(self._layout, self._score.bars, self.bar_per_staff())
+
+    def _press_with_bar_tool(self, event: QMouseEvent) -> bool:
+        """A press with a Bar tool: on a ⊕ it asks for a bar; on a bar it may become a drag."""
+        found = self._to_layout(event.position())
+        if found is None or self._layout is None:
+            return False
+        handle = bar_handles.handle_at(self._bar_handles(), *found)
+        if handle is not None:
+            self.bar_insert_requested.emit(handle.index, handle.staff)
+            return True
+        bar = self._bar_under(event.position())
+        place = self._layout.place_at(*found)
+        if bar is None or place is None:
+            return False
+        self._bar_drag = bar_handles.BarDrag(event.position(), bar, place.staff)
+        return True
+
+    def _drag_bar(self, position: QPointF) -> None:
+        """Follow a bar being dragged, shading the bar it would change places with."""
+        drag = self._bar_drag
+        assert drag is not None
+        far = (position - drag.start).manhattanLength() >= QApplication.startDragDistance()
+        drag.moved = drag.moved or far
+        if drag.moved:
+            drag.target = self._bar_under(position)
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            self.update()
+
+    def _drop_bar(self) -> None:
+        """The button let go: a drag to another bar moves; anything less is a click."""
+        drag, self._bar_drag = self._bar_drag, None
+        assert drag is not None
+        self.unsetCursor()
+        self.update()
+        if drag.moved and drag.target is not None and drag.target != drag.bar:
+            self.bar_dragged.emit(drag.bar, drag.target, drag.staff)
+            return
+        found = self._to_layout(drag.start)
+        if found is None or self._layout is None:
+            return
+        hit = self._layout.event_at(*found)
+        if hit is not None:
+            self.note_clicked.emit(hit.event_id)
+            self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
+        elif (place := self._layout.place_at(*found)) is not None:
+            self.place_clicked.emit(self._in_bar(place, drag.bar))
+
+    def _in_bar(self, place: Place, bar: int | None) -> Place:
+        """A click's place, at the start of the bar it was in when a Bar tool wants the bar.
+
+        A place is otherwise at the nearest moment, which near a bar's end is the next bar's.
+        """
+        if bar is None or self._score is None or not self.bar_armed():
+            return place
+        return replace(place, position=self._score.bars[bar].start)
+
     def _words_at(self, x: float, y: float) -> Text | None:
         """The line of words set under the music at a point of the layout, or None."""
         assert self._layout is not None
@@ -1183,6 +1266,11 @@ class ScoreView(QWidget):
             return
         self._drag = None
         self._band = None
+        self._bar_drag = None
+        extend = Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier
+        plain = not event.modifiers() & extend
+        if self.bar_armed() and plain and self._press_with_bar_tool(event):
+            return
         self._press_on_music(event)
 
     def _press_on_music(self, event: QMouseEvent) -> None:
@@ -1249,6 +1337,9 @@ class ScoreView(QWidget):
             return
         if self._bars is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._choose_bars(event, starting=False)
+            return
+        if self._bar_drag is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            self._drag_bar(event.position())
             return
         if self._band is not None and event.buttons() & Qt.MouseButton.LeftButton:
             start, _now, extend, on_note = self._band
@@ -1411,6 +1502,9 @@ class ScoreView(QWidget):
         if self._bars is not None:
             self._finish_bars()
             return
+        if self._bar_drag is not None:
+            self._drop_bar()
+            return
         band, self._band = self._band, None
         if band is not None and self._layout is not None:
             self._finish_band(*band)
@@ -1457,7 +1551,7 @@ class ScoreView(QWidget):
             first = self._to_layout(start)
             place = self._layout.place_at(*first) if first is not None else None
             if place is not None:
-                self.place_clicked.emit(place)
+                self.place_clicked.emit(self._in_bar(place, self._bar_under(start)))
             return
         pane = self._pane_at(start)
         if pane is None:

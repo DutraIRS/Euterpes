@@ -279,12 +279,12 @@ class Palette(QObject):
             (
                 "bar one",
                 _("This staff"),
-                _("Bars: click a bar to select it; only this staff's content moves"),
+                _("Bars of one staff: click one, drag it to move it, click ⊕ to add one"),
             ),
             (
                 "bar all",
                 _("All staves"),
-                _("Bars: click a bar to select it; every staff's content moves"),
+                _("Bars of every staff: click one, drag it to move it, click ⊕ to add one"),
             ),
         ):
             button = QToolButton()
