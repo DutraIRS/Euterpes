@@ -19,8 +19,11 @@ we have drowned in slop documentation which is very startup ceo-sounding and use
 - do we have good heuristics to suggest the user what to practice next in the practice page left panel?
 
 - do we have all the cannonical marks, tools, accidents, annotations etc of music notation? do they all work, both writing them and in the playback? i think we dont have and octave (ottava 8va/8vb) tool and bow up/bow down annotations for example. let's not worry about super weird stuff like microtonality signs, but let's have all the common stuff.
-  - done: ottava, bow marks, dashed hairpins, arpeggio, tremolo, glissando, caesura, fingering; playback of hairpins, accents, ornaments, fermatas, breaths.
-  - left: tools for ties, triplets, grace notes, double and final bar lines, tenor clef; C and ¢ time signs; hearing rit. and accel.
+  - done: ottava, bow marks, dashed hairpins, arpeggio, tremolo, glissando, caesura, fingering; tools for triplets, grace notes, double and final bar lines, tenor clef; playback of hairpins, accents, ornaments, fermatas, breaths.
+  - left: 4/4 and 2/2 can be shown as C and ¢ or as numbers, both offered.
+  - left: hearing rit./rall. (slows to about 75%) and accel. (speeds up to about 125%); they are only words now. Proposed, not yet agreed: gradual from the word to "a tempo", a tempo mark or the end (about two bars if none is near), the new speed held until then; practice follows it too.
+  - left: a tremolo between two notes (`\repeat tremolo`) drawn as one, with a tool; it plays correctly but is shown written out.
+  - not wanted: a tie button (legato replaced it).
 
 - try to import C:/Users/quiia/Downloads/bach-orchestral-suite-no-2-badinerie.pdf. non-existent tenuto marks appear, there's no title, author, corpus number (lets add this option to titles), the fermatas and trilss get lost, we dont have the dashed (de)crescendos (lets make), for some reason we presumed the piece is for voice ("voice", not baritone, not soprano, "voice"). we got wrong some grace notes. check the other library's pdf and what we made of them
 
