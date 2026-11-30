@@ -87,6 +87,8 @@ _NOTATIONS = {
     "notations/technical/snap-pizzicato": "snappizzicato",
     "notations/arpeggiate": "arpeggio",
     "notations/fermata": "fermata",
+    "notations/glissando[@type='start']": "glissando",
+    "notations/slide[@type='start']": "glissando",
 }
 """The marks outside ``articulations``, by where MusicXML writes them."""
 _DYNAMICS = frozenset({"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp"})

@@ -103,6 +103,8 @@ _BAR_STYLES = {
 _BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START)
 _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
 _MOST_SLURS = 16  # the numbers MusicXML allows
+type _Span = tuple[str, str, int]
+"""An end of a line between notes: its element (slur, glissando), start or stop, and number."""
 
 
 SPACER_VOICES = 100
@@ -341,7 +343,7 @@ class _Part:
         self._voice_lanes: dict[int, _Lane] = {}
         """The lane of each voice with notes, by the voice's ``id``."""
         self._lanes = self._make_lanes()
-        self._slurs = _pair_slurs(staves)
+        self._spans = _pair_spans(staves)
         for lane in self._lanes:
             for event in lane.events:
                 lane.add(self._index(event.onset), event.onset, 1, event)
@@ -510,7 +512,7 @@ class _Part:
 
     def _notes(self, lane: _Lane, event: Event) -> list[Element]:
         elements = self._directions(lane, event)
-        marks = self._slurs.get(event.id, [])
+        marks = self._spans.get(event.id, [])
         previous = lane.tied
         for index, note in enumerate(event.notes or (None,)):
             elements.append(self._note(lane, event, note, index, previous, marks))
@@ -583,7 +585,7 @@ class _Part:
         note: Note | None,
         index: int,
         previous: frozenset[Pitch],
-        marks: list[tuple[str, int]],
+        marks: list[_Span],
     ) -> Element:
         element = Element("note")
         if event.grace:
@@ -625,14 +627,29 @@ def _marked(event: Event) -> bool:
     )
 
 
-def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[tuple[str, int]]]:
+def _pair_spans(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
+    """The ends of the slurs and glissandos at each event, by event id."""
+    found = _pair_slurs(staves)
+    for staff in staves:
+        for voice in staff.voices:
+            sliding = False
+            for event in (e for e in voice.events if e.notes and not e.grace):
+                if sliding:
+                    found.setdefault(event.id, []).append(("glissando", "stop", 1))
+                sliding = "glissando" in event.articulations
+                if sliding:
+                    found.setdefault(event.id, []).append(("glissando", "start", 1))
+    return found
+
+
+def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
     """The slurs that stop and start at each event, as (type, number), by event id.
 
     A slur may start in one voice and end in another, as when a passage splits into voices
     for a while, or on another staff of the part, so they are paired in time order across the
     part's voices and staves, and numbered as MusicXML asks: each open slur its own number.
     """
-    found: dict[int, list[tuple[str, int]]] = {}
+    found: dict[int, list[_Span]] = {}
     events = sorted(
         (event for staff in staves for voice in staff.voices for event in voice.events),
         key=lambda event: (event.onset, not event.grace),
@@ -642,12 +659,12 @@ def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[tuple[str, int]]]:
         marks = found.setdefault(event.id, [])
         for _ in range(event.slur_ends):
             if open_slurs:
-                marks.append(("stop", open_slurs.pop()))
+                marks.append(("slur", "stop", open_slurs.pop()))
         for _ in range(event.slur_starts):
             free = next((n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None)
             if free is not None:
                 open_slurs.append(free)
-                marks.append(("start", free))
+                marks.append(("slur", "start", free))
     return found
 
 
@@ -703,12 +720,12 @@ def _shape(element: Element, event: Event) -> None:
 def _marks(
     notations: Element,
     event: Event,
-    slurs: list[tuple[str, int]],
+    spans: list[_Span],
     roles: dict[tuple[int, int], tuple[bool, bool]],
 ) -> None:
-    """Slurs, one tuplet bracket per nesting level, articulations, ornaments and a fermata."""
-    for kind, number in slurs:
-        SubElement(notations, "slur", type=kind, number=str(number))
+    """Slurs, glissandos, tuplet brackets, articulations, ornaments and a fermata."""
+    for element, kind, number in spans:
+        SubElement(notations, element, type=kind, number=str(number))
     _tuplet_marks(notations, event, roles)
     names = event.articulations
     groups = (

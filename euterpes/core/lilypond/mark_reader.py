@@ -23,7 +23,7 @@ ARTICULATIONS = frozenset(
     | {"pralldown", "prallup", "lineprall", "reverseturn", "slashturn", "haydnturn"}
     | {"halfopen", "lheel", "rheel", "ltoe", "rtoe", "thumb", "veryshortfermata"}
     | {"henzeshortfermata", "henzelongfermata", "signumcongruentiae", "accentus", "ictus"}
-    | {"arpeggio"}
+    | {"arpeggio", "glissando"}
     # Written straight after a note, as the palette writes them, they belong to that note.
     | {"breathe", "caesura", "segno", "coda"}
 )
@@ -55,7 +55,7 @@ HAIRPINS = {
 }
 r"""Each hairpin command: its sign, and whether it is written as words (``\\cresc``)."""
 HARMLESS_AFTER_NOTE = frozenset(
-    {"<", ">", "!", "[", "]", "glissando", "laissezVibrer", "repeatTie"}
+    {"<", ">", "!", "[", "]", "laissezVibrer", "repeatTie"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
     | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan"}
     | {"harmonic", "noBeam"}

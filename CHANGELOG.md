@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Glissando.** Read, drawn as a line to the next note, played as a slide through the
+  semitones in between, set from the Marks tab and exchanged through MusicXML.
 - **Tremolo.** `c4:32` is read, drawn as strokes across the stem, played as the note repeated,
   set from the Marks tab in eighths, sixteenths or thirty-seconds, and exchanged through
   MusicXML. A tremolo between two notes (`\repeat tremolo`) is still shown written out.

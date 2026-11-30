@@ -4,7 +4,8 @@ from fractions import Fraction
 
 import pytest
 
-from euterpes.core.engraving import Glyph, LayoutOptions, layout_score
+from euterpes.core.engraving import Glyph, LayoutOptions, Line, layout_score
+from euterpes.core.engraving.spans import SLIDE_LINE
 from euterpes.core.exporters.musicxml import write_musicxml
 from euterpes.core.importers import read_musicxml
 from euterpes.core.importers.writing import write_score as write_lilypond
@@ -74,6 +75,42 @@ def test_the_staff_writes_a_caesura_and_takes_it_away():
 def test_breath_marks_and_caesuras_survive_musicxml():
     again = _again(r"{ c''4\breathe d''4\caesura e''2 }")
     assert _marks(again) == [("breathe",), ("caesura",), ()]
+
+
+def _lines(text: str) -> list[Line]:
+    layout = layout_score(_score(text), LayoutOptions(width=110.0, title=False), None)
+    return [i for s in layout.systems for i in s.items if isinstance(i, Line)]
+
+
+def test_a_glissando_draws_a_line_up_to_the_next_note():
+    plain = _lines(r"{ c''4 g''4 c''2 }")
+    slid = _lines(r"{ c''4\glissando g''4 c''2 }")
+    added = [line for line in slid if line.width == SLIDE_LINE]
+    assert len(slid) >= len(plain) + 1
+    assert len(added) == 1 and added[0].y2 < added[0].y1  # it climbs
+
+
+def test_a_glissando_slides_through_the_semitones_between():
+    heard = _heard(r"{ c''4\glissando e''4 }")
+    assert [pitch for _start, _end, pitch in heard] == [72, 73, 74, 75, 76]
+    assert heard[0][:2] == (0.0, 0.5)  # half the note before it moves
+    assert heard[-1][:2] == (1.0, 2.0)
+    down = _heard(r"{ e''4\glissando c''4 }")
+    assert [pitch for _start, _end, pitch in down] == [76, 75, 74, 73, 72]
+
+
+def test_a_glissando_at_the_end_has_nowhere_to_go():
+    assert [pitch for *_times, pitch in _heard(r"{ c''4\glissando }")] == [72]
+
+
+def test_the_staff_writes_a_glissando_and_it_survives_musicxml():
+    text = "{ c''4 e''4 }"
+    marked = _toggled(text, 0, "glissando")
+    assert marked == r"{ c''4\glissando e''4 }"
+    assert _toggled(marked, 0, "glissando") == text
+    xml = write_musicxml(_score(marked))
+    assert xml.count("<glissando") == 2  # a start and a stop
+    assert _marks(_again(marked)) == [("glissando",), ()]
 
 
 def _tremolos(score) -> list[int]:

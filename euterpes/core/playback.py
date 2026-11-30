@@ -93,6 +93,7 @@ class _Sound:
         grace_rank: For a grace note, 1 if it comes right before the main note, 2 before that.
         rolled: For a note of an arpeggio, how many notes of the chord sound below it.
         neighbours: For an ornamented note, the pitches a step below and above, in the key.
+        slides_to: For a note of a glissando, the pitch it slides to, else None.
     """
 
     event: Event
@@ -101,6 +102,7 @@ class _Sound:
     grace_rank: int = 0
     rolled: int = 0
     neighbours: tuple[int, int] = (0, 0)
+    slides_to: int | None = None
 
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
@@ -256,6 +258,9 @@ def _ornamented(
         for index in range(count):
             yield start + index * step, start + (index + 1) * step, sound.pitch
         return
+    if sound.slides_to is not None:
+        yield from _slid(start, end, sound.pitch, sound.slides_to)
+        return
     if trilled or "trill" in names:
         count = max(3, round((end - start) / ORNAMENT_SECONDS))
         count += 1 - count % 2  # it begins and ends on the written note
@@ -270,6 +275,32 @@ def _ornamented(
         pitch = {-1: low, 0: sound.pitch, 1: high}[step_of]
         yield start + index * quick, start + (index + 1) * quick, pitch
     yield start + len(steps) * quick, end, sound.pitch
+
+
+def _slid(start: float, end: float, pitch: int, target: int) -> Iterator[tuple[float, float, int]]:
+    """A glissando: the note for half its time, then the semitones on the way to ``target``."""
+    step = 1 if target > pitch else -1
+    passed = range(pitch + step, target, step)
+    if not passed:
+        yield start, end, pitch
+        return
+    middle = (start + end) / 2
+    yield start, middle, pitch
+    each = (end - middle) / len(passed)
+    for index, between in enumerate(passed):
+        yield middle + index * each, middle + (index + 1) * each, between
+
+
+def _slide_target(events: Sequence[Event], index: int, note_index: int) -> int | None:
+    """Where a glissando from a note lands: the matching note of the next one in its voice."""
+    if "glissando" not in events[index].articulations:
+        return None
+    following = next(
+        (e for e in events[index + 1 :] if e.kind is EventKind.NOTE and not e.grace), None
+    )
+    if following is None:
+        return None
+    return following.notes[min(note_index, len(following.notes) - 1)].pitch.midi
 
 
 def _times(sound: _Sound, section: int, timeline: Timeline) -> tuple[float, float]:
@@ -321,6 +352,7 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     length,
                     rolled=upward.index(note.pitch.midi) if rolled else 0,
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
+                    slides_to=_slide_target(events, index, note_index),
                 )
 
 

@@ -58,6 +58,7 @@ ARTICULATION_FORMS = {
     "shortfermata": (r"\shortfermata", r"-\shortfermata", r"^\shortfermata"),
     "longfermata": (r"\longfermata", r"-\longfermata", r"^\longfermata"),
     "arpeggio": (r"\arpeggio", r"-\arpeggio"),
+    "glissando": (r"\glissando", r"-\glissando"),
     "upbow": (r"\upbow", r"-\upbow", r"^\upbow", r"_\upbow"),
     "downbow": (r"\downbow", r"-\downbow", r"^\downbow", r"_\downbow"),
     "flageolet": (r"\flageolet", r"-\flageolet", r"^\flageolet", r"_\flageolet"),

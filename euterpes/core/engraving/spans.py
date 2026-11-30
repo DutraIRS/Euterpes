@@ -10,6 +10,7 @@ from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_wi
 from euterpes.core.engraving.marks import DYNAMICS
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
+from euterpes.core.model import Event
 
 DASH, DASH_GAP = 0.8, 0.5
 """The dashes of a line after words: a dashed crescendo, an octave sign."""
@@ -26,6 +27,9 @@ TRILL_WAVE = 0.35
 """The length of each stroke of a trill line's wave, in staff spaces."""
 TRILL_DEPTH = 0.3
 """How far each stroke of the wave climbs or falls."""
+
+SLIDE_LINE = 0.16
+"""The thickness of a glissando's line."""
 
 
 class SpanDrawer:
@@ -198,6 +202,45 @@ class SpanDrawer:
             rise = -TRILL_DEPTH if up else TRILL_DEPTH
             canvas.add(Line(x, y - 0.5, x + TRILL_WAVE, y - 0.5 + rise, THIN_LINE, first.event.id))
             x, up = x + TRILL_WAVE, not up
+
+    # Glissandos -------------------------------------------------------------------------------
+
+    def glissandos(self) -> None:
+        """A line from each note of a glissando to the note it slides to.
+
+        A glissando whose next note is on the following line of music runs to the end of this
+        one. The notes of a chord slide to those of the next, lowest to lowest.
+        """
+        placed = self._canvas.placed()
+        for number, item in enumerate(placed):
+            if "glissando" not in item.event.articulations:
+                continue
+            following = next(
+                (
+                    other.event
+                    for other in placed[number + 1 :]
+                    if other.voice is item.voice and other.event.notes and not other.event.grace
+                ),
+                None,
+            )
+            for index in range(len(item.event.notes)):
+                self._slide(item.event.id, index, following)
+
+    def _slide(self, event_id: int, note: int, following: Event | None) -> None:
+        canvas = self._canvas
+        start = canvas.drawn.heads.get((event_id, note))
+        if start is None:
+            return
+        left = start.right + 0.35
+        if following is None:
+            right, y = canvas.plan.right - 0.4, start.y
+        else:
+            landing = min(note, len(following.notes) - 1)
+            end = canvas.drawn.heads[(following.id, landing)]
+            clear = 1.5 if (following.id, landing) in canvas.analysis.shown else 0.35
+            right, y = end.left - clear, end.y
+        if right > left:
+            canvas.add(Line(left, start.y, right, y, SLIDE_LINE, event_id))
 
     # Voltas -----------------------------------------------------------------------------------
 

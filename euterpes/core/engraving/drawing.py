@@ -191,6 +191,7 @@ class SystemDrawer:
         self._lyrics()
         self._spanning.hairpins()
         self._spanning.ottavas()
+        self._spanning.glissandos()
         self._spanning.voltas()
         self._bar_number()
         self._drawn.stops = [
