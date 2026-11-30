@@ -117,6 +117,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **Less processor use while idle**: the window looks for news twenty times a second instead
+  of sixty when nothing plays or listens.
 - **Scanned pages come out better.** Grace notes are read (Audiveris is asked for small
   notes); trills are kept; a PDF's title, subtitle, composer and catalogue number are read;
   a dashed *cresc.* or *dim.* line is no longer a row of tenuto marks; no part is named

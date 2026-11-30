@@ -65,6 +65,13 @@ REREAD_DELAY_MS = 300
 TICK_MS = 16
 """How often playback is fed and the cursor moved: about sixty times a second."""
 
+IDLE_TICK_MS = 50
+"""The same while nothing plays or listens, to spare the processor. Playing that starts is fed
+within this long, well inside the player's lookahead."""
+
+_LIVE_PAGES = (PRACTICE, TUNER, METRONOME)
+"""The pages that react to what is played or move on their own."""
+
 _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 
 TEXT, PRACTICING = "text", "practice"
@@ -664,6 +671,15 @@ class MainWindow(QMainWindow):
         self._follow_playback()
         self.sound.show_state()
         self.display.update_page_label()
+        busy = (
+            self._player.playing
+            or self._player.pulse_running
+            or self._page in _LIVE_PAGES
+            or self.sound.listening
+        )
+        interval = TICK_MS if busy else IDLE_TICK_MS
+        if self._ticker.interval() != interval:
+            self._ticker.setInterval(interval)
 
     def _follow_playback(self) -> None:
         # What is seen waits for what is heard: the sound card plays the clock's time late.

@@ -75,6 +75,11 @@ class Sound(QObject):
         self._parts.practice.heard(heard, bool(frames) and frames[-1].frequency is None)
         self._parts.recording.heard(heard)
 
+    @property
+    def listening(self) -> bool:
+        """Whether the microphone is being listened to."""
+        return self._listener is not None and self._listener.listening
+
     def show_state(self) -> None:
         """Show on the bar whether the microphone listens and whether anything sounds."""
         self._show_mic()

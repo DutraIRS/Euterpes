@@ -747,7 +747,7 @@
  "Auto-break lines to fit the panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:259"
+   "euterpes/ui/main_window.py:266"
   ]
  },
  "Automatic ({ms} ms)": {
@@ -783,7 +783,7 @@
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:679"
+   "euterpes/ui/main_window.py:695"
   ]
  },
  "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move": {
@@ -2483,31 +2483,31 @@
  "Hide the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:232"
+   "euterpes/ui/main_window.py:239"
   ]
  },
  "Hide the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:316"
+   "euterpes/ui/main_window.py:323"
   ]
  },
  "Hide the practice panel, or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:318"
+   "euterpes/ui/main_window.py:325"
   ]
  },
  "Hide the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:302"
+   "euterpes/ui/main_window.py:309"
   ]
  },
  "Hide the text of the score (Ctrl+T), or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:304"
+   "euterpes/ui/main_window.py:311"
   ]
  },
  "High contrast": {
@@ -3182,13 +3182,13 @@
  "Microphone allowed": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:107"
+   "euterpes/ui/sound_controller.py:112"
   ]
  },
  "Microphone muted": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:107"
+   "euterpes/ui/sound_controller.py:112"
   ]
  },
  "Microphone muted: click to allow listening": {
@@ -4814,13 +4814,13 @@
  "Show the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:232"
+   "euterpes/ui/main_window.py:239"
   ]
  },
  "Show the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:317"
+   "euterpes/ui/main_window.py:324"
   ]
  },
  "Show the score": {
@@ -4833,13 +4833,13 @@
  "Show the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:303"
+   "euterpes/ui/main_window.py:310"
   ]
  },
  "Show the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:305"
+   "euterpes/ui/main_window.py:312"
   ]
  },
  "Show what I played, as a shadow": {
@@ -5563,7 +5563,7 @@
   "where": [
    "euterpes/ui/practice_controller.py:230",
    "euterpes/ui/recording_controller.py:122",
-   "euterpes/ui/sound_controller.py:114"
+   "euterpes/ui/sound_controller.py:119"
   ]
  },
  "The microphone is analysed as you play and never recorded. Notes are kept in memory until you save the score.": {
@@ -5581,7 +5581,7 @@
  "The microphone is muted: click its icon below to listen.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:151"
+   "euterpes/ui/sound_controller.py:156"
   ]
  },
  "The microphone opens only while the tuner or practice listens; nothing is kept.": {
@@ -5731,7 +5731,7 @@
  "The run was recorded: Recordings… on the Practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:373"
+   "euterpes/ui/main_window.py:380"
   ]
  },
  "The same as the system": {
@@ -5797,7 +5797,7 @@
  "The sound is muted: click the speaker below to hear the tone.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:167"
+   "euterpes/ui/sound_controller.py:172"
   ]
  },
  "The sound of the tone: a plain steady tone, or an instrument of your soundfont": {
@@ -5979,13 +5979,13 @@
   "where": [
    "euterpes/ui/practice_controller.py:219",
    "euterpes/ui/recording_controller.py:117",
-   "euterpes/ui/sound_controller.py:137"
+   "euterpes/ui/sound_controller.py:142"
   ]
  },
  "There is no microphone to mute.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:97"
+   "euterpes/ui/sound_controller.py:102"
   ]
  },
  "There is no place there to move the bars to": {
