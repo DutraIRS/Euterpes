@@ -17,7 +17,7 @@ from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, with_jump
-from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, ParsedFile
+from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
@@ -51,6 +51,7 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     VoiceNumberNode,
 )
+from euterpes.core.lilypond.token_reader import ParsedFile
 from euterpes.core.lyrics import singable
 from euterpes.core.model import (
     DEFAULT_TIME,

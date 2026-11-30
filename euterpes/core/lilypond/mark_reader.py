@@ -1,0 +1,266 @@
+"""Reading what is written after a note: articulations, slurs, beams, dynamics, words, ties."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+
+from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.markup_reader import MarkupReader, unquoted
+from euterpes.core.lilypond.syntax import Marks
+from euterpes.core.model import BeamMark, TextMark
+
+DYNAMICS = frozenset(
+    {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
+    | {"fp", "sf", "sff", "sp", "spp", "sfz", "rfz", "fz", "sfp"}
+)
+ARTICULATIONS = frozenset(
+    {"staccato", "staccatissimo", "accent", "marcato", "tenuto", "portato", "fermata"}
+    | {"shortfermata", "longfermata", "verylongfermata", "trill", "prall", "mordent", "turn"}
+    | {"stopped", "open", "upbow", "downbow", "flageolet", "espressivo", "snappizzicato"}
+    | {"prallprall", "prallmordent", "upprall", "downprall", "upmordent", "downmordent"}
+    | {"pralldown", "prallup", "lineprall", "reverseturn", "slashturn", "haydnturn"}
+    | {"halfopen", "lheel", "rheel", "ltoe", "rtoe", "thumb", "veryshortfermata"}
+    | {"henzeshortfermata", "henzelongfermata", "signumcongruentiae", "accentus", "ictus"}
+    | {"arpeggio"}
+    # Written straight after a note, as the palette writes them, they belong to that note.
+    | {"breathe", "segno", "coda"}
+)
+SHORTHANDS = {
+    ".": "staccato",
+    ">": "accent",
+    "-": "tenuto",
+    "^": "marcato",
+    "_": "portato",
+    "!": "staccatissimo",
+    "+": "stopped",
+}
+PEDALS = {
+    "sustainOn": "down",
+    "sustainOff": "up",
+    "sostenutoOn": "sostenuto down",
+    "sostenutoOff": "sostenuto up",
+    "unaCorda": "una corda",
+    "treCorde": "tre corde",
+}
+r"""The sustain pedal marks read after a note: ``\sustainOn`` puts the pedal down."""
+TRILL_SPANS = {"startTrillSpan": "start", "stopTrillSpan": "stop"}
+r"""A trill line begins at ``\startTrillSpan`` and ends at ``\stopTrillSpan``."""
+HAIRPINS = {
+    **{sign: (sign, False) for sign in ("<", ">", "!")},
+    **{"cr": ("<", False), "decr": (">", False), "endcr": ("!", False)},
+    **{"enddecr": ("!", False), "endcresc": ("!", False), "enddim": ("!", False)},
+    **{"cresc": ("<", True), "decresc": (">", True), "dim": (">", True)},
+}
+r"""Each hairpin command: its sign, and whether it is written as words (``\\cresc``)."""
+HARMLESS_AFTER_NOTE = frozenset(
+    {"<", ">", "!", "[", "]", "glissando", "laissezVibrer", "repeatTie"}
+    | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
+    | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan"}
+    | {"harmonic", "noBeam"}
+    | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
+    | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
+)
+
+
+@dataclass
+class MarkCollector:
+    """The marks found after one note, as they are read."""
+
+    articulations: list[str] = field(default_factory=list)
+    dynamic: str = ""
+    slur_starts: int = 0
+    slur_ends: int = 0
+    beam: BeamMark = BeamMark.AUTO
+    tie: bool = False
+    rest: bool = False
+    hairpin_start: str = ""
+    hairpin_end: bool = False
+    hairpin_text: bool = False
+    texts: list[TextMark] = field(default_factory=list)
+    pedal: list[str] = field(default_factory=list)
+    trill_span: list[str] = field(default_factory=list)
+
+    def merge(self, other: MarkCollector) -> None:
+        """Add the articulations and the dynamic of marks kept in a variable."""
+        self.articulations.extend(other.articulations)
+        self.dynamic = other.dynamic or self.dynamic
+        self.hairpin_start = other.hairpin_start or self.hairpin_start
+        self.hairpin_end = self.hairpin_end or other.hairpin_end
+        self.hairpin_text = self.hairpin_text or other.hairpin_text
+
+    def line_mark(self, name: str) -> None:
+        r"""Read a pedal mark (``\sustainOn``) or a trill line's start or stop."""
+        if name in PEDALS:
+            self.pedal.append(PEDALS[name])
+        else:
+            self.trill_span.append(TRILL_SPANS[name])
+
+    def hairpin(self, symbol: str, words: bool = False) -> None:
+        r"""Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
+        if symbol == "!":
+            self.hairpin_end = True  # ends the hairpin running, wherever it began
+        else:
+            if self.hairpin_start:
+                self.close_hairpin()
+            self.hairpin_start = "cresc" if symbol == "<" else "dim"
+            self.hairpin_text = words
+
+    def close_hairpin(self) -> None:
+        r"""A hairpin that has begun on this note ends where a dynamic or ``\\!`` stands."""
+        if self.hairpin_start:
+            self.hairpin_end = True
+
+    def slur(self, symbol: str) -> None:
+        """Read ``(`` or ``)``."""
+        if symbol == "(":
+            self.slur_starts += 1
+        else:
+            self.slur_ends += 1
+
+    def louder(self, name: str) -> None:
+        """Read a dynamic, which ends a hairpin begun on the same note."""
+        self.dynamic = name
+        self.close_hairpin()
+
+    def articulated(self, name: str) -> None:
+        """Read an articulation or an ornament."""
+        self.articulations.append(name)
+
+    def made_rest(self, _name: str) -> None:
+        r"""Read ``\rest``: the note is a rest set at its height."""
+        self.rest = True
+
+    def ignored(self, _name: str) -> None:
+        """A mark that changes nothing here."""
+
+    def marks(self) -> Marks:
+        """What was collected, as the note keeps it."""
+        return Marks(
+            tuple(self.articulations),
+            self.dynamic,
+            self.slur_starts,
+            self.slur_ends,
+            self.beam,
+            self.hairpin_start,
+            self.hairpin_end,
+            tuple(self.texts),
+            tuple(self.pedal),
+            tuple(self.trill_span),
+            self.hairpin_text,
+        )
+
+
+def _set_tie(collected: MarkCollector) -> None:
+    collected.tie = True
+
+
+def _set_beam(mark: BeamMark) -> Callable[[MarkCollector], None]:
+    def apply(collected: MarkCollector) -> None:
+        collected.beam = mark
+
+    return apply
+
+
+_SIMPLE_MARKS: dict[TokenKind, Callable[[MarkCollector], None]] = {
+    TokenKind.TIE: _set_tie,
+    TokenKind.OPEN_PAREN: lambda collected: collected.slur("("),
+    TokenKind.CLOSE_PAREN: lambda collected: collected.slur(")"),
+    TokenKind.OPEN_BRACKET: _set_beam(BeamMark.START),
+    TokenKind.CLOSE_BRACKET: _set_beam(BeamMark.END),
+}
+
+
+def _hairpin_command(collected: MarkCollector, name: str) -> None:
+    collected.hairpin(*HAIRPINS[name])
+
+
+_MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
+    # A name in two of these groups is read as the later group says.
+    **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
+    "rest": MarkCollector.made_rest,
+    **dict.fromkeys(("(", ")"), MarkCollector.slur),
+    **dict.fromkeys((*PEDALS, *TRILL_SPANS), MarkCollector.line_mark),
+    **dict.fromkeys(ARTICULATIONS, MarkCollector.articulated),
+    **dict.fromkeys(HAIRPINS, _hairpin_command),
+    **dict.fromkeys(DYNAMICS, MarkCollector.louder),
+}
+"""What each command written after a note adds to its marks."""
+
+
+class MarkReader(MarkupReader):
+    """Reads the marks after notes, those kept in variables included."""
+
+    def __init__(self, tokens: Sequence[Token]) -> None:
+        super().__init__(tokens)
+        self._mark_variables: dict[str, MarkCollector] = {}
+
+    def _marks(self) -> tuple[Marks, bool, bool]:
+        """What is written after a note: articulations, slurs, beams, a dynamic, a tie."""
+        collected = MarkCollector()
+        while self._peek() is not None and self._mark(collected):
+            pass
+        return collected.marks(), collected.tie, collected.rest
+
+    def _mark(self, collected: MarkCollector) -> bool:
+        """Take one mark if the next token is one. Returns whether it was."""
+        token = self._peek()
+        assert token is not None
+        simple = _SIMPLE_MARKS.get(token.kind)
+        if simple is not None:
+            self._take()
+            simple(collected)
+            return True
+        if token.kind is TokenKind.DIRECTION:
+            self._take()
+            self._directed_mark(collected, below=token.text == "_")
+            return True
+        if token.kind is TokenKind.COMMAND:
+            return self._command_mark(token.text[1:], collected)
+        return False
+
+    def _directed_mark(self, collected: MarkCollector, below: bool = False) -> None:
+        """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text."""
+        token = self._peek()
+        if token is None:
+            return
+        if token.text in SHORTHANDS:
+            self._take()
+            collected.articulations.append(SHORTHANDS[token.text])
+        elif token.kind is TokenKind.STRING:
+            self._take()
+            words = unquoted(token.text)
+            if words.strip():
+                collected.texts.append(TextMark(words, below))
+        elif token.kind is TokenKind.NUMBER:
+            self._take()
+        elif token.kind is TokenKind.COMMAND:
+            self._directed_command(token.text[1:], collected, below)
+
+    def _directed_command(self, name: str, collected: MarkCollector, below: bool) -> None:
+        """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
+        if name == "markup":
+            self._take()
+            found = self._markup_words()
+            if found is not None:
+                words, italic, bold, boxed = found
+                collected.texts.append(TextMark(words, below, italic, bold, boxed))
+        elif name in self._variables:
+            self._take()  # a text kept in a variable, such as  ^\pedalMark
+        else:
+            self._command_mark(name, collected)
+
+    def _command_mark(self, name: str, collected: MarkCollector) -> bool:
+        if name in self._mark_variables:
+            collected.merge(self._mark_variables[name])
+        elif name == "tweak":
+            start = self._take().start
+            self._skip_tweak()
+            self._kept("tweak", start)
+            return True
+        elif name in _MARK_COMMANDS:
+            _MARK_COMMANDS[name](collected, name)
+        else:
+            return False
+        self._take()
+        return True

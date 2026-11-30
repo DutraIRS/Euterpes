@@ -1,0 +1,151 @@
+"""The parser's cursor over a file's tokens: looking, taking, skipping and reporting.
+
+The readers of values, markup, marks and lyrics build on it, and :mod:`.parser` on them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.names import DUTCH
+from euterpes.core.lilypond.syntax import Diagnostic, Node, Severity
+from euterpes.core.model import Paragraph, Span
+from euterpes.core.text import N_
+
+
+@dataclass
+class ParsedFile:
+    """What the parser found in a file.
+
+    Attributes:
+        music: The music of the first score, or None if there is none.
+        header: The header fields, the score's own overriding the file's.
+        diagnostics: What went wrong or was kept without being understood, in text order.
+    """
+
+    music: Node | None = None
+    header: dict[str, str] = field(default_factory=dict)
+    diagnostics: list[Diagnostic] = field(default_factory=list)
+    paragraphs: list[Paragraph] = field(default_factory=list)
+    """The ``\\markup`` blocks written outside the music, as words set under it."""
+    tempo_shown: str = "all"
+    """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
+    remove_empty: str = ""
+    r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
+    hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""
+    paragraph_padding: float | None = None
+    r"""``\paper``'s ``markup-markup-spacing`` padding, or None when it is not set."""
+    language: str = DUTCH
+    r"""The language the file names its notes in, as its last ``\language`` or include says."""
+
+
+class TokenReader:
+    """A place in the tokens of one file, and what is found wrong or kept on the way."""
+
+    def __init__(self, tokens: Sequence[Token]) -> None:
+        self._tokens = tuple(tokens)
+        self._index = 0
+        self._variables: dict[str, Node | None] = {}
+        """What the file's assignments hold, by name; None for what is not music."""
+        self.result = ParsedFile()
+
+    # Looking and taking -------------------------------------------------------------------
+
+    def _peek(self, ahead: int = 0) -> Token | None:
+        index = self._index + ahead
+        return self._tokens[index] if index < len(self._tokens) else None
+
+    def _take(self) -> Token:
+        token = self._tokens[self._index]
+        self._index += 1
+        return token
+
+    def _at(self, kind: TokenKind, text: str | None = None) -> bool:
+        token = self._peek()
+        return token is not None and token.kind is kind and (text is None or token.text == text)
+
+    def _at_command(self, *names: str) -> bool:
+        token = self._peek()
+        return token is not None and token.kind is TokenKind.COMMAND and token.text[1:] in names
+
+    def _accept(self, kind: TokenKind, text: str | None = None) -> Token | None:
+        return self._take() if self._at(kind, text) else None
+
+    def _attached(self, kind: TokenKind, text: str | None = None) -> Token | None:
+        """The next token, taken only if it touches the previous one and matches."""
+        if self._index and self._at(kind, text):
+            token = self._peek()
+            assert token is not None
+            if token.start == self._tokens[self._index - 1].end:
+                return self._take()
+        return None
+
+    def _end(self, start: int) -> Span:
+        """The span from ``start`` to the end of the last token taken."""
+        last = self._tokens[self._index - 1].end if self._index else start
+        return Span(start, max(start, last))
+
+    def _joined_word(self) -> str | None:
+        r"""A word with its hyphenated parts joined: ``euterpes-source``; None without a word."""
+        token = self._accept(TokenKind.WORD)
+        if token is None:
+            return None
+        parts = [token.text]
+        end = token.end
+        while True:
+            dash, word = self._peek(), self._peek(1)
+            if dash is None or word is None or dash.start != end or dash.text != "-":
+                break
+            if word.kind is not TokenKind.WORD or word.start != dash.end:
+                break
+            self._take()
+            self._take()
+            parts.append(word.text)
+            end = word.end
+        return "-".join(parts)
+
+    # Reporting ----------------------------------------------------------------------------
+
+    def _report(self, severity: Severity, message: str, span: Span, **values: str) -> None:
+        self.result.diagnostics.append(Diagnostic(severity, message, tuple(values.items()), span))
+
+    def _unexpected(self) -> None:
+        token = self._take()
+        self._report(Severity.ERROR, N_("Unexpected {text}"), token.span, text=token.text)
+
+    def _kept(self, what: str, start: int) -> None:
+        message = N_("Kept as written but not shown: {what}")
+        self._report(Severity.INFO, message, self._end(start), what=what)
+
+    # Skipping -----------------------------------------------------------------------------
+
+    def _skip_block(self) -> None:
+        """Skip a braced or double-angled block, or one token when there is no block."""
+        if not (self._at(TokenKind.OPEN_BRACE) or self._at(TokenKind.OPEN_SIMULTANEOUS)):
+            if self._peek() is not None:
+                self._take()
+            return
+        depth = 0
+        while self._peek() is not None:
+            kind = self._take().kind
+            if kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
+                depth += 1
+            elif kind in (TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS):
+                depth -= 1
+                if depth == 0:
+                    return
+
+    def _skip_path(self) -> None:
+        """Skip ``Score.RehearsalMark.break-visibility``: names joined by dots and hyphens."""
+        if self._accept(TokenKind.WORD) or self._accept(TokenKind.SCHEME):
+            while self._joined() and self._attached(TokenKind.WORD):
+                pass
+
+    def _joined(self) -> bool:
+        """Take a dot or a hyphen that touches the name before it."""
+        joint = self._attached(TokenKind.PUNCTUATION, ".") or self._attached(
+            TokenKind.DIRECTION, "-"
+        )
+        return joint is not None

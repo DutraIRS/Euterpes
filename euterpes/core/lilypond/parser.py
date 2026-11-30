@@ -5,17 +5,23 @@ the token that confused it. What LilyPond fixes while reading is fixed here too:
 language, the duration a note inherits from the note before it, and the value of variables,
 which must be defined before they are used. The result is one tree of music: the first score
 of the file.
+
+This module reads the file and its music. It builds on the readers of values
+(:mod:`.value_reader`), markup (:mod:`.markup_reader`), the marks after notes
+(:mod:`.mark_reader`) and lyrics (:mod:`.lyric_reader`).
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
-from euterpes.core.duration import Duration
 from euterpes.core.lilypond.lexer import Token, TokenKind
+from euterpes.core.lilypond.lyric_reader import LyricReader
+from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
+from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, url_of
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
@@ -23,12 +29,8 @@ from euterpes.core.lilypond.syntax import (
     ChangeNode,
     ClefNode,
     ContextNode,
-    Diagnostic,
     GraceNode,
     KeyNode,
-    LyricsNode,
-    LyricToken,
-    Marks,
     ModeNode,
     Node,
     NoteNode,
@@ -50,14 +52,14 @@ from euterpes.core.lilypond.syntax import (
     TupletNode,
     VoiceNumberNode,
 )
+from euterpes.core.lilypond.token_reader import ParsedFile
+from euterpes.core.lilypond.value_reader import ValueReader
 from euterpes.core.model import (
     Barline,
-    BeamMark,
     Clef,
     EventKind,
     Paragraph,
     Span,
-    TextMark,
     TimeSignature,
 )
 from euterpes.core.text import N_
@@ -73,6 +75,10 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
+
+IMAGE_FIELD = "image:"
+r"""The header key that holds a header field's picture: ``image:dedication`` for a dedication
+written ``\markup \image #Y #16 "file.png"``. Its value is ``axis size file``."""
 
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
@@ -101,103 +107,6 @@ BARLINES = {
     ":|.:": Barline.REPEAT_END_START,
     "": Barline.INVISIBLE,
 }
-DYNAMICS = frozenset(
-    {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
-    | {"fp", "sf", "sff", "sp", "spp", "sfz", "rfz", "fz", "sfp"}
-)
-ARTICULATIONS = frozenset(
-    {"staccato", "staccatissimo", "accent", "marcato", "tenuto", "portato", "fermata"}
-    | {"shortfermata", "longfermata", "verylongfermata", "trill", "prall", "mordent", "turn"}
-    | {"stopped", "open", "upbow", "downbow", "flageolet", "espressivo", "snappizzicato"}
-    | {"prallprall", "prallmordent", "upprall", "downprall", "upmordent", "downmordent"}
-    | {"pralldown", "prallup", "lineprall", "reverseturn", "slashturn", "haydnturn"}
-    | {"halfopen", "lheel", "rheel", "ltoe", "rtoe", "thumb", "veryshortfermata"}
-    | {"henzeshortfermata", "henzelongfermata", "signumcongruentiae", "accentus", "ictus"}
-    | {"arpeggio"}
-    # Written straight after a note, as the palette writes them, they belong to that note.
-    | {"breathe", "segno", "coda"}
-)
-SHORTHANDS = {
-    ".": "staccato",
-    ">": "accent",
-    "-": "tenuto",
-    "^": "marcato",
-    "_": "portato",
-    "!": "staccatissimo",
-    "+": "stopped",
-}
-PEDALS = {
-    "sustainOn": "down",
-    "sustainOff": "up",
-    "sostenutoOn": "sostenuto down",
-    "sostenutoOff": "sostenuto up",
-    "unaCorda": "una corda",
-    "treCorde": "tre corde",
-}
-TRILL_SPANS = {"startTrillSpan": "start", "stopTrillSpan": "stop"}
-HAIRPINS = {
-    **{sign: (sign, False) for sign in ("<", ">", "!")},
-    **{"cr": ("<", False), "decr": (">", False), "endcr": ("!", False)},
-    **{"enddecr": ("!", False), "endcresc": ("!", False), "enddim": ("!", False)},
-    **{"cresc": ("<", True), "decresc": (">", True), "dim": (">", True)},
-}
-r"""Each hairpin command: its sign, and whether it is written as words (``\\cresc``)."""
-r"""A trill line begins at ``\startTrillSpan`` and ends at ``\stopTrillSpan``."""
-r"""The sustain pedal marks read after a note: ``\sustainOn`` puts the pedal down."""
-HARMLESS_AFTER_NOTE = frozenset(
-    {"<", ">", "!", "[", "]", "glissando", "laissezVibrer", "repeatTie"}
-    | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
-    | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan"}
-    | {"harmonic", "noBeam"}
-    | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
-    | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
-)
-
-MARKUP_GLYPHS = frozenset({"musicglyph", "char", "note-by-number", "note", "image"})
-"""Markup commands that draw a sign of their own: at the top of a markup, one ends it."""
-
-MARKUP_ARGUMENTS = {
-    "image": 2,
-    "general-align": 2,
-    "halign": 1,
-    "fontsize": 1,
-    "abs-fontsize": 1,
-    "magnify": 1,
-    "hspace": 1,
-    "vspace": 1,
-    "raise": 1,
-    "lower": 1,
-    "translate": 1,
-    "translate-scaled": 1,
-    "rotate": 1,
-    "scale": 1,
-    "pad-markup": 1,
-    "pad-around": 1,
-    "with-color": 1,
-    "with-url": 1,
-    "override": 1,
-    "musicglyph": 1,
-    "char": 1,
-    "fret-diagram": 1,
-    "note-by-number": 3,
-    "note": 2,
-    "draw-line": 1,
-    "draw-circle": 3,
-    "epsfile": 3,
-}
-"""Markup commands and the arguments they take that are not words to show: numbers, glyph
-names, colours. Their arguments are skipped; the glyphs they draw are not shown."""
-
-_MARKUP_DEPTH = {
-    TokenKind.OPEN_BRACE: 1,
-    TokenKind.OPEN_SIMULTANEOUS: 1,
-    TokenKind.CLOSE_BRACE: -1,
-    TokenKind.CLOSE_SIMULTANEOUS: -1,
-}
-_MARKUP_SILENT = frozenset({*_MARKUP_DEPTH, TokenKind.SCHEME})
-
-NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
-"""The note of a metronome mark in a markup (``\\note-by-number #2``), by its duration log."""
 LAYOUT_ONLY = frozenset(
     {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"slurUp", "slurDown", "slurNeutral", "tieUp"}
@@ -217,7 +126,6 @@ KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
-PATH_COMMANDS = frozenset({"override", "revert", "set", "unset", "omit", "hide"})
 ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
 PATH_ARGUMENT = frozenset({"accidentalStyle"})
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
@@ -231,35 +139,6 @@ GRACES = frozenset({"grace", "acciaccatura", "appoggiatura", "slashedGrace"})
 SLASHED_GRACES = frozenset({"acciaccatura", "slashedGrace"})
 """The grace kinds drawn with a slash through their stem."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
-LONG_DURATIONS = {"breve": -1, "longa": -2, "maxima": -3}
-SHORTEST_VALUE = 128
-
-
-@dataclass
-class ParsedFile:
-    """What the parser found in a file.
-
-    Attributes:
-        music: The music of the first score, or None if there is none.
-        header: The header fields, the score's own overriding the file's.
-        diagnostics: What went wrong or was kept without being understood, in text order.
-    """
-
-    music: Node | None = None
-    header: dict[str, str] = field(default_factory=dict)
-    diagnostics: list[Diagnostic] = field(default_factory=list)
-    paragraphs: list[Paragraph] = field(default_factory=list)
-    """The ``\\markup`` blocks written outside the music, as words set under it."""
-    tempo_shown: str = "all"
-    """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
-    remove_empty: str = ""
-    r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
-    hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""
-    paragraph_padding: float | None = None
-    r"""``\paper``'s ``markup-markup-spacing`` padding, or None when it is not set."""
-    language: str = DUTCH
-    r"""The language the file names its notes in, as its last ``\language`` or include says."""
-
 
 _PARAGRAPH_PADDING = re.compile(
     r"markup-markup-spacing(?:\.padding=#?|=#?'?\(.*?\(padding\.)(?P<value>-?\d+(?:\.\d+)?)"
@@ -293,24 +172,6 @@ def _removal(words: str) -> str:
     return "empty" if "\\RemoveEmptyStaves" in words else ""
 
 
-def tempo_display(command: str, written: str) -> str | None:
-    """How tempo marks print after a setting such as ``Score.MetronomeMark.transparent=##t``.
-
-    None when the setting is about something else.
-    """
-    if "tempoHideNote" in written and command == "set":
-        return "words" if written.endswith("##t") else "all"
-    if "MetronomeMark" not in written:
-        return None
-    if command in ("omit", "hide"):
-        return "none"
-    if command == "override" and (
-        written.endswith("transparent=##t") or written.endswith("stencil=##f")
-    ):
-        return "none"
-    return None
-
-
 def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
     """Parse the meaningful tokens of a file (no whitespace or comments)."""
     parser = _Parser(tokens)
@@ -318,17 +179,11 @@ def parse_tokens(tokens: Sequence[Token]) -> ParsedFile:
     return parser.result
 
 
-class _Parser:
+class _Parser(MarkReader, LyricReader, ValueReader):
     """The reader of one file. Its state is what LilyPond keeps while reading."""
 
     def __init__(self, tokens: Sequence[Token]) -> None:
-        self._tokens = tuple(tokens)
-        self._index = 0
-        self._language = DUTCH
-        self._inherited = Duration(2)
-        self._variables: dict[str, Node | None] = {}
-        self._mark_variables: dict[str, _MarkCollector] = {}
-        self._duration_at = 0
+        super().__init__(tokens)
         self._score_header: dict[str, str] = {}
         self._defined = {
             match.group(1)
@@ -337,50 +192,6 @@ class _Parser:
             for match in DEFINED_FUNCTION.finditer(token.text)
         }
         """The no-op functions the file defines for itself (ADR 10): called, kept, ignored."""
-        self.result = ParsedFile()
-
-    # Reading tokens ------------------------------------------------------------------------
-
-    def _peek(self, ahead: int = 0) -> Token | None:
-        index = self._index + ahead
-        return self._tokens[index] if index < len(self._tokens) else None
-
-    def _take(self) -> Token:
-        token = self._tokens[self._index]
-        self._index += 1
-        return token
-
-    def _at(self, kind: TokenKind, text: str | None = None) -> bool:
-        token = self._peek()
-        return token is not None and token.kind is kind and (text is None or token.text == text)
-
-    def _at_command(self, *names: str) -> bool:
-        token = self._peek()
-        return token is not None and token.kind is TokenKind.COMMAND and token.text[1:] in names
-
-    def _accept(self, kind: TokenKind, text: str | None = None) -> Token | None:
-        return self._take() if self._at(kind, text) else None
-
-    def _attached(self, kind: TokenKind, text: str | None = None) -> Token | None:
-        """The next token, taken only if it touches the previous one and matches."""
-        if self._index and self._at(kind, text):
-            token = self._peek()
-            assert token is not None
-            if token.start == self._tokens[self._index - 1].end:
-                return self._take()
-        return None
-
-    def _end(self, start: int) -> Span:
-        """The span from ``start`` to the end of the last token taken."""
-        last = self._tokens[self._index - 1].end if self._index else start
-        return Span(start, max(start, last))
-
-    def _report(self, severity: Severity, message: str, span: Span, **values: str) -> None:
-        self.result.diagnostics.append(Diagnostic(severity, message, tuple(values.items()), span))
-
-    def _unexpected(self) -> None:
-        token = self._take()
-        self._report(Severity.ERROR, N_("Unexpected {text}"), token.span, text=token.text)
 
     # The file ------------------------------------------------------------------------------
 
@@ -436,7 +247,7 @@ class _Parser:
             self._report(Severity.ERROR, N_("{name} is given no value"), start.span, name=name)
             return
         if token.kind is TokenKind.DIRECTION:
-            collected = _MarkCollector()
+            collected = MarkCollector()
             while self._peek() is not None and self._mark(collected):
                 pass
             self._mark_variables[name] = collected
@@ -515,7 +326,7 @@ class _Parser:
             start = self._index
             self._skip_markup()
             end = self._index
-            image = _image_of(self._tokens[start:end])
+            image = image_of(self._tokens[start:end])
             if image:
                 target[IMAGE_FIELD + name] = image
             self._index = start  # read it again for its words: "Seikilos" under a picture
@@ -525,25 +336,6 @@ class _Parser:
                 target[name] = found[0]
         elif self._peek() is not None:
             self._take()
-
-    def _joined_word(self) -> str | None:
-        r"""A word with its hyphenated parts joined: ``euterpes-source``; None without a word."""
-        token = self._accept(TokenKind.WORD)
-        if token is None:
-            return None
-        parts = [token.text]
-        end = token.end
-        while True:
-            dash, word = self._peek(), self._peek(1)
-            if dash is None or word is None or dash.start != end or dash.text != "-":
-                break
-            if word.kind is not TokenKind.WORD or word.start != dash.end:
-                break
-            self._take()
-            self._take()
-            parts.append(word.text)
-            end = word.end
-        return "-".join(parts)
 
     def _silent_block(self) -> None:
         self._take()
@@ -604,35 +396,8 @@ class _Parser:
         styles = tuple((line[1], line[2]) for line in lines)
         justified = "\\justify" in names
         self.result.paragraphs.append(
-            Paragraph(text, italic, bold, centred, _url_of(tokens), justified, styles)
+            Paragraph(text, italic, bold, centred, url_of(tokens), justified, styles)
         )
-
-    def _column_lines(self, first: int, end: int) -> list[tuple[str, bool, bool, bool]]:
-        r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none."""
-        self._index = first
-        column = False
-        while self._at(TokenKind.COMMAND):
-            name = self._markup_command(self._take())
-            if name == "fill-line" and self._accept(TokenKind.OPEN_BRACE):
-                continue  # \fill-line { \center-column { ... } }: a column centred on the page
-            column = column or name in ("column", "center-column", "left-column")
-            self._markup_arguments(name)
-        lines: list[tuple[str, bool, bool, bool]] = []
-        if column and self._accept(TokenKind.OPEN_BRACE):
-            while self._index < end and not self._accept(TokenKind.CLOSE_BRACE):
-                item = self._index
-                self._skip_markup()
-                after = self._index
-                if after == item:  # nothing a markup can hold: step past it
-                    self._take()
-                    continue
-                self._index = item
-                found = self._markup_words()
-                self._index = after
-                if found is not None:
-                    lines.append(found)
-        self._index = end
-        return lines
 
     # Music ---------------------------------------------------------------------------------
 
@@ -776,158 +541,6 @@ class _Parser:
         return RestNode(
             self._end(start), kind, duration, written, marks, self._language, self._duration_at
         )
-
-    def _pitch(self) -> PitchSyntax | None:
-        """A written pitch with its octave marks, accidental marks and octave check."""
-        token = self._peek()
-        if token is None or token.kind is not TokenKind.WORD:
-            return None
-        name = note_name(token.text, self._language)
-        if name is None:
-            return None
-        self._take()
-        before = self._index
-        marks = self._octave_marks()
-        marks_end = self._tokens[self._index - 1].end if self._index > before else token.end
-        marks_span = Span(token.end, marks_end)
-        forced = self._attached(TokenKind.PUNCTUATION, "!") is not None
-        cautionary = self._attached(TokenKind.PUNCTUATION, "?") is not None
-        check = self._octave_marks() if self._attached(TokenKind.PUNCTUATION, "=") else None
-        return PitchSyntax(
-            name[0], name[1], marks, token.span, marks_span, forced, cautionary, check=check
-        )
-
-    def _octave_marks(self) -> int:
-        count = 0
-        while True:
-            if self._attached(TokenKind.PUNCTUATION, "'"):
-                count += 1
-            elif self._attached(TokenKind.PUNCTUATION, ","):
-                count -= 1
-            else:
-                return count
-
-    def _duration(self) -> tuple[Duration, Span] | None:
-        """A written duration with its dots and multipliers, or None if none is written."""
-        token = self._peek()
-        if token is None:
-            return None
-        log2 = self._note_value(token)
-        if log2 is None:
-            return None
-        dots = 0
-        while self._attached(TokenKind.PUNCTUATION, "."):
-            dots += 1
-        multiplier = self._multiplier()
-        return Duration(log2, dots, multiplier), self._end(token.start)
-
-    def _note_value(self, token: Token) -> int | None:
-        """The power of two of a written note value, taking its token. None if there is none."""
-        if token.kind is TokenKind.COMMAND and token.text[1:] in LONG_DURATIONS:
-            self._take()
-            return LONG_DURATIONS[token.text[1:]]
-        if token.kind is not TokenKind.NUMBER:
-            return None
-        self._take()
-        value = int(token.text)
-        if 0 < value <= SHORTEST_VALUE and value & (value - 1) == 0:
-            return value.bit_length() - 1
-        self._report(
-            Severity.ERROR, N_("{value} is not a note value"), token.span, value=token.text
-        )
-        return self._inherited.log2
-
-    def _multiplier(self) -> Fraction:
-        factor = Fraction(1)
-        while star := self._accept(TokenKind.PUNCTUATION, "*"):
-            numerator = self._accept(TokenKind.NUMBER)
-            denominator = None
-            if numerator and self._accept(TokenKind.PUNCTUATION, "/"):
-                denominator = self._accept(TokenKind.NUMBER)
-            zero = denominator is not None and int(denominator.text) == 0
-            if numerator is None or zero:
-                self._report(Severity.ERROR, N_("Not a duration multiplier"), self._end(star.start))
-                continue
-            factor *= Fraction(int(numerator.text), int(denominator.text) if denominator else 1)
-        return factor
-
-    def _duration_or_inherited(self) -> tuple[Duration, Span | None]:
-        self._duration_at = self._tokens[self._index - 1].end if self._index else 0
-        written = self._duration()
-        if written is None:
-            return self._inherited, None
-        self._inherited = written[0]
-        return written
-
-    def _marks(self) -> tuple[Marks, bool, bool]:
-        """What is written after a note: articulations, slurs, beams, a dynamic, a tie."""
-        collected = _MarkCollector()
-        while self._peek() is not None and self._mark(collected):
-            pass
-        return collected.marks(), collected.tie, collected.rest
-
-    def _mark(self, collected: _MarkCollector) -> bool:
-        """Take one mark if the next token is one. Returns whether it was."""
-        token = self._peek()
-        assert token is not None
-        simple = _SIMPLE_MARKS.get(token.kind)
-        if simple is not None:
-            self._take()
-            simple(collected)
-            return True
-        if token.kind is TokenKind.DIRECTION:
-            self._take()
-            self._directed_mark(collected, below=token.text == "_")
-            return True
-        if token.kind is TokenKind.COMMAND:
-            return self._command_mark(token.text[1:], collected)
-        return False
-
-    def _directed_mark(self, collected: _MarkCollector, below: bool = False) -> None:
-        """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text."""
-        token = self._peek()
-        if token is None:
-            return
-        if token.text in SHORTHANDS:
-            self._take()
-            collected.articulations.append(SHORTHANDS[token.text])
-        elif token.kind is TokenKind.STRING:
-            self._take()
-            words = _unquoted(token.text)
-            if words.strip():
-                collected.texts.append(TextMark(words, below))
-        elif token.kind is TokenKind.NUMBER:
-            self._take()
-        elif token.kind is TokenKind.COMMAND:
-            self._directed_command(token.text[1:], collected, below)
-
-    def _directed_command(self, name: str, collected: _MarkCollector, below: bool) -> None:
-        """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
-        if name == "markup":
-            self._take()
-            found = self._markup_words()
-            if found is not None:
-                words, italic, bold, boxed = found
-                collected.texts.append(TextMark(words, below, italic, bold, boxed))
-        elif name in self._variables:
-            self._take()  # a text kept in a variable, such as  ^\pedalMark
-        else:
-            self._command_mark(name, collected)
-
-    def _command_mark(self, name: str, collected: _MarkCollector) -> bool:
-        if name in self._mark_variables:
-            collected.merge(self._mark_variables[name])
-        elif name == "tweak":
-            start = self._take().start
-            self._skip_tweak()
-            self._kept("tweak", start)
-            return True
-        elif name in _MARK_COMMANDS:
-            _MARK_COMMANDS[name](collected, name)
-        else:
-            return False
-        self._take()
-        return True
 
     # Commands ------------------------------------------------------------------------------
 
@@ -1087,87 +700,6 @@ class _Parser:
         self._kept(kind.text, start)
         return None
 
-    # Lyrics --------------------------------------------------------------------------------
-
-    def _addlyrics(self) -> Node | None:
-        r"""``\addlyrics { ... }``: syllables for the music written just before."""
-        start = self._take().start
-        tokens, body = self._lyric_block()
-        return LyricsNode(self._end(start), "", tokens, body)
-
-    def _lyricmode(self) -> Node | None:
-        r"""``\lyricmode { ... }``: syllables kept, most often in a variable for ``\lyricsto``."""
-        start = self._take().start
-        tokens, body = self._lyric_block()
-        return LyricsNode(self._end(start), "", tokens, body)
-
-    def _lyricsto(self) -> Node | None:
-        r"""``\lyricsto "name" { ... }``: syllables for the notes of the voice of that name."""
-        start = self._take().start
-        target = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
-        voice = target.text.strip('"') if target is not None else ""
-        if self._at_command("lyricmode", "lyrics"):
-            self._take()
-        tokens, body = self._lyric_block()
-        return LyricsNode(self._end(start), voice, tokens, body)
-
-    def _lyrics_context(self, start: int) -> Node | None:
-        r"""``\new Lyrics``: its ``\lyricsto``, or syllables for the music before it."""
-        if self._at_command("lyricsto"):
-            return self._lyricsto()
-        if self._at_command("lyricmode", "lyrics"):
-            self._take()
-        tokens, body = self._lyric_block()
-        return LyricsNode(self._end(start), "", tokens, body)
-
-    def _lyric_block(self) -> tuple[tuple[LyricToken, ...], Span]:
-        """The syllables of a lyrics block in braces, or of a variable that holds lyrics."""
-        token = self._peek()
-        if token is not None and token.kind is TokenKind.COMMAND:
-            held = self._variables.get(token.text[1:])
-            if isinstance(held, LyricsNode):
-                self._take()
-                return held.tokens, held.body
-        if not self._at(TokenKind.OPEN_BRACE):
-            here = token.span if token is not None else Span(0, 0)
-            self._report(Severity.ERROR, N_("Lyrics need their syllables in braces"), here)
-            return (), here
-        opening = self._take()
-        found: list[LyricToken] = []
-        words: list[list[Token]] = []
-        depth = 1
-        while self._peek() is not None and depth:
-            token = self._take()
-            if token.kind is TokenKind.OPEN_BRACE:
-                depth += 1
-            elif token.kind is TokenKind.CLOSE_BRACE:
-                depth -= 1
-            elif token.kind is TokenKind.COMMAND:
-                found.extend(_lyric_words(words))
-                words = []
-                found.extend(self._lyric_command(token))
-            elif words and words[-1][-1].end == token.start:
-                words[-1].append(token)
-            else:
-                words.append([token])
-        found.extend(_lyric_words(words))
-        return tuple(found), self._end(opening.start)
-
-    def _lyric_command(self, token: Token) -> list[LyricToken]:
-        r"""What a command inside lyrics stands for: a held line, a skipped note, or nothing."""
-        name = token.text[1:]
-        held = self._variables.get(name)
-        if isinstance(held, LyricsNode):
-            return list(held.tokens)
-        if name == "skip":
-            self._accept(TokenKind.NUMBER)
-            return [LyricToken("skip", "", token.span)]
-        if name in PATH_COMMANDS:
-            self._skip_path_and_value(assigns=name in ("override", "set"))
-        elif name == "markup":
-            self._skip_markup()
-        return []
-
     def _octave_check(self) -> Node | None:
         start = self._take().start
         pitch = self._pitch()
@@ -1263,13 +795,6 @@ class _Parser:
             )
             return body
         return TupletNode(self._end(start), fraction[1], fraction[0], body)
-
-    def _fraction(self) -> tuple[int, int] | None:
-        numerator = self._accept(TokenKind.NUMBER)
-        if numerator is None or not self._accept(TokenKind.PUNCTUATION, "/"):
-            return None
-        denominator = self._accept(TokenKind.NUMBER)
-        return (int(numerator.text), int(denominator.text)) if denominator else None
 
     def _grace(self, slashed: bool = False) -> Node | None:
         start = self._take().start
@@ -1379,303 +904,6 @@ class _Parser:
             return None
         return RestNode(self._end(start), EventKind.SKIP, written[0], written[1])
 
-    # Skipping what is kept but not understood ----------------------------------------------
-
-    def _kept(self, what: str, start: int) -> None:
-        message = N_("Kept as written but not shown: {what}")
-        self._report(Severity.INFO, message, self._end(start), what=what)
-
-    def _skip_block(self) -> None:
-        """Skip a braced or double-angled block, or one token when there is no block."""
-        if not (self._at(TokenKind.OPEN_BRACE) or self._at(TokenKind.OPEN_SIMULTANEOUS)):
-            if self._peek() is not None:
-                self._take()
-            return
-        depth = 0
-        while self._peek() is not None:
-            kind = self._take().kind
-            if kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
-                depth += 1
-            elif kind in (TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS):
-                depth -= 1
-                if depth == 0:
-                    return
-
-    def _skip_markup(self) -> None:
-        """Skip markup: commands that shape it, then one text, word or block."""
-        while self._peek() is not None:
-            token = self._peek()
-            assert token is not None
-            if token.kind is TokenKind.COMMAND:
-                name = self._markup_command(self._take())
-                self._markup_arguments(name)
-                if name in MARKUP_GLYPHS:  # a sign of its own, \image's file and all: done
-                    return
-                continue
-            if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
-                self._skip_block()
-            elif token.kind in (
-                TokenKind.STRING,
-                TokenKind.WORD,
-                TokenKind.SCHEME,
-                TokenKind.NUMBER,
-            ):
-                self._take()
-            return
-
-    def _markup_words(self) -> tuple[str, bool, bool, bool] | None:
-        """Read a markup for its words, and whether it asks for italics, bold or a box.
-
-        The shaping commands are noted, not drawn as they would be; words in nested blocks are
-        joined with spaces. None for a markup with no words, such as one built by Scheme.
-        """
-        words: list[str] = []
-        styles: set[str] = set()
-        depth = 0
-        end = -1
-        while self._peek() is not None:
-            token = self._take()
-            if token.kind is TokenKind.COMMAND:
-                name = self._markup_command(token)
-                styles.add(name)
-                words.extend(self._markup_arguments(name))
-                # \markup \italic "x": the shaping goes on to what follows; a glyph ends it.
-                if depth <= 0 and name in MARKUP_GLYPHS:
-                    break
-                continue
-            depth += _MARKUP_DEPTH.get(token.kind, 0)
-            if token.kind is TokenKind.STRING or token.kind not in _MARKUP_SILENT:
-                word = _unquoted(token.text) if token.kind is TokenKind.STRING else token.text
-                if token.start == end and words:  # "D.C." is read in pieces; one word
-                    words[-1] += word
-                else:
-                    words.append(word)
-                end = token.end
-            if depth <= 0:
-                break
-        text = " ".join(word for word in words if word).replace("( ", "(").replace(" )", ")")
-        if not text.strip():
-            return None
-        return text, "italic" in styles, "bold" in styles, "box" in styles
-
-    def _markup_command(self, token: Token) -> str:
-        r"""A markup command's name, its hyphenated parts joined: ``\general-align``."""
-        name = token.text[1:]
-        end = token.end
-        while True:
-            dash, word = self._peek(), self._peek(1)
-            if dash is None or word is None or dash.start != end or dash.text != "-":
-                return name
-            if word.kind is not TokenKind.WORD or word.start != dash.end:
-                return name
-            self._take()
-            self._take()
-            name, end = f"{name}-{word.text}", word.end
-
-    def _markup_arguments(self, name: str) -> list[str]:
-        """Take the arguments a markup command needs; a metronome note becomes its sign."""
-        taken = [self._take().text for _ in range(MARKUP_ARGUMENTS.get(name, 0)) if self._peek()]
-        if name == "image" and self._at(TokenKind.STRING):
-            self._take()  # the file: a picture has no words
-        if name in ("note-by-number", "note") and taken:
-            log = taken[0].lstrip("#").strip('"').split(".")[0]
-            return [NOTE_SIGNS.get(log, "♩")]
-        return []
-
-    def _skip_argument(self) -> None:
-        if self._at_command("markup"):
-            self._take()
-            self._skip_markup()
-        elif self._at(TokenKind.OPEN_BRACE):
-            self._skip_block()
-        elif self._peek() is not None:
-            self._take()
-
-    def _skip_path_and_value(self, assigns: bool, command: str = "") -> None:
-        """Skip ``Staff.TimeSignature.stencil = ##f`` and the like, noting how tempos print."""
-        start = self._index
-        self._skip_path()
-        if self._at(TokenKind.SCHEME):
-            self._take()  # the old #'property spelling
-        if assigns and self._accept(TokenKind.PUNCTUATION, "="):
-            self._skip_argument()
-        written = "".join(token.text for token in self._tokens[start : self._index])
-        shown = tempo_display(command, written)
-        if shown is not None:
-            self.result.tempo_shown = shown
-
-    def _skip_path(self) -> None:
-        """Skip ``Score.RehearsalMark.break-visibility``: names joined by dots and hyphens."""
-        if self._accept(TokenKind.WORD) or self._accept(TokenKind.SCHEME):
-            while self._joined() and self._attached(TokenKind.WORD):
-                pass
-
-    def _joined(self) -> bool:
-        """Take a dot or a hyphen that touches the name before it."""
-        joint = self._attached(TokenKind.PUNCTUATION, ".") or self._attached(
-            TokenKind.DIRECTION, "-"
-        )
-        return joint is not None
-
-    def _skip_tweak(self) -> None:
-        self._skip_path()
-        self._skip_argument()
-
-
-@dataclass
-class _MarkCollector:
-    """The marks found after one note, as they are read."""
-
-    articulations: list[str] = field(default_factory=list)
-    dynamic: str = ""
-    slur_starts: int = 0
-    slur_ends: int = 0
-    beam: BeamMark = BeamMark.AUTO
-    tie: bool = False
-    rest: bool = False
-    hairpin_start: str = ""
-    hairpin_end: bool = False
-    hairpin_text: bool = False
-    texts: list[TextMark] = field(default_factory=list)
-    pedal: list[str] = field(default_factory=list)
-    trill_span: list[str] = field(default_factory=list)
-
-    def merge(self, other: _MarkCollector) -> None:
-        """Add the articulations and the dynamic of marks kept in a variable."""
-        self.articulations.extend(other.articulations)
-        self.dynamic = other.dynamic or self.dynamic
-        self.hairpin_start = other.hairpin_start or self.hairpin_start
-        self.hairpin_end = self.hairpin_end or other.hairpin_end
-        self.hairpin_text = self.hairpin_text or other.hairpin_text
-
-    def line_mark(self, name: str) -> None:
-        r"""Read a pedal mark (``\sustainOn``) or a trill line's start or stop."""
-        if name in PEDALS:
-            self.pedal.append(PEDALS[name])
-        else:
-            self.trill_span.append(TRILL_SPANS[name])
-
-    def hairpin(self, symbol: str, words: bool = False) -> None:
-        r"""Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
-        if symbol == "!":
-            self.hairpin_end = True  # ends the hairpin running, wherever it began
-        else:
-            if self.hairpin_start:
-                self.close_hairpin()
-            self.hairpin_start = "cresc" if symbol == "<" else "dim"
-            self.hairpin_text = words
-
-    def close_hairpin(self) -> None:
-        r"""A hairpin that has begun on this note ends where a dynamic or ``\\!`` stands."""
-        if self.hairpin_start:
-            self.hairpin_end = True
-
-    def slur(self, symbol: str) -> None:
-        if symbol == "(":
-            self.slur_starts += 1
-        else:
-            self.slur_ends += 1
-
-    def louder(self, name: str) -> None:
-        """Read a dynamic, which ends a hairpin begun on the same note."""
-        self.dynamic = name
-        self.close_hairpin()
-
-    def articulated(self, name: str) -> None:
-        self.articulations.append(name)
-
-    def made_rest(self, _name: str) -> None:
-        r"""Read ``\rest``: the note is a rest set at its height."""
-        self.rest = True
-
-    def ignored(self, _name: str) -> None:
-        """A mark that changes nothing here."""
-
-    def marks(self) -> Marks:
-        return Marks(
-            tuple(self.articulations),
-            self.dynamic,
-            self.slur_starts,
-            self.slur_ends,
-            self.beam,
-            self.hairpin_start,
-            self.hairpin_end,
-            tuple(self.texts),
-            tuple(self.pedal),
-            tuple(self.trill_span),
-            self.hairpin_text,
-        )
-
-
-def _url_of(tokens: Sequence[Token]) -> str:
-    r"""The address of a ``\with-url "https://..."`` in a markup, or empty."""
-    words = [t for t in tokens if t.kind is not TokenKind.SPACE and t.text.strip()]
-    for index in range(len(words) - 3):
-        joined = "".join(t.text for t in words[index : index + 3])
-        if joined == "\\with-url" and words[index + 3].kind is TokenKind.STRING:
-            return _unquoted(words[index + 3].text)
-    return ""
-
-
-IMAGE_FIELD = "image:"
-r"""The header key that holds a header field's picture: ``image:dedication`` for a dedication
-written ``\markup \image #Y #16 "file.png"``. Its value is ``axis size file``."""
-
-
-def _image_of(tokens: Sequence[Token]) -> str:
-    r"""The ``\image`` of a markup as ``axis size file``: ``"Y 16 seikilos.png"``; empty if none."""
-    words = [t for t in tokens if t.kind is not TokenKind.SPACE and t.text.strip()]
-    for index, token in enumerate(words[:-3]):
-        if token.text == "\\image":
-            axis, size, file = (t.text for t in words[index + 1 : index + 4])
-            axis = axis.lstrip("#'").upper()
-            size = size.lstrip("#")
-            if axis in ("X", "Y") and re.fullmatch(r"\d+(\.\d+)?", size):
-                return f"{axis} {size} {_unquoted(file)}"
-    return ""
-
-
-def _unquoted(text: str) -> str:
-    """A LilyPond string without its quotes, with its escaped quotes and backslashes undone."""
-    inner = text[1:-1] if len(text) >= 2 and text[0] == text[-1] == '"' else text
-    return inner.replace('\\"', '"').replace("\\\\", "\\")
-
-
-def _set_tie(collected: _MarkCollector) -> None:
-    collected.tie = True
-
-
-def _set_beam(mark: BeamMark) -> Callable[[_MarkCollector], None]:
-    def apply(collected: _MarkCollector) -> None:
-        collected.beam = mark
-
-    return apply
-
-
-_SIMPLE_MARKS: dict[TokenKind, Callable[[_MarkCollector], None]] = {
-    TokenKind.TIE: _set_tie,
-    TokenKind.OPEN_PAREN: lambda collected: collected.slur("("),
-    TokenKind.CLOSE_PAREN: lambda collected: collected.slur(")"),
-    TokenKind.OPEN_BRACKET: _set_beam(BeamMark.START),
-    TokenKind.CLOSE_BRACKET: _set_beam(BeamMark.END),
-}
-
-
-def _hairpin_command(collected: _MarkCollector, name: str) -> None:
-    collected.hairpin(*HAIRPINS[name])
-
-
-_MARK_COMMANDS: dict[str, Callable[[_MarkCollector, str], None]] = {
-    # A name in two of these groups is read as the later group says.
-    **dict.fromkeys(HARMLESS_AFTER_NOTE, _MarkCollector.ignored),
-    "rest": _MarkCollector.made_rest,
-    **dict.fromkeys(("(", ")"), _MarkCollector.slur),
-    **dict.fromkeys((*PEDALS, *TRILL_SPANS), _MarkCollector.line_mark),
-    **dict.fromkeys(ARTICULATIONS, _MarkCollector.articulated),
-    **dict.fromkeys(HAIRPINS, _hairpin_command),
-    **dict.fromkeys(DYNAMICS, _MarkCollector.louder),
-}
-"""What each command written after a note adds to its marks."""
 
 _SKIPPERS: dict[str, Callable[[_Parser], None]] = {
     "markup": _Parser._skip_markup,
@@ -1692,34 +920,6 @@ _MUSIC_BY_KIND: dict[TokenKind, Callable[[_Parser], Node | None]] = {
     TokenKind.COMMAND: _Parser._command,
     TokenKind.BAR_CHECK: _Parser._bar_check,
 }
-
-_LYRIC_MARKS = {"--": "hyphen", "__": "extender", "_": "skip"}
-_DURATION_AFTER = re.compile(r"(.*?[^\d.])(\d+\.*)")
-
-
-def _lyric_words(words: list[list[Token]]) -> list[LyricToken]:
-    """The syllables, hyphens, extenders and skips of words of lyrics, each a run of tokens.
-
-    Lyrics are split at spaces only: ``zêis,`` is one syllable, comma and all. A duration
-    written after a syllable (``lo8``) is not part of it, nor is a bar check.
-    """
-    found: list[LyricToken] = []
-    for word in words:
-        text = "".join(token.text for token in word)
-        span = Span(word[0].start, word[-1].end)
-        if text in _LYRIC_MARKS:
-            found.append(LyricToken(_LYRIC_MARKS[text], "", span))
-            continue
-        if text == "|" or text.replace(".", "").isdigit():
-            continue
-        if len(word) == 1 and word[0].kind is TokenKind.STRING:
-            text = text[1:-1]
-        else:
-            duration = _DURATION_AFTER.fullmatch(text)
-            text = duration.group(1) if duration else text
-        found.append(LyricToken("word", text.replace("~", "‿"), span))
-    return found
-
 
 _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "relative": _Parser._relative,
