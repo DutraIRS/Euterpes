@@ -9,7 +9,7 @@ pytest.importorskip("PySide6.QtWidgets")
 from euterpes import settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui import lilypond_options, settings_dialog, sound_options
+from euterpes.ui import lilypond_options, option_pages, settings_dialog, sound_options
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
 from euterpes.ui.settings_dialog import KEPT_ELSEWHERE, OptionsDialog
@@ -28,7 +28,8 @@ def _names_of_settings() -> dict[str, str]:
 
 def test_every_setting_is_in_options_or_named_as_kept_elsewhere():
     shown_in = "".join(
-        inspect.getsource(module) for module in (settings_dialog, sound_options, lilypond_options)
+        inspect.getsource(module)
+        for module in (option_pages, settings_dialog, sound_options, lilypond_options)
     )
     missing = [
         name
