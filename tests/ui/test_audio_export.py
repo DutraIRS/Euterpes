@@ -58,12 +58,12 @@ def test_wav_is_rendered_in_the_background_and_written_to_the_chosen_path(
     target = tmp_path / "piece.wav"
     choose(monkeypatch, target)
     shown.export("wav")
-    assert shown._rendering  # the window came back before the file was ready
+    assert shown._exports.rendering  # the window came back before the file was ready
     assert wait_for_background()
     qt.processEvents()
     with wave.open(str(target), "rb") as reader:
         assert reader.getframerate() == 44100 and reader.getnframes() > 44100
-    assert not shown._rendering
+    assert not shown._exports.rendering
     finish(qt, shown)
 
 

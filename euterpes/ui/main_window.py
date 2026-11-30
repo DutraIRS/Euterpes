@@ -52,7 +52,6 @@ from PySide6.QtWidgets import (
 
 from euterpes import APP_NAME, DOCS_URL, SPONSOR_URL, __version__, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
-from euterpes.core.exporters import write_musicxml
 from euterpes.core.importers.writing import write_score
 from euterpes.core.instruments import INSTRUMENTS, by_name
 from euterpes.core.library import slugify
@@ -69,8 +68,6 @@ from euterpes.core.lilypond.editing import (
     staff_text,
 )
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
-from euterpes.core.midifile import write_midi
-from euterpes.core.model import Score
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Key
 from euterpes.core.ports import (
@@ -82,10 +79,9 @@ from euterpes.core.ports import (
 )
 from euterpes.core.selection import ScoreState
 from euterpes.core.transport import TransportState
-from euterpes.dsp.offline import render_score, write_wav
 from euterpes.dsp.tone import ReferenceTone
 from euterpes.dsp.volume import MasterVolume
-from euterpes.i18n import N_, _
+from euterpes.i18n import _
 from euterpes.paths import default_scores_dir, default_takes_dir, resource_path
 from euterpes.services.importing import (
     Importer,
@@ -103,14 +99,12 @@ from euterpes.ui import (
     names,
     papers,
     score_painter,
-    soundfonts,
     theme,
     title_bar,
 )
 from euterpes.ui.background import run_in_background, wait_for_background
 from euterpes.ui.editor import LilyPondEditor, problem_text
-from euterpes.ui.export_checks import carry, confirm_losses
-from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
+from euterpes.ui.export_controller import EXPORTS, ExportController, Exported, title_gaps
 from euterpes.ui.imports import Imports
 from euterpes.ui.instruments_dialog import InstrumentsDialog, staff_label
 from euterpes.ui.keyboard import PianoKeyboard
@@ -148,54 +142,6 @@ TICK_MS = 16
 """How often playback is fed and the cursor moved: about sixty times a second."""
 
 SCORE_FILTER = "LilyPond (*.ly *.ily);;All files (*)"
-EXPORTS = {
-    "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
-    "png": (N_("Export as a PNG picture"), "PNG (*.png)", ".png"),
-    "jpg": (N_("Export as a JPEG picture"), "JPEG (*.jpg *.jpeg)", ".jpg"),
-    "svg": (N_("Export as an SVG picture"), "SVG (*.svg)", ".svg"),
-    "midi": (N_("Export as MIDI"), "MIDI (*.mid)", ".mid"),
-    "wav": (N_("Export as WAV"), "WAV (*.wav)", ".wav"),
-    "mp3": (N_("Export as MP3"), "MP3 (*.mp3)", ".mp3"),
-    "musicxml": (N_("Export as MusicXML"), "MusicXML (*.musicxml)", ".musicxml"),
-    "ly": (N_("Save a copy as LilyPond"), "LilyPond (*.ly)", ".ly"),
-}
-"""Each export by key: its menu text, file filter and suffix."""
-
-AUDIO_EXPORTS = ("wav", "mp3")
-"""The exports that render the performance, which takes seconds and runs in the background."""
-
-SAMPLE_RATE = 44100
-"""The rate audio is exported at."""
-
-
-def _title_gaps() -> tuple[float, float]:
-    """The room under the title and above the composer chosen in Options, in staff spaces."""
-    return settings.get(settings.SCORE_TITLE_GAP), settings.get(settings.SCORE_SUBTITLE_GAP)
-
-
-def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None) -> None:
-    """Render a score's performance with the chosen sound and write it as WAV or MP3.
-
-    The file is written only once the whole performance is ready.
-
-    Raises:
-        OSError: If the file cannot be written.
-        RuntimeError: If MP3 is asked for and no encoder is available.
-    """
-    if kind == "mp3" and (encoder is None or not encoder.available()):
-        raise RuntimeError(MP3_MISSING)
-    samples = render_score(score, SAMPLE_RATE, soundfonts.render_factory())
-    if kind == "wav":
-        write_wav(path, samples, SAMPLE_RATE)
-    else:
-        assert encoder is not None
-        path.write_bytes(encoder.encode(samples, SAMPLE_RATE))
-
-
-MP3_MISSING = N_(
-    "Exporting MP3 needs an encoder, and none is installed here. "
-    "Export as WAV instead, or reinstall Euterpes."
-)
 _STACK_OF_PAGE = {WRITE: 0, PRACTICE: 0, TUNER: 1, METRONOME: 2, LIBRARY: 3}
 
 TEXT, PRACTICING = "text", "practice"
@@ -324,7 +270,6 @@ class MainWindow(QMainWindow):
         self._video = video
         self._output_latency = output_latency or (lambda: 0.0)
         self._mp3 = mp3
-        self._rendering = False
         self._session = session
         self._player = player
         self._music_font = music_font
@@ -389,6 +334,7 @@ class MainWindow(QMainWindow):
         self._reread = QTimer(self)
         self._ticker = QTimer(self)
         self._export_menu = QMenu(_("Export"), self)
+        self._exports = ExportController(self, self._exported, self.flash, music_font, mp3)
         self._lilypond = LilyPondController(
             self,
             engraver,
@@ -1780,66 +1726,9 @@ class MainWindow(QMainWindow):
 
     def export(self, kind: str) -> None:
         """Ask where, then write the score as PDF, PNG, SVG, MIDI or a copy of the text."""
-        title, pattern, suffix = EXPORTS[kind]
-        if kind == "mp3" and not (self._mp3 and self._mp3.available()):
-            QMessageBox.information(self, APP_NAME, _(MP3_MISSING))
-            return
         if self._reread.isActive():
             self._reread_now()
-        if not confirm_losses(self, self._document.score, kind):
-            return
-        stem = Path(self._session.name).stem if self._session.path else "score"
-        suggestion = str(Path(self._folder()) / (stem + suffix))
-        name, _filter = QFileDialog.getSaveFileName(self, _(title), suggestion, pattern)
-        if not name:
-            return
-        path = Path(name) if Path(name).suffix else Path(name).with_suffix(suffix)
-        if kind in AUDIO_EXPORTS:
-            self._export_audio(kind, path)
-            return
-        try:
-            self.write_export(kind, path)
-        except OSError as error:
-            QMessageBox.warning(
-                self,
-                APP_NAME,
-                _("Could not write {name}: {error}").format(name=path.name, error=error),
-            )
-            return
-        settings.put(settings.LAST_FOLDER, str(path.parent))
-        self._bar.flash(_("Saved {name}").format(name=path.name))
-
-    def _export_suggestion(self, suffix: str) -> str:
-        """Where an export of this kind is first offered: beside the score, or the last folder."""
-        stem = Path(self._session.name).stem if self._session.path else "score"
-        return str(Path(self._folder()) / (stem + suffix))
-
-    def _export_audio(self, kind: str, path: Path) -> None:
-        """Render the performance on a worker thread and write it to ``path`` when ready."""
-        if self._rendering:
-            self._bar.flash(_("Still rendering the last export: please wait."))
-            return
-        self._rendering = True
-        score, encoder, source = self._document.score, self._mp3, self._editor.toPlainText()
-        self._bar.flash(_("Rendering {name}: this can take a few seconds…").format(name=path.name))
-
-        def done(result: object) -> None:
-            self._rendering = False
-            if isinstance(result, Exception):
-                QMessageBox.warning(
-                    self,
-                    APP_NAME,
-                    _("Could not write {name}: {error}").format(name=path.name, error=result),
-                )
-                return
-            settings.put(settings.LAST_FOLDER, str(path.parent))
-            self._bar.flash(_("Saved {name}").format(name=path.name))
-
-        def write() -> None:
-            render_audio(kind, score, path, encoder)
-            carry(path, source)
-
-        run_in_background(write, done)
+        self._exports.ask(kind, self._folder())
 
     def write_export(self, kind: str, path: Path) -> None:
         """Write one export to a path, without asking anything.
@@ -1847,35 +1736,16 @@ class MainWindow(QMainWindow):
         Raises:
             OSError: If the file cannot be written.
         """
-        score = self._document.score
-        if kind in AUDIO_EXPORTS:
-            render_audio(kind, score, path, self._mp3)
-        elif kind == "jpg":
-            export_jpg(path, score, self._music_font)
-        elif kind == "pdf":
-            export_pdf(
-                path,
-                score,
-                self._music_font,
-                paper=self._export_paper(),
-                margin_mm=settings.get(settings.SCORE_MARGIN),
-                line_space=settings.get(settings.SCORE_LINE_SPACE),
-                staff_space=settings.get(settings.SCORE_STAFF_SPACE),
-                title_gaps=_title_gaps(),
-            )
-        elif kind == "png":
-            export_png(path, score, self._music_font)
-        elif kind == "svg":
-            export_svg(path, score, self._music_font)
-        elif kind == "midi":
-            with path.open("wb") as target:
-                write_midi(self._player.notes, target, score=score)
-        elif kind == "musicxml":
-            path.write_text(write_musicxml(score), encoding="utf-8", newline="")
-        else:
-            path.write_text(self._editor.toPlainText(), encoding="utf-8", newline="")
-            return
-        carry(path, self._editor.toPlainText())
+        self._exports.write(kind, path)
+
+    def _export_suggestion(self, suffix: str) -> str:
+        """Where an export of this kind is first offered: beside the score, or the last folder."""
+        return str(Path(self._folder()) / (self._exported().name + suffix))
+
+    def _exported(self) -> Exported:
+        """The score as it stands, for an export."""
+        name = Path(self._session.name).stem if self._session.path else "score"
+        return Exported(self._document.score, self._editor.toPlainText(), self._player.notes, name)
 
     # Import -------------------------------------------------------------------------------------
 
@@ -2084,7 +1954,7 @@ class MainWindow(QMainWindow):
             settings.get(settings.SCORE_MARGIN),
             settings.get(settings.SCORE_LINE_SPACE),
             settings.get(settings.SCORE_STAFF_SPACE),
-            _title_gaps(),
+            title_gaps(),
         )
 
     def _paper_spaces(self) -> tuple[float, float]:
@@ -2098,16 +1968,6 @@ class MainWindow(QMainWindow):
         if paper is None or paper is papers.FIT:
             return 0.0, 0.0
         return paper.staff_spaces()
-
-    def _export_paper(self) -> papers.Paper | None:
-        """The paper a PDF export prints on: the chosen sheet, or None for A4."""
-        return papers.chosen_paper(
-            settings.get(settings.SCORE_PAPER),
-            settings.get(settings.SCORE_PAPER_LANDSCAPE),
-            settings.get(settings.SCORE_PAPER_WIDTH),
-            settings.get(settings.SCORE_PAPER_HEIGHT),
-            fallback="A4",
-        )
 
     def _zoom(self, factor: float) -> None:
         self._fitting = False

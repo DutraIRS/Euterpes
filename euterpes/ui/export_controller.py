@@ -1,0 +1,220 @@
+"""Exporting the open score: asking where, writing the file, and saying how it went.
+
+Audio takes seconds to render, so it is written in the background, one export at a time.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from PySide6.QtCore import QObject
+from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
+
+from euterpes import APP_NAME, settings
+from euterpes.core.exporters import write_musicxml
+from euterpes.core.midifile import write_midi
+from euterpes.core.model import Score
+from euterpes.core.playback import PlayedNote
+from euterpes.core.ports import Mp3Encoder
+from euterpes.dsp.offline import render_score, write_wav
+from euterpes.i18n import N_, _
+from euterpes.ui import papers, soundfonts
+from euterpes.ui.background import run_in_background
+from euterpes.ui.export_checks import carry, confirm_losses
+from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
+
+EXPORTS = {
+    "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
+    "png": (N_("Export as a PNG picture"), "PNG (*.png)", ".png"),
+    "jpg": (N_("Export as a JPEG picture"), "JPEG (*.jpg *.jpeg)", ".jpg"),
+    "svg": (N_("Export as an SVG picture"), "SVG (*.svg)", ".svg"),
+    "midi": (N_("Export as MIDI"), "MIDI (*.mid)", ".mid"),
+    "wav": (N_("Export as WAV"), "WAV (*.wav)", ".wav"),
+    "mp3": (N_("Export as MP3"), "MP3 (*.mp3)", ".mp3"),
+    "musicxml": (N_("Export as MusicXML"), "MusicXML (*.musicxml)", ".musicxml"),
+    "ly": (N_("Save a copy as LilyPond"), "LilyPond (*.ly)", ".ly"),
+}
+"""Each export by key: its menu text, file filter and suffix."""
+
+AUDIO_EXPORTS = ("wav", "mp3")
+"""The exports that render the performance, which takes seconds and runs in the background."""
+
+SAMPLE_RATE = 44100
+"""The rate audio is exported at."""
+
+MP3_MISSING = N_(
+    "Exporting MP3 needs an encoder, and none is installed here. "
+    "Export as WAV instead, or reinstall Euterpes."
+)
+
+
+def title_gaps() -> tuple[float, float]:
+    """The room under the title and above the composer chosen in Options, in staff spaces."""
+    return settings.get(settings.SCORE_TITLE_GAP), settings.get(settings.SCORE_SUBTITLE_GAP)
+
+
+def export_paper() -> papers.Paper | None:
+    """The paper a PDF export prints on: the chosen sheet, or None for A4."""
+    return papers.chosen_paper(
+        settings.get(settings.SCORE_PAPER),
+        settings.get(settings.SCORE_PAPER_LANDSCAPE),
+        settings.get(settings.SCORE_PAPER_WIDTH),
+        settings.get(settings.SCORE_PAPER_HEIGHT),
+        fallback="A4",
+    )
+
+
+def render_audio(kind: str, score: Score, path: Path, encoder: Mp3Encoder | None) -> None:
+    """Render a score's performance with the chosen sound and write it as WAV or MP3.
+
+    The file is written only once the whole performance is ready.
+
+    Raises:
+        OSError: If the file cannot be written.
+        RuntimeError: If MP3 is asked for and no encoder is available.
+    """
+    if kind == "mp3" and (encoder is None or not encoder.available()):
+        raise RuntimeError(MP3_MISSING)
+    samples = render_score(score, SAMPLE_RATE, soundfonts.render_factory())
+    if kind == "wav":
+        write_wav(path, samples, SAMPLE_RATE)
+    else:
+        assert encoder is not None
+        path.write_bytes(encoder.encode(samples, SAMPLE_RATE))
+
+
+@dataclass(frozen=True, slots=True)
+class Exported:
+    """What is exported, as it stands at the moment of asking.
+
+    Attributes:
+        score: The score read from the text.
+        text: The text itself, kept inside each exported file.
+        notes: The performance, for MIDI.
+        name: What to call the file, without a suffix.
+    """
+
+    score: Score
+    text: str
+    notes: tuple[PlayedNote, ...]
+    name: str
+
+
+class ExportController(QObject):
+    """Writes the open score out in every format the program exports."""
+
+    def __init__(
+        self,
+        window: QWidget,
+        current: Callable[[], Exported],
+        flash: Callable[[str], None],
+        music_font: str,
+        mp3: Mp3Encoder | None = None,
+    ) -> None:
+        super().__init__(window)
+        self._window = window
+        self._current = current
+        self._flash = flash
+        self._music_font = music_font
+        self._mp3 = mp3
+        self.rendering = False
+        """Whether an audio export is being rendered now."""
+        self._writers: dict[str, Callable[[Path, Exported], None]] = {
+            "pdf": self._pdf,
+            "png": lambda path, it: export_png(path, it.score, self._music_font),
+            "jpg": lambda path, it: export_jpg(path, it.score, self._music_font),
+            "svg": lambda path, it: export_svg(path, it.score, self._music_font),
+            "midi": _midi,
+            "musicxml": _musicxml,
+            "wav": lambda path, it: render_audio("wav", it.score, path, self._mp3),
+            "mp3": lambda path, it: render_audio("mp3", it.score, path, self._mp3),
+        }
+
+    def ask(self, kind: str, folder: str) -> None:
+        """Ask where, starting in ``folder``, then write the export of this kind."""
+        if kind == "mp3" and not (self._mp3 and self._mp3.available()):
+            QMessageBox.information(self._window, APP_NAME, _(MP3_MISSING))
+            return
+        current = self._current()
+        if not confirm_losses(self._window, current.score, kind):
+            return
+        title, pattern, suffix = EXPORTS[kind]
+        suggestion = str(Path(folder) / (current.name + suffix))
+        name, _filter = QFileDialog.getSaveFileName(self._window, _(title), suggestion, pattern)
+        if not name:
+            return
+        path = Path(name) if Path(name).suffix else Path(name).with_suffix(suffix)
+        if kind in AUDIO_EXPORTS:
+            self._write_in_background(kind, path, current)
+            return
+        try:
+            self.write(kind, path, current)
+        except OSError as error:
+            self._failed(path, error)
+            return
+        self._saved(path)
+
+    def write(self, kind: str, path: Path, current: Exported | None = None) -> None:
+        """Write one export to a path, without asking anything.
+
+        Raises:
+            OSError: If the file cannot be written.
+        """
+        current = current or self._current()
+        writer = self._writers.get(kind)
+        if writer is None:  # the text itself, which needs no copy of itself inside
+            path.write_text(current.text, encoding="utf-8", newline="")
+            return
+        writer(path, current)
+        carry(path, current.text)
+
+    def _write_in_background(self, kind: str, path: Path, current: Exported) -> None:
+        """Render the performance on a worker thread and write it to ``path`` when ready."""
+        if self.rendering:
+            self._flash(_("Still rendering the last export: please wait."))
+            return
+        self.rendering = True
+        self._flash(_("Rendering {name}: this can take a few seconds…").format(name=path.name))
+
+        def done(result: object) -> None:
+            self.rendering = False
+            if isinstance(result, Exception):
+                self._failed(path, result)
+                return
+            self._saved(path)
+
+        run_in_background(lambda: self.write(kind, path, current), done)
+
+    def _pdf(self, path: Path, current: Exported) -> None:
+        export_pdf(
+            path,
+            current.score,
+            self._music_font,
+            paper=export_paper(),
+            margin_mm=settings.get(settings.SCORE_MARGIN),
+            line_space=settings.get(settings.SCORE_LINE_SPACE),
+            staff_space=settings.get(settings.SCORE_STAFF_SPACE),
+            title_gaps=title_gaps(),
+        )
+
+    def _saved(self, path: Path) -> None:
+        settings.put(settings.LAST_FOLDER, str(path.parent))
+        self._flash(_("Saved {name}").format(name=path.name))
+
+    def _failed(self, path: Path, error: object) -> None:
+        QMessageBox.warning(
+            self._window,
+            APP_NAME,
+            _("Could not write {name}: {error}").format(name=path.name, error=error),
+        )
+
+
+def _midi(path: Path, current: Exported) -> None:
+    with path.open("wb") as target:
+        write_midi(current.notes, target, score=current.score)
+
+
+def _musicxml(path: Path, current: Exported) -> None:
+    path.write_text(write_musicxml(current.score), encoding="utf-8", newline="")

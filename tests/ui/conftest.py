@@ -51,4 +51,4 @@ def no_modal_questions(monkeypatch):
 @pytest.fixture(autouse=True)
 def no_loss_warning(monkeypatch):
     """Exports go ahead without the modal list of what a format loses; tested on its own."""
-    monkeypatch.setattr("euterpes.ui.main_window.confirm_losses", lambda *_args: True)
+    monkeypatch.setattr("euterpes.ui.export_controller.confirm_losses", lambda *_args: True)
