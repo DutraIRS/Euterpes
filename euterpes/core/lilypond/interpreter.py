@@ -274,6 +274,7 @@ class _Where:
     scale: Fraction = Fraction(1)
     grace: bool = False
     grace_slash: bool = False
+    grace_slur: bool = False
     transpositions: tuple[Interval, ...] = ()
 
 
@@ -448,7 +449,8 @@ class _Interpreter:
 
     def _grace(self, node: GraceNode, where: _Where, position: Fraction) -> Fraction:
         if node.body is not None:
-            self._walk(node.body, replace(where, grace=True, grace_slash=node.slashed), position)
+            inner = replace(where, grace=True, grace_slash=node.slashed, grace_slur=node.slurred)
+            self._walk(node.body, inner, position)
         return position
 
     def _repeat(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
@@ -562,6 +564,7 @@ class _Interpreter:
             tuplets=where.tuplets,
             grace=where.grace,
             grace_slash=where.grace_slash,
+            grace_slur=where.grace_slur,
             beam=marks.beam,
             slur_starts=marks.slur_starts,
             slur_ends=marks.slur_ends,

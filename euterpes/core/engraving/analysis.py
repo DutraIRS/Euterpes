@@ -37,6 +37,8 @@ SPACING_STEP = 1.2
 SMALLEST_ROOM = 1.2
 GRACE_ROOM = 1.3
 """The room each grace note takes before its main note."""
+GRACE_ACCIDENTAL = 0.8
+"""The room more for a grace note with an accidental."""
 GRACE_GAP = 0.6
 """The clear room between the last grace note (its flag and slash) and its main note."""
 LYRIC_SIZE = 1.7
@@ -187,22 +189,28 @@ def _stems(analysis: Analysis, staff: Staff) -> None:
                 )
 
 
+def grace_room(analysis: Analysis, event: Event) -> float:
+    """The room a grace note takes, with the room of an accidental before it."""
+    marked = any((event.id, index) in analysis.shown for index in range(len(event.notes)))
+    return GRACE_ROOM + (GRACE_ACCIDENTAL if marked else 0.0)
+
+
 def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     """The columns of one bar, with the room each needs."""
     leads: dict[Fraction, float] = {}
     tails: dict[Fraction, float] = {}
-    graces: dict[tuple[Fraction, int], int] = {}
+    graces: dict[tuple[Fraction, int], float] = {}
     for item in analysis.events_in(bar):
         onset = item.event.onset
         if item.event.grace:
             key = (onset, id(item.voice))
-            graces[key] = graces.get(key, 0) + 1
+            graces[key] = graces.get(key, 0.0) + grace_room(analysis, item.event)
             continue
         lead, tail = _room(analysis, item)
         leads[onset] = max(leads.get(onset, 0.0), lead)
         tails[onset] = max(tails.get(onset, 0.0), tail)
-    for (onset, _), count in graces.items():
-        leads[onset] = max(leads.get(onset, 0.6), 0.6) + count * GRACE_ROOM + GRACE_GAP
+    for (onset, _), room in graces.items():
+        leads[onset] = max(leads.get(onset, 0.6), 0.6) + room + GRACE_GAP
         tails.setdefault(onset, 0.6)
     clefs: dict[Fraction, float] = {}
     for onset in _clef_changes_inside(analysis.score, bar):

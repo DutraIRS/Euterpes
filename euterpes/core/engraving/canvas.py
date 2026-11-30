@@ -38,7 +38,7 @@ class Head:
         left: The left edge of the head.
         right: The right edge of the head.
         y: The y of its centre.
-        below: Whether a tie from it curves below (the stem points up) or above.
+        below: Whether a tie or a slur from it curves below or above.
     """
 
     left: float

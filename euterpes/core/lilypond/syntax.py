@@ -277,10 +277,12 @@ class GraceNode(Node):
     Attributes:
         body: The music inside.
         slashed: Whether it is drawn with a slash through its stem (an acciaccatura).
+        slurred: Whether it is slurred to the note after it, as those two commands are.
     """
 
     body: Node | None
     slashed: bool = False
+    slurred: bool = False
 
 
 @dataclass(frozen=True, slots=True)

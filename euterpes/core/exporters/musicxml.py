@@ -16,6 +16,7 @@ so the notes come back exactly as they went.
 from __future__ import annotations
 
 from bisect import bisect_right
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -35,6 +36,7 @@ from euterpes.core.model import (
     TempoMark,
     TextMark,
     TimeSignature,
+    grace_slurs,
 )
 from euterpes.core.pitch import Key, Pitch
 from euterpes.core.repeats import volta_numbers
@@ -105,6 +107,8 @@ _BAR_STYLES = {
 _BACKWARD = (Barline.REPEAT_END, Barline.REPEAT_END_START)
 _FORWARD = (Barline.REPEAT_START, Barline.REPEAT_END_START)
 _MOST_SLURS = 16  # the numbers MusicXML allows
+_GRACE_SLUR = "grace-slur"
+"""What names the slur of an acciaccatura or appoggiatura, which no text writes out."""
 type _Span = tuple[str, str, int]
 """An end of a line between notes: its element (slur, glissando), start or stop, and number."""
 
@@ -681,17 +685,23 @@ def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
         (event for staff in staves for voice in staff.voices for event in voice.events),
         key=lambda event: (event.onset, not event.grace),
     )
+    # The slurs of acciaccaturas and appoggiaturas are written out: MusicXML has no other way.
+    pairs = [pair for staff in staves for v in staff.voices for pair in grace_slurs(v.events)]
+    starts = Counter(start for start, _end in pairs)
+    ends = Counter(end for _start, end in pairs)
     open_slurs: list[int] = []
     for event in events:
         marks = found.setdefault(event.id, [])
-        for _ in range(event.slur_ends):
+        for number in range(ends[event.id] + event.slur_ends):
             if open_slurs:
-                marks.append(("slur", "stop", open_slurs.pop()))
-        for _ in range(event.slur_starts):
+                element = _GRACE_SLUR if number < ends[event.id] else "slur"
+                marks.append((element, "stop", open_slurs.pop()))
+        for number in range(starts[event.id] + event.slur_starts):
             free = next((n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None)
             if free is not None:
                 open_slurs.append(free)
-                marks.append(("slur", "start", free))
+                element = _GRACE_SLUR if number < starts[event.id] else "slur"
+                marks.append((element, "start", free))
     return found
 
 
@@ -752,7 +762,11 @@ def _marks(
 ) -> None:
     """Slurs, glissandos, tuplet brackets, articulations, ornaments and a fermata."""
     for element, kind, number in spans:
-        SubElement(notations, element, type=kind, number=str(number))
+        if element == _GRACE_SLUR:  # named, so that reading it back finds the appoggiatura
+            name = f"{_GRACE_SLUR}-{kind}-{event.id}"
+            SubElement(notations, "slur", type=kind, number=str(number), id=name)
+        else:
+            SubElement(notations, element, type=kind, number=str(number))
     _tuplet_marks(notations, event, roles)
     names = event.articulations
     groups = (

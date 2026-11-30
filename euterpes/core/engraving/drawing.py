@@ -17,6 +17,7 @@ from euterpes.core.engraving.analysis import (
     Analysis,
     Placed,
     clef_before,
+    grace_room,
     key_before,
     lyric_width,
     positions,
@@ -372,7 +373,10 @@ class SystemDrawer:
             y = y_of(position, top)
             self._add(Glyph(x, y, head, event_id=event.id, note=index))
             self._canvas.record(event, metrics.box(head).moved(x, y), index)
-            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, up)
+            # Ties and slurs go opposite the stem; among several voices, on the stem's side,
+            # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
+            below = up if item.voice.number == 0 else not up
+            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below)
             for ledger in ledger_positions(position):
                 line_y = y_of(ledger, top)
                 self._add(
@@ -480,9 +484,10 @@ class SystemDrawer:
         ]
         rank = siblings.index(event)
         start = centre - column.lead + column.clef  # after the small clef, if one is there
+        rooms = [grace_room(self._analysis, other) for other in siblings]
 
-        def x_of(index: int) -> float:
-            return start + (index + 0.5) * GRACE_ROOM
+        def x_of(index: int) -> float:  # an accidental's room stands before its head
+            return start + sum(rooms[: index + 1]) - 0.5 * GRACE_ROOM
 
         top = self._top(item.staff)
         width = metrics.box("noteheadBlack").width * GRACE_SCALE
@@ -524,6 +529,12 @@ class SystemDrawer:
         for index, position in enumerate(positions(event, item.staff)):
             y = y_of(position, top)
             x = x_centre - width / 2
+            alter = self._analysis.shown.get((event.id, index))
+            if alter is not None:
+                sign = ACCIDENTAL_GLYPHS[alter]
+                box = metrics.box(sign)
+                left = x - 0.12 - (box.left + box.width) * GRACE_SCALE
+                self._add(Glyph(left, y, sign, GRACE_SCALE, event.id, index))
             self._add(Glyph(x, y, "noteheadBlack", GRACE_SCALE, event.id, index))
             self._canvas.record(event, Box(x, y - 0.35, x + width, y + 0.35), index)
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, True)

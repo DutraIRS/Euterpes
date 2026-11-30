@@ -522,6 +522,9 @@ class _Reader:
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
         slurs = element.findall("notations/slur")
+        # An acciaccatura's own slur, as Euterpes names it, comes with the command.
+        implied = [s for s in slurs if s.get("id", "").startswith("grace-slur-")]
+        slurs = [s for s in slurs if s not in implied]
         # A chord with no note before it, as an engine may write, is read as a note of its own.
         if element.find("chord") is not None and previous is not None:
             if pitch is not None:
@@ -550,6 +553,7 @@ class _Reader:
                 tuplets=tuplets,
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
+                grace_slur=grace and any(s.get("type") == "start" for s in implied),
                 articulations=_articulations(element),
                 tremolo=_tremolo(element, duration) if pitch is not None else 0,
                 dynamic=marks.dynamic,

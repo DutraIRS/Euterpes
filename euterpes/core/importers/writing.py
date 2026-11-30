@@ -305,7 +305,7 @@ class _VoiceWriter:
         else:
             text = "s" if event.kind is EventKind.SKIP else "r"
         if event.grace:
-            command = "\\acciaccatura" if event.grace_slash else "\\grace"
+            command = _GRACE_COMMANDS[event.grace_slash, event.grace_slur]
             self._line.append(f"{command} {text}{write_duration(event.duration)}{_after(event)}")
             self._previous = event.duration  # a grace note's duration is inherited too
             return
@@ -365,6 +365,14 @@ class _VoiceWriter:
             self._lines.append(" ".join(self._line))
             self._line = []
 
+
+_GRACE_COMMANDS = {
+    (False, False): "\\grace",
+    (True, False): "\\slashedGrace",
+    (False, True): "\\appoggiatura",
+    (True, True): "\\acciaccatura",
+}
+"""The command for a grace note, by whether it is slashed and whether it is slurred."""
 
 _REPEAT_SIGNS = frozenset({Barline.REPEAT_START, Barline.REPEAT_END, Barline.REPEAT_END_START})
 

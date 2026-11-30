@@ -207,6 +207,8 @@ class Event:
         grace: Whether this is a grace note, drawn small before the next event.
         grace_slash: Whether the grace note is drawn with a slash (an acciaccatura).
         beam: A beam written by hand.
+        grace_slur: Whether the grace note is slurred to its main note without a slur of its
+            own being written (an acciaccatura or appoggiatura).
         slur_starts: How many slurs begin here.
         slur_ends: How many slurs end here.
         articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
@@ -223,6 +225,7 @@ class Event:
     tuplets: tuple[Tuplet, ...] = ()
     grace: bool = False
     grace_slash: bool = False
+    grace_slur: bool = False
     beam: BeamMark = BeamMark.AUTO
     slur_starts: int = 0
     slur_ends: int = 0
@@ -285,6 +288,23 @@ class Voice:
 
     number: int
     events: tuple[Event, ...]
+
+
+def grace_slurs(events: Sequence[Event]) -> Iterator[tuple[int, int]]:
+    """The ids a voice's acciaccaturas and appoggiaturas are slurred from and to.
+
+    That is the first grace note of each group and the note after it. A group with a slur
+    written is left to that one.
+    """
+    group: list[Event] = []
+    for event in events:
+        if event.grace:
+            group.append(event)
+            continue
+        slurred = group and group[0].grace_slur and not any(g.slur_starts for g in group)
+        if slurred and event.kind is EventKind.NOTE:
+            yield group[0].id, event.id
+        group = []
 
 
 @dataclass(frozen=True, slots=True)

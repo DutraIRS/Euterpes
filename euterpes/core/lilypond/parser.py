@@ -139,6 +139,8 @@ MODES = frozenset(
 GRACES = frozenset({"grace", "acciaccatura", "appoggiatura", "slashedGrace"})
 SLASHED_GRACES = frozenset({"acciaccatura", "slashedGrace"})
 """The grace kinds drawn with a slash through their stem."""
+SLURRED_GRACES = frozenset({"acciaccatura", "appoggiatura"})
+"""The grace kinds slurred to the note after them."""
 SILENT_BLOCKS = frozenset({"layout", "midi", "paper"})
 
 _PARAGRAPH_PADDING = re.compile(
@@ -571,7 +573,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         if base in STEMS:
             return StemNode(self._take().span, STEMS[base])
         if base in GRACES:
-            return self._grace(base in SLASHED_GRACES)
+            return self._grace(base in SLASHED_GRACES, base in SLURRED_GRACES)
         if base == "ottava":
             return self._ottava()
         self._other_command(name)
@@ -800,12 +802,12 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return body
         return TupletNode(self._end(start), fraction[1], fraction[0], body)
 
-    def _grace(self, slashed: bool = False) -> Node | None:
+    def _grace(self, slashed: bool = False, slurred: bool = False) -> Node | None:
         start = self._take().start
         body = self._body()
         if body is None:
             return None
-        return GraceNode(self._end(start), body, slashed)
+        return GraceNode(self._end(start), body, slashed, slurred)
 
     def _after_grace(self) -> Node | None:
         start = self._take().start

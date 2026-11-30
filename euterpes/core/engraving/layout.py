@@ -29,7 +29,7 @@ from euterpes.core.engraving.primitives import (
     Text,
     TextStyle,
 )
-from euterpes.core.model import Event, EventKind, Score
+from euterpes.core.model import Event, EventKind, Score, grace_slurs
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
@@ -740,13 +740,24 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
         for (event_id, _note), head in lines.heads.items():
             where.setdefault(event_id, (number, []))[1].append(head)
     voices: dict[int, list[Event]] = {}
-    for item in analysis.placed:
-        if not item.event.grace:
-            voices.setdefault(id(item.voice), []).append(item.event)
+    for item in analysis.placed:  # grace notes too: a slur may start or end on one
+        voices.setdefault(id(item.voice), []).append(item.event)
     for events in voices.values():
         for start, end in _slur_ends(events, where):
             if start in where:
                 _slur(analysis, drawn, where[start], where[end], (start, end))
+    _grace_slurs(analysis, drawn, where)
+
+
+def _grace_slurs(
+    analysis: Analysis, drawn: list[Drawn], where: dict[int, tuple[int, list[Head]]]
+) -> None:
+    """The slur of each acciaccatura and appoggiatura, which no mark in the text asks for."""
+    for staff in analysis.score.staves:
+        for voice in staff.voices:
+            for pair in grace_slurs(voice.events):
+                if all(end in where for end in pair):
+                    _slur(analysis, drawn, where[pair[0]], where[pair[1]], pair)
 
 
 def _slur_ends(events: list[Event], drawn: Container[int]) -> Iterator[tuple[int, int]]:
@@ -769,7 +780,7 @@ def _slur(
     """One slur, from the heads of one event to those of another; ``ids`` are theirs."""
     (first_line, starts), (last_line, ends) = source, landing
     event_id, last_id = ids
-    below = analysis.up[event_id]
+    below = starts[0].below
     pick = max if below else min
     start = pick(starts, key=lambda head: head.y)
     end = pick(ends, key=lambda head: head.y)
