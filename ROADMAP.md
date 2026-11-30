@@ -55,8 +55,8 @@ features wait for 1.0.
      titles, at least 95 % of the notes right.
 6. **Linux.** One sitting on a real XFCE, GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
    `.deb` and `.tar.gz` that CI already builds.
-7. **Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
-   needless repaints.
+7. ~~**Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
+   needless repaints.~~
 8. **Release.**
    - ~~Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
      migration.~~
