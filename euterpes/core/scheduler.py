@@ -47,6 +47,14 @@ def voice_channel(note: PlayedNote) -> int:
     return note.staff * 8 + note.voice
 
 
+def sounds_of(
+    notes: Sequence[PlayedNote],
+    channel_of: Callable[[PlayedNote], int] = voice_channel,
+) -> dict[int, int]:
+    """The General MIDI sound of each channel whose staff asks for one."""
+    return {channel_of(note): note.program for note in notes if note.program is not None}
+
+
 def cues(
     notes: Sequence[PlayedNote],
     clicks: Sequence[Click] = (),

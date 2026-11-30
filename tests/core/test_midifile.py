@@ -203,6 +203,14 @@ def test_the_title_key_instrument_and_lyrics_come_back_through_midi():
     assert sung == [("Ma", True), ("ria", False), ("sol", False), ("dó", False)]
 
 
+def test_a_staffs_midi_instrument_is_set_on_its_channel():
+    text = r"""<< \new Staff { c'1 }
+      \new Staff \with { midiInstrument = "cello" } { c1 } >>"""
+    data = _written(text)
+    assert data.count(bytes((0x00, 0xC1, 42))) == 1  # at the start, on the second channel
+    assert bytes((0x00, 0xC0)) not in data
+
+
 def test_a_repeated_passage_sings_its_second_verse_the_second_time():
     from euterpes.core.importers.midi import parse_midi
 

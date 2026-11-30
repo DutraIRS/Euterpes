@@ -69,6 +69,7 @@ class PlayedNote:
         staff: The number of the staff it is written on.
         voice: The number of its voice on that staff.
         event_id: The written event it comes from. For tied notes, the first event of the tie.
+        program: The General MIDI sound its staff asks for, or None for the chosen sound.
     """
 
     start: float
@@ -78,6 +79,7 @@ class PlayedNote:
     staff: int
     voice: int
     event_id: int
+    program: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +224,7 @@ def _staff_notes(
                         staff.number,
                         voice.number,
                         sound.event.id,
+                        staff.program,
                     )
 
 

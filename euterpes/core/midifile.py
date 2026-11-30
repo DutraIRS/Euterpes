@@ -104,7 +104,10 @@ def write_midi(
         words = _words(staff_notes, events, tick)
         if score is not None and staff < len(score.staves) and score.staves[staff].instrument:
             words.insert(0, (0, _text_event(0x03, score.staves[staff].instrument)))
-        tracks.append(_note_track(staff_notes, channel_for(index), tick, words))
+        channel, program = channel_for(index), staff_notes[0].program
+        if program is not None:  # the sound the staff asks for, set before its first note
+            words.insert(0, (0, bytes((0xC0 | channel, program))))
+        tracks.append(_note_track(staff_notes, channel, tick, words))
     header = (1).to_bytes(2, "big") + len(tracks).to_bytes(2, "big")
     target.write(_chunk(b"MThd", header + ticks_per_beat.to_bytes(2, "big")))
     for track in tracks:

@@ -9,6 +9,7 @@ instead of cutting off.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from threading import Lock
 from typing import Protocol
 
@@ -45,6 +46,10 @@ class _Sound(Protocol):
         """Quieten everything."""
         ...
 
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Play these channels in these General MIDI sounds."""
+        ...
+
     def render(self, frames: int) -> np.ndarray:
         """The next samples."""
         ...
@@ -74,6 +79,7 @@ class SwitchingSynth:
         self._lock = Lock()
         self._track: np.ndarray | None = None
         self._played = 0
+        self._sounds: dict[int, int] = {}
 
     def play_track(self, samples: np.ndarray, start: int = 0) -> None:
         """Play ready-made samples at this stream's rate, from ``start``, over the other sound."""
@@ -103,7 +109,13 @@ class SwitchingSynth:
             # plays has rendered nothing: it would start every note that much later, in
             # silence. The built-in one is always rendered, so it knows where the stream is.
             chosen.catch_up(self._default.position)
+            chosen.use_sounds(self._sounds)
             self._current = chosen
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Play these channels in these General MIDI sounds, whichever synthesiser is chosen."""
+        self._sounds = dict(sounds)
+        self._current.use_sounds(self._sounds)
 
     def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
         """Start a note on the synthesiser in use."""

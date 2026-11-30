@@ -57,7 +57,7 @@ WAV and MP3 are rendered in the background, with a progress note, using the buil
 
 The export holds notes, ties, chords, tuplets, grace notes, voices, piano staves, keys, clefs, metres, tempo, dynamics, hairpins, articulations, slurs, lyrics, words at notes, the sustain pedal, bar lines, repeats with their volta brackets, the staves' names and every header field. Words set under the music (`\markup` paragraphs) and pictures have no place in MusicXML. Read back by Euterpes, the notes and marks come back as written: a dynamic or hairpin on a spacer rest (`s`, as pianists write them between the notes) comes back on a spacer, and grace notes keep theirs. Repeats come back as `\repeat volta` with their `\alternative` endings, and play as written. From another program, a mark that stands where no note starts is set on a spacer rest.
 
-MIDI holds the notes, the tempo, the metre, the key, the title, each staff's instrument and the lyrics; not slurs, clefs, tuplets, grace notes or how notes are spelled.
+MIDI holds the notes, the tempo, the metre, the key, the title, each staff's instrument and sound (`midiInstrument`) and the lyrics; not slurs, clefs, tuplets, grace notes or how notes are spelled.
 
 ### What each format holds
 

@@ -12,7 +12,11 @@ from pathlib import Path
 
 import numpy as np
 
+from euterpes.core.lilypond import parse
+from euterpes.core.playback import performance
+from euterpes.core.scheduler import sounds_of
 from euterpes.core.take import CLICK, OFF, ON, Take
+from euterpes.core.timing import Timeline
 from euterpes.dsp.offline import SynthFactory
 from euterpes.dsp.synth import AdditiveSynth
 
@@ -57,6 +61,8 @@ def render_take(
     changes.sort(key=lambda change: change[0])
     total = max(round((take.duration + TAIL_SECONDS) * sample_rate), 1)
     synth = (synth_factory or AdditiveSynth)(sample_rate)
+    score = parse(take.score).score  # the staves' own sounds, as they played in the run
+    synth.use_sounds(sounds_of(performance(score, Timeline(score))))
     samples = np.empty(total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):

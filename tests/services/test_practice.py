@@ -4,6 +4,7 @@ from fractions import Fraction
 
 import pytest
 
+from euterpes.core.lilypond import parse
 from euterpes.core.looping import LoopRegion, Ramp
 from euterpes.core.practice import Verdict
 from euterpes.services.player import LIVE_CHANNEL, Player
@@ -202,6 +203,13 @@ def test_a_loop_without_notes_of_your_part_just_plays_round(clock, synth):
     practice.start(PracticeOptions(frozenset({5})))
     run(player, practice, clock, 5.0)
     assert player.laps >= 2
+
+
+def test_the_player_tells_the_synthesiser_each_staffs_sound(clock, synth):
+    text = r"""<< \new Staff \with { midiInstrument = "violin" } { c'1 }
+      \new Staff { c1 } >>"""
+    Player(clock, synth).load(parse(text).score)
+    assert synth.sounds == {0: 40}  # the first staff's channel; the other keeps the chosen sound
 
 
 def test_a_live_note_sounds_at_once_on_its_own_channel(player, clock, synth):

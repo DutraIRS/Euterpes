@@ -91,6 +91,9 @@ class EventSynth:
         """Written down."""
         self._add("silence")
 
+    def use_sounds(self, sounds: Any) -> None:
+        """Nothing: the notes written down are rendered in the program's own sound."""
+
 
 class SweepInput:
     """A microphone that hears one steady note, whose pitch the clip moves."""

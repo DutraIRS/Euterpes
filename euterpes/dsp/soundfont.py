@@ -10,6 +10,7 @@ linear) interpolation straight from the sample, so nothing large is kept per voi
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 from threading import Lock
 from typing import Literal
@@ -67,7 +68,9 @@ def _taps(wave: np.ndarray, index: np.ndarray, region: Region) -> np.ndarray:
 
 
 class SoundfontSynth:
-    """A software synthesiser that plays one preset of a SoundFont, behind the ``Synth`` port.
+    """A software synthesiser that plays presets of a SoundFont, behind the ``Synth`` port.
+
+    A channel plays the preset given at the start, unless :meth:`use_sounds` names another.
 
     Attributes:
         sample_rate: Samples per second of the stream it renders.
@@ -83,6 +86,7 @@ class SoundfontSynth:
         self.sample_rate = sample_rate
         self._font = font
         self._preset = preset
+        self._channel_presets: dict[int, PresetInfo] = {}
         self._cubic = interpolation == "cubic"
         self._position = 0
         self._layers: list[_Layer] = []
@@ -100,7 +104,8 @@ class SoundfontSynth:
         velocity = min(max(velocity, 1), 127)
         gain = _VOICE_GAIN * (velocity / 127.0) ** 2
         layers = []
-        for region in self._font.find(self._preset, pitch, velocity):
+        preset = self._channel_presets.get(channel, self._preset)
+        for region in self._font.find(preset, pitch, velocity):
             tuning = (pitch - region.root_key) * region.scale + region.cents + cents
             ratio = self._font.rate_of(region) / self.sample_rate * 2.0 ** (tuning / 1200.0)
             try:
@@ -132,6 +137,15 @@ class SoundfontSynth:
                 for layer in held:
                     if layer.start == latest:
                         layer.end = max(end, layer.start + 1)
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Play each of these channels in the font's General MIDI preset of that number.
+
+        A channel whose preset the font does not have, and every channel not named, plays the
+        preset the synthesiser was made with.
+        """
+        found = {channel: self._font.find_preset(0, program) for channel, program in sounds.items()}
+        self._channel_presets = {channel: preset for channel, preset in found.items() if preset}
 
     def click(self, accent: bool, at: float) -> None:
         """Sound one metronome click at stream time ``at``."""

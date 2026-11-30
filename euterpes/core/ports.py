@@ -10,7 +10,7 @@ A port is added here together with its first user, not before.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -89,6 +89,14 @@ class Synth(Protocol):
 
     def silence(self) -> None:
         """Stop every sounding and scheduled note at once."""
+        ...
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Play each of these channels in a General MIDI sound, from the next note on.
+
+        Channels not named play in the synthesiser's own sound. A synthesiser with one sound
+        only ignores it.
+        """
         ...
 
 

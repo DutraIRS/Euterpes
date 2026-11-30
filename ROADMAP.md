@@ -96,7 +96,7 @@ if we have this and you dont break anything, we have v1.0.0. we'll then port to 
 - move tool: time and pitch in one drag, move a block, shift = one axis
 - pedal and trill line as first/last-note tools
 - second voice on a staff; solo a part
-- a sound for each instrument (midiInstrument)
+- ~~a sound for each instrument (midiInstrument)~~
 - musicxml: export 8va and trill lines; chopin bar 37 slur
 - double-click a chord symbol to edit it
 - colour notes an instrument can't play

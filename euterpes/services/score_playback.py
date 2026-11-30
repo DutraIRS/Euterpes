@@ -9,7 +9,7 @@ They are told of what happens through the ``_score_changed``, ``_jumped``, ``_so
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from fractions import Fraction
 
 from euterpes.core.looping import LoopRegion, Ramp, loop_seconds
@@ -65,6 +65,10 @@ class TappedSynth:
         if self.listener is not None:
             self.listener(SILENCE, self._clock.now(), 0, 0, 0)
         self.synth.silence()
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Play these channels in these General MIDI sounds."""
+        self.synth.use_sounds(sounds)
 
 
 class ScorePlayback:

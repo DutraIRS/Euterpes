@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from euterpes.core.lilypond import parse
 from euterpes.dsp.offline import render_score
 from euterpes.dsp.sf2 import SoundFont, SoundfontError
 from euterpes.dsp.soundfont import SoundfontSynth
@@ -257,6 +258,51 @@ def test_scrambled_tables_never_escape_as_other_errors(tmp_path):
                     opened.samples(region)
         except SoundfontError:
             pass
+
+
+# A sound for each staff --------------------------------------------------------------------
+
+
+@pytest.fixture
+def two_sounds(tmp_path: Path) -> SoundFont:
+    """A font whose program 0 plays at 220 Hz for A3, and program 19 an octave higher."""
+    path = write_sf2(
+        tmp_path / "two.sf2",
+        [sine_sample("low", 57), sine_sample("high", 45)],
+        [Preset("Low", 0, 0, (Zone(0),)), Preset("High", 0, 19, (Zone(1),))],
+    )
+    return SoundFont(path)
+
+
+def heard_on(synth, channel: int) -> float:
+    """The pitch heard when A3 is played on a channel, in hertz."""
+    synth.note_on(57, 100, channel, 0.0)
+    return hertz(synth.render(RATE)[RATE // 10 :])
+
+
+def test_a_channel_plays_the_general_midi_sound_it_is_given(two_sounds):
+    synth = SoundfontSynth(two_sounds, two_sounds.presets[0], RATE)
+    synth.use_sounds({8: 19, 16: 77})  # the font has no program 77
+    assert abs(cents(heard_on(synth, 8), 440.0)) < 3
+    for channel in (0, 16):
+        synth.silence()
+        synth.render(RATE // 10)
+        assert abs(cents(heard_on(synth, channel), 220.0)) < 3
+
+
+def test_the_sounds_stay_with_a_soundfont_chosen_later(two_sounds):
+    switch = SwitchingSynth(AdditiveSynth(RATE))
+    switch.use_sounds({8: 19})
+    switch.use(SoundfontSynth(two_sounds, two_sounds.presets[0], RATE))
+    assert abs(cents(heard_on(switch, 8), 440.0)) < 3
+
+
+def test_the_offline_render_plays_each_staff_in_its_sound(two_sounds):
+    text = '\\new Staff \\with { midiInstrument = "church organ" } { a1 }'
+    score = parse(text).score
+    low = two_sounds.presets[0]
+    samples = render_score(score, RATE, lambda r: SoundfontSynth(two_sounds, low, r))
+    assert abs(cents(hertz(samples[RATE // 10 : RATE]), 440.0)) < 5
 
 
 # Offline rendering and the switching wrappers ------------------------------------------------

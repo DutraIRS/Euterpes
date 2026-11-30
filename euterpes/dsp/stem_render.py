@@ -14,7 +14,7 @@ import json
 import multiprocessing
 import os
 import wave
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
@@ -24,6 +24,7 @@ import numpy as np
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy
+from euterpes.core.scheduler import sounds_of
 from euterpes.dsp.sf2 import SoundFont
 from euterpes.dsp.soundfont import SoundfontSynth
 from euterpes.dsp.synth import AdditiveSynth
@@ -43,6 +44,10 @@ SEGMENT_FRAMES = round(SEGMENT_SECONDS * 44100)
 
 class RenderingSynth(Protocol):
     """A synthesiser that can also be rendered in blocks."""
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Play these channels in these General MIDI sounds."""
+        ...
 
     def render(self, frames: int) -> np.ndarray:
         """The next ``frames`` samples."""
@@ -88,6 +93,7 @@ def render_notes(
         _hand_note,
         changes,
         sink,
+        sounds_of(notes, lambda note: note.staff),
     )
 
 
@@ -151,6 +157,7 @@ def _render_blocks(
     hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
     stream: Sequence[tuple[float, int, Any]],
     sink: Callable[[int, np.ndarray], None] | None,
+    sounds: Mapping[int, int] | None = None,
 ) -> np.ndarray:
     """The one block-scheduling loop, shared with the whole-score offline render.
 
@@ -160,6 +167,8 @@ def _render_blocks(
     is called with the change and the time it sounds at in the render.
     """
     synth = synth_factory(sample_rate)
+    if sounds:
+        synth.use_sounds(sounds)
     keep = np.empty(total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):

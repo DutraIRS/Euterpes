@@ -42,6 +42,9 @@ class CountingSynth:
     def silence(self) -> None:
         """Nothing to quieten."""
 
+    def use_sounds(self, sounds) -> None:
+        """Nothing to choose."""
+
     def render(self, frames: int) -> np.ndarray:
         """Silence."""
         return np.zeros(frames, dtype=np.float32)

@@ -12,6 +12,7 @@ other methods on the interface thread, so a lock guards what they share.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from threading import Lock
 
@@ -101,6 +102,9 @@ class AdditiveSynth:
                 if voice.pitch == pitch and voice.channel == channel and voice.end is None:
                     voice.end = max(end, voice.start + 1)
                     return
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        """Nothing: every channel plays the one built-in sound."""
 
     def click(self, accent: bool, at: float) -> None:
         """Sound one metronome click at stream time ``at``."""

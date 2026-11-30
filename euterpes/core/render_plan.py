@@ -88,7 +88,16 @@ def stem_key(
         "entering": [list(state) for state in entering],
         "instrument": instrument,
         "notes": [
-            [note.start, note.end, note.pitch, note.velocity, note.staff, note.voice, note.event_id]
+            [
+                note.start,
+                note.end,
+                note.pitch,
+                note.velocity,
+                note.staff,
+                note.voice,
+                note.event_id,
+                note.program,
+            ]
             for note in notes
         ],
         "rate": sample_rate,

@@ -46,6 +46,8 @@ While the metronome ticks, on whatever page, a small pendulum swings beside its 
 3. **Keep a copy in this program's own folder** copies the file into Euterpes' data folder. Otherwise the file stays where it is and is read from there.
 4. **Remove** goes back to the built-in synthesizer.
 
+A staff that names its own sound (LilyPond's `midiInstrument`, which [giving a staff an instrument](composition.md) writes) plays that General MIDI sound of your soundfont; every other staff, and a staff whose sound the file lacks, plays the instrument you chose. The built-in synthesizer has one sound for everything.
+
 Exported WAV and MP3 files use the chosen sound. Without a soundfont, everything works with the built-in synthesiser. A file that cannot be used is refused with the reason.
 
 ## Export the sound

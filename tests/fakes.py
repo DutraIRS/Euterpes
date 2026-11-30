@@ -23,6 +23,10 @@ class RecordingSynth:
     """A synthesiser that writes down what it is asked to do."""
 
     calls: list[tuple] = field(default_factory=list)
+    sounds: dict[int, int] = field(default_factory=dict)
+
+    def use_sounds(self, sounds) -> None:
+        self.sounds = dict(sounds)
 
     def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
         self.calls.append(("on", pitch, velocity, channel, at))

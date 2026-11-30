@@ -11,7 +11,7 @@ from collections.abc import Collection
 
 from euterpes.core.looping import ramp_rate
 from euterpes.core.ports import Clock, Synth
-from euterpes.core.scheduler import Cue, Scheduler, cues
+from euterpes.core.scheduler import Cue, Scheduler, cues, sounds_of
 from euterpes.services.score_playback import (
     LIVE_CHANNEL,
     LOOKAHEAD,
@@ -34,6 +34,7 @@ class Player(ScorePlayback):
         self._lap_seen = 0
 
     def _score_changed(self) -> None:
+        self._synth.use_sounds(sounds_of(self._notes))
         self._scheduler.set_cues(self._cues())
 
     def _clicks_changed(self) -> None:
