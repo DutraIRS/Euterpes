@@ -250,6 +250,12 @@ def _ornamented(
     if sound.grace_rank or end <= start:
         yield start, end, sound.pitch
         return
+    if sound.event.tremolo:  # the note again and again, in the value written after ":"
+        count = max(1, round(sound.length * sound.event.tremolo))
+        step = (end - start) / count
+        for index in range(count):
+            yield start + index * step, start + (index + 1) * step, sound.pitch
+        return
     if trilled or "trill" in names:
         count = max(3, round((end - start) / ORNAMENT_SECONDS))
         count += 1 - count % 2  # it begins and ends on the written note

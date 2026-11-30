@@ -391,6 +391,8 @@ class SystemDrawer:
         self._dots(event, places, max(rights), top)
         if has_stem(event.duration):
             self._beaming.stem(event, places, left, width, up, top)
+        elif event.tremolo:
+            self._beaming.whole_tremolo(event, centre, y_of(max(places), top))
         self._markings.note(item, centre, up)
 
     def _arpeggio(self, event: Event, places: list[int], x: float, top: float) -> None:

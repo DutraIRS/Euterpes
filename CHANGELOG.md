@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Tremolo.** `c4:32` is read, drawn as strokes across the stem, played as the note repeated,
+  set from the Marks tab in eighths, sixteenths or thirty-seconds, and exchanged through
+  MusicXML. A tremolo between two notes (`\repeat tremolo`) is still shown written out.
 - **Caesura.** On the Marks tab: drawn through the top line, heard as a beat of silence, read
   from and written to MusicXML. A breath mark is now heard too, as a short lift before the next
   note.

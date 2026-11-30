@@ -100,6 +100,8 @@ class Marks:
     trill_span: tuple[str, ...] = ()
     hairpin_text: bool = False
     r"""Whether the hairpin begun here is written as words: ``\\cresc``, ``\\decresc``."""
+    tremolo: int = 0
+    """The note value written after ``:``, which a tremolo repeats the note in; 0 for none."""
 
 
 @dataclass(frozen=True, slots=True)

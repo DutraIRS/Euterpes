@@ -46,6 +46,8 @@ class BeamDrawer:
         self._canvas = canvas
         self._stems: dict[int, _Stem] = {}
         self._ends: dict[int, float] = {}
+        self._trembling: list[tuple[Event, float, float]] = []
+        """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
 
     def stem(
         self, event: Event, places: list[int], left: float, width: float, up: bool, top: float
@@ -55,6 +57,8 @@ class BeamDrawer:
         x = left + width - STEM_THICKNESS / 2 if up else left + STEM_THICKNESS / 2
         start = lowest - 0.17 if up else highest + 0.17
         near = highest if up else lowest
+        if event.tremolo:
+            self._trembling.append((event, x, near))
         if event.id in self._canvas.analysis.beamed:
             self._stems[event.id] = _Stem(x, start, near, beam_count(event.duration))
             return
@@ -68,15 +72,25 @@ class BeamDrawer:
             ax, ay = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
             self._canvas.add(Glyph(x - STEM_THICKNESS / 2 - ax, end - ay, flag, event_id=event.id))
 
+    def whole_tremolo(self, event: Event, centre: float, highest: float) -> None:
+        """The strokes of a trembled note that has no stem: above its highest head."""
+        self._strokes(event, centre, highest - 1.5)
+
+    def _strokes(self, event: Event, x: float, y: float) -> None:
+        glyph = f"tremolo{event.duration.tremolo_strokes(event.tremolo)}"
+        self._canvas.add(Glyph(x, y, glyph, event_id=event.id))
+
     # Beams ------------------------------------------------------------------------------------
 
     def beams(self) -> None:
-        """Every beam of the line whose stems have all been given."""
+        """Every beam of the line whose stems have all been given, and the tremolo strokes."""
         for staff, group in self._canvas.analysis.beams:
             stems = [self._stems.get(event.id) for event in group]
             if any(stem is None for stem in stems):
                 continue
             self._beam(staff, group, [stem for stem in stems if stem is not None])
+        for event, x, near in self._trembling:
+            self._strokes(event, x, (near + self._ends.get(event.id, near)) / 2)
 
     def _beam(self, staff: Staff, group: list[Event], stems: list[_Stem]) -> None:
         up = self._canvas.analysis.up[group[0].id]

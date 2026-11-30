@@ -2,11 +2,14 @@
 
 from fractions import Fraction
 
+import pytest
+
 from euterpes.core.engraving import Glyph, LayoutOptions, layout_score
 from euterpes.core.exporters.musicxml import write_musicxml
 from euterpes.core.importers import read_musicxml
+from euterpes.core.importers.writing import write_score as write_lilypond
 from euterpes.core.lilypond import parse
-from euterpes.core.lilypond.note_edits import toggle_mark
+from euterpes.core.lilypond.note_edits import EditError, toggle_mark, toggle_tremolo
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 
@@ -71,3 +74,49 @@ def test_the_staff_writes_a_caesura_and_takes_it_away():
 def test_breath_marks_and_caesuras_survive_musicxml():
     again = _again(r"{ c''4\breathe d''4\caesura e''2 }")
     assert _marks(again) == [("breathe",), ("caesura",), ()]
+
+
+def _tremolos(score) -> list[int]:
+    return [e.tremolo for e in score.staves[0].voices[0].events]
+
+
+def test_a_tremolo_is_read_with_its_value_or_the_one_before_it():
+    score = _score(r"{ c''4:32 d''4: <e'' g''>4:16\f f''4 }")
+    assert _tremolos(score) == [32, 32, 16, 0]
+    assert score.staves[0].voices[0].events[2].dynamic == "f"
+
+
+@pytest.mark.parametrize(
+    ("note", "glyph"),
+    [("c''4:32", "tremolo3"), ("c''8:32", "tremolo2"), ("c''1:16", "tremolo2")],
+)
+def test_the_strokes_drawn_count_the_beams_the_note_already_has(note, glyph):
+    assert glyph in _glyphs(f"{{ {note} }}")
+
+
+def test_a_tremolo_repeats_the_note_in_its_value():
+    heard = _heard(r"{ c''4:16 d''4 }")
+    assert [pitch for _start, _end, pitch in heard] == [72, 72, 72, 72, 74]
+    assert [start for start, _end, _pitch in heard] == [0.0, 0.25, 0.5, 0.75, 1.0]
+    chord = _heard(r"{ <c'' e''>4:8 }")
+    assert sorted(pitch for _start, _end, pitch in chord) == [72, 72, 76, 76]
+
+
+def test_the_staff_writes_changes_and_removes_a_tremolo():
+    text = r"{ c''4\f d''4 }"
+    marked = toggle_tremolo(parse(text), 0, 32).apply(text)
+    assert marked == r"{ c''4:32\f d''4 }"
+    changed = toggle_tremolo(parse(marked), 0, "16").apply(marked)
+    assert changed == r"{ c''4:16\f d''4 }"
+    assert toggle_tremolo(parse(changed), 0, 16).apply(changed) == text
+
+
+def test_a_rest_takes_no_tremolo():
+    with pytest.raises(EditError):
+        toggle_tremolo(parse("{ r4 c''4 }"), 0, 8)
+
+
+def test_tremolos_survive_musicxml_and_are_written_back():
+    again = _again(r"{ c''4:32 d''8:16 e''8 f''2 }")
+    assert _tremolos(again) == [32, 16, 0, 0]
+    assert ":32" in write_lilypond(again)

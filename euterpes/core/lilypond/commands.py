@@ -42,6 +42,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_rehearsal,
     toggle_reminder,
     toggle_text_mark,
+    toggle_tremolo,
 )
 from euterpes.core.model import EventKind
 from euterpes.core.pitch import Pitch
@@ -92,6 +93,7 @@ def per_note(command: str) -> tuple[Make, tuple[object, ...]] | None:
         "value": (set_duration, (Duration(int(argument)),) if argument.isdigit() else ()),
         "mark": (toggle_mark, (argument,)),
         "hairpin": (toggle_hairpin, (argument,)),
+        "tremolo": (toggle_tremolo, (argument,)),
         "dynamic": (set_dynamic, (argument,)),
         "pedal": (set_pedal, (argument,)),
         "text": (toggle_text_mark, (argument,)),

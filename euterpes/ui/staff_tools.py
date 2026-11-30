@@ -23,6 +23,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_rehearsal,
     toggle_reminder,
     toggle_text_mark,
+    toggle_tremolo,
 )
 from euterpes.i18n import _
 
@@ -40,6 +41,7 @@ _PER_NOTE: dict[str, Callable[..., TextEdit]] = {
     "dynamic": set_dynamic,
     "pedal": set_pedal,
     "text": toggle_text_mark,
+    "tremolo": toggle_tremolo,
 }
 _STAMP_SINGLE: dict[str, Edit] = {
     "dot": (toggle_dot, ()),
@@ -64,6 +66,7 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
     "dynamic": (set_dynamic, lambda _w, a: (a,)),
     "pedal": (set_pedal, lambda _w, a: (a,)),
     "text": (toggle_text_mark, lambda _w, a: (a,)),
+    "tremolo": (toggle_tremolo, lambda _w, a: (a,)),
 }
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
@@ -86,9 +89,10 @@ _ARMABLE_WORDS = frozenset(
         "pedal",
         "tempo",
         "ottava",
+        "tremolo",
     }
 )
-_SWEEPABLE_WORDS = frozenset({"mark", "dynamic", "text", "pedal", "value"})
+_SWEEPABLE_WORDS = frozenset({"mark", "dynamic", "text", "pedal", "value", "tremolo"})
 
 
 def stamp_edit(command: str) -> Edit | None:

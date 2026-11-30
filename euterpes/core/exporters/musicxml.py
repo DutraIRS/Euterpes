@@ -718,10 +718,14 @@ def _marks(
     )
     for group, tags in groups:
         written = [tags[name] for name in names if name in tags]
-        if written:
+        trembles = group == "ornaments" and event.tremolo
+        if written or trembles:
             container = SubElement(notations, group)
             for tag in written:
                 SubElement(container, tag)
+            if trembles:
+                strokes = event.duration.tremolo_strokes(event.tremolo)
+                SubElement(container, "tremolo", type="single").text = str(strokes)
     for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
         if name in names:
             SubElement(notations, tag)

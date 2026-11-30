@@ -234,6 +234,8 @@ class Event:
     r"""Whether the hairpin begun here is words and a dashed line (``\cresc``, ``\dim``)."""
     ottava: int = 0
     """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
+    tremolo: int = 0
+    r"""The note value a note is trembled in (``c4:32`` is 32), or 0 for none."""
     lyrics: tuple[Syllable, ...] = ()
     """The syllables sung on this note, one per verse that gives it one."""
     texts: tuple[TextMark, ...] = ()

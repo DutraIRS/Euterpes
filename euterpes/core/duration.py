@@ -49,6 +49,18 @@ class Duration:
         dotted = self.base * (2 - Fraction(1, 2**self.dots))
         return dotted * self.multiplier
 
+    def tremolo_strokes(self, value: int) -> int:
+        """How many strokes cross the stem of a note of this duration trembled in ``value``.
+
+        ``value`` is the note value repeated, 32 for thirty-second notes. The note's own beams
+        or flags count towards it; one to four strokes are drawn.
+        """
+        return min(max(value.bit_length() - 1 - max(self.log2, 2), 1), 4)
+
+    def tremolo_value(self, strokes: int) -> int:
+        """The note value that this many strokes tremble a note of this duration in."""
+        return 1 << (strokes + max(self.log2, 2))
+
     @classmethod
     def from_length(cls, length: Fraction) -> Duration | None:
         """The plain or dotted duration that lasts exactly ``length``, or None if there is none.

@@ -488,6 +488,27 @@ REMINDER_SIGNS = ("!", "?")
 """What may follow a written pitch: ``!`` prints its accidental, ``?`` prints it in brackets."""
 
 
+_TREMOLO = re.compile(r"\s*:\d*")
+
+
+def toggle_tremolo(document: Document, event_id: int, value: int | str) -> TextEdit:
+    """Tremble a note in values of ``value`` (``c4:32``), change the value, or stop.
+
+    Raises:
+        EditError: If the event is a rest, or the note is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE:
+        raise EditError(N_("Only a note can have a tremolo"))
+    start = _duration_end(syntax)
+    written = _TREMOLO.match(document.text, start, span.end)
+    if event.tremolo and written is None:
+        raise EditError(N_("This mark is written somewhere the staff cannot change"))
+    new = "" if event.tremolo == int(value) else f":{int(value)}"
+    end = written.end() if written is not None else start
+    return _settle(document, [(start, end, new)], {event_id}, span.start)
+
+
 def toggle_reminder(
     document: Document, event_id: int, sign: str, note: int | None = None
 ) -> TextEdit:

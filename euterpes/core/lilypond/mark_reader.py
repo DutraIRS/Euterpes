@@ -7,8 +7,9 @@ from dataclasses import dataclass, field
 
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.markup_reader import MarkupReader, unquoted
-from euterpes.core.lilypond.syntax import Marks
+from euterpes.core.lilypond.syntax import Marks, Severity
 from euterpes.core.model import BeamMark, TextMark
+from euterpes.core.text import N_
 
 DYNAMICS = frozenset(
     {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
@@ -80,6 +81,7 @@ class MarkCollector:
     texts: list[TextMark] = field(default_factory=list)
     pedal: list[str] = field(default_factory=list)
     trill_span: list[str] = field(default_factory=list)
+    tremolo: int = 0
 
     def merge(self, other: MarkCollector) -> None:
         """Add the articulations and the dynamic of marks kept in a variable."""
@@ -148,6 +150,7 @@ class MarkCollector:
             tuple(self.pedal),
             tuple(self.trill_span),
             self.hairpin_text,
+            self.tremolo,
         )
 
 
@@ -194,6 +197,8 @@ class MarkReader(MarkupReader):
     def __init__(self, tokens: Sequence[Token]) -> None:
         super().__init__(tokens)
         self._mark_variables: dict[str, MarkCollector] = {}
+        self._tremolo = 8
+        """The value of the last tremolo, which a ``:`` without one repeats."""
 
     def _marks(self) -> tuple[Marks, bool, bool]:
         """What is written after a note: articulations, slurs, beams, a dynamic, a tie."""
@@ -217,7 +222,22 @@ class MarkReader(MarkupReader):
             return True
         if token.kind is TokenKind.COMMAND:
             return self._command_mark(token.text[1:], collected)
+        if token.text == ":":
+            self._take()
+            self._tremolo_mark(collected)
+            return True
         return False
+
+    def _tremolo_mark(self, collected: MarkCollector) -> None:
+        """The value after the ``:`` of a tremolo: a power of two from 8, else the last one."""
+        written = self._attached(TokenKind.NUMBER)
+        value = int(written.text) if written else self._tremolo
+        if 8 <= value <= 128 and value & (value - 1) == 0:
+            self._tremolo = collected.tremolo = value
+        else:
+            message = N_("{value} is not a note value")
+            span = self._end(self._tokens[self._index - 1].start)
+            self._report(Severity.ERROR, message, span, value=str(value))
 
     def _directed_mark(self, collected: MarkCollector, below: bool = False) -> None:
         """What follows ``-``, ``^`` or ``_``: an articulation, a fingering, a text."""

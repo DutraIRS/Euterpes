@@ -505,6 +505,7 @@ class _Reader:
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
                 articulations=_articulations(element),
+                tremolo=_tremolo(element, duration) if pitch is not None else 0,
                 dynamic=marks.dynamic,
                 texts=marks.texts,
                 slur_starts=sum(1 for slur in slurs if slur.get("type") == "start"),
@@ -778,6 +779,15 @@ def _text_mark(words: ElementTree.Element, below: bool) -> TextMark:
         italic=words.get("font-style") == "italic",
         bold=words.get("font-weight") == "bold",
     )
+
+
+def _tremolo(element: ElementTree.Element, duration: Duration) -> int:
+    """The value a note is trembled in, from the strokes of a one-note tremolo; else 0."""
+    mark = element.find("notations/ornaments/tremolo")
+    if mark is None or mark.get("type", "single") != "single":
+        return 0
+    strokes = (mark.text or "").strip()
+    return duration.tremolo_value(int(strokes)) if strokes in ("1", "2", "3", "4") else 0
 
 
 def _articulations(element: ElementTree.Element) -> tuple[str, ...]:

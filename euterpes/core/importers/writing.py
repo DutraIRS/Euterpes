@@ -423,8 +423,8 @@ def _chord_text(notes: Sequence[Note]) -> str:
 
 
 def _after(event: Event) -> str:
-    """What follows a note's duration: tie, slurs, articulations, dynamics, pedal and words."""
-    text = ""
+    """What follows a note's duration: its tremolo and tie, then its marks and words."""
+    text = f":{event.tremolo}" if event.tremolo else ""
     if event.notes and (
         all(note.tie for note in event.notes) if len(event.notes) > 1 else event.notes[0].tie
     ):

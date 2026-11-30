@@ -573,6 +573,7 @@ class _Interpreter:
             pedal=marks.pedal,
             trill_span=marks.trill_span,
             hairpin_text=marks.hairpin_text,
+            tremolo=marks.tremolo if value.kind is EventKind.NOTE else 0,
             span=node.span,
             stem=self._voice_for(where).stem,
             ottava=self._voice_for(where).ottava,
