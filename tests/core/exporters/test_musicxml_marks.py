@@ -168,3 +168,22 @@ def test_marks_on_grace_notes_and_the_acciaccatura_slash_come_back():
             (True, 0, False),
             (False, 1, True),
         ]
+
+
+def test_ornaments_bowing_arpeggios_and_dashed_hairpins_come_back():
+    from euterpes.core.exporters.musicxml import write_musicxml
+    from euterpes.core.importers import read_musicxml
+
+    score = parse(
+        r"{ c''4\upbow d''\trill <c' e'>\arpeggio\cresc f''\downbow\! g''\flageolet a''\mordent }"
+    ).score
+    back = read_musicxml(write_musicxml(score)).staves[0].voices[0].events
+    assert [e.articulations for e in back] == [
+        ("upbow",),
+        ("trill",),
+        ("arpeggio",),
+        ("downbow",),
+        ("flageolet",),
+        ("mordent",),
+    ]
+    assert back[2].hairpin_start == "cresc" and back[2].hairpin_text

@@ -1,4 +1,4 @@
-"""The Titles dialog: the header's dedication, title, subtitle and composer, written back."""
+"""The Titles dialog: the header's dedication, title, subtitle, composer and opus, written back."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ LABELS = {
     "title": N_("Title"),
     "subtitle": N_("Subtitle"),
     "composer": N_("Composer"),
+    "opus": N_("Catalogue number (Op., BWV…)"),
 }
 
 

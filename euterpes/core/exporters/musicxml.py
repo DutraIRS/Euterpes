@@ -77,6 +77,15 @@ _ORNAMENTS = {
     "mordent": "mordent",
     "prall": "inverted-mordent",
     "turn": "turn",
+    "reverseturn": "inverted-turn",
+}
+_TECHNICAL = {
+    "upbow": "up-bow",
+    "downbow": "down-bow",
+    "flageolet": "harmonic",
+    "stopped": "stopped",
+    "open": "open-string",
+    "snappizzicato": "snap-pizzicato",
 }
 _DYNAMICS = frozenset(
     {"pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff"}
@@ -509,7 +518,10 @@ class _Part:
             elements.append(self._direction(lane, "wedge", type="stop"))
         if event.hairpin_start:
             growing = "crescendo" if event.hairpin_start == "cresc" else "diminuendo"
-            elements.append(self._direction(lane, "wedge", type=growing))
+            attributes = {"type": growing}
+            if event.hairpin_text:
+                attributes["line-type"] = "dashed"
+            elements.append(self._direction(lane, "wedge", **attributes))
         for state in event.pedal:
             if state in ("down", "up"):
                 kind = "start" if state == "down" else "stop"
@@ -701,8 +713,15 @@ def _marks(
         container = SubElement(notations, "ornaments")
         for tag in ornaments:
             SubElement(container, tag)
+    technical = [_TECHNICAL[name] for name in names if name in _TECHNICAL]
+    if technical:
+        container = SubElement(notations, "technical")
+        for tag in technical:
+            SubElement(container, tag)
     if "fermata" in names:
         SubElement(notations, "fermata")
+    if "arpeggio" in names:
+        SubElement(notations, "arpeggiate")
 
 
 def _tuplet_marks(

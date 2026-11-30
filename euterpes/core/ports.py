@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes.core.frames import PitchFrame
+from euterpes.core.importers.scanned import PageLine
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 
@@ -329,6 +330,14 @@ class PdfAttachments(Protocol):
 
     def attached(self, path: Path) -> str | None:
         """The score attached to a PDF, or None if it has none or its pages changed since.
+
+        Raises:
+            OSError: If the file cannot be read as a PDF.
+        """
+        ...
+
+    def lines(self, path: Path) -> list[PageLine]:
+        """The lines of words a PDF holds as text; those below the first page's keep no head.
 
         Raises:
             OSError: If the file cannot be read as a PDF.

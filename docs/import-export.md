@@ -18,6 +18,8 @@ A file Euterpes exported opens with **nothing lost**, whatever its format: see [
 
 Reading printed music needs **Audiveris**, a free program that runs on this computer. Euterpes does not install it. Without it, importing a scan shows a window with **Get Audiveris**; install it and import the page again. The work happens in the background, with a progress window. Nothing is uploaded.
 
+From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. Audiveris reads no words (dynamics written as words, titles on a photo) unless its text languages are installed.
+
 Recognition is never perfect. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
 ### Recordings

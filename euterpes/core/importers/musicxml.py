@@ -71,6 +71,22 @@ _ARTICULATIONS = {
     "strong-accent": "marcato",
     "detached-legato": "portato",
 }
+_NOTATIONS = {
+    "notations/ornaments/trill-mark": "trill",
+    "notations/ornaments/mordent": "mordent",
+    "notations/ornaments/inverted-mordent": "prall",
+    "notations/ornaments/turn": "turn",
+    "notations/ornaments/inverted-turn": "reverseturn",
+    "notations/technical/up-bow": "upbow",
+    "notations/technical/down-bow": "downbow",
+    "notations/technical/harmonic": "flageolet",
+    "notations/technical/stopped": "stopped",
+    "notations/technical/open-string": "open",
+    "notations/technical/snap-pizzicato": "snappizzicato",
+    "notations/arpeggiate": "arpeggio",
+    "notations/fermata": "fermata",
+}
+"""The marks outside ``articulations``, by where MusicXML writes them."""
 _DYNAMICS = frozenset({"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp"})
 
 TEMPO_SYSTEMS = frozenset({"only-top", "also-top"})
@@ -210,6 +226,8 @@ def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartSt
             state.pending_hairpin_end.add(staff)
         elif kind in ("crescendo", "diminuendo"):
             state.pending_hairpin[staff] = "cresc" if kind == "crescendo" else "dim"
+            if wedge.get("line-type") == "dashed":
+                state.dashed.add(staff)
     for pedal in element.findall("direction-type/pedal"):
         steps = {"start": ["down"], "stop": ["up"], "change": ["up", "down"]}
         state.pending_pedal.setdefault(staff, []).extend(steps.get(pedal.get("type") or "", []))
@@ -251,6 +269,8 @@ class _PartState:
     """Where the marks waiting for each staff stand: they go on a note starting there."""
     pending_voice: dict[int, str] = field(default_factory=dict)
     """The voice the waiting marks were written for, when their direction names one."""
+    dashed: set[int] = field(default_factory=set)
+    """The staves whose waiting hairpin is dashed: ``cresc.`` and a line."""
     spacer_hairpins: set[int] = field(default_factory=set)
     """The staves whose running hairpin began on a spacer rest: it ends on one too."""
 
@@ -274,12 +294,15 @@ class _PartState:
             self.spacer_hairpins.add(staff)
         elif ended or self.pending_hairpin.get(staff):
             self.spacer_hairpins.discard(staff)
+        dashed = staff in self.dashed
+        self.dashed.discard(staff)
         return _Marks(
-            self.pending_dynamic.pop(staff, ""),
-            tuple(self.pending_texts.pop(staff, ())),
-            self.pending_hairpin.pop(staff, ""),
-            ended,
-            tuple(self.pending_pedal.pop(staff, ())),
+            hairpin_text=dashed,
+            dynamic=self.pending_dynamic.pop(staff, ""),
+            texts=tuple(self.pending_texts.pop(staff, ())),
+            hairpin_start=self.pending_hairpin.pop(staff, ""),
+            hairpin_end=ended,
+            pedal=tuple(self.pending_pedal.pop(staff, ())),
         )
 
 
@@ -292,6 +315,7 @@ class _Marks:
     hairpin_start: str = ""
     hairpin_end: bool = False
     pedal: tuple[str, ...] = ()
+    hairpin_text: bool = False
 
 
 class _Reader:
@@ -479,6 +503,7 @@ class _Reader:
                 lyrics=_lyrics(element),
                 hairpin_start=marks.hairpin_start,
                 hairpin_end=marks.hairpin_end,
+                hairpin_text=marks.hairpin_text,
                 pedal=marks.pedal,
             )
         )
@@ -645,6 +670,7 @@ class _Reader:
             texts=marks.texts,
             hairpin_start=marks.hairpin_start,
             hairpin_end=marks.hairpin_end,
+            hairpin_text=marks.hairpin_text,
             pedal=marks.pedal,
         )
 
@@ -751,6 +777,5 @@ def _articulations(element: ElementTree.Element) -> tuple[str, ...]:
         for mark in element.findall("notations/articulations/*")
         if mark.tag in _ARTICULATIONS
     ]
-    if element.find("notations/fermata") is not None:
-        found.append("fermata")
+    found += [name for path, name in _NOTATIONS.items() if element.find(path) is not None]
     return tuple(found)

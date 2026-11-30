@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from euterpes.core.lilypond.editing import TextEdit, quoted
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 
-TITLE_FIELDS = ("dedication", "title", "subtitle", "composer")
+TITLE_FIELDS = ("dedication", "title", "subtitle", "composer", "opus")
 """The fields of the header changed from the interface, in the order they are written."""
 
 

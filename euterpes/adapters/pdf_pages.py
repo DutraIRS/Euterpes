@@ -7,6 +7,12 @@ import io
 from pathlib import Path
 
 import pypdfium2 as pdfium
+import pypdfium2.raw as pdfium_c
+
+from euterpes.core.importers.scanned import PageLine
+
+WORD_PAGES = 20
+"""The most pages whose words are read from a scanned PDF."""
 
 
 class PdfiumPages:
@@ -74,6 +80,50 @@ class PdfiumAttachments:
             return None
         finally:
             document.close()
+
+    def lines(self, path: Path) -> list[PageLine]:
+        """The lines of words on the pages; see :class:`euterpes.core.ports.PdfAttachments`."""
+        document = _open(path)
+        try:
+            found: list[PageLine] = []
+            for index in range(min(len(document), WORD_PAGES)):
+                found += _page_lines(document[index], below=float(index))
+            return found
+        finally:
+            document.close()
+
+
+def _page_lines(page: pdfium.PdfPage, below: float) -> list[PageLine]:
+    """A page's words, line by line; ``below`` is added to their height, a page at a time."""
+    width, height = page.get_size()
+    text = page.get_textpage()
+    rows: dict[int, list[tuple[float, float, str, float]]] = {}
+    try:
+        for index in range(text.count_chars()):
+            char = text.get_text_range(index, 1)
+            if not char or not (char.isprintable() or char == " "):
+                continue  # music glyphs of a font without letters come as control codes
+            left, bottom, right, _top = text.get_charbox(index, loose=True)
+            size = pdfium_c.FPDFText_GetFontSize(text.raw, index)
+            rows.setdefault(round(bottom / 3), []).append((left, right, char, size))
+    finally:
+        text.close()
+        page.close()
+    found = []
+    for key, chars in rows.items():
+        chars.sort()
+        words = " ".join("".join(c for _l, _r, c, _s in chars).split())
+        if words:
+            found.append(
+                PageLine(
+                    words,
+                    max(size for _l, _r, _c, size in chars),
+                    chars[0][0] / width,
+                    max(r for _l, r, _c, _s in chars) / width,
+                    below + 1.0 - key * 3 / height,
+                )
+            )
+    return found
 
 
 def _open(path: Path) -> pdfium.PdfDocument:

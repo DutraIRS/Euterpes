@@ -91,5 +91,5 @@ def test_a_double_click_on_the_title_opens_the_dialog(opening, qt):
 
 def test_the_dialog_asks_for_the_dedication_too(qt):
     dialog = TitlesDialog({"title": "Song"})
-    assert list(dialog.fields) == ["dedication", "title", "subtitle", "composer"]
+    assert list(dialog.fields) == ["dedication", "title", "subtitle", "composer", "opus"]
     assert dialog.fields["dedication"].text() == ""

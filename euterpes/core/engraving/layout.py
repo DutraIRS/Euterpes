@@ -516,16 +516,22 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
         y = y + size * DESCENT + options.title_gap + SUBTITLE_SIZE * ASCENT
         size = SUBTITLE_SIZE
         items.append(Text(middle, y, subtitle, SUBTITLE_SIZE, Anchor.CENTRE))
-    composer = score.header_field("composer")
+    composer, opus = score.header_field("composer"), score.header_field("opus")
+    right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
     if composer:
-        right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
         y = y + size * DESCENT + options.subtitle_gap + COMPOSER_SIZE * ASCENT
+        size = COMPOSER_SIZE
         picture = _field_picture(score, "composer", right, Anchor.CENTRE)
         if picture is None:
             items.append(Text(right, y, composer, COMPOSER_SIZE, Anchor.RIGHT))
-            return items
-        foot = y - COMPOSER_SIZE * ASCENT - options.subtitle_gap  # the foot of the titles
-        items += _pictured_composer(score, options, picture, composer, right, (middle, foot, y))
+        else:
+            foot = y - COMPOSER_SIZE * ASCENT - options.subtitle_gap  # the foot of the titles
+            items += _pictured_composer(score, options, picture, composer, right, (middle, foot, y))
+            y = max(item.y for item in items if isinstance(item, Text))
+    if opus:  # the catalogue number stands under the composer, or in the composer's place
+        gap = OPUS_GAP if composer else options.subtitle_gap
+        y = y + size * DESCENT + gap + COMPOSER_SIZE * ASCENT
+        items.append(Text(right, y, opus, COMPOSER_SIZE, Anchor.RIGHT))
     return items
 
 
@@ -571,6 +577,9 @@ def _width(words: str, size: float, options: LayoutOptions) -> float:
         return options.text_width(words, size)
     return len(words) * LETTER_WIDTH * size
 
+
+OPUS_GAP = 0.2
+"""The room between the composer's name and the catalogue number under it."""
 
 PICTURE_RATIO = 0.75
 """A picture's width per unit of height when it cannot be measured."""

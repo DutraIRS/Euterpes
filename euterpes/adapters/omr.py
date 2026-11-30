@@ -27,6 +27,10 @@ def _candidates() -> list[Path]:
     return found
 
 
+SWITCHES = ("smallHeads", "smallBeams")
+"""What Audiveris reads only when asked; without these, grace notes come out wrong."""
+
+
 class AudiverisEngine:
     """An ``OmrEngine`` that runs Audiveris in batch mode."""
 
@@ -58,7 +62,10 @@ class AudiverisEngine:
         program = self.find()
         if program is None:
             raise RuntimeError("Audiveris is not installed")
-        command = [str(program), "-batch", "-export", "-output", str(out_dir), "--", str(page)]
+        command = [str(program), "-batch"]
+        for name in SWITCHES:
+            command += ["-constant", f"org.audiveris.omr.sheet.ProcessingSwitches.{name}=true"]
+        command += ["-export", "-output", str(out_dir), "--", str(page)]
         try:
             finished = subprocess.run(
                 command, capture_output=True, timeout=TIMEOUT_SECONDS, check=False

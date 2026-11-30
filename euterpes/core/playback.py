@@ -202,7 +202,8 @@ def _staff_notes(
     loudness = _Loudness(staff, score)
     pedalled = bool(pedals.sustain or pedals.sostenuto)
     for voice in staff.voices:
-        for sound in _sounds(voice, staff):
+        trilled = _under_trills(voice)
+        for sound in _sounds(voice, staff, trilled):
             velocity = _softened(sound.event.onset, loudness.at(sound.event), pedals)
             for section in timeline.sections_playing(sound.event.onset):
                 start, end = _times(sound, section, timeline)
@@ -211,8 +212,8 @@ def _staff_notes(
                     held = _held_until(sound.event.onset, written_end, pedals)
                     if held != written_end:
                         end = max(end, timeline.seconds_in(section, held))
-                trilled = _under_trill(voice, sound)
-                for begin, stop, pitch in _ornamented(sound, start, end, trilled):
+                lined = sound.event.id in trilled
+                for begin, stop, pitch in _ornamented(sound, start, end, lined):
                     yield PlayedNote(
                         begin,
                         stop,
@@ -224,16 +225,17 @@ def _staff_notes(
                     )
 
 
-def _under_trill(voice: Voice, sound: _Sound) -> bool:
-    """Whether a trill line runs over a sound's note."""
+def _under_trills(voice: Voice) -> set[int]:
+    """The ids of the events a trill line runs over."""
+    found: set[int] = set()
     running = False
     for event in voice.events:
         running = running or "start" in event.trill_span
-        if event.id == sound.event.id:
-            return running
+        if running:
+            found.add(event.id)
         if "stop" in event.trill_span:
             running = False
-    return False
+    return found
 
 
 def _ornamented(
@@ -283,7 +285,7 @@ def _neighbours(staff: Staff, event: Event, pitch: Pitch) -> tuple[int, int]:
     return below.midi, above.midi
 
 
-def _sounds(voice: Voice, staff: Staff) -> Iterator[_Sound]:
+def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
     """The sounds of one voice: one per pitch, ties joined, rests and skips silent."""
     events = voice.events
     consumed: set[tuple[int, int]] = set()
@@ -295,6 +297,9 @@ def _sounds(voice: Voice, staff: Staff) -> Iterator[_Sound]:
             yield from (_Sound(event, note.pitch.midi, Fraction(0), rank) for note in event.notes)
             continue
         rolled = "arpeggio" in event.articulations
+        decorated = event.id in trilled or any(
+            name == "trill" or name in _ORNAMENTS for name in event.articulations
+        )
         upward = sorted(note.pitch.midi for note in event.notes)
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
@@ -304,7 +309,7 @@ def _sounds(voice: Voice, staff: Staff) -> Iterator[_Sound]:
                     note.pitch.midi,
                     length,
                     rolled=upward.index(note.pitch.midi) if rolled else 0,
-                    neighbours=_neighbours(staff, event, note.pitch),
+                    neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
                 )
 
 

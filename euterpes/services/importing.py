@@ -17,6 +17,7 @@ from pathlib import Path
 
 from euterpes.core import carrier
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
+from euterpes.core.importers.scanned import PageLine, tidy
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener
 from euterpes.core.recording import MAX_SECONDS
 from euterpes.core.transcription import transcribe
@@ -172,6 +173,15 @@ class Importer:
             raise ImportFailedError(f"{path.name} holds no LilyPond music")
         return tuple(_with_version(fragment) for fragment in fragments)
 
+    def _words(self, path: Path) -> list[PageLine]:
+        """The lines of words a PDF holds as text, first page first; none for a picture."""
+        if self._pdfs is None or path.suffix.lower() != ".pdf":
+            return []
+        try:
+            return self._pdfs.lines(path)
+        except OSError:
+            return []  # the engine has read the music: its words are a help, not a need
+
     def _scan(self, path: Path) -> Imported:
         engine = self._engine
         if engine is None or not engine.available():
@@ -179,7 +189,8 @@ class Importer:
         with tempfile.TemporaryDirectory(prefix="euterpes-scan-") as folder:
             try:
                 found = engine.recognise(path, Path(folder))
-                text = write_score(read_musicxml(found.read_bytes()))
+                score = tidy(read_musicxml(found.read_bytes()), self._words(path))
+                text = write_score(score)
             except (RuntimeError, ValueError, OSError) as error:
                 raise ImportFailedError(
                     f"{engine.name} could not read {path.name}: {error}"
