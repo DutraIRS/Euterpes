@@ -8,7 +8,6 @@ folder, so your own preferences and library are untouched, and no sound is made.
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import shutil
@@ -64,21 +63,8 @@ def demo_library() -> Path:
     return root
 
 
-def demo_sessions() -> None:
-    """A fortnight of tuning sessions for the tuner's history chart."""
-    sessions = [
-        {
-            "date": f"2026-11-{day:02d}",
-            "readings": 400,
-            "minutes": 4 + day % 4,
-            "mean_cents": -3 + day * 0.15,
-            "spread_cents": 9 - day * 0.4,
-            "in_tune_share": min(0.38 + day * 0.035, 0.92),
-            "drift_per_minute": -2 + day * 0.1,
-        }
-        for day in range(1, 15)
-    ]
-    settings.put(settings.TUNER_SESSIONS, json.dumps(sessions))
+def demo_tuner() -> None:
+    """The tuner shows the violin's strings (no history is kept: nothing is stored per session)."""
     settings.put(settings.TUNER_INSTRUMENT, "violin")
 
 
@@ -135,6 +121,14 @@ def shoot(app: QApplication, out: Path, mode: str) -> None:
         window.grab().save(str(out / f"{name}-{mode}.png"))
 
     window.show_page(WRITE)
+    tabs = window.ribbon.ribbon.tabs
+    for index in range(tabs.count()):
+        if tabs.tabText(index) == "Instruments":
+            tabs.setCurrentIndex(index)
+    settle(app)
+    window.grab().save(str(out / f"composition-{mode}.png"))
+    tabs.setCurrentIndex(0)
+
     window.tutorial.begin()
     settle(app)
     window.grab().save(str(out / f"tutorial-{mode}.png"))
@@ -154,7 +148,7 @@ def main() -> None:
     settings.put(settings.LIBRARY_AUDIO, 99)  # no audio to render for the pictures
     settings.put(settings.TUTORIAL_STATE, "declined")
     settings.put(settings.UPDATE_CHECK, False)
-    demo_sessions()
+    demo_tuner()
     for mode in ("light", "dark"):
         shoot(app, out, mode)
     shutil.rmtree(TMP, ignore_errors=True)

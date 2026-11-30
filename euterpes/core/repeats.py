@@ -123,14 +123,23 @@ def volta_numbers(label: str) -> list[int]:
     return numbers
 
 
-def from_signs(bars: Sequence[Bar], voltas: Sequence[Volta]) -> list[Repeat]:
+def from_signs(
+    bars: Sequence[Bar],
+    voltas: Sequence[Volta],
+    inner: Sequence[tuple[Fraction, Barline]] = (),
+) -> list[Repeat]:
     """The repeats that repeat signs and volta brackets show, in order.
+
+    The signs are those at the ends of ``bars`` and the ``inner`` ones, inside a bar.
 
     A repeat runs from the last start sign (or the end of the repeat before it) to an end sign.
     A volta closing at that end sign is its first ending; the voltas that follow on from it are
     the others. The passes are the most a label names, and at least two.
     """
-    signs = sorted((bar.end, bar.barline) for bar in bars if bar.barline in _CLOSING | _OPENING)
+    written = [(bar.end, bar.barline) for bar in bars] + list(inner)
+    signs = sorted(
+        (item for item in written if item[1] in _CLOSING | _OPENING), key=lambda item: item[0]
+    )
     ordered = sorted(voltas, key=lambda volta: volta.start)
     found: list[Repeat] = []
     start = Fraction(0)

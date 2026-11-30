@@ -487,6 +487,8 @@ class Score:
         play_order: The sections in the order they are played. A piece without repeats has one
             section that covers it. A repeated passage appears twice.
         voltas: Alternative endings.
+        inner_signs: Repeat signs that fall inside a bar, where no bar line can carry them,
+            as in a piece with a pickup whose repeat ends before the last beat is full.
         header: The fields of the LilyPond header, such as ``("title", "Minuet")``.
         lyrics: The lines of lyrics, as written, in text order.
     """
@@ -498,6 +500,7 @@ class Score:
     bars: tuple[Bar, ...] = ()
     play_order: tuple[Section, ...] = ()
     voltas: tuple[Volta, ...] = ()
+    inner_signs: tuple[tuple[Fraction, Barline], ...] = ()
     header: tuple[tuple[str, str], ...] = ()
     lyrics: tuple[LyricLine, ...] = ()
     paragraphs: tuple[Paragraph, ...] = ()

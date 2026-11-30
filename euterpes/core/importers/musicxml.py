@@ -21,6 +21,7 @@ from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.importers.fit import Grid, fitted, grid
 from euterpes.core.importers.notate import pieces
+from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
     Barline,
@@ -92,7 +93,6 @@ _NOTATIONS = {
     "notations/slide[@type='start']": "glissando",
 }
 """The marks outside ``articulations``, by where MusicXML writes them."""
-_DYNAMICS = frozenset({"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "sf", "sfz", "fp"})
 
 TEMPO_SYSTEMS = frozenset({"only-top", "also-top"})
 """A direction marked for the top of the system: a tempo, whose words are the tempo's."""
@@ -348,6 +348,8 @@ class _Reader:
         self._times: dict[Fraction, TimeSignature] = {}
         self._tempos: dict[Fraction, TempoMark] = {}
         self._barlines: dict[Fraction, Barline] = {}
+        self._inner: dict[Fraction, Barline] = {}
+        """Repeat signs inside a bar, by position."""
         self._pickup: Fraction | None = None
         self._length = Fraction(0)
         self._next_id = 0
@@ -406,6 +408,8 @@ class _Reader:
                 position = (
                     position + step if child.tag == "forward" else max(position - step, start)
                 )
+            elif child.tag == "barline" and child.get("location") == "middle":
+                self._inner_sign(child, position)
             elif child.tag == "barline":
                 self._barline(child, start)
             else:
@@ -597,8 +601,9 @@ class _Reader:
         _marks_of_direction(element, staff, state)
         for dynamics in element.findall("direction-type/dynamics"):
             for mark in dynamics:
-                if mark.tag in _DYNAMICS:
-                    state.pending_dynamic[staff] = mark.tag
+                name = (mark.text or "").strip() if mark.tag == "other-dynamics" else mark.tag
+                if name in DYNAMICS:
+                    state.pending_dynamic[staff] = name
         words = element.findall("direction-type/words")
         metronome = element.find("direction-type/metronome")
         sound = element.find("sound")
@@ -639,6 +644,17 @@ class _Reader:
             closing = self._barlines.get(start) in (Barline.REPEAT_END, Barline.REPEAT_END_START)
             self._barlines[start] = Barline.REPEAT_END_START if closing else Barline.REPEAT_START
 
+    def _inner_sign(self, element: ElementTree.Element, position: Fraction) -> None:
+        """A repeat sign inside a bar."""
+        repeat = element.find("repeat")
+        if repeat is None:
+            return
+        backward = repeat.get("direction") == "backward"
+        sign = Barline.REPEAT_END if backward else Barline.REPEAT_START
+        if self._inner.get(position, sign) is not sign:
+            sign = Barline.REPEAT_END_START  # one ends where the next begins
+        self._inner[position] = sign
+
     @staticmethod
     def _measure_end_signs(measure: ElementTree.Element, end: Fraction) -> dict[Fraction, Barline]:
         for barline in measure.findall("barline"):
@@ -659,6 +675,7 @@ class _Reader:
         length = self._length
         bars = build_bars(changes, length, self._pickup, self._barlines)
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
+        inner = tuple(sorted(self._inner.items()))
         self._place_spacers([bar.end for bar in bars])
         staves: list[Staff] = []
         groups: list[StaffGroup] = []
@@ -675,8 +692,9 @@ class _Reader:
             times=changes,
             tempos=tuple(mark for _, mark in sorted(self._tempos.items())),
             bars=bars,
-            play_order=play_order(from_signs(bars, voltas), length),
+            play_order=play_order(from_signs(bars, voltas, inner), length),
             voltas=voltas,
+            inner_signs=inner,
             header=header,
         )
 
@@ -845,4 +863,7 @@ def _articulations(element: ElementTree.Element) -> tuple[str, ...]:
         if mark.tag in _ARTICULATIONS
     ]
     found += [name for path, name in _NOTATIONS.items() if element.find(path) is not None]
+    others = element.findall("notations/ornaments/other-ornament")
+    names = [(mark.text or "").strip() for mark in others]
+    found += [name for name in names if name in ARTICULATIONS]
     return tuple(found)

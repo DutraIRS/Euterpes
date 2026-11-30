@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Euterpes on Android – Euterpes documentation</title><meta name="description" content="Euterpes runs on Android tablets and phones through Chaquopy, which embeds Python in a normal Android app: native Kotlin and Jetpack Compose screens, laid out as the desktop&#x27;s, dri"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css"><script src="../site.js"></script><script src="../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/docs/android.html"></head><body><div><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Main"><ul class="nav"><li><a href="../#features">Features</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Docs</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donate</a></li><li><a class="nav-cta" href="../#download">Download</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Languages</span></summary><ul class="lang-switch-panel" aria-label="Languages"><li><a href="android.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../pt-br/docs/index.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Theme" title="Theme" data-label="Theme" data-system="System" data-light="Light" data-dark="Dark"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Theme</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donate"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donate</span></a><a class="hbtn cta" href="../#download">Download</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Features</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Docs</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentation"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentation</span><span class="docs-menu-current">Euterpes on Android</span></span></summary><ul><li><a href="index.html">Overview</a></li><li><a href="tutorial.html">Tutorial: first 30 minutes</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="writing.html">Writing in text and on the staff</a></li><li><a href="score-text.html">Score text</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="practice.html">Practice</a></li><li><a href="tuner.html">Tuner</a></li><li><a href="library.html">Library</a></li><li><a href="composition.html">Composition</a></li><li><a href="import-export.html">Import and export</a></li><li><a href="command-line.html">Command line</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a></li><li><a href="faq.html">FAQ</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li><li><a href="android.html" aria-current="page">Euterpes on Android</a></li><li><a href="lilypond.html">LilyPond engraving</a></li><li><a href="recording.html">Recording into notation</a></li><li><a href="soundfonts.html">Your own soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentation</h2><ul><li><a href="index.html">Overview</a></li><li><a href="tutorial.html">Tutorial: first 30 minutes</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="writing.html">Writing in text and on the staff</a></li><li><a href="score-text.html">Score text</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="practice.html">Practice</a></li><li><a href="tuner.html">Tuner</a></li><li><a href="library.html">Library</a></li><li><a href="composition.html">Composition</a></li><li><a href="import-export.html">Import and export</a></li><li><a href="command-line.html">Command line</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a></li><li><a href="faq.html">FAQ</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li><li><a href="android.html" aria-current="page">Euterpes on Android</a></li><li><a href="lilypond.html">LilyPond engraving</a></li><li><a href="recording.html">Recording into notation</a></li><li><a href="soundfonts.html">Your own soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="euterpes-on-android">Euterpes on Android</h1>
+<p>Euterpes runs on Android tablets and phones through <strong>Chaquopy</strong>, which embeds Python in a normal Android
+app: native Kotlin and Jetpack Compose screens, laid out as the desktop's, drive the same Python
+core the desktop uses through the Qt-free facade <a href="https://github.com/DutraIRS/Euterpes/blob/main/euterpes/mobile.py"><code>euterpes.mobile</code></a>. Why:
+<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/adr/007-android-with-chaquopy.md">ADR 7</a>.</p>
+<h2 id="status-alpha-tablets-first-phones-begun">Status (alpha, tablets first, phones begun)</h2>
+<p>Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 23 November 2026:</p>
+<ul>
+<li><strong>The window</strong> as the desktop's: the rail of pages (Donate and Options at its foot), the page,
+and the bottom bar (play, stop, tempo from 25 to 200 %, the metronome, the bar and time, sound).</li>
+<li><strong>Write:</strong> the ribbon (Write, Marks, Score and View tabs; New, Open, Save, Import, Record and
+Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
+score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
+scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
+program's theme, as on the desktop.</li>
+<li><strong>Editing, as on the desktop:</strong> tap a note to choose it (it turns the accent colour), then a
+symbol of the ribbon: the Write tab's note values, rests and accidentals, Pitch (up or down a
+step or an octave), <em>Add a note</em> (C to B after the chosen one) and the clipboard; the Marks tab's
+articulations, ornaments, dynamics, hairpins and words; the Score tab's tempo, repeats, pedal,
+clefs, keys (<em>Another key…</em> lists all thirty) and metres. A long press names a symbol. The
+commands are the desktop's own (<code>euterpes/core/lilypond/commands.py</code>). Undo and Redo stay at
+the top whatever the tab. The text panel is editable too: the score follows once typing pauses.</li>
+<li><strong>Edit or read:</strong> <em>Edit</em> (beside Undo) switches between choosing notes with a tap and reading
+the score: out of Edit, one finger moves the music any way and flings it on, two pinch, a
+double tap zooms in or back to the sheet's width, and nothing is chosen. A phone shows the
+ribbon's tabs only in Edit.</li>
+<li><strong>New and Save</strong>, as on the desktop: New starts from the desktop's short melody; a bundled
+piece opens as a copy, so its first Save asks for a title and keeps it as the player's own
+under <em>My Scores</em> in the library (its pictures with it), and later saves write back there. A
+star before the title marks unsaved changes, and New or opening a piece asks first whether to
+save them.</li>
+<li><strong>Export</strong>, the desktop's list, each asking where with Android's file picker: PDF on A4
+sheets with 2 cm margins and page numbers, one tall PNG or SVG picture (the SVG carries the
+music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
+desktop's additive synthesiser, carried into Kotlin in <code>Rendering.kt</code>), MusicXML and a copy
+of the LilyPond text. MP3 is listed but says why it cannot be written: Android has no MP3
+encoder.</li>
+<li><strong>Library:</strong> the bundled pieces, copied into the app's storage on first start, as the
+desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.</li>
+<li><strong>Metronome:</strong> the desktop's pendulum. Drag the stick to set the tempo (silent while held,
+beating from where it is let go), tap it to stop; 30 to 250 a minute, beats per bar, accent,
+tap tempo. It is the same metronome as the bottom bar's, where a small pendulum swings while
+it ticks, on whatever page.</li>
+<li><strong>Tuner:</strong> listening, as the desktop's: the YIN pitch tracker (euterpes/dsp/pitch.py, in
+Kotlin in <code>Listening.kt</code>) finds the note played and the needle shows its cents, against the
+nearest note or the chosen one; and the reference tone, held or struck, for each instrument's
+strings or any note, with A4 from 400 to 480 Hz. Android asks for the microphone the first
+time; nothing heard is kept.</li>
+<li><strong>The microphone's global mute</strong> in the bottom bar, as on the desktop: muted, nothing listens.</li>
+<li><strong>Options</strong>, a page as on the desktop: the six themes, the picture's delay behind the sound
+(0 to 500 ms: the cursor and every view of the beat wait for the sound, set by ear with the
+metronome ticking), Donate, and what the program is.</li>
+<li><strong>Views of the beat</strong>, as on the desktop: besides the pendulum, a bar of beats, a swinging
+ball and a circle (Metronome page, <em>View</em>); a tap on them starts and stops the metronome.</li>
+<li><strong>The icon</strong> is adaptive, made from the desktop's drawing (<code>tools/lyre.svg</code>) by
+<code>tools/make_icon.py</code>: the launcher masks it to its own shape, and themed icons tint the lyre.</li>
+<li><strong>Phones</strong> (portrait first; one app, which takes the phone's layout on a screen narrower than
+600 dp or lower than 480 dp, and switches at once when a tablet turns or a phone unfolds):
+Write, Practice, Composition, Library and Options (≡) along the bottom, the Tuner and the
+Metronome opening from the bar of controls; a slim top bar with the page's name (the
+score's title on Write), Edit, Undo, Redo, the text and the file commands;
+the ribbon's tabs along the foot of Write, each opening its groups in a panel over the bar,
+the score still in sight to tap notes in; the text in place of the score; and the score
+engraved on paper 100 mm wide, so the staff keeps a readable size and the music reflows to
+the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo (its menu holds
+the metronome's switch), the microphone and sound stay in sight. The Library sets the details
+under the tree; the Metronome's and Tuner's controls wrap.</li>
+</ul>
+<p>Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing several notes at
+once, Practice, Composition, the desktop's
+soundfonts (playback uses Android's General MIDI synthesiser), MP3, the tuner's
+chart and session summary, import, scroll and follow modes, translations, and a phone
+on its side laid out for landscape
+(see <a href="https://github.com/DutraIRS/Euterpes/blob/main/android/PHONES.md">phones</a>).</p>
+<h2 id="building">Building</h2>
+<p>The Gradle project lives in <code>android/</code>.</p>
+<ul>
+<li>Open <code>android/</code> in Android Studio, or run <code>gradlew assembleDebug</code> there with a JDK 17 or newer
+and the Android SDK (API 35). On Windows, for example:
+<code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> then <code>gradlew assembleDebug</code>.</li>
+<li>The build copies the repository's <code>euterpes</code> package into the app, without <code>ui/</code>, the desktop
+adapters and the command line, and the Bravura font and the icon as Android resources.</li>
+<li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> puts it on a device or
+emulator. To try a tablet layout on a phone emulator: <code>adb shell wm size 2560x1600</code> and
+<code>adb shell wm density 320</code> (undo with <code>wm size reset</code> and <code>wm density reset</code>, which brings
+back the phone's layout while the app runs).</li>
+</ul>
+<h2 id="where-the-code-lives">Where the code lives</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The facade Kotlin calls (library, engraving, MIDI, metronome, tuner)</td>
+<td><code>euterpes/mobile.py</code></td>
+</tr>
+<tr>
+<td>The page layout shared with the desktop's page view</td>
+<td><code>euterpes/core/engraving/pages.py</code></td>
+</tr>
+<tr>
+<td>Android paths (<code>IS_ANDROID</code>, the app's private folder)</td>
+<td><code>euterpes/paths.py</code></td>
+</tr>
+<tr>
+<td>The window: rail, bottom bar, Options; which layout</td>
+<td><code>android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt</code></td>
+</tr>
+<tr>
+<td>A phone's window: top bar, pages along the bottom, controls</td>
+<td><code>Phone.kt</code></td>
+</tr>
+<tr>
+<td>Pages</td>
+<td><code>WritePage.kt</code>, <code>LibraryPage.kt</code>, <code>MetronomePage.kt</code>, <code>TunerPage.kt</code></td>
+</tr>
+<tr>
+<td>The score's drawing and the cursor</td>
+<td><code>ScoreView.kt</code>, <code>Engraving.kt</code></td>
+</tr>
+<tr>
+<td>State and calls to Python</td>
+<td><code>AppState.kt</code>, <code>Python.kt</code></td>
+</tr>
+<tr>
+<td>Sound: playback, clicks, the tone</td>
+<td><code>Player.kt</code>, <code>Sound.kt</code></td>
+</tr>
+<tr>
+<td>Listening: the microphone and the YIN pitch tracker</td>
+<td><code>Listening.kt</code> (tests in <code>app/src/test/</code>)</td>
+</tr>
+<tr>
+<td>Export: PDF and PNG drawing, glyph outlines for SVG; WAV rendering</td>
+<td><code>Exports.kt</code>, <code>Rendering.kt</code></td>
+</tr>
+<tr>
+<td>The SVG writer (shared core)</td>
+<td><code>euterpes/core/engraving/svg.py</code></td>
+</tr>
+<tr>
+<td>Colours and widgets copied from the desktop</td>
+<td><code>Theme.kt</code>, <code>Widgets.kt</code></td>
+</tr>
+<tr>
+<td>Facade tests</td>
+<td><code>tests/test_mobile.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-footer">Found a mistake? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/android.md">Edit this page on GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · public domain (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentation</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Donate</a></li></ul></div><ul class="nav lang-row" aria-label="Languages"><li><a href="android.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../pt-br/docs/index.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

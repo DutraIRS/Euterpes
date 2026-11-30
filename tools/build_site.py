@@ -45,8 +45,9 @@ DOCS = ROOT / "docs"
 WEBSITE = ROOT / "website"
 TOOLS = ROOT / "tools"
 BLOB = f"{REPO_URL}/blob/main/"
-OLD_FOLDERS = ("pt_BR", "zh_CN")
-"""Language folders of earlier builds, removed so no stale pages stay behind."""
+OLD_FOLDERS = ("pt_BR", "zh_CN", "zh-cn", "ar", "de", "es", "fr", "it", "ja", "ko", "ru")
+"""Language folders not built now (or of earlier builds), removed so no stale pages stay behind.
+"""
 
 
 def slugify(text: str) -> str:

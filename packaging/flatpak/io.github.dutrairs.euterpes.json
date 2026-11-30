@@ -18,21 +18,39 @@
       "name": "euterpes",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 -m pip install --no-index --find-links=. --prefix=${FLATPAK_DEST} -r requirements.txt",
-        "python3 -m PyInstaller --noconfirm --clean packaging/euterpes.spec",
-        "install -Dm755 dist/Euterpes/Euterpes ${FLATPAK_DEST}/bin/Euterpes",
-        "install -Dm755 dist/Euterpes/euterpes-cli ${FLATPAK_DEST}/bin/euterpes-cli",
-        "cp -r dist/Euterpes/_internal ${FLATPAK_DEST}/bin/_internal",
-        "install -Dm644 euterpes/resources/icon-256.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/io.github.dutrairs.euterpes.png",
-        "install -Dm644 website/assets/lyre.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.dutrairs.euterpes.svg",
-        "install -Dm644 packaging/io.github.dutrairs.euterpes.desktop ${FLATPAK_DEST}/share/applications/io.github.dutrairs.euterpes.desktop",
-        "install -Dm644 packaging/io.github.dutrairs.euterpes.metainfo.xml ${FLATPAK_DEST}/share/metainfo/io.github.dutrairs.euterpes.metainfo.xml",
-        "ln -s Euterpes ${FLATPAK_DEST}/bin/euterpes"
+        "install -d ${FLATPAK_DEST}/lib/euterpes ${FLATPAK_DEST}/bin",
+        "cp -r Euterpes/. ${FLATPAK_DEST}/lib/euterpes/",
+        "ln -s ../lib/euterpes/Euterpes ${FLATPAK_DEST}/bin/Euterpes",
+        "ln -s ../lib/euterpes/euterpes-cli ${FLATPAK_DEST}/bin/euterpes-cli",
+        "ln -s Euterpes ${FLATPAK_DEST}/bin/euterpes",
+        "install -Dm644 icon-256.png ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/io.github.dutrairs.euterpes.png",
+        "install -Dm644 lyre.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.dutrairs.euterpes.svg",
+        "install -Dm644 io.github.dutrairs.euterpes.desktop ${FLATPAK_DEST}/share/applications/io.github.dutrairs.euterpes.desktop",
+        "install -Dm644 io.github.dutrairs.euterpes.metainfo.xml ${FLATPAK_DEST}/share/metainfo/io.github.dutrairs.euterpes.metainfo.xml"
       ],
       "sources": [
         {
           "type": "dir",
-          "path": ".."
+          "path": "../../dist/Euterpes",
+          "dest": "Euterpes"
+        },
+        {
+          "type": "file",
+          "path": "../../euterpes/resources/icon-256.png",
+          "dest-filename": "icon-256.png"
+        },
+        {
+          "type": "file",
+          "path": "../../website/assets/lyre.svg",
+          "dest-filename": "lyre.svg"
+        },
+        {
+          "type": "file",
+          "path": "../io.github.dutrairs.euterpes.desktop"
+        },
+        {
+          "type": "file",
+          "path": "../io.github.dutrairs.euterpes.metainfo.xml"
         }
       ]
     }

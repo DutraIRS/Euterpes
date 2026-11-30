@@ -13,7 +13,19 @@
 2. The installer asks which soundfont to download, if any, and where to keep your **library** of pieces (*Documents\Euterpes\Library* unless you choose another folder); see [The library](library.md#choose-where-it-lives). A silent install takes `/LIBRARY=<folder>` and `/SOUNDFONT=light|standard|best|none`.
 3. The installer can also make a desktop icon and associate `.ly` files with Euterpes, so a double-click opens them. Euterpes keeps one window: a file opened while it runs goes to that window, which asks to save your changes first and comes to the front.
 
-On Linux, install **Euterpes-Linux-amd64.deb** on Debian or Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), or unpack **Euterpes-Linux-x86_64.tar.gz** anywhere and run `Euterpes/Euterpes`. Sound needs PortAudio (`libportaudio2`), which the .deb installs; for print-quality engraving, `sudo apt install lilypond`.
+Every package is on the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest), each with its SHA-256 checksum in `SHA256SUMS.txt`:
+
+| Package | For | How |
+|---|---|---|
+| **Euterpes-Setup.exe** | Windows 10 and 11, 64-bit | Run it. It asks about the soundfont and the library, as above. |
+| **Euterpes-Portable.zip** | Windows, without installing | Unzip it anywhere and run `Euterpes.exe`. Settings and logs go to `%LOCALAPPDATA%\Euterpes`, as with the installer, and it asks where the library is kept the first time. |
+| **Microsoft Store** | Windows | Get it from the Store, once it is listed there; the Store keeps it up to date. |
+| **Euterpes-Linux-amd64.deb** | Debian and Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
+| **Euterpes-Linux-x86_64.tar.gz** | Any 64-bit Linux | Unpack it anywhere and run `Euterpes/Euterpes`. |
+| **Euterpes-Linux-x86_64.flatpak** | Any Linux with Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, then `flatpak run io.github.dutrairs.euterpes` |
+| **Snap Store** | Any Linux with snapd | `sudo snap install euterpes`, once it is published. |
+
+Sound needs PortAudio (`libportaudio2`), which the .deb installs; for print-quality engraving, `sudo apt install lilypond`. The Flatpak can read your home folder and uses the sound devices; the snap asks for the same through its interface plugs.
 
 Euterpes needs no account and no internet.
 

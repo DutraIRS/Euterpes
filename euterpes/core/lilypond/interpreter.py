@@ -712,6 +712,7 @@ class _Interpreter:
             bars=bars,
             play_order=sections,
             voltas=voltas,
+            inner_signs=_inside_bars(signs, bars),
             header=tuple(header.items()),
             lyrics=lyrics,
         )
@@ -806,6 +807,14 @@ def _note(pitch: Pitch, node: NoteNode, index: int) -> Note:
         if written.finger is not None
         else (after[index] if index < len(after) else None),
     )
+
+
+def _inside_bars(
+    signs: dict[Fraction, Barline], bars: tuple[Bar, ...]
+) -> tuple[tuple[Fraction, Barline], ...]:
+    """The repeat signs that fall where no bar ends."""
+    ends = {bar.end for bar in bars}
+    return tuple((at, sign) for at, sign in sorted(signs.items()) if at not in ends)
 
 
 def _combined(old: Barline | None, new: Barline) -> Barline:

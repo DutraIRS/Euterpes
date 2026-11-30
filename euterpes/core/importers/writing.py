@@ -193,6 +193,14 @@ class _VoiceWriter:
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
         self._gap = "r" if directives and not _spacers_only(voice) else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers."""
+        self._others = [
+            (event.onset, event.end)
+            for other in staff.voices
+            if other is not voice
+            for event in other.events
+            if event.kind is not EventKind.SKIP
+        ]
+        """When the staff's other voices have notes or rests."""
 
     def lines(self) -> list[str]:
         """The text of the voice."""
@@ -212,15 +220,15 @@ class _VoiceWriter:
                 continue
             self._write_event(event)
             index += 1
+        self._emit_marks(self.score.length)  # those after the last note, each where it stands
         self._fill(self.score.length)
-        self._emit_marks(self.score.length)
         if self._line:
             self._lines.append(" ".join(self._line))
         return self._lines
 
     def _marks(self) -> list[tuple[Fraction, int, str]]:
         """Changes to write, by position: repeats, time, key, clef, tempo and bar lines."""
-        repeats = from_signs(self.score.bars, self.score.voltas)
+        repeats = from_signs(self.score.bars, self.score.voltas, self.score.inner_signs)
         found = _repeat_marks(repeats)
         signs = {position for repeat in repeats for position in repeat.barlines()}
         if self.directives:
@@ -266,10 +274,12 @@ class _VoiceWriter:
             start = _plain_after(start, end, tuplet.ratio)
             end = max(_plain_before(end, start, tuplet.ratio), start)
             self._bracketed(start, tuplet)
-        word = self._gap
         for piece in pieces(self._cursor, end - self._cursor, self._bar_lines):
-            self._word(word, piece.duration)
-            self._advance(piece.onset + piece.length)
+            until = piece.onset + piece.length
+            # No rest is printed beside another voice's music: that silence is a skip.
+            covered = any(onset < until and piece.onset < stop for onset, stop in self._others)
+            self._word("s" if covered else self._gap, piece.duration)
+            self._advance(until)
         self._cursor = end
         if tuplet is not None:
             self._bracketed(position, tuplet)

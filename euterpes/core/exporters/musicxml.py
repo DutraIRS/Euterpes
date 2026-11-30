@@ -89,6 +89,8 @@ _TECHNICAL = {
     "open": "open-string",
     "snappizzicato": "snap-pizzicato",
 }
+_NAMED = frozenset({*_ARTICULATIONS, *_ORNAMENTS, *_TECHNICAL, "fermata", "arpeggio", "glissando"})
+"""The marks MusicXML has an element for."""
 _DYNAMICS = frozenset(
     {"pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff"}
     | {"sf", "sfp", "sfpp", "fp", "rf", "rfz", "sfz", "sffz", "fz", "n"}
@@ -349,6 +351,7 @@ class _Part:
                 lane.add(self._index(event.onset), event.onset, 1, event)
         self._place_changes()
         self._place_spacer_marks()
+        self._place_inner_signs(score.inner_signs)
         if lead:
             self._place_tempos(score.tempos)
 
@@ -407,6 +410,19 @@ class _Part:
                     attributes = Element("attributes")
                     self._attribute(attributes, number, kind, value)
                     lane.add(index, position, 0, attributes)
+
+    def _place_inner_signs(self, signs: Sequence[tuple[Fraction, Barline]]) -> None:
+        """Repeat signs inside a bar, as bar lines in the middle of its measure."""
+        if signs and not self._lanes:
+            self._lanes.append(_Lane(1, "1", []))
+        for position, sign in signs:
+            for signs_of, direction in ((_BACKWARD, "backward"), (_FORWARD, "forward")):
+                if sign in signs_of:
+                    barline = Element("barline", location="middle")
+                    style = "light-heavy" if direction == "backward" else "heavy-light"
+                    _text(barline, "bar-style", style)
+                    SubElement(barline, "repeat", direction=direction)
+                    self._lanes[0].add(self._index(position), position, 0, barline)
 
     def _place_tempos(self, tempos: Sequence[TempoMark]) -> None:
         if not self._lanes and tempos:
@@ -746,11 +762,15 @@ def _marks(
     )
     for group, tags in groups:
         written = [tags[name] for name in names if name in tags]
-        trembles = group == "ornaments" and event.tremolo
-        if written or trembles:
+        ornaments = group == "ornaments"
+        others = [name for name in names if name not in _NAMED] if ornaments else []
+        trembles = ornaments and event.tremolo
+        if written or others or trembles:
             container = SubElement(notations, group)
             for tag in written:
                 SubElement(container, tag)
+            for name in others:  # no element of their own: by their LilyPond name
+                _text(container, "other-ornament", name)
             if trembles:
                 strokes = event.duration.tremolo_strokes(event.tremolo)
                 SubElement(container, "tremolo", type="single").text = str(strokes)

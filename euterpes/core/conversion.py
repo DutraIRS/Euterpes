@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from euterpes.core.model import Clef, Score
+from euterpes.core.model import Barline, Clef, GroupKind, Score
 from euterpes.core.text import N_
 
 PICTURES = frozenset({"pdf", "png", "jpg", "svg"})
@@ -97,6 +97,37 @@ FEATURES: tuple[Feature, ...] = (
         lambda score: any(len(staff.voices) > 1 for staff in score.staves),
     ),
     Feature(
+        "fingerings",
+        N_("the fingerings"),
+        _any_event(lambda event: any(note.finger is not None for note in event.notes)),
+    ),
+    Feature(
+        "ottava",
+        N_("the 8va and 8vb signs (the notes keep their sound)"),
+        _any_event(lambda event: bool(event.ottava)),
+    ),
+    Feature(
+        "trill_lines",
+        N_("the wavy lines of long trills"),
+        _any_event(lambda event: bool(event.trill_span)),
+    ),
+    Feature("tremolos", N_("the tremolo strokes"), _any_event(lambda event: bool(event.tremolo))),
+    Feature(
+        "stems",
+        N_("the stem directions you set"),
+        _any_event(lambda event: bool(event.stem)),
+    ),
+    Feature(
+        "brackets",
+        N_("the brackets joining staves"),
+        lambda score: any(group.kind is GroupKind.BRACKET for group in score.groups),
+    ),
+    Feature(
+        "barlines",
+        N_("the double and final bar lines"),
+        lambda score: any(bar.barline in (Barline.DOUBLE, Barline.FINAL) for bar in score.bars),
+    ),
+    Feature(
         "repeats",
         N_("the repeats, which are written out in full"),
         lambda score: bool(score.voltas) or len(score.play_order) > 1,
@@ -108,7 +139,8 @@ _ALL = frozenset(feature.key for feature in FEATURES)
 
 KEEPS: dict[str, frozenset[str]] = {
     "ly": _ALL,
-    "musicxml": _ALL - {"text", "paragraphs", "pictures"},
+    "musicxml": _ALL
+    - {"text", "paragraphs", "pictures", "ottava", "trill_lines", "stems", "brackets"},
     "midi": frozenset({"lyrics", "dynamics"}),
     **{form: _ALL - {"text"} for form in PICTURES},
     **{form: frozenset() for form in RECORDINGS},

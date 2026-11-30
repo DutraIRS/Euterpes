@@ -119,6 +119,12 @@ class MidiFile:
     track_names: dict[int, str] = field(default_factory=dict)
     lyrics: list[tuple[int, int, str]] = field(default_factory=list)
     """Each lyric event as its track, its tick and its text."""
+    tempos: dict[int, float] = field(default_factory=dict)
+    """The tempo from each tick that sets one; ``tempo`` is the first the file names."""
+    times: dict[int, TimeSignature] = field(default_factory=dict)
+    """The time signature from each tick that sets one."""
+    keys: dict[int, Key] = field(default_factory=dict)
+    """The key from each tick that sets one; ``fifths`` and ``minor`` are the first."""
 
 
 def read_midi(data: bytes, grid: Fraction = GRID) -> Score:
@@ -220,13 +226,19 @@ class _Track:
 
     def _meta(self, kind: int, data: bytes) -> None:
         into = self._into
-        if kind == 0x51 and len(data) == 3 and into.tempo is None:
-            into.tempo = 60_000_000 / max(int.from_bytes(data, "big"), 1)
-        elif kind == 0x58 and len(data) >= 2 and into.time is None and data[0]:
-            into.time = TimeSignature(data[0], 2 ** data[1])
+        if kind == 0x51 and len(data) == 3:
+            tempo = 60_000_000 / max(int.from_bytes(data, "big"), 1)
+            into.tempos[self._tick] = tempo
+            into.tempo = tempo if into.tempo is None else into.tempo
+        elif kind == 0x58 and len(data) >= 2 and data[0]:
+            time = TimeSignature(data[0], 2 ** data[1])
+            into.times[self._tick] = time
+            into.time = time if into.time is None else into.time
         elif kind == 0x59 and len(data) == 2:
-            into.fifths = int.from_bytes(data[:1], "big", signed=True)
-            into.minor = bool(data[1])
+            fifths = int.from_bytes(data[:1], "big", signed=True)
+            if not into.keys:
+                into.fifths, into.minor = fifths, bool(data[1])
+            into.keys[self._tick] = Key(fifths, "minor" if data[1] else "major")
         elif kind == 0x03 and self._number == 0 and not into.name:
             into.name = _decoded(data)
         elif kind == 0x03:
@@ -250,6 +262,8 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
     """
     time = midi.time or TimeSignature(4, 4)
     key = Key(midi.fifths, "minor" if midi.minor else "major")
+    keys = tuple(KeyChange(at, new) for at, new in _changes(midi.keys, key, midi, grid))
+    metres = _changes(midi.times, time, midi, grid)
     hands = [
         (hand, _chords(hand, midi.ticks_per_beat, grid, flats=midi.fifths < 0))
         for part in _parts(midi.notes)
@@ -258,8 +272,9 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
     end = max(
         (chord.onset + chord.length for _, chords in hands for chord in chords), default=Fraction(0)
     )
-    length = _whole_bars(end, time.bar_length)
-    times = (TimeChange(Fraction(0), time),)
+    times = tuple(TimeChange(at, new) for at, new in metres if at < end or not at)
+    since = times[-1].position
+    length = since + _whole_bars(end - since, times[-1].time.bar_length)
     bars = build_bars(times, length)
     lines = [bar.end for bar in bars]
     counter = iter(range(1_000_000_000))
@@ -269,12 +284,18 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
             "",
             (Voice(0, _sung(tuple(_notated(chords, lines, counter)), hand, midi, grid)),),
             (ClefChange(Fraction(0), _clef(hand)),),
-            (KeyChange(Fraction(0), key),),
+            keys,
             instrument=_track_name(hand, hands, midi),
         )
         for number, (hand, chords) in enumerate(hands)
     )
-    tempo = (TempoMark(Fraction(0), Fraction(1, 4), round(midi.tempo)),) if midi.tempo else ()
+    first = round(midi.tempo) if midi.tempo else None
+    changed: dict[int, int | None] = {tick: round(rate) for tick, rate in midi.tempos.items()}
+    tempo = tuple(
+        TempoMark(at, Fraction(1, 4), rate)
+        for at, rate in _changes(changed, first, midi, grid)
+        if rate and (at < length or not at)
+    )
     return Score(
         staves=staves,
         groups=_piano_groups(midi.notes),
@@ -284,6 +305,20 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
         play_order=(Section(Fraction(0), length),) if length else (),
         header=(("title", midi.name),) if midi.name else (),
     )
+
+
+def _changes[T](
+    found: dict[int, T], first: T, midi: MidiFile, grid: Fraction
+) -> list[tuple[Fraction, T]]:
+    """A setting's value from the start and each place on the grid where it changes."""
+    placed = {Fraction(0): first}
+    for tick, value in sorted(found.items()):
+        placed[round(Fraction(tick, midi.ticks_per_beat * 4) / grid) * grid] = value
+    changes: list[tuple[Fraction, T]] = []
+    for at, value in sorted(placed.items(), key=lambda item: item[0]):
+        if not changes or changes[-1][1] != value:
+            changes.append((at, value))
+    return changes
 
 
 def _track_name(

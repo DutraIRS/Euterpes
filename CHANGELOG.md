@@ -8,6 +8,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Every download on the website, as ZettelApp lists them**: the installer, the portable zip,
+  the .deb, the portable .tar.gz and a Flatpak bundle, with the Microsoft Store and the Snap
+  Store added once their listings exist. The release workflow now builds the Linux packages,
+  the Flatpak and the snap, and publishes them with the Windows files and SHA-256 checksums.
+- **The website shows English and Portuguese only** until the other translations are finished;
+  their catalogues stay in the repository.
+
 - **Reading scans needs nothing installed.** Audiveris 5.7.1 and the data it reads English
   words with come inside the Windows and Linux packages, so instrument names are read too.
 - **Importing in the background.** The window of a scan or recording being read shows how far
@@ -46,6 +53,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **The screenshots tool** no longer asks for the tuner's history, which is no longer kept; the
+  composition picture shows the Instruments tab.
 - Scans of several pages are read side by side, in about half the time; a page that fails
   that way is read again by itself.
 - A scan with a misread bar no longer pushes every later bar out of place: each bar is held to

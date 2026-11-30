@@ -771,7 +771,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:763"
+   "euterpes/core/lilypond/interpreter.py:764"
   ]
  },
  "Bar of beats": {
@@ -5359,6 +5359,12 @@
    "euterpes/ui/window_menus.py:176"
   ]
  },
+ "the 8va and 8vb signs (the notes keep their sound)": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:106"
+  ]
+ },
  "The adventure is paused. Resume it any time from Help ▸ {title}.": {
   "plural": null,
   "where": [
@@ -5381,6 +5387,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:173"
+  ]
+ },
+ "the brackets joining staves": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:122"
   ]
  },
  "The chord has this note already": {
@@ -5419,6 +5431,12 @@
    "euterpes/ui/tutorial.py:145"
   ]
  },
+ "the double and final bar lines": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:127"
+  ]
+ },
  "the dynamics and hairpins": {
   "plural": null,
   "where": [
@@ -5435,6 +5453,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:157"
+  ]
+ },
+ "the fingerings": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:101"
   ]
  },
  "The fork hums, and your string hums with it, true as sunlight.": {
@@ -5689,7 +5713,7 @@
  "the repeats, which are written out in full": {
   "plural": null,
   "where": [
-   "euterpes/core/conversion.py:101"
+   "euterpes/core/conversion.py:132"
   ]
  },
  "The Rivers of Time": {
@@ -5794,6 +5818,12 @@
    "euterpes/ui/tutorial.py:205"
   ]
  },
+ "the stem directions you set": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:117"
+  ]
+ },
  "The Stepping Stones of the Styx": {
   "plural": null,
   "where": [
@@ -5848,6 +5878,12 @@
    "euterpes/ui/colour_choices.py:60"
   ]
  },
+ "the tremolo strokes": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:114"
+  ]
+ },
  "The Tuner is in the rail on the left (Ctrl+3). Play tone sounds the note you pick.": {
   "plural": null,
   "where": [
@@ -5864,6 +5900,12 @@
   "plural": null,
   "where": [
    "euterpes/core/conversion.py:96"
+  ]
+ },
+ "the wavy lines of long trills": {
+  "plural": null,
+  "where": [
+   "euterpes/core/conversion.py:111"
   ]
  },
  "The whole score": {

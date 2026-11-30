@@ -1,9 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Writing music – Euterpes documentation</title><meta name="description" content="A score in Euterpes is a LilyPond .ly text file. You write it in two ways, side by side on the Write page: in the text, and on the staff. Both change the same text, so you can swit"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css"><script src="../site.js"></script><script src="../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/docs/writing.html"></head><body><div><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Main"><ul class="nav"><li><a href="../#features">Features</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Docs</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donate</a></li><li><a class="nav-cta" href="../#download">Download</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Languages</span></summary><ul class="lang-switch-panel" aria-label="Languages"><li><a href="writing.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../ar/docs/index.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../de/docs/index.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../es/docs/index.html" lang="es" hreflang="es">Español</a></li><li><a href="../fr/docs/index.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../it/docs/index.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../ja/docs/index.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../ko/docs/index.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../pt-br/docs/index.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../ru/docs/index.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../zh-cn/docs/index.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Theme" title="Theme" data-label="Theme" data-system="System" data-light="Light" data-dark="Dark"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Theme</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donate"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donate</span></a><a class="hbtn cta" href="../#download">Download</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Features</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Docs</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentation"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentation</span><span class="docs-menu-current">Writing in text and on the staff</span></span></summary><ul><li><a href="index.html">Overview</a></li><li><a href="tutorial.html">Tutorial: first 30 minutes</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="writing.html" aria-current="page">Writing in text and on the staff</a></li><li><a href="score-text.html">Score text</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="practice.html">Practice</a></li><li><a href="tuner.html">Tuner</a></li><li><a href="library.html">Library</a></li><li><a href="composition.html">Composition</a></li><li><a href="import-export.html">Import and export</a></li><li><a href="command-line.html">Command line</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a></li><li><a href="faq.html">FAQ</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li><li><a href="lilypond.html">LilyPond engraving</a></li><li><a href="recording.html">Recording into notation</a></li><li><a href="soundfonts.html">Your own soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentation</h2><ul><li><a href="index.html">Overview</a></li><li><a href="tutorial.html">Tutorial: first 30 minutes</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="writing.html" aria-current="page">Writing in text and on the staff</a></li><li><a href="score-text.html">Score text</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="practice.html">Practice</a></li><li><a href="tuner.html">Tuner</a></li><li><a href="library.html">Library</a></li><li><a href="composition.html">Composition</a></li><li><a href="import-export.html">Import and export</a></li><li><a href="command-line.html">Command line</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a></li><li><a href="faq.html">FAQ</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li><li><a href="lilypond.html">LilyPond engraving</a></li><li><a href="recording.html">Recording into notation</a></li><li><a href="soundfonts.html">Your own soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="writing-music">Writing music</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Writing music – Euterpes documentation</title><meta name="description" content="A score in Euterpes is a LilyPond .ly text file. You write it in two ways, side by side on the Write page: in the text, and on the staff. Both change the same text, so you can swit"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../assets/favicon.png"><link rel="stylesheet" href="../style.css"><script src="../site.js"></script><script src="../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/docs/writing.html"></head><body><div><a class="skip" href="#content">Skip to content</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Main"><ul class="nav"><li><a href="../#features">Features</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Docs</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donate</a></li><li><a class="nav-cta" href="../#download">Download</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Languages</span></summary><ul class="lang-switch-panel" aria-label="Languages"><li><a href="writing.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../pt-br/docs/index.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Theme" title="Theme" data-label="Theme" data-system="System" data-light="Light" data-dark="Dark"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Theme</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donate"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donate</span></a><a class="hbtn cta" href="../#download">Download</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Features</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Docs</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentation"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentation</span><span class="docs-menu-current">Writing in text and on the staff</span></span></summary><ul><li><a href="index.html">Overview</a></li><li><a href="tutorial.html">Tutorial: first 30 minutes</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="writing.html" aria-current="page">Writing in text and on the staff</a></li><li><a href="score-text.html">Score text</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="practice.html">Practice</a></li><li><a href="tuner.html">Tuner</a></li><li><a href="library.html">Library</a></li><li><a href="composition.html">Composition</a></li><li><a href="import-export.html">Import and export</a></li><li><a href="command-line.html">Command line</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a></li><li><a href="faq.html">FAQ</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li><li><a href="android.html">Euterpes on Android</a></li><li><a href="lilypond.html">LilyPond engraving</a></li><li><a href="recording.html">Recording into notation</a></li><li><a href="soundfonts.html">Your own soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentation</h2><ul><li><a href="index.html">Overview</a></li><li><a href="tutorial.html">Tutorial: first 30 minutes</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="writing.html" aria-current="page">Writing in text and on the staff</a></li><li><a href="score-text.html">Score text</a></li><li><a href="playback.html">Playback and metronome</a></li><li><a href="practice.html">Practice</a></li><li><a href="tuner.html">Tuner</a></li><li><a href="library.html">Library</a></li><li><a href="composition.html">Composition</a></li><li><a href="import-export.html">Import and export</a></li><li><a href="command-line.html">Command line</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Keyboard shortcuts</a></li><li><a href="faq.html">FAQ</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="development.html">Development</a></li><li><a href="android.html">Euterpes on Android</a></li><li><a href="lilypond.html">LilyPond engraving</a></li><li><a href="recording.html">Recording into notation</a></li><li><a href="soundfonts.html">Your own soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="writing-music">Writing music</h1>
 <p>A score in Euterpes is a LilyPond <code>.ly</code> text file. You write it in two ways, side by side on the <strong>Write</strong> page: in the text, and on the staff. Both change the same text, so you can switch whenever you like.</p>
 <p><img loading="lazy" src="../assets/screenshots/write-light.png" alt="The Write page" /></p>
 <h2 id="the-text-is-the-truth">The text is the truth</h2>
 <p>Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.</p>
-<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit at the right of the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
+<p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit just after the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
 <h2 id="writing-in-the-text">Writing in the text</h2>
 <p>Type LilyPond. A minimal score:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -21,6 +21,14 @@
 <p><strong>Text and staff together.</strong> Click a note on the staff and its text is selected. Move the text cursor and its note is highlighted.</p>
 <p><strong>Hiding the text.</strong> The button at the left of the toolbar, <strong>Ctrl+T</strong>, or the ribbon on the splitter slides the text away to the left and back, at the width you left it. <em>View ▸ Show the text</em> does the same. The text size is set in Options.</p>
 <h2 id="writing-on-the-staff">Writing on the staff</h2>
+<h3 id="read-and-edit">Read and Edit</h3>
+<p>A piece opens in <strong>Read</strong>: nothing you do on the staff changes it — not a click, not a drag, not a
+key. A click on a note moves where Play starts, so you can listen from there. Press <strong>E</strong> or the
+pencil button beside Undo to switch to <strong>Edit</strong>, where clicks select and the palette, the keys and
+drags change the score, and <strong>E</strong> again to return to Read. The playback cursor never moves in Edit,
+so it is never in the way. In Read a change you attempt says &quot;Press E to change the score&quot; in the
+bottom bar; clicking a tool that arms — a mark, an accidental, a duration, Move or a Bar mode —
+passes into Edit and arms there instead.</p>
 <h3 id="select">Select</h3>
 <ul>
 <li>Click a note or rest to select it. A click on a note also sounds it.</li>
@@ -29,7 +37,7 @@
 <li><strong>Ctrl+A</strong> selects every note and rest (<em>Edit ▸ Select all notes</em>).</li>
 <li>Click on bare staff, with no note value chosen in the palette, to deselect.</li>
 </ul>
-<p><strong>Where Play starts.</strong> While the music is stopped or paused, a click on a note, or on the bare staff when the click does not write a note (Select mode, or no note value chosen), moves the playback cursor there, and Play starts from it. The pointer shows what a click will do: a text cursor where it moves the playback cursor, a cross where it writes a note, the arrow over a note to select.</p>
+<p><strong>Where Play starts.</strong> In <strong>Read</strong>, while the music is stopped or paused, a click on a note or on the bare staff moves the playback cursor there, and Play starts from it. In <strong>Edit</strong> the cursor never moves: clicks select. The pointer shows what a click will do: a cross where it writes a note, the plain arrow everywhere else (over a note it selects; on the bare staff it moves the playback cursor in Read). The text cursor is for text you type, never the staff.</p>
 <h3 id="move">Move</h3>
 <ul>
 <li>Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.</li>
@@ -37,7 +45,16 @@
 <li>Drag a note <strong>sideways</strong> to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.</li>
 </ul>
 <h3 id="the-palette">The palette</h3>
-<p>The palette sits above the staff. Click a symbol to apply it to the selected notes, or drag it onto a note.</p>
+<p>The palette sits above the staff, in the tabs of the ribbon:</p>
+<ul>
+<li><strong>Write</strong>: the mouse mode (Write or Select), note values, rests, accidentals, the clipboard and words (lyrics).</li>
+<li><strong>Marks</strong>: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.</li>
+<li><strong>Score</strong>: how the piece is set up: clef, key, time, bars and titles.</li>
+<li><strong>Instruments</strong>: add an instrument's staff, check ranges, extract a part, and transpose.</li>
+<li><strong>View</strong>: zoom, how the score is shown, the pages and the text.</li>
+</ul>
+<p>New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.</p>
+<p>Click a symbol to arm it, then click the notes it goes on, or drag it onto a note. The same mark, words, emoji or rehearsal letter a second time takes it away. An accidental changes the one note of a chord you click. <strong>Lyrics</strong> and <strong>Chord</strong> work the same way: click the button, then a note, and type. A key, clef or metre may be dropped anywhere in a bar.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -64,15 +81,27 @@
 </tr>
 <tr>
 <td>Articulations</td>
-<td>staccato, accent, tenuto, marcato, fermata, trill</td>
+<td>staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long</td>
+</tr>
+<tr>
+<td>Ornaments</td>
+<td>trill, mordent, prall trill, turn, arpeggio. Playback plays their notes.</td>
+</tr>
+<tr>
+<td>Strings and winds</td>
+<td>down bow, up bow, harmonic, snap pizzicato, stopped, open</td>
+</tr>
+<tr>
+<td>Octave</td>
+<td>8va and 8vb: click the first note, then the last. The notes sound as before and are printed an octave away; the same again over the same notes takes the sign off.</td>
 </tr>
 <tr>
 <td>Dynamics</td>
-<td>pp, p, mp, mf, f, ff</td>
+<td>ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as <em>cresc.</em> and <em>dim.</em> with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For <em>p</em> &lt; <em>f</em>: select the notes, choose crescendo, then click the first note and choose <em>p</em>, and the last and choose <em>f</em>.</td>
 </tr>
 <tr>
 <td>Expression</td>
-<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, in italics at the selected note; <em>T</em> in Signs writes any other words</td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, in italics at the selected note; <em>T</em> in Signs writes any other words; its box, like the Titles box, has a <strong>☺</strong> button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text</td>
 </tr>
 <tr>
 <td>Tempo</td>
@@ -84,11 +113,35 @@
 </tr>
 <tr>
 <td>Pedal</td>
-<td>press the sustain pedal (<em>Ped.</em>), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands.</td>
+<td>press the sustain pedal (<em>Ped.</em>), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The <strong>sostenuto</strong> pedal (<em>Sost. Ped.</em>, and its lift) holds only the notes already sounding when it goes down. <strong>Una corda</strong> and <strong>tre corde</strong> put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others.</td>
+</tr>
+<tr>
+<td>Triplets and grace notes</td>
+<td><strong>Triplet</strong> splits a note into a triplet of the same length. The two grace note tools write one before a note, a step above it.</td>
+</tr>
+<tr>
+<td>Fingering</td>
+<td>numbers 0 to 5 above a note, set from the Marks tab's Fingering group on the clicked note; exchanged through MusicXML</td>
+</tr>
+<tr>
+<td>Glissando</td>
+<td>a line from a note to the next, played as a slide through the semitones between; set from the Marks tab</td>
+</tr>
+<tr>
+<td>Tremolo</td>
+<td>strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is still shown written out.</td>
+</tr>
+<tr>
+<td>Caesura and breath</td>
+<td>a caesura is drawn through the top line and heard as a beat of silence; a breath mark is heard as a short lift before the next note. Both are on the Marks tab.</td>
+</tr>
+<tr>
+<td>Bar lines</td>
+<td>double and final bar lines, written at the end of the clicked note's bar</td>
 </tr>
 <tr>
 <td>Clefs</td>
-<td>treble, bass, alto</td>
+<td>treble, tenor, bass, alto</td>
 </tr>
 <tr>
 <td>Metres</td>
@@ -131,14 +184,52 @@
 </tr>
 <tr>
 <td>Titles</td>
-<td><em>Score ▸ Titles</em>, or double-click the titles at the head of the page: the title, the subtitle and the composer, written into the <code>\header</code>. A picture over the composer's name stays. One Undo takes the change back.</td>
+<td><em>Score ▸ Titles</em>, or double-click the titles at the head of the page: the dedication, title, subtitle, composer and catalogue number (<em>Op.</em>, <em>BWV</em>), written into the <code>\header</code>. A picture over the composer's name stays. One Undo takes the change back.</td>
 </tr>
 </tbody>
 </table></div>
 <p>Each is one step for Undo, and no note outside the selection changes.</p>
 <p>All these are also in the <em>Edit</em> menu.</p>
+<h2 id="whole-bars">Whole bars</h2>
+<p>Arm a <strong>Bar</strong> tool (<em>Write ▸ Bars</em>): <strong>All staves</strong>, or <strong>This staff</strong> to move one staff's music alone. A <strong>⊕</strong> shows above every bar line (above each staff with <em>This staff</em>): click it to write an empty bar there. <strong>Drag</strong> a bar onto another to move it to that place. Click a bar to choose it; <strong>Shift</strong> and a click on another bar chooses every bar between, and dragging one of them moves them all. Then use <em>Bar actions</em> under the two tools, or the keys:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>To</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Insert an empty bar before it</td>
+<td><strong>Insert</strong></td>
+</tr>
+<tr>
+<td>Add an empty bar at the end</td>
+<td><em>Bar actions ▸ Add an empty bar at the end</em></td>
+</tr>
+<tr>
+<td>Duplicate it</td>
+<td><strong>Ctrl+D</strong></td>
+</tr>
+<tr>
+<td>Delete it</td>
+<td><strong>Delete</strong></td>
+</tr>
+<tr>
+<td>Empty it, leaving rests</td>
+<td><em>Bar actions ▸ Empty it: rests</em></td>
+</tr>
+<tr>
+<td>Move it earlier or later</td>
+<td><strong>Alt+Left</strong>, <strong>Alt+Right</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>On one staff, a bar inserted, duplicated or deleted moves that staff's later music, and rests fill the end of whichever staff comes up short. Signs written between bars, such as a change of key or a repeat sign, stay where they are when bars move. Each is one Undo.</p>
+<p>Every change is checked: unless each bar of each staff then holds exactly its notes, nothing is changed and the bottom bar says so. This happens with some music written in unusual ways, such as voices running across bar lines or <code>\parallelMusic</code>, and when a move would put a bar into one of another length. Change such bars in the text.</p>
 <h2 id="keys-metres-and-clefs">Keys, metres and clefs</h2>
-<p>Drag a clef or metre from the palette onto a note to put <code>\clef</code> or <code>\time</code> before it. For a new key, click a note and choose one in the Score tab's <strong>Key</strong> group (seven common keys, or <em>Another key…</em> for all thirty); it is written as <code>\key d \major</code> at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Score tab's <strong>Add instrument</strong> (<a href="composition.html">Composition</a>).</p>
+<p>Drag a clef or metre from the palette onto a note to put <code>\clef</code> or <code>\time</code> before it. For a new key, choose one in the Score tab's <strong>Key</strong> group and click a note (seven common keys, or <em>Another key…</em> for all thirty); it is written as <code>\key d \major</code> at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Instruments tab's <strong>Add instrument</strong> (<a href="composition.html">Composition</a>).</p>
 <h2 id="playing-as-you-write">Playing as you write</h2>
 <p>Play (<strong>Ctrl+Space</strong>) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.</p>
 <h2 id="the-pages-of-the-partiture">The pages of the partiture</h2>
@@ -148,4 +239,4 @@
 <p>The staff you edit is Euterpes' own quick engraving. If <a href="https://lilypond.org/">LilyPond</a> is installed, <em>Export</em> also offers PDF, PNG and SVG engraved by LilyPond, and a print preview. LilyPond is found in the usual places; if not, say where it is in Options. When LilyPond cannot engrave a score, a window shows what it said, with a <strong>Go to line</strong> button. See <a href="lilypond.html">LilyPond engraving</a>.</p>
 <h2 id="safety">Safety</h2>
 <p>LilyPond files can contain programs (Scheme). Euterpes' own reader does not run them, but LilyPond does when it engraves. Do not engrave a score from someone you do not trust unless you have read it.</p>
-<p class="doc-footer">Found a mistake? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/writing.md">Edit this page on GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · public domain (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentation</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Donate</a></li></ul></div><ul class="nav lang-row" aria-label="Languages"><li><a href="writing.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../ar/docs/index.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../de/docs/index.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../es/docs/index.html" lang="es" hreflang="es">Español</a></li><li><a href="../fr/docs/index.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../it/docs/index.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../ja/docs/index.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../ko/docs/index.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../pt-br/docs/index.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../ru/docs/index.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../zh-cn/docs/index.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<p class="doc-footer">Found a mistake? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/writing.md">Edit this page on GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · public domain (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentation</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Donate</a></li></ul></div><ul class="nav lang-row" aria-label="Languages"><li><a href="writing.html" lang="en" hreflang="en" aria-current="true">English</a></li><li><a href="../pt-br/docs/index.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

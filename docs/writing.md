@@ -91,7 +91,13 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
 | Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. |
-| Clefs | treble, bass, alto |
+| Triplets and grace notes | **Triplet** splits a note into a triplet of the same length. The two grace note tools write one before a note, a step above it. |
+| Fingering | numbers 0 to 5 above a note, set from the Marks tab's Fingering group on the clicked note; exchanged through MusicXML |
+| Glissando | a line from a note to the next, played as a slide through the semitones between; set from the Marks tab |
+| Tremolo | strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is still shown written out. |
+| Caesura and breath | a caesura is drawn through the top line and heard as a beat of silence; a breath mark is heard as a short lift before the next note. Both are on the Marks tab. |
+| Bar lines | double and final bar lines, written at the end of the clicked note's bar |
+| Clefs | treble, tenor, bass, alto |
 | Metres | 2/4, 3/4, 4/4, 6/8 |
 
 Choosing a note value changes the selected notes to it, and **new notes get that value**.

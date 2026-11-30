@@ -1,23 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ar/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/de/</loc></url>
+  <url><loc>https://dutrairs.github.io/Euterpes/docs/android.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/docs/architecture.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/docs/command-line.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/docs/composition.html</loc></url>
@@ -39,52 +22,7 @@
   <url><loc>https://dutrairs.github.io/Euterpes/docs/tuner.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/docs/tutorial.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/docs/writing.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/es/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/fr/</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/it/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ja/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ko/</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/pt-br/docs/architecture.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/pt-br/docs/development.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/pt-br/docs/faq.html</loc></url>
@@ -94,22 +32,4 @@
   <url><loc>https://dutrairs.github.io/Euterpes/pt-br/docs/score-text.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/pt-br/docs/tutorial.html</loc></url>
   <url><loc>https://dutrairs.github.io/Euterpes/pt-br/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/ru/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/architecture.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/development.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/faq.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/getting-started.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/playback.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/score-text.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/docs/tutorial.html</loc></url>
-  <url><loc>https://dutrairs.github.io/Euterpes/zh-cn/</loc></url>
 </urlset>

@@ -59,9 +59,11 @@ CSP = (
     "base-uri 'none'; form-action 'none'"
 )
 
-# Translated sites: folder -> (native name, HTML language, right-to-left, browser language
-# prefixes that redirect to it, locale code of docs/locales and tools/site_locales).
-LANGS = {
+# Every translation the site could have: folder -> (native name, HTML language, right-to-left,
+# browser language prefixes that redirect to it, locale code of docs/locales and
+# tools/site_locales). Only the ones in SHIPPED_LANGS are built: English and Portuguese, for
+# now (ROADMAP, Translations and docs). Add a folder back to SHIPPED_LANGS when its docs are done.
+ALL_LANGS = {
     "ar": ("العربية", "ar", True, ["ar"], "ar"),
     "de": ("Deutsch", "de", False, ["de"], "de"),
     "es": ("Español", "es", False, ["es"], "es"),
@@ -73,6 +75,8 @@ LANGS = {
     "ru": ("Русский", "ru", False, ["ru"], "ru"),
     "zh-cn": ("简体中文", "zh-CN", False, ["zh"], "zh_CN"),
 }
+SHIPPED_LANGS = ("pt-br",)
+LANGS = {folder: ALL_LANGS[folder] for folder in SHIPPED_LANGS}
 GLOBE_ICON = (
     '<svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" '
     'focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 '
@@ -509,6 +513,70 @@ def buttons(c: Ctx, extra_class: str = ""):
     )
 
 
+MS_STORE_URL = ""
+"""The Microsoft Store listing, once Partner Center has given one. Empty: no button."""
+SNAP_URL = ""
+"""The Snap Store page, once the snap is published (snapcraft.io/euterpes). Empty: no button."""
+DOWNLOADS = f"{RELEASES_URL}/download"
+"""Where the release workflow puts each file; the names carry no version."""
+
+
+def downloads(c: Ctx):
+    """Every way to get Euterpes, as ZettelApp lists them: Windows, then Linux."""
+    t = c.t
+
+    def button(label: str, href: str, primary: bool = False):
+        return h(
+            "a",
+            label,
+            class_="button primary" if primary else "button secondary",
+            href=href,
+            rel="noopener",
+        )
+
+    windows = [
+        button(t("download_exe"), f"{DOWNLOADS}/Euterpes-Setup.exe", primary=True),
+        button(t("download_zip"), f"{DOWNLOADS}/Euterpes-Portable.zip"),
+    ]
+    if MS_STORE_URL:
+        windows.insert(0, button(t("download_store"), MS_STORE_URL, primary=True))
+    linux = [
+        button(t("download_deb"), f"{DOWNLOADS}/Euterpes-Linux-amd64.deb"),
+        button(t("download_tar"), f"{DOWNLOADS}/Euterpes-Linux-x86_64.tar.gz"),
+        button(t("download_flatpak"), f"{DOWNLOADS}/Euterpes-Linux-x86_64.flatpak"),
+    ]
+    if SNAP_URL:
+        snap = h(
+            "p",
+            t("download_snap_label"),
+            h("code", "sudo snap install euterpes"),
+            " · ",
+            h("a", "snapcraft.io", href=SNAP_URL, rel="noopener"),
+            class_="fine",
+        )
+    else:
+        snap = h("p", t("download_snap_soon"), class_="fine")
+    return h(
+        "div",
+        h(
+            "div",
+            h("p", t("download_windows"), class_="eyebrow"),
+            h("div", windows, class_="actions"),
+            h("p", t("download_linux"), class_="eyebrow"),
+            h("div", linux, class_="actions"),
+            snap,
+            h(
+                "p",
+                t("download_checksums_note"),
+                " ",
+                h("a", t("all_releases"), href=RELEASES_URL, rel="noopener"),
+                class_="fine",
+            ),
+            class_="downloads",
+        ),
+    )
+
+
 def split(c: Ctx, name: str, reverse: bool, section_id: str | None = None):
     """A feature: text with three points beside a screenshot."""
     t = c.t
@@ -623,7 +691,7 @@ def landing_body(c: Ctx, targets, docs: dict[tuple[str, str], Doc]):
             h("h2", t("install_title"), class_="section-title"),
             h("p", t("install_lead"), class_="section-lead"),
             h("ol", [h("li", t(f"install_{n}")) for n in (1, 2, 3)], class_="steps"),
-            buttons(c),
+            downloads(c),
             h(
                 "p",
                 h(
