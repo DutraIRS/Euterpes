@@ -59,6 +59,10 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("value 5", "", N_("Thirty-second note (6)")),  # note32ndUp
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
             Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
+            Symbol("triplet", "", N_("Triplet: split the note in three")),  # tuplet3
+            # graceNoteAcciaccaturaStemUp, graceNoteAppoggiaturaStemUp
+            Symbol("acciaccatura", "", N_("Grace note with a slash, before the note")),
+            Symbol("appoggiatura", "", N_("Grace note, before the note")),
         ),
     ),
     SymbolGroup(
@@ -214,6 +218,9 @@ GROUPS: tuple[SymbolGroup, ...] = (
                 "1. 2.",
                 N_("Repeat with two endings: the last selected bar, then the bar after"),
             ),
+            # barlineDouble, barlineFinal
+            Symbol("barline ||", "", N_("Double bar line at the end of the bar")),
+            Symbol("barline |.", "", N_("Final bar line at the end of the bar")),
             Symbol("mark segno", "", N_("Segno")),  # segno
             Symbol("mark coda", "", N_("Coda")),  # coda
             Symbol(
@@ -254,6 +261,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("clef treble", "", N_("Treble clef")),  # gClef
             Symbol("clef bass", "", N_("Bass clef")),  # fClef
             Symbol("clef alto", "", N_("Alto clef")),  # cClef
+            Symbol("clef tenor", "ten.", N_("Tenor clef")),  # the alto's sign, a line higher
         ),
     ),
     SymbolGroup(

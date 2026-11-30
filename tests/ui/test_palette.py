@@ -36,6 +36,10 @@ SMUFL = {
     "mark caesura": 0xE4D1,  # caesura
     "tremolo 32": 0xE222,  # tremolo3
     "finger 1": 0xED11,  # fingering1
+    "triplet": 0xE883,  # tuplet3
+    "acciaccatura": 0xE560,  # graceNoteAcciaccaturaStemUp
+    "barline ||": 0xE031,  # barlineDouble
+    "barline |.": 0xE032,  # barlineFinal
     "dynamic mf": 0xE52D,  # dynamicMF
     "hairpin cresc": 0xE53E,  # dynamicCrescendoHairpin
     "hairpin dim": 0xE53F,  # dynamicDiminuendoHairpin

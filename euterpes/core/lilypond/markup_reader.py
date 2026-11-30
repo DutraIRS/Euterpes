@@ -50,6 +50,8 @@ _MARKUP_DEPTH = {
     TokenKind.CLOSE_SIMULTANEOUS: -1,
 }
 _MARKUP_SILENT = frozenset({*_MARKUP_DEPTH, TokenKind.SCHEME})
+_WORD_PIECES = frozenset({TokenKind.WORD, TokenKind.PUNCTUATION, TokenKind.NUMBER})
+"""The tokens an unquoted word of a markup may be read as: ``D.C.`` is four of them."""
 
 NOTE_SIGNS = {"0": "𝅝", "1": "𝅗𝅥", "2": "♩", "3": "♪"}
 """The note of a metronome mark in a markup (``\\note-by-number #2``), by its duration log."""
@@ -127,8 +129,23 @@ class MarkupReader(TokenReader):
                 TokenKind.SCHEME,
                 TokenKind.NUMBER,
             ):
-                self._take()
+                self._take_whole()
             return
+
+    def _take_whole(self) -> None:
+        """Take a token, and with a word the rest of it, written against it."""
+        if self._take().kind is TokenKind.WORD:
+            while self._word_goes_on():
+                self._take()
+
+    def _word_goes_on(self) -> bool:
+        """Whether the next token is more of the word just taken, as the dot of ``rit.``."""
+        following = self._peek()
+        return (
+            following is not None
+            and following.start == self._tokens[self._index - 1].end
+            and following.kind in _WORD_PIECES
+        )
 
     def _markup_words(self) -> tuple[str, bool, bool, bool] | None:
         """Read a markup for its words, and whether it asks for italics, bold or a box.
@@ -158,7 +175,7 @@ class MarkupReader(TokenReader):
                 else:
                     words.append(word)
                 end = token.end
-            if depth <= 0:
+            if depth <= 0 and not (token.kind in _WORD_PIECES and self._word_goes_on()):
                 break
         text = " ".join(word for word in words if word).replace("( ", "(").replace(" )", ")")
         if not text.strip():

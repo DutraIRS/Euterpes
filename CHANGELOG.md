@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Triplets, grace notes, bar lines and the tenor clef from the staff.** Triplet splits a note
+  into a triplet of the same length; the two grace note tools write one before a note, a step
+  above it; double and final bar lines go at the end of the clicked note's bar; the tenor clef
+  joins the other clefs.
 - **Fingering.** Numbers 0 to 5 (`c4-1`, `<c-1 e-3>`) are shown above their notes, set on the
   clicked note from the Marks tab's Fingering group, and exchanged through MusicXML.
 - **Glissando.** Read, drawn as a line to the next note, played as a slide through the
@@ -35,6 +39,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Words written without braces after `\markup`, such as `\markup \italic rit.` or
+  `\markup D.C.`, no longer report an error.
 - Giving a staff another instrument no longer drops the rest of its `\with` block, writes into
   the next staff's music when the staff is held in a variable, or doubles a transposition. It
   now sets the clef too, writes the note names in the file's language, works on music outside

@@ -8,8 +8,12 @@ from euterpes.core.duration import Duration
 from euterpes.core.lilypond.commands import altered
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
+    GRACE_KINDS,
+    add_grace,
     insert_command,
+    make_triplet,
     rest_of,
+    set_bar_line,
     set_duration,
     set_dynamic,
     set_pedal,
@@ -46,6 +50,8 @@ _PER_NOTE: dict[str, Callable[..., TextEdit]] = {
 }
 _STAMP_SINGLE: dict[str, Edit] = {
     "dot": (toggle_dot, ()),
+    "triplet": (make_triplet, ()),
+    **{kind: (add_grace, (kind,)) for kind in GRACE_KINDS},
 }
 """The armed tools of one word: the edit they make on a clicked note."""
 
@@ -69,6 +75,7 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
     "text": (toggle_text_mark, lambda _w, a: (a,)),
     "tremolo": (toggle_tremolo, lambda _w, a: (a,)),
     "finger": (toggle_finger, lambda _w, a: (a,)),
+    "barline": (set_bar_line, lambda _w, a: (a,)),
 }
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
@@ -76,7 +83,8 @@ SPANS = ("hairpin", "legato", "ottava")
 """The tools that mark a run of notes: armed, they take its first and last note."""
 
 _ARMABLE = _ALTERS | frozenset(
-    {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal"}
+    {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal", "triplet"}
+    | set(GRACE_KINDS)
 )
 _ARMABLE_WORDS = frozenset(
     {
@@ -93,6 +101,7 @@ _ARMABLE_WORDS = frozenset(
         "ottava",
         "tremolo",
         "finger",
+        "barline",
     }
 )
 _SWEEPABLE_WORDS = frozenset({"mark", "dynamic", "text", "pedal", "value", "tremolo", "finger"})

@@ -717,6 +717,85 @@ def insert_after(
     return _settle(document, [edit], {event_id}, span.end, skip=1)
 
 
+def make_triplet(document: Document, event_id: int) -> TextEdit:
+    r"""Split a note or rest into a triplet of the same length: the note, then two rests.
+
+    ``c4`` becomes ``\tuplet 3/2 { c8 r8 r8 }``, so the bar stays full.
+
+    Raises:
+        EditError: If the event is dotted, a grace note, in a tuplet already, a whole bar's
+            rest, too short to split, or not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    plain = event.kind in (EventKind.NOTE, EventKind.REST) and not event.grace
+    shape = event.duration
+    if not plain or event.tuplets or shape.dots or shape.multiplier != 1 or shape.log2 >= 7:
+        raise EditError(N_("Only a plain note or rest, outside a tuplet, makes a triplet"))
+    value = duration_text(Duration(shape.log2 + 1))
+    written = syntax.duration_span.start if syntax.duration_span else syntax.duration_at
+    first = document.text[span.start : written] + value
+    first += document.text[_duration_end(syntax) : span.end]
+    opening = "\\tuplet 3/2 { "
+    words = f"{opening}{first} r{value} r{value} }}"
+    edit = (span.start, span.end, words)
+    return _settle(document, [edit], {event_id}, span.start, skip=len(opening))
+
+
+GRACE_KINDS = ("acciaccatura", "appoggiatura")
+
+
+def add_grace(document: Document, event_id: int, kind: str) -> TextEdit:
+    r"""Write a grace note before a note, a step above it: ``\acciaccatura d8 c4``.
+
+    The grace note is then moved to its pitch like any note.
+
+    Raises:
+        EditError: If the event is not a note written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or event.grace or kind not in GRACE_KINDS:
+        raise EditError(N_("A grace note goes before a note"))
+    top = max((note.pitch for note in event.notes), key=lambda pitch: pitch.diatonic)
+    above = top.diatonic + 1
+    key = next(
+        staff.key_at(event.onset)
+        for staff in document.score.staves
+        for voice in staff.voices
+        if event in voice.events
+    )
+    pitch = Pitch.from_diatonic(above, key.alteration(above % 7))
+    words = f"\\{kind} {_spelled(pitch, syntax, syntax.reference)}8 "
+    edit = (span.start, span.start, words)
+    return _settle(document, [edit], set(), span.start, skip=len(words))
+
+
+_BAR_LINE = re.compile(r'\s*\\bar\s*"([^"]*)"')
+
+
+def set_bar_line(document: Document, event_id: int, sign: str) -> TextEdit:
+    r"""End the bar of a note with a bar line (``||``, ``|.``); the same again takes it away.
+
+    Raises:
+        EditError: If the note is not written on its own, or the bar's last note is not.
+    """
+    event, _syntax, _span = _event(document, event_id)
+    bar = document.score.bar_at(event.onset)
+    voice = next(
+        voice for staff in document.score.staves for voice in staff.voices if event in voice.events
+    )
+    assert bar is not None
+    last = [e for e in voice.events if e.onset < bar.end and e.span is not None][-1]
+    _last, _written_as, span = _event(document, last.id)
+    found = _BAR_LINE.match(document.text, span.end)
+    if found is None:
+        edit = (span.end, span.end, f' \\bar "{sign}"')
+    elif found.group(1) == sign:
+        edit = (found.start(), found.end(), "")
+    else:
+        edit = (found.start(1), found.end(1), sign)
+    return _settle(document, [edit], set(), _span.start)
+
+
 def add_to_chord(document: Document, event_id: int, pitch: Pitch) -> TextEdit:
     """Add a pitch to a note, making it a chord, or to a chord.
 

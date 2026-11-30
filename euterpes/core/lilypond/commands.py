@@ -15,8 +15,10 @@ from euterpes.core.duration import Duration
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
+    GRACE_KINDS,
     Clip,
     EditError,
+    add_grace,
     clips_text,
     copy_events,
     delete_many,
@@ -24,11 +26,13 @@ from euterpes.core.lilypond.note_edits import (
     insert_after,
     insert_command,
     make_repeat,
+    make_triplet,
     move,
     move_many,
     paste_after,
     rest_of,
     set_alteration,
+    set_bar_line,
     set_duration,
     set_dynamic,
     set_pedal,
@@ -89,6 +93,9 @@ def per_note(command: str) -> tuple[Make, tuple[object, ...]] | None:
     if command in REMINDERS:
         return toggle_reminder, (REMINDERS[command],)
     found: dict[str, tuple[Make, tuple[object, ...]]] = {
+        "triplet": (make_triplet, ()),
+        **{kind: (add_grace, (kind,)) for kind in GRACE_KINDS},
+        "barline": (set_bar_line, (argument,)),
         "dot": (toggle_dot, ()),
         "tie": (toggle_mark, ("tie",)),
         "value": (set_duration, (Duration(int(argument)),) if argument.isdigit() else ()),

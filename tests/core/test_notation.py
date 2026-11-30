@@ -12,10 +12,14 @@ from euterpes.core.importers.writing import write_score as write_lilypond
 from euterpes.core.lilypond import parse
 from euterpes.core.lilypond.note_edits import (
     EditError,
+    add_grace,
+    make_triplet,
+    set_bar_line,
     toggle_finger,
     toggle_mark,
     toggle_tremolo,
 )
+from euterpes.core.model import Barline
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 
@@ -80,6 +84,54 @@ def test_the_staff_writes_a_caesura_and_takes_it_away():
 def test_breath_marks_and_caesuras_survive_musicxml():
     again = _again(r"{ c''4\breathe d''4\caesura e''2 }")
     assert _marks(again) == [("breathe",), ("caesura",), ()]
+
+
+@pytest.mark.parametrize(
+    ("text", "event", "written"),
+    [
+        ("{ c''4 d''4 e''2 }", 0, r"{ \tuplet 3/2 { c''8 r8 r8 } d''4 e''2 }"),
+        ("{ c''2 d''2 }", 1, r"{ c''2 \tuplet 3/2 { d''4 r4 r4 } }"),
+        (r"{ c''4\f d'' e''2 }", 0, r"{ \tuplet 3/2 { c''8\f r8 r8 } d''4 e''2 }"),
+    ],
+)
+def test_a_triplet_splits_a_note_and_the_bar_stays_full(text, event, written):
+    changed = make_triplet(parse(text), event).apply(text)
+    assert changed == written
+    assert _score(changed).length == _score(text).length
+
+
+def test_a_dotted_note_makes_no_triplet():
+    with pytest.raises(EditError):
+        make_triplet(parse("{ c''4. d''8 }"), 0)
+
+
+@pytest.mark.parametrize("text", ["{ c''4 e''4 }", r"\relative c'' { c4 e g2 }"])
+@pytest.mark.parametrize("kind", ["acciaccatura", "appoggiatura"])
+def test_a_grace_note_goes_before_a_note_and_leaves_the_others(text, kind):
+    changed = add_grace(parse(text), 1, kind).apply(text)
+    before = [(e.length, e.notes[0].pitch.midi) for e in _score(text).events()]
+    events = list(_score(changed).events())
+    graces = [e for e in events if e.grace]
+    assert f"\\{kind}" in changed and len(graces) == 1
+    assert graces[0].notes[0].pitch.diatonic == events[2].notes[0].pitch.diatonic + 1
+    assert [(e.length, e.notes[0].pitch.midi) for e in events if not e.grace] == before
+
+
+def test_a_bar_line_ends_the_bar_of_the_note_changes_and_goes():
+    text = "{ c''2 d''2 e''1 }"
+    double = set_bar_line(parse(text), 0, "||").apply(text)
+    assert double == "{ c''2 d''2 \\bar \"||\" e''1 }"
+    assert _score(double).bars[0].barline is Barline.DOUBLE
+    final = set_bar_line(parse(double), 1, "|.").apply(double)
+    assert _score(final).bars[0].barline is Barline.FINAL
+    assert set_bar_line(parse(final), 0, "|.").apply(final) == text
+
+
+@pytest.mark.parametrize("music", [r"c''4^\markup \italic rit. d''", r"c''4_\markup D.C. d''"])
+def test_a_markup_word_keeps_its_dots_without_braces(music):
+    score = _score("{ " + music + " }")
+    words = next(iter(score.events())).texts[0].text
+    assert words.endswith(".")
 
 
 def _fingers(score) -> list[list[int | None]]:
