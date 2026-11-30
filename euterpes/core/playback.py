@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 from euterpes.core.model import Event, EventKind, GroupKind, Score, Staff, Voice
+from euterpes.core.pitch import Pitch
 from euterpes.core.timing import Timeline
 
 VELOCITIES = {"ppp": 20, "pp": 33, "p": 49, "mp": 64, "mf": 80, "f": 96, "ff": 112, "fff": 127}
@@ -25,8 +26,29 @@ ACCENTS = {"sf": 115, "sfz": 115, "fp": 100}
 DEFAULT_VELOCITY = VELOCITIES["mf"]
 """The loudness of music before its first dynamic."""
 
-LENGTH_FACTORS = {"staccato": 0.5, "staccatissimo": 0.25}
+LENGTH_FACTORS = {"staccato": 0.5, "staccatissimo": 0.25, "portato": 0.75}
 """How much of its written length a detached note sounds."""
+
+STRESS = {"accent": 16, "marcato": 24}
+"""How much louder a stressed note sounds, added to its velocity."""
+
+HAIRPIN_STEP = 24
+"""How far a hairpin changes the velocity when no dynamic says where it ends."""
+
+ORNAMENT_SECONDS = 0.075
+"""How long each quick note of a trill, mordent or turn sounds."""
+
+ARPEGGIO_SECONDS = 0.04
+"""How long after the note below it each note of an arpeggio starts."""
+
+_ORNAMENTS = {
+    "mordent": (0, -1),
+    "prall": (0, 1),
+    "prallprall": (0, 1, 0, 1),
+    "turn": (1, 0, -1),
+    "reverseturn": (-1, 0, 1),
+}
+"""The quick notes an ornament plays before the written one, in steps of the key."""
 
 GRACE_SECONDS = 0.07
 """How long a grace note sounds. Grace notes are played just before their main note."""
@@ -67,12 +89,16 @@ class _Sound:
         pitch: The MIDI number.
         length: The written length with its ties joined. Zero for a grace note.
         grace_rank: For a grace note, 1 if it comes right before the main note, 2 before that.
+        rolled: For a note of an arpeggio, how many notes of the chord sound below it.
+        neighbours: For an ornamented note, the pitches a step below and above, in the key.
     """
 
     event: Event
     pitch: int
     length: Fraction
     grace_rank: int = 0
+    rolled: int = 0
+    neighbours: tuple[int, int] = (0, 0)
 
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
@@ -176,7 +202,7 @@ def _staff_notes(
     loudness = _Loudness(staff, score)
     pedalled = bool(pedals.sustain or pedals.sostenuto)
     for voice in staff.voices:
-        for sound in _sounds(voice):
+        for sound in _sounds(voice, staff):
             velocity = _softened(sound.event.onset, loudness.at(sound.event), pedals)
             for section in timeline.sections_playing(sound.event.onset):
                 start, end = _times(sound, section, timeline)
@@ -185,10 +211,54 @@ def _staff_notes(
                     held = _held_until(sound.event.onset, written_end, pedals)
                     if held != written_end:
                         end = max(end, timeline.seconds_in(section, held))
-                pitch = sound.pitch + staff.sounding
-                yield PlayedNote(
-                    start, end, pitch, velocity, staff.number, voice.number, sound.event.id
-                )
+                trilled = _under_trill(voice, sound)
+                for begin, stop, pitch in _ornamented(sound, start, end, trilled):
+                    yield PlayedNote(
+                        begin,
+                        stop,
+                        pitch + staff.sounding,
+                        velocity,
+                        staff.number,
+                        voice.number,
+                        sound.event.id,
+                    )
+
+
+def _under_trill(voice: Voice, sound: _Sound) -> bool:
+    """Whether a trill line runs over a sound's note."""
+    running = False
+    for event in voice.events:
+        running = running or "start" in event.trill_span
+        if event.id == sound.event.id:
+            return running
+        if "stop" in event.trill_span:
+            running = False
+    return False
+
+
+def _ornamented(
+    sound: _Sound, start: float, end: float, trilled: bool
+) -> Iterator[tuple[float, float, int]]:
+    """The notes a sound is played as: itself, or the quick notes of its ornament."""
+    names = sound.event.articulations
+    low, high = sound.neighbours
+    if sound.grace_rank or end <= start:
+        yield start, end, sound.pitch
+        return
+    if trilled or "trill" in names:
+        count = max(3, round((end - start) / ORNAMENT_SECONDS))
+        count += 1 - count % 2  # it begins and ends on the written note
+        step = (end - start) / count
+        for index in range(count):
+            pitch = high if index % 2 else sound.pitch
+            yield start + index * step, start + (index + 1) * step, pitch
+        return
+    steps = next((_ORNAMENTS[name] for name in names if name in _ORNAMENTS), ())
+    quick = min(ORNAMENT_SECONDS, (end - start) / (len(steps) + 1)) if steps else 0.0
+    for index, step_of in enumerate(steps):
+        pitch = {-1: low, 0: sound.pitch, 1: high}[step_of]
+        yield start + index * quick, start + (index + 1) * quick, pitch
+    yield start + len(steps) * quick, end, sound.pitch
 
 
 def _times(sound: _Sound, section: int, timeline: Timeline) -> tuple[float, float]:
@@ -199,10 +269,21 @@ def _times(sound: _Sound, section: int, timeline: Timeline) -> tuple[float, floa
         return start, start + GRACE_SECONDS
     end = timeline.seconds_in(section, sound.event.onset + sound.length)
     factor = min((LENGTH_FACTORS.get(name, 1.0) for name in sound.event.articulations), default=1.0)
-    return onset, onset + (end - onset) * factor
+    stop = onset + (end - onset) * factor
+    return min(onset + sound.rolled * ARPEGGIO_SECONDS, stop), stop
 
 
-def _sounds(voice: Voice) -> Iterator[_Sound]:
+def _neighbours(staff: Staff, event: Event, pitch: Pitch) -> tuple[int, int]:
+    """The pitches a step of the key below and above a note, as MIDI numbers."""
+    key = staff.key_at(event.onset)
+    below, above = (
+        Pitch.from_diatonic(pitch.diatonic + step, key.alteration((pitch.diatonic + step) % 7))
+        for step in (-1, 1)
+    )
+    return below.midi, above.midi
+
+
+def _sounds(voice: Voice, staff: Staff) -> Iterator[_Sound]:
     """The sounds of one voice: one per pitch, ties joined, rests and skips silent."""
     events = voice.events
     consumed: set[tuple[int, int]] = set()
@@ -213,10 +294,18 @@ def _sounds(voice: Voice) -> Iterator[_Sound]:
             rank = _grace_rank(events, index)
             yield from (_Sound(event, note.pitch.midi, Fraction(0), rank) for note in event.notes)
             continue
+        rolled = "arpeggio" in event.articulations
+        upward = sorted(note.pitch.midi for note in event.notes)
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
                 length = _tied_length(events, (index, note_index), consumed)
-                yield _Sound(event, note.pitch.midi, length)
+                yield _Sound(
+                    event,
+                    note.pitch.midi,
+                    length,
+                    rolled=upward.index(note.pitch.midi) if rolled else 0,
+                    neighbours=_neighbours(staff, event, note.pitch),
+                )
 
 
 def _grace_rank(events: Sequence[Event], index: int) -> int:
@@ -289,6 +378,7 @@ class _Loudness:
                                     ):
                                         braced_marks[event.onset] = VELOCITIES[event.dynamic]
         combined = {**braced_marks, **own_marks}
+        self._ramps = _ramps(staff, combined)
         sorted_marks = sorted(combined.items())
         self._positions = [position for position, _ in sorted_marks]
         self._levels = [level for _, level in sorted_marks]
@@ -298,4 +388,36 @@ class _Loudness:
         if event.dynamic in ACCENTS:
             return ACCENTS[event.dynamic]
         index = bisect_right(self._positions, event.onset) - 1
-        return self._levels[index] if index >= 0 else DEFAULT_VELOCITY
+        level = self._levels[index] if index >= 0 else DEFAULT_VELOCITY
+        for start, end, first, last in self._ramps:
+            if start <= event.onset < end:
+                level = round(first + (last - first) * float((event.onset - start) / (end - start)))
+        stress = max((STRESS.get(name, 0) for name in event.articulations), default=0)
+        return min(level + stress, 127)
+
+
+def _ramps(staff: Staff, marks: dict[Fraction, int]) -> list[tuple[Fraction, Fraction, int, int]]:
+    """Each hairpin of a staff as its start, end and the velocities it runs between.
+
+    A hairpin ends on the dynamic written where it ends; without one it moves a fixed step,
+    and that level, added to ``marks``, holds until the next dynamic.
+    """
+    spans: list[tuple[Fraction, Fraction, str]] = []
+    for voice in staff.voices:
+        running: tuple[Fraction, str] | None = None
+        for event in voice.events:
+            if running and (event.hairpin_end or event.hairpin_start):
+                spans.append((running[0], event.onset, running[1]))
+                running = None
+            if event.hairpin_start:
+                running = (event.onset, event.hairpin_start)
+    ramps = []
+    for start, end, kind in sorted(spans):
+        if end <= start:
+            continue
+        before = [position for position in marks if position <= start]
+        first = marks[max(before)] if before else DEFAULT_VELOCITY
+        step = HAIRPIN_STEP if kind == "cresc" else -HAIRPIN_STEP
+        last = marks.setdefault(end, max(16, min(first + step, 127)))
+        ramps.append((start, end, first, last))
+    return ramps

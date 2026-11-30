@@ -226,14 +226,16 @@ def _lyrics(painter: QPainter, size: int) -> None:
 def _chord(painter: QPainter, size: int) -> None:
     """The Chord tool: 'Am7' icon (ROADMAP.md)."""
     font = QFont()
-    font.setFamilies([
-        "Bahnschrift Condensed",
-        "Arial Narrow",
-        "Roboto Condensed",
-        "Liberation Sans Narrow",
-        "DejaVu Sans Condensed",
-        "Calibri",
-    ])
+    font.setFamilies(
+        [
+            "Bahnschrift Condensed",
+            "Arial Narrow",
+            "Roboto Condensed",
+            "Liberation Sans Narrow",
+            "DejaVu Sans Condensed",
+            "Calibri",
+        ]
+    )
     font.setStretch(QFont.Stretch.Condensed)
     font.setPixelSize(max(11, round(size * 0.65)))
     font.setBold(True)
@@ -433,6 +435,7 @@ def available(name: str) -> bool:
     if _icon_family() is not None:
         return base in GLYPHS
     return _fluent_file(base, 20) is not None
+
 
 def icon(name: str, colour: str | None = None, size: int = 20, width: int | None = None) -> QIcon:
     """An icon by name, in a colour or the theme's text colour, sharp at every screen scale."""

@@ -125,6 +125,7 @@ from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE, Nav
 from euterpes.ui.palette import Palette
 from euterpes.ui.practice_controller import PracticeController
 from euterpes.ui.practice_panel import PracticePanel
+from euterpes.ui.problem_dialog import ProblemDialog
 from euterpes.ui.recording_controller import RecordingController
 from euterpes.ui.replay import ReplayWindow, TrackPlayer
 from euterpes.ui.ribbon import Ribbon, RibbonPage
@@ -270,22 +271,24 @@ class _DraggableToolButton(QToolButton):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         start = self._pressed_at
-        if start is not None and event.buttons() & Qt.MouseButton.LeftButton:
-            if (
-                event.position().toPoint() - start
-            ).manhattanLength() >= QApplication.startDragDistance():
-                self._pressed_at = None
-                self.setDown(False)
-                data = QMimeData()
-                data.setData(SYMBOL_MIME, QByteArray(self.glyph.encode("utf-8")))
-                drag = QDrag(self)
-                drag.setMimeData(data)
-                pixmap = self.icon().pixmap(self.iconSize())
-                drag.setPixmap(pixmap)
-                drag.setHotSpot(QPoint(pixmap.width() // 2, pixmap.height() // 2))
-                drag.exec(Qt.DropAction.CopyAction)
-                return
-        super().mouseMoveEvent(event)
+        if (
+            start is None
+            or not event.buttons() & Qt.MouseButton.LeftButton
+            or (event.position().toPoint() - start).manhattanLength()
+            < QApplication.startDragDistance()
+        ):
+            super().mouseMoveEvent(event)
+            return
+        self._pressed_at = None
+        self.setDown(False)
+        data = QMimeData()
+        data.setData(SYMBOL_MIME, QByteArray(self.glyph.encode("utf-8")))
+        drag = QDrag(self)
+        drag.setMimeData(data)
+        pixmap = self.icon().pixmap(self.iconSize())
+        drag.setPixmap(pixmap)
+        drag.setHotSpot(QPoint(pixmap.width() // 2, pixmap.height() // 2))
+        drag.exec(Qt.DropAction.CopyAction)
 
 
 class MainWindow(QMainWindow):
@@ -403,6 +406,7 @@ class MainWindow(QMainWindow):
         self.note_click_count = 0
         """Notes clicked in the score, which the tutorial watches for."""
         self.save_count = 0
+        self._problem_dialog: ProblemDialog | None = None
         self._picture_folder: Path | None = None
         """Where the pictures of a score opened from the library are, besides its own folder."""
         self._fitting = False
@@ -712,16 +716,16 @@ class MainWindow(QMainWindow):
             self._tool(
                 "lyrics",
                 _("Lyrics"),
-                self.type_lyrics,
-                _("Type the words under the selected note, note by note (Ctrl+L)"),
+                lambda: self._staff_editor.tool("lyrics"),
+                _("Click, then click a note and type the words (Ctrl+L: the selected note)"),
             )
         )
         words.add_large(
             self._tool(
                 "chord",
                 _("Chord"),
-                self.type_chord,
-                _("Type a chord name above the selected note, like Am7 (Tab to the next note)"),
+                lambda: self._staff_editor.tool("chord"),
+                _("Click, then click a note and type a chord name like Am7"),
             )
         )
         titles = pages["score"].add_group(_("Titles"))
@@ -845,12 +849,12 @@ class MainWindow(QMainWindow):
     def _on_armed_changed(self, armed: str | None) -> None:
         """Show the armed tool pressed in, and the state of the mouse tools (ADR 9 §3)."""
         self._show_tool_state()
-        button = self.tool_button("lyrics")
-        if button is not None:
-            is_armed = armed == "lyrics"
-            button.setCheckable(is_armed)
-            button.setChecked(is_armed)
-            button.update()  # one that stopped being checkable is not repainted by itself
+        for command in ("lyrics", "chord"):
+            button = self.tool_button(command)
+            if button is not None:
+                button.setCheckable(armed == command)
+                button.setChecked(armed == command)
+                button.update()  # one that stopped being checkable is not repainted by itself
 
     def _show_tool_state(self, _state: object = None) -> None:
         """Show the one mouse tool in force pressed in the Mouse group (ADR 9 §3)."""
@@ -1367,6 +1371,18 @@ class MainWindow(QMainWindow):
         self._editor.select_span(found.span.start, max(found.span.end, found.span.start + 1))
         self._editor.setFocus()
         self.flash(problem_text(found))
+        cursor = self._editor.textCursor()
+        cursor.setPosition(cursor.selectionStart())
+        block = cursor.block()
+        if self._problem_dialog is None:
+            self._problem_dialog = ProblemDialog(self.next_problem, self)
+        self._problem_dialog.explain(
+            problems.index(found) + 1,
+            len(problems),
+            block.blockNumber() + 1,
+            problem_text(found),
+            block.text(),
+        )
 
     def flash(self, text: str) -> None:
         """Show a short message in the bottom bar."""

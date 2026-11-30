@@ -104,6 +104,9 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark tenuto", "", N_("Tenuto")),  # articTenutoAbove
             Symbol("mark marcato", "", N_("Marcato")),  # articMarcatoAbove
             Symbol("mark fermata", "", N_("Fermata")),  # fermataAbove
+            Symbol("mark shortfermata", "", N_("Short fermata")),  # fermataShortAbove
+            Symbol("mark longfermata", "", N_("Long fermata")),  # fermataLongAbove
+            Symbol("mark portato", "", N_("Portato")),  # articTenutoStaccatoAbove
         ),
     ),
     SymbolGroup(
@@ -115,6 +118,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark mordent", "", N_("Mordent")),  # ornamentMordent
             Symbol("mark prallprall", "", N_("Prall prall trill")),  # ornamentTremblement
             Symbol("mark turn", "", N_("Turn")),  # ornamentTurn
+            Symbol("mark arpeggio", "", N_("Arpeggio: roll the chord")),  # arpeggiato
         ),
     ),
     SymbolGroup(
@@ -122,14 +126,42 @@ GROUPS: tuple[SymbolGroup, ...] = (
         "marks",
         4,
         (
+            Symbol("dynamic ppp", "", N_("Pianississimo")),  # dynamicPPP
             Symbol("dynamic pp", "", N_("Pianissimo")),  # dynamicPP
             Symbol("dynamic p", "", N_("Piano")),  # dynamicPiano
             Symbol("dynamic mp", "", N_("Mezzo piano")),  # dynamicMP
             Symbol("dynamic mf", "", N_("Mezzo forte")),  # dynamicMF
             Symbol("dynamic f", "", N_("Forte")),  # dynamicForte
             Symbol("dynamic ff", "", N_("Fortissimo")),  # dynamicFF
+            Symbol("dynamic fff", "", N_("Fortississimo")),  # dynamicFFF
+            Symbol("dynamic sfz", "", N_("Sforzando: a sudden accent")),  # dynamicSforzato
+            Symbol("dynamic fp", "", N_("Loud, then at once soft")),  # dynamicFortePiano
             Symbol("hairpin cresc", "", N_("Crescendo")),  # dynamicCrescendoHairpin
             Symbol("hairpin dim", "", N_("Decrescendo")),  # dynamicDiminuendoHairpin
+            Symbol("hairpin cresc text", "cresc.", N_("Crescendo as a word and a dashed line")),
+            Symbol("hairpin dim text", "dim.", N_("Diminuendo as a word and a dashed line")),
+        ),
+    ),
+    SymbolGroup(
+        N_("Strings and winds"),
+        "marks",
+        3,
+        (
+            Symbol("mark downbow", "", N_("Down bow")),  # stringsDownBow
+            Symbol("mark upbow", "", N_("Up bow")),  # stringsUpBow
+            Symbol("mark flageolet", "", N_("Harmonic")),  # stringsHarmonic
+            Symbol("mark snappizzicato", "", N_("Snap pizzicato")),  # pluckedSnapPizzicatoAbove
+            Symbol("mark stopped", "", N_("Stopped or muted")),  # brassMuteClosed
+            Symbol("mark open", "", N_("Open string, or open (no mute)")),  # brassMuteOpen
+        ),
+    ),
+    SymbolGroup(
+        N_("Octave"),
+        "marks",
+        1,
+        (
+            Symbol("ottava 1", "8va", N_("8va: sounds an octave above (first, last note)")),
+            Symbol("ottava -1", "8vb", N_("8vb: sounds an octave below (first, last note)")),
         ),
     ),
     SymbolGroup(

@@ -125,7 +125,7 @@ def positions(event: Event, staff: Staff) -> list[int]:
     high it goes; the change applies from its own position on.
     """
     clef = staff.clef_at(event.onset)
-    return [staff_position(note.pitch, clef) for note in event.notes]
+    return [staff_position(note.pitch, clef) - 7 * event.ottava for note in event.notes]
 
 
 def space(time: Fraction) -> float:
@@ -223,6 +223,9 @@ def _columns(analysis: Analysis, bar: Bar) -> list[Column]:
     ]
 
 
+ARPEGGIO_ROOM = 0.9
+"""The room the wavy line of an arpeggio takes before a chord."""
+
 CLEF_CHANGE_ROOM = 2.2
 """The room a small clef takes when the clef changes inside a bar, with its gap."""
 
@@ -265,6 +268,8 @@ def _room(analysis: Analysis, item: Placed) -> tuple[float, float]:
     far = any(second_sides(positions(event, item.staff), up))
     accidentals = sum(1 for index in range(len(event.notes)) if (event.id, index) in analysis.shown)
     lead = head / 2 + min(accidentals, 3) * ACCIDENTAL_ROOM + (head if far and not up else 0.0)
+    if "arpeggio" in event.articulations:
+        lead += ARPEGGIO_ROOM
     tail = head / 2 + (head if far and up else 0.0) + dots
     flag = flag_glyph(event.duration, up) if has_stem(event.duration) else None
     if flag is not None and up and event.id not in analysis.beamed:

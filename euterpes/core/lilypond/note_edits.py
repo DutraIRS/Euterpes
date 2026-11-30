@@ -53,6 +53,16 @@ ARTICULATION_FORMS = {
     "turn": (r"\turn", r"-\turn", r"^\turn", r"_\turn"),
     "segno": (r"\segno", r"-\segno", r"^\segno", r"_\segno"),
     "coda": (r"\coda", r"-\coda", r"^\coda", r"_\coda"),
+    "portato": ("-_", "^_", "__", r"\portato"),
+    "shortfermata": (r"\shortfermata", r"-\shortfermata", r"^\shortfermata"),
+    "longfermata": (r"\longfermata", r"-\longfermata", r"^\longfermata"),
+    "arpeggio": (r"\arpeggio", r"-\arpeggio"),
+    "upbow": (r"\upbow", r"-\upbow", r"^\upbow", r"_\upbow"),
+    "downbow": (r"\downbow", r"-\downbow", r"^\downbow", r"_\downbow"),
+    "flageolet": (r"\flageolet", r"-\flageolet", r"^\flageolet", r"_\flageolet"),
+    "stopped": (r"\stopped", r"-\stopped", "-+", "^+", "_+"),
+    "open": (r"\open", r"-\open", r"^\open", r"_\open"),
+    "snappizzicato": (r"\snappizzicato", r"-\snappizzicato", r"^\snappizzicato"),
 }
 """How each articulation the staff offers may be written; the first form is the one added."""
 
@@ -631,11 +641,14 @@ REMINDER_SIGNS = ("!", "?")
 """What may follow a written pitch: ``!`` prints its accidental, ``?`` prints it in brackets."""
 
 
-def toggle_reminder(document: Document, event_id: int, sign: str) -> TextEdit:
+def toggle_reminder(
+    document: Document, event_id: int, sign: str, note: int | None = None
+) -> TextEdit:
     """Print a note's accidental even where the key or the bar implies it, or stop doing so.
 
     ``!`` prints it plainly (a reminder natural, say), ``?`` in brackets, as a courtesy. The
-    sign is put on every note of a chord, or taken off all of them if all have it.
+    sign is put on every note of a chord, or taken off all of them if all have it; with
+    ``note``, only on that one.
 
     Raises:
         EditError: If the event is not a written note.
@@ -643,9 +656,10 @@ def toggle_reminder(document: Document, event_id: int, sign: str) -> TextEdit:
     event, syntax, span = _event(document, event_id)
     if event.kind is not EventKind.NOTE or not syntax.pitches:
         raise EditError(N_("Only a note can have an accidental"))
-    present = all((p.forced if sign == "!" else p.cautionary) for p in syntax.pitches)
+    chosen = syntax.pitches if note is None else syntax.pitches[note : note + 1]
+    present = all((p.forced if sign == "!" else p.cautionary) for p in chosen)
     edits: list[_Edit] = []
-    for written in syntax.pitches:
+    for written in chosen:
         at = written.marks_span.end
         signs = len(document.text[at : at + 2]) - len(document.text[at : at + 2].lstrip("!?"))
         edits.append((at, at + signs, "" if present else sign))
@@ -1301,7 +1315,19 @@ def paste_after(document: Document, event_id: int, clips: Sequence[Clip]) -> Tex
     return _settle(document, [edit], {event_id}, span.end, skip=1)
 
 
-HAIRPIN_FORMS = {"cresc": (r"\<", r"\cresc"), "dim": (r"\>", r"\decresc", r"\dim")}
+HAIRPIN_FORMS = {
+    "cresc": (r"\<",),
+    "dim": (r"\>",),
+    "cresc text": (r"\cresc",),
+    "dim text": (r"\decresc", r"\dim"),
+}
+"""How each hairpin is written: the signs, and the words with a dashed line."""
+
+
+def _hairpin_kind(event: Event) -> str:
+    """The kind of hairpin an event begins, as :data:`HAIRPIN_FORMS` names it, or empty."""
+    words = " text" if event.hairpin_text else ""
+    return event.hairpin_start + words if event.hairpin_start else ""
 
 
 def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
@@ -1311,7 +1337,7 @@ def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
         EditError: If the note is not written on its own.
     """
     event, _syntax, span = _event(document, event_id)
-    if event.hairpin_start == kind:
+    if _hairpin_kind(event) == kind:
         forms = HAIRPIN_FORMS[kind]
         found = _find(document.text[span.start : span.end], forms)
         if found is None:
@@ -1320,7 +1346,7 @@ def toggle_hairpin(document: Document, event_id: int, kind: str) -> TextEdit:
         edit = (span.start + at, span.start + at + len(form), "")
         return _settle(document, [edit], {event_id}, span.start)
     if event.hairpin_start:
-        forms = HAIRPIN_FORMS[event.hairpin_start]
+        forms = HAIRPIN_FORMS[_hairpin_kind(event)]
         found = _find(document.text[span.start : span.end], forms)
         if found is None:
             raise EditError(N_("This mark is written somewhere the staff cannot change"))
@@ -1359,7 +1385,7 @@ def _hairpin_edits(document: Document, events: list[Event], kind: str) -> list[_
     """What :func:`span_hairpin` changes in one voice's run of notes."""
     first, last = events[0], events[-1]
     removing = (
-        first.hairpin_start == kind
+        _hairpin_kind(first) == kind
         and last.hairpin_end
         and not any(e.hairpin_start for e in events[1:])
     )
@@ -1381,7 +1407,7 @@ def _hairpin_removals(document: Document, event: Event, ends: bool) -> list[_Edi
     region = document.text[start : span.end]
     wanted: list[tuple[str, ...]] = []
     if event.hairpin_start:
-        wanted.append(HAIRPIN_FORMS[event.hairpin_start])
+        wanted.append(HAIRPIN_FORMS[_hairpin_kind(event)])
     if ends and r"\!" in region:
         wanted.append((r"\!",))
     edits: list[_Edit] = []
@@ -1450,6 +1476,50 @@ def _slur_removals(document: Document, first: Event, last: Event) -> list[_Edit]
     return edits
 
 
+_OTTAVA_BEFORE = re.compile(r"\\ottava\s*#?-?\d\s*$")
+_OTTAVA_AFTER = re.compile(r"\s*\\ottava\s*#?0(?!\d)")
+
+
+def span_ottava(document: Document, event_ids: Iterable[int], shift: int) -> TextEdit:
+    r"""Print the chosen notes an octave away: ``\ottava #1`` before them, ``#0`` after.
+
+    The notes sound as before; only where they are printed changes. Choosing the same octave
+    sign over its own notes again takes it away.
+
+    Raises:
+        EditError: If nothing is chosen, a note is not written on its own, or the notes
+            already stand under another octave sign.
+    """
+    ids = set(event_ids)
+    edits: list[_Edit] = []
+    chosen: list[Event] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            events = [e for e in voice.events if e.id in ids and not e.grace]
+            if events:
+                edits += _ottava_edits(document, events, shift)
+                chosen += events
+    if not chosen:
+        raise EditError(N_("Select some notes first"))
+    first = _event(document, min(chosen, key=lambda e: e.onset).id)[2]
+    return _settle(document, edits, {e.id for e in chosen}, first.start)
+
+
+def _ottava_edits(document: Document, events: list[Event], shift: int) -> list[_Edit]:
+    """What :func:`span_ottava` changes in one voice's run of notes."""
+    start = _event(document, events[0].id)[2].start
+    end = _event(document, events[-1].id)[2].end
+    if all(e.ottava == shift for e in events):
+        opening = _OTTAVA_BEFORE.search(document.text, 0, start)
+        closing = _OTTAVA_AFTER.match(document.text, end)
+        if opening is None or closing is None:
+            raise EditError(N_("Take the whole octave sign: click its first and last note"))
+        return [(opening.start(), start, ""), (end, closing.end(), "")]
+    if any(e.ottava for e in events):
+        raise EditError(N_("These notes already stand under an octave sign"))
+    return [(start, start, f"\\ottava #{shift} "), (end, end, r" \ottava #0")]
+
+
 _MARKUP_START = r"-\markup"
 
 
@@ -1481,6 +1551,34 @@ def set_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
         return _settle(document, [], {event_id}, span.start)
     edit = (span.end, span.end, f"{_MARKUP_START} {{ {text} }}")
     return _settle(document, [edit], {event_id}, span.start)
+
+
+def toggle_text_mark(document: Document, event_id: int, text: str) -> TextEdit:
+    r"""Put words above a note, or take them away if the note already says exactly them.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    _item, syntax, span = _event(document, event_id)
+    region = document.text[_duration_end(syntax) : span.end]
+    at = region.find(_MARKUP_START)
+    opening = region.find("{", at) if at >= 0 else -1
+    closing = _closing_brace(region, opening) if opening >= 0 else -1
+    if closing >= 0 and region[opening + 1 : closing].split() == text.split():
+        return set_text_mark(document, event_id, "")
+    return set_text_mark(document, event_id, text)
+
+
+def toggle_rehearsal(document: Document, event_id: int) -> TextEdit:
+    """Put the next rehearsal letter above a note, or take away the one it has.
+
+    Raises:
+        EditError: If the note is not written on its own.
+    """
+    event = _event(document, event_id)[0]
+    if any(mark.boxed for mark in event.texts):
+        return set_text_mark(document, event_id, "")
+    return set_text_mark(document, event_id, rehearsal_markup(document.score))
 
 
 def rehearsal_markup(score: Score) -> str:
@@ -1615,6 +1713,10 @@ def _repeat_ranges(
         raise EditError(N_("Select the notes to repeat first"))
     start = min(e.onset for e in chosen)
     end = max(e.onset + e.length for e in chosen)
+    opening = document.score.bar_at(start)
+    closing = document.score.bar_at(end - Fraction(1, 1024))
+    if opening is not None and closing is not None:
+        start, end = opening.start, closing.end  # a repeat is of whole bars
     if not endings:
         return [(start, end)]
     last = document.score.bar_at(end - Fraction(1, 1024))

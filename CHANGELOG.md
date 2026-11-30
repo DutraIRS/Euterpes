@@ -8,6 +8,28 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Marks that were missing.** Up and down bow, harmonic, snap pizzicato, stopped and open;
+  short and long fermata, portato, arpeggio; ppp, fff, sfz and fp; crescendo and diminuendo
+  written as a word with a dashed line; and 8va / 8vb octave signs, set over a first and a
+  last note. They are drawn in Euterpes' engraver and written as plain LilyPond.
+- **More of the score is heard.** Hairpins grow and fade the sound, accents and marcato are
+  louder, trills, mordents and turns play their notes, and an arpeggio rolls its chord.
+- **"Show next problem" explains it.** A small window gives the line, what is wrong and the
+  line's text, with a button for the next problem.
+
+### Fixed
+
+- **Lyrics and Chord are tools.** The buttons arm them, even with a note selected, and the
+  next clicked note opens the box; they can be dragged onto a note. (Ctrl+L still opens
+  lyrics on the selected note.) The text and emoji tools show their words beside the pointer.
+- **Key is armed like Clef and Time** and can be dropped anywhere in a bar.
+- **An accidental changes the clicked note of a chord**, not always its lowest note.
+- **The same rehearsal mark, text or emoji again takes it away.**
+- **Repeats work from one selected note:** whole bars are repeated, in every staff.
+- **The adventure's "drag a note" chapter can be done:** it chooses the Move tool.
+
+### Added
+
 - **A dedication field in the Titles dialog.** The dedication is asked for, written into the
   header as one Undo step, and drawn: its words stand over the title, its picture above them,
   in Euterpes' engraver and in the LilyPond PDF. The library's Chopin ("A M.me Marie Pleyel")

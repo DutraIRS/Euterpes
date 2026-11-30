@@ -44,10 +44,11 @@ def test_a_repeat_goes_into_every_staff():
     assert r"\repeat volta 2 { c1 }" in edited
 
 
-def test_a_note_across_the_end_of_the_repeat_is_refused():
-    text = r"<< \new Staff { c'4 d'4 e'2 } \new Staff { c1 } >>"
-    with pytest.raises(EditError):
-        _repeat(text, 0, 1)
+def test_one_selected_note_repeats_its_whole_bar_in_every_staff():
+    text = r"<< \new Staff { c'4 d'4 e'2 | f'1 } \new Staff { c1 | d1 } >>"
+    edited = _repeat(text, 1)
+    assert r"\repeat volta 2 { c'4 d'4 e'2 }" in edited
+    assert r"\repeat volta 2 { c1 }" in edited
 
 
 def test_endings_need_a_bar_after_the_selection():

@@ -478,8 +478,10 @@ def test_the_tempo_dialog_suggests_a_speed_for_the_word(qt):
 
 
 def test_a_key_change_goes_to_the_start_of_the_bar_and_one_undo_takes_it_back(window):
-    event = _select(window, 2)
+    event = _events(window)[2]
     window._palette.chosen.emit("key d \\major")
+    assert window._staff_editor.armed == "key d \\major"
+    window._view.note_pressed.emit(event.id, 0)
     window._reread_now()
     staff = window._document.score.staves[0]
     bar = window._document.score.bar_at(event.onset)
@@ -550,3 +552,41 @@ def test_a_mark_dropped_on_a_note_marks_it_and_arms_the_tool(window):
     assert shown._staff_editor.armed == "mark staccato"
     assert shown._staff_editor.state.name == "EDIT"
     assert shown._session.text != MELODY
+
+
+def test_the_same_rehearsal_mark_or_emoji_again_takes_it_away(window):
+    window._staff_editor.tool("rehearsal")
+    window._view.note_pressed.emit(_events(window)[0].id, 0)
+    assert [m.text for m in _events(window)[0].texts] == ["A"]
+    window._view.note_pressed.emit(_events(window)[0].id, 0)
+    assert not _events(window)[0].texts
+    window._staff_editor.tool("text \U0001f3b5")
+    window._view.note_pressed.emit(_events(window)[1].id, 0)
+    assert [m.text for m in _events(window)[1].texts] == ["\U0001f3b5"]
+    assert window._view.pointer_miniature(1.0) is not None, "the emoji rides at the pointer"
+    window._view.note_pressed.emit(_events(window)[1].id, 0)
+    assert not _events(window)[1].texts
+
+
+def test_the_lyrics_button_arms_even_with_a_note_selected(window):
+    _select(window, 0)
+    window.tool_button("lyrics").click()
+    assert window._staff_editor.armed == "lyrics"
+    assert not window._lyrics.active
+    window._view.note_pressed.emit(_events(window)[1].id, 0)
+    assert window._lyrics.active
+    window._lyrics.stop()
+
+
+def test_a_key_dropped_on_a_bar_changes_the_key_there(window):
+    event = _events(window)[4]
+    staff_place = window._view.layout.place_at(*_centre(window, event.id))
+    window._view.symbol_dropped.emit("key d \\major", -1, -1, staff_place)
+    window._reread_now()
+    assert any(c.key.fifths == 2 for c in window._document.score.staves[0].keys)
+
+
+def _centre(shown, event_id):
+    found = shown._view._to_layout(shown._view.event_rect(event_id).center())
+    assert found is not None
+    return found

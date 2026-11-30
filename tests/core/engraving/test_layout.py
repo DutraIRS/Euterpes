@@ -40,11 +40,12 @@ def test_every_note_head_is_found_again_with_its_pitch_and_moment(laid_out):
     for box, event, note in _heads(score, layout):
         home = next(s for s in score.staves for v in s.voices if event in v.events)
         clef = home.clef_at(event.onset)
-        if event.grace or abs(staff_position(note.pitch, clef)) > 6:
+        shift = 7 * event.ottava  # under an octave sign a head is printed an octave away
+        if event.grace or abs(staff_position(note.pitch, clef) - shift) > 6:
             continue  # grace notes have no moment of their own; far ledger lines near another staff
         place = layout.place_at((box.left + box.right) / 2, (box.top + box.bottom) / 2)
         assert place.staff == home.number
-        found = pitch_at(place.step, clef, home.key_at(event.onset))
+        found = pitch_at(place.step + shift, clef, home.key_at(event.onset))
         assert (found.step, found.octave) == (note.pitch.step, note.pitch.octave)
         assert place.position == event.onset
         checked += 1

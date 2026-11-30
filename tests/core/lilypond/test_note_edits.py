@@ -452,3 +452,11 @@ def test_legato_needs_two_notes():
     text = r"{ c'4 d'4 }"
     with pytest.raises(EditError):
         span_slur(parse(text), [_id(text, 0)])
+
+
+def test_an_accidental_goes_on_one_note_of_a_chord():
+    from euterpes.core.lilypond.commands import altered
+
+    sharpened = _edit(r"{ <c' e' g'>4 }", altered, 0, "sharp", 1)
+    assert sharpened == r"{ <c' eis' g'>4 }"
+    assert _edit(r"{ <c' e' g'>4 }", altered, 0, "natural", 2) == r"{ <c' e' g'!>4 }"

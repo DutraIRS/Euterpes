@@ -27,20 +27,21 @@ from euterpes.core.lilypond.note_edits import (
     move,
     move_many,
     paste_after,
-    rehearsal_markup,
     rest_of,
     set_alteration,
     set_duration,
     set_dynamic,
     set_pedal,
     set_tempo,
-    set_text_mark,
     span_hairpin,
+    span_ottava,
     to_rest,
     toggle_dot,
     toggle_hairpin,
     toggle_mark,
+    toggle_rehearsal,
     toggle_reminder,
+    toggle_text_mark,
 )
 from euterpes.core.model import EventKind
 from euterpes.core.pitch import Pitch
@@ -54,8 +55,10 @@ REMINDERS = {"reminder": "!", "courtesy": "?"}
 Make = Callable[..., TextEdit]
 
 
-def altered(document: Document, event_id: int, command: str) -> TextEdit:
+def altered(document: Document, event_id: int, command: str, note: int = 0) -> TextEdit:
     """A sharp, flat or natural for one note: one step more, a double one, or none.
+
+    ``note`` says which note of a chord; the others keep their pitches.
 
     A natural on a note that has no accidental prints one as a reminder (``!``), or stops.
 
@@ -65,14 +68,15 @@ def altered(document: Document, event_id: int, command: str) -> TextEdit:
     event = next(e for e in document.score.events() if e.id == event_id)
     if not event.notes:
         raise EditError(N_("Only a note can have an accidental"))
-    current = event.notes[0].pitch.alter
+    note = note if 0 <= note < len(event.notes) else 0
+    current = event.notes[note].pitch.alter
     if command == "natural" and current == 0:
-        return toggle_reminder(document, event_id, "!")
+        return toggle_reminder(document, event_id, "!", note)
     if command in DOUBLES:
         alter = DOUBLES[command]
     else:
         alter = 0 if command == "natural" else max(min(current + ALTERS[command], 2), -2)
-    return set_alteration(document, event_id, 0, alter)
+    return set_alteration(document, event_id, note, alter)
 
 
 def per_note(command: str) -> tuple[Make, tuple[object, ...]] | None:
@@ -90,7 +94,7 @@ def per_note(command: str) -> tuple[Make, tuple[object, ...]] | None:
         "hairpin": (toggle_hairpin, (argument,)),
         "dynamic": (set_dynamic, (argument,)),
         "pedal": (set_pedal, (argument,)),
-        "text": (set_text_mark, (argument,)),
+        "text": (toggle_text_mark, (argument,)),
     }
     if word == "rest" and argument.isdigit():
         return rest_of, (Duration(int(argument)),)
@@ -185,6 +189,8 @@ def run(
     many = len(chosen) > 1
     if word == "hairpin" and many:
         return once(text, span_hairpin, list(chosen), argument, keep=chosen)
+    if word == "ottava":
+        return once(text, span_ottava, list(chosen), int(argument), keep=chosen)
     found = per_note(command)
     if found is not None:
         return each(text, chosen, found[0], *found[1])
@@ -210,7 +216,7 @@ def _at_note(text: str, word: str, argument: str, primary: int) -> Outcome | Non
     if word in ("clef", "key", "time"):
         return once(text, insert_command, primary, f"\\{word} {argument}")
     if word == "rehearsal":
-        return once(text, set_text_mark, primary, rehearsal_markup(parse(text).score))
+        return once(text, toggle_rehearsal, primary)
     if word == "add":
         return once(text, *_letter(parse(text), primary, argument))
     if word == "tempo" and argument:

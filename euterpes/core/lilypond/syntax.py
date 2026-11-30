@@ -98,6 +98,8 @@ class Marks:
     texts: tuple[TextMark, ...] = ()
     pedal: tuple[str, ...] = ()
     trill_span: tuple[str, ...] = ()
+    hairpin_text: bool = False
+    r"""Whether the hairpin begun here is written as words: ``\\cresc``, ``\\decresc``."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -356,6 +358,13 @@ class StemNode(Node):
     r"""``\stemUp`` (1), ``\stemDown`` (-1) or ``\stemNeutral`` (0)."""
 
     direction: int
+
+
+@dataclass(frozen=True, slots=True)
+class OttavaNode(Node):
+    r"""``\ottava #1``: the notes after it print ``shift`` octaves lower (8va) or higher."""
+
+    shift: int
 
 
 @dataclass(frozen=True, slots=True)

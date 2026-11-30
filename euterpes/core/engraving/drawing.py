@@ -188,6 +188,18 @@ ARTICULATIONS = {
 }
 """The marks always set above the note and the staff, stacked upwards in the order written."""
 
+ARPEGGIO_GAP = 0.45
+"""How far before a chord, or its accidentals, the arpeggio's wavy line stands."""
+ARPEGGIO_STEP = 0.5
+ARPEGGIO_SWING = 0.22
+ARPEGGIO_LINE = 0.16
+"""The height of each stroke of the arpeggio's wave, half its swing, and its thickness."""
+DASH, DASH_GAP = 0.8, 0.5
+"""The dashes of a line after words: a dashed crescendo, an octave sign."""
+OTTAVA_SIGNS = {1: "8va", 2: "15ma", -1: "8vb", -2: "15mb"}
+OTTAVA_CLEAR = 2.4
+"""How far an octave sign's line stays from the staff and the notes it covers."""
+
 TRILL_RISE = 1.6
 """How far above the highest note or the staff a trill line sits, in staff spaces."""
 TRILL_WAVE = 0.35
@@ -379,6 +391,7 @@ class SystemDrawer:
         self._tuplets()
         self._hairpins()
         self._trill_spans()
+        self._ottavas()
         self._voltas()
         self._bar_number()
         self._drawn.stops = [
@@ -580,7 +593,9 @@ class SystemDrawer:
                 )
             rights.append(x + width)
         edge = left - (width - _STEM) if any(far) and not up else left
-        self._accidentals(event, places, edge, top)
+        reached = self._accidentals(event, places, edge, top)
+        if "arpeggio" in event.articulations:
+            self._arpeggio(event, places, reached - ARPEGGIO_GAP, top)
         self._dots(event, places, max(rights), top)
         if has_stem(event.duration):
             self._stem(event, places, left, width, up, top)
@@ -800,8 +815,32 @@ class SystemDrawer:
         taken.append((left, right + 0.4, line))
         return line
 
-    def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> None:
-        """Accidentals left of the heads, in columns so that none overlap."""
+    def _arpeggio(self, event: Event, places: list[int], x: float, top: float) -> None:
+        """The wavy line before a chord that is played from its lowest note up."""
+        y = y_of(max(places), top) - 0.6
+        foot = y_of(min(places), top) + 0.6
+        side = 1.0
+        while y < foot:
+            following = min(y + ARPEGGIO_STEP, foot)
+            self._add(
+                Line(
+                    x - side * ARPEGGIO_SWING,
+                    y,
+                    x + side * ARPEGGIO_SWING,
+                    following,
+                    ARPEGGIO_LINE,
+                    event.id,
+                )
+            )
+            y, side = following, -side
+
+    def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> float:
+        """Accidentals left of the heads, in columns so that none overlap.
+
+        Returns:
+            The left edge of what stands before the heads: the leftmost accidental, or ``edge``.
+        """
+        reached = edge
         shown = [
             (
                 places[index],
@@ -831,10 +870,13 @@ class SystemDrawer:
             self._add(
                 Glyph(right - metrics.box(glyph).width, y, glyph, event_id=event.id, note=index)
             )
+            left = right - metrics.box(glyph).width
             if cautionary:
                 self._add(Glyph(right, y, "accidentalParensRight", event_id=event.id))
-                left = right - metrics.box(glyph).width - metrics.box("accidentalParensLeft").width
+                left -= metrics.box("accidentalParensLeft").width
                 self._add(Glyph(left, y, "accidentalParensLeft", event_id=event.id))
+            reached = min(reached, left)
+        return reached
 
     def _dots(self, event: Event, places: list[int], right: float, top: float) -> None:
         for position in places:
@@ -1183,11 +1225,65 @@ class SystemDrawer:
             y = self._top(item.staff) + 4.0 + 2.2
             spread = 1.0
             gap = 0.7
+            if event.hairpin_text:
+                words = "cresc." if event.hairpin_start == "cresc" else "dim."
+                left -= 0.6
+                self._add(
+                    Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, event.id)
+                )
+                self._dashes(left + text_width(words) + 0.4, right - gap, y, event.id)
+                continue
             for offset in (-spread, spread):
                 if event.hairpin_start == "cresc":  # a point at the left, open at the right
                     self._add(Line(left, y, right - gap, y + offset, _HAIRPIN, event.id))
                 else:  # open at the left, a point at the right
                     self._add(Line(left, y + offset, right - gap, y, _HAIRPIN, event.id))
+
+    def _dashes(self, left: float, right: float, y: float, event_id: int) -> None:
+        """A dashed horizontal line."""
+        while left < right:
+            self._add(Line(left, y, min(left + DASH, right), y, _HAIRPIN, event_id))
+            left += DASH + DASH_GAP
+
+    def _ottavas(self) -> None:
+        """Draw each octave sign of this line: its words, then a dashed line over its notes."""
+        runs: list[list[Placed]] = []
+        open_runs: dict[int, list[Placed]] = {}
+        for item in self._placed():
+            key = id(item.voice)
+            run = open_runs.get(key)
+            if run is not None and run[-1].event.ottava != item.event.ottava:
+                del open_runs[key]
+                run = None
+            if item.event.ottava:
+                if run is None:
+                    run = open_runs[key] = []
+                    runs.append(run)
+                run.append(item)
+        for run in runs:
+            self._ottava_sign(run)
+
+    def _ottava_sign(self, run: list[Placed]) -> None:
+        first = run[0]
+        shift = first.event.ottava
+        top = self._top(first.staff)
+        heads = [
+            y_of(position, top)
+            for member in run
+            for position in positions(member.event, member.staff)
+        ]
+        above = shift > 0
+        y = min([top, *heads]) - OTTAVA_CLEAR if above else max([top + 4.0, *heads]) + OTTAVA_CLEAR
+        left = self._plan.centres.get(first.event.onset, self._plan.prefix) - 0.8
+        right = self._plan.centres.get(run[-1].event.onset, left) + 1.0
+        words = OTTAVA_SIGNS[shift]
+        self._add(
+            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
+        )
+        start = left + text_width(words) + 0.3
+        end = max(right, start + DASH)
+        self._dashes(start, end, y, first.event.id)
+        self._add(Line(end, y, end, y + (0.8 if above else -0.8), _HAIRPIN, first.event.id))
 
     def _trill_spans(self) -> None:
         r"""Draw each trill line of this line of music.

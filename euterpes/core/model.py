@@ -230,6 +230,10 @@ class Event:
     """``"cresc"`` or ``"dim"`` when a hairpin begins on this event, empty otherwise."""
     hairpin_end: bool = False
     """Whether a hairpin ends on this event."""
+    hairpin_text: bool = False
+    r"""Whether the hairpin begun here is words and a dashed line (``\cresc``, ``\dim``)."""
+    ottava: int = 0
+    """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
     lyrics: tuple[Syllable, ...] = ()
     """The syllables sung on this note, one per verse that gives it one."""
     texts: tuple[TextMark, ...] = ()

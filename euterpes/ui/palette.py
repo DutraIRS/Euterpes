@@ -102,6 +102,23 @@ def symbol_pixmap(
     return pixmap
 
 
+def _words_pixmap(markup: str, ratio: float, colour: QColor) -> QPixmap:
+    """The words an armed text tool writes, small, to ride beside the pointer."""
+    words = " ".join(re.sub(r"\\[a-z-]+|[{}]", " ", markup).split())[:14] or "T"
+    font = QFont(QGuiApplication.font())
+    font.setPixelSize(round(ICON_PIXELS * 0.66))
+    width = max(round(QFontMetricsF(font).horizontalAdvance(words)) + 6, ICON_PIXELS)
+    pixmap = QPixmap(round(width * ratio), round(ICON_PIXELS * ratio))
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setPen(colour)
+    painter.setFont(font)
+    painter.drawText(QRectF(0, 0, width, ICON_PIXELS), Qt.AlignmentFlag.AlignCenter, words)
+    painter.end()
+    return pixmap
+
+
 def _centred(painter: QPainter, text: str, area: QRectF) -> None:
     """Draw a glyph with its own ink, not its line height, in the middle of an area."""
     ink = QFontMetricsF(painter.font()).tightBoundingRect(text)
@@ -353,7 +370,7 @@ class Palette(QObject):
         chosen, accepted = QInputDialog.getItem(
             self._dialog_parent(),
             _("Key"),
-            _("The key from the selected note on:"),
+            _("The key from the clicked note on:"),
             names,
             0,
             False,
@@ -434,12 +451,16 @@ class Palette(QObject):
             None,
         )
 
-    def miniature(self, ratio: float) -> QPixmap | None:
+    def miniature(self, ratio: float, command: str | None = None) -> QPixmap | None:
         """The armed tool's icon to carry at the pointer, sharp for the screen's scale.
 
         Drawn in the score's ink, as the drag ghost is: it lands on the paper (ADR 9 §3).
-        View and Edit are modes: they arm nothing and carry nothing.
+        View and Edit are modes: they arm nothing and carry nothing. ``command`` is the armed
+        command, so words and emoji, which no button of their own shows, ride along too.
         """
+        ink = QColor(theme.score_theme().q("text"))
+        if command is not None and command.startswith("text "):
+            return _words_pixmap(command.removeprefix("text "), ratio, ink)
         armed = self.armed()
         if armed is None:
             value = self._values.checkedId()
@@ -449,7 +470,6 @@ class Palette(QObject):
             armed = next((t for t in BAR_AND_MOVE if self.tool_buttons[t].isChecked()), None)
         if armed is None:
             return None
-        ink = QColor(theme.score_theme().q("text"))
         if armed in BAR_AND_MOVE:
             name = "hand" if armed == "move" else armed
             return icons.icon(name, ink.name(), ICON_PIXELS).pixmap(
@@ -469,9 +489,7 @@ class Palette(QObject):
             button.setIcon(QIcon(pixmap))
         for tool_id, button in self.tool_buttons.items():
             width = 36 if tool_id in ("bar one", "bar all") else None
-            button.setIcon(
-                icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width)
-            )
+            button.setIcon(icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width))
 
     def _dialog_parent(self) -> QWidget | None:
         """The window the palette's buttons are in, to own its dialogs."""

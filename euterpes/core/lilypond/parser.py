@@ -33,6 +33,7 @@ from euterpes.core.lilypond.syntax import (
     Node,
     NoteNode,
     OctaveCheckNode,
+    OttavaNode,
     PartialNode,
     PitchMode,
     PitchSyntax,
@@ -109,6 +110,7 @@ ARTICULATIONS = frozenset(
     | {"pralldown", "prallup", "lineprall", "reverseturn", "slashturn", "haydnturn"}
     | {"halfopen", "lheel", "rheel", "ltoe", "rtoe", "thumb", "veryshortfermata"}
     | {"henzeshortfermata", "henzelongfermata", "signumcongruentiae", "accentus", "ictus"}
+    | {"arpeggio"}
     # Written straight after a note, as the palette writes them, they belong to that note.
     | {"breathe", "segno", "coda"}
 )
@@ -130,13 +132,20 @@ PEDALS = {
     "treCorde": "tre corde",
 }
 TRILL_SPANS = {"startTrillSpan": "start", "stopTrillSpan": "stop"}
+HAIRPINS = {
+    **{sign: (sign, False) for sign in ("<", ">", "!")},
+    **{"cr": ("<", False), "decr": (">", False), "endcr": ("!", False)},
+    **{"enddecr": ("!", False), "endcresc": ("!", False), "enddim": ("!", False)},
+    **{"cresc": ("<", True), "decresc": (">", True), "dim": (">", True)},
+}
+r"""Each hairpin command: its sign, and whether it is written as words (``\\cresc``)."""
 r"""A trill line begins at ``\startTrillSpan`` and ends at ``\stopTrillSpan``."""
 r"""The sustain pedal marks read after a note: ``\sustainOn`` puts the pedal down."""
 HARMLESS_AFTER_NOTE = frozenset(
-    {"<", ">", "!", "[", "]", "glissando", "arpeggio", "laissezVibrer", "repeatTie"}
+    {"<", ">", "!", "[", "]", "glissando", "laissezVibrer", "repeatTie"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
-    | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan", "cresc"}
-    | {"decresc", "dim", "enddim", "endcresc", "harmonic", "cr", "decr", "noBeam"}
+    | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan"}
+    | {"harmonic", "noBeam"}
     | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
     | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
 )
@@ -206,9 +215,7 @@ KEPT_BLOCKS = frozenset(
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
 PATH_COMMANDS = frozenset({"override", "revert", "set", "unset", "omit", "hide"})
-ONE_ARGUMENT = frozenset(
-    {"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck", "ottava"}
-)
+ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
 PATH_ARGUMENT = frozenset({"accidentalStyle"})
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
 STEMS = {"stemUp": 1, "stemDown": -1, "stemNeutral": 0}
@@ -885,8 +892,8 @@ class _Parser:
         elif name in DYNAMICS:
             collected.dynamic = name
             collected.close_hairpin()
-        elif name in ("<", ">", "!"):
-            collected.hairpin(name)
+        elif name in HAIRPINS:
+            collected.hairpin(*HAIRPINS[name])
         elif name in ARTICULATIONS:
             collected.articulations.append(name)
         elif name in PEDALS or name in TRILL_SPANS:
@@ -931,6 +938,8 @@ class _Parser:
             return StemNode(self._take().span, STEMS[base])
         if base in GRACES:
             return self._grace(base in SLASHED_GRACES)
+        if base == "ottava":
+            return self._ottava()
         self._other_command(name)
         return None
 
@@ -993,6 +1002,16 @@ class _Parser:
             self._report(Severity.INFO, message, self._end(start), name=name)
             return
         self._kept(name, start)
+
+    def _ottava(self) -> Node:
+        r"""``\ottava #1``: how many octaves lower the notes after it are printed."""
+        start = self._take().start
+        shift = 0
+        token = self._accept(TokenKind.SCHEME) or self._accept(TokenKind.NUMBER)
+        if token is not None:
+            number = token.text.lstrip("#")
+            shift = int(number) if number.lstrip("-").isdigit() else 0
+        return OttavaNode(self._end(start), max(-2, min(shift, 2)))
 
     def _relative(self) -> Node:
         start = self._take().start
@@ -1494,6 +1513,7 @@ class _MarkCollector:
     rest: bool = False
     hairpin_start: str = ""
     hairpin_end: bool = False
+    hairpin_text: bool = False
     texts: list[TextMark] = field(default_factory=list)
     pedal: list[str] = field(default_factory=list)
     trill_span: list[str] = field(default_factory=list)
@@ -1504,6 +1524,7 @@ class _MarkCollector:
         self.dynamic = other.dynamic or self.dynamic
         self.hairpin_start = other.hairpin_start or self.hairpin_start
         self.hairpin_end = self.hairpin_end or other.hairpin_end
+        self.hairpin_text = self.hairpin_text or other.hairpin_text
 
     def line_mark(self, name: str) -> None:
         r"""Read a pedal mark (``\sustainOn``) or a trill line's start or stop."""
@@ -1512,15 +1533,15 @@ class _MarkCollector:
         else:
             self.trill_span.append(TRILL_SPANS[name])
 
-    def hairpin(self, symbol: str) -> None:
+    def hairpin(self, symbol: str, words: bool = False) -> None:
         r"""Read ``\\<``, ``\\>`` or ``\\!``: start a hairpin, or end the one running."""
         if symbol == "!":
             self.hairpin_end = True  # ends the hairpin running, wherever it began
-        elif self.hairpin_start:
-            self.close_hairpin()
-            self.hairpin_start = "cresc" if symbol == "<" else "dim"
         else:
+            if self.hairpin_start:
+                self.close_hairpin()
             self.hairpin_start = "cresc" if symbol == "<" else "dim"
+            self.hairpin_text = words
 
     def close_hairpin(self) -> None:
         r"""A hairpin that has begun on this note ends where a dynamic or ``\\!`` stands."""
@@ -1545,6 +1566,7 @@ class _MarkCollector:
             tuple(self.texts),
             tuple(self.pedal),
             tuple(self.trill_span),
+            self.hairpin_text,
         )
 
 

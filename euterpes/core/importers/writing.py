@@ -431,7 +431,8 @@ def _after(event: Event) -> str:
     if event.dynamic:
         text += f"\\{event.dynamic}"
     if event.hairpin_start:
-        text += "\\<" if event.hairpin_start == "cresc" else "\\>"
+        sign, words = ("\\<", "\\cresc") if event.hairpin_start == "cresc" else ("\\>", "\\dim")
+        text += words if event.hairpin_text else sign
     for state in event.pedal:
         text += PEDAL_FORMS_OF[state]
     return text + "".join(_text_mark(mark) for mark in event.texts)

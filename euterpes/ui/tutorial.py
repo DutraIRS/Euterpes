@@ -173,10 +173,10 @@ CHAPTERS: list[Chapter] = [
             N_("The boat cannot reach the far shore: the last of the river is crossed on stones."),
             N_("Some lie out of place. “Lift one,” says Euterpe, “and set it where it sings.”"),
         ),
-        N_("Drag a note up or down on the staff to change it."),
+        N_("With the Move hand, drag a note up or down on the staff to change it."),
         N_(
-            "Press on a notehead, move the mouse up or down and let go. The text changes "
-            "with it, and Ctrl+Z puts it back."
+            "Move, the hand on the Write tab, is chosen for you; press it if it is not. Press on "
+            "a notehead, move the mouse up or down and let go. Ctrl+Z puts it back."
         ),
         (N_("The stone settles with a clear note, and the far shore is under your feet."),),
         _staff_edits,
@@ -376,7 +376,16 @@ def target(window: Any, key: str) -> Target | None:
 
 
 def _prepare(window: Any, key: str) -> None:
-    """Make the control a chapter is about visible: the zoom buttons are on the View tab."""
+    """Make a chapter's task possible.
+
+    The note of "stones" moves only with the Move tool, so it is armed (which leaves Read for
+    Edit); the zoom buttons of "glass" are on the View tab, so that tab is shown.
+    """
+    if key == "stones":
+        editor = getattr(window, "_staff_editor", None)
+        if editor is not None and editor.armed != "move":
+            editor.tool("move")
+        return
     if key != "glass":
         return
     button = window.tool_button("zoom_in")
