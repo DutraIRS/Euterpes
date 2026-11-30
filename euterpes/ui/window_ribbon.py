@@ -210,7 +210,7 @@ class WindowRibbon:
             self._fill_bar_menu,
         )
         bar_tools = [palette.tool_buttons[tool_id] for tool_id in ("bar one", "bar all")]
-        palette.bar_group.add_stack([*bar_tools, actions])
+        palette.bar_group.add_stack([*bar_tools, actions], icon=FINE_ICON)
         clipboard = pages["write"].add_group(_("Clipboard"))
         (paste,) = self._commands(
             ("paste", _("Paste"), "paste", _("Paste after the selected note (Ctrl+V)"))
@@ -366,7 +366,7 @@ class WindowRibbon:
             button.setCheckable(True)
             modes.addButton(button)
             self.show_buttons[key] = button
-        shown.add_stack(list(self.show_buttons.values()))
+        shown.add_stack(list(self.show_buttons.values()), icon=FINE_ICON)
         self.page_group = page.add_group(_("Pages"))
         back = self._tool("back", "", lambda: view.turn_page(-1), _("The page before (Ctrl+Left)"))
         forward = self._tool(

@@ -80,12 +80,16 @@ class RibbonGroup(QFrame):
     def add_stack(self, buttons: Sequence[QToolButton], icon: int | None = None) -> None:
         """Add small buttons with their names beside the icons, one under another.
 
-        ``icon`` gives them square icons that large, for fine drawings that need the room.
+        ``icon`` is the height of icons with fine drawings, which keep their own shape.
         """
         for button in buttons:
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            width = button.iconSize().width() * SMALL_ICON // LARGE_ICON
-            button.setIconSize(QSize(icon, icon) if icon else QSize(width, SMALL_ICON))
+            drawn = button.iconSize()
+            if icon:
+                button.setIconSize(QSize(drawn.width() * icon // drawn.height(), icon))
+            else:
+                width = drawn.width() * SMALL_ICON // LARGE_ICON
+                button.setIconSize(QSize(width, SMALL_ICON))
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.add_rows(buttons)
 
