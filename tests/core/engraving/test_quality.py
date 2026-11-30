@@ -117,7 +117,7 @@ def test_no_bar_is_wider_than_its_line(piece):
 def test_dynamics_clear_the_note_heads(piece):
     """A dynamic's box never overlaps a note head's (the Rachmaninoff ppp between the staves)."""
     from euterpes.core.engraving import metrics
-    from euterpes.core.engraving.drawing import DYNAMICS
+    from euterpes.core.engraving.marks import DYNAMICS
     from euterpes.core.engraving.primitives import Glyph
 
     _score, layout, _timeline = piece

@@ -1,0 +1,216 @@
+"""Stems and their flags, the beams that join them, and the brackets of tuplets."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from euterpes.core.engraving import metrics
+from euterpes.core.engraving.analysis import Placed
+from euterpes.core.engraving.canvas import STEM_THICKNESS, Canvas
+from euterpes.core.engraving.notation import beam_count, flag_glyph, y_of
+from euterpes.core.engraving.primitives import Glyph, Line, Polygon
+from euterpes.core.model import Event, EventKind, Staff
+
+STEM_LENGTH = 3.5
+SHORTEST_BEAMED_STEM = 2.6
+BEAM_STEP = 0.75
+"""The distance between two beams, edge to edge plus one beam."""
+STEEPEST_BEAM = 1.0
+"""The most a beam may rise or fall from its first note to its last, in staff spaces."""
+BEAMLET = 1.1
+BEAM_THICKNESS = metrics.default("beamThickness")
+
+type _BeamLine = Callable[[float], float]
+
+
+@dataclass(frozen=True, slots=True)
+class _Stem:
+    """A stem waiting for its beam: where it is and the heads it joins."""
+
+    x: float
+    start: float
+    near: float
+    beams: int
+
+
+class BeamDrawer:
+    """Draws the stems of one line of music, its beams and its tuplets.
+
+    A note gives its stem as it is drawn; the beams come once every stem is known, and the
+    tuplets' numbers stand clear of where the stems ended.
+    """
+
+    def __init__(self, canvas: Canvas) -> None:
+        self._canvas = canvas
+        self._stems: dict[int, _Stem] = {}
+        self._ends: dict[int, float] = {}
+
+    def stem(
+        self, event: Event, places: list[int], left: float, width: float, up: bool, top: float
+    ) -> None:
+        """A stem, waiting for its beam if the note has one, otherwise drawn with its flag."""
+        lowest, highest = y_of(min(places), top), y_of(max(places), top)
+        x = left + width - STEM_THICKNESS / 2 if up else left + STEM_THICKNESS / 2
+        start = lowest - 0.17 if up else highest + 0.17
+        near = highest if up else lowest
+        if event.id in self._canvas.analysis.beamed:
+            self._stems[event.id] = _Stem(x, start, near, beam_count(event.duration))
+            return
+        middle = y_of(0, top)
+        length = STEM_LENGTH + max(beam_count(event.duration) - 1, 0) * 0.5
+        end = min(near - length, middle) if up else max(near + length, middle)
+        self._canvas.add(Line(x, start, x, end, STEM_THICKNESS, event.id))
+        self._ends[event.id] = end
+        flag = flag_glyph(event.duration, up)
+        if flag is not None:
+            ax, ay = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
+            self._canvas.add(Glyph(x - STEM_THICKNESS / 2 - ax, end - ay, flag, event_id=event.id))
+
+    # Beams ------------------------------------------------------------------------------------
+
+    def beams(self) -> None:
+        """Every beam of the line whose stems have all been given."""
+        for staff, group in self._canvas.analysis.beams:
+            stems = [self._stems.get(event.id) for event in group]
+            if any(stem is None for stem in stems):
+                continue
+            self._beam(staff, group, [stem for stem in stems if stem is not None])
+
+    def _beam(self, staff: Staff, group: list[Event], stems: list[_Stem]) -> None:
+        up = self._canvas.analysis.up[group[0].id]
+        sign = -1.0 if up else 1.0
+        first, last = stems[0], stems[-1]
+        y1 = first.near + sign * STEM_LENGTH
+        rise = max(-STEEPEST_BEAM, min(STEEPEST_BEAM, last.near + sign * STEM_LENGTH - y1))
+        slope = rise / (last.x - first.x) if last.x > first.x else 0.0
+        shift = 0.0
+        middle = y_of(0, self._canvas.top(staff))
+        for stem in stems:
+            reach = SHORTEST_BEAMED_STEM + (stem.beams - 1) * BEAM_STEP
+            at = y1 + slope * (stem.x - first.x)
+            if up:
+                shift = min(shift, stem.near - reach - at, middle - at)
+            else:
+                shift = max(shift, stem.near + reach - at, middle - at)
+        y1 += shift
+
+        def beam_y(x: float) -> float:
+            return y1 + slope * (x - first.x)
+
+        for event, stem in zip(group, stems, strict=True):
+            self._canvas.add(
+                Line(stem.x, stem.start, stem.x, beam_y(stem.x), STEM_THICKNESS, event.id)
+            )
+            self._ends[event.id] = beam_y(stem.x)
+        for level in range(max(stem.beams for stem in stems)):
+            self._beam_level(group, stems, level, beam_y, -sign)
+
+    def _beam_level(
+        self, group: list[Event], stems: list[_Stem], level: int, beam_y: _BeamLine, inward: float
+    ) -> None:
+        """The beams of one level: whole runs, and short beamlets for single notes."""
+        offset = level * BEAM_STEP * inward
+        runs: list[list[int]] = []
+        for index, stem in enumerate(stems):
+            if stem.beams > level:
+                if runs and runs[-1][-1] == index - 1:
+                    runs[-1].append(index)
+                else:
+                    runs.append([index])
+        for run in runs:
+            x1 = stems[run[0]].x - STEM_THICKNESS / 2
+            x2 = stems[run[-1]].x + STEM_THICKNESS / 2
+            if len(run) == 1:
+                if run[0] == len(stems) - 1:
+                    x1 = x2 - BEAMLET
+                else:
+                    x2 = x1 + BEAMLET
+                self._canvas.add(
+                    self._beam_polygon(x1, x2, beam_y, offset, inward, group[run[0]].id)
+                )
+                continue
+            # A segment for each note, ending halfway to the next, so each can take its own
+            # note's colour while the run still reads as one beam.
+            bounds = [x1, *((stems[i].x + stems[i + 1].x) / 2 for i in range(run[0], run[-1])), x2]
+            for segment, here in enumerate(range(run[0], run[-1] + 1)):
+                self._canvas.add(
+                    self._beam_polygon(
+                        bounds[segment],
+                        bounds[segment + 1],
+                        beam_y,
+                        offset,
+                        inward,
+                        group[here].id,
+                    )
+                )
+
+    def _beam_polygon(
+        self, x1: float, x2: float, beam_y: _BeamLine, offset: float, inward: float, event_id: int
+    ) -> Polygon:
+        a, b = beam_y(x1) + offset, beam_y(x2) + offset
+        thickness = BEAM_THICKNESS * inward
+        return Polygon(((x1, a), (x2, b), (x2, b + thickness), (x1, a + thickness)), event_id)
+
+    # Tuplets ----------------------------------------------------------------------------------
+
+    def tuplets(self) -> None:
+        """A bracket and numeral for each tuplet level, deepest innermost."""
+        groups: dict[tuple[int, int, int], list[Placed]] = defaultdict(list)
+        for item in self._canvas.placed():
+            for depth, tuplet in enumerate(item.event.tuplets):
+                if not item.event.grace:
+                    groups[(id(item.voice), depth, tuplet.id)].append(item)
+        # Sorted by staff, voice, depth and tuplet, never by id(): an address would make the
+        # order, and so the display list, depend on what was allocated before (roadmap J5).
+        seen = {key: order for order, key in enumerate(groups)}
+
+        def stable(entry: tuple[tuple[int, int, int], list[Placed]]) -> tuple[int, ...]:
+            (_voice, depth, tuplet_id), members = entry
+            first = members[0]
+            return (first.staff.number, first.voice.number, seen[entry[0]], depth, tuplet_id)
+
+        for (_voice, depth, _id), members in sorted(groups.items(), key=stable):
+            self._tuplet(members, depth)
+
+    def _tuplet(self, members: list[Placed], depth: int) -> None:
+        tuplet = members[0].event.tuplets[depth]
+        assert tuplet is not None
+        notes = [item for item in members if item.event.kind is EventKind.NOTE]
+        up = self._canvas.analysis.up[notes[0].event.id] if notes else True
+        top = self._canvas.top(members[0].staff)
+        ends = [self._ends.get(item.event.id) for item in members]
+        known = [end for end in ends if end is not None] or [y_of(4 if up else -4, top)]
+        y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
+        y = min(y, top - 0.6) if up else max(y, top + 4 + 2.1)
+        xs = [self._canvas.plan.centres[item.event.onset] for item in members]
+        digits = str(tuplet.numerator)
+        width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)
+        x = (min(xs) + max(xs)) / 2 - width / 2
+        y -= depth * 1.6 if up else -depth * 1.6
+        for digit in digits:
+            self._canvas.add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
+            x += metrics.advance(f"tuplet{digit}")
+        if not self._single_unbroken_beam(members):
+            self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
+
+    def _single_unbroken_beam(self, members: list[Placed]) -> bool:
+        """Whether one unbroken beam spans every note of the tuplet group."""
+        if any(item.event.kind is not EventKind.NOTE for item in members):
+            return False
+        member_ids = {item.event.id for item in members}
+        for _staff, beam_events in self._canvas.analysis.beams:
+            beam_ids = {event.id for event in beam_events}
+            if member_ids.issubset(beam_ids):
+                return True
+        return False
+
+    def _tuplet_bracket(self, left: float, right: float, y: float, up: bool) -> None:
+        hook = 0.6 if up else -0.6
+        middle = (left + right) / 2
+        for start, end in ((left, middle - 1.0), (middle + 1.0, right)):
+            if end > start:
+                self._canvas.add(Line(start, y, end, y, 0.12))
+        self._canvas.add(Line(left, y, left, y + hook, 0.12))
+        self._canvas.add(Line(right, y, right, y + hook, 0.12))

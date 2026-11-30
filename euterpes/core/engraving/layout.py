@@ -13,15 +13,8 @@ from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse
-from euterpes.core.engraving.drawing import (
-    TEXT_SIZE,
-    Drawn,
-    Head,
-    SystemDrawer,
-    group_signs,
-    opening_signs,
-    text_width,
-)
+from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, text_width
+from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
 from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Plan, Planner

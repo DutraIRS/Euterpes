@@ -1,0 +1,229 @@
+"""What stretches over several notes: hairpins, octave signs, trill lines and voltas."""
+
+from __future__ import annotations
+
+from fractions import Fraction
+
+from euterpes.core.engraving import metrics
+from euterpes.core.engraving.analysis import Placed, positions
+from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
+from euterpes.core.engraving.marks import DYNAMICS
+from euterpes.core.engraving.notation import y_of
+from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
+
+DASH, DASH_GAP = 0.8, 0.5
+"""The dashes of a line after words: a dashed crescendo, an octave sign."""
+OTTAVA_SIGNS = {1: "8va", 2: "15ma", -1: "8vb", -2: "15mb"}
+OTTAVA_CLEAR = 2.4
+"""How far an octave sign's line stays from the staff and the notes it covers."""
+
+HAIRPIN_HALF = 0.65
+"""Half the opening of a crescendo or decrescendo, in staff spaces."""
+
+TRILL_RISE = 1.6
+"""How far above the highest note or the staff a trill line sits, in staff spaces."""
+TRILL_WAVE = 0.35
+"""The length of each stroke of a trill line's wave, in staff spaces."""
+TRILL_DEPTH = 0.3
+"""How far each stroke of the wave climbs or falls."""
+
+
+class SpanDrawer:
+    """Draws the spans of one line of music, after its notes and their marks."""
+
+    def __init__(self, canvas: Canvas) -> None:
+        self._canvas = canvas
+
+    # Hairpins ---------------------------------------------------------------------------------
+
+    def hairpins(self) -> None:
+        """Draw each crescendo and decrescendo of this line as two lines that spread."""
+        canvas = self._canvas
+        for item in canvas.placed():
+            event = item.event
+            if not event.hairpin_start:
+                continue
+            end = next(
+                (
+                    other.event
+                    for other in canvas.placed()
+                    if other.event.onset > event.onset and other.event.hairpin_end
+                ),
+                None,
+            )
+            left = canvas.plan.centres.get(event.onset)
+            right = canvas.plan.centres.get(end.onset) if end is not None else None
+            if left is None or right is None or right <= left:
+                continue
+            y = canvas.top(item.staff) + 4.0 + 2.2
+            spread = HAIRPIN_HALF
+            gap = 0.7
+            if event.dynamic in DYNAMICS:  # it starts after its dynamic
+                left += metrics.box(DYNAMICS[event.dynamic]).width - 0.2
+            if end is not None and end.dynamic in DYNAMICS:
+                gap = 1.2
+            right = max(right, left + gap + 1.0)
+            y = self._clearest(left, right - gap, spread, y)
+            if event.hairpin_text:
+                words = "cresc." if event.hairpin_start == "cresc" else "dim."
+                left -= 0.6
+                canvas.add(
+                    Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, event.id)
+                )
+                self._dashes(left + text_width(words) + 0.4, right - gap, y, event.id)
+                continue
+            for offset in (-spread, spread):
+                if event.hairpin_start == "cresc":  # a point at the left, open at the right
+                    canvas.add(Line(left, y, right - gap, y + offset, THIN_LINE, event.id))
+                else:  # open at the left, a point at the right
+                    canvas.add(Line(left, y + offset, right - gap, y, THIN_LINE, event.id))
+
+    def _clearest(self, left: float, right: float, half: float, middle: float) -> float:
+        """The height nearest ``middle`` where a hairpin crosses the least ink.
+
+        Positions further from the staff are tried first; there is not always a clear one
+        between two staves, and then the one crossing the fewest things is taken.
+        """
+        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, 3, 4, 5, 6, 7, 8)]
+        found: list[tuple[int, float]] = []
+        for y in heights:
+            hits = self._canvas.ink_hits(left, right, y - half - 0.15, y + half + 0.15)
+            if not hits:
+                return y
+            found.append((hits, y))
+        return min(found, key=lambda pair: pair[0])[1]
+
+    def _dashes(self, left: float, right: float, y: float, event_id: int) -> None:
+        """A dashed horizontal line."""
+        while left < right:
+            self._canvas.add(Line(left, y, min(left + DASH, right), y, THIN_LINE, event_id))
+            left += DASH + DASH_GAP
+
+    # Octave signs -----------------------------------------------------------------------------
+
+    def ottavas(self) -> None:
+        """Draw each octave sign of this line: its words, then a dashed line over its notes."""
+        runs: list[list[Placed]] = []
+        open_runs: dict[int, list[Placed]] = {}
+        for item in self._canvas.placed():
+            key = id(item.voice)
+            run = open_runs.get(key)
+            if run is not None and run[-1].event.ottava != item.event.ottava:
+                del open_runs[key]
+                run = None
+            if item.event.ottava:
+                if run is None:
+                    run = open_runs[key] = []
+                    runs.append(run)
+                run.append(item)
+        for run in runs:
+            self._ottava_sign(run)
+
+    def _ottava_sign(self, run: list[Placed]) -> None:
+        canvas = self._canvas
+        first = run[0]
+        shift = first.event.ottava
+        top = canvas.top(first.staff)
+        heads = [
+            y_of(position, top)
+            for member in run
+            for position in positions(member.event, member.staff)
+        ]
+        above = shift > 0
+        y = min([top, *heads]) - OTTAVA_CLEAR if above else max([top + 4.0, *heads]) + OTTAVA_CLEAR
+        left = canvas.plan.centres.get(first.event.onset, canvas.plan.prefix) - 0.8
+        right = canvas.plan.centres.get(run[-1].event.onset, left) + 1.0
+        words = OTTAVA_SIGNS[shift]
+        canvas.add(
+            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
+        )
+        start = left + text_width(words) + 0.3
+        end = max(right, start + DASH)
+        self._dashes(start, end, y, first.event.id)
+        canvas.add(Line(end, y, end, y + (0.8 if above else -0.8), THIN_LINE, first.event.id))
+
+    # Trill lines ------------------------------------------------------------------------------
+
+    def trills(self) -> None:
+        r"""Draw each trill line of this line of music.
+
+        "tr" over the note of ``\startTrillSpan``, then a wavy line that runs to the note of
+        ``\stopTrillSpan``, or across the line break and on from the start of the next.
+        """
+        placed = self._canvas.placed()
+        for number, item in enumerate(placed):
+            starts = "start" in item.event.trill_span
+            if not starts and "stop" not in item.event.trill_span:
+                continue
+            run = [item]
+            if starts:
+                for other in placed[number + 1 :]:
+                    if other.voice is not item.voice:
+                        continue
+                    run.append(other)
+                    if "stop" in other.event.trill_span:
+                        break
+                if "stop" not in run[-1].event.trill_span:
+                    run.append(item)  # the line goes on to the end of this line
+            elif any(
+                "start" in o.event.trill_span for o in placed[:number] if o.voice is item.voice
+            ):
+                continue  # drawn from its start, on this line
+            self._trill_line(run, starts)
+
+    def _trill_line(self, run: list[Placed], starts: bool) -> None:
+        canvas = self._canvas
+        plan = canvas.plan
+        first, last = run[0], run[-1]
+        top = canvas.top(first.staff)
+        heads = [
+            y_of(position, top)
+            for member in run
+            for position in positions(member.event, first.staff)
+        ]
+        y = min([top, *heads]) - TRILL_RISE
+        left = plan.centres.get(first.event.onset, plan.prefix) - 0.6
+        reach = plan.centres.get(last.event.onset, plan.right)
+        y = canvas.clear_upwards(left, max(reach - 0.8, left + 1.0), 1.2, 0.2, y)
+        if starts:
+            canvas.add(Glyph(left, y, "ornamentTrill", 1.0, first.event.id))
+            left += metrics.advance("ornamentTrill") + 0.2
+        else:
+            left = plan.prefix  # going on from the line before
+        ends = last is not first and "stop" in last.event.trill_span
+        right = plan.centres.get(last.event.onset, plan.right) if ends else None
+        right = (right - 0.8) if right is not None else plan.right - 0.4
+        x, up = left, True
+        while x + TRILL_WAVE <= right:
+            rise = -TRILL_DEPTH if up else TRILL_DEPTH
+            canvas.add(Line(x, y - 0.5, x + TRILL_WAVE, y - 0.5 + rise, THIN_LINE, first.event.id))
+            x, up = x + TRILL_WAVE, not up
+
+    # Voltas -----------------------------------------------------------------------------------
+
+    def voltas(self) -> None:
+        """The brackets over the alternative endings."""
+        canvas = self._canvas
+        y = -3.0
+        for volta in canvas.score.voltas:
+            if volta.end <= canvas.start or volta.start >= canvas.end:
+                continue
+            starts_here = volta.start >= canvas.start
+            left = self._x_of_bar_start(volta.start) if starts_here else canvas.plan.prefix
+            ends_here = volta.end <= canvas.end
+            right = self._x_of_bar_end(volta.end) if ends_here else canvas.plan.right
+            canvas.add(Line(left, y, right - 0.4, y, 0.16))
+            if starts_here:
+                canvas.add(Line(left, y, left, y + 1.8, 0.16))
+                canvas.add(Text(left + 0.4, y + 1.6, volta.label, 1.5))
+
+    def _x_of_bar_start(self, position: Fraction) -> float:
+        plan = self._canvas.plan
+        bar = self._canvas.score.bar_at(position)
+        return plan.bar_starts.get(bar.index, plan.prefix) if bar else plan.prefix
+
+    def _x_of_bar_end(self, position: Fraction) -> float:
+        for bar in self._canvas.bars:
+            if bar.end == position:
+                return self._canvas.plan.barlines[bar.index]
+        return self._canvas.plan.right

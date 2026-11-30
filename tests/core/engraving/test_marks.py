@@ -175,7 +175,7 @@ def test_a_rehearsal_mark_is_its_letter_in_bold_inside_a_frame():
     items = _items(text)
     letter = next(item for item in items if isinstance(item, Text) and item.text == "B")
     assert letter.style is TextStyle.BOLD
-    from euterpes.core.engraving.drawing import BOX_LINE
+    from euterpes.core.engraving.marks import BOX_LINE
 
     frame = [
         item

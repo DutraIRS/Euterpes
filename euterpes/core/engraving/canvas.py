@@ -1,0 +1,183 @@
+"""What one line of music is drawn on: its primitives, and the room still free among them."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from fractions import Fraction
+
+from euterpes.core.engraving import metrics
+from euterpes.core.engraving.analysis import Analysis, Placed
+from euterpes.core.engraving.metrics import Box
+from euterpes.core.engraving.planning import Plan
+from euterpes.core.engraving.primitives import Glyph, Line, Polygon, Primitive, Text
+from euterpes.core.model import Event, Staff
+
+TEXT_SIZE = 1.6
+"""The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
+
+STAFF_LINE_REACH = 12.0
+"""A level line longer than this is taken for a staff line by what looks for clear room."""
+
+THIN_LINE = metrics.default("staffLineThickness")
+"""The thickness of a staff line, also that of hairpins and other lines as fine."""
+
+STEM_THICKNESS = metrics.default("stemThickness")
+
+
+def text_width(text: str) -> float:
+    """About how wide words are at :data:`TEXT_SIZE`, in staff spaces: wide signs count double."""
+    return sum(TEXT_SIZE * (1.0 if ord(char) > 0x2E7F else 0.52) for char in text)
+
+
+@dataclass(frozen=True, slots=True)
+class Head:
+    """Where a note head is drawn, for ties and hit-testing.
+
+    Attributes:
+        left: The left edge of the head.
+        right: The right edge of the head.
+        y: The y of its centre.
+        below: Whether a tie from it curves below (the stem points up) or above.
+    """
+
+    left: float
+    right: float
+    y: float
+    below: bool
+
+
+@dataclass
+class Drawn:
+    """One line of music, drawn."""
+
+    items: list[Primitive] = field(default_factory=list)
+    heads: dict[tuple[int, int], Head] = field(default_factory=dict)
+    targets: list[tuple[Box, int, int | None]] = field(default_factory=list)
+    boxes: dict[int, Box] = field(default_factory=dict)
+    staff_tops: list[float] = field(default_factory=list)
+    staff_numbers: list[int] = field(default_factory=list)
+    stops: list[tuple[Fraction, float]] = field(default_factory=list)
+
+
+class Canvas:
+    """One line of music being drawn, shared by those who draw its parts.
+
+    Attributes:
+        analysis: What the score's notes need, wherever the line breaks fall.
+        score: The score.
+        plan: Where the line's columns and bar lines stand.
+        bars: The bars of the line.
+        start: The written position the line starts at.
+        end: The written position it ends at.
+        shown: The staves drawn in the line.
+        tops: The y of each shown staff's top line, by staff number.
+        drawn: The line as drawn so far.
+    """
+
+    def __init__(
+        self, analysis: Analysis, plan: Plan, shown: Sequence[Staff], tops: dict[int, float]
+    ) -> None:
+        self.analysis = analysis
+        self.score = analysis.score
+        self.plan = plan
+        self.bars = [self.score.bars[index] for index in plan.bars]
+        self.start = self.bars[0].start
+        self.end = self.bars[-1].end
+        self.shown = list(shown)
+        self.tops = tops
+        self.drawn = Drawn(
+            staff_tops=list(tops.values()), staff_numbers=[staff.number for staff in shown]
+        )
+        self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
+        """Words placed so far in this line, by staff and side: (left, right, line)."""
+
+    def add(self, item: Primitive) -> None:
+        """Draw one more thing."""
+        self.drawn.items.append(item)
+
+    def top(self, staff: Staff) -> float:
+        """The y of a staff's top line."""
+        return self.tops[staff.number]
+
+    def placed(self) -> list[Placed]:
+        """The events of this line, on its shown staves."""
+        return [
+            item
+            for item in self.analysis.placed
+            if self.start <= item.event.onset < self.end and item.staff.number in self.tops
+        ]
+
+    def record(self, event: Event, box: Box, note: int | None) -> None:
+        """Remember where an event is, for the mouse."""
+        self.drawn.targets.append((box, event.id, note))
+        known = self.drawn.boxes.get(event.id)
+        self.drawn.boxes[event.id] = box if known is None else known.union(box)
+
+    # Free room --------------------------------------------------------------------------------
+
+    def ink_between(self, left: float, right: float, top: float, bottom: float) -> bool:
+        """Whether anything drawn so far between two x reaches between two y."""
+        return self.ink_hits(left, right, top, bottom) > 0
+
+    def ink_hits(self, left: float, right: float, top: float, bottom: float) -> int:
+        """How many things drawn so far between two x reach between two y."""
+        hits = 0
+        for item in self.drawn.items:
+            if isinstance(item, Glyph):
+                box = metrics.box(item.name)
+                x1, x2 = item.x + box.left * item.scale, item.x + box.right * item.scale
+                y1, y2 = item.y + box.top * item.scale, item.y + box.bottom * item.scale
+            elif isinstance(item, Text):
+                x1, x2 = item.x, item.x + text_width(item.text) * item.size / TEXT_SIZE
+                y1, y2 = item.y - item.size * 0.8, item.y + item.size * 0.35
+            elif isinstance(item, Line):
+                x1, x2 = min(item.x1, item.x2), max(item.x1, item.x2)
+                y1, y2 = min(item.y1, item.y2), max(item.y1, item.y2)
+                if item.y1 == item.y2 and x2 - x1 > STAFF_LINE_REACH:
+                    continue  # a line of a staff is not something to clear
+            elif isinstance(item, Polygon):
+                xs, ys = zip(*item.points, strict=True)
+                x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys)
+            else:
+                continue
+            if x2 > left and x1 < right and y2 > top and y1 < bottom:
+                hits += 1
+        return hits
+
+    def clear_upwards(
+        self, left: float, right: float, rise: float, drop: float, baseline: float
+    ) -> float:
+        """The nearest baseline at or over ``baseline`` where words or signs meet no ink."""
+        y = baseline
+        for _ in range(16):  # bounded: past eight spaces it stays where it was meant
+            if not self.ink_between(left, right, y - rise, y + drop):
+                return y
+            y -= 0.5
+        return baseline
+
+    def ink_top(self, left: float, right: float, lowest: float) -> float:
+        """The highest point drawn so far between two x, above ``lowest``; ``lowest`` if none."""
+        top = lowest
+        for item in self.drawn.items:
+            if isinstance(item, Glyph):
+                box = metrics.box(item.name)
+                if (
+                    item.x + box.right * item.scale > left
+                    and item.x + box.left * item.scale < right
+                ):
+                    top = min(top, item.y + box.top * item.scale)
+            elif (
+                isinstance(item, Text) and left < item.x + text_width(item.text) and item.x < right
+            ):
+                top = min(top, item.y - item.size * 0.8)
+        return top
+
+    def free_line(self, lane: tuple[int, bool], left: float, right: float) -> int:
+        """The nearest line of a staff's side where nothing placed overlaps; it is taken."""
+        taken = self._lanes.setdefault(lane, [])
+        line = 0
+        while any(at == line and left < end and right > start for start, end, at in taken):
+            line += 1
+        taken.append((left, right + 0.4, line))
+        return line
