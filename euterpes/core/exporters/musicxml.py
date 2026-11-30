@@ -237,8 +237,8 @@ def _measures(score: Score) -> list[_Measure]:
                 pickup=not measures and bar.number == 0,
                 left_repeat=previous in _FORWARD,
                 right=bar.barline if bar.end == end else Barline.NORMAL,
-                ending_start=_ending(score, cursor, True),
-                ending_stop=_ending(score, end, False),
+                ending_start=_ending(score, cursor, opening=True),
+                ending_stop=_ending(score, end, opening=False),
             )
         )
         cursor = end
@@ -250,7 +250,7 @@ def _measures(score: Score) -> list[_Measure]:
     return measures
 
 
-def _ending(score: Score, position: Fraction, opening: bool) -> str:
+def _ending(score: Score, position: Fraction, *, opening: bool) -> str:
     """The label of the volta that opens or closes at ``position``, or an empty string."""
     for volta in score.voltas:
         if (volta.start if opening else volta.end) == position:

@@ -478,18 +478,21 @@ class StaffEditor(QObject):
         if bars is None:
             self._flash(_("Click a bar with a Bar tool first, or select a note in it"))
             return
-        first, last = bars
-        if action == "insert":
-            self._bar_edit((first, first), scope, insert_bar, first, scope)
-        elif action == "duplicate":
-            copies = (last + 1, 2 * last - first + 1)
-            self._bar_edit(copies, scope, duplicate_bars, first, last, scope)
-        elif action == "clear":
-            self._bar_edit((first, last), scope, clear_bars, first, last, scope)
-        elif action == "delete":
-            self._bar_edit((first, first), scope, delete_bars, first, last, scope)
-        elif action in ("left", "right"):
-            self.move_chosen_bars(first - 1 if action == "left" else first + 1)
+        if action in _ON_CHOSEN_BARS:
+            _ON_CHOSEN_BARS[action](self, *bars, scope)
+
+    def _insert_before(self, first: int, _last: int, scope: int | None) -> None:
+        self._bar_edit((first, first), scope, insert_bar, first, scope)
+
+    def _duplicate(self, first: int, last: int, scope: int | None) -> None:
+        copies = (last + 1, 2 * last - first + 1)
+        self._bar_edit(copies, scope, duplicate_bars, first, last, scope)
+
+    def _empty(self, first: int, last: int, scope: int | None) -> None:
+        self._bar_edit((first, last), scope, clear_bars, first, last, scope)
+
+    def _take_out(self, first: int, last: int, scope: int | None) -> None:
+        self._bar_edit((first, first), scope, delete_bars, first, last, scope)
 
     def move_chosen_bars(self, to: int) -> None:
         """Move the chosen bars so that the first of them becomes the bar at index ``to``."""
@@ -779,7 +782,7 @@ class StaffEditor(QObject):
         else:
             self._edit(to_rest, event_id)
 
-    def _repeat_chosen(self, endings: bool) -> None:
+    def _repeat_chosen(self, *, endings: bool) -> None:
         self._edit(make_repeat, list(self.chosen), endings, keep=True)
 
     def _step(self, steps: int, event_id: int, note: int) -> None:
@@ -1111,14 +1114,24 @@ _ANYTIME: dict[str, Callable[[StaffEditor], None]] = {
 """The commands that need no note selected first."""
 
 _ON_NOTE: dict[str, Callable[[StaffEditor, int], None]] = {
-    "repeat": lambda editor, _event: editor._repeat_chosen(False),
-    "endings": lambda editor, _event: editor._repeat_chosen(True),
+    "repeat": lambda editor, _event: editor._repeat_chosen(endings=False),
+    "endings": lambda editor, _event: editor._repeat_chosen(endings=True),
     "rehearsal": lambda editor, event: editor._edit(toggle_rehearsal, event),
     # Both open their text box on the selected note (the box is the same widget shape).
     "lyrics": lambda editor, event: editor.lyrics_requested.emit(event),
     "chord": lambda editor, event: editor.chord_requested.emit(event),
 }
 """The commands that are a word alone and apply to the selected note."""
+
+_ON_CHOSEN_BARS: dict[str, Callable[[StaffEditor, int, int, int | None], None]] = {
+    "insert": StaffEditor._insert_before,
+    "duplicate": StaffEditor._duplicate,
+    "clear": StaffEditor._empty,
+    "delete": StaffEditor._take_out,
+    "left": lambda editor, first, _last, _scope: editor.move_chosen_bars(first - 1),
+    "right": lambda editor, first, _last, _scope: editor.move_chosen_bars(first + 1),
+}
+"""What each bar action does to the chosen bars: first, last, and the staff or None."""
 
 
 def _tempo_of(argument: str) -> tuple[str, int | None]:

@@ -22,7 +22,7 @@ import argparse
 import json
 import sys
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -193,16 +193,25 @@ def export(
 
 def _write(document: Document, output: Path, suffix: str) -> None:
     """Write a picture, MIDI, MusicXML or the text itself, by the output's suffix."""
-    if suffix in (".pdf", ".png", ".jpg", ".jpeg", ".svg"):
-        _picture(document, output, suffix)
-    elif suffix in (".mid", ".midi"):
-        _midi(document, output)
-    elif suffix in (".musicxml", ".xml"):
-        from euterpes.core.exporters import write_musicxml
+    writers: dict[str, Callable[[], None]] = {
+        **dict.fromkeys(
+            (".pdf", ".png", ".jpg", ".jpeg", ".svg"),
+            lambda: _picture(document, output, suffix),
+        ),
+        **dict.fromkeys((".mid", ".midi"), lambda: _midi(document, output)),
+        **dict.fromkeys((".musicxml", ".xml"), lambda: _musicxml(document, output)),
+    }
+    writers.get(suffix, lambda: _copy_of_text(document, output))()
 
-        output.write_text(write_musicxml(document.score), encoding="utf-8", newline="")
-    else:
-        output.write_text(document.text, encoding="utf-8", newline="")
+
+def _musicxml(document: Document, output: Path) -> None:
+    from euterpes.core.exporters import write_musicxml
+
+    output.write_text(write_musicxml(document.score), encoding="utf-8", newline="")
+
+
+def _copy_of_text(document: Document, output: Path) -> None:
+    output.write_text(document.text, encoding="utf-8", newline="")
 
 
 _FORMS = {".jpeg": "jpg", ".mid": "midi", ".midi": "midi", ".xml": "musicxml"}
