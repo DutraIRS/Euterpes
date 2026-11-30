@@ -30,7 +30,16 @@ features wait for 1.0.
    is lost.~~
 3. **Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the microphone.
 4. **The bundled library pieces look right** next to their reference PDFs: no collisions, overlaps
-   or unread marks.
+   or unread marks. Known to be wrong (2026-11-30); the Chopin's other faults are listed under
+   v1.0.0, our engraver against LilyPond:
+   - Bach: the fermatas at the end, written as `\mark` with a music glyph, are not drawn.
+   - Debussy: slurs that cross to the other staff are lost; a reminder accidental in bar 3 may be
+     missing.
+   - Rachmaninoff: dynamics sit under the lower staff instead of between the staves; voices that
+     cross staves collide (bars 7 and 11); on page 5, triplet numbers are drawn twice and run into
+     stems; "sfff" prints as plain letters.
+   - All pieces: 3/4 bars of eighths are beamed differently from LilyPond (no collision).
+   - Not yet compared: Beethoven pages 2–12, Chopin 3–7, Debussy 2–8, Rachmaninoff 2–4 and 6–8.
 5. **PDF import.**
    - ~~An option to send it to the background, with a progress bar at the right of the status
      bar.~~
