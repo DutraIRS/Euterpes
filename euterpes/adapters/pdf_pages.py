@@ -5,14 +5,28 @@ from __future__ import annotations
 import hashlib
 import io
 from pathlib import Path
+from typing import NamedTuple
 
 import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
 
 from euterpes.core.importers.scanned import PageLine
 
 WORD_PAGES = 20
 """The most pages whose words are read from a scanned PDF."""
+
+SAME_LINE = 3.0
+"""How far apart, in points, letters of one line may stand: scanned text is never quite level."""
+
+WIDE_GAP = 1.5
+"""An empty stretch this many letter sizes long parts two lines of words side by side."""
+
+
+class _Char(NamedTuple):
+    left: float
+    right: float
+    bottom: float
+    char: str
+    size: float
 
 
 class PdfiumPages:
@@ -97,33 +111,60 @@ def _page_lines(page: pdfium.PdfPage, below: float) -> list[PageLine]:
     """A page's words, line by line; ``below`` is added to their height, a page at a time."""
     width, height = page.get_size()
     text = page.get_textpage()
-    rows: dict[int, list[tuple[float, float, str, float]]] = {}
+    chars: list[_Char] = []
     try:
         for index in range(text.count_chars()):
             char = text.get_text_range(index, 1)
             if not char or not (char.isprintable() or char == " "):
                 continue  # music glyphs of a font without letters come as control codes
-            left, bottom, right, _top = text.get_charbox(index, loose=True)
-            size = pdfium_c.FPDFText_GetFontSize(text.raw, index)
-            rows.setdefault(round(bottom / 3), []).append((left, right, char, size))
+            left, bottom, right, top = text.get_charbox(index, loose=True)
+            # Its height on the page: many files give every font a size of 1 and scale it.
+            chars.append(_Char(left, right, bottom, char, top - bottom))
     finally:
         text.close()
         page.close()
     found = []
-    for key, chars in rows.items():
-        chars.sort()
-        words = " ".join("".join(c for _l, _r, c, _s in chars).split())
-        if words:
+    for row in _rows(chars):
+        for piece in _pieces(row):
+            words = " ".join("".join(c.char for c in piece).split())
             found.append(
                 PageLine(
                     words,
-                    max(size for _l, _r, _c, size in chars),
-                    chars[0][0] / width,
-                    max(r for _l, r, _c, _s in chars) / width,
-                    below + 1.0 - key * 3 / height,
+                    max(c.size for c in piece),
+                    piece[0].left / width,
+                    max(c.right for c in piece) / width,
+                    below + 1.0 - row[0].bottom / height,
                 )
             )
     return found
+
+
+def _rows(chars: list[_Char]) -> list[list[_Char]]:
+    """The characters standing on one line, the highest line first."""
+    rows: list[list[_Char]] = []
+    for char in sorted(chars, key=lambda c: -c.bottom):
+        if rows and rows[-1][0].bottom - char.bottom <= SAME_LINE:
+            rows[-1].append(char)
+        else:
+            rows.append([char])
+    return rows
+
+
+def _pieces(row: list[_Char]) -> list[list[_Char]]:
+    """A line cut where it is empty for so long that the words on each side are apart."""
+    pieces: list[list[_Char]] = []
+    spaces: list[_Char] = []
+    for char in sorted(row, key=lambda c: c.left):
+        if char.char == " ":
+            spaces.append(char)
+            continue
+        last = pieces[-1][-1] if pieces else None
+        if last is None or char.left - last.right > WIDE_GAP * max(char.size, last.size):
+            pieces.append([char])
+        else:
+            pieces[-1] += [*spaces, char]
+        spaces = []
+    return pieces
 
 
 def _open(path: Path) -> pdfium.PdfDocument:

@@ -44,8 +44,8 @@ features wait for 1.0.
    - ~~An option to send it to the background, with a progress bar at the right of the status
      bar.~~
    - ~~Faster: pages recognised in parallel, if Audiveris allows it.~~
-   - Title, composer and instrument right (the Badinerie came out untitled and for "voice"), and an
-     opus or catalogue number field in the titles.
+   - ~~Title, composer and instrument right (the Badinerie came out untitled and for "voice"),
+     and an opus or catalogue number field in the titles.~~
    - ~~PDF and recording import labelled experimental.~~
    - Nothing to install: Audiveris 5.7.1 (AGPL, shipped as a separate program with its licence and
      a source link) and its English text data come inside Euterpes. 5.11.0 crashes on the

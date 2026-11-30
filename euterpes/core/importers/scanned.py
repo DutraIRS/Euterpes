@@ -29,8 +29,24 @@ DASHES = 3
 HEAD_SHARE = 0.3
 """The titles of a page stand in this share of its height, from the top."""
 
-_CATALOGUE = re.compile(
-    r"(BWV|Op\.?|Opus|KV|K\.?|Hob\.?|D\.?|RV|WoO|HWV|TWV|BuxWV|S\.|L\.)\s*[0-9IVXL]", re.IGNORECASE
+_NUMBERS = r"(?:BWV|Op\.?|Opus|KV|K\.?|Hob\.?|D\.?|RV|WoO|HWV|TWV|BuxWV|S\.|L\.)\s*[0-9IVXL]"
+_CATALOGUE = re.compile(_NUMBERS, re.IGNORECASE)
+_AFTER_NAME = re.compile(rf",\s*(?={_NUMBERS})", re.IGNORECASE)
+"""The comma between a composer and the catalogue number written after the name."""
+
+_BY = frozenset({"by", "von", "de", "di", "da", "par"})
+"""A line holding only this word stands between a title and its composer."""
+
+_LETTERS = 4
+"""The fewest letters of a title: a movement's number, such as III., or a ppp is not one."""
+
+_REPLACED = ("title", "subtitle", "composer", "poet", "opus")
+"""What the words of a page say better than an engine's guess, where they name a title."""
+
+# Cyrillic letters that look like Latin ones, which text recognition mixes up.
+_LOOKALIKES = str.maketrans(
+    "АВЕКМНОРСТХаеорсух",
+    "ABEKMHOPCTXaeopcyx",
 )
 
 
@@ -56,29 +72,66 @@ class PageLine:
 def titles(lines: Sequence[PageLine]) -> dict[str, str]:
     """The header fields the head of a first page holds, as far as they can be told apart.
 
-    The title is the largest centred line, the subtitle the centred line under it, the
-    composer the line set against the right margin, the catalogue number one such as
-    ``BWV 1067`` or ``Op. 9``.
+    The title is the largest centred line, the subtitle the centred line under it. The
+    composer is the centred line after a "by" or "von", else the line set against the right
+    margin. The catalogue number is one such as ``BWV 1067`` or ``Op. 9``, on a line of its
+    own or after the composer's name.
     """
     head = sorted(
-        (line for line in lines if line.top < HEAD_SHARE and line.text.strip()),
+        (
+            replace(line, text=_latin(line.text.strip()))
+            for line in lines
+            if line.top < HEAD_SHARE and line.text.strip()
+        ),
         key=lambda line: line.top,
     )
     centred = [line for line in head if abs((line.left + line.right) / 2 - 0.5) < 0.08]
-    if not centred:
+    named = [line for line in centred if sum(map(str.isalpha, line.text)) >= _LETTERS]
+    if not named:
         return {}
-    title = max(centred, key=lambda line: line.size)
-    found = {"title": title.text.strip()}
-    under = [line for line in centred if title.top < line.top < title.top + 0.08]
+    title = max(named, key=lambda line: line.size)
+    found = {"title": title.text}
+    by = [index for index, line in enumerate(centred) if line.text.lower() in _BY]
+    author = centred[by[0] + 1] if by and by[0] + 1 < len(centred) else None
+    under = [
+        line
+        for line in centred
+        if title.top < line.top < title.top + 0.08
+        and line != author
+        and any(map(str.isalpha, line.text))  # a page or finger number is none
+        and line.text.lower() not in _BY
+    ]
     if under:
-        found["subtitle"] = under[0].text.strip()
+        found["subtitle"] = under[0].text
+    right = [line for line in head if line.right > 0.8 and line.left > 0.45]
+    if author is None:
+        author = next(
+            (x for x in right if x.top > title.top and not _CATALOGUE.match(x.text)), None
+        )
+    if author is not None:
+        name, *number = _AFTER_NAME.split(author.text, maxsplit=1)
+        found["composer"] = name
+        if number:
+            found["opus"] = number[0]
     for line in head:
-        words = line.text.strip()
-        if _CATALOGUE.match(words):
-            found.setdefault("opus", words)
-        elif line.right > 0.8 and line.left > 0.45 and line.top > title.top:
-            found.setdefault("composer", words)
+        if _CATALOGUE.match(line.text):
+            found.setdefault("opus", line.text)
     return found
+
+
+def _latin(text: str) -> str:
+    """Words in Latin letters without the look-alikes a recognition put among them."""
+    words = []
+    for word in text.split(" "):
+        if re.search("[A-Za-z]", word):
+            kept = ""
+            for char in word:
+                latin = char.translate(_LOOKALIKES)
+                if latin == char or kept[-1:] != latin:  # else: one letter read twice
+                    kept += latin
+            word = kept
+        words.append(word)
+    return " ".join(words)
 
 
 def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
@@ -88,8 +141,12 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         for name, words in score.header
         if not name.startswith("source-")  # the engine's notes: a folder of this computer
     }
-    for name, words in titles(lines).items():
-        header.setdefault(name, words)
+    found = titles(lines)
+    if found:
+        engine = {name: header.pop(name) for name in _REPLACED if name in header}
+        if "composer" not in found and "composer" in engine:
+            found["composer"] = engine["composer"]
+        header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
     staves = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
@@ -102,6 +159,7 @@ def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
         only = kinds[0] if len(kinds) == 1 else ""
         voices = tuple(_without_dashes(voice, only) for voice in voices)
     name = "" if staff.instrument in UNNAMED else staff.instrument
+    name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures
     return replace(staff, instrument=name, voices=voices)
 
 

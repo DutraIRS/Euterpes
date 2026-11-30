@@ -22,6 +22,42 @@ def test_the_head_of_a_page_gives_title_subtitle_composer_and_catalogue_number()
     assert titles([PageLine("mf", 18.0, 0.2, 0.23, 0.25)]) == {}
 
 
+def test_the_composer_follows_von_and_a_movement_number_is_no_title():
+    german = [
+        PageLine("FÜNFTE SYMPHONIE", 53, 0.32, 0.67, 0.14),
+        PageLine("Serie 1. Nº 5.", 20, 0.79, 0.90, 0.16),
+        PageLine("von", 14, 0.48, 0.52, 0.16),
+        PageLine("L VAN BEETHOVEN", 48, 0.27, 0.73, 0.19),
+        PageLine("Op. 67.", 27, 0.47, 0.54, 0.27),
+    ]
+    assert titles(german) == {
+        "title": "FÜNFTE SYMPHONIE",
+        "composer": "L VAN BEETHOVEN",
+        "opus": "Op. 67.",
+    }
+    concerto = [
+        PageLine("Second Concerto.", 45, 0.34, 0.66, 0.10),
+        PageLine("III.", 46, 0.49, 0.51, 0.17),
+        # a Cyrillic letter after the p, as text recognition reads some scans
+        PageLine("S. Rachmaninoff, Opр. 18.", 29, 0.75, 0.95, 0.20),
+    ]
+    assert titles(concerto) == {
+        "title": "Second Concerto.",
+        "subtitle": "III.",
+        "composer": "S. Rachmaninoff",
+        "opus": "Op. 18.",
+    }
+
+
+def test_the_words_of_the_page_replace_what_the_engine_guessed():
+    scanned = parse(r'\header { title = "()p.67." poet = "Beethovens" } { c1 }').score
+    assert dict(tidy(scanned, HEAD).header)["title"] == "Badinerie"
+    assert "poet" not in dict(tidy(scanned, HEAD).header)
+    assert dict(tidy(scanned, []).header)["title"] == "()p.67.", "a picture has no words"
+    second = parse(r'\new Staff \with { instrumentName = "Violino 11." } { c1 }').score
+    assert tidy(second, []).staves[0].instrument == "Violino II."
+
+
 def test_tenuto_marks_in_a_row_become_the_dashed_crescendo_the_page_names():
     scanned = parse(
         r'\new Staff \with { instrumentName = "Voice" } '
