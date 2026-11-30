@@ -385,6 +385,21 @@ def _bar_note_words(
     return " ".join(words), focus_at, {e.id for e in twins}
 
 
+def _sounding_at(target: Staff, position: Fraction) -> Event:
+    """The one event of a staff that holds a position; refused when there is none, or two."""
+    found = [
+        event
+        for voice in target.voices
+        for event in voice.events
+        if event.length and event.onset <= position < event.onset + event.length
+    ]
+    if not found:
+        raise EditError(N_("The other staff has no music at this moment"))
+    if len(found) > 1:
+        raise EditError(N_("The other staff has several voices here; move it in the text"))
+    return found[0]
+
+
 def _landing_edits(
     document: Document, target: Staff, position: Fraction, pitch: Pitch, moved: Event
 ) -> tuple[list[_Edit], set[int], int]:
@@ -394,19 +409,7 @@ def _landing_edits(
     is a collision and refuses. Answers the edits, the events they touch, and where the
     note begins in the text.
     """
-    found: Event | None = None
-    for voice in target.voices:
-        for candidate in voice.events:
-            covers = candidate.onset <= position < candidate.onset + candidate.length
-            if candidate.length and covers:
-                if found is not None:
-                    raise EditError(
-                        N_("The other staff has several voices here; move it in the text")
-                    )
-                found = candidate
-    if found is None:
-        raise EditError(N_("The other staff has no music at this moment"))
-    event, syntax, span = _event(document, found.id)
+    event, syntax, span = _event(document, _sounding_at(target, position).id)
     if event.kind is EventKind.NOTE:
         raise EditError(N_("The other staff has a note at this moment"))
     touched = {event.id}

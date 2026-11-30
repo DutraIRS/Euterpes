@@ -613,6 +613,21 @@ class SystemDrawer:
         """Articulations on the head side, fermata and trill above, a dynamic below the staff."""
         event, top = item.event, self._top(item.staff)
         ys = [y_of(position, top) for position in positions(event, item.staff)]
+        reach = self._head_side_marks(event, centre, up, ys, top)
+        high = self._marks_above(event, centre, min(min(ys), top, reach) - 1.2)
+        if "breathe" in event.articulations:
+            # A breath mark follows the note, just over the top line.
+            self._add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
+        dynamic = DYNAMICS.get(event.dynamic)
+        low = max(max(ys) + 1.0, top + 4.0) + 3.4
+        if dynamic is not None or event.pedal:
+            self._pending_dynamics.append((event, item.staff.number, centre, low))
+        self._texts(event, item.staff.number, centre, high, low)
+
+    def _head_side_marks(
+        self, event: Event, centre: float, up: bool, ys: list[float], top: float
+    ) -> float:
+        """Stack the marks that go on the head side; returns the height they reach."""
         side = ARTICULATION_SIDES["below" if up else "above"]
         reach = max(ys) if up else min(ys)
         inside = all(name in INSIDE_STAFF for name in event.articulations if name in side)
@@ -633,7 +648,10 @@ class SystemDrawer:
                 reach += towards * max(0.9, last + 0.2)
                 self._espressivo(centre, reach - towards * ESPRESSIVO_HALF, event.id)
                 last = 2 * ESPRESSIVO_HALF
-        high = min(min(ys), top, reach) - 1.2  # above the head-side stack, never inside it
+        return reach
+
+    def _marks_above(self, event: Event, centre: float, high: float) -> float:
+        """Stack the marks that are always above, from ``high`` up; returns where they end."""
         for name in event.articulations:
             if name in ABOVE_ALWAYS:
                 glyph = ARTICULATIONS[name]
@@ -641,14 +659,7 @@ class SystemDrawer:
                 y = high - max(ink.bottom, 0.0)  # the ink's foot on the line reached so far
                 self._add(Glyph(centre - ink.width / 2 - ink.left, y, glyph, 1.0, event.id))
                 high = y + min(ink.top, -1.0) - 0.35
-        if "breathe" in event.articulations:
-            # A breath mark follows the note, just over the top line.
-            self._add(Glyph(centre + 1.4, top - 0.4, "breathMarkComma", 1.0, event.id))
-        dynamic = DYNAMICS.get(event.dynamic)
-        low = max(max(ys) + 1.0, top + 4.0) + 3.4
-        if dynamic is not None or event.pedal:
-            self._pending_dynamics.append((event, item.staff.number, centre, low))
-        self._texts(event, item.staff.number, centre, high, low)
+        return high
 
     def _espressivo(self, centre: float, y: float, event_id: int) -> None:
         """LilyPond's espressivo: a little crescendo and diminuendo, ``<>``, at the head side."""

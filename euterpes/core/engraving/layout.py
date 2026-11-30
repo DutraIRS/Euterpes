@@ -7,7 +7,7 @@ mouse to the notes.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
@@ -754,14 +754,19 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
         if not item.event.grace:
             voices.setdefault(id(item.voice), []).append(item.event)
     for events in voices.values():
-        open_slurs: list[Event] = []
-        for event in events:
-            for _ in range(event.slur_ends):
-                if open_slurs and event.id in where:
-                    start = open_slurs.pop()
-                    if start.id in where:
-                        _slur(analysis, drawn, where[start.id], where[event.id], start.id)
-            open_slurs.extend([event] * event.slur_starts)
+        for start, end in _slur_ends(events, where):
+            if start in where:
+                _slur(analysis, drawn, where[start], where[end], start)
+
+
+def _slur_ends(events: list[Event], drawn: Container[int]) -> Iterator[tuple[int, int]]:
+    """The event ids each slur of a voice runs from and to; a slur ends on a drawn event."""
+    open_slurs: list[int] = []
+    for event in events:
+        for _ in range(event.slur_ends):
+            if open_slurs and event.id in drawn:
+                yield open_slurs.pop(), event.id
+        open_slurs.extend([event.id] * event.slur_starts)
 
 
 def _slur(

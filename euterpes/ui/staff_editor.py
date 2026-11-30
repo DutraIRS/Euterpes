@@ -710,27 +710,22 @@ class StaffEditor(QObject):
     def _act(self, command: str) -> None:
         """The commands that act: selection walking, values, the clipboard, the edits."""
         word, _space, argument = command.partition(" ")
-        if command in ("previous", "next"):
-            self._neighbour(-1 if command == "previous" else 1)
-        elif word == "value":
+        if word == "value":
             self._value(int(argument))
         elif word == "add":
             self._add_letter(argument)
         elif word == "bar":
             self.bar_action(argument)
-        elif command == "select all":
-            self._view.select_all()
-        elif command in ("copy", "cut", "paste", "duplicate"):
-            self._clipboard(command)
+        elif command in _ANYTIME:
+            _ANYTIME[command](self)
         elif command == "rest" and self._bar_scope is not None:
             self.delete_bars()  # Delete on a bar's selection takes the bar out (ADR 9 §6)
-        elif self.selected is None:
-            if _armable(command):  # e.g. Lyrics with nothing selected: arm it (ADR 9 §3)
-                self._arm(command)
-            else:
-                self._flash(_("Click a note first, then choose what to do with it"))
-        else:
+        elif self.selected is not None:
             self._on_selection(command, *self.selected)
+        elif _armable(command):  # e.g. Lyrics with nothing selected: arm it (ADR 9 §3)
+            self._arm(command)
+        else:
+            self._flash(_("Click a note first, then choose what to do with it"))
 
     def toggle_edit_state(self) -> None:
         """Switch between Read and Edit, with 'E' (ED1, ADR 9 §1); say which is now on."""
@@ -747,29 +742,30 @@ class StaffEditor(QObject):
     def _on_selection(self, command: str, event_id: int, note: int) -> None:
         """Apply a command to the selection: all of it, or the one note clicked."""
         word, _space, argument = command.partition(" ")
-        many = len(self.chosen) > 1
         if command in _STEPS:
             self._step(_STEPS[command], event_id, note)
-        elif command == "rest" and many:
-            self._edit(delete_many, list(self.chosen), keep=True)
-        elif command == "rest":
-            self._edit(to_rest, event_id)
         elif word == "rest":
-            self._apply(rest_of, Duration(int(argument)))
-        elif command in ("repeat", "endings"):
-            self._edit(make_repeat, list(self.chosen), command == "endings", keep=True)
+            self._make_rest(argument, event_id)
         elif word in ("clef", "key", "time"):
             self._edit(insert_command, event_id, f"\\{word} {argument}")
-        elif command == "rehearsal":
-            self._edit(toggle_rehearsal, event_id)
         elif word == "tempo":
             self._edit(set_tempo, event_id, *_tempo_of(argument))
-        elif command in ("lyrics", "chord"):
-            # Both open their text box on the selected note (the box is the same widget shape).
-            signal = self.lyrics_requested if command == "lyrics" else self.chord_requested
-            signal.emit(event_id)
+        elif command in _ON_NOTE:
+            _ON_NOTE[command](self, event_id)
         else:
             self._marking(command, word, argument)
+
+    def _make_rest(self, value: str, event_id: int) -> None:
+        """Turn the selection into a rest, or write a rest of ``value`` in each place."""
+        if value:
+            self._apply(rest_of, Duration(int(value)))
+        elif len(self.chosen) > 1:
+            self._edit(delete_many, list(self.chosen), keep=True)
+        else:
+            self._edit(to_rest, event_id)
+
+    def _repeat_chosen(self, endings: bool) -> None:
+        self._edit(make_repeat, list(self.chosen), endings, keep=True)
 
     def _step(self, steps: int, event_id: int, note: int) -> None:
         """Move the whole selection, or the one note clicked, by staff steps."""
@@ -1087,6 +1083,27 @@ _READ_SAFE = frozenset(
     {"cancel", "disarm", "previous", "next", "select all", "copy", "toggle edit"}
 )
 """Commands that never change the score, so Read lets them through (ADR 9 §1)."""
+
+_ANYTIME: dict[str, Callable[[StaffEditor], None]] = {
+    "previous": lambda editor: editor._neighbour(-1),
+    "next": lambda editor: editor._neighbour(1),
+    "select all": lambda editor: editor._view.select_all(),
+    "copy": lambda editor: editor._clipboard("copy"),
+    "cut": lambda editor: editor._clipboard("cut"),
+    "paste": lambda editor: editor._clipboard("paste"),
+    "duplicate": lambda editor: editor._clipboard("duplicate"),
+}
+"""The commands that need no note selected first."""
+
+_ON_NOTE: dict[str, Callable[[StaffEditor, int], None]] = {
+    "repeat": lambda editor, _event: editor._repeat_chosen(False),
+    "endings": lambda editor, _event: editor._repeat_chosen(True),
+    "rehearsal": lambda editor, event: editor._edit(toggle_rehearsal, event),
+    # Both open their text box on the selected note (the box is the same widget shape).
+    "lyrics": lambda editor, event: editor.lyrics_requested.emit(event),
+    "chord": lambda editor, event: editor.chord_requested.emit(event),
+}
+"""The commands that are a word alone and apply to the selected note."""
 
 
 def _tempo_of(argument: str) -> tuple[str, int | None]:

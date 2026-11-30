@@ -899,40 +899,32 @@ class _Parser:
         elif token.kind is TokenKind.NUMBER:
             self._take()
         elif token.kind is TokenKind.COMMAND:
-            name = token.text[1:]
-            if name == "markup":
-                self._take()
-                found = self._markup_words()
-                if found is not None:
-                    words, italic, bold, boxed = found
-                    collected.texts.append(TextMark(words, below, italic, bold, boxed))
-            elif name in self._variables:
-                self._take()  # a text kept in a variable, such as  ^\pedalMark
-            else:
-                self._command_mark(name, collected)
+            self._directed_command(token.text[1:], collected, below)
+
+    def _directed_command(self, name: str, collected: _MarkCollector, below: bool) -> None:
+        """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
+        if name == "markup":
+            self._take()
+            found = self._markup_words()
+            if found is not None:
+                words, italic, bold, boxed = found
+                collected.texts.append(TextMark(words, below, italic, bold, boxed))
+        elif name in self._variables:
+            self._take()  # a text kept in a variable, such as  ^\pedalMark
+        else:
+            self._command_mark(name, collected)
 
     def _command_mark(self, name: str, collected: _MarkCollector) -> bool:
         if name in self._mark_variables:
             collected.merge(self._mark_variables[name])
-        elif name in DYNAMICS:
-            collected.dynamic = name
-            collected.close_hairpin()
-        elif name in HAIRPINS:
-            collected.hairpin(*HAIRPINS[name])
-        elif name in ARTICULATIONS:
-            collected.articulations.append(name)
-        elif name in PEDALS or name in TRILL_SPANS:
-            collected.line_mark(name)
-        elif name in ("(", ")"):
-            collected.slur(name)
-        elif name == "rest":
-            collected.rest = True
         elif name == "tweak":
             start = self._take().start
             self._skip_tweak()
             self._kept("tweak", start)
             return True
-        elif name not in HARMLESS_AFTER_NOTE:
+        elif name in _MARK_COMMANDS:
+            _MARK_COMMANDS[name](collected, name)
+        else:
             return False
         self._take()
         return True
@@ -1002,6 +994,18 @@ class _Parser:
         self._take_command()
         if name in LAYOUT_ONLY:
             return
+        if self._skip_arguments(name):
+            self._kept(name, start)
+        elif name == "\\":
+            self._report(
+                Severity.ERROR, N_("\\\\ separates voices only inside << >>"), self._end(start)
+            )
+        else:
+            message = N_("Unknown command \\{name}, read as taking no arguments")
+            self._report(Severity.INFO, message, self._end(start), name=name)
+
+    def _skip_arguments(self, name: str) -> bool:
+        """Skip what a command that is only kept takes. False for a command not known."""
         if name in KEPT_BLOCKS:
             self._skip_block()
         elif name == "lyricsto":
@@ -1013,20 +1017,11 @@ class _Parser:
             self._skip_argument()
         elif name in PATH_ARGUMENT:
             self._skip_path()
-        elif name == "markup":
-            self._skip_markup()
-        elif name == "tweak":
-            self._skip_tweak()
-        elif name == "\\":
-            self._report(
-                Severity.ERROR, N_("\\\\ separates voices only inside << >>"), self._end(start)
-            )
-            return
+        elif name in _SKIPPERS:
+            _SKIPPERS[name](self)
         else:
-            message = N_("Unknown command \\{name}, read as taking no arguments")
-            self._report(Severity.INFO, message, self._end(start), name=name)
-            return
-        self._kept(name, start)
+            return False
+        return True
 
     def _ottava(self) -> Node:
         r"""``\ottava #1``: how many octaves lower the notes after it are printed."""
@@ -1581,6 +1576,21 @@ class _MarkCollector:
         else:
             self.slur_ends += 1
 
+    def louder(self, name: str) -> None:
+        """Read a dynamic, which ends a hairpin begun on the same note."""
+        self.dynamic = name
+        self.close_hairpin()
+
+    def articulated(self, name: str) -> None:
+        self.articulations.append(name)
+
+    def made_rest(self, _name: str) -> None:
+        r"""Read ``\rest``: the note is a rest set at its height."""
+        self.rest = True
+
+    def ignored(self, _name: str) -> None:
+        """A mark that changes nothing here."""
+
     def marks(self) -> Marks:
         return Marks(
             tuple(self.articulations),
@@ -1648,6 +1658,28 @@ _SIMPLE_MARKS: dict[TokenKind, Callable[[_MarkCollector], None]] = {
     TokenKind.CLOSE_PAREN: lambda collected: collected.slur(")"),
     TokenKind.OPEN_BRACKET: _set_beam(BeamMark.START),
     TokenKind.CLOSE_BRACKET: _set_beam(BeamMark.END),
+}
+
+
+def _hairpin_command(collected: _MarkCollector, name: str) -> None:
+    collected.hairpin(*HAIRPINS[name])
+
+
+_MARK_COMMANDS: dict[str, Callable[[_MarkCollector, str], None]] = {
+    # A name in two of these groups is read as the later group says.
+    **dict.fromkeys(HARMLESS_AFTER_NOTE, _MarkCollector.ignored),
+    "rest": _MarkCollector.made_rest,
+    **dict.fromkeys(("(", ")"), _MarkCollector.slur),
+    **dict.fromkeys((*PEDALS, *TRILL_SPANS), _MarkCollector.line_mark),
+    **dict.fromkeys(ARTICULATIONS, _MarkCollector.articulated),
+    **dict.fromkeys(HAIRPINS, _hairpin_command),
+    **dict.fromkeys(DYNAMICS, _MarkCollector.louder),
+}
+"""What each command written after a note adds to its marks."""
+
+_SKIPPERS: dict[str, Callable[[_Parser], None]] = {
+    "markup": _Parser._skip_markup,
+    "tweak": _Parser._skip_tweak,
 }
 
 _REST_KINDS = {"r": EventKind.REST, "R": EventKind.MEASURE_REST, "s": EventKind.SKIP}

@@ -259,28 +259,29 @@ def _bar_number(score: Score, starts: list[Fraction], position: Fraction) -> int
 
 
 def _kinds(score: Score, staff: Staff, event: Event, before: Event | None) -> frozenset[str]:
-    kinds: set[str] = set()
     key = staff.key_at(event.onset)
-    top = max(note.pitch.diatonic for note in event.notes)
-    if before is not None and before.kind is EventKind.NOTE:
-        previous = max(note.pitch.diatonic for note in before.notes)
-        if abs(top - previous) >= LEAP_STEPS:
-            kinds.add(LEAP)
-    if any(note.pitch.alter != key.alteration(note.pitch.step) for note in event.notes):
-        kinds.add(ACCIDENTAL)
-    if event.duration.dots:
-        kinds.add(DOTTED)
-    if _syncopated(score, event):
-        kinds.add(SYNCOPATED)
-    if event.length <= FAST_LENGTH:
-        kinds.add(FAST)
-    if any(_on_ledger(note.pitch, staff.clef_at(event.onset)) for note in event.notes):
-        kinds.add(LEDGER)
-    if len(event.notes) >= CHORD_SIZE:
-        kinds.add(CHORD)
+    clef = staff.clef_at(event.onset)
+    traits = {
+        LEAP: _leaps(event, before),
+        ACCIDENTAL: any(n.pitch.alter != key.alteration(n.pitch.step) for n in event.notes),
+        DOTTED: bool(event.duration.dots),
+        SYNCOPATED: _syncopated(score, event),
+        FAST: event.length <= FAST_LENGTH,
+        LEDGER: any(_on_ledger(note.pitch, clef) for note in event.notes),
+        CHORD: len(event.notes) >= CHORD_SIZE,
+    }
+    kinds = {kind for kind, found in traits.items() if found}
     if key.fifths:
         kinds.add(f"{KEY_PREFIX}{key.fifths}")
     return frozenset(kinds)
+
+
+def _leaps(event: Event, before: Event | None) -> bool:
+    """Whether the top note is a leap from the top note just before it."""
+    if before is None or before.kind is not EventKind.NOTE:
+        return False
+    top, previous = (max(n.pitch.diatonic for n in each.notes) for each in (event, before))
+    return abs(top - previous) >= LEAP_STEPS
 
 
 def _syncopated(score: Score, event: Event) -> bool:

@@ -147,30 +147,36 @@ CREATORS = {"composer": "composer", "poet": "lyricist", "arranger": "arranger"}
 def _header(root: Element, score: Score) -> None:
     if score.title:
         _text(SubElement(root, "work"), "work-title", score.title)
+    _identification(root, score)
+    subtitle = score.header_field("subtitle")
+    if subtitle:
+        credit = SubElement(root, "credit", page="1")
+        _text(credit, "credit-type", "subtitle")
+        _text(credit, "credit-words", subtitle)
+
+
+def _identification(root: Element, score: Score) -> None:
+    """Who made the piece, its rights, and every other header field."""
     creators = [(kind, score.header_field(field)) for field, kind in CREATORS.items()]
     others = [
         (name, value)
         for name, value in score.header
         if value and name not in CREATORS and name not in ("title", "subtitle")
     ]
-    if any(value for _kind, value in creators) or others:
-        identification = SubElement(root, "identification")
-        for kind, value in creators:
-            if value:
-                _text(identification, "creator", value, type=kind)
-        for name, value in others:
-            if name == "copyright":
-                _text(identification, "rights", value)
-        fields = [(name, value) for name, value in others if name != "copyright"]
-        if fields:
-            miscellaneous = SubElement(identification, "miscellaneous")
-            for name, value in fields:  # every other header field, by its LilyPond name
-                _text(miscellaneous, "miscellaneous-field", value, name=name)
-    subtitle = score.header_field("subtitle")
-    if subtitle:
-        credit = SubElement(root, "credit", page="1")
-        _text(credit, "credit-type", "subtitle")
-        _text(credit, "credit-words", subtitle)
+    if not (any(value for _kind, value in creators) or others):
+        return
+    identification = SubElement(root, "identification")
+    for kind, value in creators:
+        if value:
+            _text(identification, "creator", value, type=kind)
+    for name, value in others:
+        if name == "copyright":
+            _text(identification, "rights", value)
+    fields = [(name, value) for name, value in others if name != "copyright"]
+    if fields:
+        miscellaneous = SubElement(identification, "miscellaneous")
+        for name, value in fields:  # every other header field, by its LilyPond name
+            _text(miscellaneous, "miscellaneous-field", value, name=name)
 
 
 def _parts(score: Score) -> list[list[Staff]]:
@@ -703,25 +709,20 @@ def _marks(
         SubElement(notations, "slur", type=kind, number=str(number))
     _tuplet_marks(notations, event, roles)
     names = event.articulations
-    written = [_ARTICULATIONS[name] for name in names if name in _ARTICULATIONS]
-    if written:
-        articulations = SubElement(notations, "articulations")
-        for tag in written:
-            SubElement(articulations, tag)
-    ornaments = [_ORNAMENTS[name] for name in names if name in _ORNAMENTS]
-    if ornaments:
-        container = SubElement(notations, "ornaments")
-        for tag in ornaments:
-            SubElement(container, tag)
-    technical = [_TECHNICAL[name] for name in names if name in _TECHNICAL]
-    if technical:
-        container = SubElement(notations, "technical")
-        for tag in technical:
-            SubElement(container, tag)
-    if "fermata" in names:
-        SubElement(notations, "fermata")
-    if "arpeggio" in names:
-        SubElement(notations, "arpeggiate")
+    groups = (
+        ("articulations", _ARTICULATIONS),
+        ("ornaments", _ORNAMENTS),
+        ("technical", _TECHNICAL),
+    )
+    for group, tags in groups:
+        written = [tags[name] for name in names if name in tags]
+        if written:
+            container = SubElement(notations, group)
+            for tag in written:
+                SubElement(container, tag)
+    for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
+        if name in names:
+            SubElement(notations, tag)
 
 
 def _tuplet_marks(

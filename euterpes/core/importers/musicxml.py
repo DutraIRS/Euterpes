@@ -363,19 +363,15 @@ class _Reader:
         furthest = start
         previous: tuple[int, str] | None = None
         for child in measure:
-            if child.tag == "attributes":
-                self._attributes(part, child, position, state)
-            elif child.tag == "note":
+            if child.tag == "note":
                 position, previous = self._note(part, child, position, state, previous)
             elif child.tag in ("backup", "forward"):
                 step = self._length_of(child, state)
                 position += step if child.tag == "forward" else -step
-            elif child.tag == "direction":
-                self._direction(part, child, position, state)
             elif child.tag == "barline":
                 self._barline(child, start)
-            elif child.tag == "sound" and child.get("tempo"):
-                self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4), "")
+            else:
+                self._sign(part, child, position, state)
             furthest = max(furthest, position)
         for staff, at in list(state.pending_at.items()):
             if at < furthest:
@@ -383,6 +379,17 @@ class _Reader:
         self._barlines.update(self._measure_end_signs(measure, furthest))
         self._endings(measure, start, furthest)
         return furthest
+
+    def _sign(
+        self, part: int, child: ElementTree.Element, position: Fraction, state: _PartState
+    ) -> None:
+        """Read what stands at a position of a measure and takes no time."""
+        if child.tag == "attributes":
+            self._attributes(part, child, position, state)
+        elif child.tag == "direction":
+            self._direction(part, child, position, state)
+        elif child.tag == "sound" and child.get("tempo"):
+            self._tempo(position, float(child.get("tempo", "0")), Fraction(1, 4), "")
 
     def _endings(self, measure: ElementTree.Element, start: Fraction, end: Fraction) -> None:
         """Volta brackets: an ending opened at a measure's left and closed at a right."""
