@@ -42,9 +42,9 @@ While the metronome ticks, on whatever page, a small pendulum swings beside its 
 *Options ▸ Sound* lets you add a SoundFont 2 (`.sf2`) file.
 
 1. Choose **Add a soundfont…** and pick the file.
-2. Choose which instrument plays **the music**, and which sounds **the tuner's tone** (or leave it on *Built-in sound* and *Pure tone*).
+2. Choose which instrument plays **the music**, and which sounds **the tuner's tone** (or leave it on *Built-in synthesizer* and *Plain tuning tone*).
 3. **Keep a copy in this program's own folder** copies the file into Euterpes' data folder. Otherwise the file stays where it is and is read from there.
-4. **Remove** goes back to the built-in sound.
+4. **Remove** goes back to the built-in synthesizer.
 
 Exported WAV and MP3 files use the chosen sound. Without a soundfont, everything works with the built-in synthesiser. A file that cannot be used is refused with the reason.
 

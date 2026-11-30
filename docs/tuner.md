@@ -24,9 +24,9 @@ The tuner listens to the microphone. It opens it only while Listen is on; what i
 
 **Tuning for.** The list chooses what you tune: *Any note* tunes whatever you play, with the wheel. *Guitar*, *Bass guitar*, *Ukulele*, *Violin*, *Viola* and *Cello* list their open strings in standard tuning; pick a string and its note is chosen for you, and the wheel turns to it.
 
-**Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the sound chosen under *Instrument* when there is one, otherwise the instrument's own sound when your soundfont has it, otherwise as a pure tone.
+**Strike** sounds the note once and lets it die away, as a plucked or struck string does: in the sound chosen under *Instrument* when there is one, otherwise the instrument's own sound when your soundfont has it, otherwise as a plain tone.
 
-**Instrument.** The list after **Instrument** gives the held tone its sound: the pure sine wave, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the pure tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
+**Instrument.** The list after **Instrument** gives the held tone its sound: the plain tuning tone, or an instrument of your soundfont that holds its sound (organs, bowed strings, winds, pads). A piano, a guitar or a bell dies away, so it is offered only through **Strike**. Choosing the violin, viola or cello also chooses its sound for the tone. A held tone carries on in the new sound. Without a soundfont the box only offers the plain tuning tone; add one under *Options ▸ Sound* ([Your own soundfonts](soundfonts.md)), or choose one in the installer.
 
 ## Goal note
 

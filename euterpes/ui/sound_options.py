@@ -229,11 +229,14 @@ class SoundOptions(QGroupBox):
         self._fill_installed(path)
         self.downloads.refresh(path)
         self.file_name.setText(
-            path or _("No soundfont: the built-in sound is used. You can add one of your own.")
+            path
+            or _(
+                "No soundfont: the built-in synthesizer plays. You can add a soundfont of your own."
+            )
         )
         for box, key, plain in (
-            (self.playback, settings.SOUNDFONT_PLAYBACK, _("Built-in sound")),
-            (self.tuner, settings.SOUNDFONT_TUNER, _("Pure tone")),
+            (self.playback, settings.SOUNDFONT_PLAYBACK, _("Built-in synthesizer")),
+            (self.tuner, settings.SOUNDFONT_TUNER, _("Plain tuning tone")),
         ):
             self._fill(box, font, plain, settings.get(key))
         self.presets.clear()
@@ -276,7 +279,7 @@ class SoundOptions(QGroupBox):
                 item.widget().deleteLater()
         self.use_buttons.clear()
         self.delete_buttons.clear()
-        self._own_row("", _("Built-in sound"), not current_path, deletable=False)
+        self._own_row("", _("Built-in synthesizer"), not current_path, deletable=False)
         copies = soundfonts.installed_fonts()
         known = [str(p) for p in copies] + list(settings.get(settings.SOUNDFONT_KNOWN))
         if current_path:

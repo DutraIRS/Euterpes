@@ -11,7 +11,7 @@ or none:
 
 | Choice | Soundfont | Size | Licence |
 |---|---|---|---|
-| None | the built-in pure tones | nothing to download | |
+| None | the built-in synthesizer | nothing to download | |
 | Light | TimGM6mb | about 6 MB | GPL 2 |
 | Standard (recommended) | GeneralUser GS 2.0.3 | about 32 MB | GeneralUser GS licence |
 | Best | MuseScore General | about 216 MB | MIT |
@@ -20,7 +20,7 @@ The file is downloaded while installing, with a progress bar, from an address th
 fixed version of it, and checked against that version's SHA-256 checksum; a file that does not
 match is refused. It is kept in the `Soundfonts` folder of Euterpes's local data, chosen for the
 music and the tuner's tone (its grand piano), and listed under Installed soundfonts in Options.
-If the download fails or is cancelled, Euterpes is installed with its built-in sound.
+If the download fails or is cancelled, Euterpes is installed with its built-in synthesizer.
 
 A silent install downloads nothing unless asked: `/SOUNDFONT=light`, `standard` or `best`.
 
@@ -34,7 +34,7 @@ Open Options and find Sound. Under *Free soundfonts to download* are the install
   (its grand piano); the button then says *In use*.
 - **Use** switches back to one downloaded before, with nothing downloaded again. Switching never
   deletes the others.
-- **Delete** removes it from the computer, after asking. If it was playing, the built-in sound
+- **Delete** removes it from the computer, after asking. If it was playing, the built-in synthesizer
   takes over.
 
 Downloaded soundfonts are kept in the `Soundfonts` folder of Euterpes's local data, beside any
@@ -54,12 +54,12 @@ Open Options and find Sound.
 2. The presets in the file are listed (name, bank, program). The first one plays the music at
    once.
 3. Choose "Sound of the music" and "Sound of the tuner's tone" from the lists. The tuner's
-   tone is the pure tone unless you choose a preset. A preset with a looped sample holds the
+   tone is the plain tuning tone unless you choose a preset. A preset with a looped sample holds the
    tone for as long as you like; a one-shot sample (a drum, say) sounds once.
-4. Your soundfonts are listed under "Your soundfonts", each with **Use** or **In use** (the one playing is in bold) and **Delete**. Delete removes a copy Euterpes made, after asking; a file kept in place only leaves the list. Your original file is never deleted. "Built-in sound" in the same list stops using a soundfont and keeps the file.
+4. Your soundfonts are listed under "Your soundfonts", each with **Use** or **In use** (the one playing is in bold) and **Delete**. Delete removes a copy Euterpes made, after asking; a file kept in place only leaves the list. Your original file is never deleted. "Built-in synthesizer" in the same list stops using a soundfont and keeps the file.
 
 Changes take effect at once, without restarting the sound. If the file cannot be read (damaged,
-not a SoundFont 2 file, moved or deleted), Options says why and the built-in sound plays.
+not a SoundFont 2 file, moved or deleted), Options says why and the built-in synthesizer plays.
 
 ## What is supported
 

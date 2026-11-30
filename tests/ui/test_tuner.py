@@ -188,7 +188,7 @@ def test_the_tone_takes_an_instrument_of_the_soundfont_from_the_page(page, tmp_p
     from euterpes.ui import soundfonts
     from tests.dsp.sf2_builder import simple_font
 
-    assert [page._sound.itemText(i) for i in range(page._sound.count())] == ["Pure tone"]
+    assert [page._sound.itemText(i) for i in range(page._sound.count())] == ["Plain tuning tone"]
     assert not page._sound.isEnabled(), "nothing to choose without a soundfont"
     soundfonts._opened = None
     settings.put(settings.SOUNDFONT_PATH, str(simple_font(tmp_path / "mine.sf2")))
@@ -197,7 +197,7 @@ def test_the_tone_takes_an_instrument_of_the_soundfont_from_the_page(page, tmp_p
     try:
         page.refresh_sounds()
         names = [page._sound.itemText(i) for i in range(page._sound.count())]
-        assert names == ["Pure tone", "Test Organ"]  # a piano dies away: it only strikes
+        assert names == ["Plain tuning tone", "Test Organ"]  # a piano dies away: it only strikes
         page._sound.setCurrentIndex(1)
         page._sound.activated.emit(1)
         assert settings.get(settings.SOUNDFONT_TUNER) == "0:19"
@@ -262,7 +262,7 @@ def test_strike_sounds_like_the_chosen_sound_and_falls_back_to_the_instruments(f
 def test_the_held_tone_offers_only_sounds_that_hold(page, font):
     page.refresh_sounds()
     offered = [page._sound.itemText(i) for i in range(page._sound.count())]
-    assert offered == ["Pure tone", "Test Organ", "Test Violin"]  # no piano, no guitar
+    assert offered == ["Plain tuning tone", "Test Organ", "Test Violin"]  # no piano, no guitar
 
 
 def test_a_bowed_instrument_brings_its_own_sound_and_a_plucked_one_keeps_the_held_one(page, font):

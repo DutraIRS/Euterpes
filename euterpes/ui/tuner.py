@@ -390,7 +390,7 @@ class TunerPage(QWidget):
         box = self._sound
         box.blockSignals(True)
         box.clear()
-        box.addItem(_("Pure tone"), "")
+        box.addItem(_("Plain tuning tone"), "")
         presets = [p for p in soundfonts.in_order(font) if soundfonts.sustaining(p)] if font else []
         presets.sort(key=lambda preset: (preset.name.casefold(), preset.bank, preset.program))
         for preset in presets:
@@ -398,7 +398,7 @@ class TunerPage(QWidget):
         box.setCurrentIndex(max(box.findData(settings.get(settings.SOUNDFONT_TUNER)), 0))
         box.setEnabled(font is not None)
         box.setToolTip(
-            _("The sound of the tone: the pure tone, or an instrument of your soundfont")
+            _("The sound of the tone: a plain steady tone, or an instrument of your soundfont")
             if font is not None
             else _("Add a soundfont under Options ▸ Sound to give the tone an instrument's sound")
         )

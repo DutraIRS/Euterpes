@@ -34,7 +34,7 @@ rpes-clean-code.md. then lets finish v1.0.0 features
 ## 1. Codebase Remediation & UI Terminology
 
 * **Static Analysis & Clean-Code Audit:** Resolve all defects, code smells, and architectural violations documented in `C:\Users\quiia\Desktop\coordination\reports\euterpes-clean-code.md`.
-* **Sound Source Nomenclature ("Built-in sound" vs. "Pure tone"):** Audit the audio synthesis backend for both options. If they share the same synthesis implementation, consolidate them into a single option; if they differ (e.g., sampled/wavetable synthesis versus a raw sine-wave oscillator), rename and document them so the distinction is self-explanatory in the UI.
+* ~~**Sound Source Nomenclature ("Built-in sound" vs. "Pure tone"):** Audit the audio synthesis backend for both options. If they share the same synthesis implementation, consolidate them into a single option; if they differ (e.g., sampled/wavetable synthesis versus a raw sine-wave oscillator), rename and document them so the distinction is self-explanatory in the UI.~~
 
 ## 2. Feature Implementation & Interaction Refinements
 

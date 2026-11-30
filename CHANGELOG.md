@@ -19,6 +19,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **The two built-in sounds have clear names.** Playback without a soundfont is the
+  *Built-in synthesizer*; the tuner's own is the *Plain tuning tone*. They are different sounds.
 - **Lyrics and Chord are tools.** The buttons arm them, even with a note selected, and the
   next clicked note opens the box; they can be dragged onto a note. (Ctrl+L still opens
   lyrics on the selected note.) The text and emoji tools show their words beside the pointer.
