@@ -20,6 +20,9 @@ from typing import Any
 
 _SLUG_UNSAFE = re.compile(r"[^A-Za-z0-9]+")
 
+METADATA_FORMAT = 1
+"""The version of ``metadata.json`` this program writes; a file without one is this one."""
+
 
 def slugify(text: str) -> str:
     """A lower-case, filesystem-safe name for a piece of text, with no repeated separators.
@@ -72,6 +75,7 @@ class LibraryPiece:
     def to_mapping(self) -> dict[str, Any]:
         """This piece as a plain mapping, ready for JSON."""
         return {
+            "format": METADATA_FORMAT,
             "slug": self.slug,
             "title": self.title,
             "composer": self.composer,

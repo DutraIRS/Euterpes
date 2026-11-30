@@ -39,17 +39,17 @@ features wait for 1.0.
    - PDF and recording import labelled experimental.
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
      each in under a minute, the right parts and titles, at least 95 % of the notes right.
-6. **Linux.** One sitting on a real GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
+6. **Linux.** One sitting on a real XFCE, GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
    `.deb` and `.tar.gz` that CI already builds.
 7. **Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
    needless repaints.
 8. **Release.**
-   - Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
-     migration.
+   - ~~Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
+     migration.~~
+- **Linux stores.** Flathub and the Snap Store.
    - A way for testers to report bugs: an issue template, and where the log is.
-   - Decide on code signing: an unsigned installer gets a SmartScreen warning.
-   - A short known-issues page.
-   - Screenshots, last.
+- **Translations and docs.** The interface in other languages; the manual, the website, the in-app
+  tutorials. (for now, just english and portuguese)
 
 ## v1.0.0
 
@@ -71,9 +71,6 @@ features wait for 1.0.
   library pieces as the bundled ones were.
 - **Practice.** Check and improve the suggestions for what to practice next (practice page, left
   panel).
-- **Translations and docs.** The interface in other languages; the manual, the website, the in-app
-  tutorials.
-- **Linux stores.** Flathub and the Snap Store; check XFCE.
 - **Two orchestral pieces** for multi-staff layout, transposition and playback: Rachmaninoff, Piano
   Concerto No. 2 (at least movement I); Beethoven, Symphony No. 5 (movement I).
 
@@ -86,9 +83,3 @@ features wait for 1.0.
 - **More formats**, if worth it: MEI, ABC, SVG import, FLAC or Ogg export.
 - Metronome mini-game; method-book exercises chosen in the installer.
 - Tutorial videos: Manim animations with a text-to-speech voice, showing the main workflows.
-
-## Dropped
-
-- `FEATURE_FREEZE.md`: the freeze is the rule at the top of v0.9.0, and UX-SPEC.md already
-  describes the behaviour.
-- Contributor guides with UML diagrams: architecture.md and the ADRs are enough.

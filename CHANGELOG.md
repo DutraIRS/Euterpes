@@ -39,6 +39,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A save that fails half way (a full disk, a crash) no longer leaves the score cut short: it
+  is written whole or not at all, and so are a library piece's details and the practice
+  history. A practice history that cannot be read is kept under another name instead of being
+  written over, and one from a later version is left alone.
+- Renaming a library piece keeps what another program added to its `metadata.json`.
 - Words written without braces after `\markup`, such as `\markup \italic rit.` or
   `\markup D.C.`, no longer report an error.
 - Giving a staff another instrument no longer drops the rest of its `\with` block, writes into

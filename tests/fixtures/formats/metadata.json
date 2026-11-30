@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "slug": "bach-minuet",
+  "title": "Minuet",
+  "composer": "Bach",
+  "catalogue": "BWV Anh. 114",
+  "year": "1725",
+  "character": [
+    "calm"
+  ],
+  "source": "Mutopia",
+  "licence": "Public domain",
+  "formats": [
+    "ly",
+    "mid"
+  ]
+}

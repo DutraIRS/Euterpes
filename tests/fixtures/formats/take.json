@@ -1,0 +1,54 @@
+{
+  "title": "Minuet",
+  "created": "2026-11-30 10:00:00",
+  "score": "{ c''4 }\n",
+  "staves": [
+    1
+  ],
+  "mode": "wait",
+  "duration": 2.0,
+  "track": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      1.0,
+      0.5
+    ]
+  ],
+  "sounds": [
+    {
+      "time": 0.0,
+      "kind": "click",
+      "pitch": 0,
+      "velocity": 1,
+      "channel": 0,
+      "accent": true
+    }
+  ],
+  "keys": [
+    {
+      "time": 0.5,
+      "pitch": 72,
+      "velocity": 90
+    },
+    {
+      "time": 0.9,
+      "pitch": 72,
+      "velocity": 0
+    }
+  ],
+  "marks": [
+    {
+      "time": 0.5,
+      "verdict": "correct",
+      "pitch": 72,
+      "position": 0.0,
+      "event_id": 0
+    }
+  ],
+  "microphone": null,
+  "name": "first try",
+  "format": 1
+}

@@ -13,6 +13,7 @@ import logging
 from collections.abc import Iterable
 from pathlib import Path
 
+from euterpes.core.files import write_safely
 from euterpes.core.model import Score
 from euterpes.core.practice import Stats, Suggestion, Verdict, analyse, piece_key, suggest
 
@@ -32,6 +33,8 @@ class Progress:
         self._path = folder / FILE_NAME
         self._overall = Stats()
         self._pieces: dict[str, Stats] = {}
+        self._newer = False
+        """Whether the file is a later version's, which must not be written over."""
         self._load()
 
     def record(self, score: Score, verdicts: Iterable[tuple[int, Verdict]]) -> None:
@@ -60,7 +63,7 @@ class Progress:
 
     def forget(self) -> None:
         """Delete everything that was kept."""
-        self._overall, self._pieces = Stats(), {}
+        self._overall, self._pieces, self._newer = Stats(), {}, False
         try:
             self._path.unlink(missing_ok=True)
         except OSError as error:
@@ -70,6 +73,7 @@ class Progress:
         try:
             data = json.loads(self._path.read_text(encoding="utf-8"))
             if data["version"] != _VERSION:
+                self._newer = data["version"] > _VERSION
                 return
             self._overall = Stats.from_mapping(data["overall"])
             pieces = {key: Stats.from_mapping(item) for key, item in data["pieces"].items()}
@@ -79,17 +83,25 @@ class Progress:
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             log.warning("ignoring an unreadable practice history: %s", error)
             self._overall, self._pieces = Stats(), {}
+            self._set_aside()
+
+    def _set_aside(self) -> None:
+        """Keep an unreadable history under another name, rather than write over it."""
+        try:
+            self._path.replace(self._path.with_suffix(".unreadable"))
+        except OSError as error:
+            log.warning("could not set the practice history aside: %s", error)
 
     def _save(self) -> None:
+        if self._newer:
+            return
         data = {
             "version": _VERSION,
             "overall": self._overall.to_mapping(),
             "pieces": {key: stats.to_mapping() for key, stats in self._pieces.items()},
         }
-        temporary = self._path.with_suffix(".tmp")
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            temporary.write_text(json.dumps(data), encoding="utf-8")
-            temporary.replace(self._path)
+            write_safely(self._path, json.dumps(data))
         except OSError as error:
             log.warning("could not save the practice history: %s", error)

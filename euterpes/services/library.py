@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path, PurePath
 
+from euterpes.core.files import write_safely
 from euterpes.core.library import LibraryPiece, slug_for, slugify
 
 METADATA_FILE = "metadata.json"
@@ -79,9 +80,7 @@ class Library:
         for extra in extras:
             shutil.copy2(extra, folder / extra.name)
         stored = piece.with_formats(frozenset(files.keys()))
-        (folder / METADATA_FILE).write_text(
-            json.dumps(stored.to_mapping(), indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        _write_metadata(folder / METADATA_FILE, stored.to_mapping())
         return stored
 
     def path_of(self, slug: str, suffix: str) -> Path | None:
@@ -204,7 +203,8 @@ class Library:
             raise FileNotFoundError(slug)
         metadata = folder / METADATA_FILE
         try:
-            piece = LibraryPiece.from_mapping(json.loads(metadata.read_text(encoding="utf-8")))
+            kept = json.loads(metadata.read_text(encoding="utf-8"))
+            piece = LibraryPiece.from_mapping(kept)
         except (KeyError, TypeError) as error:
             raise ValueError(f"{metadata} does not describe a piece") from error
         wanted = slug_for(piece.composer, title)
@@ -213,9 +213,7 @@ class Library:
             if file.is_file() and file.stem in (slug, piece.slug):
                 file.rename(folder / f"{new}{file.suffix}")
         renamed = replace(piece, title=title.strip(), slug=new)
-        metadata.write_text(
-            json.dumps(renamed.to_mapping(), indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        _write_metadata(metadata, kept | renamed.to_mapping())  # what others added stays
         _rename(folder, folder.with_name(new))
         return new
 
@@ -224,6 +222,10 @@ class Library:
         folder = self.find(slug)
         if folder is not None:
             shutil.rmtree(folder, ignore_errors=True)
+
+
+def _write_metadata(path: Path, data: Mapping[str, object]) -> None:
+    write_safely(path, json.dumps(data, indent=2, ensure_ascii=False))
 
 
 def file_in(folder: Path, suffix: str) -> Path | None:

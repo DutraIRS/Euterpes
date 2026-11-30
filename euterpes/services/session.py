@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from euterpes.core.files import write_safely
 from euterpes.core.lilypond import Document, parse
 
 UNTITLED = "Untitled"
@@ -79,7 +80,7 @@ class Session:
         target = path or self.path
         if target is None:
             raise ValueError("a new score needs a file name to be saved")
-        target.write_text(self.text, encoding="utf-8", newline="")
+        write_safely(target, self.text)
         self.path = target
         self._saved = self.text
         return target

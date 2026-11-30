@@ -53,6 +53,22 @@ A green suite proves little about what a person sees: many UI tests check number
 - **Drive it as a person would:** build `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, show it, and use `QTest` clicks and keys on the real widgets. Advance playback with `clock.advance(dt)` and `window._tick()`. Read back the session's text and what `RecordingSynth` was asked to play, then save `window.grab()` and look at it.
 - **Try the edges:** two staves, chords, rests, ties, tuplets, the first and last note, page, scroll and follow modes, zoom, another theme, a large library piece, Undo and Redo.
 
+## What is on disk
+
+Frozen at 0.9.0, the first beta: every later version reads these, and a change needs a migration.
+`tests/test_formats.py` fails when one breaks.
+
+| What | Where | Version |
+|---|---|---|
+| A score | a `.ly` file | LilyPond's own |
+| A library piece | `metadata.json` beside the score, in a folder named after the piece | `format`, 1 (a file without it is 1); fields others add are kept |
+| A recorded run | `take.json` and `microphone.wav` | `format`, 1 |
+| Practice history | `practice-progress.json` | `version`, 1; a later version's file is left alone, an unreadable one is renamed `.unreadable` |
+| Preferences | QSettings: the keys of `euterpes/settings.py` | no key removed or given another kind |
+
+Scores, metadata and the practice history are written with `core.files.write_safely`: whole or
+not at all.
+
 ## Tools
 
 | Tool | Does |

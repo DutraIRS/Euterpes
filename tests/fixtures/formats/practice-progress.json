@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "overall": {
+    "runs": 3,
+    "total": [
+      60,
+      12
+    ],
+    "kinds": {
+      "leap": [
+        20,
+        10
+      ]
+    },
+    "bars": {}
+  },
+  "pieces": {
+    "0123456789abcdef": {
+      "runs": 3,
+      "total": [
+        60,
+        12
+      ],
+      "kinds": {
+        "leap": [
+          20,
+          10
+        ]
+      },
+      "bars": {}
+    }
+  }
+}
