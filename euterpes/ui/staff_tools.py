@@ -18,6 +18,7 @@ from euterpes.core.lilypond.note_edits import (
     span_ottava,
     span_slur,
     toggle_dot,
+    toggle_finger,
     toggle_hairpin,
     toggle_mark,
     toggle_rehearsal,
@@ -67,6 +68,7 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
     "pedal": (set_pedal, lambda _w, a: (a,)),
     "text": (toggle_text_mark, lambda _w, a: (a,)),
     "tremolo": (toggle_tremolo, lambda _w, a: (a,)),
+    "finger": (toggle_finger, lambda _w, a: (a,)),
 }
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
@@ -90,9 +92,10 @@ _ARMABLE_WORDS = frozenset(
         "tempo",
         "ottava",
         "tremolo",
+        "finger",
     }
 )
-_SWEEPABLE_WORDS = frozenset({"mark", "dynamic", "text", "pedal", "value", "tremolo"})
+_SWEEPABLE_WORDS = frozenset({"mark", "dynamic", "text", "pedal", "value", "tremolo", "finger"})
 
 
 def stamp_edit(command: str) -> Edit | None:
@@ -118,7 +121,7 @@ def click_edit(command: str, note: int) -> Edit | None:
     if found is None:
         return None
     make, arguments = found
-    if make is altered:
+    if make in (altered, toggle_finger):
         return make, (*arguments, max(note, 0))  # one note of a chord, the clicked one
     if make is toggle_reminder and note >= 0:
         return make, (*arguments, note)
@@ -126,7 +129,7 @@ def click_edit(command: str, note: int) -> Edit | None:
 
 
 def marking_edit(command: str, note: int) -> Edit | None:
-    """The accidental, dot, articulation or dynamic a command writes on a selected note.
+    """The accidental, dot, fingering or mark a command writes on a selected note.
 
     ``note`` is the one note of a chord it goes on, or -1 for the event as a whole.
     """
@@ -138,6 +141,8 @@ def marking_edit(command: str, note: int) -> Edit | None:
         return toggle_reminder, (REMINDERS[command], *which)
     if command == "dot":
         return toggle_dot, ()
+    if word == "finger":
+        return toggle_finger, (argument, *which)
     if word in _PER_NOTE:
         return _PER_NOTE[word], (argument,)
     return None

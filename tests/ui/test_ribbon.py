@@ -57,6 +57,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Ornaments",
         "Dynamics",
         "Strings and winds",
+        "Fingering",
         "Octave",
         "Annotations",
         "Expression",

@@ -510,6 +510,45 @@ def toggle_tremolo(document: Document, event_id: int, value: int | str) -> TextE
     return _settle(document, [(start, end, new)], {event_id}, span.start)
 
 
+_FINGERING = re.compile(r"[-^_]\s*([0-5])(?!\d)")
+
+
+def toggle_finger(document: Document, event_id: int, finger: int | str, note: int = 0) -> TextEdit:
+    """Write, change or take away the finger of one note: ``c4-1``, ``<c-1 e>``.
+
+    Raises:
+        EditError: If the event is a rest, or the note is not written on its own.
+    """
+    event, syntax, span = _event(document, event_id)
+    if event.kind is not EventKind.NOTE or (not syntax.pitches and syntax.chord):
+        raise EditError(N_("Only a written note can have a fingering"))
+    note = note if 0 <= note < len(event.notes) else 0
+    if syntax.chord:  # inside the chord, right after the pitch
+        start = syntax.pitches[note].marks_span.end
+        while document.text[start] in "!?":
+            start += 1
+        following = syntax.pitches[note + 1 :]
+        end = (
+            following[0].name_span.start
+            if following
+            else document.text.rfind(">", start, _duration_end(syntax))
+        )
+    else:  # after the duration, and after a tremolo's value
+        start, end = _duration_end(syntax), span.end
+        trembled = _TREMOLO.match(document.text, start, end)
+        start = trembled.end() if trembled is not None else start
+    written = _FINGERING.search(document.text, start, max(start, end))
+    if event.notes[note].finger is not None and written is None:
+        raise EditError(N_("This mark is written somewhere the staff cannot change"))
+    if written is None:
+        edit = (start, start, f"-{int(finger)}")
+    elif int(written.group(1)) == int(finger):
+        edit = (written.start(), written.end(), "")
+    else:
+        edit = (written.start(1), written.end(1), str(int(finger)))
+    return _settle(document, [edit], {event_id}, span.start)
+
+
 def toggle_reminder(
     document: Document, event_id: int, sign: str, note: int | None = None
 ) -> TextEdit:

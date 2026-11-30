@@ -795,12 +795,16 @@ def _note(pitch: Pitch, node: NoteNode, index: int) -> Note:
     if node.repeat:
         return Note(pitch, tie=node.tie)
     written = node.pitches[index]
+    after = node.marks.fingers  # written after the note or chord: its pitches' in turn
     return Note(
         pitch,
         tie=node.tie or written.tie,
         forced_accidental=written.forced,
         cautionary=written.cautionary,
         span=Span(written.name_span.start, written.marks_span.end),
+        finger=written.finger
+        if written.finger is not None
+        else (after[index] if index < len(after) else None),
     )
 
 

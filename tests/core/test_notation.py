@@ -10,7 +10,12 @@ from euterpes.core.exporters.musicxml import write_musicxml
 from euterpes.core.importers import read_musicxml
 from euterpes.core.importers.writing import write_score as write_lilypond
 from euterpes.core.lilypond import parse
-from euterpes.core.lilypond.note_edits import EditError, toggle_mark, toggle_tremolo
+from euterpes.core.lilypond.note_edits import (
+    EditError,
+    toggle_finger,
+    toggle_mark,
+    toggle_tremolo,
+)
 from euterpes.core.playback import performance
 from euterpes.core.timing import Timeline
 
@@ -75,6 +80,47 @@ def test_the_staff_writes_a_caesura_and_takes_it_away():
 def test_breath_marks_and_caesuras_survive_musicxml():
     again = _again(r"{ c''4\breathe d''4\caesura e''2 }")
     assert _marks(again) == [("breathe",), ("caesura",), ()]
+
+
+def _fingers(score) -> list[list[int | None]]:
+    return [[n.finger for n in e.notes] for e in score.staves[0].voices[0].events]
+
+
+def test_fingerings_are_read_on_notes_and_in_chords():
+    score = _score(r"{ c''4-1 d''-2\f <c'' e''-3 g''-5>4 <c'' e''>-1-3 }")
+    assert _fingers(score) == [[1], [2], [None, 3, 5], [1, 3]]
+
+
+def test_fingerings_are_drawn_above_their_notes():
+    layout = layout_score(
+        _score(r"{ <c''-1 e''-3>2 g''2 }"), LayoutOptions(width=110.0, title=False), None
+    )
+    glyphs = {i.name: i.y for s in layout.systems for i in s.items if isinstance(i, Glyph)}
+    assert glyphs["fingering3"] < glyphs["fingering1"] < glyphs["noteheadHalf"]
+
+
+@pytest.mark.parametrize(
+    ("text", "event", "note", "written"),
+    [
+        (r"{ c''4\f d''4 }", 0, 0, r"{ c''4-2\f d''4 }"),
+        (r"{ c''4:16 d''4 }", 0, 0, r"{ c''4:16-2 d''4 }"),
+        (r"{ <c'' e''>4 d''4 }", 0, 1, r"{ <c'' e''-2>4 d''4 }"),
+        (r"{ <c''! e''>4 d''4 }", 0, 0, r"{ <c''!-2 e''>4 d''4 }"),
+    ],
+)
+def test_the_staff_writes_a_fingering_by_its_note(text, event, note, written):
+    marked = toggle_finger(parse(text), event, 2, note).apply(text)
+    assert marked == written
+    changed = toggle_finger(parse(marked), event, "4", note).apply(marked)
+    assert changed == written.replace("-2", "-4")
+    assert toggle_finger(parse(changed), event, 4, note).apply(changed) == text
+
+
+def test_fingerings_survive_musicxml_and_are_written_back():
+    again = _again(r"{ c''4-1\upbow <c'' e''-3>4 g''2 }")
+    assert _fingers(again) == [[1], [None, 3], [None]]
+    assert _marks(again)[0] == ("upbow",)
+    assert _fingers(_score(write_lilypond(again))) == _fingers(again)
 
 
 def _lines(text: str) -> list[Line]:

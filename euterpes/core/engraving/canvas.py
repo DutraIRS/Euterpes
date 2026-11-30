@@ -58,6 +58,8 @@ class Drawn:
     staff_tops: list[float] = field(default_factory=list)
     staff_numbers: list[int] = field(default_factory=list)
     stops: list[tuple[Fraction, float]] = field(default_factory=list)
+    fingered: dict[int, float] = field(default_factory=dict)
+    """The top of the fingerings over an event, which a slur above it must clear."""
 
 
 class Canvas:

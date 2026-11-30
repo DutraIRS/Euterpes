@@ -94,6 +94,7 @@ class Note:
         forced_accidental: The composer asked for the accidental to be printed (``!``).
         cautionary: The composer asked for a cautionary accidental in brackets (``?``).
         span: Where the pitch, with its octave marks, is written.
+        finger: The finger written to play it, 0 to 5, or None.
     """
 
     pitch: Pitch
@@ -101,6 +102,7 @@ class Note:
     forced_accidental: bool = False
     cautionary: bool = False
     span: Span | None = None
+    finger: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

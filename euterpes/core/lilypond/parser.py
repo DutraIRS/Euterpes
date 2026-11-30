@@ -498,8 +498,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if pitch is None:
                 self._unexpected()
                 continue
-            _marks, tie, _rest = self._marks()  # a chord note may carry a tie or an articulation
-            pitches.append(replace(pitch, tie=True) if tie else pitch)
+            own, tie, _rest = self._marks()  # a chord note may carry a tie or a fingering
+            finger = own.fingers[0] if own.fingers else None
+            if tie or finger is not None:
+                pitch = replace(pitch, tie=tie, finger=finger)
+            pitches.append(pitch)
         if not self._accept(TokenKind.CLOSE_CHORD):
             self._report(Severity.ERROR, N_("A chord is not closed"), Span(start, start + 1))
         duration, written = self._duration_or_inherited()

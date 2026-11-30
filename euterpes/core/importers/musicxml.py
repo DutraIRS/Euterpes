@@ -485,7 +485,8 @@ class _Reader:
         slurs = element.findall("notations/slur")
         if element.find("chord") is not None and lane and pitch is not None:
             last = lane[-1]
-            lane[-1] = replace(last, notes=(*last.notes, Note(pitch, tie=tie)))
+            added = Note(pitch, tie=tie, finger=_finger(element))
+            lane[-1] = replace(last, notes=(*last.notes, added))
             return position, (staff, voice)
         onset = position - length if element.find("chord") is not None else position
         tuplets = self._tuplets(element, state)
@@ -502,7 +503,7 @@ class _Reader:
                 onset=onset,
                 length=length,
                 duration=duration,
-                notes=(Note(pitch, tie=tie),) if pitch is not None else (),
+                notes=(Note(pitch, tie=tie, finger=_finger(element)),) if pitch is not None else (),
                 tuplets=tuplets,
                 grace=grace,
                 grace_slash=grace_mark is not None and grace_mark.get("slash") == "yes",
@@ -781,6 +782,12 @@ def _text_mark(words: ElementTree.Element, below: bool) -> TextMark:
         italic=words.get("font-style") == "italic",
         bold=words.get("font-weight") == "bold",
     )
+
+
+def _finger(element: ElementTree.Element) -> int | None:
+    """The note's fingering, when it is one of the numbers 0 to 5."""
+    written = (element.findtext("notations/technical/fingering") or "").strip()
+    return int(written) if written in ("0", "1", "2", "3", "4", "5") else None
 
 
 def _tremolo(element: ElementTree.Element, duration: Duration) -> int:

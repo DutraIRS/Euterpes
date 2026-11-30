@@ -151,6 +151,18 @@ GROUPS: tuple[SymbolGroup, ...] = (
         ),
     ),
     SymbolGroup(
+        N_("Fingering"),
+        "marks",
+        (
+            Symbol("finger 1", "", N_("Finger 1")),  # fingering1
+            Symbol("finger 2", "", N_("Finger 2")),  # fingering2
+            Symbol("finger 3", "", N_("Finger 3")),  # fingering3
+            Symbol("finger 4", "", N_("Finger 4")),  # fingering4
+            Symbol("finger 5", "", N_("Finger 5")),  # fingering5
+            Symbol("finger 0", "", N_("Open string (0)")),  # fingering0
+        ),
+    ),
+    SymbolGroup(
         N_("Octave"),
         "marks",
         (

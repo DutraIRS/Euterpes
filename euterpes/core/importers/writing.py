@@ -417,9 +417,14 @@ def _chord_text(notes: Sequence[Note]) -> str:
         return write_pitch(note.pitch) + ("!" if note.forced_accidental else "")
     every_tied = all(note.tie for note in notes)
     inner = " ".join(
-        write_pitch(note.pitch) + ("~" if note.tie and not every_tied else "") for note in notes
+        write_pitch(note.pitch) + _finger(note) + ("~" if note.tie and not every_tied else "")
+        for note in notes
     )
     return f"<{inner}>"
+
+
+def _finger(note: Note) -> str:
+    return f"-{note.finger}" if note.finger is not None else ""
 
 
 def _after(event: Event) -> str:
@@ -429,6 +434,8 @@ def _after(event: Event) -> str:
         all(note.tie for note in event.notes) if len(event.notes) > 1 else event.notes[0].tie
     ):
         text += "~"
+    if len(event.notes) == 1:  # a chord's fingerings stand by its pitches
+        text += _finger(event.notes[0])
     text += ")" * event.slur_ends + "(" * event.slur_starts
     for name in event.articulations:
         text += _ARTICULATIONS.get(name, f"\\{name}")

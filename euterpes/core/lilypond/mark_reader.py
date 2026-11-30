@@ -64,6 +64,10 @@ HARMLESS_AFTER_NOTE = frozenset(
 )
 
 
+_FINGERS = 5
+"""The highest finger number shown; 0 is the thumb of some books, or an open string."""
+
+
 @dataclass
 class MarkCollector:
     """The marks found after one note, as they are read."""
@@ -82,6 +86,7 @@ class MarkCollector:
     pedal: list[str] = field(default_factory=list)
     trill_span: list[str] = field(default_factory=list)
     tremolo: int = 0
+    fingers: list[int] = field(default_factory=list)
 
     def merge(self, other: MarkCollector) -> None:
         """Add the articulations and the dynamic of marks kept in a variable."""
@@ -151,6 +156,7 @@ class MarkCollector:
             tuple(self.trill_span),
             self.hairpin_text,
             self.tremolo,
+            tuple(self.fingers),
         )
 
 
@@ -253,7 +259,9 @@ class MarkReader(MarkupReader):
             if words.strip():
                 collected.texts.append(TextMark(words, below))
         elif token.kind is TokenKind.NUMBER:
-            self._take()
+            finger = int(self._take().text)
+            if finger <= _FINGERS:  # larger numbers are printed by LilyPond, not shown here
+                collected.fingers.append(finger)
         elif token.kind is TokenKind.COMMAND:
             self._directed_command(token.text[1:], collected, below)
 

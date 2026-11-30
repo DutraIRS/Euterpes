@@ -71,6 +71,7 @@ class PitchSyntax:
         cautionary: The ``?`` after the pitch: print the accidental in brackets.
         tie: A tie after this pitch inside a chord.
         check: An octave check (``='``): the octave the note must have, in marks.
+        finger: A fingering after this pitch inside a chord (``-1``).
     """
 
     step: int
@@ -82,6 +83,7 @@ class PitchSyntax:
     cautionary: bool = False
     tie: bool = False
     check: int | None = None
+    finger: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +104,8 @@ class Marks:
     r"""Whether the hairpin begun here is written as words: ``\\cresc``, ``\\decresc``."""
     tremolo: int = 0
     """The note value written after ``:``, which a tremolo repeats the note in; 0 for none."""
+    fingers: tuple[int, ...] = ()
+    """The fingerings, in text order: ``-1``."""
 
 
 @dataclass(frozen=True, slots=True)

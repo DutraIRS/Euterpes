@@ -607,9 +607,20 @@ class _Part:
             SubElement(notations, "tied", type=kind)
         if index == 0:
             _marks(notations, event, marks, lane.roles)
+        _fingering(notations, note)
         if len(notations):
             element.append(notations)
         return element
+
+
+def _fingering(notations: Element, note: Note | None) -> None:
+    """A note's finger, among the technical marks of its notations."""
+    if note is None or note.finger is None:
+        return
+    technical = notations.find("technical")
+    if technical is None:
+        technical = SubElement(notations, "technical")
+    _text(technical, "fingering", note.finger)
 
 
 def _in_voice(direction: Element, voice: str) -> None:

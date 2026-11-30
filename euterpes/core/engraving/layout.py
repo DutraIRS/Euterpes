@@ -32,6 +32,8 @@ from euterpes.core.engraving.primitives import (
 from euterpes.core.model import Event, EventKind, Score
 
 TOP_MARGIN = 1.5
+_ARC_GAP = 0.9
+"""How far a slur's ends stand from the heads they join, in staff spaces."""
 LEFT_MARGIN = 1.0
 GROUP_MARGIN = 2.2
 """The left margin when braces or brackets stand before the lines."""
@@ -744,7 +746,7 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
     for events in voices.values():
         for start, end in _slur_ends(events, where):
             if start in where:
-                _slur(analysis, drawn, where[start], where[end], start)
+                _slur(analysis, drawn, where[start], where[end], (start, end))
 
 
 def _slur_ends(events: list[Event], drawn: Container[int]) -> Iterator[tuple[int, int]]:
@@ -762,28 +764,40 @@ def _slur(
     drawn: list[Drawn],
     source: tuple[int, list[Head]],
     landing: tuple[int, list[Head]],
-    event_id: int,
+    ids: tuple[int, int],
 ) -> None:
+    """One slur, from the heads of one event to those of another; ``ids`` are theirs."""
     (first_line, starts), (last_line, ends) = source, landing
+    event_id, last_id = ids
     below = analysis.up[event_id]
     pick = max if below else min
     start = pick(starts, key=lambda head: head.y)
     end = pick(ends, key=lambda head: head.y)
     centre_start, centre_end = (start.left + start.right) / 2, (end.left + end.right) / 2
-    y = pick(start.y, end.y)
+    start_y, end_y = start.y, end.y
+    if not below:  # a slur above its notes starts and ends above their fingerings
+        start_y = _above_fingers(drawn[first_line], event_id, start_y)
+        end_y = _above_fingers(drawn[last_line], last_id, end_y)
+    y = pick(start_y, end_y)
     if first_line == last_line:
         drawn[first_line].items.append(_arc(centre_start, centre_end, y, below, event_id))
         return
     stops = drawn[first_line].stops
     edge = stops[-1][1] + 0.6 if stops else centre_start + 3.0
-    drawn[first_line].items.append(_arc(centre_start, edge, start.y, below, event_id))
-    drawn[last_line].items.append(_arc(centre_end - 3.0, centre_end, end.y, below, event_id))
+    drawn[first_line].items.append(_arc(centre_start, edge, start_y, below, event_id))
+    drawn[last_line].items.append(_arc(centre_end - 3.0, centre_end, end_y, below, event_id))
+
+
+def _above_fingers(line: Drawn, event_id: int, y: float) -> float:
+    """The height a slur above an event is measured from: its head's, or over its fingerings."""
+    top = line.fingered.get(event_id)
+    return y if top is None else min(y, top + _ARC_GAP - 0.3)
 
 
 def _arc(left: float, right: float, y: float, below: bool, event_id: int) -> Curve:
     """A slur from ``left`` to ``right``: higher the longer it is, clear of the heads."""
     side = 1.0 if below else -1.0
-    base = y + side * 0.9
+    base = y + side * _ARC_GAP
     height = min(0.7 + 0.08 * max(right - left, 0.0), 2.4)
     third = (right - left) / 3
     lift = base + side * height

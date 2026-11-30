@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Fingering.** Numbers 0 to 5 (`c4-1`, `<c-1 e-3>`) are shown above their notes, set on the
+  clicked note from the Marks tab's Fingering group, and exchanged through MusicXML.
 - **Glissando.** Read, drawn as a line to the next note, played as a slide through the
   semitones in between, set from the Marks tab and exchanged through MusicXML.
 - **Tremolo.** `c4:32` is read, drawn as strokes across the stem, played as the note repeated,

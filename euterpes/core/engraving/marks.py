@@ -163,7 +163,8 @@ class MarkDrawer:
         event, top = item.event, self._canvas.top(item.staff)
         ys = [y_of(position, top) for position in positions(event, item.staff)]
         reach = self._head_side(event, centre, up, ys, top)
-        high = self._above(event, centre, min(min(ys), top, reach) - 1.2)
+        high = self._fingers(event, centre, min(min(ys), top, reach) - 1.2)
+        high = self._above(event, centre, high)
         self._after(event, centre, top)
         low = max(max(ys) + 1.0, top + 4.0) + 3.4
         self._keep(event, item.staff.number, centre, high, low)
@@ -224,6 +225,20 @@ class MarkDrawer:
                 self._espressivo(centre, reach - towards * ESPRESSIVO_HALF, event.id)
                 last = 2 * ESPRESSIVO_HALF
         return reach
+
+    def _fingers(self, event: Event, centre: float, high: float) -> float:
+        """Stack a note's fingerings above it, the lowest note's lowest; returns their top."""
+        for note in sorted(event.notes, key=lambda note: note.pitch.diatonic):
+            if note.finger is None:
+                continue
+            glyph = f"fingering{note.finger}"
+            ink = metrics.box(glyph)
+            y = high - max(ink.bottom, 0.0)
+            x = centre - ink.width / 2 - ink.left
+            self._canvas.add(Glyph(x, y, glyph, 1.0, event.id))
+            self._canvas.drawn.fingered[event.id] = y + ink.top
+            high = y + ink.top - 0.25
+        return high
 
     def _above(self, event: Event, centre: float, high: float) -> float:
         """Stack the marks that are always above, from ``high`` up; returns where they end."""
