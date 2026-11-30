@@ -19,7 +19,8 @@ we have drowned in slop documentation which is very startup ceo-sounding and use
 - do we have good heuristics to suggest the user what to practice next in the practice page left panel?
 
 - do we have all the cannonical marks, tools, accidents, annotations etc of music notation? do they all work, both writing them and in the playback? i think we dont have and octave (ottava 8va/8vb) tool and bow up/bow down annotations for example. let's not worry about super weird stuff like microtonality signs, but let's have all the common stuff.
-  - done: ottava, bow marks, dashed hairpins, arpeggio; playback of hairpins, accents, ornaments. Left: tremolo, glissando, caesura, fingering, hearing fermatas.
+  - done: ottava, bow marks, dashed hairpins, arpeggio, tremolo, glissando, caesura, fingering; playback of hairpins, accents, ornaments, fermatas, breaths.
+  - left: tools for ties, triplets, grace notes, double and final bar lines, tenor clef; C and ¢ time signs; hearing rit. and accel.
 
 - try to import C:/Users/quiia/Downloads/bach-orchestral-suite-no-2-badinerie.pdf. non-existent tenuto marks appear, there's no title, author, corpus number (lets add this option to titles), the fermatas and trilss get lost, we dont have the dashed (de)crescendos (lets make), for some reason we presumed the piece is for voice ("voice", not baritone, not soprano, "voice"). we got wrong some grace notes. check the other library's pdf and what we made of them
 
