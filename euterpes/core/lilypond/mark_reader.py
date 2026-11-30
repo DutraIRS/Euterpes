@@ -89,8 +89,11 @@ class MarkCollector:
     fingers: list[int] = field(default_factory=list)
 
     def merge(self, other: MarkCollector) -> None:
-        """Add the articulations and the dynamic of marks kept in a variable."""
+        r"""Add the marks kept in a variable, such as ``tei = ^\markup { Tempo I. }``."""
         self.articulations.extend(other.articulations)
+        self.texts.extend(other.texts)
+        self.pedal.extend(other.pedal)
+        self.trill_span.extend(other.trill_span)
         self.dynamic = other.dynamic or self.dynamic
         self.hairpin_start = other.hairpin_start or self.hairpin_start
         self.hairpin_end = self.hairpin_end or other.hairpin_end

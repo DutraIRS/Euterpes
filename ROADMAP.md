@@ -79,11 +79,11 @@ features wait for 1.0.
 - **Two orchestral pieces** for multi-staff layout, transposition and playback: Rachmaninoff, Piano
   Concerto No. 2 (at least movement I); Beethoven, Symphony No. 5 (movement I).
 - **Our engraver against LilyPond** (the Chopin nocturne, both exported to PDF, 2026-11-30):
-  - Words written through the file's own shortcuts are silently left out: "poco ritard." and its
-    dashed line, "poco rall.", "Tempo I.", "poco rubato", "sempre pp", "dolcissimo". `check` says
-    the file has no problems; anything left out must be said.
-  - The turn in bar 2, with its flat, natural and "12121" fingering, is missing (written the same
-    way).
+  - ~~Words written through the file's own shortcuts are silently left out: "poco rall.",
+    "Tempo I.", "poco rubato", "sempre pp", "dolcissimo".~~
+  - "poco ritard." and its dashed line (a text spanner) are still left out. `check` says the file
+    has no problems; anything left out must be said.
+  - The turn in bar 2 shows only its "12121" fingering: the turn, flat and natural are missing.
   - The copyright line (the piece's licence), the footer and the instrument name "Piano" are not
     printed.
   - The cadenza (`\cadenzaOn`) is broken into three lines: bar numbers drift, the 8va sign is

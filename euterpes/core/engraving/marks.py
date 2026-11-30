@@ -16,6 +16,10 @@ TEXT_LINE = 2.0
 """The distance between two lines of words, when one would run into another."""
 TEXT_CAP = 1.15
 """How far a capital letter of such words rises above their baseline, in staff spaces."""
+TEXT_TAIL = 0.35
+"""How far the letters of such words reach under their baseline, in staff spaces."""
+TEXT_DROP = 3.0
+"""The furthest words under a staff move down to clear what is there."""
 BOX_PAD = 0.35
 """The room between a rehearsal mark's letters and its frame, in staff spaces."""
 BOX_LINE = 0.16
@@ -185,6 +189,23 @@ class MarkDrawer:
         low = max(y, top + 4.0) + 3.4
         self._keep(event, item.staff.number, centre, min(high, top - 1.2), low)
 
+    def spacer(self, item: Placed, centre: float) -> None:
+        """The marks on a spacer rest, which draws nothing itself.
+
+        Dynamics, pedal signs, words and a fermata, as pianists' files set them in a voice of
+        their own.
+        """
+        event, top = item.event, self._canvas.top(item.staff)
+        high = top - 1.2
+        for name in event.articulations:
+            glyph = ARTICULATIONS.get(name)
+            if glyph is None:
+                continue
+            width = metrics.box(glyph).width
+            self._canvas.add(Glyph(centre - width / 2, high, glyph, 1.0, event.id))
+            high -= 1.6
+        self._keep(event, item.staff.number, centre, high, top + 4.0 + 3.4)
+
     def _after(self, event: Event, centre: float, top: float) -> None:
         """The pauses that follow a note: a breath mark over the top line, a caesura through it."""
         if "breathe" in event.articulations:
@@ -350,7 +371,11 @@ class MarkDrawer:
             y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
             if mark.boxed and not mark.below:
                 y -= BOX_PAD  # the frame keeps clear of the notes, as the words do
-            if not mark.below:
+            if mark.below:  # under the notes and signs already there, not through them
+                letters = Box(left, -TEXT_CAP, right, TEXT_TAIL)
+                lower = self._clear_of_ink(left, right, letters, y)
+                y = lower if lower - y <= TEXT_DROP else y  # but not far from its note
+            else:
                 y = self._canvas.clear_upwards(left, right, TEXT_CAP, 0.1, y)
             self._canvas.add(Text(left, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id))
             if mark.boxed:

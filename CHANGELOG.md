@@ -63,6 +63,8 @@ All notable changes to Euterpes are documented here. The format follows
 - On the staff and in exports, grace notes show their accidentals, acciaccaturas and
   appoggiaturas their slurs, and a slur may start on a grace note. Where a staff has several
   voices, each one's ties and slurs curve to its own side instead of through the others.
+- Words, dynamics and pedal signs written on spacer rests are drawn, and so are words kept
+  in a variable ("Tempo I.", "dolcissimo"). Both were silently left out.
 - The names under the ribbon's groups are no longer cut off by a scroll bar that another
   tab needed, and the Options window opens wide enough for its pages.
 - The warning before an export also names fingerings, 8va signs, trill lines, tremolos, stem

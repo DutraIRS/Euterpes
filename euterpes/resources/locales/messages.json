@@ -6971,7 +6971,7 @@
  "{value} is not a note value": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/mark_reader.py:244",
+   "euterpes/core/lilypond/mark_reader.py:247",
    "euterpes/core/lilypond/value_reader.py:86"
   ]
  },

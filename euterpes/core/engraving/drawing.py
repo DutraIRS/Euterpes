@@ -351,6 +351,8 @@ class SystemDrawer:
             self._note(item, centre)
         elif event.kind is EventKind.REST:
             self._rest(item, centre, rest_glyph(event.duration), rest_position(event.duration))
+        elif event.kind is EventKind.SKIP:
+            self._markings.spacer(item, centre)
         elif event.kind is EventKind.MEASURE_REST:
             bar = self._score.bar_at(event.onset)
             assert bar is not None
