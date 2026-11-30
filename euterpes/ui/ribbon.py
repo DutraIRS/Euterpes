@@ -35,6 +35,8 @@ LEADING_GAP = 28
 LARGE_ICON = 24
 """The icon size of a large ribbon button, in pixels at 100 % scaling."""
 
+LARGE_WIDTH = 48
+"""The least width of a large ribbon button."""
 
 SMALL_ICON = 18
 """The height of the icon of a button with its name beside it, in pixels at 100 % scaling."""
@@ -68,7 +70,7 @@ class RibbonGroup(QFrame):
         button.setObjectName("RibbonLarge")
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         button.setIconSize(QSize(LARGE_ICON, LARGE_ICON))
-        button.setMinimumWidth(48)
+        button.setMinimumWidth(LARGE_WIDTH)
         self._row.addWidget(button)
         return button
 
@@ -199,6 +201,11 @@ class Ribbon(QWidget):
         for page in pages:
             wanted = QSizePolicy.Policy.Preferred if page is current else QSizePolicy.Policy.Ignored
             page.setSizePolicy(wanted, QSizePolicy.Policy.Preferred)
+        # A large button's whole name: the layout may hold a width measured before the
+        # button had its menu and style, and cut the name in the middle.
+        for group in current.findChildren(RibbonGroup) if current is not None else []:
+            for button in group.findChildren(QToolButton, "RibbonLarge"):
+                button.setMinimumWidth(max(LARGE_WIDTH, button.sizeHint().width()))
         self._pages.updateGeometry()
         wide = current is not None and current.sizeHint().width() > self._scroll.width()
         extent = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) if wide else 0

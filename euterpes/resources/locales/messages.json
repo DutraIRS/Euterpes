@@ -1745,7 +1745,7 @@
  "Double-click a tab to fold the ribbon away; click one to bring it back": {
   "plural": null,
   "where": [
-   "euterpes/ui/ribbon.py:165"
+   "euterpes/ui/ribbon.py:167"
   ]
  },
  "Down": {

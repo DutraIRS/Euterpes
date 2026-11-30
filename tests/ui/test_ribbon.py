@@ -1,6 +1,7 @@
 """The Write page's ribbon: tabs of captioned groups, as a word processor has them."""
 
 import pytest
+from PySide6.QtWidgets import QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
 
@@ -131,6 +132,18 @@ def test_the_ribbon_folds_away_to_its_tabs_and_remembers_it(window):
     ribbon.tabs.tabBarClicked.emit(1)
     assert not ribbon.collapsed
     assert settings.get(settings.RIBBON_COLLAPSED) is False
+
+
+def test_every_large_button_is_as_wide_as_its_name(window, qt):
+    window.resize(1280, 680)
+    window.show()
+    ribbon = window._toolbar
+    for index in range(ribbon.tabs.count()):
+        ribbon.tabs.setCurrentIndex(index)
+        qt.processEvents()
+        for group in ribbon.page(index).groups:
+            for button in group.findChildren(QToolButton, "RibbonLarge"):
+                assert button.width() >= button.sizeHint().width(), button.text()
 
 
 def test_the_view_tab_switches_how_the_score_is_shown(window):
