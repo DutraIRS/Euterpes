@@ -18,6 +18,7 @@ from pathlib import Path
 from euterpes.core import carrier
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
 from euterpes.core.importers.scanned import PageLine, tidy
+from euterpes.core.lilypond import parse
 from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener
 from euterpes.core.recording import MAX_SECONDS
 from euterpes.core.transcription import transcribe
@@ -29,6 +30,7 @@ LONGEST_FILE = 50_000_000
 class FileKind(Enum):
     """The kinds of file that can be imported."""
 
+    LILYPOND = "lilypond"
     MUSICXML = "musicxml"
     MIDI = "midi"
     TEX = "tex"
@@ -39,6 +41,8 @@ class FileKind(Enum):
 
 
 SUFFIXES = {
+    ".ly": FileKind.LILYPOND,
+    ".ily": FileKind.LILYPOND,
     ".musicxml": FileKind.MUSICXML,
     ".xml": FileKind.MUSICXML,
     ".mxl": FileKind.MUSICXML,
@@ -134,6 +138,8 @@ class Importer:
             raise ImportFailedError(f"{path.name} is a drawing: open it in the window to read it")
         if kind is FileKind.AUDIO:
             return self._listen(path)
+        if kind is FileKind.LILYPOND:
+            return Imported((_own_text(path),), path.stem, exact=True)
         return Imported(self._texts(kind, path), path.stem)
 
     def copy_in(self, path: Path) -> str | None:
@@ -196,6 +202,22 @@ class Importer:
                     f"{engine.name} could not read {path.name}: {error}"
                 ) from error
         return Imported((text,), path.stem)
+
+
+def _own_text(path: Path) -> str:
+    """A LilyPond file's own text.
+
+    Raises:
+        ImportFailedError: If it is not UTF-8 text, or no music can be read in it.
+        OSError: If it cannot be read.
+    """
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ImportFailedError(f"{path.name} is not UTF-8 text") from error
+    if not parse(text).score.staves:
+        raise ImportFailedError(f"{path.name} holds no music that can be read")
+    return text
 
 
 def _with_version(fragment: str) -> str:

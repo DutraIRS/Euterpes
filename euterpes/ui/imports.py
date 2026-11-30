@@ -9,6 +9,7 @@ as a new score, or handed to the library.
 
 from __future__ import annotations
 
+import re
 import tempfile
 from pathlib import Path
 
@@ -31,12 +32,25 @@ from euterpes.services.importing import (
 from euterpes.ui.background import run_in_background
 
 IMPORT_FILTER = (
-    "Music (*.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg *.jpeg "
-    "*.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
+    "Music (*.ly *.ily *.musicxml *.xml *.mxl *.mid *.midi *.tex *.lytex *.pdf *.png *.jpg "
+    "*.jpeg *.tif *.tiff *.svg *.wav *.mp3 *.flac *.ogg);;All files (*)"
 )
 
 PAGE_PIXELS = 2480
 """The width an SVG page is drawn at for recognition: an A4 page at 300 dots an inch."""
+
+_PICTURE_NAME = re.compile(r'"([^"\n/\\]+\.(?:png|jpe?g|svg|eps))"', re.IGNORECASE)
+"""A picture a score names, kept beside it: a file name alone, with no folders."""
+
+
+def _named_pictures(path: Path) -> list[Path]:
+    """The pictures beside a LilyPond file that its text names; none if it cannot be read."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []  # the import itself says what is wrong
+    found = (path.parent / name for name in dict.fromkeys(_PICTURE_NAME.findall(text)))
+    return [picture for picture in found if picture.is_file()]
 
 
 class Imports(QObject):
@@ -44,13 +58,15 @@ class Imports(QObject):
 
     opened = Signal(str, str)
     """Music to open as a new score: its LilyPond text and a name."""
-    for_library = Signal(str, str)
-    """Music to add to the library: its LilyPond text and a suggested name."""
+    for_library = Signal(str, str, list)
+    """Music to add to the library: its LilyPond text, a suggested name, and the pictures
+    beside a LilyPond file that its text names."""
 
     def __init__(self, window: QWidget, importer: Importer) -> None:
         super().__init__(window)
         self._window = window
         self.importer = importer
+        self._pictures: list[Path] = []
 
     def ask(self, folder: str, to_library: bool = False) -> None:
         """Choose a file of music, then read it."""
@@ -62,7 +78,10 @@ class Imports(QObject):
     def read(self, path: Path, to_library: bool = False) -> None:
         """Read a file: scans and recordings in the background, everything else at once."""
         settings.put(settings.LAST_FOLDER, str(path.parent))
+        self._pictures = []
         kind = kind_of(path)
+        if kind is FileKind.LILYPOND:
+            self._pictures = _named_pictures(path)
         if kind is FileKind.PICTURE:
             self._picture(path, to_library)
         elif kind in SLOW:
@@ -146,8 +165,12 @@ class Imports(QObject):
             )
             return
         text = self._choose(result)
-        if text is not None:
-            (self.for_library if to_library else self.opened).emit(text, result.name)
+        if text is None:
+            return
+        if to_library:
+            self.for_library.emit(text, result.name, self._pictures)
+        else:
+            self.opened.emit(text, result.name)
 
     def _choose(self, result: Imported) -> str | None:
         """The piece to take from a file that holds several, as the user picks it."""

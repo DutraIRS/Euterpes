@@ -23,7 +23,7 @@ Setting up and rendering the audio happen in the background, and the page says s
 
 ## Browse and open
 
-Open **Library** (**Ctrl+5**). The tree is the library's folder tree, exactly: each folder is a category, each piece a leaf. Folder names are kebab-case on disk and shown in Title Case (`late-romantic` shows as *Late Romantic*); a piece shows its title. Click one to see its composer, catalogue number, year, character, source and licence. When the piece's folder holds a PDF, its pages show beside the details, the first twelve, to scroll through.
+Open **Library** (**Ctrl+5**). **Search** above the tree keeps the pieces whose title, composer, catalogue number, year, character, source or folder holds every word you type; capitals and accents do not count. The tree is the library's folder tree, exactly: each folder is a category, each piece a leaf. Folder names are kebab-case on disk and shown in Title Case (`late-romantic` shows as *Late Romantic*); a piece shows its title. Click one to see its composer, catalogue number, year, character, source and licence. When the piece's folder holds a PDF, its pages show beside the details, the first twelve, to scroll through.
 
 ## Arrange it
 
@@ -33,7 +33,7 @@ Right-click the tree for **New category…**, **Rename category…** and **Remov
 
 ## Add a piece
 
-Press **Ctrl+Shift+I** (*File ▸ Add to library…*) and choose a file to bring in: MusicXML, MIDI, a LaTeX file or a scan (see [Import and export](import-export.md)). The score you have open is never touched. Euterpes reads the file and guesses a title and composer. Check them, fill in *Catalogue number*, *Year*, *Character*, *Source*, *Licence* and *Folder* (for example `romantic/chopin`), and confirm. Euterpes then makes the piece's PDF, MIDI and audio.
+Press **Add a piece…** on the Library page, or **Ctrl+Shift+I** (*File ▸ Add to library…*), and choose a file to bring in: a LilyPond file, MusicXML, MIDI, a LaTeX file, a scan or a recording (see [Import and export](import-export.md)). A LilyPond file comes in as it is written, with the pictures beside it that it names. The score you have open is never touched. Euterpes reads the file and guesses a title and composer. Check them, fill in *Catalogue number*, *Year*, *Character*, *Source*, *Licence* and *Folder* (for example `romantic/chopin`), and confirm. Euterpes then makes the piece's PDF, MIDI and audio.
 
 ## What is on disk
 

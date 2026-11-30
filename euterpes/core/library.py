@@ -99,6 +99,34 @@ class LibraryPiece:
         )
 
 
+def _folded(text: str) -> str:
+    """Text as a search compares it: no accents, no capitals."""
+    parts = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(char for char in parts if not unicodedata.combining(char))
+
+
+def matches(piece: LibraryPiece, folders: Sequence[str], query: str) -> bool:
+    """Whether a search finds a piece: every word of it is somewhere in what is known of it.
+
+    Looked at: the title, composer, catalogue number, year, character and source, and the
+    names of the folders that hold it. Capitals and accents do not count.
+    """
+    known = _folded(
+        " ".join(
+            (
+                piece.title,
+                piece.composer,
+                piece.catalogue,
+                piece.year,
+                *piece.character,
+                piece.source,
+                *(display_name(folder) for folder in folders),
+            )
+        )
+    )
+    return all(word in known for word in _folded(query).split())
+
+
 @dataclass(frozen=True, slots=True)
 class LibraryNode:
     """One folder of the library tree: its name, the folders inside it, and the pieces in it.

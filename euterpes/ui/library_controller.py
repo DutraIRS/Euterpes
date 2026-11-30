@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Signal
@@ -88,7 +89,13 @@ class LibraryController(QObject):
 
     def _fill(self, chosen: Path) -> None:
         """Keep the library in ``chosen`` and fill it with the pieces Euterpes ships."""
-        ensure_dir(chosen)
+        if not chosen.is_absolute():  # an empty box would mean wherever the program runs
+            return
+        try:
+            ensure_dir(chosen)
+        except OSError as error:
+            self._say_failed(error)
+            return
         settings.put(settings.LIBRARY_PATH, str(chosen))
         settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)
         library = Library(chosen)
@@ -99,8 +106,11 @@ class LibraryController(QObject):
             lambda _result: self.message.emit(_("The library is ready")),
         )
 
-    def add(self, text: str, suggested_name: str) -> None:
-        """Ask for a piece's details, then add it to the library in the background."""
+    def add(self, text: str, suggested_name: str, pictures: Sequence[Path] = ()) -> None:
+        """Ask for a piece's details, then add it to the library in the background.
+
+        ``pictures`` are files the score names, kept with it under their own names.
+        """
         if self.library is None:
             self.choose_location()
         library = self.library
@@ -114,16 +124,30 @@ class LibraryController(QObject):
         folder = "/".join(slugify(name) for name in dialog.folder().split("/") if name.strip())
         self._work(
             _("Adding {name}…").format(name=piece.title),
-            lambda: self._store(library, piece, text, folder),
+            lambda: self._store(library, piece, text, folder, pictures),
             lambda _result: self.message.emit(
                 _("Added {name} to the library").format(name=piece.title)
             ),
         )
 
-    def _store(self, library: Library, piece: LibraryPiece, text: str, folder: str) -> None:
+    def _store(
+        self,
+        library: Library,
+        piece: LibraryPiece,
+        text: str,
+        folder: str,
+        pictures: Sequence[Path],
+    ) -> None:
         with tempfile.TemporaryDirectory(prefix="euterpes-library-") as scratch:
             files = render_piece_files(piece, text, self._music_font, Path(scratch))
-            library.add_piece(piece, files, under=folder)
+            library.add_piece(piece, files, under=folder, extras=pictures)
+
+    def _say_failed(self, error: object) -> None:
+        QMessageBox.warning(
+            self._window,
+            APP_NAME,
+            _("The library could not be changed: {error}").format(error=error),
+        )
 
     def _work(self, doing: str, work, done) -> None:  # type: ignore[no-untyped-def]
         """Run library work in the background, saying so on the page, then show the result."""
@@ -133,11 +157,7 @@ class LibraryController(QObject):
             self.page.set_busy("")
             self.page.set_library(self.library)
             if isinstance(result, Exception):
-                QMessageBox.warning(
-                    self._window,
-                    APP_NAME,
-                    _("The library could not be changed: {error}").format(error=result),
-                )
+                self._say_failed(result)
                 return
             done(result)
 

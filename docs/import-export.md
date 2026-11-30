@@ -8,6 +8,7 @@
 |---|---|---|
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (compressed) | Read directly. |
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
+| LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
 | A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [Audiveris](https://audiveris.github.io/audiveris/). |
 | A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings). |

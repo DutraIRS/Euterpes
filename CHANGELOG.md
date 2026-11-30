@@ -6,6 +6,19 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Search in the library**, by title, composer, catalogue number, year, character, source or
+  folder, whatever the capitals and accents.
+- **Add a piece…** and **Change library location…** buttons on the Library page.
+- **LilyPond files can be imported and added to the library**, as they are written.
+
+### Fixed
+
+- The library no longer breaks on another program's `metadata.json`, a piece folder renamed by
+  hand, two copies of one piece, a piece that is not UTF-8, or a location that cannot be made;
+  an empty or relative location is not accepted.
+
 ### Changed
 
 - **A lower ribbon.** No group has more than three rows of tools; the mouse, bar, lyrics,

@@ -87,10 +87,18 @@ class Library:
     def path_of(self, slug: str, suffix: str) -> Path | None:
         """Where one format of a piece is kept, or None if the library does not have it."""
         folder = self.find(slug)
-        if folder is None:
+        return None if folder is None else file_in(folder, suffix)
+
+    def piece_in(self, folder: Path) -> LibraryPiece | None:
+        """The piece a folder holds, or None if its ``metadata.json`` cannot be read.
+
+        The piece is known by its folder's name, which may have been changed by hand.
+        """
+        try:
+            data = json.loads((folder / METADATA_FILE).read_text(encoding="utf-8"))
+            return LibraryPiece.from_mapping(data).with_slug(folder.name)
+        except (ValueError, KeyError, TypeError, OSError):
             return None
-        candidate = folder / f"{slug}.{suffix}"
-        return candidate if candidate.is_file() else None
 
     def list_pieces(self) -> list[LibraryPiece]:
         """Every piece the library holds, at any depth, sorted by composer then title."""
@@ -107,10 +115,8 @@ class Library:
         found = []
         if self.root.is_dir():
             for metadata in self.root.rglob(METADATA_FILE):
-                try:
-                    data = json.loads(metadata.read_text(encoding="utf-8"))
-                    piece = LibraryPiece.from_mapping(data)
-                except (ValueError, KeyError, OSError):
+                piece = self.piece_in(metadata.parent)
+                if piece is None or metadata.parent == self.root:
                     continue
                 parts = metadata.parent.relative_to(self.root).parts[:-1]
                 found.append((parts, piece))
@@ -126,9 +132,8 @@ class Library:
             return found
         pending = [self.root]
         while pending:
-            folder = pending.pop()
-            for child in sorted(folder.iterdir()):
-                if child.is_dir() and not (child / METADATA_FILE).is_file():
+            for child in _folders_in(pending.pop()):
+                if not (child / METADATA_FILE).is_file():
                     found.append(child.relative_to(self.root).parts)
                     pending.append(child)
         return sorted(found)
@@ -183,25 +188,29 @@ class Library:
         """
         self.root.joinpath(*parts).rmdir()
 
-    def rename_piece(self, slug: str, title: str) -> str:
+    def rename_piece(self, slug: str, title: str, folder: Path | None = None) -> str:
         """Give a piece a new title, and its folder and files the slug that goes with it.
 
         Files named after the old slug (``<slug>.ly``, ``.pdf``, ``.wav``…) take the new one;
-        others, such as pictures the score names, keep theirs. Returns the new slug.
+        others, such as pictures the score names, keep theirs. ``folder`` says which piece
+        is meant when two have one slug. Returns the new slug.
 
         Raises:
             OSError: If the piece is not there or its files cannot be renamed.
             ValueError: If its metadata cannot be read.
         """
-        folder = self.find(slug)
+        folder = folder or self.find(slug)
         if folder is None:
             raise FileNotFoundError(slug)
         metadata = folder / METADATA_FILE
-        piece = LibraryPiece.from_mapping(json.loads(metadata.read_text(encoding="utf-8")))
+        try:
+            piece = LibraryPiece.from_mapping(json.loads(metadata.read_text(encoding="utf-8")))
+        except (KeyError, TypeError) as error:
+            raise ValueError(f"{metadata} does not describe a piece") from error
         wanted = slug_for(piece.composer, title)
         new = wanted if wanted == slug else self.unique_slug(wanted)
         for file in folder.iterdir():
-            if file.is_file() and file.stem == slug:
+            if file.is_file() and file.stem in (slug, piece.slug):
                 file.rename(folder / f"{new}{file.suffix}")
         renamed = replace(piece, title=title.strip(), slug=new)
         metadata.write_text(
@@ -215,6 +224,29 @@ class Library:
         folder = self.find(slug)
         if folder is not None:
             shutil.rmtree(folder, ignore_errors=True)
+
+
+def file_in(folder: Path, suffix: str) -> Path | None:
+    """The file of one format in a piece's folder, or None.
+
+    The one named after the folder; failing that, the only one with the suffix, so that a
+    folder renamed by hand still opens.
+    """
+    named = folder / f"{folder.name}.{suffix}"
+    if named.is_file():
+        return named
+    others = list(folder.glob(f"*.{suffix}"))
+    return others[0] if len(others) == 1 else None
+
+
+def _folders_in(folder: Path) -> list[Path]:
+    """The folders inside one, in order; links, and folders that cannot be read, left out."""
+    try:
+        return sorted(
+            child for child in folder.iterdir() if child.is_dir() and not child.is_symlink()
+        )
+    except OSError:
+        return []
 
 
 def _same_place(first: Path, second: Path) -> bool:

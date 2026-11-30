@@ -22,6 +22,6 @@ def test_a_musicxml_file_is_opened_as_a_new_score(qt):
 def test_a_file_for_the_library_goes_to_the_library(qt):
     imports = Imports(None, Importer())
     wanted = []
-    imports.for_library.connect(lambda text, name: wanted.append(name))
+    imports.for_library.connect(lambda text, name, _pictures: wanted.append(name))
     imports.read(FIXTURES / "musicxml" / "minuet.musicxml", to_library=True)
     assert len(wanted) == 1

@@ -1092,6 +1092,7 @@ class MainWindow(QMainWindow):
         self._recording.opened.connect(self._open_recorded)
         self._recording.problem.connect(lambda text: QMessageBox.information(self, APP_NAME, text))
         self._imports.for_library.connect(self._library.add)
+        self._library_page.add_requested.connect(self.add_to_library_dialog)
         self._instruments.insert_requested.connect(self._insert_staff)
         self._instruments.remove_requested.connect(self._remove_staff)
         self._instruments.rename_requested.connect(self._rename_staff)

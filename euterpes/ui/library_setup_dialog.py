@@ -31,8 +31,13 @@ class LibrarySetupDialog(QDialog):
         self._path = QLineEdit(str(default_library_dir()))
         browse = QPushButton(_("Browse…"))
         browse.clicked.connect(self._browse)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
         buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        self._ok = buttons.button(QDialogButtonBox.StandardButton.Ok)
+        self._path.textChanged.connect(lambda _text: self._check())
         intro = QLabel(
             _(
                 "{name} keeps a small library of pieces to try: the LilyPond source, MIDI, "
@@ -49,6 +54,17 @@ class LibrarySetupDialog(QDialog):
         layout.addWidget(intro)
         layout.addLayout(row)
         layout.addWidget(buttons)
+        self._check()
+
+    def _check(self) -> None:
+        """A library needs a whole path: an empty or relative one would land anywhere."""
+        typed = self._path.text().strip()
+        self._ok.setEnabled(bool(typed) and self.chosen_path().is_absolute())
+
+    def accept(self) -> None:
+        """Take the folder only if it is a whole path."""
+        if self._ok.isEnabled():
+            super().accept()
 
     def _browse(self) -> None:
         # The suggested folder doesn't exist yet on a first run, and file dialogs given a
@@ -63,4 +79,4 @@ class LibrarySetupDialog(QDialog):
 
     def chosen_path(self) -> Path:
         """The folder the user picked or typed."""
-        return Path(self._path.text()).expanduser()
+        return Path(self._path.text().strip()).expanduser()
