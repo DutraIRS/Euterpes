@@ -56,7 +56,59 @@ TAB_FOOT = 12
 """How far the tab stands from its wall's end: above the sash's foot, off a strip's end."""
 
 
-class PanelSash(QWidget):
+class TabbedWall(QWidget):
+    """A wall that folding tabs stand on: it places them and keeps them on top.
+
+    A tab is a child of a widget further out than the wall, so that it can pop out over its
+    neighbours. The wall therefore watches itself and every widget between it and that one,
+    and moves its tabs whenever any of them moves.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._tabs: list[CollapseButton] = []
+        self._watched: list[QWidget] = []
+
+    def add_tab(self, tab: CollapseButton) -> None:
+        """Stand a tab on this wall."""
+        self._tabs.append(tab)
+        node: QWidget | None = self
+        while node is not None and node is not tab.parentWidget():
+            if node not in self._watched:
+                node.installEventFilter(self)
+                self._watched.append(node)
+            node = node.parentWidget()
+        self.place_tabs()
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
+        """Carry the tabs along wherever the wall lands."""
+        if watched in self._watched and event.type() in (
+            QEvent.Type.Resize,
+            QEvent.Type.Move,
+            QEvent.Type.Show,
+            QEvent.Type.Hide,
+            QEvent.Type.ZOrderChange,
+        ):
+            self.place_tabs()
+        return False
+
+    def place_tabs(self) -> None:
+        """Stand each tab at its end of the wall, near the wall's far end (ADR 9 §6)."""
+        for tab in self._tabs:
+            parent = tab.parentWidget()
+            if parent is None or not self.isVisible():
+                tab.setVisible(False)
+                continue
+            top_left = self.mapTo(parent, QPoint(0, 0))
+            side = (self.width() - tab.width() - TAB_FOOT) if tab.end == "end" else 0
+            foot = 0 if tab.lying else TAB_FOOT
+            corner = QPoint(top_left.x() + side, top_left.y() + self.height() - tab.height() - foot)
+            tab.setGeometry(QRect(corner, tab.size()))
+            tab.raise_()
+            tab.setVisible(True)
+
+
+class PanelSash(TabbedWall):
     """A solid resize strip between two splitter panes, with a centred grip."""
 
     drag_finished = Signal(int)
@@ -152,7 +204,8 @@ class PanelSash(QWidget):
 
     def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
         """Keep the sash on the divide as the panels move, resize, hide or show."""
-        if event.type() in (
+        # The kind of event first: while the window is torn down, the splitter may be gone.
+        if watched is not self and event.type() in (
             QEvent.Type.Resize,
             QEvent.Type.Move,
             QEvent.Type.Show,
@@ -160,7 +213,7 @@ class PanelSash(QWidget):
             QEvent.Type.LayoutRequest,
         ):
             self._place()
-        return False
+        return super().eventFilter(watched, event)
 
     def _place(self) -> None:
         """Stand on the divide between the two panes, inside the splitter's parent."""
@@ -182,7 +235,7 @@ class PanelSash(QWidget):
         )
 
 
-class FoldStrip(QWidget):
+class FoldStrip(TabbedWall):
     """A solid strip over a pane that only folds: no grip, for there is nothing to drag."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -208,7 +261,7 @@ class CollapseButton(QToolButton):
 
     def __init__(
         self,
-        sash: QWidget,
+        sash: TabbedWall,
         parent: QWidget | None = None,
         *,
         lying: bool = False,
@@ -217,8 +270,10 @@ class CollapseButton(QToolButton):
     ) -> None:
         super().__init__(parent or sash.parentWidget() or sash)
         self._sash = sash
-        self._lying = lying
-        self._end = end
+        self.lying = lying
+        """Whether it lies along a horizontal wall."""
+        self.end = end
+        """The end of the wall it stands at: ``start`` or ``end``."""
         self._words = (*words, None, None)[:4] if words is not None else None
         self._shown = True
         self._hover = False
@@ -236,18 +291,7 @@ class CollapseButton(QToolButton):
         shadow.setOffset(1, 1)
         shadow.setColor(QColor(0, 0, 0, 90))
         self.setGraphicsEffect(shadow)
-        self._watched: list[QWidget] = []
-        node: QWidget | None = sash
-        while node is not None and node is not self.parentWidget():
-            node.installEventFilter(self)
-            self._watched.append(node)
-            node = node.parentWidget()
-        self._place()
-
-    def showEvent(self, event) -> None:  # noqa: N802 - Qt's names
-        """Take the right place as the line is shown."""
-        self._place()
-        super().showEvent(event)
+        sash.add_tab(self)
 
     def set_words(
         self, shown: str, hidden: str, shown_tip: str | None = None, hidden_tip: str | None = None
@@ -329,7 +373,7 @@ class CollapseButton(QToolButton):
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt's names
         """Moved far enough sideways, the press drags the divide instead of clicking."""
-        if self._lying:
+        if self.lying:
             return super().mouseMoveEvent(event)  # a lying tab only folds: nothing to drag
         held = event.buttons() & Qt.MouseButton.LeftButton
         if self._pressed_at is not None and held:
@@ -341,6 +385,7 @@ class CollapseButton(QToolButton):
                 # The divide keeps its distance from the mouse: where the tab was taken hold of.
                 grab = round(self._pressed_at.x() - SASH_WIDTH / 2)
                 point = self.mapToParent(event.position().toPoint()) - QPoint(grab, 0)
+                assert isinstance(self._sash, PanelSash)  # an upright tab's wall
                 self._sash.drag_to(point)
                 return
         super().mouseMoveEvent(event)
@@ -350,33 +395,5 @@ class CollapseButton(QToolButton):
         dragged = self._dragging
         self._pressed_at, self._dragging = None, False
         super().mouseReleaseEvent(event)
-        if dragged:
+        if dragged and isinstance(self._sash, PanelSash):
             self._sash.finish_drag()
-
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802 - Qt's names
-        """Ride the wall: wherever it lands, the tab pops out of it near its end, on top."""
-        if watched in self._watched and event.type() in (
-            QEvent.Type.Resize,
-            QEvent.Type.Move,
-            QEvent.Type.Show,
-            QEvent.Type.Hide,
-            QEvent.Type.ZOrderChange,
-        ):
-            self._place()
-        return False
-
-    def _place(self) -> None:
-        """Stand on the wall at its chosen end, near the wall's far end (ADR 9 §6)."""
-        parent = self.parentWidget()
-        if parent is None or not self._sash.isVisible():
-            self.setVisible(False)
-            return
-        top_left = self._sash.mapTo(parent, QPoint(0, 0))
-        side = (self._sash.width() - self.width() - TAB_FOOT) if self._end == "end" else 0
-        foot = 0 if self._lying else TAB_FOOT
-        corner = QPoint(
-            top_left.x() + side, top_left.y() + self._sash.height() - self.height() - foot
-        )
-        self.setGeometry(QRect(corner, self.size()))
-        self.raise_()
-        self.setVisible(True)

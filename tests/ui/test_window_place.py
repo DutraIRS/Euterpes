@@ -58,7 +58,9 @@ def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
     shown.show_fitted()
     for _ in range(3):
         qt.processEvents()
-    shown._splitter.setSizes([0, 800, 0])  # the score alone: room for a sheet above the least zoom
+    shown._side.splitter.setSizes(
+        [0, 800, 0]
+    )  # the score alone: room for a sheet above the least zoom
     qt.processEvents()
     shown.fit_sheet()
     try:

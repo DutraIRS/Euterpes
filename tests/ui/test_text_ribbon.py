@@ -34,12 +34,12 @@ def shown(qt):
 
 
 def test_the_sash_stands_on_the_divide(qt, shown):
-    sash = shown._sash
+    sash = shown._side.sash
     assert isinstance(sash, PanelSash)
     assert sash.isVisible()
     edge = shown._editor.width()
     assert abs(sash.geometry().center().x() - edge) <= SASH_SLACK
-    shown._splitter.setSizes([600, 500, 290])
+    shown._side.splitter.setSizes([600, 500, 290])
     qt.processEvents()
     assert abs(sash.geometry().center().x() - shown._editor.width()) <= SASH_SLACK
 
@@ -49,12 +49,12 @@ SASH_SLACK = 8
 
 
 def test_the_sash_is_a_narrow_solid_strip(qt, shown):
-    sash = shown._sash
+    sash = shown._side.sash
     assert sash.width() == 6  # a target the mouse can honestly hit, not a wide straddle
 
 
 def test_the_tab_is_a_rounded_rectangle_popping_out_of_the_wall(qt, shown):
-    tab = shown._ribbon
+    tab = shown._side.tab
     assert isinstance(tab, CollapseButton)
     assert tab.isVisible()
     assert tab.height() >= 2.5 * tab.width()  # an upright rectangle, not a circle
@@ -73,9 +73,9 @@ def test_the_tab_is_a_rounded_rectangle_popping_out_of_the_wall(qt, shown):
 def test_the_tab_stays_out_of_the_window_side_when_the_text_hides(qt, shown):
     shown.show_text_panel(False)
     qt.processEvents()
-    tab = shown._ribbon
+    tab = shown._side.tab
     assert tab.isVisible()
-    assert tab.geometry().left() <= shown._splitter.geometry().left() + SASH_SLACK
+    assert tab.geometry().left() <= shown._side.splitter.geometry().left() + SASH_SLACK
     shown.show_text_panel(True)
 
 
@@ -96,16 +96,18 @@ def test_the_practice_panel_stands_at_the_left_behind_the_same_sash_and_tab(qt, 
 
     shown.show_page(PRACTICE)
     qt.processEvents()
-    assert shown._sash.isVisible() and shown._ribbon.isVisible()
+    assert shown._side.sash.isVisible() and shown._side.tab.isVisible()
     assert not shown._text_panel.isVisible() and shown._panel.isVisible()
-    assert shown._splitter.widget(0) is shown._left, "the panel is in the pane the text had"
-    assert "practice panel" in shown._ribbon.toolTip()
+    assert shown._side.splitter.widget(0) is shown._side.left, (
+        "the panel is in the pane the text had"
+    )
+    assert "practice panel" in shown._side.tab.toolTip()
     assert not shown._text_group.isVisibleTo(shown), "the View tab's Text button is put away"
     shown.show_page(WRITE)
     qt.processEvents()
-    assert shown._sash.isVisible() and shown._ribbon.isVisible()
+    assert shown._side.sash.isVisible() and shown._side.tab.isVisible()
     assert shown._text_panel.isVisible() and not shown._panel.isVisible()
-    assert "text" in shown._ribbon.toolTip()
+    assert "text" in shown._side.tab.toolTip()
 
 
 def test_the_tab_folds_and_opens_the_practice_panel_and_remembers_it(qt, shown):
@@ -116,11 +118,11 @@ def test_the_tab_folds_and_opens_the_practice_panel_and_remembers_it(qt, shown):
 
     shown.show_page(PRACTICE)
     qt.processEvents()
-    QTest.mouseClick(shown._ribbon, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(shown._side.tab, Qt.MouseButton.LeftButton)
     qt.processEvents()
     assert not shown._panel.isVisible() and settings.get(settings.PRACTICE_PANEL) is False
     assert shown._text_toggle.isChecked(), "the text, on the Write page, is not affected"
-    QTest.mouseClick(shown._ribbon, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(shown._side.tab, Qt.MouseButton.LeftButton)
     qt.processEvents()
     assert shown._panel.isVisible() and settings.get(settings.PRACTICE_PANEL) is True
     shown.show_page(WRITE)
@@ -131,24 +133,24 @@ def test_the_tab_folds_and_opens_the_practice_panel_and_remembers_it(qt, shown):
 def test_each_pane_keeps_its_own_width_between_the_pages(qt, shown):
     from euterpes.ui.main_window import PRACTICE, WRITE
 
-    shown._splitter.setSizes([430, 700])
-    shown._left_resized(430)
+    shown._side.splitter.setSizes([430, 700])
+    shown._side.resized(430)
     shown.show_page(PRACTICE)
     qt.processEvents()
-    shown._splitter.setSizes([320, 810])
-    shown._left_resized(320)
+    shown._side.splitter.setSizes([320, 810])
+    shown._side.resized(320)
     shown.show_page(WRITE)
     qt.processEvents()
-    assert shown._splitter.sizes()[0] == pytest.approx(430, abs=4)
+    assert shown._side.splitter.sizes()[0] == pytest.approx(430, abs=4)
     shown.show_page(PRACTICE)
     qt.processEvents()
-    assert shown._splitter.sizes()[0] == pytest.approx(320, abs=4)
+    assert shown._side.splitter.sizes()[0] == pytest.approx(320, abs=4)
 
 
 def test_dragging_the_tab_moves_the_divide_without_hiding_the_text(qt, shown):
-    shown._splitter.setSizes([400, 700, 290])
+    shown._side.splitter.setSizes([400, 700, 290])
     qt.processEvents()
-    tab = shown._ribbon
+    tab = shown._side.tab
     before = shown._editor.width()
     _drag(qt, tab, QPoint(tab.width() // 2, tab.height() // 2), 90)
     assert shown._text_toggle.isChecked(), "a drag is not a click"
@@ -157,26 +159,26 @@ def test_dragging_the_tab_moves_the_divide_without_hiding_the_text(qt, shown):
 
 def test_clicking_the_pill_toggles_the_text(qt, shown):
     was = shown._text_toggle.isChecked()
-    shown._ribbon.click()
+    shown._side.tab.click()
     assert shown._text_toggle.isChecked() is not was
     assert shown._editor.isVisible() is (not was)
-    shown._ribbon.click()
+    shown._side.tab.click()
     assert shown._text_toggle.isChecked() is was
 
 
 def test_the_chevron_points_where_the_text_will_go(qt, shown):
-    shown._ribbon.set_text_shown(True)
-    assert shown._ribbon._shown is True
-    assert "Hide" in shown._ribbon.toolTip()
-    shown._ribbon.set_text_shown(False)
-    assert shown._ribbon._shown is False
-    assert "Show" in shown._ribbon.toolTip()
+    shown._side.tab.set_text_shown(True)
+    assert shown._side.tab._shown is True
+    assert "Hide" in shown._side.tab.toolTip()
+    shown._side.tab.set_text_shown(False)
+    assert shown._side.tab._shown is False
+    assert "Show" in shown._side.tab.toolTip()
 
 
 def test_dragging_the_sash_follows_the_mouse(qt, shown):
     """The divide lands under the mouse: 120 pixels to the right widens the text by 120."""
-    sash = shown._sash
-    shown._splitter.setSizes([400, 700, 290])
+    sash = shown._side.sash
+    shown._side.splitter.setSizes([400, 700, 290])
     qt.processEvents()
     before = shown._editor.width()
     _drag(qt, sash, QPoint(3, 200), 120)
@@ -202,8 +204,8 @@ def test_the_arrow_points_the_right_way_from_the_first_frame(qt, shown_at_start)
         Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     try:
-        assert window._ribbon._shown is shown_at_start
-        assert ("Hide" in window._ribbon.toolTip()) is shown_at_start
+        assert window._side.tab._shown is shown_at_start
+        assert ("Hide" in window._side.tab.toolTip()) is shown_at_start
     finally:
         settings.put(settings.TEXT_PANEL, True)
         window._session.set_text(window._session._saved)

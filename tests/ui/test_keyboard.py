@@ -49,8 +49,8 @@ def window(qt):
 
 
 def test_the_piano_has_its_wall_and_tab_like_the_text(window):
-    strip = window._piano_strip
-    tab = window._piano_tab
+    strip = window._piano.strip
+    tab = window._piano.tab
     assert isinstance(strip, FoldStrip)
     assert strip.height() == SASH_WIDTH, "the strip over the piano is the sash's width"
     assert window._keyboard.geometry().top() == strip.geometry().bottom() + 1
@@ -66,14 +66,14 @@ def test_the_piano_has_its_wall_and_tab_like_the_text(window):
 
 
 def test_the_tab_folds_the_piano_down_and_brings_it_back(window, qt):
-    tab = window._piano_tab
+    tab = window._piano.tab
     assert window._keyboard.isVisible(), "the piano is there on arriving"
     assert tab.toolTip() == "Hide the piano"
     QTest.mouseClick(tab, Qt.MouseButton.LeftButton)
     qt.processEvents()
     assert not window._keyboard.isVisible()
     assert settings.get(settings.PRACTICE_PIANO) is False
-    assert window._piano_strip.isVisible(), "the wall stays"
+    assert window._piano.strip.isVisible(), "the wall stays"
     assert tab.isVisible() and tab.toolTip() == "Show the piano"
     QTest.mouseClick(tab, Qt.MouseButton.LeftButton)
     qt.processEvents()
@@ -89,8 +89,8 @@ def test_the_fold_leaves_with_the_page_and_the_piano_comes_back_up(window, qt):
     window.show_piano(False)
     window.show_page(WRITE)
     qt.processEvents()
-    assert not window._piano_fold.isVisible(), "no strip on the score page"
-    assert not window._piano_tab.isVisible(), "and no tab for it"
+    assert not window._piano.isVisible(), "no strip on the score page"
+    assert not window._piano.tab.isVisible(), "and no tab for it"
     window.show_page(PRACTICE)
     qt.processEvents()
     assert window._keyboard.isVisible(), "opening the page always raises the piano"
@@ -101,8 +101,8 @@ def test_a_piano_started_folded_is_up_when_the_page_opens(qt):
     window = _open(qt, folded=True)
     try:
         assert window._keyboard.isVisible()
-        assert window._piano_tab._shown is True
-        assert window._piano_tab.toolTip() == "Hide the piano"
+        assert window._piano.tab._shown is True
+        assert window._piano.tab.toolTip() == "Hide the piano"
     finally:
         _close(window)
 

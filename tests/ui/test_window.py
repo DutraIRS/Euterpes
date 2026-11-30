@@ -53,20 +53,20 @@ def test_the_text_slides_away_and_comes_back_and_is_remembered(window, qt):
     shown.show_text_panel(True)
     qt.processEvents()
     assert shown._editor.isVisible()
-    assert shown._splitter.sizes()[0] >= 80
+    assert shown._side.splitter.sizes()[0] >= 80
 
 
 def test_the_text_comes_back_at_the_width_it_left_with(window, qt):
     shown, _clock, _synth = window
-    sizes = shown._splitter.sizes()
-    shown._splitter.setSizes([300, sum(sizes[:2]) - 300, *sizes[2:]])
+    sizes = shown._side.splitter.sizes()
+    shown._side.splitter.setSizes([300, sum(sizes[:2]) - 300, *sizes[2:]])
     qt.processEvents()
-    left_with = shown._splitter.sizes()[0]
+    left_with = shown._side.splitter.sizes()[0]
     shown.show_text_panel(False)
     qt.processEvents()
     shown.show_text_panel(True)
     qt.processEvents()
-    assert abs(shown._splitter.sizes()[0] - left_with) <= 2
+    assert abs(shown._side.splitter.sizes()[0] - left_with) <= 2
 
 
 def test_the_window_shrinks_below_any_page_the_tuner_asks_for(window, qt):
@@ -236,13 +236,15 @@ def test_the_practice_panel_comes_back_after_the_divide_was_dragged(window, qt):
     shown, _clock, _synth = window
     shown.resize(1500, 820)
     qt.processEvents()
-    sash = shown._sash
+    sash = shown._side.sash
     sash.drag_to(sash.mapToParent(QPoint(-100, 50)))
     sash.finish_drag()
     shown.show_text_panel(False)
     shown.show_text_panel(True)
     shown.show_page(PRACTICE)
     qt.processEvents()
-    assert shown._splitter.sizes()[0] >= 250, "the panel stands at the left, where the text was"
+    assert shown._side.splitter.sizes()[0] >= 250, (
+        "the panel stands at the left, where the text was"
+    )
     assert shown._panel.isVisible()
     shown.show_page(WRITE)
