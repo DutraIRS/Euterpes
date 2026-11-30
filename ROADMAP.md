@@ -16,63 +16,79 @@ python tools/i18n.py extract # updates messages.json
 
 we have drowned in slop documentation which is very startup ceo-sounding and useless. down to earth now. no more bullshit, no more slop, no more running after our tails.
 
-- do we have good heuristics to suggest the user what to practice next in the practice page left panel?
+## v0.9.0: first beta, Windows and Linux
 
-- do we have all the cannonical marks, tools, accidents, annotations etc of music notation? do they all work, both writing them and in the playback? i think we dont have and octave (ottava 8va/8vb) tool and bow up/bow down annotations for example. let's not worry about super weird stuff like microtonality signs, but let's have all the common stuff.
-  - done: ottava, bow marks, dashed hairpins, arpeggio, tremolo, glissando, caesura, fingering; tools for triplets, grace notes, double and final bar lines, tenor clef; playback of hairpins, accents, ornaments, fermatas, breaths.
-  - left: 4/4 and 2/2 can be shown as C and ¢ or as numbers, both offered.
-  - left: hearing rit./rall. (slows to about 75%) and accel. (speeds up to about 125%); they are only words now. Proposed, not yet agreed: gradual from the word to "a tempo", a tempo mark or the end (about two bars if none is near), the new speed held until then; practice follows it too.
-  - left: a tremolo between two notes (`\repeat tremolo`) drawn as one, with a tool; it plays correctly but is shown written out.
-  - not wanted: a tie button (legato replaced it).
+The line: a student opens or imports a piece, reads it, plays it, practices it, marks it up and
+saves it, on Windows and Linux, without losing work. Everything here serves that path; other new
+features wait for 1.0.
 
-- try to import C:/Users/quiia/Downloads/bach-orchestral-suite-no-2-badinerie.pdf. non-existent tenuto marks appear, there's no title, author, corpus number (lets add this option to titles), the fermatas and trilss get lost, we dont have the dashed (de)crescendos (lets make), for some reason we presumed the piece is for voice ("voice", not baritone, not soprano, "voice"). we got wrong some grace notes. check the other library's pdf and what we made of them
+1. **Playback holds.** Editing for a long time, re-parsing and playing many staves stay stable; no
+   dropouts, crackling or drift under load. Measure what ADR 8 still owes: the 216 MB soundfont, a
+   weak laptop, memory use.
+2. **Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again; PDF,
+   PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what is
+   lost.
+3. **Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the microphone.
+4. **The bundled library pieces look right** next to their reference PDFs: no collisions, overlaps
+   or unread marks.
+5. **PDF import.**
+   - An option to send it to the background, with a progress bar at the right of the status bar.
+   - Faster: pages recognised in parallel, if Audiveris allows it.
+   - Title, composer and instrument right (the Badinerie came out untitled and for "voice"), and an
+     opus or catalogue number field in the titles.
+   - PDF and recording import labelled experimental.
+   - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
+     each in under a minute, the right parts and titles, at least 95 % of the notes right.
+6. **Linux.** One sitting on a real GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
+   `.deb` and `.tar.gz` that CI already builds.
+7. **Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
+   needless repaints.
+8. **Release.**
+   - Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
+     migration.
+   - A way for testers to report bugs: an issue template, and where the log is.
+   - Decide on code signing: an unsigned installer gets a SmartScreen warning.
+   - A short known-issues page.
+   - Screenshots, last.
 
-* **Freehand Annotations & Arbitrary Text/LaTeX Blocks:**
-* *Phase 1 (Block Reservation):* Implement freehand scribble overlays and reserve fixed layout blocks on the score page for arbitrary plain-text or LaTeX-formatted paragraphs.
-* *Phase 2 (Relative Positioning):* Allow text/LaTeX blocks to be anchored and positioned arbitrarily relative to individual staves and systems (above, below, or interleaved between systems).
+## v1.0.0
 
-* **Existing Library Engraving Audit:** Inspect all seeded and imported library scores against their reference PDFs to identify and fix glyph collisions, layout overlaps, and unparsed musical markings.
+- What the beta testers report.
+- **Notation.** The common marks are in. Left:
+  - 4/4 and 2/2 shown as C and ¢ or as numbers, both offered.
+  - Hearing rit./rall. (slows to about 75 %) and accel. (speeds up to about 125 %). Proposed, not
+    agreed: gradual from the word to "a tempo", a tempo mark or the end (about two bars if none is
+    near), the new speed held until then; practice follows it.
+  - A tremolo between two notes (`\repeat tremolo`) drawn as one, with a tool; it plays right but
+    is shown written out.
+  - Not wanted: a tie button (legato replaced it).
+- **Writing.** Move tool: time and pitch in one drag, move a block, Shift keeps one axis. Pedal and
+  trill lines as first/last-note tools. A second voice on a staff. Solo a part. Double-click a
+  chord symbol to edit it. Colour the notes an instrument can't play.
+- **MusicXML.** Export 8va and trill lines; the slur in bar 37 of the Chopin.
+- **PDF import accuracy.** The Badinerie: tenuto marks that aren't there, fermatas and trills lost,
+  grace notes wrong. Check what the other library PDFs came out as, and look over the imported
+  library pieces as the bundled ones were.
+- **Practice.** Check and improve the suggestions for what to practice next (practice page, left
+  panel).
+- **Translations and docs.** The interface in other languages; the manual, the website, the in-app
+  tutorials.
+- **Linux stores.** Flathub and the Snap Store; check XFCE.
+- **Two orchestral pieces** for multi-staff layout, transposition and playback: Rachmaninoff, Piano
+  Concerto No. 2 (at least movement I); Beethoven, Symphony No. 5 (movement I).
 
-* **Multi-Instrument Showcase Repertoire:** Add and verify two multi-staff orchestral/concertante scores to demonstrate multi-instrument layout, transposition, and playback:
-* Sergei Rachmaninoff — *Piano Concerto No. 2 in C minor, Op. 18* (at least Movement I).
-* Ludwig van Beethoven — *Symphony No. 5 in C minor, Op. 67* (Movement I opening / full multi-staff exposition).
-(i put in \scratch extremely short extracts of the above. the program takes forever and comes out full of errors. maybe lets have the option to move the import to the background, charging bar in the lower bar, to the right. can we multi-thread the ocr? any way of doing it faster and with higher accuracy? work in this until we can import the three pdfs quickly and without any errors)
+## After 1.0
 
-* **Format Import, Export & Round-Trip Verification:**
-* Verify bidirectional import and export across all supported symbolic, graphical, and audio formats: LilyPond (`.ly`/`.ily`), MusicXML, MIDI, PDF, PNG, JPG, WAV, and MP3 (and evaluate whether additional formats such as SVG import, MEI, ABC, or lossless FLAC/OGG should be supported).
-* Confirm that exporting to formats incapable of representing specific score features (e.g., MIDI, audio, or raster images) triggers explicit, accurate loss-of-information warnings.
-* Validate round-trip fidelity (export followed by re-import) across each supported format category (symbolic notation, OMR image/PDF scanning, and audio-to-score transcription).
+- **Android:** the shared numpy sound engine, soundfonts, practice, file import, reading and
+  editing by touch.
+- **Freehand annotations and text blocks:** scribbles, and room on the page for plain text or
+  LaTeX; then those blocks anchored above, below or between staves and systems.
+- **More formats**, if worth it: MEI, ABC, SVG import, FLAC or Ogg export.
+- Metronome mini-game; method-book exercises chosen in the installer.
+- Tutorial videos: Manim animations with a text-to-speech voice, showing the main workflows.
 
-* **Microphone Pitch Detection:** Verify real-time pitch tracking accuracy, latency, and mute/device state handling in both the **Tuner** and **Practice** modes.
+## Dropped
 
-* **Core Writing, Composition & Real-Time Playback:**
-* Verify continuous editing, LilyPond re-parsing, and multi-staff playback stability.
-* Eliminate audio dropouts, crackling, or tempo drift under high CPU load—evaluating pre-rendered PCM audio buffering against real-time synthesis during playback.
-
-* **Resource & Performance Profiling:** Profile the application for memory leaks, unclosed file/audio device handles, redundant UI repaints, and unnecessary background CPU/RAM consumption.
-
-* **Localization & Documentation Suite:**
-* Complete all `i18n` string extractions and locale translations.
-* Finalize the project website, end-user manual, and interactive in-app tutorials.
-* Publish contributor and fork guides containing UML diagrams (component, class, and sequence diagrams) and module-level technical reports explaining the architecture (`core`, `adapters`, `services`, `dsp`, `ui`) for third-party developers.
-
-* **Exhaustive Feature Specification (`FEATURE_FREEZE.md`):** Author a comprehensive, strictly factual `FEATURE_FREEZE.md` documenting every feature, UI control, state transition, keyboard shortcut, interaction path, and expected behavior across the entire application.
-
-- move tool: time and pitch in one drag, move a block, shift = one axis
-- pedal and trill line as first/last-note tools
-- second voice on a staff; solo a part
-- musicxml: export 8va and trill lines; chopin bar 37 slur
-- double-click a chord symbol to edit it
-- colour notes an instrument can't play
-- check 150 % scaling; retake screenshots
-
-## After v1.0.0: linux
-- prove flatpak and snap; check XFCE, GNOME and KDE (PLATFORM_CHECKS.md)
-
-## Then: android
-- shared numpy sound engine, soundfonts, practice, file import, touch read/edit
-
-## Later
-- metronome mini-game; method-book exercises chosen in the installer
-
-* **Pedagogical Walkthrough Videos:** Produce Manim-animated tutorial videos narrated with an upbeat Hugging Face text-to-speech voice, using UI highlights, callouts, and zoom-ins to demonstrate core features and workflows for non-technical users.
+- `FEATURE_FREEZE.md`: the freeze is the rule at the top of v0.9.0, and UX-SPEC.md already
+  describes the behaviour.
+- Contributor guides with UML diagrams: architecture.md and the ADRs are enough.
