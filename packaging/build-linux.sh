@@ -30,6 +30,14 @@ rm -rf dist build
 "$python" -m PyInstaller --noconfirm --clean --distpath dist --workpath build/pyinstaller \
     packaging/euterpes.spec
 
+# What reads printed music comes inside the program: nothing for the user to install.
+"$python" tools/fetch_engines.py
+cp -a engines dist/Euterpes/engines
+for file in audiveris/bin/Audiveris audiveris/LICENSE.txt audiveris/SOURCE.txt \
+    tessdata/eng.traineddata; do
+    [ -e "dist/Euterpes/engines/$file" ] || { echo "the package lacks engines/$file"; exit 1; }
+done
+
 # The packaged program must import every module and build its window (offscreen, nothing shown).
 QT_QPA_PLATFORM=offscreen dist/Euterpes/Euterpes --self-test
 
@@ -79,7 +87,7 @@ Version: $deb_version
 Architecture: amd64
 Maintainer: Iago Riveiro Santos Dutra <iagorivsd@gmail.com>
 Installed-Size: $(du -sk --exclude=DEBIAN "$staging/usr" | cut -f1)
-Depends: libc6 (>= ${glibc:-2.31}), libportaudio2, libasound2t64 | libasound2, libdbus-1-3, libegl1, libfontconfig1, libgl1, libwayland-client0, libx11-6, libxkbcommon0, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0, libxcb-xinerama0, libxcb-xkb1, desktop-file-utils, shared-mime-info
+Depends: libc6 (>= ${glibc:-2.31}), libportaudio2, libasound2t64 | libasound2, libdbus-1-3, libegl1, libfontconfig1, libgl1, libwayland-client0, libx11-6, libxkbcommon0, libxkbcommon-x11-0, libxcb-cursor0, libxcb-icccm4, libxcb-keysyms1, libxcb-shape0, libxcb-xinerama0, libxcb-xkb1, desktop-file-utils, shared-mime-info, libfreetype6
 Recommends: lilypond
 Suggests: fluid-soundfont-gm
 Section: sound

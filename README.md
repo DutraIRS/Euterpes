@@ -18,7 +18,7 @@
 - **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
 - **Keep.** A library of pieces, with six to try.
 - **Compose.** Add staves for fourteen instruments and check their range.
-- **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans through Audiveris. Or play a piece in and get the score.
+- **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the Audiveris that comes with it (experimental). Or play a piece in and get the score.
 - **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.
 - **Script.** `euterpes-cli` checks, converts, exports and renders without a window.
 - Five themes, an adventure that teaches the program (*Orpheus' Journey*), and ten languages of documentation.
@@ -57,7 +57,7 @@ python3 -m venv .venv
 .venv/bin/python -m euterpes
 ```
 
-LilyPond and Audiveris are optional. Playback needs a sound device.
+LilyPond is optional. Playback needs a sound device. To read scans from the source code, run `python tools/fetch_engines.py` once (the packages come with it).
 
 ## Development
 

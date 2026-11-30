@@ -110,6 +110,7 @@ class Files(QObject):
         parts.library.opened.connect(self.open_from_library)
         parts.library.message.connect(self._host.flash)
         parts.imports.opened.connect(self._open_imported)
+        parts.imports.may_replace = self.confirm_discard
         parts.recording.opened.connect(self.open_text)
         parts.recording.problem.connect(
             lambda text: QMessageBox.information(self._window, APP_NAME, text)

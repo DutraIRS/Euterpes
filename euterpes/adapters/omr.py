@@ -1,19 +1,41 @@
 """Audiveris, the free engine that reads printed music, run as a program on this computer.
 
-Audiveris is not part of Euterpes: it is a separate program, under its own licence, that the
-user may install. Euterpes looks for it, runs it on one page at a time without a shell, and
-reads the MusicXML it writes. Nothing leaves the computer.
+Audiveris is not part of Euterpes: it is a separate program, under its own licence (AGPL 3),
+that Euterpes' packages carry beside it. Euterpes finds that one, or one installed, runs it on
+one file at a time without a shell, follows what it says to know how far it is, and reads the
+MusicXML it writes. Nothing leaves the computer.
+
+The pages of a file are read side by side, which about halves the time. Audiveris 5.7 now and
+then fails on a page that way; what it saved is then given back to it, and it reads the pages
+left over one at a time.
 """
 
 from __future__ import annotations
 
+import contextlib
 import os
+import re
 import shutil
+import signal
 import subprocess
+import sys
+import threading
+import time
+from collections import deque
 from pathlib import Path
+
+from euterpes.core.ports import Watch
 
 TIMEOUT_SECONDS = 600
 """How long one page may take before it is given up."""
+
+_STEPS = 20
+"""The steps Audiveris takes on each page, each of which it names as it starts."""
+
+_PAGES = re.compile(r"\b(\d+) sheets? in ")
+_STEP = re.compile(r"\[(?P<sheet>[^\]]*)\].*\bStepMonitoring\b[^|]*\|\s*(?P<step>[A-Z_]+)")
+_NO_WORDS = ("Missing support for", "languages: eng in legacy mode")
+"""What Audiveris says when it has no data to read words with."""
 
 
 def _candidates() -> list[Path]:
@@ -30,19 +52,35 @@ def _candidates() -> list[Path]:
 SWITCHES = ("smallHeads", "smallBeams")
 """What Audiveris reads only when asked; without these, grace notes come out wrong."""
 
+SIDE_BY_SIDE = (
+    "org.audiveris.omr.sheet.Book.processAllStubsInParallel",
+    "org.audiveris.omr.util.OmrExecutors.useParallelism",
+)
+"""The settings that make Audiveris read the pages of a file at the same time."""
+
 
 class AudiverisEngine:
     """An ``OmrEngine`` that runs Audiveris in batch mode."""
 
     name = "Audiveris"
 
-    def __init__(self, executable: Path | None = None) -> None:
+    def __init__(self, executable: Path | None = None, shipped: Path | None = None) -> None:
+        """Use ``executable``, or the Audiveris under ``shipped``, or one installed.
+
+        ``shipped`` is the folder of what comes with Euterpes (``tools/fetch_engines.py``):
+        ``audiveris`` and ``tessdata``, the data it reads words with.
+        """
         self._executable = executable
+        self._shipped = shipped
 
     def find(self) -> Path | None:
-        """The Audiveris program, or None when it is not installed."""
+        """The Audiveris program, or None when there is none."""
         if self._executable is not None:
             return self._executable if self._executable.exists() else None
+        if self._shipped is not None:  # the version Euterpes was tried with, first
+            for relative in ("audiveris/Audiveris.exe", "audiveris/bin/Audiveris"):
+                if (self._shipped / relative).exists():
+                    return self._shipped / relative
         for name in ("audiveris", "Audiveris"):
             on_path = shutil.which(name)
             if on_path:
@@ -53,27 +91,140 @@ class AudiverisEngine:
         """Whether Audiveris is installed."""
         return self.find() is not None
 
-    def recognise(self, page: Path, out_dir: Path) -> Path:
-        """Read one page and return the MusicXML file Audiveris wrote.
+    def recognise(self, page: Path, out_dir: Path, watch: Watch | None = None) -> Path:
+        """Read a file of pages and return the MusicXML file Audiveris wrote.
 
         Raises:
-            RuntimeError: If Audiveris is missing, fails, takes too long or writes no music.
+            RuntimeError: If Audiveris is missing, fails, takes too long, writes no music, or
+                was asked to stop.
         """
         program = self.find()
         if program is None:
             raise RuntimeError("Audiveris is not installed")
-        command = [str(program), "-batch"]
-        for name in SWITCHES:
-            command += ["-constant", f"org.audiveris.omr.sheet.ProcessingSwitches.{name}=true"]
-        command += ["-export", "-output", str(out_dir), "--", str(page)]
-        try:
-            finished = subprocess.run(
-                command, capture_output=True, timeout=TIMEOUT_SECONDS, check=False
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise RuntimeError(f"Audiveris did not finish: {error}") from error
-        written = sorted(out_dir.rglob("*.mxl")) + sorted(out_dir.rglob("*.musicxml"))
+        reading = _Reading(watch or Watch(), self._environment())
+        code = reading.run(_command(program, page, out_dir, SIDE_BY_SIDE))
+        saved = sorted(out_dir.rglob("*.omr"))
+        if not _written(out_dir) and saved:
+            code = reading.run(_command(program, saved[0], out_dir))
+        if not _written(out_dir) and saved:
+            # What was saved will not do: all of it again, a page at a time.
+            code = reading.run(_command(program, page, out_dir / "again"))
+        written = _written(out_dir)
         if not written:
-            detail = finished.stderr.decode(errors="replace").strip().splitlines()[-1:] or [""]
-            raise RuntimeError(f"Audiveris found no music ({finished.returncode}) {detail[0]}")
+            detail = reading.last[-1] if reading.last else ""
+            raise RuntimeError(f"Audiveris found no music ({code}) {detail}")
         return written[0]
+
+    def _environment(self) -> dict[str, str] | None:
+        """The program's environment: pointed at the shipped text data, when there is some.
+
+        Audiveris needs Tesseract's data with both its engines, which what other programs
+        install often lacks, so the shipped data goes before what the system names.
+        """
+        data = None if self._shipped is None else self._shipped / "tessdata"
+        if data is None or not (data / "eng.traineddata").exists():
+            return None
+        return {**os.environ, "TESSDATA_PREFIX": str(data)}
+
+
+def _command(program: Path, source: Path, out_dir: Path, settings: tuple[str, ...] = ()) -> list:
+    command = [str(program), "-batch"]
+    switches = [f"org.audiveris.omr.sheet.ProcessingSwitches.{name}" for name in SWITCHES]
+    for name in (*switches, *settings):
+        command += ["-constant", f"{name}=true"]
+    return [*command, "-export", "-output", str(out_dir), "--", str(source)]
+
+
+def _written(out_dir: Path) -> list[Path]:
+    return sorted(out_dir.rglob("*.mxl")) + sorted(out_dir.rglob("*.musicxml"))
+
+
+class _Reading:
+    """One file being read, over as many runs of the program as it takes."""
+
+    def __init__(self, watch: Watch, environment: dict[str, str] | None = None) -> None:
+        self.watch = watch
+        self.environment = environment
+        self.pages = 1
+        self.done: set[tuple[str, str]] = set()
+        self.last: deque[str] = deque(maxlen=5)
+        """The last lines the program said, for the reason it failed."""
+
+    def run(self, command: list[str]) -> int:
+        """Run the program to its end, following it. Returns its exit code.
+
+        Raises:
+            RuntimeError: If it cannot be started, takes too long, or was asked to stop.
+        """
+        self._check_stopped()
+        try:
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                env=self.environment,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                start_new_session=sys.platform != "win32",  # so it can be ended with its child
+            )
+        except OSError as error:
+            raise RuntimeError(f"Audiveris did not start: {error}") from error
+        ended = threading.Event()
+        late = threading.Event()
+        guard = threading.Thread(target=self._guard, args=(process, ended, late), daemon=True)
+        guard.start()
+        try:
+            for raw in process.stdout:
+                self._heard(raw.decode(errors="replace").strip())
+            code = process.wait()
+        finally:
+            ended.set()
+            guard.join()
+        self._check_stopped()
+        if late.is_set():
+            raise RuntimeError("Audiveris did not finish: it took too long")
+        return code
+
+    def _check_stopped(self) -> None:
+        if self.watch.stopped.is_set():
+            raise RuntimeError("the reading was stopped")
+
+    def _guard(self, process: subprocess.Popen, ended: threading.Event, late: threading.Event):
+        """End the program if the reading is stopped, or lasts too long for its pages."""
+        began = time.monotonic()
+        while not ended.wait(0.2):
+            if time.monotonic() - began > TIMEOUT_SECONDS * self.pages:
+                late.set()
+            elif not self.watch.stopped.is_set():
+                continue
+            _end(process)
+            return
+
+    def _heard(self, line: str) -> None:
+        """Take in one line the program said."""
+        if not line:
+            return
+        self.last.append(line)
+        pages = _PAGES.search(line)
+        if pages:
+            self.pages = max(int(pages.group(1)), 1)
+        if any(sign in line for sign in _NO_WORDS):
+            self.watch.words_unread = True
+        step = _STEP.search(line)
+        if step:
+            self.done.add((step["sheet"], step["step"]))
+            self.watch.reached(min(len(self.done) / (_STEPS * self.pages), 0.99))
+
+
+def _end(process: subprocess.Popen) -> None:
+    """End the program and the Java process it starts."""
+    if sys.platform == "win32":
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(process.pid)],
+            capture_output=True,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    else:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+    process.kill()

@@ -324,8 +324,10 @@ def importer() -> Importer:
     from euterpes.adapters.omr import AudiverisEngine
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
+    from euterpes.paths import engines_dir
 
-    return Importer(AudiverisEngine(), PdfiumAttachments(), SoundFiles())
+    engine = AudiverisEngine(shipped=engines_dir())
+    return Importer(engine, PdfiumAttachments(), SoundFiles())
 
 
 def offscreen() -> None:

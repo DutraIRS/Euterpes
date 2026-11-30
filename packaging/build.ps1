@@ -28,6 +28,15 @@ New-Item -ItemType Directory -Force -Path "build" | Out-Null
 & $venvPython -m PyInstaller --noconfirm --clean packaging\euterpes.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 
+# What reads printed music comes inside the program: nothing for the user to install.
+& $venvPython tools\fetch_engines.py
+if ($LASTEXITCODE -ne 0) { throw "fetching Audiveris and its text data failed" }
+Copy-Item -Recurse -Force "engines" "dist\Euterpes\engines"
+foreach ($file in "audiveris\Audiveris.exe", "audiveris\LICENSE.txt", "audiveris\SOURCE.txt",
+    "tessdata\eng.traineddata") {
+    if (-not (Test-Path "dist\Euterpes\engines\$file")) { throw "the package lacks engines\$file" }
+}
+
 # The packaged program must prove itself. It is a windowed program, so PowerShell would not
 # wait for it with "&": wait for it explicitly, and read its real exit code.
 $selfTest = Start-Process (Join-Path $root "dist\Euterpes\Euterpes.exe") -ArgumentList "--self-test" `

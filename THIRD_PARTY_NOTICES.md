@@ -19,7 +19,9 @@ licence texts are in the repositories linked from each entry.
 | Fluent UI System Icons (Microsoft), a subset | MIT | Bundled as SVG files with their licence (`euterpes/resources/icons/fluent/`); drawn where the Windows icon fonts are missing |
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
-| Audiveris, homr, oemer | AGPL v3 (Audiveris, homr); MIT (oemer) | Never bundled. Run as separate programs the user installs |
+| Audiveris 5.7.1, with its Java runtime | AGPL v3; the runtime GPL v2 with the Classpath Exception | Bundled by the Windows and Linux packages, unmodified, in `engines/audiveris` with its licence (`LICENSE.txt`) and a link to its source (`SOURCE.txt`). Run as a separate program to read printed music |
+| Tesseract English text data (`eng.traineddata`, tessdata 4.1.0) | Apache 2.0 | Bundled in `engines/tessdata` with its licence; Audiveris reads words with it |
+| homr, oemer | AGPL v3 (homr); MIT (oemer) | Not bundled or used |
 
 No soundfont is bundled. Euterpes can play a SoundFont 2 file you bring yourself (Options,
 Sound), and downloads one of three free soundfonts there only when you press Download. Each has
@@ -28,5 +30,7 @@ its own licence, which is yours to check.
 LAME is built into the `lameenc` module, which is itself LGPL. It stays a separate module
 (a `.pyd` file next to the program, replaceable) that Euterpes imports only when you export an
 MP3; Euterpes' own code is not combined with it. No component with a stronger copyleft licence is
-linked into Euterpes' own code. If you redistribute a
+linked into Euterpes' own code: Audiveris comes beside it and is only run, so Euterpes stays in
+the public domain while whoever passes on a package passes on Audiveris under the AGPL. If you
+redistribute a
 Windows package, check `dist/` for the exact versions bundled with your build.

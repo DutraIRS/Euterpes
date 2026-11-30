@@ -6,7 +6,6 @@
 - Um dispositivo de saída de som.
 - Opcional: um teclado MIDI ou um microfone, para [praticar](practice.md) e [gravar](recording.md).
 - Opcional: [LilyPond](https://lilypond.org/) 2.24 ou posterior, para gravação de qualidade gráfica.
-- Opcional: [Audiveris](https://audiveris.github.io/audiveris/), para ler partituras digitalizadas.
 
 ## Instalar
 

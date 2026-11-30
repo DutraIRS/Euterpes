@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 from euterpes.core.metronome import Swing
 from euterpes.i18n import _, n_
 from euterpes.ui import icons, theme
+from euterpes.ui.import_progress import ImportStatus
 from euterpes.ui.pendulum import PendulumView
 
 
@@ -105,6 +106,8 @@ class TransportBar(QWidget):
         """Never shown: drawn into the metronome button's icon while a metronome ticks."""
         self.swinging = False
         """Whether the metronome button's icon is the swinging pendulum."""
+        self.imports = ImportStatus()
+        """An import carried on in the background: hidden while there is none."""
         self._where = QLabel()
         self._message = QLabel()
         self._message_timer = QTimer(self)
@@ -159,6 +162,7 @@ class TransportBar(QWidget):
         self._where.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self._where)
         row.addSpacing(10)
+        row.addWidget(self.imports)
         row.addWidget(self._problems)
         row.addWidget(self._mic)
         row.addWidget(self._sound)

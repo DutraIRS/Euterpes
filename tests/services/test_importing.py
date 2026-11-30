@@ -9,6 +9,7 @@ import pytest
 from euterpes.core.lilypond import parse
 from euterpes.core.midifile import write_midi
 from euterpes.core.playback import PlayedNote
+from euterpes.core.ports import Watch
 from euterpes.services.importing import (
     FileKind,
     Importer,
@@ -90,8 +91,10 @@ class FakeEngine:
     def available(self):
         return self.installed
 
-    def recognise(self, page, out_dir):
+    def recognise(self, page, out_dir, watch=None):
         self.folders.append(out_dir)
+        if watch is not None:
+            watch.reached(0.5)
         if self.fail:
             raise RuntimeError("smudged")
         target = out_dir / "page.mxl"
@@ -108,7 +111,9 @@ def test_a_scanned_page_is_read_by_the_engine_and_its_files_are_removed(tmp_path
     page = tmp_path / "page.png"
     page.write_bytes(b"\x89PNG")
     engine = FakeEngine()
-    imported = Importer(engine).read(page)
+    heard = []
+    imported = Importer(engine).read(page, Watch(heard.append))
+    assert heard == [0.5]
     assert notes_of(imported.texts[0])
     assert engine.folders and not engine.folders[0].exists()
 

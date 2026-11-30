@@ -19,6 +19,7 @@ from xml.etree import ElementTree
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
+from euterpes.core.importers.fit import Grid, fitted, grid
 from euterpes.core.importers.notate import pieces
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -110,8 +111,11 @@ class MusicXmlError(ValueError):
     """The file is not MusicXML the importer can read."""
 
 
-def read_musicxml(data: bytes) -> Score:
+def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     """Read a MusicXML file, plain or compressed, into a score model.
+
+    ``fit_bars`` holds every bar to its time signature (:mod:`euterpes.core.importers.fit`),
+    for a file a recognition engine wrote.
 
     Raises:
         MusicXmlError: If it is not readable partwise MusicXML.
@@ -121,7 +125,7 @@ def read_musicxml(data: bytes) -> Score:
         raise MusicXmlError("timewise MusicXML is not supported; save it as partwise")
     if root.tag != "score-partwise":
         raise MusicXmlError("this is not a MusicXML score")
-    reader = _Reader(_part_names(root))
+    reader = _Reader(_part_names(root), grid(root.findall("part")) if fit_bars else None)
     for part in root.findall("part"):
         reader.read_part(part)
     return reader.score(_header(root))
@@ -240,6 +244,11 @@ def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartSt
             state.pending_pedal.setdefault(staff, []).append(other.text or "")
 
 
+def _staves_used(part: ElementTree.Element) -> int:
+    """The staves a part's notes are on: an engine may write on a second one it never declares."""
+    return max((int(note.findtext("staff") or 1) for note in part.iter("note")), default=1)
+
+
 def _lyrics(element: ElementTree.Element) -> tuple[Syllable, ...]:
     """The syllables sung on a note, one per verse."""
     found = []
@@ -325,8 +334,12 @@ class _Marks:
 class _Reader:
     """Reads every part into events per staff and voice, and the global changes."""
 
-    def __init__(self, part_names: dict[str, tuple[str, bool]] | None = None) -> None:
+    def __init__(
+        self, part_names: dict[str, tuple[str, bool]] | None = None, held: Grid | None = None
+    ) -> None:
         self._part_names = part_names or {}
+        self._grid = held
+        """The bars every part is held to, or None when each bar is as long as it reads."""
         self._events: dict[tuple[int, int, str], list[Event]] = {}
         self._clefs: dict[tuple[int, int], dict[Fraction, Clef]] = {}
         self._keys: dict[tuple[int, int], dict[Fraction, Key]] = {}
@@ -346,12 +359,18 @@ class _Reader:
 
     def read_part(self, part: ElementTree.Element) -> None:
         index = len(self._staff_counts)
-        state = _PartState()
+        state = _PartState(staves=_staves_used(part))
         start = Fraction(0)
         for number, measure in enumerate(part.findall("measure")):
-            end = self._read_measure(index, measure, start, state)
-            if number == 0 and measure.get("implicit") == "yes" and end > start:
+            before = {key: len(lane) for key, lane in self._events.items()}
+            span = self._grid.spans[measure.get("number", "")] if self._grid else None
+            if span is not None:
+                start = span[0]  # a bar the part lacks stays empty
+            end = self._read_measure(index, measure, start, state, span and span[1])
+            if number == 0 and start == 0 and measure.get("implicit") == "yes" and end > start:
                 self._pickup = end - start
+            if span is not None:
+                self._fit(index, before, end)
             start = end
         for staff in list(state.pending_at):
             self._to_spacer(index, staff, state)
@@ -359,10 +378,22 @@ class _Reader:
         self._names.append(part.get("id", ""))
         self._length = max(self._length, start)
 
+    def _fit(self, part: int, before: dict[tuple[int, int, str], int], end: Fraction) -> None:
+        """Cut what a measure just read put past its end, in each voice of the part."""
+        for key, lane in self._events.items():
+            if key[0] == part:
+                first = before.get(key, 0)
+                lane[first:] = fitted(lane[first:], end)
+
     def _read_measure(
-        self, part: int, measure: ElementTree.Element, start: Fraction, state: _PartState
+        self,
+        part: int,
+        measure: ElementTree.Element,
+        start: Fraction,
+        state: _PartState,
+        end: Fraction | None = None,
     ) -> Fraction:
-        """Read one measure and return where the next one starts."""
+        """Read one measure and return where the next one starts: ``end``, when it is given."""
         position = start
         furthest = start
         previous: tuple[int, str] | None = None
@@ -371,12 +402,17 @@ class _Reader:
                 position, previous = self._note(part, child, position, state, previous)
             elif child.tag in ("backup", "forward"):
                 step = self._length_of(child, state)
-                position += step if child.tag == "forward" else -step
+                # An engine may step back further than the measure goes; never before it.
+                position = (
+                    position + step if child.tag == "forward" else max(position - step, start)
+                )
             elif child.tag == "barline":
                 self._barline(child, start)
             else:
                 self._sign(part, child, position, state)
             furthest = max(furthest, position)
+        if end is not None:
+            furthest = end
         for staff, at in list(state.pending_at.items()):
             if at < furthest:
                 self._to_spacer(part, staff, state)
@@ -446,7 +482,7 @@ class _Reader:
         self, part: int, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
         state.divisions = int(element.findtext("divisions") or state.divisions)
-        state.staves = int(element.findtext("staves") or state.staves)
+        state.staves = max(state.staves, int(element.findtext("staves") or 1))
         for key in element.findall("key"):
             fifths = int(key.findtext("fifths") or 0)
             mode = key.findtext("mode") or "major"
@@ -454,7 +490,7 @@ class _Reader:
             staves = [int(number)] if number else range(1, state.staves + 1)
             for staff in staves:
                 self._keys.setdefault((part, staff), {})[position] = Key(fifths, mode)
-        time = element.find("time")
+        time = None if self._grid else element.find("time")
         if time is not None and time.findtext("beats") and time.findtext("beat-type"):
             beats = sum(
                 int(part_beats) for part_beats in (time.findtext("beats") or "4").split("+")
@@ -479,16 +515,19 @@ class _Reader:
         grace_mark = element.find("grace")
         grace = grace_mark is not None
         length = Fraction(0) if grace else self._length_of(element, state)
-        lane = self._events.setdefault((part, staff, voice), [])
         pitch = _pitch(element)
         tie = any(tie.get("type") == "start" for tie in element.findall("tie"))
         slurs = element.findall("notations/slur")
-        if element.find("chord") is not None and lane and pitch is not None:
-            last = lane[-1]
-            added = Note(pitch, tie=tie, finger=_finger(element))
-            lane[-1] = replace(last, notes=(*last.notes, added))
-            return position, (staff, voice)
-        onset = position - length if element.find("chord") is not None else position
+        # A chord with no note before it, as an engine may write, is read as a note of its own.
+        if element.find("chord") is not None and previous is not None:
+            if pitch is not None:
+                # The chord of the note before, also where it is written on the other staff.
+                chord = self._events[(part, *previous)]
+                added = Note(pitch, tie=tie, finger=_finger(element))
+                chord[-1] = replace(chord[-1], notes=(*chord[-1].notes, added))
+            return position, previous
+        lane = self._events.setdefault((part, staff, voice), [])
+        onset = position
         tuplets = self._tuplets(element, state)
         duration = _duration(element, length, tuplets)
         kind = EventKind.NOTE if pitch is not None else EventKind.REST
@@ -614,7 +653,7 @@ class _Reader:
         return {}
 
     def score(self, header: tuple[tuple[str, str], ...]) -> Score:
-        times = dict(self._times)
+        times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length

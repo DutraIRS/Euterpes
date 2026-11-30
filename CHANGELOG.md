@@ -8,6 +8,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Reading scans needs nothing installed.** Audiveris 5.7.1 and the data it reads English
+  words with come inside the Windows and Linux packages, so instrument names are read too.
+- **Importing in the background.** The window of a scan or recording being read shows how far
+  it is and offers to continue in the bottom bar, where it can be stopped and where the result
+  waits until you open it. Quitting asks before stopping it. PDF and recording import are
+  marked experimental.
+- **Help ▸ Report a problem…** and **Open the log folder**, with a form for bug reports.
 - **Triplets, grace notes, bar lines and the tenor clef from the staff.** Triplet splits a note
   into a triplet of the same length; the two grace note tools write one before a note, a step
   above it; double and final bar lines go at the end of the clicked note's bar; the tenor clef
@@ -39,6 +46,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Scans of several pages are read side by side, in about half the time; a page that fails
+  that way is read again by itself.
+- A scan with a misread bar no longer pushes every later bar out of place: each bar is held to
+  its time signature. A time signature the engine misses is worked out from the bars, the
+  left hand of a piano part is no longer dropped, and bars a part lacks stay in place.
 - A save that fails half way (a full disk, a crash) no longer leaves the score cut short: it
   is written whole or not at all, and so are a library piece's details and the practice
   history. A practice history that cannot be read is kept under another name instead of being

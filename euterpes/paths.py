@@ -146,6 +146,17 @@ def ensure_dir(path: Path) -> Path:
     return path
 
 
+def engines_dir() -> Path:
+    """The programs and data that come with Euterpes for it to run, in ``engines``.
+
+    Beside the program in a package; in the source tree, where ``tools/fetch_engines.py``
+    puts them.
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent / "engines"
+    return Path(__file__).resolve().parent.parent / "engines"
+
+
 def resource_path(*parts: str) -> Path:
     """The path of a bundled resource, from source and in a PyInstaller build alike."""
     bundle = getattr(sys, "_MEIPASS", None)

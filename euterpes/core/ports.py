@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+from threading import Event
 from typing import Any, Protocol
 
 from euterpes.core.frames import PitchFrame
@@ -292,6 +293,26 @@ class Engraver(Protocol):
         ...
 
 
+class Watch:
+    """How a long reading is followed from another thread, and stopped."""
+
+    def __init__(self, progress: Callable[[float], None] | None = None) -> None:
+        self.stopped = Event()
+        """Set to ask the reading to give up."""
+        self.words_unread = False
+        """Set by an engine that found it cannot read the words on the page."""
+        self._progress = progress
+
+    def stop(self) -> None:
+        """Ask the reading to give up."""
+        self.stopped.set()
+
+    def reached(self, share: float) -> None:
+        """Say how much is read, from 0 to 1."""
+        if self._progress is not None:
+            self._progress(share)
+
+
 class OmrEngine(Protocol):
     """A program on this computer that reads printed music from a picture and writes MusicXML."""
 
@@ -302,11 +323,11 @@ class OmrEngine(Protocol):
         """Whether the engine is installed and can be run."""
         ...
 
-    def recognise(self, page: Path, out_dir: Path) -> Path:
+    def recognise(self, page: Path, out_dir: Path, watch: Watch | None = None) -> Path:
         """Read a page (a picture or a PDF) and return the MusicXML file written in ``out_dir``.
 
         Raises:
-            RuntimeError: If the engine fails or finds no music.
+            RuntimeError: If the engine fails, finds no music, or was asked to stop.
         """
         ...
 

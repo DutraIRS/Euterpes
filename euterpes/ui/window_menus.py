@@ -6,12 +6,13 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import QMenu, QMenuBar
 
-from euterpes import APP_NAME, DOCS_URL, settings
+from euterpes import APP_NAME, BUG_REPORT_URL, DOCS_URL, settings
 from euterpes.i18n import _
+from euterpes.paths import ensure_dir, logs_dir
 from euterpes.ui import title_bar
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.theme import SCORE_THEMES, THEMES
@@ -35,6 +36,15 @@ class Playing:
     toggle: Callable[[], None]
     stop: Callable[[], None]
     restart: Callable[[], None]
+
+
+def open_log_folder() -> None:
+    """Show the folder of the log files, which a report of a problem can be read from."""
+    try:
+        folder = ensure_dir(logs_dir())
+    except OSError:
+        return  # nowhere to keep a log: there is nothing to show
+    QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
 
 def build_menus(window: MainWindow, parts: Parts, playing: Playing) -> None:
@@ -197,6 +207,8 @@ class _Menus:
         window.tutorial.add_menu_actions(menu)
         menu.addSeparator()
         self._action(menu, _("&Documentation"), lambda: window.open_url(DOCS_URL), "F1")
+        self._action(menu, _("Report a &problem…"), lambda: window.open_url(BUG_REPORT_URL))
+        self._action(menu, _("Open the &log folder"), open_log_folder)
         updates = window.updates
         updates.action = QAction(_("Check for updates at startup"), window)
         updates.action.setCheckable(True)

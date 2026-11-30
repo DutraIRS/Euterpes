@@ -30,7 +30,7 @@ It follows a moment after you stop typing. If a line is underlined, there is a p
 
 ### Can I import a scan, a MIDI file or MusicXML?
 
-Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) need the free program [Audiveris](https://audiveris.github.io/audiveris/), which Euterpes does not install. See [Import and export](import-export.md).
+Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) are read by [Audiveris](https://audiveris.github.io/audiveris/), which comes with Euterpes; this is experimental, so check the result against the page. See [Import and export](import-export.md).
 
 ### Can I play a piece in and get the score?
 
@@ -62,4 +62,4 @@ The program's interface is English for now. This documentation is also available
 
 ### Where can I report a defect?
 
-Use the [GitHub issue tracker](https://github.com/DutraIRS/Euterpes/issues). If an error window appears, **Report on GitHub…** copies a report to paste into the issue. Include the steps to reproduce and, when you can share it, a small score.
+*Help ▸ Report a problem…* opens the form on the [GitHub issue tracker](https://github.com/DutraIRS/Euterpes/issues), and *Help ▸ Open the log folder* shows the program's log, kept on your computer only. If an error window appears, **Report on GitHub…** copies a report to paste into the issue. Include the steps to reproduce and, when you can share it, a small score.

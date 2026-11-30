@@ -10,7 +10,10 @@ and their one voice written down (:mod:`euterpes.core.transcription`).
 
 from __future__ import annotations
 
+import logging
+import shutil
 import tempfile
+import time
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -19,12 +22,18 @@ from euterpes.core import carrier
 from euterpes.core.importers import lilypond_fragments, read_midi, read_musicxml, write_score
 from euterpes.core.importers.scanned import PageLine, tidy
 from euterpes.core.lilypond import parse
-from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener
+from euterpes.core.ports import OmrEngine, PdfAttachments, SoundFileListener, Watch
 from euterpes.core.recording import MAX_SECONDS
 from euterpes.core.transcription import transcribe
 
+log = logging.getLogger(__name__)
+
 LONGEST_FILE = 50_000_000
 """Files larger than this are refused before they are read."""
+
+REMOVE_TRIES = 50
+"""How often a folder still held by a program just ended is tried again, a tenth of a second
+apart."""
 
 
 class FileKind(Enum):
@@ -91,6 +100,8 @@ class Imported:
     texts: tuple[str, ...]
     name: str
     exact: bool = False
+    words_unread: bool = False
+    """Whether the engine could not read the words on the page, instrument names among them."""
 
 
 def kind_of(path: Path) -> FileKind | None:
@@ -116,8 +127,8 @@ class Importer:
         """The recognition engine for scanned pages, installed or not."""
         return self._engine
 
-    def read(self, path: Path) -> Imported:
-        """Import a file.
+    def read(self, path: Path, watch: Watch | None = None) -> Imported:
+        """Import a file. ``watch`` follows and stops the reading of a scanned page.
 
         Raises:
             ImportFailedError: If the file is not one that can be imported, or holds no music.
@@ -133,7 +144,7 @@ class Importer:
         if copy is not None:
             return Imported((copy,), path.stem, exact=True)
         if kind is FileKind.SCAN:
-            return self._scan(path)
+            return self._scan(path, watch)
         if kind is FileKind.PICTURE:
             raise ImportFailedError(f"{path.name} is a drawing: open it in the window to read it")
         if kind is FileKind.AUDIO:
@@ -188,20 +199,37 @@ class Importer:
         except OSError:
             return []  # the engine has read the music: its words are a help, not a need
 
-    def _scan(self, path: Path) -> Imported:
+    def _scan(self, path: Path, watch: Watch | None) -> Imported:
         engine = self._engine
         if engine is None or not engine.available():
             raise NoEngineError("no recognition engine is installed")
-        with tempfile.TemporaryDirectory(prefix="euterpes-scan-") as folder:
-            try:
-                found = engine.recognise(path, Path(folder))
-                score = tidy(read_musicxml(found.read_bytes()), self._words(path))
-                text = write_score(score)
-            except (RuntimeError, ValueError, OSError) as error:
-                raise ImportFailedError(
-                    f"{engine.name} could not read {path.name}: {error}"
-                ) from error
-        return Imported((text,), path.stem)
+        watch = watch or Watch()
+        folder = Path(tempfile.mkdtemp(prefix="euterpes-scan-"))
+        try:
+            found = engine.recognise(path, folder, watch)
+            read = read_musicxml(found.read_bytes(), fit_bars=True)
+            score = tidy(read, self._words(path))
+            text = write_score(score)
+        except (RuntimeError, ValueError, OSError) as error:
+            raise ImportFailedError(f"{engine.name} could not read {path.name}: {error}") from error
+        finally:
+            _remove(folder)
+        return Imported((text,), path.stem, words_unread=watch.words_unread)
+
+
+def _remove(folder: Path) -> None:
+    """Delete an engine's folder, waiting a moment for a program just ended to let go of it."""
+    for attempt in range(REMOVE_TRIES):
+        try:
+            shutil.rmtree(folder)
+            return
+        except FileNotFoundError:
+            return
+        except OSError as error:
+            if attempt == REMOVE_TRIES - 1:
+                log.warning("could not delete %s: %s", folder, error)
+            else:
+                time.sleep(0.1)
 
 
 def _own_text(path: Path) -> str:

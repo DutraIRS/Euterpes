@@ -30,7 +30,7 @@ Ela acompanha um instante depois de você parar de digitar. Se uma linha está s
 
 ### Posso importar uma digitalização, um arquivo MIDI ou MusicXML?
 
-Sim: *File ▸ Import…*. MusicXML, MIDI e LaTeX são lidos diretamente. Digitalizações (PDF, PNG, JPG, TIFF) precisam do programa gratuito [Audiveris](https://audiveris.github.io/audiveris/), que o Euterpes não instala. Veja [Importar e exportar](import-export.md).
+Sim: *File ▸ Import…*. MusicXML, MIDI e LaTeX são lidos diretamente. Digitalizações (PDF, PNG, JPG, TIFF) são lidas pelo [Audiveris](https://audiveris.github.io/audiveris/), que vem com o Euterpes; o recurso é experimental, então confira o resultado com a página. Veja [Importar e exportar](import-export.md).
 
 ### Posso tocar uma peça e obter a partitura?
 
@@ -62,4 +62,4 @@ A interface do programa está por enquanto em inglês. Esta documentação tamb�
 
 ### Onde relato um defeito?
 
-No [rastreador de problemas do GitHub](https://github.com/DutraIRS/Euterpes/issues). Se aparecer uma janela de erro, **Report on GitHub…** copia um relatório para colar no problema. Inclua os passos para reproduzir e, se puder, uma pequena partitura.
+*Help ▸ Report a problem…* abre o formulário no [rastreador de problemas do GitHub](https://github.com/DutraIRS/Euterpes/issues), e *Help ▸ Open the log folder* mostra o registro do programa, guardado só no seu computador. Se aparecer uma janela de erro, **Report on GitHub…** copia um relatório para colar no problema. Inclua os passos para reproduzir e, se puder, uma pequena partitura.

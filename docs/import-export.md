@@ -11,19 +11,21 @@
 | LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
 | A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [Audiveris](https://audiveris.github.io/audiveris/). |
-| A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings). |
+| A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings-experimental). |
 
 A file Euterpes exported opens with **nothing lost**, whatever its format: see [A copy of the score in every file](#a-copy-of-the-score-in-every-file).
 
-### Scans and Audiveris
+### Scans and Audiveris (experimental)
 
-Reading printed music needs **Audiveris**, a free program that runs on this computer. Euterpes does not install it. Without it, importing a scan shows a window with **Get Audiveris**; install it and import the page again. The work happens in the background, with a progress window. Nothing is uploaded.
+Printed music is read by **Audiveris**, a free program (AGPL) that comes with Euterpes, with the data it reads English words with: there is nothing to install, and nothing is uploaded. (Run from the source code, `python tools/fetch_engines.py` fetches both; an Audiveris installed on the computer is used otherwise.)
 
-From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. Audiveris reads no words (dynamics written as words, titles on a photo) unless its text languages are installed.
+A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. Several pages are read side by side. A page takes some seconds; an orchestral score of a few pages about a minute or two.
 
-Recognition is never perfect. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
+From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back.
 
-### Recordings
+Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
+
+### Recordings (experimental)
 
 Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).
 

@@ -6,7 +6,6 @@
 - A sound output device.
 - Optional: a MIDI keyboard or a microphone, for [practicing](practice.md) and [recording](recording.md).
 - Optional: [LilyPond](https://lilypond.org/) 2.24 or later, for print-quality engraving.
-- Optional: [Audiveris](https://audiveris.github.io/audiveris/), to read scanned sheet music.
 
 ## Install
 

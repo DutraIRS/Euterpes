@@ -1,12 +1,12 @@
 """The Audiveris adapter, with its program replaced: no engine is run in the tests."""
 
-import subprocess
-from types import SimpleNamespace
+import threading
 
 import pytest
 
 from euterpes.adapters import omr
 from euterpes.adapters.omr import AudiverisEngine
+from euterpes.core.ports import Watch
 
 
 @pytest.fixture
@@ -15,15 +15,20 @@ def nowhere(monkeypatch):
     monkeypatch.setattr(omr, "_candidates", lambda: [])
 
 
+@pytest.fixture
+def program(tmp_path):
+    path = tmp_path / "Audiveris.exe"
+    path.write_bytes(b"")
+    return path
+
+
 def test_a_missing_engine_is_not_available(nowhere):
     assert not AudiverisEngine().available()
     with pytest.raises(RuntimeError, match="not installed"):
         AudiverisEngine().recognise("page.png", "out")
 
 
-def test_the_engine_is_found_on_the_path(monkeypatch, tmp_path):
-    program = tmp_path / "audiveris.exe"
-    program.write_bytes(b"")
+def test_the_engine_is_found_on_the_path(monkeypatch, program):
     monkeypatch.setattr(omr.shutil, "which", lambda name: str(program))
     assert AudiverisEngine().find() == program
 
@@ -32,42 +37,149 @@ def test_an_engine_given_by_path_must_exist(tmp_path):
     assert AudiverisEngine(tmp_path / "missing.exe").find() is None
 
 
-def test_recognising_runs_the_engine_without_a_shell_and_finds_its_file(monkeypatch, tmp_path):
-    program = tmp_path / "Audiveris.exe"
-    program.write_bytes(b"")
-    calls = []
+class FakeProcess:
+    """A run of the engine: what it says, and what it leaves in the folder."""
 
-    def run(command, **options):
+    pid = 0
+
+    def __init__(self, lines=(), makes=(), code=0):
+        self.lines, self.makes, self.code = lines, makes, code
+        self.stdout = iter(line.encode() + b"\n" for line in lines)
+
+    def start(self):
+        for path in self.makes:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"zip")
+        return self
+
+    def wait(self):
+        return self.code
+
+    def kill(self):
+        pass
+
+
+def run_as(monkeypatch, *processes):
+    """Replace the program by these runs, one after another. Returns what each was asked."""
+    calls, waiting = [], list(processes)
+
+    def popen(command, **options):
         calls.append((command, options))
-        (tmp_path / "out" / "page").mkdir(parents=True)
-        (tmp_path / "out" / "page" / "page.mxl").write_bytes(b"zip")
-        return SimpleNamespace(returncode=0, stderr=b"")
+        return waiting.pop(0).start()
 
-    monkeypatch.setattr(omr.subprocess, "run", run)
-    found = AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out")
-    assert found == tmp_path / "out" / "page" / "page.mxl"
-    command, options = calls[0]
+    monkeypatch.setattr(omr.subprocess, "Popen", popen)
+    return calls
+
+
+def test_recognising_runs_the_engine_without_a_shell_and_finds_its_file(
+    monkeypatch, tmp_path, program
+):
+    found = tmp_path / "out" / "page" / "page.mxl"
+    calls = run_as(monkeypatch, FakeProcess(makes=[found]))
+    assert AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out") == found
+    [(command, options)] = calls
     assert command[0] == str(program) and "-batch" in command and "-export" in command
-    assert "shell" not in options and options["timeout"] == omr.TIMEOUT_SECONDS
+    assert all(f"{name}=true" in command for name in omr.SIDE_BY_SIDE)
+    assert "shell" not in options
 
 
-def test_an_engine_that_writes_nothing_says_why(monkeypatch, tmp_path):
-    program = tmp_path / "Audiveris.exe"
-    program.write_bytes(b"")
-    result = SimpleNamespace(returncode=1, stderr=b"line one\nno staff found\n")
-    monkeypatch.setattr(omr.subprocess, "run", lambda command, **options: result)
+def test_pages_that_failed_side_by_side_are_read_again_from_what_was_saved(
+    monkeypatch, tmp_path, program
+):
+    out = tmp_path / "out"
+    saved, found = out / "page.omr", out / "page.mxl"
+    calls = run_as(monkeypatch, FakeProcess(makes=[saved]), FakeProcess(makes=[found]))
+    assert AudiverisEngine(program).recognise(tmp_path / "page.pdf", out) == found
+    again = calls[1][0]
+    assert again[-1] == str(saved)
+    assert not any(f"{name}=true" in again for name in omr.SIDE_BY_SIDE)
+
+
+def test_what_comes_with_euterpes_goes_before_what_is_installed(monkeypatch, tmp_path, program):
+    monkeypatch.setattr(omr.shutil, "which", lambda name: str(program))
+    shipped = tmp_path / "engines"
+    assert AudiverisEngine(shipped=shipped).find() == program  # nothing shipped there
+    own = shipped / "audiveris" / "Audiveris.exe"
+    own.parent.mkdir(parents=True)
+    own.write_bytes(b"")
+    (shipped / "tessdata").mkdir()
+    (shipped / "tessdata" / "eng.traineddata").write_bytes(b"data")
+    assert AudiverisEngine(shipped=shipped).find() == own
+    monkeypatch.setenv("TESSDATA_PREFIX", "somebody else's")
+    calls = run_as(monkeypatch, FakeProcess(makes=[tmp_path / "out" / "page.mxl"]))
+    AudiverisEngine(shipped=shipped).recognise(tmp_path / "page.pdf", tmp_path / "out")
+    assert calls[0][1]["env"]["TESSDATA_PREFIX"] == str(shipped / "tessdata")
+
+
+def test_when_what_was_saved_will_not_do_the_pages_are_read_one_by_one(
+    monkeypatch, tmp_path, program
+):
+    out = tmp_path / "out"
+    found = out / "again" / "page.mxl"
+    calls = run_as(
+        monkeypatch,
+        FakeProcess(makes=[out / "page.omr"]),
+        FakeProcess(),
+        FakeProcess(makes=[found]),
+    )
+    assert AudiverisEngine(program).recognise(tmp_path / "page.pdf", out) == found
+    assert calls[2][0][-1] == str(tmp_path / "page.pdf")
+
+
+def test_how_far_it_is_and_unread_words_are_told(monkeypatch, tmp_path, program):
+    lines = [
+        r"INFO  [piece]        Book 562  | 2 sheets in c:\piece.pdf",
+        "INFO  [piece#1]     StepMonitoring 98   | LOAD",
+        "INFO  [piece#2]     StepMonitoring 98   | LOAD",
+        "INFO  [piece#2]     StepMonitoring 98   | LOAD",
+        "INFO  [piece#1]     OcrUtil 106  | Missing support for 'eng' language(s)",
+    ]
+    run_as(monkeypatch, FakeProcess(lines, makes=[tmp_path / "out" / "piece.mxl"]))
+    shares = []
+    watch = Watch(shares.append)
+    AudiverisEngine(program).recognise(tmp_path / "piece.pdf", tmp_path / "out", watch)
+    assert shares == [1 / 40, 2 / 40, 2 / 40]
+    assert watch.words_unread
+
+
+def test_an_engine_that_writes_nothing_says_why(monkeypatch, tmp_path, program):
+    run_as(monkeypatch, FakeProcess(["line one", "no staff found"], code=1))
     (tmp_path / "out").mkdir()
     with pytest.raises(RuntimeError, match="no staff found"):
         AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out")
 
 
-def test_an_engine_that_hangs_is_given_up(monkeypatch, tmp_path):
-    program = tmp_path / "Audiveris.exe"
-    program.write_bytes(b"")
+class Endless(FakeProcess):
+    """A run that says nothing until it is ended."""
 
-    def hang(command, **options):
-        raise subprocess.TimeoutExpired(command, options["timeout"])
+    def __init__(self):
+        super().__init__()
+        self.ended = threading.Event()
+        self.stdout = self._silence()
 
-    monkeypatch.setattr(omr.subprocess, "run", hang)
-    with pytest.raises(RuntimeError, match="did not finish"):
-        AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path)
+    def _silence(self):
+        assert self.ended.wait(10), "the program was never ended"
+        yield from ()
+
+
+@pytest.mark.parametrize("why", ["stopped", "too long"])
+def test_an_engine_is_ended_when_stopped_or_too_slow(monkeypatch, tmp_path, program, why):
+    process = Endless()
+    run_as(monkeypatch, process)
+    monkeypatch.setattr(omr, "_end", lambda ending: ending.ended.set())
+    watch = Watch()
+    if why == "too long":
+        monkeypatch.setattr(omr, "TIMEOUT_SECONDS", 0)
+    else:
+        threading.Timer(0.05, watch.stop).start()
+    with pytest.raises(RuntimeError, match=why):
+        AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path, watch)
+
+
+def test_a_reading_stopped_before_it_starts_runs_nothing(monkeypatch, tmp_path, program):
+    calls = run_as(monkeypatch)
+    watch = Watch()
+    watch.stop()
+    with pytest.raises(RuntimeError, match="stopped"):
+        AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path, watch)
+    assert not calls

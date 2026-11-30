@@ -6,6 +6,9 @@ __pycache__/
 # Packaging
 build/
 dist/
+# What tools/fetch_engines.py downloads and unpacks
+/engines/
+/.downloads/
 *.egg-info/
 *.egg
 *.spec

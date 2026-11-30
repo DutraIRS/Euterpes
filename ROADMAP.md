@@ -32,16 +32,18 @@ features wait for 1.0.
 4. **The bundled library pieces look right** next to their reference PDFs: no collisions, overlaps
    or unread marks.
 5. **PDF import.**
-   - An option to send it to the background, with a progress bar at the right of the status bar.
-   - Faster: pages recognised in parallel, if Audiveris allows it.
+   - ~~An option to send it to the background, with a progress bar at the right of the status
+     bar.~~
+   - ~~Faster: pages recognised in parallel, if Audiveris allows it.~~
    - Title, composer and instrument right (the Badinerie came out untitled and for "voice"), and an
      opus or catalogue number field in the titles.
-   - PDF and recording import labelled experimental.
+   - ~~PDF and recording import labelled experimental.~~
    - Nothing to install: Audiveris 5.7.1 (AGPL, shipped as a separate program with its licence and
      a source link) and its English text data come inside Euterpes. 5.11.0 crashes on the
      Beethoven extract. LilyPond stays optional (proposed).
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
-     each in under a minute, the right parts and titles, at least 95 % of the notes right.
+     each in under a minute (the Rachmaninoff, 7 pages, may take longer), the right parts and
+     titles, at least 95 % of the notes right.
 6. **Linux.** One sitting on a real XFCE, GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
    `.deb` and `.tar.gz` that CI already builds.
 7. **Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
@@ -50,7 +52,7 @@ features wait for 1.0.
    - ~~Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
      migration.~~
 - **Linux stores.** Flathub and the Snap Store.
-   - A way for testers to report bugs: an issue template, and where the log is.
+   - ~~A way for testers to report bugs: an issue template, and where the log is.~~
 - **Translations and docs.** The interface in other languages; the manual, the website, the in-app
   tutorials. (for now, just english and portuguese)
 

@@ -167,7 +167,7 @@ def build_parts(
     metronome = MetronomePage(player)
     library_page = LibraryPage(outside.pdf_pages)
     library = LibraryController(window, library_page, music_font)
-    imports = Imports(window, outside.importer or Importer())
+    imports = Imports(window, outside.importer or Importer(), bar.imports)
     recording = RecordingController(
         window, player, Recorder(player), outside.midi, outside.listener
     )

@@ -823,7 +823,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt's name
         """Offer to save, then stop playback and close every device."""
-        if not self.files.confirm_discard():
+        if not (self.files.confirm_discard() and self._parts.imports.confirm_close()):
             event.ignore()
             return
         self._ticker.stop()

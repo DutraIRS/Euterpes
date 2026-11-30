@@ -72,12 +72,14 @@ def _devices(clock):  # type: ignore[no-untyped-def]
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.dsp.pitch import YinTracker
+    from euterpes.paths import engines_dir
     from euterpes.services.importing import Importer
     from euterpes.services.listening import Listener
 
     microphone = PortAudioInput()
     listener = Listener(microphone, YinTracker(microphone.sample_rate), clock)
-    importer = Importer(AudiverisEngine(), PdfiumAttachments(), SoundFiles())
+    engine = AudiverisEngine(shipped=engines_dir())
+    importer = Importer(engine, PdfiumAttachments(), SoundFiles())
     return listener, MidoInput(), importer
 
 
