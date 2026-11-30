@@ -695,14 +695,14 @@ class MainWindow(QMainWindow):
 
     def _edit_groups(self, pages: dict[str, RibbonPage]) -> None:
         """The Write tab's clipboard and words; the Score tab's titles and transposing."""
-        self._palette.bar_group.add_large(
-            self._menu_tool(
-                "composition",
-                _("Bar actions"),
-                _("Insert, duplicate, delete, empty or move the chosen bar"),
-                self._fill_bar_menu,
-            )
+        actions = self._menu_tool(
+            "composition",
+            _("Bar actions"),
+            _("Insert, duplicate, delete, empty or move the chosen bar"),
+            self._fill_bar_menu,
         )
+        bar_tools = [self._palette.tool_buttons[tool_id] for tool_id in ("bar one", "bar all")]
+        self._palette.bar_group.add_stack([*bar_tools, actions])
         clipboard = pages["write"].add_group(_("Clipboard"))
         clipboard.add_large(
             self._tool(
@@ -732,25 +732,24 @@ class MainWindow(QMainWindow):
                     lambda: self._staff_editor.command("duplicate"),
                     _("Repeat the selected notes after them (Ctrl+D)"),
                 ),
-            ],
-            rows=3,
+            ]
         )
         words = pages["write"].add_group(_("Words"))
-        words.add_large(
-            self._tool(
-                "lyrics",
-                _("Lyrics"),
-                lambda: self._staff_editor.tool("lyrics"),
-                _("Click, then click a note and type the words (Ctrl+L: the selected note)"),
-            )
-        )
-        words.add_large(
-            self._tool(
-                "chord",
-                _("Chord"),
-                lambda: self._staff_editor.tool("chord"),
-                _("Click, then click a note and type a chord name like Am7"),
-            )
+        words.add_stack(
+            [
+                self._tool(
+                    "lyrics",
+                    _("Lyrics"),
+                    lambda: self._staff_editor.tool("lyrics"),
+                    _("Click, then click a note and type the words (Ctrl+L: the selected note)"),
+                ),
+                self._tool(
+                    "chord",
+                    _("Chord"),
+                    lambda: self._staff_editor.tool("chord"),
+                    _("Click, then click a note and type a chord name like Am7"),
+                ),
+            ]
         )
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
@@ -811,20 +810,19 @@ class MainWindow(QMainWindow):
                     _("Save one staff as a score of its own"),
                     self._fill_part_menu,
                 ),
-            ],
-            rows=3,
+            ]
         )
 
     def _view_groups(self, page: RibbonPage) -> None:
         """The View tab: zoom, how the score is shown, the pages, the text beside it."""
         zoom = page.add_group(_("Zoom"))
-        zoom.add_large(
-            self._tool(
-                "zoom_out", _("Smaller"), lambda: self._zoom(1 / 1.15), _("Smaller (Ctrl+-)")
-            )
-        )
-        zoom.add_large(
-            self._tool("zoom_in", _("Larger"), lambda: self._zoom(1.15), _("Larger (Ctrl++)"))
+        zoom.add_stack(
+            [
+                self._tool(
+                    "zoom_out", _("Smaller"), lambda: self._zoom(1 / 1.15), _("Smaller (Ctrl+-)")
+                ),
+                self._tool("zoom_in", _("Larger"), lambda: self._zoom(1.15), _("Larger (Ctrl++)")),
+            ]
         )
         shown = page.add_group(_("Show the score"))
         modes = QButtonGroup(self)
@@ -838,7 +836,8 @@ class MainWindow(QMainWindow):
             button = self._tool(key, text, lambda _checked=False, k=key: self._show_as(k), tip)
             button.setCheckable(True)
             modes.addButton(button)
-            self._show_buttons[key] = shown.add_large(button)
+            self._show_buttons[key] = button
+        shown.add_stack(list(self._show_buttons.values()))
         self._page_group = page.add_group(_("Pages"))
         back = self._tool(
             "back", "", lambda: self._view.turn_page(-1), _("The page before (Ctrl+Left)")

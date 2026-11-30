@@ -34,13 +34,11 @@ class SymbolGroup:
     Attributes:
         caption: The group's name, shown under it, marked for translation.
         tab: The ribbon tab it goes on: "write", "marks" or "score".
-        columns: How many of its buttons stand in each row.
         symbols: Its symbols, in order.
     """
 
     caption: str
     tab: str
-    columns: int
     symbols: tuple[Symbol, ...]
 
     def __iter__(self) -> Iterator[Symbol]:
@@ -52,7 +50,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Note"),
         "write",
-        6,
         (
             Symbol("value 0", "", N_("Whole note (1)")),  # noteWhole
             Symbol("value 1", "", N_("Half note (2)")),  # noteHalfUp
@@ -67,7 +64,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Rests"),
         "write",
-        4,
         (
             Symbol("rest", "", N_("Rest of the same length (Delete)")),  # restQuarter
             Symbol("rest 0", "", N_("Whole rest")),  # restWhole
@@ -81,7 +77,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Accidentals"),
         "write",
-        4,
         (
             Symbol("sharp", "", N_("Sharp (+)")),  # accidentalSharp
             Symbol("flat", "", N_("Flat (-)")),  # accidentalFlat
@@ -96,7 +91,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Articulations"),
         "marks",
-        3,
         (
             Symbol("mark staccato", "", N_("Staccato")),  # articStaccatoAbove
             Symbol("mark staccatissimo", "", N_("Staccatissimo")),  # articStaccatissimoAbove
@@ -112,7 +106,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Ornaments"),
         "marks",
-        2,
         (
             Symbol("mark trill", "", N_("Trill")),  # ornamentTrill
             Symbol("mark mordent", "", N_("Mordent")),  # ornamentMordent
@@ -124,7 +117,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Dynamics"),
         "marks",
-        4,
         (
             Symbol("dynamic ppp", "", N_("Pianississimo")),  # dynamicPPP
             Symbol("dynamic pp", "", N_("Pianissimo")),  # dynamicPP
@@ -145,7 +137,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Strings and winds"),
         "marks",
-        3,
         (
             Symbol("mark downbow", "", N_("Down bow")),  # stringsDownBow
             Symbol("mark upbow", "", N_("Up bow")),  # stringsUpBow
@@ -158,7 +149,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Octave"),
         "marks",
-        1,
         (
             Symbol("ottava 1", "8va", N_("8va: sounds an octave above (first, last note)")),
             Symbol("ottava -1", "8vb", N_("8vb: sounds an octave below (first, last note)")),
@@ -167,7 +157,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Annotations"),
         "marks",
-        2,
         (
             Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
             Symbol("text", "T", N_("Text or emoji above the note")),
@@ -178,7 +167,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Expression"),
         "marks",
-        3,
         (
             Symbol(r"text \italic { dolce }", "dolce", N_("Dolce: sweetly")),
             Symbol(r"text \italic { espressivo }", "espr.", N_("Espressivo: with expression")),
@@ -191,7 +179,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Tempo"),
         "marks",
-        2,
         (
             Symbol("tempo", "♩=", N_("Tempo mark: a word, a number or both…")),
             Symbol(r"text \italic { rit. }", "rit.", N_("Ritardando: slowing down")),
@@ -202,7 +189,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Repeats"),
         "marks",
-        4,
         (
             # repeatLeft, repeatRight
             Symbol("repeat", "", N_("Repeat the selected bars")),
@@ -229,7 +215,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Pedal"),
         "marks",
-        4,
         (
             Symbol("pedal down", "", N_("Press the sustain pedal (Ped.)")),  # keyboardPedalPed
             Symbol("pedal up", "", N_("Lift the sustain pedal")),  # keyboardPedalUp
@@ -248,7 +233,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Clef"),
         "score",
-        3,
         (
             Symbol("clef treble", "", N_("Treble clef")),  # gClef
             Symbol("clef bass", "", N_("Bass clef")),  # fClef
@@ -258,7 +242,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Key"),
         "score",
-        4,
         (
             Symbol("key c \\major", "C", N_("C major or A minor: no sharps or flats")),
             Symbol("key g \\major", "G", N_("G major or E minor: one sharp")),
@@ -273,7 +256,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Time"),
         "score",
-        4,
         (
             Symbol("time 2/4", "2/4", N_("Two crotchets a bar")),
             Symbol("time 3/4", "3/4", N_("Three crotchets a bar")),

@@ -6,6 +6,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A lower ribbon.** No group has more than three rows of tools; the mouse, bar, lyrics,
+  zoom and view buttons stand three to a column with their names beside them.
+
 ### Added
 
 - **Bar actions.** With bars chosen by a Bar tool (Shift reaches from one to another): insert

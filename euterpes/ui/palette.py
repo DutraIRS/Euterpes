@@ -307,19 +307,13 @@ class Palette(QObject):
     def fill(self, pages: Mapping[str, RibbonPage]) -> None:
         """Put the mouse tools and the groups of symbols into the ribbon's tabs, by tab name."""
         mouse = pages["write"].add_group(_("Mouse"))
-        for tool_id in ("view", "edit", "move"):
-            button = self.tool_buttons[tool_id]
-            mouse.add_large(button)
-            button.setIconSize(QSize(ICON_PIXELS, ICON_PIXELS))
-        bars = pages["write"].add_group(_("Bars"))
+        mouse.add_stack([self.tool_buttons[tool_id] for tool_id in ("view", "edit", "move")])
         for tool_id in ("bar one", "bar all"):
-            button = self.tool_buttons[tool_id]
-            bars.add_large(button)
-            button.setIconSize(QSize(36, ICON_PIXELS))
-        self.bar_group = bars
-        """The Bars group, where the window adds what can be done to a chosen bar."""
+            self.tool_buttons[tool_id].setIconSize(QSize(36, ICON_PIXELS))  # a wider drawing
+        self.bar_group = pages["write"].add_group(_("Bars"))
+        """The Bars group; the window fills it, adding what can be done to a chosen bar."""
         for group, buttons in self.groups:
-            pages[group.tab].add_group(_(group.caption)).add_rows(buttons, columns=group.columns)
+            pages[group.tab].add_group(_(group.caption)).add_rows(buttons)
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)

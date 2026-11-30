@@ -36,6 +36,13 @@ LARGE_ICON = 24
 """The icon size of a large ribbon button, in pixels at 100 % scaling."""
 
 
+SMALL_ICON = 18
+"""The height of the icon of a button with its name beside it, in pixels at 100 % scaling."""
+
+ROWS = 3
+"""The most rows of small tools in a group."""
+
+
 class RibbonGroup(QFrame):
     """A captioned group of tools: large ones side by side, small ones in rows."""
 
@@ -47,8 +54,9 @@ class RibbonGroup(QFrame):
         column.setSpacing(0)
         self._row = QHBoxLayout()
         self._row.setSpacing(2)
+        column.addStretch(1)  # a group shorter than the ribbon stands in the middle
         column.addLayout(self._row)
-        column.addStretch(1)  # the room left over goes here, so every caption sits at the foot
+        column.addStretch(1)  # and every caption sits at the foot
         self.caption = QLabel(caption)
         self.caption.setObjectName("RibbonCaption")
         self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom)
@@ -64,17 +72,25 @@ class RibbonGroup(QFrame):
         self._row.addWidget(button)
         return button
 
-    def add_rows(
-        self, widgets: Sequence[QWidget], rows: int = 2, columns: int | None = None
-    ) -> None:
-        """Add small tools in rows, filled across: ``columns`` to a row, or in ``rows`` rows."""
+    def add_stack(self, buttons: Sequence[QToolButton]) -> None:
+        """Add small buttons with their names beside the icons, one under another."""
+        for button in buttons:
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            button.setIconSize(
+                QSize(button.iconSize().width() * SMALL_ICON // LARGE_ICON, SMALL_ICON)
+            )
+            button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.add_rows(buttons)
+
+    def add_rows(self, widgets: Sequence[QWidget], rows: int = ROWS) -> None:
+        """Add small tools in at most ``rows`` rows, filled across."""
         grid = QGridLayout()
         grid.setSpacing(1)
         grid.setContentsMargins(0, 0, 0, 0)
-        if columns is None:
-            columns = max(-(-len(widgets) // rows), 1)
+        columns = max(-(-len(widgets) // rows), 1)
         for index, widget in enumerate(widgets):
             grid.addWidget(widget, index // columns, index % columns)
+        grid.setRowStretch(rows, 1)  # fewer rows than the ribbon is tall stay at the top
         self._row.addLayout(grid)
 
     def add_widget(self, widget: QWidget) -> None:
