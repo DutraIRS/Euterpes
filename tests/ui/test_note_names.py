@@ -28,7 +28,7 @@ def test_letters_are_the_default():
 
 def test_the_dragged_note_the_keys_and_the_lists_name_notes_in_solfege(qt):
     from euterpes.core.lilypond.words import tonic_of  # noqa: F401 - the key names use it
-    from euterpes.ui.staff_editor import shown
+    from euterpes.ui.staff_writing import shown
     from euterpes.ui.transpose_dialog import key_name
 
     _solfege()

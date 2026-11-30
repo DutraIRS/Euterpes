@@ -43,7 +43,7 @@ def test_an_armed_bar_tool_selects_the_whole_bar_on_every_staff(window):
     assert editor.armed == "bar all"
     window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
     assert sorted(editor.chosen) == sorted(e.id for e in _in_bar(window, 1)), "both staves"
-    assert editor._bar_scope == -1
+    assert editor.bars.scope == -1
 
 
 def test_the_this_staff_bar_tool_selects_only_its_staffs_notes(window):
@@ -53,7 +53,7 @@ def test_the_this_staff_bar_tool_selects_only_its_staffs_notes(window):
     window._view.note_pressed.emit(_in_bar(window, 1)[0].id, 0)
     mine = {e.id for voice in score.staves[0].voices for e in voice.events}
     assert sorted(editor.chosen) == sorted(e.id for e in _in_bar(window, 1) if e.id in mine)
-    assert editor._bar_scope == 0
+    assert editor.bars.scope == 0
 
 
 def test_a_bar_selection_duplicates_with_ctrl_d_and_delete_removes_it(window):
@@ -81,7 +81,7 @@ def test_a_plain_selection_still_duplicates_notes_not_bars(window):
     editor = window._staff_editor
     before = window._document.text
     editor._choose([_in_bar(window, 1)[0].id])
-    assert editor._bar_scope is None, "a plain click is not a bar's selection"
+    assert editor.bars.scope is None, "a plain click is not a bar's selection"
     editor.command("duplicate")
     window._reread_now()
     assert window._document.text != before, "the note is duplicated"
@@ -91,7 +91,7 @@ def test_without_a_bar_in_the_selection_the_bar_commands_say_what_to_do(window):
     editor = window._staff_editor
     editor._choose([])
     before = window._document.text
-    editor.duplicate_bars()
+    editor.bars.act("duplicate")
     assert window._document.text == before
     assert "Click a bar" in window._bar.message
 

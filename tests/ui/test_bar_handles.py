@@ -96,7 +96,7 @@ def test_a_click_on_a_plus_sign_writes_an_empty_bar_there(window, tool, handle, 
 def test_a_click_in_a_bar_chooses_it(window):
     window._staff_editor.tool("bar all")
     QTest.mouseClick(window._view, Qt.MouseButton.LeftButton, pos=_in_bar(window, 1))
-    assert window._staff_editor.chosen_bars() == (1, 1)
+    assert window._staff_editor.bars.chosen() == (1, 1)
 
 
 def _drag(window, start, end):
@@ -124,7 +124,7 @@ def test_with_one_staff_a_dragged_bar_moves_on_that_staff_alone(window):
 def test_bars_chosen_together_are_dragged_together(window):
     editor = window._staff_editor
     editor.tool("bar all")
-    editor._pick_bar(0, None, reach=False)
-    editor._pick_bar(1, None, reach=True)
+    editor.bars.pick(0, None, reach=False)
+    editor.bars.pick(1, None, reach=True)
     _drag(window, _in_bar(window, 1), _in_bar(window, 2))
     assert _upper(window) == ["E4", "C4", "D4"]
