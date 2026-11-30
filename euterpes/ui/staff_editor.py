@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from fractions import Fraction
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
@@ -21,7 +21,13 @@ from euterpes.core.duration import Duration
 from euterpes.core.engraving import Place
 from euterpes.core.engraving.notation import pitch_at
 from euterpes.core.lilypond import Document
-from euterpes.core.lilypond.bar_edits import clear_bars, delete_staff_bars, insert_bar
+from euterpes.core.lilypond.bar_edits import (
+    clear_bars,
+    delete_bars,
+    duplicate_bars,
+    insert_bar,
+    move_bars,
+)
 from euterpes.core.lilypond.commands import altered as _altered
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
@@ -30,15 +36,12 @@ from euterpes.core.lilypond.note_edits import (
     add_to_chord,
     clips_text,
     copy_events,
-    delete_bars,
     delete_many,
-    duplicate_bars,
     fill_rest,
     insert_after,
     insert_command,
     make_repeat,
     move,
-    move_bars,
     move_in_time,
     move_many,
     move_to_staff,
@@ -60,7 +63,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
 )
 from euterpes.core.lilypond.note_edits import transpose as transpose_notes
-from euterpes.core.model import Bar, Event, EventKind, Staff, Voice
+from euterpes.core.model import Event, EventKind, Staff, Voice
 from euterpes.core.pitch import STEP_NAMES, Interval, Pitch
 from euterpes.core.selection import ScoreState
 from euterpes.i18n import _
@@ -153,6 +156,10 @@ class StaffEditor(QObject):
         """The note a span tool's first click anchored, waiting for the second (ADR 9 §4)."""
         self._bar_scope: int | None = None
         """The staff a this-staff bar selection is scoped to; -1 every staff; None not bars."""
+        self._bar_range = (0, 0)
+        """The first and last bar of a bar selection, while ``_bar_scope`` says there is one."""
+        self._bar_anchor = 0
+        """The bar a Bar tool's plain click chose, which a Shift-click reaches out from."""
         self.locked = False
         """While practicing, the staff selects but does not change the score."""
         self.state: ScoreState = ScoreState.READ
@@ -385,8 +392,13 @@ class StaffEditor(QObject):
         self._view.select(self.chosen)
 
     def _toggled(self, event_id: int) -> None:
-        """Shift or Ctrl and a click: add an event to the selection, or take it out."""
-        if event_id in self.chosen:
+        """Shift or Ctrl and a click: add an event to the selection, or take it out.
+
+        With a Bar tool, the bars chosen reach to the one clicked.
+        """
+        if self.armed in ("bar one", "bar all"):
+            self._select_bar_of(event_id, this_staff=self.armed == "bar one", reach=True)
+        elif event_id in self.chosen:
             self._choose([i for i in self.chosen if i != event_id])
         else:
             self._choose([*self.chosen, event_id])
@@ -395,6 +407,12 @@ class StaffEditor(QObject):
         """A drag box: an armed tool works on the bunch; at rest it selects (ADR 9 §3-4)."""
         order = {e.id: (e.onset, e.id) for e in self._document().score.events()}
         found = sorted((i for i in ids if i in order), key=lambda i: order[i])
+        if self.armed in ("bar one", "bar all"):
+            if found:  # the bars of the first to the last note swept, in the tool's scope
+                this_staff = self.armed == "bar one"
+                self._select_bar_of(found[0], this_staff)
+                self._select_bar_of(found[-1], this_staff, reach=True)
+            return
         if self.armed is not None and found:
             word = self.armed.partition(" ")[0]
             if word in _SPANS:  # a span tool: one mark over the swept range
@@ -417,7 +435,9 @@ class StaffEditor(QObject):
     # Bars (A6) -----------------------------------------------------------------------------
 
     def chosen_bars(self) -> tuple[int, int] | None:
-        """The first and last bar (indices) the selected notes are in, or None."""
+        """The first and last bar (indices) chosen, or holding the selected notes; or None."""
+        if self._bar_scope is not None and self.chosen:
+            return self._bar_range
         score = self._document().score
         onsets = [e.onset for e in score.events() if e.id in set(self.chosen)]
         found = [i for i, bar in enumerate(score.bars) for o in onsets if bar.start <= o < bar.end]
@@ -428,32 +448,43 @@ class StaffEditor(QObject):
 
         ``action`` is ``insert``, ``append``, ``duplicate``, ``delete``, ``clear``, ``left``
         or ``right``. It works on the bars of the selection: on one staff when the
-        "this staff" Bar tool chose them, otherwise on every staff. The bar worked on
-        stays selected.
+        "this staff" Bar tool chose them, otherwise on every staff. The bars worked on
+        stay selected.
         """
-        scope = self._bar_scope if self._bar_scope is not None and self._bar_scope >= 0 else None
+        scope = self._chosen_staff()
         bars = self.chosen_bars()
         if action == "append":
             count = len(self._document().score.bars)
-            self._bar_edit(count, scope, insert_bar, count, scope)
+            self._bar_edit((count, count), scope, insert_bar, count, scope)
             return
         if bars is None:
             self._flash(_("Click a bar with a Bar tool first, or select a note in it"))
             return
         first, last = bars
         if action == "insert":
-            self._bar_edit(first, scope, insert_bar, first, scope)
+            self._bar_edit((first, first), scope, insert_bar, first, scope)
         elif action == "duplicate":
-            self._bar_edit(last + 1, scope, duplicate_bars, first, last, scope)
+            copies = (last + 1, 2 * last - first + 1)
+            self._bar_edit(copies, scope, duplicate_bars, first, last, scope)
         elif action == "clear":
-            self._bar_edit(first, scope, clear_bars, first, last, scope)
-        elif action == "delete" and scope is None:
-            self._bar_edit(first, scope, delete_bars, first, last)
+            self._bar_edit((first, last), scope, clear_bars, first, last, scope)
         elif action == "delete":
-            self._bar_edit(first, scope, delete_staff_bars, first, last, scope)
+            self._bar_edit((first, first), scope, delete_bars, first, last, scope)
         elif action in ("left", "right"):
-            step = -1 if action == "left" else 1
-            self._bar_edit(first + step, scope, move_bars, first, last, step, scope)
+            self.move_chosen_bars(first - 1 if action == "left" else first + 1)
+
+    def move_chosen_bars(self, to: int) -> None:
+        """Move the chosen bars so that the first of them becomes the bar at index ``to``."""
+        bars = self.chosen_bars()
+        if bars is None:
+            return
+        first, last = bars
+        scope = self._chosen_staff()
+        self._bar_edit((to, to + last - first), scope, move_bars, first, last, to, scope)
+
+    def _chosen_staff(self) -> int | None:
+        """The one staff a bar selection is scoped to; None for every staff."""
+        return None if self._bar_scope is None or self._bar_scope < 0 else self._bar_scope
 
     def duplicate_bars(self) -> None:
         """Write the bars of the selection again after themselves, in the chosen scope."""
@@ -464,9 +495,13 @@ class StaffEditor(QObject):
         self.bar_action("delete")
 
     def _bar_edit(
-        self, then: int, scope: int | None, make: Callable[..., TextEdit], *arguments: object
+        self,
+        then: tuple[int, int],
+        scope: int | None,
+        make: Callable[..., TextEdit],
+        *arguments: object,
     ) -> None:
-        """Make an edit of whole bars, then select the bar at index ``then``."""
+        """Make an edit of whole bars, then select the bars ``then``: first and last index."""
         if self._refused():
             return
         try:
@@ -476,46 +511,67 @@ class StaffEditor(QObject):
             return
         self._editor.apply_edit(edit)
         self._reread()
-        bars = self._document().score.bars
-        if bars:
-            self._select_bar(bars[max(0, min(then, len(bars) - 1))], scope)
+        count = len(self._document().score.bars)
+        if count:
+            first, last = (max(0, min(index, count - 1)) for index in then)
+            self._select_bars(first, last, scope)
         self.edited.emit()
 
-    def _select_bar_of(self, event_id: int, this_staff: bool) -> None:
+    def _select_bar_of(self, event_id: int, this_staff: bool, reach: bool = False) -> None:
         """An armed Bar tool clicked a note: its bar is selected (ADR 9 §6, 'Read')."""
-        score = self._document().score
         event = self._event(event_id)
         if event is None:
             return
-        bar = next((b for b in score.bars if b.start <= event.onset < b.end), None)
-        if bar is None:
-            return
-        staff = self._staff_index_of(event_id) if this_staff else None
-        self._select_bar(bar, staff)
+        index = self._bar_at(event.onset)
+        if index is not None:
+            self._pick_bar(index, self._staff_index_of(event_id) if this_staff else None, reach)
 
     def _select_bar_at(self, place: Place, this_staff: bool) -> None:
         """An armed Bar tool clicked a bar's empty space: the bar is selected, tinted."""
-        score = self._document().score
-        bar = next((b for b in score.bars if b.start <= place.position < b.end), None)
-        if bar is None:
+        index = self._bar_at(place.position)
+        if index is None:
             self._flash(_("Click inside a bar to select it"))
             return
-        self._select_bar(bar, place.staff if this_staff else None)
+        shift = QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier
+        self._pick_bar(index, place.staff if this_staff else None, bool(shift))
 
-    def _select_bar(self, bar: Bar, staff: int | None) -> None:
-        """Select a bar's events — one staff's when scoped — and say what Delete will do."""
+    def _bar_at(self, position: Fraction) -> int | None:
+        """The index of the bar holding a written position."""
+        bars = self._document().score.bars
+        return next((i for i, bar in enumerate(bars) if bar.start <= position < bar.end), None)
+
+    def _pick_bar(self, index: int, staff: int | None, reach: bool) -> None:
+        """Choose a bar; with ``reach`` (Shift), every bar from the one chosen first to it.
+
+        A reach keeps the staff the first click chose.
+        """
+        if reach and self._bar_scope is not None:
+            staff = self._chosen_staff()
+            first, last = sorted((self._bar_anchor, index))
+        else:
+            self._bar_anchor = first = last = index
+        self._select_bars(first, last, staff)
+
+    def _select_bars(self, first: int, last: int, staff: int | None) -> None:
+        """Select the events of some bars — one staff's when scoped — and say what can be done."""
         score = self._document().score
-        events = [e for e in score.events() if bar.start <= e.onset < bar.end]
+        begin, end = score.bars[first].start, score.bars[last].end
+        events = [e for e in score.events() if begin <= e.onset < end]
         if staff is not None and staff < len(score.staves):
             mine = {e.id for voice in score.staves[staff].voices for e in voice.events}
             events = [e for e in events if e.id in mine]
         self._choose([e.id for e in events])
         self._bar_scope = -1 if staff is None else staff
-        self._flash(
-            _(
+        self._bar_range = (first, last)
+        if first == last:
+            words = _(
                 "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move"
-            ).format(number=bar.number, count=len(score.bars))
-        )
+            ).format(number=score.bars[first].number, count=len(score.bars))
+        else:
+            words = _("Bars {first} to {last}: Ctrl+D copies, Del removes, Alt+arrows move").format(
+                first=score.bars[first].number, last=score.bars[last].number
+            )
+        self._flash(words)
 
     def _staff_index_of(self, event_id: int) -> int | None:
         """The index of the staff holding an event, for a this-staff bar selection."""

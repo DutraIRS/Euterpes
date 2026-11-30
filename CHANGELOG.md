@@ -8,9 +8,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
-- **Bar actions.** With a bar chosen by a Bar tool: insert an empty bar (Insert), add one at
-  the end, duplicate, delete, empty, or move it (Alt+Left, Alt+Right). With *This staff* the
-  one staff's music moves and rests fill the others' end.
+- **Bar actions.** With bars chosen by a Bar tool (Shift reaches from one to another): insert
+  an empty bar (Insert), add one at the end, duplicate, delete, empty, or move them
+  (Alt+Left, Alt+Right). With *This staff* the one staff's music moves and rests fill the
+  end of whichever staff comes up short. Every change is checked bar by bar, and is refused
+  rather than leave a wrong note.
 - **A catalogue number** (*Op.*, *BWV*) in Titles, drawn under the composer.
 - MusicXML carries ornaments, bowing and string marks, arpeggios and dashed hairpins, both ways.
 - **Marks that were missing.** Up and down bow, harmonic, snap pizzicato, stopped and open;

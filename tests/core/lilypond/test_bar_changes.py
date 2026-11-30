@@ -3,7 +3,7 @@
 import pytest
 
 from euterpes.core.lilypond import parse
-from euterpes.core.lilypond.bar_edits import clear_bars, delete_staff_bars, insert_bar
+from euterpes.core.lilypond.bar_edits import clear_bars, delete_bars, insert_bar
 from euterpes.core.lilypond.note_edits import EditError
 
 PIANO = (
@@ -41,7 +41,7 @@ def test_an_empty_bar_on_one_staff_leaves_silence_at_the_end_of_the_other():
 
 
 def test_a_bar_taken_from_one_staff_is_made_up_with_silence():
-    done = delete_staff_bars(parse(PIANO), 1, 1, 0).apply(PIANO)
+    done = delete_bars(parse(PIANO), 1, 1, 0).apply(PIANO)
     assert _staves(done) == [["C4", "D4", "E4", "F4", "A4", "r"], ["C3", "D3", "E3"]]
 
 
@@ -52,6 +52,6 @@ def test_a_cleared_bar_holds_a_rest_and_the_pickup_takes_no_bar_before_it():
     with pytest.raises(EditError):
         insert_bar(parse(pickup), 0)
     after = insert_bar(parse(r"{ \repeat volta 2 { c'1 | d'1 } e'1 }"), 2)
-    assert "} | R1 |" in after.apply(r"{ \repeat volta 2 { c'1 | d'1 } e'1 }"), (
+    assert "} R1 | e'1" in after.apply(r"{ \repeat volta 2 { c'1 | d'1 } e'1 }"), (
         "outside the repeat that ends there"
     )

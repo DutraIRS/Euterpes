@@ -120,7 +120,7 @@ All these are also in the *Edit* menu.
 
 ## Whole bars
 
-Arm a **Bar** tool (*Write ▸ Bars*): **All staves**, or **This staff** to move one staff's music alone. Click a bar to choose it, then use *Bar actions* beside the two tools, or the keys:
+Arm a **Bar** tool (*Write ▸ Bars*): **All staves**, or **This staff** to move one staff's music alone. Click a bar to choose it; **Shift** and a click on another bar chooses every bar between, and so does dragging a box over their notes. Then use *Bar actions* beside the two tools, or the keys:
 
 | To | Do |
 |---|---|
@@ -131,7 +131,9 @@ Arm a **Bar** tool (*Write ▸ Bars*): **All staves**, or **This staff** to move
 | Empty it, leaving rests | *Bar actions ▸ Empty it: rests* |
 | Move it earlier or later | **Alt+Left**, **Alt+Right** |
 
-On one staff, a bar inserted or deleted moves that staff's later music, and rests fill the end of whichever staff comes up short. Each is one Undo.
+On one staff, a bar inserted, duplicated or deleted moves that staff's later music, and rests fill the end of whichever staff comes up short. Signs written between bars, such as a change of key or a repeat sign, stay where they are when bars move. Each is one Undo.
+
+Every change is checked: unless each bar of each staff then holds exactly its notes, nothing is changed and the bottom bar says so. This happens with some music written in unusual ways, such as voices running across bar lines or `\parallelMusic`, and when a move would put a bar into one of another length. Change such bars in the text.
 
 ## Keys, metres and clefs
 

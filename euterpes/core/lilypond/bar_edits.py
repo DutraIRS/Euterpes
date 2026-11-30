@@ -1,24 +1,43 @@
-r"""Whole bars added, taken out and emptied, as edits of the text (ADR 9 §6).
+r"""Whole bars inserted, copied, taken out, emptied and moved, as edits of the text (ADR 9 §6).
 
 The bars of a score are shared by its staves. An edit works on every staff, or on one staff:
 then only that staff's music moves, and rests fill the end of whichever staves come up short,
 so the staves stay the same length.
+
+Every edit is checked before it is offered. It says which old bar each new bar of each staff
+should be; the new text is read, notes whose octave or length the change disturbed get them
+written out (in ``\relative`` mode and with inherited durations they depend on what stands
+before), and unless every bar of every staff then holds exactly the notes it should, the edit
+is refused.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from dataclasses import dataclass, field
 from fractions import Fraction
 
+from euterpes.core.lilypond.bar_places import Places, Stretch
 from euterpes.core.lilypond.document import Document, parse
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.core.lilypond.lexer import TokenKind
-from euterpes.core.lilypond.note_edits import EditError, _bar_regions, _Edit, _settle
-from euterpes.core.model import Bar, Event, Staff, Voice
+from euterpes.core.lilypond.note_edits import EditError, apply_edits, one_edit
+from euterpes.core.lilypond.syntax import Severity
+from euterpes.core.lilypond.words import duration_text
+from euterpes.core.model import Bar, Event, EventKind
 from euterpes.core.text import N_
 
-_CLOSERS = (TokenKind.BAR_CHECK, TokenKind.CLOSE_BRACE, TokenKind.CLOSE_SIMULTANEOUS)
-"""What may stand after a bar's last note and still belong to the music before."""
+_Edit = tuple[int, int, str]
+
+_Order = list[list[int | None]]
+"""For each staff, for each bar wanted: the old bar it holds, or None for silence."""
+
+_Placed = tuple[Fraction, Event]
+"""A note or rest and its place in its bar."""
+
+_NO_BAR = N_("There is no bar there")
+_REFUSED = N_("These bars cannot be changed from the staff; change them in the text")
+
+SPARE_REPAIRS = 24
+"""How many notes may need their octave or length written out, beyond two for each change."""
 
 
 def bar_rest(length: Fraction) -> str:
@@ -41,141 +60,342 @@ def insert_bar(document: Document, index: int, staff: int | None = None) -> Text
     Raises:
         EditError: If there is no such place, or the text does not let a bar in there.
     """
-    bars = document.score.bars
-    if not 0 <= index <= len(bars) or not bars:
-        raise EditError(N_("There is no bar there"))
-    edits: list[_Edit] = []
-    for number, item in enumerate(document.score.staves):
-        at = index if staff is None or staff == number else len(bars)
-        for voice in _main_voices(item, bars):
-            edits.append(_rest_at(document, (number, voice), at))
-    return _checked(document, edits, len(bars) + 1)
+    change = _Change.of(document, staff)
+    count = len(change.bars)
+    if not 0 <= index <= count or not count:
+        raise EditError(_NO_BAR)
+    if index == 0 and change.bars[0].length < change.metre(0):
+        raise EditError(N_("No bar can go before the pickup; write it in the text"))
+    length = change.metre(max(index - 1, 0))
+    for number in range(change.staves):
+        at = index if number in change.scope else count
+        change.write(number, at, [bar_rest(length)])
+        change.order[number].insert(at, None)
+    lengths = [bar.length for bar in change.bars]
+    lengths.insert(index, length)
+    return change.settled(lengths)
 
 
-def delete_staff_bars(document: Document, first: int, last: int, staff: int) -> TextEdit:
-    """Take bars out of one staff: its later music moves up and rests fill its end.
+def duplicate_bars(document: Document, first: int, last: int, staff: int | None = None) -> TextEdit:
+    """Write bars ``first`` to ``last`` (indices) again after themselves.
+
+    With ``staff``, only that staff's bars are written again; the other staves get as many
+    empty bars at their end.
 
     Raises:
-        EditError: If the bars are not written on their own.
+        EditError: If the text does not let the bars be copied.
     """
-    bars = document.score.bars
-    regions = _bar_regions(document, first, last, staff)
-    gone = [bar_rest(_metre(document, bar)) for bar in bars[first : last + 1]]
-    edits: list[_Edit] = []
-    touched: set[int] = set()
-    at_end = last == len(bars) - 1
-    for start, end, events in regions:
-        edits.append((start, end, " | ".join(gone) if at_end else ""))
-        touched.update(event.id for event in events)
-    if not at_end:
-        for voice in _main_voices(document.score.staves[staff], bars):
-            edits.append(_after_music(document, (staff, voice), len(bars), " | ".join(gone)))
-    return _settle(document, edits, touched, regions[0][0])
+    change = _Change.of(document, staff, first, last)
+    for stretch in change.stretches(first, last):
+        piece = document.text[stretch.start : stretch.end]
+        after = _past_check(document.text, stretch.end)
+        change.edits.append((after, after, f" {piece}" + (" |" if after > stretch.end else "")))
+    count = len(change.bars)
+    rests = [bar_rest(change.metre(count - 1))] * (last - first + 1)
+    for number in range(change.staves):
+        if number in change.scope:
+            change.order[number][last + 1 : last + 1] = range(first, last + 1)
+        else:
+            change.write(number, count, rests)
+            change.order[number] += [None] * len(rests)
+    lengths = [bar.length for bar in change.bars]
+    lengths[last + 1 : last + 1] = lengths[first : last + 1]
+    return change.settled(lengths)
+
+
+def delete_bars(document: Document, first: int, last: int, staff: int | None = None) -> TextEdit:
+    """Take bars ``first`` to ``last`` (indices) out of every staff, or of one.
+
+    From one staff, its later music moves up and rests fill its end.
+
+    Raises:
+        EditError: If that is every bar, or the text does not let the bars be taken out.
+    """
+    change = _Change.of(document, staff, first, last)
+    count = len(change.bars)
+    if len(change.scope) == change.staves and first == 0 and last == count - 1:
+        raise EditError(N_("A score keeps at least one bar"))
+    if len(change.scope) < change.staves and last == count - 1:
+        return clear_bars(document, first, last, staff)  # at the end, the rests stay put
+    for stretch in change.stretches(first, last):
+        end = _past_check(document.text, stretch.end)
+        rest = document.text[end:]
+        end += len(rest) - len(rest.lstrip(" \t"))
+        change.edits.append((stretch.start, end, ""))
+    gone = [bar_rest(change.metre(index)) for index in range(first, last + 1)]
+    for number in change.scope:
+        del change.order[number][first : last + 1]
+        if len(change.scope) < change.staves:
+            change.write(number, count, gone)
+            change.order[number] += [None] * len(gone)
+    lengths = [bar.length for bar in change.bars]
+    if len(change.scope) == change.staves:
+        del lengths[first : last + 1]
+    return change.settled(lengths)
 
 
 def clear_bars(document: Document, first: int, last: int, staff: int | None = None) -> TextEdit:
     """Make bars rests, on every staff or one.
 
     Raises:
-        EditError: If the bars are not written on their own.
+        EditError: If the text does not let the bars be emptied.
     """
-    bars = document.score.bars
-    edits: list[_Edit] = []
-    touched: set[int] = set()
-    for start, end, events in _bar_regions(document, first, last, staff):
-        mine = [
-            bar
-            for bar in bars[first : last + 1]
-            if any(bar.start <= event.onset < bar.end for event in events)
-        ]
-        rests = " ".join(f"{bar_rest(bar.length)} |" for bar in mine)
-        edits.append((start, end, rests))
-        touched.update(event.id for event in events)
-    return _settle(document, edits, touched, edits[0][0])
+    change = _Change.of(document, staff, first, last)
+    for stretch in change.stretches(first, last):
+        held = sorted({bar for _staff, bar in stretch.homes})
+        rests = " | ".join(bar_rest(change.bars[index].length) for index in held)
+        change.edits.append((stretch.start, stretch.end, rests))
+    for number in change.scope:
+        change.order[number][first : last + 1] = [None] * (last - first + 1)
+    return change.settled([bar.length for bar in change.bars])
 
 
-def _metre(document: Document, bar: Bar) -> Fraction:
-    """The full length of a bar of the metre where ``bar`` stands (a pickup is shorter)."""
-    time = document.score.time_at(bar.start)
-    return Fraction(time.numerator, time.denominator)
+def move_bars(
+    document: Document, first: int, last: int, to: int, staff: int | None = None
+) -> TextEdit:
+    """Move bars ``first`` to ``last`` (indices) so that the first of them becomes bar ``to``.
 
-
-def _main_voices(staff: Staff, bars: Sequence[Bar]) -> list[int]:
-    """The voices that run through the whole piece; failing that, the longest one."""
-    written = [n for n, v in enumerate(staff.voices) if any(e.span for e in v.events)]
-    if not written:
-        return []
-    whole = [
-        n
-        for n in written
-        if staff.voices[n].events[0].onset < bars[0].end
-        and staff.voices[n].events[-1].onset >= bars[-1].start
-    ]
-    return whole or [max(written, key=lambda n: len(staff.voices[n].events))]
-
-
-def _ends(document: Document, voice: Voice, index: int) -> list[int]:
-    """Where text may go on after the voice's music before bar ``index``, innermost first.
-
-    Right after the last note, and after each bar check or closing bracket that follows it.
-    """
-    start = document.score.bars[index].start if index < len(document.score.bars) else None
-    before: list[Event] = [
-        e for e in voice.events if e.span is not None and (start is None or e.onset < start)
-    ]
-    found = [max(e.span.end for e in before if e.span)]
-    for token in document.tokens:
-        if token.start < found[0] or token.kind is TokenKind.SPACE:
-            continue
-        if token.kind not in _CLOSERS:
-            break
-        found.append(token.end)
-    return found
-
-
-def _after_music(document: Document, home: tuple[int, int], index: int, rests: str) -> _Edit:
-    """The edit writing ``rests`` into a voice after its music before bar ``index``.
-
-    The outermost place that still writes into that voice is taken, so a rest goes after a
-    repeat that ends there, and never outside the voice's own music.
+    The bars between change places with them. What is written between bars, such as a change
+    of key or a repeat sign, stays where it is.
 
     Raises:
-        EditError: If no place writes into the voice.
+        EditError: If there is no such place, or the text does not let the bars move.
     """
-    staff, number = home
-    voice = document.score.staves[staff].voices[number]
-    for offset in reversed(_ends(document, voice, index)):
-        checked = document.text[:offset].rstrip().endswith("|")
-        words = f" {rests} |" if checked else f" | {rests}"
-        if index < len(document.score.bars) and not checked:
-            words += " |"
-        after = parse(document.text[:offset] + words + document.text[offset:]).score
-        if (
-            len(after.staves) == len(document.score.staves)
-            and number < len(after.staves[staff].voices)
-            and len(after.staves[staff].voices[number].events) > len(voice.events)
-        ):
-            return (offset, offset, words)
-    raise EditError(N_("A bar cannot be added here from the staff; write it in the text"))
+    change = _Change.of(document, staff, first, last)
+    count = last - first + 1
+    if to == first or not 0 <= to <= len(change.bars) - count:
+        raise EditError(N_("There is no place there to move the bars to"))
+    sequence = [i for i in range(len(change.bars)) if not first <= i <= last]
+    sequence[to:to] = range(first, last + 1)
+    moved = [index for index, source in enumerate(sequence) if index != source]
+    written = {index: change.stretches(index, index) for index in moved}
+    for index in moved:
+        taken = written[sequence[index]]
+        if len(taken) != len(written[index]):
+            raise EditError(_REFUSED)
+        for slot, source in zip(written[index], taken, strict=True):
+            piece = document.text[source.start : source.end]
+            change.edits.append((slot.start, slot.end, piece))
+    for number in change.scope:
+        change.order[number] = list(sequence)
+    lengths = [change.bars[source].length for source in sequence]
+    return change.settled(lengths)
 
 
-def _rest_at(document: Document, home: tuple[int, int], index: int) -> _Edit:
-    """The edit writing an empty bar into a voice before bar ``index``."""
-    bars = document.score.bars
-    if index:
-        return _after_music(document, home, index, bar_rest(_metre(document, bars[index - 1])))
-    if bars[0].length < _metre(document, bars[0]):
-        raise EditError(N_("No bar can go before the pickup; write it in the text"))
-    voice = document.score.staves[home[0]].voices[home[1]]
-    first = min((e.span for e in voice.events if e.span), key=lambda span: span.start)
-    return (first.start, first.start, f"{bar_rest(_metre(document, bars[0]))} | ")
+@dataclass
+class _Change:
+    """One edit of whole bars being put together."""
+
+    document: Document
+    places: Places
+    scope: tuple[int, ...]
+    order: _Order
+    edits: list[_Edit]
+    filled: set[int] = field(default_factory=set)
+    """The staves whose short last bar was made whole with a rest."""
+
+    @classmethod
+    def of(cls, document: Document, staff: int | None, first: int = 0, last: int = 0) -> _Change:
+        staves = len(document.score.staves)
+        bars = len(document.score.bars)
+        if not 0 <= first <= last < bars:
+            raise EditError(_NO_BAR)
+        scope = tuple(range(staves)) if staff is None else (staff,)
+        order: _Order = [list(range(bars)) for _ in range(staves)]
+        return cls(document, Places(document), scope, order, [])
+
+    @property
+    def bars(self) -> tuple[Bar, ...]:
+        return self.document.score.bars
+
+    @property
+    def staves(self) -> int:
+        return len(self.document.score.staves)
+
+    def metre(self, index: int) -> Fraction:
+        """The full length of a bar of the metre at a bar (a pickup is shorter)."""
+        time = self.document.score.time_at(self.bars[index].start)
+        return Fraction(time.numerator, time.denominator)
+
+    def stretches(self, first: int, last: int) -> list[Stretch]:
+        """Where the scoped staves write bars ``first`` to ``last``.
+
+        Raises:
+            EditError: If nothing there can be cut out of the text.
+        """
+
+        def wanted(home: tuple[int, int]) -> bool:
+            return home[0] in self.scope and first <= home[1] <= last
+
+        found = self.places.stretches(wanted)
+        if not found:
+            raise EditError(_REFUSED)
+        return found
+
+    def write(self, staff: int, bar: int, rests: list[str]) -> None:
+        """Write rests into a staff before a bar of it, in each of its voices there.
+
+        After a last bar shorter than its metre, the rest of that bar is written first.
+        """
+        text = self.document.text
+        last = len(self.bars) - 1
+        missing = self.metre(last) - self.bars[last].length if bar > last else Fraction(0)
+        for offset in self.places.boundary(staff, bar):
+            if bar <= last:
+                words = "".join(f"{rest} | " for rest in rests)
+            else:
+                checked = text[:offset].rstrip().endswith("|")
+                if missing > 0:
+                    words = f" {bar_rest(missing)} | " + " | ".join(rests) + " |"
+                else:
+                    words = (" " if checked else " | ") + " | ".join(rests) + " |"
+            if (offset, offset, words) not in self.edits:  # two staves may share their text
+                self.edits.append((offset, offset, words))
+        if missing > 0:
+            self.filled.add(staff)
+
+    def settled(self, lengths: list[Fraction]) -> TextEdit:
+        """The edit, once every bar holds what it should; refused if that cannot be had.
+
+        ``lengths`` are those of the bars wanted. An edit of one staff leaves the lengths
+        of the bars the score had as they were.
+        """
+        if not self.edits:
+            raise EditError(_REFUSED)
+        old = self.document
+        wanted = [
+            [None if source is None else _bar_events(old, number, source) for source in order]
+            for number, order in enumerate(self.order)
+        ]
+        focus = min(start for start, _end, _new in self.edits)
+        text = apply_edits(old.text, self.edits)
+        grown = {
+            (staff, self.order[staff].index(len(self.bars) - 1))
+            for staff in self.filled
+            if len(self.bars) - 1 in self.order[staff]
+        }
+        for _ in range(2 * len(self.edits) + SPARE_REPAIRS):
+            new = parse(text)
+            if len(new.score.staves) != self.staves or _errors(new) > _errors(old):
+                break
+            fixes = _next_repair(new, wanted, grown)
+            if fixes is None:
+                break
+            if not fixes:
+                if not self._grid_kept(new, lengths, {bar for _staff, bar in grown}):
+                    break
+                return one_edit(old.text, text, focus)
+            text = apply_edits(text, fixes)
+        raise EditError(_REFUSED)
+
+    def _grid_kept(self, new: Document, lengths: list[Fraction], grown: set[int]) -> bool:
+        """Whether the new score has the bars wanted, and as long as wanted.
+
+        An edit of one staff leaves the others holding the bars as they were.
+        """
+        found = [bar.length for bar in new.score.bars]
+        if len(found) != len(self.order[0]):
+            return False
+        if len(self.scope) < self.staves:
+            kept = len(self.bars) - 1
+            return found[:kept] == [bar.length for bar in self.bars][:kept]
+        whole = self.metre(len(self.bars) - 1)  # filled with rests, a short bar is whole
+        return found == [whole if i in grown else length for i, length in enumerate(lengths)]
 
 
-def _checked(document: Document, edits: list[_Edit], expected: int) -> TextEdit:
-    """The settled edit, refused unless the score then holds ``expected`` bars."""
-    if not edits:
-        raise EditError(N_("There is no music to add a bar to"))
-    edit = _settle(document, edits, set(), min(start for start, _end, _new in edits))
-    if len(parse(edit.apply(document.text)).score.bars) != expected:
-        raise EditError(N_("A bar cannot be added here from the staff; write it in the text"))
-    return edit
+def _bar_events(document: Document, staff: int, bar: int) -> list[_Placed]:
+    """The notes and rests of one bar of a staff, as written: each with its place in the bar."""
+    where = document.score.bars[bar]
+    found = [
+        (event.onset - where.start, event)
+        for voice in document.score.staves[staff].voices
+        for event in voice.events
+        if where.start <= event.onset < where.end
+    ]
+    return sorted(found, key=lambda item: item[1].span.start if item[1].span else -1)
+
+
+def _next_repair(
+    new: Document, wanted: list[list[list[_Placed] | None]], grown: set[tuple[int, int]]
+) -> list[_Edit] | None:
+    r"""How to mend the note written earliest among those that are not as wanted.
+
+    One at a time: in ``\relative`` mode what stands later depends on it. ``grown`` names
+    the bars, as staff and index, that may have gained rests, having been short before.
+    Returns an empty list when every bar holds what it should, and None when something
+    cannot be mended.
+    """
+    mends: list[tuple[int, _Edit]] = []
+    sound = True
+    for number, bars in enumerate(wanted):
+        for index, expected in enumerate(bars):
+            if index >= len(new.score.bars):
+                sound = False
+                break
+            found = _bar_events(new, number, index)
+            if _holds(found, expected, (number, index) in grown):
+                continue
+            sound = False
+            wrong = next(
+                (
+                    (got, want)
+                    for got, want in zip(found, expected or [], strict=False)
+                    if _shape(*got) != _shape(*want)
+                ),
+                None,
+            )
+            if wrong is not None and wrong[0][1].span is not None:
+                fix = _mend(new, wrong[0][1], wrong[1][1])
+                if fix is not None:
+                    mends.append((wrong[0][1].span.start, fix))
+            break
+    if sound:
+        return []
+    return [min(mends)[1]] if mends else None
+
+
+def _holds(found: list[_Placed], expected: list[_Placed] | None, grown: bool) -> bool:
+    """Whether a bar holds what it should: those notes and rests, or for None no note."""
+    if expected is None:
+        return all(event.kind is not EventKind.NOTE for _place, event in found)
+    extra = found[len(expected) :] if grown else []
+    kept = found[: len(found) - len(extra)]
+    return [_shape(*item) for item in kept] == [_shape(*item) for item in expected] and all(
+        event.kind is not EventKind.NOTE for _place, event in extra
+    )
+
+
+def _shape(place: Fraction, event: Event) -> tuple[object, ...]:
+    """What must stay the same about a note or rest of a bar."""
+    pitches = tuple(note.pitch for note in event.notes)
+    return place, event.kind, event.length, event.grace, pitches
+
+
+def _mend(new: Document, got: Event, want: Event) -> _Edit | None:
+    """Writing out the length or an octave a note lost with its surroundings; None if neither."""
+    syntax = new.syntax_of(got.id)
+    if syntax is None or got.kind is not want.kind or len(got.notes) != len(want.notes):
+        return None
+    if got.duration != want.duration:
+        if syntax.duration_span is not None or syntax.duration_at < 0:
+            return None
+        return syntax.duration_at, syntax.duration_at, duration_text(want.duration)
+    for written, was, now in zip(syntax.pitches, want.notes, got.notes, strict=False):
+        if was.pitch != now.pitch:
+            if (was.pitch.step, was.pitch.alter) != (now.pitch.step, now.pitch.alter):
+                return None
+            marks = written.marks + was.pitch.octave - now.pitch.octave
+            octaves = "'" * marks if marks > 0 else "," * -marks
+            return written.marks_span.start, written.marks_span.end, octaves
+    return None
+
+
+def _errors(document: Document) -> int:
+    return sum(item.severity is Severity.ERROR for item in document.diagnostics)
+
+
+def _past_check(text: str, offset: int) -> int:
+    """The offset after the bar check that follows ``offset``, or ``offset`` without one."""
+    rest = text[offset:]
+    gap = len(rest) - len(rest.lstrip(" \t"))
+    return offset + gap + 1 if rest[gap : gap + 1] == "|" else offset

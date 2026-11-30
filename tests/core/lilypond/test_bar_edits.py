@@ -1,9 +1,10 @@
-"""Bar tools (A6): duplicate and delete whole bars in every voice, as text edits."""
+"""Whole bars copied, taken out and moved, as text edits."""
 
 import pytest
 
 from euterpes.core.lilypond import parse
-from euterpes.core.lilypond.note_edits import EditError, delete_bars, duplicate_bars, move_bars
+from euterpes.core.lilypond.bar_edits import delete_bars, duplicate_bars, move_bars
+from euterpes.core.lilypond.note_edits import EditError
 
 
 def _pitches(text):
@@ -41,11 +42,31 @@ def test_bars_are_duplicated_in_every_staff_at_once():
     _bars_add_up(done)
 
 
+def test_a_bar_copied_on_one_staff_leaves_a_rest_at_the_end_of_the_other():
+    text = r"<< \new Staff { c'1 | d'1 } \new Staff { e1 | f1 } >>"
+    done = duplicate_bars(parse(text), 0, 0, 0).apply(text)
+    assert _pitches(done) == ["C4", "C4", "D4", "E3", "F3", "r"]
+
+
+def test_several_bars_are_copied_in_order():
+    text = r"\relative c' { c1 | d1 | e1 }"
+    done = duplicate_bars(parse(text), 0, 1).apply(text)
+    assert _pitches(done) == ["C4", "D4", "C4", "D4", "E4"]
+    _bars_add_up(done)
+
+
 def test_bars_are_deleted_and_the_notes_after_keep_their_octaves():
     text = r"\relative c' { c4 d e f | c''1 | g,,1 }"
     done = delete_bars(parse(text), 1, 1).apply(text)
     assert _pitches(done) == ["C4", "D4", "E4", "F4", "G3"]
     assert len(parse(done).score.bars) == 2
+
+
+def test_a_length_the_next_note_took_from_a_deleted_one_is_written_out():
+    text = r"{ c'1 | d'2 e' | f' g' }"
+    done = delete_bars(parse(text), 1, 1).apply(text)
+    assert _pitches(done) == ["C4", "F4", "G4"]
+    assert "f'2" in done
 
 
 def test_the_last_bars_are_kept():
@@ -58,9 +79,17 @@ def test_a_bar_moves_later_and_earlier_and_every_note_keeps_its_pitch():
     text = r"\relative c' { c4 d e f | g'1 | a,,1 }"
     later = move_bars(parse(text), 0, 0, 1).apply(text)
     assert _pitches(later) == ["G5", "C4", "D4", "E4", "F4", "A3"]
-    back = move_bars(parse(later), 1, 1, -1).apply(later)
+    back = move_bars(parse(later), 1, 1, 0).apply(later)
     assert _pitches(back) == _pitches(text)
     _bars_add_up(back)
+
+
+def test_bars_move_several_places_at_once():
+    text = r"\relative c' { c1 | d1 | e1 | f1 }"
+    done = move_bars(parse(text), 0, 0, 3).apply(text)
+    assert _pitches(done) == ["D4", "E4", "F4", "C4"]
+    pair = move_bars(parse(text), 2, 3, 0).apply(text)
+    assert _pitches(pair) == ["E4", "F4", "C4", "D4"]
 
 
 def test_bars_move_in_every_staff_and_not_past_the_ends():
@@ -68,9 +97,21 @@ def test_bars_move_in_every_staff_and_not_past_the_ends():
         r"\new PianoStaff << \new Staff \relative c' { c1 | d1 }"
         r" \new Staff \relative c { \clef bass e1 | f1 } >>"
     )
-    moved = move_bars(parse(text), 1, 1, -1).apply(text)
+    moved = move_bars(parse(text), 1, 1, 0).apply(text)
     assert _pitches(moved) == ["D4", "C4", "F3", "E3"]
+    for place in (-1, 2):
+        with pytest.raises(EditError):
+            move_bars(parse(text), 1, 1, place)
+
+
+def test_a_bar_in_two_voices_is_copied_whole():
+    text = r"{ << { c''2 d'' } \\ { e'1 } >> | f'1 }"
+    done = duplicate_bars(parse(text), 0, 0).apply(text)
+    assert sorted(_pitches(done)) == sorted(["C5", "D5", "E4", "C5", "D5", "E4", "F4"])
+    assert len(parse(done).score.bars) == 3
+
+
+def test_a_bar_that_cannot_be_cut_out_of_the_text_is_refused():
+    text = r"{ c'1 | R1*2 | d'1 }"  # one rest written for two bars: neither can go alone
     with pytest.raises(EditError):
-        move_bars(parse(text), 0, 0, -1)
-    with pytest.raises(EditError):
-        move_bars(parse(text), 1, 1, 1)
+        delete_bars(parse(text), 1, 1)

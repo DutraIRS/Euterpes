@@ -73,7 +73,7 @@ class EditError(ValueError):
     """An edit that cannot be made on the staff. The message is marked for translation."""
 
 
-def _apply(text: str, edits: list[_Edit]) -> str:
+def apply_edits(text: str, edits: list[_Edit]) -> str:
     """The text with the edits made.
 
     Edits at one place keep the order they were given in, except that octave marks go first:
@@ -107,7 +107,7 @@ def _touched(start: int, end: int, edits: list[_Edit]) -> bool:
     return any((s < end and start < e) if s != e else start < s < end for s, e, _new in edits)
 
 
-def _one_edit(old: str, new: str, focus: int) -> TextEdit:
+def one_edit(old: str, new: str, focus: int) -> TextEdit:
     """The smallest single replacement that turns ``old`` into ``new``."""
     start = 0
     limit = min(len(old), len(new))
@@ -129,10 +129,10 @@ def _settle(
     the music to select begins in the new text.
     """
     for _ in range(REPAIRS):
-        text = _apply(document.text, edits)
+        text = apply_edits(document.text, edits)
         repair = _repair(document, parse(text), edits, touched)
         if repair is None:
-            return _one_edit(document.text, text, _moved(focus, edits, before=False) + skip)
+            return one_edit(document.text, text, _moved(focus, edits, before=False) + skip)
         edits = [*edits, repair]
     raise EditError(N_("This change would move other notes; make it in the text instead"))
 
@@ -317,171 +317,6 @@ def move_in_time(document: Document, event_id: int, target_id: int) -> TextEdit:
         (target_span.start, target_syntax.duration_at, pitch),
     ]
     return _settle(document, edits, {event_id, target_id}, target_span.start)
-
-
-def _bar_regions(
-    document: Document, first: int, last: int, staff: int | None = None
-) -> list[tuple[int, int, list[Event]]]:
-    """Where each voice writes bars ``first`` to ``last`` (indices): start, end and events.
-
-    The end takes in a bar check ``|`` right after the music. A voice whose bars are not
-    written in one stretch of text on their own (notes of other bars or voices among them)
-    cannot be cut or copied as text. With ``staff``, only that staff's voices.
-
-    Raises:
-        EditError: If a voice's bars are not written in one stretch of their own.
-    """
-    bars = document.score.bars
-    if not 0 <= first <= last < len(bars):
-        raise EditError(N_("Select notes in the bars first"))
-    return [
-        (start, end, events)
-        for _s, _v, start, end, events in _voice_regions(document, first, last, staff)
-    ]
-
-
-def _voice_regions(
-    document: Document, first: int, last: int, staff: int | None = None
-) -> list[tuple[int, int, int, int, list[Event]]]:
-    """Where each voice writes bars ``first`` to ``last``: staff, voice, start, end, events.
-
-    With ``staff`` (an index into the score's staves), only that staff's voices are looked
-    at, so a bar tool scoped to one staff edits only its text (ADR 9 §6 amended).
-
-    Raises:
-        EditError: If a voice's bars are not written in one stretch of their own.
-    """
-    bars = document.score.bars
-    begin, finish = bars[first].start, bars[last].end
-    spans = [(e.span.start, e.span.end, e.id) for e in document.score.events() if e.span]
-    regions = []
-    for number, staff_item in enumerate(document.score.staves):
-        if staff is not None and number != staff:
-            continue
-        for voice_index, voice in enumerate(staff_item.voices):
-            events = [e for e in voice.events if begin <= e.onset < finish and e.span is not None]
-            if not events:
-                continue
-            start = min(e.span.start for e in events if e.span)
-            end = max(e.span.end for e in events if e.span)
-            mine = {e.id for e in events}
-            if any(start <= a < end and i not in mine for a, _b, i in spans):
-                raise EditError(
-                    N_("These bars are not written on their own; change them in the text")
-                )
-            rest = document.text[end:]
-            gap = len(rest) - len(rest.lstrip(" \t"))
-            if rest[gap : gap + 1] == "|":
-                end += gap + 1
-            regions.append((number, voice_index, start, end, events))
-    if not regions:
-        raise EditError(N_("Select notes in the bars first"))
-    return regions
-
-
-def duplicate_bars(document: Document, first: int, last: int, staff: int | None = None) -> TextEdit:
-    """Write bars ``first`` to ``last`` (indices) again after themselves (A6).
-
-    In relative mode the copy's first pitch is spelled again from the note before it, so the
-    copy sounds as the bars do. With ``staff``, only that staff's bars are written again
-    (ADR 9 §6 amended); the other staves keep their music where it was.
-
-    Raises:
-        EditError: If a voice's bars are not written in one stretch of their own.
-    """
-    edits: list[_Edit] = []
-    for start, end, events in _bar_regions(document, first, last, staff):
-        after = _last_reference(document, events, None)
-        edits.append((end, end, " " + _respelled(document, start, end, events, after)))
-    return _settle(document, edits, set(), edits[0][0], skip=1)
-
-
-def _respelled(
-    document: Document, start: int, end: int, events: list[Event], after: Pitch | None
-) -> str:
-    """The text of a stretch of bars with its first pitch spelled to follow ``after``."""
-    text = document.text[start:end]
-    opening = min(events, key=lambda e: e.span.start if e.span else 0)
-    syntax = document.syntax_of(opening.id)
-    if not opening.notes or syntax is None or not syntax.pitches:
-        return text
-    written = syntax.pitches[0]
-    spelled = _spelled(opening.notes[0].pitch, syntax, after)
-    return (
-        text[: written.name_span.start - start] + spelled + text[written.marks_span.end - start :]
-    )
-
-
-def _last_reference(
-    document: Document, events: list[Event], fallback: Pitch | None
-) -> Pitch | None:
-    """The pitch the note after these events is measured from, in relative mode."""
-    played = [e for e in events if e.kind is EventKind.NOTE and e.notes and e.span]
-    if not played:
-        return fallback
-    last = max(played, key=lambda e: e.span.start if e.span else 0)
-    syntax = document.syntax_of(last.id)
-    return _reference_after(last, syntax) if syntax else fallback
-
-
-def move_bars(
-    document: Document, first: int, last: int, step: int, staff: int | None = None
-) -> TextEdit:
-    """Move bars ``first`` to ``last`` (indices) one bar earlier (-1) or later (1).
-
-    On every staff, or with ``staff`` on that one alone.
-
-    They change places with the bar next to them, in every voice; each stretch's first pitch is
-    spelled again so both sound as before.
-
-    Raises:
-        EditError: If there is no bar on that side, or the bars are not written on their own.
-    """
-    bars = len(document.score.bars)
-    if step not in (-1, 1) or first + min(step, 0) < 0 or last + max(step, 0) >= bars:
-        raise EditError(N_("There is no bar on that side to change places with"))
-    left = (first - 1, first - 1) if step < 0 else (first, last)
-    right = (first, last) if step < 0 else (last + 1, last + 1)
-    edits: list[_Edit] = []
-    touched: set[int] = set()
-    pairs = zip(
-        _bar_regions(document, *left, staff),
-        _bar_regions(document, *right, staff),
-        strict=False,
-    )
-    for (l_start, l_end, l_events), (r_start, r_end, r_events) in pairs:
-        if l_end > r_start:
-            raise EditError(N_("These bars are not written on their own; edit the text"))
-        opening = min(l_events, key=lambda e: e.span.start if e.span else 0)
-        syntax = document.syntax_of(opening.id)
-        before = syntax.reference if syntax else None
-        right_text = _respelled(document, r_start, r_end, r_events, before)
-        after_right = _last_reference(document, r_events, before)
-        left_text = _respelled(document, l_start, l_end, l_events, after_right)
-        gap = document.text[l_end:r_start]
-        edits.append((l_start, r_end, right_text + gap + left_text))
-        touched.update(e.id for e in [*l_events, *r_events])
-    if not edits:
-        raise EditError(N_("Select notes in the bars first"))
-    return _settle(document, edits, touched, edits[0][0])
-
-
-def delete_bars(document: Document, first: int, last: int) -> TextEdit:
-    """Take bars ``first`` to ``last`` (indices) out of every voice (A6).
-
-    Raises:
-        EditError: If that is every bar, or a voice's bars are not written on their own.
-    """
-    if first == 0 and last >= len(document.score.bars) - 1:
-        raise EditError(N_("A score keeps at least one bar"))
-    edits: list[_Edit] = []
-    touched: set[int] = set()
-    for start, end, events in _bar_regions(document, first, last):
-        rest = document.text[end:]
-        end += len(rest) - len(rest.lstrip(" "))
-        edits.append((start, end, ""))
-        touched.update(e.id for e in events)
-    return _settle(document, edits, touched, edits[0][0])
 
 
 def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:
