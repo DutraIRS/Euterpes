@@ -41,6 +41,9 @@ LARGE_WIDTH = 48
 SMALL_ICON = 18
 """The height of the icon of a button with its name beside it, in pixels at 100 % scaling."""
 
+FINE_ICON = 22
+"""The icon of a small button whose drawing has fine parts, such as a magnifying glass."""
+
 ROWS = 3
 """The most rows of small tools in a group."""
 
@@ -74,13 +77,15 @@ class RibbonGroup(QFrame):
         self._row.addWidget(button)
         return button
 
-    def add_stack(self, buttons: Sequence[QToolButton]) -> None:
-        """Add small buttons with their names beside the icons, one under another."""
+    def add_stack(self, buttons: Sequence[QToolButton], icon: int | None = None) -> None:
+        """Add small buttons with their names beside the icons, one under another.
+
+        ``icon`` gives them square icons that large, for fine drawings that need the room.
+        """
         for button in buttons:
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            button.setIconSize(
-                QSize(button.iconSize().width() * SMALL_ICON // LARGE_ICON, SMALL_ICON)
-            )
+            width = button.iconSize().width() * SMALL_ICON // LARGE_ICON
+            button.setIconSize(QSize(icon, icon) if icon else QSize(width, SMALL_ICON))
             button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.add_rows(buttons)
 

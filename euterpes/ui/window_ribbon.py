@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication, QButtonGroup, QLabel, QMenu, QToolBu
 from euterpes.i18n import _
 from euterpes.ui import icons
 from euterpes.ui.editor import LilyPondEditor
-from euterpes.ui.ribbon import Ribbon, RibbonPage
+from euterpes.ui.ribbon import FINE_ICON, Ribbon, RibbonPage
 from euterpes.ui.score_view import SYMBOL_MIME
 from euterpes.ui.window_parts import Parts
 
@@ -244,7 +244,8 @@ class WindowRibbon:
                     lambda: editor.tool("chord"),
                     _("Click, then click a note and type a chord name like Am7"),
                 ),
-            ]
+            ],
+            icon=FINE_ICON,
         )
         titles = pages["score"].add_group(_("Titles"))
         titles.add_large(
@@ -348,7 +349,8 @@ class WindowRibbon:
                     lambda: window.display.zoom(1.15),
                     _("Larger (Ctrl++)"),
                 ),
-            ]
+            ],
+            icon=FINE_ICON,
         )
         shown = page.add_group(_("Show the score"))
         modes = QButtonGroup(window)

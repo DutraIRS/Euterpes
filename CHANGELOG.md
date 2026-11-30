@@ -122,6 +122,7 @@ All notable changes to Euterpes are documented here. The format follows
   a dashed *cresc.* or *dim.* line is no longer a row of tenuto marks; no part is named
   "Voice"; and the engine's notes about files on this computer stay out of the score.
 - **Large ribbon buttons show their whole name**: *Add instrument* was cut in the middle.
+- **Bigger ribbon icons** for Lyrics, Chord and the two zoom buttons.
 - **Titles of scanned orchestral scores.** Where a PDF holds its words as text, they replace
   the engine's guesses; a composer after *von* or *by* and a catalogue number after the
   composer's name are told apart; *Violino 11* is read as *Violino II*.

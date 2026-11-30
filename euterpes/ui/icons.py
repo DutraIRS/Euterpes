@@ -13,7 +13,17 @@ from collections.abc import Callable
 from functools import cache
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontDatabase,
+    QFontMetrics,
+    QIcon,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtSvg import QSvgRenderer
 
 from euterpes.paths import resource_path
@@ -241,6 +251,11 @@ def _chord(painter: QPainter, size: int) -> None:
     font.setBold(True)
     painter.setFont(font)
     painter.setPen(painter.pen().color())
+    wide = QFontMetrics(font).horizontalAdvance("Am7")
+    if wide > size:  # narrowed to the box, not cut at its edges
+        painter.translate(size / 2, 0)
+        painter.scale(size / wide, 1)
+        painter.translate(-size / 2, 0)
     painter.drawText(
         QRect(-size, 0, size * 3, size),
         Qt.AlignmentFlag.AlignCenter,
