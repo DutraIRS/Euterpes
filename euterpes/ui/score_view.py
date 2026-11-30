@@ -18,11 +18,9 @@ it is drawn whatever the mode.
 
 from __future__ import annotations
 
-import math
 import time
-from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from fractions import Fraction
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QUrl, Signal
@@ -34,14 +32,11 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
-    QFont,
     QFontDatabase,
     QKeyEvent,
-    QLinearGradient,
     QMouseEvent,
     QPainter,
     QPaintEvent,
-    QPen,
     QPixmap,
     QResizeEvent,
     QWheelEvent,
@@ -52,7 +47,6 @@ from euterpes import settings
 from euterpes.core import note_colours
 from euterpes.core.engraving import (
     Anchor,
-    Box,
     CursorPlace,
     Layout,
     LayoutOptions,
@@ -64,29 +58,21 @@ from euterpes.core.engraving import (
     layout_score,
     pinned_signs,
 )
-from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE, y_of
-from euterpes.core.model import Event, GroupKind, Score
+from euterpes.core.model import Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
-from euterpes.ui import bar_handles, burst_effects, theme
+from euterpes.ui import bar_handles, score_overlays, score_panes, theme
 from euterpes.ui.practice_display import PracticeDisplay
-from euterpes.ui.score_painter import (
-    Colours,
-    ScorePainter,
-    Shake,
-    page_breaks,
-    picture_ratio,
-    text_width,
-)
+from euterpes.ui.score_drag import NoteDrag, drag_target
+from euterpes.ui.score_keys import key_command, page_step
+from euterpes.ui.score_painter import Colours, ScorePainter, Shake, picture_ratio, text_width
+from euterpes.ui.score_panes import SHEET_GAP, Pane, Paper
 
 BAND_MINIMUM = 6
 """How far the mouse must move, in pixels, for a drag on the bare staff to be a rectangle."""
 
 SYMBOL_MIME = "application/x-euterpes-symbol"
 """The kind of data a palette symbol is dragged as."""
-
-SHEET_GAP = 18.0
-"""The desk showing around and between the sheets of page mode, in pixels."""
 
 FIT_MARGIN_SPACES = 2.5
 """The least rim of a sheet that fits the window, in staff spaces."""
@@ -100,21 +86,8 @@ STAFF_SPACE_MM = 1.75
 REVEAL_MARGIN = 24
 """Room kept above something scrolled into view, in pixels."""
 
-LEDGER_REACH = 14
-"""How far from the middle line a dragged note may go, in half spaces: five ledger lines."""
-
-BOUNCE_SPACES = 2.2
-"""How high the bouncing cursor rises between two notes, in staff spaces."""
-
-FOLLOW_TOP = 12.0
-SHIFT_MINIMUM = 1.5
-"""How far sideways, in staff spaces, a drag must go to move a note to another beat."""
 HAND_SCROLL_HOLD = 4.0
 """Seconds a hand scroll keeps playback from moving the view, unless the cursor comes back."""
-"""Follow mode: the least room above the line, in pixels, when the view cannot centre it."""
-
-BURST_HEAD = 0.9
-"""The least radius a note's burst starts from, in staff spaces: big enough to see."""
 
 _VERDICT_COLOURS = {
     Verdict.CORRECT: "success",
@@ -124,47 +97,12 @@ _VERDICT_COLOURS = {
     Verdict.MISSED: "missed",
 }
 
-_EVERYWHERE = QRectF(-1e7, -1e7, 2e7, 2e7)
-
 
 def load_music_font() -> str:
     """Register the bundled Bravura font with Qt and return its family name."""
     font_id = QFontDatabase.addApplicationFont(str(resource_path("fonts", "Bravura.otf")))
     families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
     return families[0] if families else "Bravura"
-
-
-@dataclass(frozen=True, slots=True)
-class _Pane:
-    """Some lines of the layout, moved into place in the view.
-
-    Attributes:
-        systems: The lines of music it shows.
-        header: Whether the title and composer are drawn in it.
-        dx: What is added to the x of a layout pixel to place it in the view.
-        dy: What is added to the y of a layout pixel.
-        clip: Where it may paint, in pixels of the view: exactly its own lines.
-        sheet: The paper drawn behind it, in pixels of the view, or None.
-        top: The highest layout y it shows, in staff spaces.
-        bottom: The lowest layout y it shows, in staff spaces.
-    """
-
-    systems: tuple[System, ...]
-    header: bool
-    dx: float
-    dy: float
-    clip: QRectF
-    sheet: QRectF | None
-    top: float
-    bottom: float
-
-    def to_layout(self, point: QPointF, zoom: float) -> tuple[float, float]:
-        """The layout point, in staff spaces, under a point of the view."""
-        return (point.x() - self.dx) / zoom, (point.y() - self.dy) / zoom
-
-    def holds(self, system_index: int) -> bool:
-        """Whether the line of this index is drawn in this pane."""
-        return any(system.index == system_index for system in self.systems)
 
 
 class ScoreView(QWidget):
@@ -217,31 +155,26 @@ class ScoreView(QWidget):
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
         self._layout: Layout | None = None
-        self._panes: tuple[_Pane, ...] = ()
         self._zoom = 9.0
         self._spacing = Spacing.ENGRAVED
-        self._cursor: Fraction | None = None
-        self._cursor_style: str = "bar"
-        self._cursor_size = 100
-        self._cursor_emoji: str = "🎵"
-        self._selected: frozenset[int] = frozenset()
-        self._awaited: frozenset[int] = frozenset()
-        self._marks: Mapping[int, Verdict] = {}
-        self._reading_aids = (False, False)
-        """Whether sharps and flats, and whether note names, are coloured."""
-        self._note_colours: dict[tuple[int, int], QColor] = {}
-        self._note_event_colours: dict[int, QColor] = {}
-        self._drag: _Drag | None = None
-        self._band: tuple[QPointF, QPointF, bool, bool] | None = None
-        self._pan: tuple[QPointF, int, int] | None = None
-        """Where the middle button was pressed, on the screen, and the scroll bars then."""
-        self._on_link = False
-        """Whether the mouse rests on a link, showing the pointing hand."""
-        self.setMouseTracking(True)  # to show the hand over a link without a button held
-        self._hover: frozenset[int] = frozenset()
-        self._loop: tuple[Fraction, Fraction] | None = None
-        self._bars: tuple[int, int] | None = None
-        self._bar_drag: bar_handles.BarDrag | None = None
+        self._watched: QWidget | None = None
+        self._hand_scrolled: float | None = None
+        """When the view was last scrolled by hand (wheel, scroll bar, middle button)."""
+        self.clock: Callable[[], float] = time.monotonic
+        self.practice = PracticeDisplay()
+        """The shadow, pulse and duration bars shown while practicing."""
+        self._init_arrangement()
+        self._init_highlights()
+        self._init_mouse()
+        self._init_askers()
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        self.setAcceptDrops(True)
+        self.setMinimumWidth(320)
+
+    def _init_arrangement(self) -> None:
+        """How the lines are placed: the panes, the paper and what follow mode holds."""
+        self._panes: tuple[Pane, ...] = ()
         self._page_mode = False
         self._pages: list[list[System]] = []
         self._page_width = 0.0
@@ -254,12 +187,38 @@ class ScoreView(QWidget):
         self._title_gaps = (1.2, 0.6)
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
-        self._watched: QWidget | None = None
-        self._hand_scrolled: float | None = None
-        """When the view was last scrolled by hand (wheel, scroll bar, middle button)."""
-        self.clock: Callable[[], float] = time.monotonic
-        self.practice = PracticeDisplay()
-        """The shadow, pulse and duration bars shown while practicing."""
+
+    def _init_highlights(self) -> None:
+        """What is shown on the music: the cursor, selection, marks, colours and shading."""
+        self._cursor: Fraction | None = None
+        self._cursor_style: str = "bar"
+        self._cursor_size = 100
+        self._cursor_emoji: str = "🎵"
+        self._selected: frozenset[int] = frozenset()
+        self._awaited: frozenset[int] = frozenset()
+        self._marks: Mapping[int, Verdict] = {}
+        self._reading_aids = (False, False)
+        """Whether sharps and flats, and whether note names, are coloured."""
+        self._note_colours: dict[tuple[int, int], QColor] = {}
+        self._note_event_colours: dict[int, QColor] = {}
+        self._hover: frozenset[int] = frozenset()
+        self._loop: tuple[Fraction, Fraction] | None = None
+
+    def _init_mouse(self) -> None:
+        """What the mouse is in the middle of doing."""
+        self._drag: NoteDrag | None = None
+        self._band: tuple[QPointF, QPointF, bool, bool] | None = None
+        self._pan: tuple[QPointF, int, int] | None = None
+        """Where the middle button was pressed, on the screen, and the scroll bars then."""
+        self._on_link = False
+        """Whether the mouse rests on a link, showing the pointing hand."""
+        self._bars: tuple[int, int] | None = None
+        self._bar_drag: bar_handles.BarDrag | None = None
+        self._pointer_at: QPointF | None = None
+        self.setMouseTracking(True)  # to show the hand over a link without a button held
+
+    def _init_askers(self) -> None:
+        """What the view asks of whoever arms the tools; by default nothing is armed."""
         self.key_sink: QWidget | None = None
         """A widget that takes the keys instead of the score, such as the piano while practicing."""
         self.writes_on_rests: Callable[[], bool] = lambda: False
@@ -276,11 +235,6 @@ class ScoreView(QWidget):
         """Whether a span tool holds an anchor: the cross pointer shows it waits (ADR 9 §4)."""
         self.pointer_miniature: Callable[[float], QPixmap | None] | None = None
         """The armed tool's icon carried at the pointer, by the screen's scale; None disarmed."""
-        self._pointer_at: QPointF | None = None
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.setAcceptDrops(True)
-        self.setMinimumWidth(320)
 
     # What to show ----------------------------------------------------------------------------
 
@@ -494,7 +448,7 @@ class ScoreView(QWidget):
     def cursor_rect(self) -> QRectF | None:
         """Where the cursor is drawn, in pixels of the view, for scrolling it into view."""
         place = self._cursor_place()
-        pane = self._pane_of(place.system) if place is not None else None
+        pane = score_panes.pane_of(self._panes, place.system) if place is not None else None
         if place is None or pane is None:
             return None
         z = self._zoom
@@ -547,7 +501,7 @@ class ScoreView(QWidget):
         if rect.top() < bar.value() or rect.bottom() > bar.value() + height:
             margin = min(REVEAL_MARGIN, max((height - rect.height()) / 2, 0.0))
             target = rect.top() - margin
-            sheet = self._sheet_holding(rect)
+            sheet = score_panes.sheet_holding(self._panes, rect)
             if sheet is not None and sheet.height() + SHEET_GAP <= height:
                 target = sheet.top() - SHEET_GAP / 2
             bar.setValue(int(target))
@@ -583,12 +537,6 @@ class ScoreView(QWidget):
         viewport = area.viewport()
         return QRectF(across, down, viewport.width(), viewport.height()).contains(rect)
 
-    def _sheet_holding(self, rect: QRectF) -> QRectF | None:
-        for pane in self._panes:
-            if pane.sheet is not None and pane.sheet.contains(rect.center()):
-                return pane.sheet
-        return None
-
     def _scroll_area(self) -> QAbstractScrollArea | None:
         """The scroll area the view sits in, if any."""
         widget = self.parentWidget()
@@ -606,25 +554,11 @@ class ScoreView(QWidget):
             return None
         return self._layout.cursor(self._cursor)
 
-    def _pane_of(self, system_index: int) -> _Pane | None:
-        return next((pane for pane in self._panes if pane.holds(system_index)), None)
-
-    def _pane_at(self, point: QPointF) -> _Pane | None:
-        """The pane under a point, or the nearest one."""
-        best: tuple[float, _Pane] | None = None
-        for pane in self._panes:
-            if pane.clip.contains(point):
-                return pane
-            distance = max(pane.clip.top() - point.y(), point.y() - pane.clip.bottom(), 0.0)
-            if best is None or distance < best[0]:
-                best = (distance, pane)
-        return best[1] if best else None
-
     def _to_layout(self, point: QPointF) -> tuple[float, float] | None:
         """The layout point under a point of the view, in staff spaces; None off the music."""
         if self._follow and self._x_shift > 0 and point.x() < self._pinned[1] * self._zoom:
             return None  # the held signs cover the music sliding under them
-        pane = self._pane_at(point)
+        pane = score_panes.pane_at(self._panes, point)
         return pane.to_layout(point, self._zoom) if pane is not None else None
 
     # Layout -------------------------------------------------------------------------------
@@ -722,9 +656,7 @@ class ScoreView(QWidget):
             self._recentre_follow()
         else:
             self._pages = []
-            self._panes = (
-                _Pane(self._layout.systems, True, 0.0, 0.0, _EVERYWHERE, None, -1e6, 1e6),
-            )
+            self._panes = (score_panes.scroll_pane(self._layout),)
             self.setMinimumSize(320, int(self._layout.height * self._zoom) + 24)
         self.page_changed.emit()
         self.update()
@@ -732,30 +664,12 @@ class ScoreView(QWidget):
     def _arrange_pages(self) -> None:
         """Stack the sheets down the view, each with the lines that fit on it."""
         assert self._layout is not None
-        z = self._zoom
         width, height = self._sheet()
-        margin = self.sheet_margin()
-        self._pages = page_breaks(self._layout, height - 2 * margin)
-        sheet_width = width * z
-        wide = int(sheet_width + 2 * SHEET_GAP) if self._fixed_paper() else 320
-        left = max((max(self.width(), wide) - sheet_width) / 2, SHEET_GAP)
-        layout_left = min((s.left for s in self._layout.systems), default=0.0)
-        panes = []
-        y = SHEET_GAP
-        for index, systems in enumerate(self._pages):
-            top = 0.0 if index == 0 or not systems else systems[0].top - 1.0
-            bottom = systems[-1].bottom + 0.5 if systems else top + height - 2 * margin
-            # A line taller than the sheet's room (a big score on a small window) stretches
-            # its sheet: a line is never cut, and the view scrolls over it.
-            content = (systems[-1].bottom if systems else top) - top
-            sheet = QRectF(left, y, sheet_width, max(height, content + 2 * margin) * z)
-            dx = left + (margin - layout_left) * z
-            dy = sheet.top() + margin * z - top * z
-            clip = QRectF(sheet.left(), top * z + dy, sheet_width, (bottom - top) * z)
-            panes.append(_Pane(tuple(systems), index == 0, dx, dy, clip, sheet, top, bottom))
-            y = sheet.bottom() + SHEET_GAP
-        self._panes = tuple(panes)
-        self.setMinimumSize(wide, int(y))
+        paper = Paper(width, height, self.sheet_margin(), self._fixed_paper())
+        self._pages, self._panes, room = score_panes.sheet_panes(
+            self._layout, paper, self._zoom, self.width()
+        )
+        self.setMinimumSize(room)
 
     def _recentre_follow(self) -> None:
         """Slide the endless line so the cursor stands at the anchor, and hold the signs."""
@@ -772,13 +686,7 @@ class ScoreView(QWidget):
                 self._pinned_bar = index
         shift = max(place.x - self.follow_anchor() / self._zoom, 0.0) if place else 0.0
         self._x_shift = shift
-        top, bottom = (system.top, system.bottom) if system is not None else (0.0, 0.0)
-        z = self._zoom
-        # The one line rides the middle of the view, as the track of a rhythm game does.
-        dy = max(self.height() / 2 - (top + bottom) / 2 * z, FOLLOW_TOP - top * z)
-        self._panes = (
-            _Pane(self._layout.systems, False, -shift * z, dy, _EVERYWHERE, None, top, bottom),
-        )
+        self._panes = (score_panes.follow_pane(self._layout, shift, self._zoom, self.height()),)
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
         """Lay the score out again when the room for a line changes, else place it again."""
@@ -881,9 +789,7 @@ class ScoreView(QWidget):
         size = QPointF(pixmap.width(), pixmap.height()) / pixmap.devicePixelRatio()
         painter.drawPixmap(self._pointer_at - size / 2, pixmap)
 
-    def _paint_pane(
-        self, painter: QPainter, pane: _Pane, exposed: QRectF, colours: Colours
-    ) -> None:
+    def _paint_pane(self, painter: QPainter, pane: Pane, exposed: QRectF, colours: Colours) -> None:
         assert self._layout is not None
         z = self._zoom
         if pane.sheet is not None:
@@ -905,47 +811,32 @@ class ScoreView(QWidget):
         if place is not None and pane.holds(place.system):
             self._paint_cursor(painter, place)
         if self._drag is not None and self._drag.pane is pane:
-            self._paint_ghost(painter)
+            score_overlays.paint_ghost(painter, self._layout, z, self._drag, self._selected)
         if self.bar_armed():
             shown = [h for h in self._bar_handles() if pane.holds(h.system)]
             accent = QColor(theme.score_theme().accent)
             bar_handles.paint(painter, shown, z, accent, colours.paper)
         painter.restore()
-        self._paint_effects(painter, pane)
+        view = QRectF(self.rect())
+        score_overlays.paint_bursts(painter, self._layout, z, pane, self.practice, view)
 
     def _paint_pinned(self, painter: QPainter, colours: Colours) -> None:
         """Follow mode: hold the clefs, keys and time still at the left over the moving bars."""
         items, right = self._pinned
         if not self._follow or self._x_shift <= 0 or not items:
             return
-        z = self._zoom
-        edge = right * z
-        painter.fillRect(QRectF(0.0, 0.0, edge, self.height()), colours.paper)
-        fade = QLinearGradient(edge, 0.0, edge + 1.5 * z, 0.0)
-        fade.setColorAt(0.0, colours.paper)
-        clear = QColor(colours.paper)
-        clear.setAlpha(0)
-        fade.setColorAt(1.0, clear)
-        painter.fillRect(QRectF(edge, 0.0, 1.5 * z, self.height()), fade)
-        painter.save()
-        painter.translate(0.0, self._panes[0].dy if self._panes else 0.0)
-        for item in items:
-            self._painter.primitive(painter, item, z, colours)
-        painter.restore()
+        dy = self._panes[0].dy if self._panes else 0.0
+        held = score_overlays.HeldSigns(items, right, dy)
+        score_overlays.paint_held_signs(
+            painter, self._painter, held, self._zoom, self.height(), colours
+        )
 
-    def _paint_loop(self, painter: QPainter, pane: _Pane) -> None:
+    def _paint_loop(self, painter: QPainter, pane: Pane) -> None:
         """A translucent band behind the bars that are repeated."""
         shown = self._shown_loop()
         if shown is None or self._layout is None:
             return
-        fill = QColor(theme.score_theme().accent)
-        fill.setAlpha(40)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(fill)
-        z = self._zoom
-        for left, top, right, bottom in self._layout.bands(*shown):
-            if bottom >= pane.top and top <= pane.bottom:
-                painter.drawRect(QRectF(left * z, top * z, (right - left) * z, (bottom - top) * z))
+        score_overlays.paint_loop(painter, self._layout, self._zoom, pane, shown)
 
     def _shown_loop(self) -> tuple[Fraction, Fraction] | None:
         """The region shaded now.
@@ -964,176 +855,18 @@ class ScoreView(QWidget):
 
     def _paint_band(self, painter: QPainter) -> None:
         """The rectangle being dragged to select notes."""
-        if self._band is None:
-            return
-        rect = QRectF(self._band[0], self._band[1]).normalized()
-        fill = QColor(theme.score_theme().accent)
-        fill.setAlpha(45)
-        painter.setPen(QPen(theme.score_theme().q("accent"), 1.2))
-        painter.setBrush(fill)
-        painter.drawRect(rect)
-
-    def _paint_ghost(self, painter: QPainter) -> None:
-        """Every note being dragged, where it would land, with the ledger lines it would need."""
-        drag = self._drag
-        if drag is None or self._layout is None:
-            return
-        if drag.cross is not None:
-            self._paint_crossing_ghost(painter, drag)
-            return
-        if not drag.steps:
-            return
-        moving = (
-            self._selected
-            if drag.event_id in self._selected and len(self._selected) > 1
-            else frozenset({drag.event_id})
-        )
-        for box, event_id, note in self._layout.targets:
-            if event_id not in moving or note is None:
-                continue
-            if len(moving) == 1 and note != drag.note:
-                continue
-            top = self._staff_top_of(box)
-            if top is None:
-                continue
-            middle = (box.top + box.bottom) / 2
-            position = round((top + 2.0 - middle) * 2) + drag.steps
-            self._ghost_head(painter, box, top, position)
-
-    def _staff_top_of(self, box: Box) -> float | None:
-        """The top line of the staff a head's box sits on, in staff spaces."""
-        assert self._layout is not None
-        middle = (box.top + box.bottom) / 2
-        system = next(
-            (s for s in self._layout.systems if s.top - 6 <= middle <= s.bottom + 6), None
-        )
-        if system is None or not system.staff_tops:
-            return None
-        return min(system.staff_tops, key=lambda top: abs(top + 2.0 - middle))
-
-    def _ghost_head(self, painter: QPainter, box: Box, top: float, position: int) -> None:
-        """A see-through head at a staff position, and its ledger lines beyond the staff."""
-        z = self._zoom
-        colour = QColor(theme.score_theme().accent)
-        colour.setAlpha(150)
-        y = y_of(position, top)
-        height = box.bottom - box.top
-        width = box.right - box.left
-        painter.setPen(QPen(colour, max(z * 0.12, 1.2)))
-        outside = range(-6, position - 1, -2) if position <= -6 else range(6, position + 1, 2)
-        for line in outside if abs(position) >= 6 else ():
-            ledger = y_of(line, top) * z
-            painter.drawLine(
-                QPointF((box.left - 0.35) * z, ledger), QPointF((box.right + 0.35) * z, ledger)
-            )
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(colour)
-        painter.drawEllipse(QRectF(box.left * z, (y - height / 2) * z, width * z, height * z))
-
-    def _target_box(self, drag: _Drag) -> Box | None:
-        """The box of the head being dragged."""
-        assert self._layout is not None
-        return next(
-            (
-                b
-                for b, event_id, note in self._layout.targets
-                if (event_id, note) == (drag.event_id, drag.note)
-            ),
-            None,
-        )
-
-    def _paint_crossing_ghost(self, painter: QPainter, drag: _Drag) -> None:
-        """The head of a note going to its other staff, drawn there at the pitch it lands on."""
-        assert self._layout is not None
-        box = self._target_box(drag)
-        if box is None:
-            return
-        system = self._layout.systems[drag.system]
-        row = next(
-            (i for i, n in enumerate(system.staff_numbers) if n == drag.cross),
-            None,
-        )
-        if row is None:
-            return
-        self._ghost_head(painter, box, system.staff_tops[row], drag.landing)
+        if self._band is not None:
+            score_overlays.paint_selection_rectangle(painter, self._band[0], self._band[1])
 
     def _bounce(self, place: CursorPlace) -> float:
         """How high the bouncing cursor is, from 0 on a note's onset to 1 between two notes."""
         if self._layout is None or self._cursor is None:
             return 0.0
-        stops = [stop.position for stop in self._layout.systems[place.system].stops]
-        at = bisect_right(stops, self._cursor) - 1
-        if at < 0 or at + 1 >= len(stops):
-            return 0.0
-        span = stops[at + 1] - stops[at]
-        share = float((self._cursor - stops[at]) / span) if span else 0.0
-        return math.sin(math.pi * share)
+        return score_overlays.bounce(self._layout, self._cursor, place)
 
     def _paint_cursor(self, painter: QPainter, place: CursorPlace) -> None:
-        z = self._zoom
-        x = place.x * z
-        top = place.top * z
-        bottom = place.bottom * z
-        colour = QColor(theme.score_theme().cursor)
-        style = self._cursor_style
-        size = self._cursor_size / 100.0
-        if style == "dot":
-            colour.setAlpha(220)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(colour)
-            painter.drawEllipse(QPointF(x, top + 0.6 * z), 0.45 * z * size, 0.45 * z * size)
-        elif style == "bounce":
-            # The ball lands on each note as it sounds and arcs up between two notes.
-            lift = self._bounce(place) * BOUNCE_SPACES * z
-            colour.setAlpha(225)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(colour)
-            painter.drawEllipse(QPointF(x, top + 0.6 * z - lift), 0.5 * z * size, 0.5 * z * size)
-        elif style in ("emoji", "bounce_emoji"):
-            lift = self._bounce(place) * BOUNCE_SPACES * z if style == "bounce_emoji" else 0.0
-            font = QFont()
-            font.setPixelSize(max(int(2.2 * z * size), 12))
-            painter.setFont(font)
-            painter.setPen(colour)
-            painter.drawText(
-                QRectF(
-                    x - 1.5 * z * size, top - 2.2 * z * size - lift, 3.0 * z * size, 2.6 * z * size
-                ),
-                Qt.AlignmentFlag.AlignCenter,
-                self._cursor_emoji,
-            )
-        else:  # "bar"
-            colour.setAlpha(210)
-            painter.setPen(QPen(colour, 2.5))
-            painter.drawLine(QPointF(x, top), QPointF(x, bottom))
-
-    def _paint_effects(self, painter: QPainter, pane: _Pane) -> None:
-        """Burst the notes just hit, every chosen effect at once, free to fly past the lines.
-
-        They are clipped to the sheet in page mode and to the view otherwise, not to the
-        pane's lines, and drawn only by the pane whose lines hold the note.
-        """
-        bursts = self.practice.bursts()
-        if not bursts or self._layout is None:
-            return
-        z = self._zoom
-        palette = theme.score_theme()
-        painter.save()
-        painter.setClipRect(pane.sheet if pane.sheet is not None else QRectF(self.rect()))
-        painter.translate(pane.dx, pane.dy)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        for event_id, progress, role in bursts:
-            box = self._layout.boxes.get(event_id)
-            if box is None or not pane.top <= (box.top + box.bottom) / 2 <= pane.bottom:
-                continue
-            cx = (box.left + box.right) / 2 * z
-            cy = (box.top + box.bottom) / 2 * z
-            radius = max((box.right - box.left) / 2, BURST_HEAD) * z
-            burst = burst_effects.Burst(
-                QPointF(cx, cy), radius, progress, QColor(palette.q(role)), event_id
-            )
-            burst_effects.paint(painter, self.practice.effects, burst)
-        painter.restore()
+        look = score_overlays.CursorLook(self._cursor_style, self._cursor_size, self._cursor_emoji)
+        score_overlays.paint_cursor(painter, place, self._zoom, look, self._bounce(place))
 
     def _bar_under(self, point: QPointF) -> int | None:
         """The index of the bar under a point of the view, or None off the music."""
@@ -1296,14 +1029,14 @@ class ScoreView(QWidget):
             self.note_clicked.emit(hit.event_id)
             self.note_pressed.emit(hit.event_id, -1 if hit.note is None else hit.note)
             place = self._layout.place_at(x, y)
-            self._drag = _Drag(
+            self._drag = NoteDrag(
                 hit.event_id,
                 hit.note,
                 event.position().y(),
                 start_x=event.position().x(),
                 system=place.system if place else -1,
                 staff=place.staff if place else -1,
-                pane=self._pane_at(event.position()),
+                pane=score_panes.pane_at(self._panes, event.position()),
             )
         elif hit is not None:
             self.note_clicked.emit(hit.event_id)
@@ -1346,7 +1079,8 @@ class ScoreView(QWidget):
             return
         steps = round((drag.start_y - event.position().y()) / (self._zoom / 2))
         drag.ghost_y = event.position().y()
-        cross, steps = self._drag_target(drag, steps)
+        assert self._score is not None and self._layout is not None
+        cross, steps = drag_target(self._score, self._layout, drag, steps, self._selected)
         if steps != drag.steps or cross != drag.cross:
             drag.steps = steps
             drag.cross = cross
@@ -1438,56 +1172,6 @@ class ScoreView(QWidget):
         self.note_hand_scroll()
         self.page_changed.emit()
 
-    def _drag_target(self, drag: _Drag, steps: int) -> tuple[int | None, int]:
-        """Where a dragged note lands: the other staff of its instrument or None, and its steps.
-
-        The pitch follows the mouse a step at a time. Once another staff under the same brace
-        (a piano's two hands) shows that pitch with fewer ledger lines than the note's own, the
-        note goes there, as written music would have it. No staff takes it further than five
-        ledger lines. Several notes dragged together stay on their staves.
-        """
-        event = self._event_of(drag.event_id)
-        if event is None or drag.note is None or drag.note >= len(event.notes):
-            return None, steps
-        if drag.event_id in self._selected and len(self._selected) > 1:
-            return None, steps
-        assert self._score is not None
-        staves = {staff.number: staff for staff in self._score.staves}
-        if drag.staff not in staves:
-            return None, steps
-        target = event.notes[drag.note].pitch.diatonic + steps
-
-        def middle(number: int) -> int:
-            return MIDDLE_LINE[staves[number].clef_at(event.onset)]
-
-        def ledgers(number: int) -> int:
-            return max(abs(target - middle(number)) - TOP_LINE, 0)
-
-        family = self._braced_with(drag.staff, drag.system)
-        best = min(family, key=lambda number: (ledgers(number), number != drag.staff))
-        position = target - middle(best)
-        reached = min(max(position, -LEDGER_REACH), LEDGER_REACH)
-        drag.landing = reached
-        return (best if best != drag.staff else None), steps + reached - position
-
-    def _braced_with(self, staff: int, system: int) -> list[int]:
-        """The staves of the line under the same brace as ``staff``; itself when unbraced."""
-        assert self._score is not None and self._layout is not None
-        shown = (
-            self._layout.systems[system].staff_numbers
-            if 0 <= system < len(self._layout.systems)
-            else ()
-        )
-        for group in self._score.groups:
-            if group.kind is GroupKind.BRACE and staff in group.staves:
-                return [number for number in group.staves if number in shown] or [staff]
-        return [staff]
-
-    def _event_of(self, event_id: int) -> Event | None:
-        if self._score is None:
-            return None
-        return next((e for e in self._score.events() if e.id == event_id), None)
-
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Let go: finish a dragged note, a rectangle, or a click on the bare staff."""
         if event.button() is Qt.MouseButton.MiddleButton:
@@ -1517,16 +1201,9 @@ class ScoreView(QWidget):
             self.update()
             self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
 
-    def _shifted(self, drag: _Drag, end: QPointF) -> bool:
-        """A drag mostly sideways, of more than a note's width: move the note in time (A19).
-
-        A drag that already changed the pitch on the ghost is a pitch drag, whatever its drift.
-        """
-        if drag.steps or drag.cross is not None:
-            return False
-        across = end.x() - drag.start_x
-        down = end.y() - drag.start_y
-        if abs(across) < SHIFT_MINIMUM * self._zoom or abs(across) < 2 * abs(down):
+    def _shifted(self, drag: NoteDrag, end: QPointF) -> bool:
+        """A drag mostly sideways, of more than a note's width: move the note in time (A19)."""
+        if not drag.goes_sideways(end, self._zoom):
             return False
         found = self._to_layout(end)
         place = self._layout.place_at(*found) if found is not None and self._layout else None
@@ -1548,7 +1225,7 @@ class ScoreView(QWidget):
             if place is not None:
                 self.place_clicked.emit(self._in_bar(place, self._bar_under(start)))
             return
-        pane = self._pane_at(start)
+        pane = score_panes.pane_at(self._panes, start)
         if pane is None:
             return
         (left, top), (right, bottom) = (
@@ -1585,7 +1262,9 @@ class ScoreView(QWidget):
             if event.key() in moves:  # with a Bar tool, Alt and an arrow move the bar
                 self.command.emit(moves[Qt.Key(event.key())])
                 return
-        step = self._page_key_step(event)
+        step = None
+        if self._page_mode:
+            step = page_step(event, self.page, len(self._panes), bool(self._selected))
         if step is not None:
             self.turn_page(step)
             return
@@ -1594,34 +1273,6 @@ class ScoreView(QWidget):
             super().keyPressEvent(event)
             return
         self.command.emit(command)
-
-    def _page_key_step(self, event: QKeyEvent) -> int | None:
-        """How many sheets a key turns in page mode, or None if it is not a page key.
-
-        Page Up and Down always turn one; Home and End go to the first and last. With no note
-        selected the arrow keys turn too (left and up back, right and down on); with one
-        selected they stay what they are, edits to that note.
-        """
-        if not self._page_mode:
-            return None
-        key = event.key()
-        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        if modifiers == Qt.KeyboardModifier.AltModifier:  # Alt and an arrow always turn
-            alt = {Qt.Key.Key_Left: -1, Qt.Key.Key_Up: -1, Qt.Key.Key_Right: 1, Qt.Key.Key_Down: 1}
-            return alt.get(Qt.Key(key))
-        if modifiers:
-            return None
-        last = max(len(self._panes) - 1, 0)
-        if key == Qt.Key.Key_Home:
-            return -self.page
-        if key == Qt.Key.Key_End:
-            return last - self.page
-        if key in (Qt.Key.Key_PageDown, Qt.Key.Key_PageUp):
-            return 1 if key == Qt.Key.Key_PageDown else -1
-        if self._selected:
-            return None
-        arrows = {Qt.Key.Key_Left: -1, Qt.Key.Key_Up: -1, Qt.Key.Key_Right: 1, Qt.Key.Key_Down: 1}
-        return arrows.get(Qt.Key(key))
 
     def keyReleaseEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt's name
         """Hand the release of a key to the widget taking the keys, if one is."""
@@ -1668,78 +1319,3 @@ class ScoreView(QWidget):
         note = hit.note if hit is not None and hit.note is not None else -1
         self.symbol_dropped.emit(symbol, event_id, note, place)
         event.acceptProposedAction()
-
-
-@dataclass(eq=False)
-class _Drag:
-    """A note held by the mouse, and how many steps it has been dragged."""
-
-    event_id: int
-    note: int | None
-    start_y: float
-    steps: int = 0
-    system: int = -1
-    """The line of music the note is on, for crossing between the staves of a system."""
-    staff: int = -1
-    """Which staff of that line the note lives on."""
-    pane: _Pane | None = None
-    """The pane the note was pressed in: its offset turns the mouse into layout points."""
-    cross: int | None = None
-    """The other staff the note would land on, once its pitch sits better there."""
-    landing: int = 0
-    """Where the note would land on the staff it goes to: half spaces above the middle line."""
-    ghost_y: float = 0.0
-    """Where the mouse is, in pixels of the view: the crossing ghost follows it."""
-    start_x: float = 0.0
-    """Where the press was across, in pixels: a drag mostly sideways moves the note in time."""
-
-
-_KEYS = {
-    Qt.Key.Key_Up: "up",
-    Qt.Key.Key_Down: "down",
-    Qt.Key.Key_Left: "previous",
-    Qt.Key.Key_Right: "next",
-    Qt.Key.Key_Delete: "rest",
-    Qt.Key.Key_Insert: "bar insert",
-    Qt.Key.Key_Backspace: "rest",
-    Qt.Key.Key_Period: "dot",
-    Qt.Key.Key_Plus: "sharp",
-    Qt.Key.Key_Minus: "flat",
-    Qt.Key.Key_Equal: "natural",
-    Qt.Key.Key_Escape: "cancel",
-}
-
-
-_CONTROL_KEYS = {
-    Qt.Key.Key_C: "copy",
-    Qt.Key.Key_X: "cut",
-    Qt.Key.Key_V: "paste",
-    Qt.Key.Key_D: "duplicate",
-    Qt.Key.Key_A: "select all",
-}
-
-
-def key_command(key: int, modifiers: Qt.KeyboardModifier, text: str) -> str | None:
-    """The editing command of a key, or None for a key that does not edit."""
-    control = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
-    if key in (Qt.Key.Key_Up, Qt.Key.Key_Down) and control:
-        return "octave up" if key == Qt.Key.Key_Up else "octave down"
-    if control:
-        return _CONTROL_KEYS.get(Qt.Key(key))
-    if key in _KEYS:
-        return _KEYS[Qt.Key(key)]
-    # The key's text, or, for a key event that carries none, the key itself.
-    typed = (text or _TYPED.get(key, "")).lower()
-    if typed and typed in "123456":
-        return f"value {int(typed) - 1}"
-    if typed == "e":
-        return "toggle edit"  # E switches Read and Edit (ADR 9 §1); it no longer writes a note
-    if typed and typed in "abcdfg":
-        return f"add {typed}"
-    return None
-
-
-_TYPED = {
-    **{int(Qt.Key.Key_A) + index: letter for index, letter in enumerate("abcdefg")},
-    **{int(Qt.Key.Key_1) + index: digit for index, digit in enumerate("123456")},
-}
