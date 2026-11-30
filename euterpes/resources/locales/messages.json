@@ -753,7 +753,7 @@
  "Automatic ({ms} ms)": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:333"
+   "euterpes/ui/settings_dialog.py:343"
   ]
  },
  "bar": {
@@ -1052,7 +1052,7 @@
  "Change…": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:174"
+   "euterpes/ui/settings_dialog.py:184"
   ]
  },
  "Chapter {n} of {total}": {
@@ -1259,7 +1259,7 @@
  "Colour {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:242"
+   "euterpes/ui/settings_dialog.py:252"
   ]
  },
  "Composer": {
@@ -2848,7 +2848,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:18",
-   "euterpes/ui/settings_dialog.py:179"
+   "euterpes/ui/settings_dialog.py:189"
   ]
  },
  "Licence": {
@@ -3511,8 +3511,8 @@
  "Not chosen yet": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:172",
-   "euterpes/ui/settings_dialog.py:265"
+   "euterpes/ui/settings_dialog.py:182",
+   "euterpes/ui/settings_dialog.py:275"
   ]
  },
  "Not now": {
@@ -3804,7 +3804,7 @@
  "Option pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:126"
+   "euterpes/ui/settings_dialog.py:128"
   ]
  },
  "optional, for instance romantic/chopin": {
@@ -3817,7 +3817,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:59",
-   "euterpes/ui/settings_dialog.py:119"
+   "euterpes/ui/settings_dialog.py:121"
   ]
  },
  "Options (Ctrl+,)": {

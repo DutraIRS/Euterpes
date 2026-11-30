@@ -58,7 +58,7 @@ Use *Configurações ▸ Aplicativos*. O desinstalador pergunta se deve apagar s
 
 ### Que idiomas ele fala?
 
-A interface do programa está por enquanto em inglês. Esta documentação também existe em árabe, alemão, espanhol, francês, italiano, japonês, coreano, português do Brasil, russo e chinês simplificado (algumas páginas recorrem ao inglês).
+A interface do programa está em inglês e em português do Brasil; ela segue o idioma do sistema, e *Opções* escolhe outro. Esta documentação também existe em árabe, alemão, espanhol, francês, italiano, japonês, coreano, português do Brasil, russo e chinês simplificado (algumas páginas recorrem ao inglês).
 
 ### Onde relato um defeito?
 

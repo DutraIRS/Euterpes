@@ -30,6 +30,7 @@ log = logging.getLogger(__name__)
 
 LANGUAGES: dict[str, str] = {
     "en": "English",
+    "pt_BR": "Português (Brasil)",
 }
 """The languages the interface has a catalogue for, by their own names. English needs none."""
 
@@ -40,6 +41,9 @@ SYSTEM = "system"
 """The setting that means "follow the operating system"."""
 
 _PLACEHOLDER = re.compile(r"(?<!\{)\{(\w*)(?:![rsa])?(?::[^{}]*)?\}(?!\})")
+
+_NUMBER = re.compile(r"(?<!\{)\{(\w+):[^{}]*[bdeEfFgGnoxX%]\}")
+"""A placeholder the text formats as a number."""
 
 _catalogue: dict[str, str | list[str]] = {}
 _language = "en"
@@ -109,7 +113,7 @@ def load(code: str) -> str:
         return _language
     for key, value in data.items() if isinstance(data, dict) else ():
         plural = template.get(key, {}).get("plural") or ""
-        if _usable(value, placeholders(key) | placeholders(plural)):
+        if _usable(value, samples(key, plural)):
             _catalogue[key] = value
         else:
             log.warning("Ignoring a broken %s translation of %r", code, key)
@@ -132,14 +136,27 @@ def placeholders(text: str) -> set[str]:
     return set(_PLACEHOLDER.findall(text))
 
 
-def _usable(value: object, allowed: set[str]) -> bool:
+def samples(*english: str) -> dict[str, int | str]:
+    """A stand-in value for each placeholder of the English texts, to try a translation with.
+
+    It is a number where the English formats one (``{seconds:.1f}``), else an empty string.
+    """
+    values: dict[str, int | str] = {}
+    for text in english:
+        values.update(dict.fromkeys(placeholders(text), ""))
+    for text in english:
+        values.update(dict.fromkeys(_NUMBER.findall(text), 0))
+    return values
+
+
+def _usable(value: object, values: dict[str, int | str]) -> bool:
     """Whether a translation cannot crash ``format``: known placeholders, valid braces."""
     forms = value if isinstance(value, list) else [value]
     for form in forms:
-        if not isinstance(form, str) or not form or not placeholders(form) <= allowed:
+        if not isinstance(form, str) or not form or not placeholders(form) <= values.keys():
             return False
         try:
-            form.format(**dict.fromkeys(allowed, ""))
+            form.format(**values)
         except (IndexError, KeyError, ValueError):
             return False
     return bool(forms)

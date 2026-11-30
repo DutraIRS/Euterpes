@@ -22,6 +22,8 @@ All notable changes to Euterpes are documented here. The format follows
   waits until you open it. Quitting asks before stopping it. PDF and recording import are
   marked experimental.
 - **Help ▸ Report a problem…** and **Open the log folder**, with a form for bug reports.
+- **The program in Brazilian Portuguese.** It follows the system's language; Options chooses
+  another.
 - **Triplets, grace notes, bar lines and the tenor clef from the staff.** Triplet splits a note
   into a triplet of the same length; the two grace note tools write one before a note, a step
   above it; double and final bar lines go at the end of the clicked note's bar; the tenor clef
@@ -58,6 +60,8 @@ All notable changes to Euterpes are documented here. The format follows
   another voice's notes there. Through MusicXML, repeats that end inside a bar, every
   ornament and fermata, and every dynamic come back. A MIDI file keeps all its tempo, time
   and key changes, not only the first.
+- The names under the ribbon's groups are no longer cut off by a scroll bar that another
+  tab needed, and the Options window opens wide enough for its pages.
 - The warning before an export also names fingerings, 8va signs, trill lines, tremolos, stem
   directions, brackets and double and final bar lines where the format loses them.
 - **The screenshots tool** no longer asks for the tuner's history, which is no longer kept; the

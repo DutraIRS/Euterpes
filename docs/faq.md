@@ -58,7 +58,7 @@ Use *Settings ▸ Apps*. The uninstaller asks whether to delete your library and
 
 ### Which languages does it speak?
 
-The program's interface is English for now. This documentation is also available in Arabic, German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese (some pages fall back to English).
+The program's interface is in English and Brazilian Portuguese; it follows your system's language, and *Options* chooses another. This documentation is also available in Arabic, German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese (some pages fall back to English).
 
 ### Where can I report a defect?
 

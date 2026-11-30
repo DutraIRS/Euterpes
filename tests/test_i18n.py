@@ -51,8 +51,10 @@ def test_a_setting_resolves_to_a_known_language_or_follows_the_system(monkeypatc
     assert i18n.resolve("klingon", "de_DE") == "en"
 
 
-def test_without_a_portuguese_catalogue_a_portuguese_system_gets_english():
-    assert i18n.resolve("system", "pt_BR") == "en"
+def test_a_system_gets_its_language_when_there_is_a_catalogue_and_else_english():
+    assert i18n.resolve("system", "pt_BR") == "pt_BR"
+    assert i18n.resolve("system", "pt_PT") == "pt_BR"
+    assert i18n.resolve("system", "de_DE") == "en"
 
 
 @pytest.mark.parametrize(

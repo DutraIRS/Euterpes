@@ -195,6 +195,11 @@ class Ribbon(QWidget):
             return
         content = max(page.sizeHint().height() for page in pages)
         current = self._pages.currentWidget()
+        # Only the tab shown asks for width: a wider tab must not make this one scroll.
+        for page in pages:
+            wanted = QSizePolicy.Policy.Preferred if page is current else QSizePolicy.Policy.Ignored
+            page.setSizePolicy(wanted, QSizePolicy.Policy.Preferred)
+        self._pages.updateGeometry()
         wide = current is not None and current.sizeHint().width() > self._scroll.width()
         extent = self.style().pixelMetric(QStyle.PixelMetric.PM_ScrollBarExtent) if wide else 0
         self._scroll.setFixedHeight(content + extent)

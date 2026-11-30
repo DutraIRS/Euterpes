@@ -53,8 +53,8 @@ features wait for 1.0.
      migration.~~
 - **Linux stores.** Flathub and the Snap Store.
    - ~~A way for testers to report bugs: an issue template, and where the log is.~~
-- **Translations and docs.** The interface in other languages; the manual, the website, the in-app
-  tutorials. (for now, just english and portuguese)
+- **Translations and docs.** ~~The interface in other languages;~~ the manual, the website,
+  ~~the in-app tutorials.~~ (for now, just english and portuguese)
 
 ## v1.0.0
 

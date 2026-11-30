@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from euterpes.i18n import placeholders  # noqa: E402 - needs the path set above
+from euterpes.i18n import placeholders, samples  # noqa: E402 - needs the path set above
 
 PACKAGE = ROOT / "euterpes"
 LOCALES = PACKAGE / "resources" / "locales"
@@ -77,18 +77,18 @@ def _broken(language: str, key: str, value: object, plural: str | None) -> list[
     wanted = PLURAL_FORMS.get(language, 2) if plural else None
     if (wanted is None) == isinstance(value, list) or (wanted and len(forms) != wanted):
         return [f"{key!r}: expected {wanted or 'a single'} form(s)"]
-    allowed = placeholders(key) | placeholders(plural or "")
-    return [issue for form in forms if (issue := _form_issue(key, form, allowed))]
+    values = samples(key, plural or "")
+    return [issue for form in forms if (issue := _form_issue(key, form, values))]
 
 
-def _form_issue(key: str, form: object, allowed: set[str]) -> str | None:
+def _form_issue(key: str, form: object, values: dict[str, int | str]) -> str | None:
     """What is wrong with one form of a translation, or None."""
     if not isinstance(form, str) or not form.strip():
         return f"{key!r}: empty translation"
-    if not placeholders(form) <= allowed:
+    if not placeholders(form) <= values.keys():
         return f"{key!r}: unknown placeholder in {form!r}"
     try:
-        form.format(**dict.fromkeys(placeholders(form), "x"))
+        form.format(**values)
     except (IndexError, KeyError, ValueError) as error:
         return f"{key!r}: {error}"
     return None

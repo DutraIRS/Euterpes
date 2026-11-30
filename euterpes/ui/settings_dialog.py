@@ -80,6 +80,8 @@ KEPT_ELSEWHERE: dict[str, str] = {
 
 NAV_WIDTH = 160
 NAV_ROW_HEIGHT = 34
+ROOM_AROUND = 48
+"""The width the dialog's margins and a scroll bar take beside the pages."""
 
 
 class OptionsDialog(QDialog):
@@ -146,6 +148,14 @@ class OptionsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         body.addWidget(buttons)
         self.setLayout(body)
+        self._open_wide_enough()
+
+    def _open_wide_enough(self) -> None:
+        """Open as wide as the widest page needs, where the screen has the room."""
+        widest = max(self.pages.widget(i).widget().sizeHint().width() for i in range(len(PAGES)))
+        wanted = widest + NAV_WIDTH + ROOM_AROUND
+        screen = self.screen().availableGeometry()
+        self.resize(min(max(wanted, 640), screen.width()), min(560, screen.height()))
 
     def _page(self, name: str, rows: tuple[Row, ...]) -> QScrollArea:
         """One page: its heading and its rows, scrolling when the window is low."""
