@@ -194,6 +194,42 @@ def test_written_seconds_skip_over_stretches_that_are_never_played():
     assert timeline.written_seconds(F(4)) == 16.0
 
 
+@pytest.mark.parametrize(
+    ("mark", "held"),
+    [(r"\fermata", 2.0), (r"\shortfermata", 1.5), (r"\longfermata", 2.5)],
+)
+def test_a_fermata_holds_its_note_and_everything_under_it(mark, held):
+    from euterpes.core.lilypond import parse
+    from euterpes.core.playback import performance
+
+    text = rf"<< \new Staff {{ c''4 d''{mark} e''2 }} \new Staff {{ c'4 c' c'2 }} >>"
+    score = parse(text).score
+    timeline = Timeline(score)
+    assert timeline.duration == 3.0 + held
+    for staff in (0, 1):  # both staves wait for the held beat
+        starts = [n.start for n in performance(score, timeline) if n.staff == staff]
+        assert starts == [0.0, 1.0, 1.0 + held]
+    held_note = performance(score, timeline)[2]
+    assert held_note.end - held_note.start == held
+
+
+def test_a_fermata_on_a_rest_holds_the_silence():
+    from euterpes.core.lilypond import parse
+
+    score = parse(r"{ c''2 r2\fermata c''1 }").score
+    assert Timeline(score).seconds(F(1)) == 6.0
+
+
+def test_a_fermata_reaches_midi_as_a_slower_tempo():
+    from euterpes.core.lilypond import parse
+    from euterpes.core.midifile import TempoMap
+
+    score = parse(r"{ \tempo 4 = 120 c''4 d''\fermata e''2 }").score
+    tempo = TempoMap.of(score, Timeline(score))
+    assert tempo.changes == [(0.0, 120.0), (0.5, 60.0), (1.5, 120.0)]
+    assert tempo.beats(Timeline(score).duration) == pytest.approx(4.0)  # as written
+
+
 @given(st.lists(st.fractions(min_value=0, max_value=6), min_size=2, max_size=6))
 def test_written_seconds_never_go_backwards(positions):
     score = with_tempos(

@@ -16,7 +16,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from typing import BinaryIO
 
-from euterpes.core.model import DEFAULT_TEMPO, Event, Score
+from euterpes.core.model import Event, Score
 from euterpes.core.playback import PlayedNote
 from euterpes.core.timing import Timeline
 
@@ -49,14 +49,19 @@ class TempoMap:
 
     @staticmethod
     def of(score: Score, timeline: Timeline) -> TempoMap:
-        """The tempo map of a score as it is performed, each repeat at its own moment."""
-        marks = [mark for mark in score.tempos if mark.per_minute is not None] or [DEFAULT_TEMPO]
-        changes = [
-            (seconds, float(mark.per_minute or 0) * float(mark.beat) * 4)
-            for mark in marks
+        """The tempo map of a score as it is performed, each repeat at its own moment.
+
+        A fermata is written as a slower tempo while it holds, so its notes keep their written
+        lengths.
+        """
+        marked = [
+            (seconds, float(mark.per_minute) * float(mark.beat) * 4)
+            for mark in score.tempos
+            if mark.per_minute is not None
             for seconds in timeline.occurrences(mark.position) or (0.0,)
         ]
-        return TempoMap(changes)
+        # Where the performance's speed changes, holds included, it has the last word.
+        return TempoMap([*marked, *timeline.tempo_changes()])
 
     def beats(self, seconds: float) -> float:
         """The crotchets from the start of the performance to a moment of it."""

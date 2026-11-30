@@ -7,7 +7,8 @@ its time is seconds from the start of playing. :class:`Timeline` maps one to the
 
 The tempo follows the rule LilyPond's MIDI output uses: playing walks the sections in order with
 a running tempo, and a numeric tempo mark takes effect when the walk reaches it, also after a
-jump back for a repeat. Seconds are computed exactly and become floats only at the edge.
+jump back for a repeat. A fermata holds the time under its note or rest: the music there runs
+slower, for every staff. Seconds are computed exactly and become floats only at the edge.
 """
 
 from __future__ import annotations
@@ -21,6 +22,18 @@ from itertools import pairwise
 from euterpes.core.model import DEFAULT_TEMPO, Bar, Score, Section, TempoMark, TimeSignature
 
 _SECONDS_PER_MINUTE = 60
+
+FERMATAS = {
+    "veryshortfermata": Fraction(5, 4),
+    "shortfermata": Fraction(3, 2),
+    "fermata": Fraction(2),
+    "longfermata": Fraction(5, 2),
+    "verylongfermata": Fraction(3),
+}
+"""How many times its written length each fermata holds a note or rest."""
+
+type _Holds = Sequence[tuple[Fraction, Fraction, Fraction]]
+"""The held stretches of the page: from, to, and how many times as long they last."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +105,7 @@ class Timeline:
         if not sections and score.length:
             sections = (Section(Fraction(0), score.length),)
         self._sections = sections
-        passes, starts = _walk(sections, _tempo_changes(score.tempos))
+        passes, starts = _walk(sections, _tempo_changes(score.tempos), _holds(score))
         self._passes = passes
         self._pass_seconds = [item.seconds for item in passes]
         self._section_seconds = starts
@@ -103,6 +116,19 @@ class Timeline:
     def duration(self) -> float:
         """The length of the whole performance, in seconds."""
         return float(self._total)
+
+    def tempo_changes(self) -> tuple[tuple[float, float], ...]:
+        """Each change of speed of the performance, held notes included.
+
+        Returns:
+            The seconds at which it happens and the crotchets per minute from there on.
+        """
+        found: list[tuple[float, float]] = []
+        for item in self._passes:
+            speed = float(4 * _SECONDS_PER_MINUTE / item.rate)
+            if not found or found[-1][1] != speed:
+                found.append((float(item.seconds), speed))
+        return tuple(found)
 
     def sections_playing(self, position: Fraction) -> tuple[int, ...]:
         """The indices of the sections that play a written position, in play order.
@@ -224,13 +250,24 @@ def _tempo_changes(tempos: Sequence[TempoMark]) -> dict[Fraction, Fraction]:
     return {mark.position: _rate(mark) for mark in tempos if mark.per_minute is not None}
 
 
+def _holds(score: Score) -> _Holds:
+    """The stretches of the page a fermata holds."""
+    found = []
+    for event in score.events():
+        factor = max((FERMATAS.get(name, 1) for name in event.articulations), default=1)
+        if factor > 1 and not event.grace:
+            found.append((event.onset, event.end, Fraction(factor)))
+    return found
+
+
 def _walk(
-    sections: Sequence[Section], changes: Mapping[Fraction, Fraction]
+    sections: Sequence[Section], changes: Mapping[Fraction, Fraction], holds: _Holds
 ) -> tuple[tuple[_Pass, ...], tuple[Fraction, ...]]:
-    """Play the sections in order and cut them where the tempo changes.
+    """Play the sections in order and cut them where the speed changes.
 
     Returns the stretches in play order and the performance time at the start of each section.
     """
+    edges = {point for start, end, _factor in holds for point in (start, end)}
     rate = changes.get(Fraction(0), _rate(DEFAULT_TEMPO))
     seconds = Fraction(0)
     passes: list[_Pass] = []
@@ -238,14 +275,18 @@ def _walk(
     for index, section in enumerate(sections):
         starts.append(seconds)
         position = section.start
-        cuts = sorted(point for point in changes if section.start <= point < section.end)
+        points = changes.keys() | edges
+        cuts = sorted(point for point in points if section.start <= point < section.end)
         for cut in [*cuts, section.end]:
             if cut > position:
-                passes.append(_Pass(index, position, cut, seconds, rate))
-                seconds += (cut - position) * rate
+                held = max(
+                    (f for start, end, f in holds if start <= position < end), default=Fraction(1)
+                )
+                passes.append(_Pass(index, position, cut, seconds, rate * held))
+                seconds += (cut - position) * rate * held
                 position = cut
             if cut < section.end:
-                rate = changes[cut]
+                rate = changes.get(cut, rate)
     return tuple(passes), tuple(starts)
 
 

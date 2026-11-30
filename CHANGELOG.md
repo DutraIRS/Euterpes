@@ -8,6 +8,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Added
 
+- **Fermatas are heard.** A fermata holds its note or rest twice as long (a short one half as
+  long again, a long one two and a half times), and every staff waits. MIDI export writes it as
+  a slower tempo, so the notes keep their written lengths.
 - **⊕ on the bar lines and dragging a bar.** While a Bar tool is armed, a ⊕ above every bar
   line (above each staff with *This staff*) writes an empty bar there, and a bar, or the bars
   chosen together, can be dragged to another place.
