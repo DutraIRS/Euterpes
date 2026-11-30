@@ -87,7 +87,7 @@ def test_probes_read_the_window(quest):
     assert _chapter("eye").probe(shown) == 3
     shown.staff_edit_count = 2
     assert _chapter("stones").probe(shown) == 2
-    shown.save_count = 1
+    shown.files.save_count = 1
     assert _chapter("keep").probe(shown) == 1
     assert _chapter("tempo").probe(shown) == 100
     assert _chapter("fork").probe(shown) is False
@@ -181,7 +181,7 @@ def _do_the_task(shown, key):
     elif key == "stones":
         shown.staff_edit_count += 1
     elif key == "keep":
-        shown.save_count += 1
+        shown.files.save_count += 1
     elif key == "crack":
         shown._editor.setPlainText(text + " zz4")
         shown._reread_now()

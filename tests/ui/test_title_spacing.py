@@ -31,10 +31,10 @@ def test_the_options_move_the_subtitle_and_the_composer(qt):
     try:
         before = _y(shown, "Old"), _y(shown, "Me")
         settings.put(settings.SCORE_TITLE_GAP, settings.get(settings.SCORE_TITLE_GAP) + 2.0)
-        shown._spacing_changed()
+        shown.display.spacing_changed()
         assert _y(shown, "Old") == pytest.approx(before[0] + 2.0)
         settings.put(settings.SCORE_SUBTITLE_GAP, settings.get(settings.SCORE_SUBTITLE_GAP) + 1.0)
-        shown._spacing_changed()
+        shown.display.spacing_changed()
         assert _y(shown, "Me") == pytest.approx(before[1] + 3.0)
     finally:
         settings.put(settings.SCORE_TITLE_GAP, 1.2)

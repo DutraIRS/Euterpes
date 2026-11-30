@@ -102,7 +102,7 @@ def test_the_practice_panel_stands_at_the_left_behind_the_same_sash_and_tab(qt, 
         "the panel is in the pane the text had"
     )
     assert "practice panel" in shown._side.tab.toolTip()
-    assert not shown._text_group.isVisibleTo(shown), "the View tab's Text button is put away"
+    assert not shown.ribbon.text_group.isVisibleTo(shown), "the View tab's Text button is put away"
     shown.show_page(WRITE)
     qt.processEvents()
     assert shown._side.sash.isVisible() and shown._side.tab.isVisible()

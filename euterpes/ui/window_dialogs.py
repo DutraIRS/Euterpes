@@ -1,0 +1,162 @@
+"""The windows the main window opens: Options, titles, transposing, problems, recordings."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from fractions import Fraction
+from typing import TYPE_CHECKING
+
+from PySide6.QtCore import QObject
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+
+from euterpes import APP_NAME, __version__
+from euterpes.adapters.lilypond import LilyPondAdapter
+from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
+from euterpes.core.pitch import Key
+from euterpes.i18n import _
+from euterpes.ui.editor import problem_text
+from euterpes.ui.nav_rail import WRITE
+from euterpes.ui.problem_dialog import ProblemDialog
+from euterpes.ui.replay import ReplayOutputs, ReplayWindow
+from euterpes.ui.settings_dialog import OptionsDialog
+from euterpes.ui.titles_dialog import TitlesDialog
+from euterpes.ui.transpose_dialog import TransposeDialog
+from euterpes.ui.window_parts import Host, Outside, Parts
+
+if TYPE_CHECKING:
+    from euterpes.ui.main_window import MainWindow
+
+
+class Dialogs(QObject):
+    """Opens the window's dialogs and does what is chosen in them."""
+
+    def __init__(
+        self,
+        window: MainWindow,
+        host: Host,
+        outside: Outside,
+        parts: Parts,
+        music_font: str,
+        latency: Callable[[], float],
+    ) -> None:
+        super().__init__(window)
+        self._window = window
+        self._host = host
+        self._outside = outside
+        self._parts = parts
+        self._music_font = music_font
+        self._latency = latency
+        self._problem: ProblemDialog | None = None
+
+    def titles(self) -> None:
+        """Ask for the title, the subtitle and the composer, and write them as one Undo step."""
+        score = self._host.document().score
+        fields = {name: score.header_field(name) for name in TITLE_FIELDS}
+        dialog = TitlesDialog(fields, self._window)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        edit = set_titles(self._parts.editor.toPlainText(), dialog.values())
+        if edit is not None:
+            self._parts.editor.apply_edit(edit)
+            self._host.reread()
+
+    def transpose(self) -> None:
+        """Ask how to transpose, then transpose the selected notes or the whole score."""
+        score = self._host.document().score
+        current = score.staves[0].key_at(Fraction(0)) if score.staves else Key(0)
+        staff_editor = self._parts.staff_editor
+        dialog = TransposeDialog(current, bool(staff_editor.chosen), self._window)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            staff_editor.transpose(dialog.interval(), dialog.whole_score())
+
+    def options(self) -> None:
+        """Open the options."""
+        window, parts = self._window, self._parts
+        lilypond = window.files.lilypond
+        found = lilypond.engraver
+        dialog = OptionsDialog(
+            window,
+            found if isinstance(found, LilyPondAdapter) else None,
+            parts.editor,
+            device_latency=self._latency(),
+        )
+        self._follow(dialog)
+        dialog.exec()
+        window.apply_preferences()
+        lilypond.refresh()
+        parts.tuner.refresh_sounds()  # a soundfont added, switched or removed
+
+    def _follow(self, dialog: OptionsDialog) -> None:
+        """Show at once what is chosen in the options."""
+        window, parts, display = self._window, self._parts, self._window.display
+        dialog.picture_delay_changed.connect(window.apply_picture_delay)
+        dialog.theme_changed.connect(window.set_theme)
+        dialog.score_theme_changed.connect(window.set_score_theme)
+        dialog.font_size_changed.connect(parts.editor.set_font_size)
+        dialog.paper.currentIndexChanged.connect(display.page_size_changed)
+        dialog.paper_width.valueChanged.connect(display.page_size_changed)
+        dialog.paper_height.valueChanged.connect(display.page_size_changed)
+        dialog.landscape.toggled.connect(display.page_size_changed)
+        dialog.spacing_changed.connect(display.spacing_changed)
+        dialog.cursor_changed.connect(display.apply_cursor_style)
+        dialog.note_colours_changed.connect(display.apply_reading_aids)
+        dialog.note_names_changed.connect(display.note_names_changed)
+        dialog.effects_changed.connect(parts.practice.refresh_display)
+        dialog.effects_changed.connect(display.apply_effect_palette)
+        dialog.library_requested.connect(parts.library.choose_location)
+
+    def next_problem(self) -> None:
+        """Select the next problem after the text cursor, from the top after the last one."""
+        editor = self._parts.editor
+        problems = editor.problems
+        if not problems:
+            return
+        here = editor.textCursor().selectionEnd()
+        found = next((item for item in problems if item.span.start >= here), problems[0])
+        self._window.show_page(WRITE)
+        editor.select_span(found.span.start, max(found.span.end, found.span.start + 1))
+        editor.setFocus()
+        self._host.flash(problem_text(found))
+        cursor = editor.textCursor()
+        cursor.setPosition(cursor.selectionStart())
+        block = cursor.block()
+        if self._problem is None:
+            self._problem = ProblemDialog(self.next_problem, self._window)
+        self._problem.explain(
+            problems.index(found) + 1,
+            len(problems),
+            block.blockNumber() + 1,
+            problem_text(found),
+            block.text(),
+        )
+
+    def recordings_window(self) -> ReplayWindow:
+        """The window of recorded practice runs."""
+        outside = self._outside
+        outputs = ReplayOutputs(outside.track, outside.mp3, outside.video)
+        return ReplayWindow(self._parts.takes, self._music_font, outputs, self._window)
+
+    def recordings(self) -> None:
+        """Watch, hear and export the recorded runs."""
+        self._parts.practice.stop()
+        self._window.stop_playing()
+        window = self._window.recordings_window()
+        window.exec()
+        window.deleteLater()
+
+    def about(self) -> None:
+        """Say what the program is, with a way to support it."""
+        box = QMessageBox(self._window)
+        box.setWindowTitle(_("About {name}").format(name=APP_NAME))
+        box.setIconPixmap(QApplication.windowIcon().pixmap(64, 64))
+        box.setText(f"<b>{APP_NAME} {__version__}</b>")
+        box.setInformativeText(
+            _("Write, hear and practice music.")
+            + "\n"
+            + _("Free and public domain (Unlicense). Your music stays on this computer.")
+        )
+        donate = box.addButton(_("Donate on Ko-fi"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        box.exec()
+        if box.clickedButton() is donate:
+            self._window.donate()

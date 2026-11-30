@@ -14,6 +14,7 @@ from euterpes.ui.background import wait_for_background
 from euterpes.ui.lilypond_options import LilyPondOptions
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
+from euterpes.ui.window_parts import Outside
 from tests.fake_lilypond import make_fake_lilypond, runs
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -33,7 +34,7 @@ def make(qt, engraver, text=TEXT):
         Session(text),
         Player(FakeClock(10.0), RecordingSynth()),
         load_music_font(),
-        engraver=engraver,
+        Outside(engraver=engraver),
     )
     shown.show()
     qt.processEvents()

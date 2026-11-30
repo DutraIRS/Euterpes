@@ -13,6 +13,7 @@ from euterpes.services.session import Session
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
+from euterpes.ui.window_parts import Outside
 from tests.fakes import FakeClock, RecordingSynth
 
 
@@ -32,7 +33,10 @@ class FakeEncoder:
 def make(qt, encoder):
     text = r"\relative c' { c4 d e f }"
     shown = MainWindow(
-        Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font(), mp3=encoder
+        Session(text),
+        Player(FakeClock(10.0), RecordingSynth()),
+        load_music_font(),
+        Outside(mp3=encoder),
     )
     shown.show()
     qt.processEvents()

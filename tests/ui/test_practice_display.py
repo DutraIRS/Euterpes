@@ -196,7 +196,7 @@ def test_a_run_s_colours_and_shadows_stay_on_the_practice_page(qt):
 
 def test_a_run_s_colours_and_shadows_do_not_follow_into_the_next_piece(qt):
     window = _window_with_a_run(qt)
-    window._show_text(r"\relative c' { e4 f g a | b1 }")  # as a piece opens from the library
+    window.files.show_text(r"\relative c' { e4 f g a | b1 }")  # as a piece opens from the library
     assert window._view._marks == {}
     assert window._view.practice._played == ()
     window._session.set_text(window._session._saved)

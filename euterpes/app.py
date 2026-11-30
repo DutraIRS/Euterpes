@@ -91,31 +91,13 @@ def _theme(app) -> None:  # type: ignore[no-untyped-def]
     field_polish.install(app)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Start the program, or run the self-test with ``--self-test``. Returns the exit code."""
-    args = sys.argv[1:] if argv is None else argv
-    if "--self-test" in args:
-        return self_test()
-    _configure_logging()
-    from PySide6.QtCore import QTimer
+def _application():  # type: ignore[no-untyped-def]
+    """The Qt application, named and with its icon."""
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
 
-    from euterpes import i18n, settings
-    from euterpes.adapters.lilypond import LilyPondAdapter
-    from euterpes.adapters.mp3 import LameEncoder
-    from euterpes.adapters.pdf_pages import PdfiumPages
-    from euterpes.adapters.updates import available_update
-    from euterpes.adapters.video import FfmpegEncoder
-    from euterpes.paths import local_data_dir, resource_path
-    from euterpes.services.player import Player
-    from euterpes.services.progress import Progress
-    from euterpes.services.session import Session
-    from euterpes.ui.error_dialog import ErrorReporter
-    from euterpes.ui.main_window import MainWindow, welcome_text
-    from euterpes.ui.score_view import load_music_font
-    from euterpes.ui.single_instance import listen, message_from_args, send_to_running
-    from euterpes.ui.theme import kde_file_dialogs, watch_gnome_dark_style
+    from euterpes.paths import resource_path
+    from euterpes.ui.theme import kde_file_dialogs
 
     with kde_file_dialogs():
         app = QApplication(sys.argv[:1])
@@ -124,16 +106,23 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     app.setDesktopFileName(APP_ID)  # Linux: the window belongs to its desktop entry
     app.setWindowIcon(QIcon(str(resource_path("icon.ico"))))
-    if send_to_running(message_from_args(args)):
-        return 0  # the running window opens the file and comes forward
-    _theme(app)
-    i18n.install(app, settings.get(settings.UI_LANGUAGE))
-    output, synth, volume, clock, tone = _sound()
+    return app
+
+
+def _outside(output, synth, volume, clock, tone):  # type: ignore[no-untyped-def]
+    """What the window uses from outside the interface: the real devices and engines."""
+    from euterpes import settings
+    from euterpes.adapters.lilypond import LilyPondAdapter
+    from euterpes.adapters.mp3 import LameEncoder
+    from euterpes.adapters.pdf_pages import PdfiumPages
+    from euterpes.adapters.updates import available_update
+    from euterpes.adapters.video import FfmpegEncoder
+    from euterpes.paths import local_data_dir
+    from euterpes.services.progress import Progress
+    from euterpes.ui.window_parts import Outside
+
     listener, midi, importer = _devices(clock)
-    window = MainWindow(
-        Session(welcome_text()),
-        Player(clock, synth),
-        load_music_font(),
+    return Outside(
         update_check=available_update,
         listener=listener,
         midi=midi,
@@ -148,7 +137,12 @@ def main(argv: list[str] | None = None) -> int:
         output_latency=output.latency,
         pdf_pages=PdfiumPages(),
     )
-    listen(window, window.handle_launch)
+
+
+def _report_errors(window) -> None:  # type: ignore[no-untyped-def]
+    """Show what goes wrong, on any thread, in the window's own dialog."""
+    from euterpes.ui.error_dialog import ErrorReporter
+
     reporter = ErrorReporter(window)
     sys.excepthook = reporter.hook
     threading.excepthook = lambda failure: (
@@ -156,11 +150,14 @@ def main(argv: list[str] | None = None) -> int:
         if failure.exc_value is not None
         else None
     )
-    path = next((arg for arg in args if not arg.startswith("-")), None)
-    if path:
-        window.open_path(Path(path))
-    else:
-        window.reopen_last_piece()
+
+
+def _follow_theme(app, window) -> None:  # type: ignore[no-untyped-def]
+    """Re-theme the window when the desktop switches between light and dark."""
+    from PySide6.QtCore import QTimer
+
+    from euterpes import settings
+    from euterpes.ui.theme import watch_gnome_dark_style
 
     def follow_the_desktop() -> None:
         if settings.get(settings.THEME) == "system":
@@ -172,13 +169,46 @@ def main(argv: list[str] | None = None) -> int:
     theme_switch.timeout.connect(follow_the_desktop)
     app.styleHints().colorSchemeChanged.connect(lambda *_args: theme_switch.start())
     watch_gnome_dark_style(theme_switch.start, window)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Start the program, or run the self-test with ``--self-test``. Returns the exit code."""
+    args = sys.argv[1:] if argv is None else argv
+    if "--self-test" in args:
+        return self_test()
+    _configure_logging()
+    from PySide6.QtCore import QTimer
+
+    from euterpes import i18n, settings
+    from euterpes.services.player import Player
+    from euterpes.services.session import Session
+    from euterpes.ui.main_window import MainWindow, welcome_text
+    from euterpes.ui.score_view import load_music_font
+    from euterpes.ui.single_instance import listen, message_from_args, send_to_running
+
+    app = _application()
+    if send_to_running(message_from_args(args)):
+        return 0  # the running window opens the file and comes forward
+    _theme(app)
+    i18n.install(app, settings.get(settings.UI_LANGUAGE))
+    output, synth, volume, clock, tone = _sound()
+    outside = _outside(output, synth, volume, clock, tone)
+    window = MainWindow(Session(welcome_text()), Player(clock, synth), load_music_font(), outside)
+    listen(window, window.handle_launch)
+    _report_errors(window)
+    path = next((arg for arg in args if not arg.startswith("-")), None)
+    if path:
+        window.open_path(Path(path))
+    else:
+        window.reopen_last_piece()
+    _follow_theme(app, window)
     window.show_fitted()
     window.tutorial.start_up()
     window.offer_library_setup()
     QTimer.singleShot(4000, window.check_for_updates)
     code = app.exec()
-    listener.stop()
-    midi.close()
+    outside.listener.stop()
+    outside.midi.close()
     output.stop()
     return code
 

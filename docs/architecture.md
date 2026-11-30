@@ -52,6 +52,6 @@ The decisions behind this are the [decision records](https://github.com/DutraIRS
 | `dsp/` | `synth.py` (built-in voices), `sf2.py` and `soundfont.py` (SoundFont 2 files), `switching.py`, `offline.py` (render to samples), `pitch.py` (YIN), `click.py` |
 | `adapters/` | `audio.py` (sound card), `midi.py`, `lilypond.py`, `omr.py` (Audiveris), `mp3.py` (LAME), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py`, the pages, `staff_editor.py` (staff gestures to text edits), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (the wiring; `window_parts.py` builds its parts, the `*_controller.py` files hold its features), the pages, `staff_editor.py` (staff gestures to text edits), `score_view.py`, `theme.py`, `tutorial.py` |
 
 Mutable state lives in a few services; the model in `core` is frozen (`slots` dataclasses).

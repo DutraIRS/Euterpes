@@ -131,7 +131,7 @@ def test_a_piece_opened_from_the_library_finds_its_picture_there(qt, tmp_path):
         Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
     )
     try:
-        shown._open_from_library(text, "The Epitaph of Seikilos", str(folder))
+        shown.files.open_from_library(text, "The Epitaph of Seikilos", str(folder))
         assert folder in score_painter.image_folders
         shown.new_file()
         assert folder not in score_painter.image_folders, "another score does not look there"

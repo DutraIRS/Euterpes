@@ -34,16 +34,26 @@ class UpdateNotice(QFrame):
             _("{name} {version} is available").format(name=APP_NAME, version=version)
         )
         self._apply_style(window.palette())
+        self._cast_shadow()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 12, 8, 12)
+        row.setSpacing(10)
+        row.addLayout(self._content(version), 1)
+        row.addWidget(self._close_button(), 0, Qt.AlignmentFlag.AlignTop)
+        self.setFixedWidth(380)
+        self.adjustSize()
+        window.installEventFilter(self)
+        self.reposition()
 
+    def _cast_shadow(self) -> None:
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(26)
         shadow.setOffset(0, 5)
         shadow.setColor(QColor(0, 0, 0, 65))
         self.setGraphicsEffect(shadow)
 
-        row = QHBoxLayout(self)
-        row.setContentsMargins(14, 12, 8, 12)
-        row.setSpacing(10)
+    def _content(self, version: str) -> QVBoxLayout:
+        """What the card says, and what can be done about it."""
         content = QVBoxLayout()
         content.setSpacing(5)
         title = QLabel(_("Update available"))
@@ -69,8 +79,9 @@ class UpdateNotice(QFrame):
         actions.addWidget(silence)
         actions.addStretch(1)
         content.addLayout(actions)
-        row.addLayout(content, 1)
+        return content
 
+    def _close_button(self) -> QToolButton:
         close = QToolButton()
         close.setText("×")
         close.setAccessibleName(_("Close"))
@@ -78,12 +89,7 @@ class UpdateNotice(QFrame):
         close.setObjectName("UpdateClose")
         close.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         close.clicked.connect(self.close)
-        row.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
-
-        self.setFixedWidth(380)
-        self.adjustSize()
-        window.installEventFilter(self)
-        self.reposition()
+        return close
 
     def _apply_style(self, palette: QPalette) -> None:
         background = palette.color(QPalette.ColorRole.Window).name()

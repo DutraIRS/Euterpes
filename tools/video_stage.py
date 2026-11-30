@@ -420,6 +420,7 @@ def start_text(script: Script) -> str:
 def build(script: Script, sink: Any, lead: int) -> Stage:
     """The window of a clip, shown, with its player and microphone on the stage's clock."""
     from euterpes.ui.main_window import MainWindow
+    from euterpes.ui.window_parts import Outside
 
     app = QApplication.instance() or QApplication(["videos"])
     assert isinstance(app, QApplication)
@@ -432,8 +433,7 @@ def build(script: Script, sink: Any, lead: int) -> Stage:
         Session(start_text(script)),
         Player(clock, synth),
         load_music_font(),
-        listener=listener,
-        tone=tone,
+        Outside(listener=listener, tone=tone),
     )
     window._ticker.stop()  # frames are the only ticks
     window.resize(*SIZE)

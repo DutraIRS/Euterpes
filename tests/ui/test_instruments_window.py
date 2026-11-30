@@ -87,7 +87,7 @@ def _staff_menus(window):
     from PySide6.QtWidgets import QMenu
 
     menu = QMenu()
-    window._fill_assign_menu(menu)
+    window.staves.fill_assign_menu(menu)
     return menu, [action.menu() for action in menu.actions()]
 
 
@@ -111,7 +111,7 @@ def test_a_score_of_one_staff_lists_the_instruments_at_once(window):
     window._editor.setPlainText("{ c'1 }")
     window._reread_now()
     menu = QMenu()
-    window._fill_assign_menu(menu)
+    window.staves.fill_assign_menu(menu)
     actions = {action.text(): action for action in menu.actions()}
     actions["Flute"].trigger()
     window._reread_now()
@@ -142,7 +142,7 @@ def test_the_score_tab_adds_an_instrument_and_extracts_a_part(window, tmp_path, 
     from PySide6.QtWidgets import QFileDialog, QMenu
 
     menu = QMenu()
-    window._fill_instrument_menu(menu)
+    window.staves.fill_add_menu(menu)
     names = [action.text() for action in menu.actions()]
     assert "Flute" in names
     staves = len(window._document.score.staves)
@@ -152,7 +152,7 @@ def test_the_score_tab_adds_an_instrument_and_extracts_a_part(window, tmp_path, 
     assert len(window._document.score.staves) == staves + 1
     target = tmp_path / "flute.ly"
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *_args, **_kwargs: (str(target), ""))
-    window._fill_part_menu(menu)
+    window.staves.fill_part_menu(menu)
     assert len(menu.actions()) == staves + 1
     menu.actions()[-1].trigger()
     assert len(parse(target.read_text(encoding="utf-8")).score.staves) == 1

@@ -141,7 +141,7 @@ def test_a_chosen_paper_sizes_the_pages_of_the_running_window(qt):
     try:
         shown.set_page_mode(True)
         settings.put(settings.SCORE_PAPER, "A5")
-        shown._page_size_changed(0)
+        shown.display.page_size_changed(0)
         qt.processEvents()
 
         a5 = by_key("A5")
@@ -153,7 +153,7 @@ def test_a_chosen_paper_sizes_the_pages_of_the_running_window(qt):
         assert shown._view.page_count >= 1
 
         settings.put(settings.SCORE_PAPER, "fit")
-        shown._page_size_changed(0)
+        shown.display.page_size_changed(0)
         assert shown._view.page_size == (0.0, 0.0)
     finally:
         shown._session.set_text(shown._session._saved)

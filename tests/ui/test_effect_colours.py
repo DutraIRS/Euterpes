@@ -91,11 +91,11 @@ def test_the_window_colours_the_particles_from_the_chosen_palette(qt):
     try:
         settings.put(settings.PRACTICE_EFFECT_PALETTE, "custom")
         settings.put(settings.PRACTICE_EFFECT_COLOUR + "1", "#123456")
-        shown._apply_effect_palette()
+        shown.display.apply_effect_palette()
         used = {burst_effects.hue(s, i, 4).name() for s in range(6) for i in range(4)}
         assert "#123456" in used and len(used) == 3
         settings.put(settings.PRACTICE_EFFECT_PALETTE, "rainbow")
-        shown._apply_effect_palette()
+        shown.display.apply_effect_palette()
         assert len({burst_effects.hue(0, i, 12).name() for i in range(12)}) > 4
     finally:
         shown._session.set_text(shown._session._saved)

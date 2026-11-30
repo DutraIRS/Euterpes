@@ -13,6 +13,7 @@ from euterpes.services.session import Session
 from euterpes.ui.background import wait_for_background
 from euterpes.ui.main_window import PRACTICE, MainWindow
 from euterpes.ui.score_view import load_music_font
+from euterpes.ui.window_parts import Outside
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -50,9 +51,7 @@ def window(qt, tmp_path):
         Session(minuet()),
         Player(clock, RecordingSynth()),
         load_music_font(),
-        takes_dir=tmp_path / "takes",
-        track=FakeTrack(),
-        video=FakeVideo(),
+        Outside(takes_dir=tmp_path / "takes", track=FakeTrack(), video=FakeVideo()),
     )
     shown.clock = clock
     shown.show()

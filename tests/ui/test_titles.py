@@ -51,7 +51,7 @@ def _answer(values=None):
 
 
 def _button(window, text):
-    return next(b for b, _ in window._tool_buttons if b.text() == text)
+    return next(b for b, _ in window.ribbon.buttons if b.text() == text)
 
 
 def test_the_titles_button_changes_each_field_as_one_undo_step(opening, qt):

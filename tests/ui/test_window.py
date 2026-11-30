@@ -101,7 +101,7 @@ def test_the_instruments_window_sees_the_score_as_it_is_reread(window):
 
 def test_adding_an_instrument_adds_a_staff_beside_the_piano(window):
     shown, _clock, _synth = window
-    shown._insert_staff("Cello")
+    shown.staves.insert_staff("Cello")
     score = shown._document.score
     assert len(score.staves) == 3
     assert [group.staves for group in score.groups] == [(0, 1)]
@@ -114,7 +114,7 @@ def test_adding_an_instrument_adds_a_staff_beside_the_piano(window):
 def test_clicking_a_range_result_selects_its_note_on_the_write_page(window):
     shown, _clock, _synth = window
     first = next(shown._document.score.events())
-    shown._instrument_note_clicked(first.id)
+    shown.staves.show_note(first.id)
     assert shown.page == WRITE
     selected = shown._editor.textCursor()
     assert selected.selectionStart() == first.span.start
@@ -122,7 +122,7 @@ def test_clicking_a_range_result_selects_its_note_on_the_write_page(window):
 
 def test_opening_a_library_piece_loads_it_as_a_new_unsaved_score(window):
     shown, _clock, _synth = window
-    shown._open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")
+    shown.files.open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")
     assert len(shown._document.score.staves) == 1
     assert shown.page == WRITE
     assert shown._session.path is None
@@ -145,7 +145,7 @@ def test_opening_a_library_piece_over_unsaved_changes_asks_first(
 
     monkeypatch.setattr(QMessageBox, "question", question)
     shown._editor.setPlainText(shown._editor.toPlainText() + " % edited")
-    shown._open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")
+    shown.files.open_from_library(r"\relative c'' { c4 d e f g1 }", "A Piece")
     assert asked == [True]
     assert shown.windowTitle().startswith("A Piece") is opened
     assert ("% edited" in shown._editor.toPlainText()) is not opened
@@ -199,7 +199,7 @@ def test_problems_are_underlined_counted_and_visited(window):
 def test_saving_and_opening(window, tmp_path):
     shown, _clock, _synth = window
     target = tmp_path / "piece.ly"
-    assert shown._write(target)
+    assert shown.files.write(target)
     assert target.read_text(encoding="utf-8") == shown._editor.toPlainText()
     target.write_text(r"\relative { a'4 b c2 }", encoding="utf-8")
     shown.open_path(target)
@@ -216,14 +216,14 @@ def test_update_notice_is_shown_only_once_for_a_version(window, monkeypatch):
     monkeypatch.setattr(settings, "get", lambda key: values.get(key, False))
     monkeypatch.setattr(settings, "put", lambda key, value: values.__setitem__(key, value))
 
-    shown._show_update_notice("0.1.1")
-    notice = shown._update_notice
+    shown.updates.show_notice("0.1.1")
+    notice = shown.updates.notice
     assert notice is not None and notice.isVisible()
     assert values[settings.UPDATE_NOTIFIED] == "0.1.1"
 
     notice.hide()
-    shown._show_update_notice("0.1.1")
-    assert shown._update_notice is notice
+    shown.updates.show_notice("0.1.1")
+    assert shown.updates.notice is notice
     assert not notice.isVisible()
 
 

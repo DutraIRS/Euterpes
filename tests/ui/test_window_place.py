@@ -65,10 +65,10 @@ def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
     shown.fit_sheet()
     try:
         assert not settings.has(settings.SCORE_ZOOM)
-        width, _height = shown._paper_spaces()
+        width, _height = shown.display.paper_spaces()
         room = shown._scroll.viewport().width()  # with the scroll bar the sheet brings
         assert shown._view.zoom * width == pytest.approx(room * 0.92, rel=0.02)
-        shown._zoom(1.25)
+        shown.display.zoom(1.25)
         assert settings.has(settings.SCORE_ZOOM)
     finally:
         shown.close()

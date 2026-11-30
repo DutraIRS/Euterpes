@@ -85,7 +85,7 @@ def test_lines_are_laid_out_on_the_chosen_sheet_whatever_the_zoom(qt):
         assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
         line = view.page_size[0] - 2 * view.sheet_margin()
         assert view.layout.options_width == pytest.approx(line)
-        shown._zoom(1.3)
+        shown.display.zoom(1.3)
         qt.processEvents()
         assert view.page_size == pytest.approx(by_key("A4").staff_spaces())
         assert view.layout.options_width == pytest.approx(line)
@@ -230,13 +230,13 @@ def test_turning_pages_moves_the_view_and_the_label_at_once(paged):
     count = view.page_count
     view.turn_page(1)
     assert view.page == 1
-    assert shown._page_label.text() == f"Page 2 of {count}"
+    assert shown.ribbon.page_label.text() == f"Page 2 of {count}"
     view.setFocus()
     QTest.keyClick(view, Qt.Key.Key_PageDown)
     assert view.page == 2
     view.turn_page(-10)
     assert view.page == 0
-    assert shown._page_label.text() == f"Page 1 of {count}"
+    assert shown.ribbon.page_label.text() == f"Page 1 of {count}"
 
 
 def test_the_arrow_keys_turn_pages_when_no_note_is_selected(paged):
@@ -257,7 +257,7 @@ def test_the_arrow_keys_turn_pages_when_no_note_is_selected(paged):
     assert view.page == count - 1
     QTest.keyClick(view, Qt.Key.Key_Home)
     assert view.page == 0
-    assert shown._page_label.text() == f"Page 1 of {count}"
+    assert shown.ribbon.page_label.text() == f"Page 1 of {count}"
 
 
 def test_the_arrow_keys_still_edit_a_selected_note_and_do_not_turn_the_page(paged):
@@ -317,7 +317,7 @@ def test_the_margins_and_the_room_between_lines_follow_the_options(qt):
         assert view.sheet_margin() == pytest.approx(20.0 / 1.75)  # 20 mm unless chosen
         settings.put(settings.SCORE_MARGIN, 30.0)
         settings.put(settings.SCORE_LINE_SPACE, 12.0)
-        shown._spacing_changed()
+        shown.display.spacing_changed()
         assert view.sheet_margin() == pytest.approx(30.0 / 1.75)
         assert view.layout.options_width == pytest.approx(view.page_size[0] - 2 * 30.0 / 1.75)
         systems = view.layout.systems
@@ -358,7 +358,7 @@ def test_the_scroll_area_hands_its_keyboard_focus_to_the_sheets(paged):
 
 def test_the_page_label_keeps_its_width_from_page_one_to_the_last(paged, qt):
     shown, _clock = paged
-    label = shown._page_label
+    label = shown.ribbon.page_label
     widths = set()
     for page in range(shown._view.page_count):
         shown._view.turn_page(page - shown._view.page)

@@ -13,6 +13,7 @@ from euterpes.ui import lilypond_options, option_pages, settings_dialog, sound_o
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
 from euterpes.ui.settings_dialog import KEPT_ELSEWHERE, OptionsDialog
+from euterpes.ui.window_parts import Outside
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -95,7 +96,8 @@ def test_the_view_mode_buttons_are_one_choice(qt):
 def test_the_picture_delay_is_automatic_until_chosen_and_applies_at_once(qt, monkeypatch, tmp_path):
     monkeypatch.setenv(settings.SETTINGS_FILE_VARIABLE, str(tmp_path / "settings.ini"))
     player = Player(FakeClock(1.0), RecordingSynth())
-    window = MainWindow(Session(minuet()), player, load_music_font(), output_latency=lambda: 0.08)
+    outside = Outside(output_latency=lambda: 0.08)
+    window = MainWindow(Session(minuet()), player, load_music_font(), outside)
     assert player.picture_delay == pytest.approx(0.08)  # the sound card's own, by default
     dialog = OptionsDialog(window, device_latency=0.08)
     dialog.picture_delay_changed.connect(window.apply_picture_delay)

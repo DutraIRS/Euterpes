@@ -133,22 +133,22 @@ def test_the_ribbon_folds_away_to_its_tabs_and_remembers_it(window):
 
 
 def test_the_view_tab_switches_how_the_score_is_shown(window):
-    buttons = window._show_buttons
+    buttons = window.ribbon.show_buttons
     buttons["follow"].click()
     assert window._view.follow_mode and buttons["follow"].isChecked()
     buttons["pages"].click()
     assert window._view.page_mode and not window._view.follow_mode
-    assert not window._page_group.isHidden()
+    assert not window.ribbon.page_group.isHidden()
     buttons["scroll"].click()
     assert not window._view.page_mode and not window._view.follow_mode
-    assert window._page_group.isHidden()
+    assert window.ribbon.page_group.isHidden()
 
 
 def _history(window):
     """The ribbon's Undo and Redo buttons and the Edit menu's Undo and Redo."""
     buttons = {
         b.accessibleName(): b
-        for b, _ in window._tool_buttons
+        for b, _ in window.ribbon.buttons
         if b.accessibleName() in ("Undo (Ctrl+Z)", "Redo (Ctrl+Y)")
     }
     buttons = {name.split(" ")[0]: button for name, button in buttons.items()}

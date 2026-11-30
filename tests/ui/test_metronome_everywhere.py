@@ -63,10 +63,10 @@ def test_the_tuner_listening_or_sounding_its_tone_stops_the_metronome(window, qt
     shown, _clock = window
     shown.show_page(TUNER)
     shown._metronome.set_on(True)
-    shown._tone_toggled(True)
+    shown.sound.tone_toggled(True)
     assert not shown.metronome_on
     shown._metronome.set_on(True)
-    shown._tone_toggled(False)
+    shown.sound.tone_toggled(False)
     assert shown.metronome_on, "silencing the tone is not a reason to stop it"
 
 
