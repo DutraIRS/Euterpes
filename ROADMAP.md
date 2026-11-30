@@ -37,6 +37,9 @@ features wait for 1.0.
    - Title, composer and instrument right (the Badinerie came out untitled and for "voice"), and an
      opus or catalogue number field in the titles.
    - PDF and recording import labelled experimental.
+   - Nothing to install: Audiveris 5.7.1 (AGPL, shipped as a separate program with its licence and
+     a source link) and its English text data come inside Euterpes. 5.11.0 crashes on the
+     Beethoven extract. LilyPond stays optional (proposed).
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
      each in under a minute, the right parts and titles, at least 95 % of the notes right.
 6. **Linux.** One sitting on a real XFCE, GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
@@ -73,6 +76,20 @@ features wait for 1.0.
   panel).
 - **Two orchestral pieces** for multi-staff layout, transposition and playback: Rachmaninoff, Piano
   Concerto No. 2 (at least movement I); Beethoven, Symphony No. 5 (movement I).
+- **Our engraver against LilyPond** (the Chopin nocturne, both exported to PDF, 2026-11-30):
+  - Words written through the file's own shortcuts are silently left out: "poco ritard." and its
+    dashed line, "poco rall.", "Tempo I.", "poco rubato", "sempre pp", "dolcissimo". `check` says
+    the file has no problems; anything left out must be said.
+  - The turn in bar 2, with its flat, natural and "12121" fingering, is missing (written the same
+    way).
+  - The copyright line (the piece's licence), the footer and the instrument name "Piano" are not
+    printed.
+  - The cadenza (`\cadenzaOn`) is broken into three lines: bar numbers drift, the 8va sign is
+    drawn again over every beam, the empty staff looks wrong.
+  - Dynamics inside words ("pp", "ppp") print as plain letters.
+  - Collisions: "espress. dolce" runs into a slur, "con forza" into the notes, the "54" fingering
+    sits above the tempo.
+  - Spacing too loose: 7 pages against 3, two bars a line, pages ending a quarter empty.
 
 ## After 1.0
 
