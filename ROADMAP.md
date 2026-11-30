@@ -25,9 +25,9 @@ features wait for 1.0.
 1. **Playback holds.** Editing for a long time, re-parsing and playing many staves stay stable; no
    dropouts, crackling or drift under load. Measure what ADR 8 still owes: the 216 MB soundfont, a
    weak laptop, memory use.
-2. **Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again; PDF,
-   PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what is
-   lost.
+2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
+   PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
+   is lost.~~
 3. **Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the microphone.
 4. **The bundled library pieces look right** next to their reference PDFs: no collisions, overlaps
    or unread marks.
