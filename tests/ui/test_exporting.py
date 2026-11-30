@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
-from euterpes.ui.exporting import export_pdf, export_png, export_svg
+from euterpes.ui.exporting import Look, export_pdf, export_png, export_svg
 from euterpes.ui.papers import chosen_paper, custom_paper
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet as minuet_text
@@ -57,7 +57,7 @@ def test_a_long_piece_runs_over_several_pages(tmp_path, font):
 def test_constant_speed_needs_and_uses_the_timeline(tmp_path, font, minuet):
     target = tmp_path / "even.pdf"
     seconds_at = Timeline(minuet).written_seconds
-    assert export_pdf(target, minuet, font, constant_speed=True, seconds_at=seconds_at) >= 1
+    assert export_pdf(target, minuet, font, look=Look(seconds_at=seconds_at)) >= 1
 
 
 def test_a_pdf_of_the_paper_its_name_names(tmp_path, font, minuet):

@@ -55,36 +55,50 @@ def tempo_map_of(score: Score) -> tuple[tuple[str, str], ...]:
     return tuple((str(mark.position), repr(mark.per_minute)) for mark in score.tempos)
 
 
+@dataclass(frozen=True, slots=True)
+class RenderSettings:
+    """What every stem of a render shares.
+
+    Attributes:
+        soundfont: The soundfont identity (path and hash, or ``builtin``).
+        tempo_percent: The playing tempo as per cent of the written one.
+        sample_rate: Samples per second of the rendered audio.
+        engine_version: The version of the rendering engine.
+    """
+
+    soundfont: str = BUILTIN_SOUNDFONT
+    tempo_percent: float = 100.0
+    sample_rate: int = 44100
+    engine_version: int = ENGINE_VERSION
+
+
+DEFAULT_RENDER = RenderSettings()
+"""The built-in sound at the written tempo."""
+
+
 def stem_key(
     notes: Sequence[PlayedNote],
+    settings: RenderSettings = DEFAULT_RENDER,
     entering: Sequence[Sequence[float]] = (),
-    *,
     instrument: str = "",
-    soundfont: str = BUILTIN_SOUNDFONT,
-    tempo_percent: float = 100.0,
-    sample_rate: int = 44100,
     tempo_map: Sequence[Sequence[object]] = (),
-    engine_version: int = ENGINE_VERSION,
 ) -> str:
     """The hash that names a stem's audio (ADR 8, item 4).
 
     Args:
         notes: The staff's played notes, in performance seconds.
+        settings: The sound, tempo, rate and engine the stem is rendered with.
         entering: The sounding state entering the stem's chunk (held notes, pedals).
             Empty in version 1, where a staff is one chunk; the argument stays so that
             chunking lands without a redesign.
         instrument: The staff's instrument label.
-        soundfont: The soundfont identity (path and hash, or ``builtin``).
-        tempo_percent: The playing tempo as per cent of the written one.
-        sample_rate: Samples per second of the rendered audio.
         tempo_map: The play order and tempo marks the times were computed from.
-        engine_version: The version of the rendering engine.
 
     Returns:
         A hex digest, safe as a file name.
     """
     payload = {
-        "engine": engine_version,
+        "engine": settings.engine_version,
         "entering": [list(state) for state in entering],
         "instrument": instrument,
         "notes": [
@@ -100,28 +114,22 @@ def stem_key(
             ]
             for note in notes
         ],
-        "rate": sample_rate,
-        "soundfont": soundfont,
-        "tempo_percent": tempo_percent,
+        "rate": settings.sample_rate,
+        "soundfont": settings.soundfont,
+        "tempo_percent": settings.tempo_percent,
         "tempo_map": [list(part) for part in tempo_map],
     }
     text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def metronome_key(
-    clicks: Sequence[Click],
-    *,
-    tempo_percent: float = 100.0,
-    sample_rate: int = 44100,
-    engine_version: int = ENGINE_VERSION,
-) -> str:
+def metronome_key(clicks: Sequence[Click], settings: RenderSettings = DEFAULT_RENDER) -> str:
     """The hash that names the metronome stem, which is a stem of its own (ADR 8, item 5)."""
     payload = {
         "clicks": [[click.time, click.accent] for click in clicks],
-        "engine": engine_version,
-        "rate": sample_rate,
-        "tempo_percent": tempo_percent,
+        "engine": settings.engine_version,
+        "rate": settings.sample_rate,
+        "tempo_percent": settings.tempo_percent,
     }
     text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -145,11 +153,7 @@ def make_plan(
     score: Score,
     notes: Sequence[PlayedNote],
     clicks: Sequence[Click],
-    *,
-    soundfont: str = BUILTIN_SOUNDFONT,
-    tempo_percent: float = 100.0,
-    sample_rate: int = 44100,
-    engine_version: int = ENGINE_VERSION,
+    settings: RenderSettings = DEFAULT_RENDER,
 ) -> RenderPlan:
     """The stems of a score as they sound now, with a key apiece.
 
@@ -157,35 +161,17 @@ def make_plan(
         score: The score the notes were computed from (for instruments and the tempo map).
         notes: The whole performance, as :func:`~euterpes.core.playback.performance` gives it.
         clicks: Every metronome click of the score, count-in included.
-        soundfont: The soundfont identity the stems are rendered with.
-        tempo_percent: The playing tempo as per cent of the written one.
-        sample_rate: Samples per second of the rendered audio.
-        engine_version: The version of the rendering engine.
+        settings: The sound, tempo, rate and engine the stems are rendered with.
     """
     instruments = {staff.number: staff.instrument for staff in score.staves}
     tempo_map = tempo_map_of(score)
     stems = {
         number: stem_key(
-            found,
-            (),
-            instrument=instruments.get(number, ""),
-            soundfont=soundfont,
-            tempo_percent=tempo_percent,
-            sample_rate=sample_rate,
-            tempo_map=tempo_map,
-            engine_version=engine_version,
+            found, settings, instrument=instruments.get(number, ""), tempo_map=tempo_map
         )
         for number, found in staff_notes(notes).items()
     }
-    return RenderPlan(
-        stems=stems,
-        metronome=metronome_key(
-            clicks,
-            tempo_percent=tempo_percent,
-            sample_rate=sample_rate,
-            engine_version=engine_version,
-        ),
-    )
+    return RenderPlan(stems=stems, metronome=metronome_key(clicks, settings))
 
 
 class CachePolicy:

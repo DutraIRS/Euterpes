@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 
 from PySide6.QtCore import QObject, Signal
@@ -36,6 +37,25 @@ HEARD_VELOCITY = 80
 """The loudness given to notes heard through the microphone."""
 
 
+@dataclass(frozen=True, slots=True)
+class PracticeExtras:
+    """What a practice run uses besides the panel, the keys and the score, each optional.
+
+    Attributes:
+        midi: The MIDI keyboards.
+        listener: The microphone.
+        progress: What is remembered of past runs.
+        recorder: What records a run.
+        describe: Gives the open piece's title and text, for a recording.
+    """
+
+    midi: MidiInput | None = None
+    listener: Listener | None = None
+    progress: Progress | None = None
+    recorder: TakeRecorder | None = None
+    describe: Callable[[], tuple[str, str]] = lambda: ("", "")
+
+
 class PracticeController(QObject):
     """Connects the practice panel, the on-screen keyboard and the inputs to the service."""
 
@@ -55,16 +75,13 @@ class PracticeController(QObject):
         panel: PracticePanel,
         keyboard: PianoKeyboard,
         view: ScoreView,
-        midi: MidiInput | None = None,
-        listener: Listener | None = None,
-        progress: Progress | None = None,
-        recorder: TakeRecorder | None = None,
-        describe: Callable[[], tuple[str, str]] = lambda: ("", ""),
+        extras: PracticeExtras | None = None,
     ) -> None:
         super().__init__(panel)
-        self._recorder = recorder
-        self._describe = describe  # the open piece's title and text, for a recording
-        self._progress = progress
+        extras = extras or PracticeExtras()
+        self._recorder = extras.recorder
+        self._describe = extras.describe
+        self._progress = extras.progress
         self._score: Score | None = None
         panel.suggestions.forget_requested.connect(self._forget)
         self._practice = practice
@@ -72,8 +89,8 @@ class PracticeController(QObject):
         self._panel = panel
         self._keyboard = keyboard
         self._view = view
-        self._midi = midi
-        self._listener = listener
+        self._midi = extras.midi
+        self._listener = extras.listener
         self._live: deque[tuple[int, int]] = deque(maxlen=LIVE_LIMIT)
         self._held: set[int] = set()
         self._singing: int | None = None

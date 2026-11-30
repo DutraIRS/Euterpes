@@ -11,6 +11,7 @@ from __future__ import annotations
 import tempfile
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 from typing import Protocol
@@ -193,6 +194,23 @@ class _CancelledError(Exception):
     """The video export was cancelled."""
 
 
+@dataclass(frozen=True, slots=True)
+class ReplayOutputs:
+    """What a replay is heard and exported with, each optional.
+
+    Attributes:
+        track: Plays the rendered sound of a take.
+        mp3: Writes MP3 files.
+        video: Writes videos.
+        clock: The time a playing replay follows.
+    """
+
+    track: TrackPlayer | None = None
+    mp3: Mp3Encoder | None = None
+    video: VideoEncoder | None = None
+    clock: Callable[[], float] = time.monotonic
+
+
 class ReplayWindow(QDialog):
     """The recorded runs: choose one, watch and hear it, find its mistakes, export it."""
 
@@ -200,21 +218,19 @@ class ReplayWindow(QDialog):
         self,
         store: TakeStore,
         music_font: str,
-        track: TrackPlayer | None = None,
-        mp3: Mp3Encoder | None = None,
-        video: VideoEncoder | None = None,
+        outputs: ReplayOutputs | None = None,
         parent: QWidget | None = None,
-        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(_("Practice recordings"))
         self.resize(1150, 720)
         self.store = store
         self._music_font = music_font
-        self._track = track
-        self._mp3 = mp3
-        self._video = video
-        self._clock = clock
+        outputs = outputs or ReplayOutputs()
+        self._track = outputs.track
+        self._mp3 = outputs.mp3
+        self._video = outputs.video
+        self._clock = outputs.clock
         self._folders: list[Path] = []
         self._mix: object | None = None
         self._mixing = False

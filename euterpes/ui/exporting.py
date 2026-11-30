@@ -10,6 +10,7 @@ score as one tall picture.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
@@ -44,47 +45,57 @@ SVG_ZOOM = 10.0
 """Units per staff space in an SVG picture."""
 
 
-def _layout(
-    score: Score,
-    width: float,
-    constant_speed: bool,
-    seconds_at: Callable[[Fraction], float] | None,
-    line_space: float = LINE_SPACE,
-    staff_space: float = STAFF_SPACE,
-    title_gaps: tuple[float, float] = (1.2, 0.6),
-) -> Layout:
-    spacing = Spacing.CONSTANT_SPEED if constant_speed else Spacing.ENGRAVED
+@dataclass(frozen=True, slots=True)
+class Look:
+    """How the music is spaced on a page or in a picture.
+
+    Attributes:
+        line_space: The free room between two lines of music, in staff spaces.
+        staff_space: The free room between two staves of a line, in staff spaces.
+        title_gaps: The room under the title and above the composer, in staff spaces.
+        seconds_at: Seconds at each written position, to space the notes by time (the cursor
+            then moves at one speed); None to space them as an engraver does.
+    """
+
+    line_space: float = LINE_SPACE
+    staff_space: float = STAFF_SPACE
+    title_gaps: tuple[float, float] = (1.2, 0.6)
+    seconds_at: Callable[[Fraction], float] | None = None
+
+
+USUAL = Look()
+"""The spacing used unless another is chosen."""
+
+
+def _layout(score: Score, width: float, look: Look) -> Layout:
+    spacing = Spacing.ENGRAVED if look.seconds_at is None else Spacing.CONSTANT_SPEED
     options = LayoutOptions(
         width=width,
         spacing=spacing,
-        system_distance=line_space,
-        staff_distance=staff_space,
-        title_gap=title_gaps[0],
-        subtitle_gap=title_gaps[1],
+        system_distance=look.line_space,
+        staff_distance=look.staff_space,
+        title_gap=look.title_gaps[0],
+        subtitle_gap=look.title_gaps[1],
         picture_ratio=picture_ratio,
         text_width=text_width,
     )
-    return layout_score(score, options, seconds_at)
+    return layout_score(score, options, look.seconds_at)
 
 
 def export_pdf(
     path: Path,
     score: Score,
     music_font: str,
-    constant_speed: bool = False,
-    seconds_at: Callable[[Fraction], float] | None = None,
     paper: str | Paper | None = None,
     margin_mm: float = MARGIN_MM,
-    line_space: float = LINE_SPACE,
-    staff_space: float = STAFF_SPACE,
-    title_gaps: tuple[float, float] = (1.2, 0.6),
+    look: Look = USUAL,
 ) -> int:
     """Write the score as a PDF of the given paper, A4 until one is chosen.
 
     A paper may be named — one of the keys :mod:`euterpes.ui.papers` knows — or given as a
     :class:`~euterpes.ui.papers.Paper` itself; ``fit`` and ``None`` print A4. The margin, in
-    millimetres, and the room between lines and between staves, in staff spaces, are those
-    the page view shows. Returns the number of pages.
+    millimetres, and the spacing of ``look`` are those the page view shows. Returns the number
+    of pages.
 
     Raises:
         OSError: If the file cannot be written.
@@ -101,7 +112,7 @@ def export_pdf(
     area = writer.pageLayout().paintRectPixels(PDF_DPI)
     zoom = STAFF_SPACE_MM / 25.4 * PDF_DPI
     width = area.width() / zoom - 6.0
-    layout = _layout(score, width, constant_speed, seconds_at, line_space, staff_space, title_gaps)
+    layout = _layout(score, width, look)
     zoom = min(zoom, area.width() / layout.width)
     page_height = area.height() / zoom - 4.0
     pages = page_breaks(layout, page_height)
@@ -135,19 +146,13 @@ def _page_number(painter: QPainter, number: int, width: float, height: float) ->
     )
 
 
-def export_svg(
-    path: Path,
-    score: Score,
-    music_font: str,
-    constant_speed: bool = False,
-    seconds_at: Callable[[Fraction], float] | None = None,
-) -> None:
+def export_svg(path: Path, score: Score, music_font: str, look: Look = USUAL) -> None:
     """Write the whole score as one SVG picture.
 
     Raises:
         OSError: If the file cannot be written.
     """
-    layout = _layout(score, PICTURE_WIDTH, constant_speed, seconds_at)
+    layout = _layout(score, PICTURE_WIDTH, look)
     size = QSize(round(layout.width * SVG_ZOOM), round(layout.height * SVG_ZOOM))
     generator = QSvgGenerator()
     generator.setFileName(str(path))
@@ -163,24 +168,36 @@ def export_svg(
     painter.end()
 
 
+@dataclass(frozen=True, slots=True)
+class PictureKind:
+    """A kind of picture file, as Qt names it, and how faithfully it is kept (-1: its own)."""
+
+    name: str
+    quality: int = -1
+
+
+PNG = PictureKind("PNG")
+JPEG_QUALITY = 92
+"""How faithfully a JPEG keeps the picture, out of 100: high, as notation has sharp edges."""
+JPEG = PictureKind("JPG", JPEG_QUALITY)
+
+
 def export_png(
     path: Path,
     score: Score,
     music_font: str,
     zoom: float = 20.0,
-    constant_speed: bool = False,
-    seconds_at: Callable[[Fraction], float] | None = None,
-    picture_format: str = "PNG",
-    quality: int = -1,
+    look: Look = USUAL,
+    kind: PictureKind = PNG,
 ) -> QSize:
     """Write the whole score as one PNG picture, ``zoom`` pixels per staff space.
 
-    ``picture_format`` and ``quality`` choose another kind of picture, as Qt names them.
+    ``kind`` chooses another kind of picture.
 
     Raises:
         OSError: If the file cannot be written.
     """
-    layout = _layout(score, PICTURE_WIDTH, constant_speed, seconds_at)
+    layout = _layout(score, PICTURE_WIDTH, look)
     image = QImage(
         max(round(layout.width * zoom), 1),
         max(round(layout.height * zoom), 1),
@@ -190,13 +207,9 @@ def export_png(
     painter = QPainter(image)
     ScorePainter(music_font).paint(painter, layout, zoom, PRINT)
     painter.end()
-    if not image.save(str(path), picture_format, quality):
+    if not image.save(str(path), kind.name, kind.quality):
         raise OSError(f"cannot write {path}")
     return image.size()
-
-
-JPEG_QUALITY = 92
-"""How faithfully a JPEG keeps the picture, out of 100: high, as notation has sharp edges."""
 
 
 def export_jpg(path: Path, score: Score, music_font: str, zoom: float = 20.0) -> QSize:
@@ -205,7 +218,7 @@ def export_jpg(path: Path, score: Score, music_font: str, zoom: float = 20.0) ->
     Raises:
         OSError: If the file cannot be written.
     """
-    return export_png(path, score, music_font, zoom, picture_format="JPG", quality=JPEG_QUALITY)
+    return export_png(path, score, music_font, zoom, kind=JPEG)
 
 
-__all__ = ["export_jpg", "export_pdf", "export_png", "export_svg"]
+__all__ = ["Look", "export_jpg", "export_pdf", "export_png", "export_svg"]

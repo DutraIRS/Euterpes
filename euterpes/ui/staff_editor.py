@@ -11,6 +11,7 @@ cannot be made on the staff says why in the bottom bar.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from fractions import Fraction
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
@@ -106,6 +107,23 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
 
+@dataclass(frozen=True, slots=True)
+class EditorHost:
+    """What the staff editor asks of whoever holds the score.
+
+    Attributes:
+        document: Gives the score's text as it was last read.
+        reread: Reads the text again, after an edit.
+        flash: Shows a short message.
+        sound: Sounds a note (pitch, velocity), to be heard as it is written; None for silence.
+    """
+
+    document: Callable[[], Document]
+    reread: Callable[[], None]
+    flash: Callable[[str], None]
+    sound: Callable[[int, int], None] | None = None
+
+
 class StaffEditor(QObject):
     """Turns what is done on the staff into edits of the text."""
 
@@ -124,23 +142,16 @@ class StaffEditor(QObject):
     """The Read/Edit state changed (a ScoreState): the ribbon's tools follow it."""
 
     def __init__(
-        self,
-        view: ScoreView,
-        palette: Palette,
-        editor: LilyPondEditor,
-        document: Callable[[], Document],
-        reread: Callable[[], None],
-        flash: Callable[[str], None],
-        sound: Callable[[int, int], None] | None = None,
+        self, view: ScoreView, palette: Palette, editor: LilyPondEditor, host: EditorHost
     ) -> None:
         super().__init__(view)
         self._view = view
         self._palette = palette
         self._editor = editor
-        self._document = document
-        self._reread = reread
-        self._flash = flash
-        self._sound = sound
+        self._document = host.document
+        self._reread = host.reread
+        self._flash = host.flash
+        self._sound = host.sound
         self.selected: tuple[int, int] | None = None
         """The primary selected event and which of its notes (-1 for a rest), or None."""
         self.chosen: list[int] = []
@@ -166,6 +177,10 @@ class StaffEditor(QObject):
         """Read or Edit (ADR 9 §1): in Read no gesture changes the score; 'E' toggles."""
         self.seek: Callable[[Fraction], None] = lambda _position: None
         """Move playback to a written position: a click on the bare staff puts the cursor there."""
+        self._listen_to(view, palette)
+
+    def _listen_to(self, view: ScoreView, palette: Palette) -> None:
+        """Take what is done on the staff and the palette, and tell the view what is armed."""
         view.note_pressed.connect(self._pressed)
         view.note_toggled.connect(self._toggled)
         view.rectangle_selected.connect(self._rectangle)

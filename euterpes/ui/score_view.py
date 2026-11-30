@@ -900,7 +900,7 @@ class ScoreView(QWidget):
         self._paint_loop(painter, pane)
         systems = [s for s in pane.systems if s.bottom * z >= top and s.top * z <= bottom]
         self._painter.paint(painter, self._layout, z, colours, systems, header=pane.header)
-        self.practice.paint(painter, self._layout, z, self._marks, top, bottom, self._cursor)
+        self.practice.paint(painter, self._layout, z, self._marks, (top, bottom), self._cursor)
         place = self._cursor_place()
         if place is not None and pane.holds(place.system):
             self._paint_cursor(painter, place)
@@ -1129,15 +1129,10 @@ class ScoreView(QWidget):
             cx = (box.left + box.right) / 2 * z
             cy = (box.top + box.bottom) / 2 * z
             radius = max((box.right - box.left) / 2, BURST_HEAD) * z
-            burst_effects.paint(
-                painter,
-                self.practice.effects,
-                QPointF(cx, cy),
-                radius,
-                progress,
-                QColor(palette.q(role)),
-                event_id,
+            burst = burst_effects.Burst(
+                QPointF(cx, cy), radius, progress, QColor(palette.q(role)), event_id
             )
+            burst_effects.paint(painter, self.practice.effects, burst)
         painter.restore()
 
     def _bar_under(self, point: QPointF) -> int | None:

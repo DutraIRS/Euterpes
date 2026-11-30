@@ -12,6 +12,7 @@ from euterpes.core.render_plan import (
     BUILTIN_SOUNDFONT,
     ENGINE_VERSION,
     CachePolicy,
+    RenderSettings,
     make_plan,
     metronome_key,
     soundfont_identity,
@@ -33,7 +34,8 @@ def notes_of(spec: str, **options):
 
 def plan_of(built, tempo_percent: float = 100.0):
     """The render plan of a built score, with the default sound."""
-    return make_plan(built, performance(built, Timeline(built)), (), tempo_percent=tempo_percent)
+    settings = RenderSettings(tempo_percent=tempo_percent)
+    return make_plan(built, performance(built, Timeline(built)), (), settings)
 
 
 def test_a_pitch_edit_changes_the_key():
@@ -91,8 +93,8 @@ def test_a_soundfont_change_changes_the_key():
     """A different soundfont file, or none, changes every key."""
     built = simple_score(TUNE, tempo=120)
     notes = performance(built, Timeline(built))
-    builtin = make_plan(built, notes, (), soundfont=BUILTIN_SOUNDFONT).stems[0]
-    other = make_plan(built, notes, (), soundfont="C:/fonts/one.sf2:abc").stems[0]
+    builtin = make_plan(built, notes, (), RenderSettings(soundfont=BUILTIN_SOUNDFONT)).stems[0]
+    other = make_plan(built, notes, (), RenderSettings(soundfont="C:/fonts/one.sf2:abc")).stems[0]
     assert builtin != other
 
 
@@ -126,8 +128,9 @@ def test_engine_version_changes_every_key():
     """A new engine version makes the whole cache stale."""
     built = simple_score(TUNE, tempo=120)
     notes = performance(built, Timeline(built))
-    now = make_plan(built, notes, (), engine_version=ENGINE_VERSION).stems[0]
-    later = make_plan(built, notes, (), engine_version=ENGINE_VERSION + 1).stems[0]
+    now = make_plan(built, notes, (), RenderSettings(engine_version=ENGINE_VERSION)).stems[0]
+    newer = RenderSettings(engine_version=ENGINE_VERSION + 1)
+    later = make_plan(built, notes, (), newer).stems[0]
     assert now != later
 
 
@@ -135,29 +138,25 @@ def test_the_sample_rate_is_in_the_key():
     """The same music at another rate has another key."""
     built = simple_score(TUNE, tempo=120)
     notes = performance(built, Timeline(built))
-    assert (
-        make_plan(built, notes, (), sample_rate=44100).stems[0]
-        != make_plan(built, notes, (), sample_rate=48000).stems[0]
-    )
+    at = [make_plan(built, notes, (), RenderSettings(sample_rate=r)) for r in (44100, 48000)]
+    assert at[0].stems[0] != at[1].stems[0]
 
 
 def test_stem_key_takes_an_entering_state():
     """The sounding state entering a chunk is part of the key, for the chunking to come."""
     notes = notes_of(TUNE, tempo=120)
     held = [(0.0, 1.0, 60)]
-    empty = stem_key(notes, ())
-    with_state = stem_key(notes, held)
+    empty = stem_key(notes)
+    with_state = stem_key(notes, entering=held)
     assert empty != with_state
-    assert stem_key(notes, ()) == empty  # stable
+    assert stem_key(notes, entering=()) == empty  # stable
 
 
 def test_metronome_key_follows_the_clicks():
     """A count-in (more clicks) changes the metronome stem, but not the tempo."""
-    plain = metronome_key([Click(0.0, True, 0, 1)], tempo_percent=100.0)
-    counted = metronome_key(
-        [Click(-2.0, False, -1, 1), Click(0.0, True, 0, 1)], tempo_percent=100.0
-    )
-    faster = metronome_key([Click(0.0, True, 0, 1)], tempo_percent=140.0)
+    plain = metronome_key([Click(0.0, True, 0, 1)])
+    counted = metronome_key([Click(-2.0, False, -1, 1), Click(0.0, True, 0, 1)])
+    faster = metronome_key([Click(0.0, True, 0, 1)], RenderSettings(tempo_percent=140.0))
     assert plain != counted
     assert plain != faster
 

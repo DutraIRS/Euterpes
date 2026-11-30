@@ -24,7 +24,7 @@ from euterpes.core.engraving.drawing import (
 )
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Planner
+from euterpes.core.engraving.planning import PREFIX_GAP, PREFIX_START, Plan, Planner
 from euterpes.core.engraving.primitives import (
     Anchor,
     Curve,
@@ -344,7 +344,7 @@ def layout_score(
         top, bottom = _extent(lines.items)
         dy = y - top
         dx = margin + indent
-        system = _system(number, plan.bars, lines, analysis, dx, dy, plan.right)
+        system = _system(number, plan, lines, analysis, (dx, dy))
         if names:
             system = _named(system, names, dx - NAME_GAP)
         systems.append(system)
@@ -456,15 +456,10 @@ def pinned_signs(
 
 
 def _system(
-    number: int,
-    bars: list[int],
-    lines: Drawn,
-    analysis: Analysis,
-    dx: float,
-    dy: float,
-    right: float,
+    number: int, plan: Plan, lines: Drawn, analysis: Analysis, offset: tuple[float, float]
 ) -> System:
-    score = analysis.score
+    """A drawn line moved to its place on the page."""
+    score, bars, (dx, dy) = analysis.score, plan.bars, offset
     items = tuple(item.moved(dx, dy) for item in lines.items)
     top, bottom = _extent(items)
     return System(
@@ -472,7 +467,7 @@ def _system(
         top=top,
         bottom=bottom,
         left=dx,
-        right=right + dx,
+        right=plan.right + dx,
         start=score.bars[bars[0]].start,
         end=score.bars[bars[-1]].end,
         bars=tuple(bars),

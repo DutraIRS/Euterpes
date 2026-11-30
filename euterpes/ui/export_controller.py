@@ -23,7 +23,7 @@ from euterpes.i18n import N_, _
 from euterpes.ui import papers, soundfonts
 from euterpes.ui.background import run_in_background
 from euterpes.ui.export_checks import carry, confirm_losses
-from euterpes.ui.exporting import export_jpg, export_pdf, export_png, export_svg
+from euterpes.ui.exporting import Look, export_jpg, export_pdf, export_png, export_svg
 
 EXPORTS = {
     "pdf": (N_("Export as PDF"), "PDF (*.pdf)", ".pdf"),
@@ -188,16 +188,13 @@ class ExportController(QObject):
         run_in_background(lambda: self.write(kind, path, current), done)
 
     def _pdf(self, path: Path, current: Exported) -> None:
-        export_pdf(
-            path,
-            current.score,
-            self._music_font,
-            paper=export_paper(),
-            margin_mm=settings.get(settings.SCORE_MARGIN),
-            line_space=settings.get(settings.SCORE_LINE_SPACE),
-            staff_space=settings.get(settings.SCORE_STAFF_SPACE),
-            title_gaps=title_gaps(),
+        look = Look(
+            settings.get(settings.SCORE_LINE_SPACE),
+            settings.get(settings.SCORE_STAFF_SPACE),
+            title_gaps(),
         )
+        margin = settings.get(settings.SCORE_MARGIN)
+        export_pdf(path, current.score, self._music_font, export_paper(), margin, look)
 
     def _saved(self, path: Path) -> None:
         settings.put(settings.LAST_FOLDER, str(path.parent))

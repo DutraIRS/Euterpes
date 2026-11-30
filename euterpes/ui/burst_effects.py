@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection
+from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QPolygonF, QRadialGradient
@@ -71,16 +72,29 @@ def faded(colour: QColor, alpha: float) -> QColor:
     return found
 
 
-def paint(
-    painter: QPainter,
-    effects: Collection[str],
-    centre: QPointF,
-    radius: float,
-    progress: float,
-    verdict: QColor,
-    seed: int,
-) -> None:
+@dataclass(frozen=True, slots=True)
+class Burst:
+    """One note being burst.
+
+    Attributes:
+        centre: The note's centre, in pixels.
+        radius: Its radius, in pixels.
+        progress: How far the burst has gone (see the module's words).
+        verdict: The colour of how the note went.
+        seed: What turns the hues from one note to the next.
+    """
+
+    centre: QPointF
+    radius: float
+    progress: float
+    verdict: QColor
+    seed: int
+
+
+def paint(painter: QPainter, effects: Collection[str], burst: Burst) -> None:
     """Paint every chosen effect of one burst."""
+    centre, radius, progress = burst.centre, burst.radius, burst.progress
+    verdict, seed = burst.verdict, burst.seed
     pen = max(1.5, radius * 0.2)
     if progress < 1.0:
         if "glow" in effects:

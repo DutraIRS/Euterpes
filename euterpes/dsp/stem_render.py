@@ -84,17 +84,10 @@ def render_notes(
         key=lambda change: (change[0], change[1]),  # a release before an attack at one moment
     )
     last = max((note.end for note in notes), default=0.0)
+    synth = synth_factory(sample_rate)
+    synth.use_sounds(sounds_of(notes, lambda note: note.staff))
     total = _length_of(last, scale, sample_rate)
-    return _render_blocks(
-        changes,
-        total,
-        sample_rate,
-        synth_factory,
-        _hand_note,
-        changes,
-        sink,
-        sounds_of(notes, lambda note: note.staff),
-    )
+    return _render_blocks(synth, sample_rate, changes, total, _hand_note, sink)
 
 
 def render_clicks(
@@ -115,19 +108,11 @@ def render_clicks(
             zero are rendered too.
     """
     ordered = sorted(clicks, key=lambda click: click.time)
-    changes = [(click.time - origin, 0, click) for click in ordered]
+    changes = [((click.time - origin) * scale, 0, click) for click in ordered]
     last = max((click.time for click in ordered), default=origin)
     total = _length_of(last - origin, scale, sample_rate)
-    stream = [(change[0] * scale, change[1], change[2]) for change in changes]
-    return _render_blocks(
-        changes,
-        total,
-        sample_rate,
-        synth_factory,
-        _hand_click,
-        stream,
-        None,
-    )
+    synth = synth_factory(sample_rate)
+    return _render_blocks(synth, sample_rate, changes, total, _hand_click)
 
 
 def _hand_note(synth: RenderingSynth, change: tuple[float, int, Any], at: float) -> None:
@@ -150,32 +135,26 @@ def _length_of(span: float, scale: float, sample_rate: int) -> int:
 
 
 def _render_blocks(
+    synth: RenderingSynth,
+    sample_rate: int,
     changes: Sequence[tuple[float, int, Any]],
     total: int,
-    sample_rate: int,
-    synth_factory: SynthFactory,
     hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
-    stream: Sequence[tuple[float, int, Any]],
-    sink: Callable[[int, np.ndarray], None] | None,
-    sounds: Mapping[int, int] | None = None,
+    sink: Callable[[int, np.ndarray], None] | None = None,
 ) -> np.ndarray:
     """The one block-scheduling loop, shared with the whole-score offline render.
 
     Every change is handed to the synthesiser just before the block it falls in, so
-    the synthesiser never holds more than the notes sounding at once. ``changes``
-    carry the payloads; ``stream`` is the same list with stream times, so ``hand``
-    is called with the change and the time it sounds at in the render.
+    the synthesiser never holds more than the notes sounding at once. A change begins
+    with the time it sounds at in the render, which ``hand`` is given with it.
     """
-    synth = synth_factory(sample_rate)
-    if sounds:
-        synth.use_sounds(sounds)
     keep = np.empty(total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):
         frames = min(BLOCK_FRAMES, total - begin)
         until = (begin + frames) / sample_rate
-        while upcoming < len(stream) and stream[upcoming][0] < until:
-            hand(synth, changes[upcoming], stream[upcoming][0])
+        while upcoming < len(changes) and changes[upcoming][0] < until:
+            hand(synth, changes[upcoming], changes[upcoming][0])
             upcoming += 1
         block = np.asarray(synth.render(frames), dtype=np.float32)
         if sink is not None:

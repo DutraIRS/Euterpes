@@ -13,7 +13,7 @@ from euterpes.core.looping import LoopRegion
 from euterpes.core.metronome import Click
 from euterpes.core.transport import TransportState
 from euterpes.dsp.stem_render import SegmentStore, StemMixer, StemRenderer, SynthSpec
-from euterpes.services.render_playback import RenderPlayer
+from euterpes.services.render_playback import RenderPlayer, Stems
 from tests.builders import melody, score, simple_score, staff
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -60,6 +60,11 @@ class CountingSpec(SynthSpec):
 
     def factory(self):
         return counting_factory
+
+
+def render_player(clock, synth, **stems) -> RenderPlayer:
+    """A player whose stems are made as asked."""
+    return RenderPlayer(clock, synth, Stems(**stems))
 
 
 class FakeRenderer:
@@ -221,7 +226,7 @@ def test_loading_renders_one_stem_per_staff_and_the_metronome(tmp_path: Path):
     reset_counter()
     cache = tmp_path / "stems"
     renderer = StemRenderer(cache, CountingSpec())
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -238,7 +243,7 @@ def test_a_counting_factory_makes_three_synthesisers_for_two_staves(tmp_path: Pa
     """Two staff stems and the metronome stem: three synth constructions, no more."""
     reset_counter()
     cache = tmp_path / "stems"
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=StemRenderer(cache, CountingSpec()),
@@ -253,7 +258,7 @@ def test_replay_after_no_edit_hits_the_cache(tmp_path: Path):
     """Loading the same score again renders nothing: the keys are unchanged and on disk."""
     reset_counter()
     cache = tmp_path / "stems"
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=StemRenderer(cache, CountingSpec()),
@@ -270,7 +275,7 @@ def test_an_audible_edit_re_renders_exactly_one_stem(tmp_path: Path):
     """Changing one staff re-renders that staff, not the other staff nor the metronome."""
     reset_counter()
     cache = tmp_path / "stems"
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=StemRenderer(cache, CountingSpec()),
@@ -287,7 +292,7 @@ def test_an_audible_edit_re_renders_exactly_one_stem(tmp_path: Path):
 def test_an_edit_never_serves_stale_audio(tmp_path: Path):
     """After an audible edit the old stem is forgotten and the new one is rendered."""
     renderer = FakeRenderer()
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -305,7 +310,7 @@ def test_an_edit_never_serves_stale_audio(tmp_path: Path):
 def test_render_everything_again_clears_the_cache(tmp_path: Path):
     """The command empties the folder and renders the loaded score from scratch."""
     renderer = FakeRenderer()
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -322,7 +327,7 @@ def test_render_everything_again_clears_the_cache(tmp_path: Path):
 def test_a_tempo_change_re_renders_every_stem(tmp_path: Path):
     """The tempo is rendered, not stretched (ADR 8, item 5): every key changes."""
     renderer = FakeRenderer()
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -343,7 +348,7 @@ def test_a_soundfont_change_re_renders(tmp_path: Path):
     font = tmp_path / "font.sf2"
     font.write_bytes(b"not really a soundfont, but hashed all the same")
     renderer = StemRenderer(cache, SynthSpec())
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -367,7 +372,7 @@ def test_playing_serves_mixed_blocks_from_the_stems(tmp_path: Path):
     """While playing, the mixer's blocks carry the rendered stems; the cursor keeps time."""
     cache = tmp_path / "stems"
     store = SegmentStore(cache, segment_frames=4096)
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=StemRenderer(cache, SynthSpec()),
@@ -388,7 +393,7 @@ def test_muting_changes_the_mix_without_rendering(tmp_path: Path):
     """A muted stem's gain is zero: instant, and not one segment is written."""
     cache = tmp_path / "stems"
     store = SegmentStore(cache, segment_frames=4096)
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=StemRenderer(cache, SynthSpec()),
@@ -410,7 +415,7 @@ def test_muting_changes_the_mix_without_rendering(tmp_path: Path):
 def test_the_metronome_is_a_stem_apart(tmp_path: Path):
     """The metronome stem has its own key, and switching it on renders nothing."""
     renderer = FakeRenderer()
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -429,7 +434,7 @@ def test_a_countin_starts_before_zero_and_is_rendered(tmp_path: Path):
     cache = tmp_path / "stems"
     store = SegmentStore(cache, segment_frames=4096)
     renderer = StemRenderer(cache, SynthSpec())
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -450,7 +455,7 @@ def test_dropout_counting_with_a_slow_renderer(tmp_path: Path):
     store = SegmentStore(cache, segment_frames=4096)
     real = StemRenderer(cache, SynthSpec())
     renderer = DelayedRenderer(real)
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -472,7 +477,7 @@ def test_a_silent_stem_is_silence_not_stale_sound(tmp_path: Path):
     """With nothing yet rendered the block is silence — never the previous score's sound."""
     cache = tmp_path / "stems"
     renderer = FakeRenderer()
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,
@@ -487,7 +492,7 @@ def test_a_silent_stem_is_silence_not_stale_sound(tmp_path: Path):
 
 def test_loading_while_playing_goes_on_from_the_same_moment(tmp_path: Path):
     """An edit during playback keeps playing (Player's contract)."""
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=FakeRenderer(),
@@ -502,7 +507,7 @@ def test_loading_while_playing_goes_on_from_the_same_moment(tmp_path: Path):
 
 def test_the_loop_repeats_within_the_transport(tmp_path: Path):
     """A loop region is handed to the transport as seconds, as Player does."""
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=FakeRenderer(),
@@ -521,7 +526,7 @@ def test_the_loop_repeats_within_the_transport(tmp_path: Path):
 def test_the_stand_alone_pulse_and_live_notes_go_to_the_synth(tmp_path: Path):
     """Live sound keeps a small real-time voice (ADR 8, item 1): the injected synth."""
     synth = RecordingSynth()
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         synth,
         renderer=FakeRenderer(),
@@ -541,7 +546,7 @@ def test_the_stand_alone_pulse_and_live_notes_go_to_the_synth(tmp_path: Path):
 def test_the_listener_hears_every_sound_of_the_score(tmp_path: Path):
     """``listen`` still tells of the score's notes and clicks, with no synthesiser call."""
     clock = FakeClock(100.0)
-    player = RenderPlayer(
+    player = render_player(
         clock,
         RecordingSynth(),
         renderer=FakeRenderer(),
@@ -574,7 +579,7 @@ def test_the_worker_process_writes_the_segments(tmp_path: Path):
     cache = tmp_path / "stems"
     store = SegmentStore(cache, segment_frames=4096)
     renderer = StemRenderer(cache, SynthSpec())
-    player = RenderPlayer(
+    player = render_player(
         FakeClock(100.0),
         RecordingSynth(),
         renderer=renderer,

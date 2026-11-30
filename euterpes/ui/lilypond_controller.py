@@ -8,6 +8,7 @@ Engraving runs on a worker thread, and files are written only where the user cho
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
@@ -34,6 +35,23 @@ FORMS = {
 """Each engraved export by form: its menu text, file filter and suffix."""
 
 
+@dataclass(frozen=True, slots=True)
+class ExportPlace:
+    """What the controller asks of the window it exports for.
+
+    Attributes:
+        flash: Shows a short message.
+        suggest: Gives the path first offered for a file of this suffix.
+        remember: Keeps the folder of a file just written.
+        reveal: Shows the text, before a place in it is selected.
+    """
+
+    flash: Callable[[str], None]
+    suggest: Callable[[str], str]
+    remember: Callable[[Path], None]
+    reveal: Callable[[], None]
+
+
 class LilyPondController(QObject):
     """Engraves the score text with LilyPond for exporting and previewing."""
 
@@ -42,19 +60,16 @@ class LilyPondController(QObject):
         window: QWidget,
         engraver: Engraver | None,
         editor: LilyPondEditor,
-        flash: Callable[[str], None],
-        suggest: Callable[[str], str],
-        remember: Callable[[Path], None],
-        reveal: Callable[[], None],
+        place: ExportPlace,
     ) -> None:
         super().__init__(window)
         self._window = window
         self.engraver = engraver
         self._editor = editor
-        self._flash = flash
-        self._suggest = suggest
-        self._remember = remember
-        self._reveal = reveal
+        self._flash = place.flash
+        self._suggest = place.suggest
+        self._remember = place.remember
+        self._reveal = place.reveal
         self._busy = False
         self._allowed: set[str] = set()
         self._actions: list[QAction] = []

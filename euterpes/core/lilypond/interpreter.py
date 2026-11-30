@@ -244,6 +244,23 @@ class _Staff:
 
 
 @dataclass(frozen=True, slots=True)
+class _Value:
+    """What an event is, beyond where it stands: its kind, lengths and notes.
+
+    Attributes:
+        kind: A note, a rest or a spacer.
+        length: How long it sounds, tuplets and grace applied.
+        duration: The note value written.
+        notes: Its pitches, for a note.
+    """
+
+    kind: EventKind
+    length: Fraction
+    duration: Duration
+    notes: tuple[Note, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class _Where:
     """Where the walk is: the contexts and settings that apply to the music being read."""
 
@@ -512,7 +529,7 @@ class _Interpreter:
         length = Fraction(0) if where.grace else node.duration.length * where.scale
         kind = EventKind.NOTE if pitches and not node.rest else EventKind.REST
         notes = tuple(_note(pitch, node, index) for index, pitch in enumerate(pitches))
-        event = self._event(node, where, position, kind, length, node.duration, notes)
+        event = self._event(node, where, position, _Value(kind, length, node.duration, notes))
         self._add(event, where, self._syntax_of(node, where, reference))
         return position + length
 
@@ -525,30 +542,22 @@ class _Interpreter:
         syntax = self._syntax_of(node, where, self._reference)
         for _ in range(count):
             length = Fraction(0) if where.grace else duration.length * where.scale
-            self._add(
-                self._event(node, where, position, node.kind, length, duration, ()), where, syntax
-            )
+            value = _Value(node.kind, length, duration)
+            self._add(self._event(node, where, position, value), where, syntax)
             position += length
         return position
 
     def _event(
-        self,
-        node: NoteNode | RestNode,
-        where: _Where,
-        position: Fraction,
-        kind: EventKind,
-        length: Fraction,
-        duration: Duration,
-        notes: tuple[Note, ...],
+        self, node: NoteNode | RestNode, where: _Where, position: Fraction, value: _Value
     ) -> Event:
         marks = node.marks
         event = Event(
             id=self._next_id,
-            kind=kind,
+            kind=value.kind,
             onset=position,
-            length=length,
-            duration=duration,
-            notes=notes if kind is EventKind.NOTE else (),
+            length=value.length,
+            duration=value.duration,
+            notes=value.notes if value.kind is EventKind.NOTE else (),
             tuplets=where.tuplets,
             grace=where.grace,
             grace_slash=where.grace_slash,

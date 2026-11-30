@@ -329,12 +329,12 @@ def test_the_margins_and_the_room_between_lines_follow_the_options(qt):
 
 def test_a_pdf_keeps_the_margin_and_the_room_between_lines_chosen(qt, tmp_path):
     from euterpes.core.lilypond import parse
-    from euterpes.ui.exporting import export_pdf
+    from euterpes.ui.exporting import Look, export_pdf
 
     score = parse(LONG).score
     font = load_music_font()
-    roomy = export_pdf(tmp_path / "a.pdf", score, font, paper="A5", margin_mm=40.0, line_space=14.0)
-    tight = export_pdf(tmp_path / "b.pdf", score, font, paper="A5", margin_mm=8.0, line_space=4.0)
+    roomy = export_pdf(tmp_path / "a.pdf", score, font, "A5", 40.0, Look(line_space=14.0))
+    tight = export_pdf(tmp_path / "b.pdf", score, font, "A5", 8.0, Look(line_space=4.0))
     assert roomy > tight
 
 

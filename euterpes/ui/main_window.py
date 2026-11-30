@@ -110,23 +110,23 @@ from euterpes.ui.instruments_dialog import InstrumentsDialog, staff_label
 from euterpes.ui.keyboard import PianoKeyboard
 from euterpes.ui.library_controller import LibraryController
 from euterpes.ui.library_page import LibraryPage
-from euterpes.ui.lilypond_controller import LilyPondController
+from euterpes.ui.lilypond_controller import ExportPlace, LilyPondController
 from euterpes.ui.loop_controller import LoopController
 from euterpes.ui.lyric_entry import ChordEntry, LyricEntry
 from euterpes.ui.metronome_page import MetronomePage
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE, NavRail
 from euterpes.ui.palette import Palette
-from euterpes.ui.practice_controller import PracticeController
+from euterpes.ui.practice_controller import PracticeController, PracticeExtras
 from euterpes.ui.practice_panel import PracticePanel
 from euterpes.ui.problem_dialog import ProblemDialog
 from euterpes.ui.recording_controller import RecordingController
-from euterpes.ui.replay import ReplayWindow, TrackPlayer
+from euterpes.ui.replay import ReplayOutputs, ReplayWindow, TrackPlayer
 from euterpes.ui.ribbon import Ribbon, RibbonPage
 from euterpes.ui.score_view import SYMBOL_MIME, ScoreView
 from euterpes.ui.settings_dialog import OptionsDialog
 from euterpes.ui.side_pane import Panel, PianoFold, SidePane
 from euterpes.ui.single_instance import valid_token
-from euterpes.ui.staff_editor import StaffEditor
+from euterpes.ui.staff_editor import EditorHost, StaffEditor
 from euterpes.ui.text_ribbon import SASH_WIDTH
 from euterpes.ui.theme import SCORE_THEMES, THEMES, apply_theme
 from euterpes.ui.titles_dialog import TitlesDialog
@@ -293,15 +293,8 @@ class MainWindow(QMainWindow):
         self._panel = PracticePanel()
         self._keyboard = PianoKeyboard()
         self._palette = Palette(music_font)
-        self._staff_editor = StaffEditor(
-            self._view,
-            self._palette,
-            self._editor,
-            lambda: self._document,
-            self._reread_now,
-            self.flash,
-            player.sound,
-        )
+        host = EditorHost(lambda: self._document, self._reread_now, self.flash, player.sound)
+        self._staff_editor = StaffEditor(self._view, self._palette, self._editor, host)
         self._staff_editor.seek = self._seek_unless_playing
         self._lyrics = LyricEntry(self._view, lambda: self._document, self._sing, self.flash)
         self._staff_editor.lyrics_requested.connect(self._lyrics.start)
@@ -322,11 +315,13 @@ class MainWindow(QMainWindow):
             self._panel,
             self._keyboard,
             self._view,
-            midi,
-            listener,
-            progress,
-            TakeRecorder(player, practice, self._takes, listener),
-            lambda: (self._piece_title(), self._editor.toPlainText()),
+            PracticeExtras(
+                midi,
+                listener,
+                progress,
+                TakeRecorder(player, practice, self._takes, listener),
+                lambda: (self._piece_title(), self._editor.toPlainText()),
+            ),
         )
         self._loop = LoopController(
             self._panel.loop, player, self._view, self._bar, self._selected_onsets
@@ -335,15 +330,13 @@ class MainWindow(QMainWindow):
         self._ticker = QTimer(self)
         self._export_menu = QMenu(_("Export"), self)
         self._exports = ExportController(self, self._exported, self.flash, music_font, mp3)
-        self._lilypond = LilyPondController(
-            self,
-            engraver,
-            self._editor,
+        place = ExportPlace(
             self.flash,
             self._export_suggestion,
             lambda path: settings.put(settings.LAST_FOLDER, str(path.parent)),
             lambda: self.show_text_panel(True),
         )
+        self._lilypond = LilyPondController(self, engraver, self._editor, place)
         self._tool_buttons: list[tuple[QToolButton, str]] = []
         self._text_toggle = QToolButton()
         self._text_toggle.setCheckable(True)
@@ -1457,9 +1450,8 @@ class MainWindow(QMainWindow):
 
     def recordings_window(self) -> ReplayWindow:
         """The window of recorded practice runs."""
-        return ReplayWindow(
-            self._takes, self._music_font, self._track, self._mp3, self._video, self
-        )
+        outputs = ReplayOutputs(self._track, self._mp3, self._video)
+        return ReplayWindow(self._takes, self._music_font, outputs, self)
 
     def show_recordings(self) -> None:
         """Watch, hear and export the recorded runs."""

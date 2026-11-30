@@ -110,7 +110,7 @@ def test_painting_every_part_over_a_laid_out_score_draws_without_error(qt):
     display.set_played([Played(60, Fraction(0)), Played(72, Fraction(1, 4))], {0})
     image = QImage(600, 300, QImage.Format.Format_ARGB32)
     painter = QPainter(image)
-    display.paint(painter, layout, 9.0, {}, 0, 300)
+    display.paint(painter, layout, 9.0, {}, (0, 300))
     painter.end()
     drawn = sum(
         image.pixelColor(x, y).alpha() > 0 for x in range(0, 600, 2) for y in range(0, 300, 2)
@@ -127,7 +127,7 @@ def _shadow_pixels(display, layout, zoom=9.0):
     image = QImage(700, 300, QImage.Format.Format_ARGB32)
     image.fill(QColor("white"))
     painter = QPainter(image)
-    display.paint(painter, layout, zoom, {}, 0, 300)
+    display.paint(painter, layout, zoom, {}, (0, 300))
     painter.end()
     ink = QColor(theme.score_theme().q("shadow"))
     return sum(
@@ -219,7 +219,7 @@ def test_a_key_still_held_charges_its_bar_up_to_where_the_music_is(qt):
         image = QImage(700, 300, QImage.Format.Format_ARGB32)
         image.fill(QColor("white"))
         painter = QPainter(image)
-        display.paint(painter, layout, 9.0, {}, 0, 300, cursor)
+        display.paint(painter, layout, 9.0, {}, (0, 300), cursor)
         painter.end()
         return sum(
             image.pixelColor(x, y) != QColor("white")

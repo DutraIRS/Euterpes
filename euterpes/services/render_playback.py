@@ -19,13 +19,20 @@ from __future__ import annotations
 
 from bisect import bisect_left
 from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
 from euterpes.core.ports import Clock, StemMixer, StemRenderer, Synth
-from euterpes.core.render_plan import RenderPlan, make_plan, soundfont_identity, staff_notes
+from euterpes.core.render_plan import (
+    RenderPlan,
+    RenderSettings,
+    make_plan,
+    soundfont_identity,
+    staff_notes,
+)
 from euterpes.core.scheduler import voice_channel
 from euterpes.core.transport import TransportState
 from euterpes.services.score_playback import LOOKAHEAD, SILENCE, ScorePlayback
@@ -93,6 +100,25 @@ class _QuietMixer:
         return None, 0
 
 
+@dataclass(frozen=True, slots=True)
+class Stems:
+    """How a :class:`RenderPlayer` makes and mixes its stems.
+
+    Attributes:
+        renderer: Where stems are rendered; silence when None.
+        mixer: What mixes the stems for the sound card; silence when None.
+        sample_rate: The stream's rate, which the stems are rendered at.
+        soundfont: The SoundFont file the stems are rendered with, if any.
+        in_process: Render in this process (tests) or in worker processes (the app).
+    """
+
+    renderer: StemRenderer | None = None
+    mixer: StemMixer | None = None
+    sample_rate: int = 44100
+    soundfont: Path | None = None
+    in_process: bool = True
+
+
 class RenderPlayer(ScorePlayback):
     """Plays one score at a time from rendered stems, with a metronome stem apart.
 
@@ -104,32 +130,24 @@ class RenderPlayer(ScorePlayback):
         self,
         clock: Clock,
         synth: Synth,
+        stems: Stems | None = None,
         lookahead: float = LOOKAHEAD,
-        *,
-        renderer: StemRenderer | None = None,
-        mixer: StemMixer | None = None,
-        sample_rate: int = 44100,
-        soundfont: Path | None = None,
-        in_process: bool = True,
     ) -> None:
         """A player on one clock, with the stems' renderer and mixer apart.
 
         Args:
             clock: The sample clock playback follows.
             synth: The synthesiser of live sound (played keys, the stand-alone pulse).
+            stems: How the stems are made and mixed; silence when None.
             lookahead: How far ahead the stand-alone metronome's clicks are handed over.
-            renderer: Where stems are rendered; silence when None.
-            mixer: What mixes the stems for the sound card; silence when None.
-            sample_rate: The stream's rate, which the stems are rendered at.
-            soundfont: The SoundFont file the stems are rendered with, if any.
-            in_process: Render in this process (tests) or in worker processes (the app).
         """
         super().__init__(clock, synth, lookahead)
-        self._renderer: StemRenderer = renderer if renderer is not None else _QuietStems()
-        self._mixer: StemMixer = mixer if mixer is not None else _QuietMixer()
-        self._sample_rate = sample_rate
-        self._soundfont = soundfont
-        self._in_process = in_process
+        stems = stems or Stems()
+        self._renderer: StemRenderer = stems.renderer or _QuietStems()
+        self._mixer: StemMixer = stems.mixer or _QuietMixer()
+        self._sample_rate = stems.sample_rate
+        self._soundfont = stems.soundfont
+        self._in_process = stems.in_process
         self._plan: RenderPlan | None = None
         self._dropouts = 0
         self._generation = 0
@@ -234,14 +252,10 @@ class RenderPlayer(ScorePlayback):
         """Plan the stems again, forget the ones gone, and render the ones changed."""
         if self._score is None:
             return
-        fresh = make_plan(
-            self._score,
-            self._notes,
-            self._clicks,
-            soundfont=soundfont_identity(self._soundfont),
-            tempo_percent=self._percent(),
-            sample_rate=self._sample_rate,
+        settings = RenderSettings(
+            soundfont_identity(self._soundfont), self._percent(), self._sample_rate
         )
+        fresh = make_plan(self._score, self._notes, self._clicks, settings)
         if self._plan is not None:
             self._forget_gone(fresh)
         grouped = staff_notes(self._notes)

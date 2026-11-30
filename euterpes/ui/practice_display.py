@@ -240,8 +240,7 @@ class PracticeDisplay:
         layout: Layout,
         zoom: float,
         marks: Mapping[int, Verdict],
-        top: float,
-        bottom: float,
+        shown: tuple[float, float],
         cursor: Fraction | None = None,
     ) -> None:
         """Paint the shadow and the bars for what shows between two heights, in pixels.
@@ -249,7 +248,7 @@ class PracticeDisplay:
         A key still held charges its bar up to ``cursor``, where the music is now.
         """
         if self.bars:
-            self._paint_bars(painter, layout, zoom, marks, top, bottom)
+            self._paint_bars(painter, layout, zoom, marks, *shown)
         if self.shadow:
             self._paint_shadow(painter, layout, zoom, cursor)
 
