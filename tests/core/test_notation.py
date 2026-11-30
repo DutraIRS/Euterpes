@@ -85,9 +85,10 @@ def _lines(text: str) -> list[Line]:
 def test_a_glissando_draws_a_line_up_to_the_next_note():
     plain = _lines(r"{ c''4 g''4 c''2 }")
     slid = _lines(r"{ c''4\glissando g''4 c''2 }")
-    added = [line for line in slid if line.width == SLIDE_LINE]
-    assert len(slid) >= len(plain) + 1
-    assert len(added) == 1 and added[0].y2 < added[0].y1  # it climbs
+    own = [line for line in slid if line.width == SLIDE_LINE and line.event_id == 0]
+    assert not [line for line in plain if line.width == SLIDE_LINE and line.event_id == 0]
+    assert len(own) == 1
+    assert own[0].x2 > own[0].x1 and own[0].y2 < own[0].y1  # it climbs to the right
 
 
 def test_a_glissando_slides_through_the_semitones_between():
