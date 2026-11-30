@@ -153,5 +153,6 @@ class ErrorReporter(QObject):
             dialog = ErrorDialog(self._parent, type(value), value, value.__traceback__)
             self.shown += 1
             dialog.exec()
+            dialog.deleteLater()
         finally:
             self._showing = False

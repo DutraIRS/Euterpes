@@ -85,6 +85,7 @@ def confirm_losses(parent: QWidget, score: Score, kind: str) -> bool:
     box.setStandardButtons(QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
     box.button(QMessageBox.StandardButton.Ok).setText(_("Export"))
     chosen = box.exec() == QMessageBox.StandardButton.Ok
+    box.deleteLater()
     if chosen and quiet.isChecked():
         settings.put(settings.EXPORT_WARN, False)
     return chosen

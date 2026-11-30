@@ -53,7 +53,9 @@ class Dialogs(QObject):
         score = self._host.document().score
         fields = {name: score.header_field(name) for name in TITLE_FIELDS}
         dialog = TitlesDialog(fields, self._window)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        chosen = dialog.exec()
+        dialog.deleteLater()  # freed when this is over, not kept as long as the window
+        if chosen != QDialog.DialogCode.Accepted:
             return
         edit = set_titles(self._parts.editor.toPlainText(), dialog.values())
         if edit is not None:
@@ -66,7 +68,9 @@ class Dialogs(QObject):
         current = score.staves[0].key_at(Fraction(0)) if score.staves else Key(0)
         staff_editor = self._parts.staff_editor
         dialog = TransposeDialog(current, bool(staff_editor.chosen), self._window)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
+        chosen = dialog.exec()
+        dialog.deleteLater()
+        if chosen == QDialog.DialogCode.Accepted:
             staff_editor.transpose(dialog.interval(), dialog.whole_score())
 
     def options(self) -> None:
@@ -85,6 +89,12 @@ class Dialogs(QObject):
         window.apply_preferences()
         lilypond.refresh()
         parts.tuner.refresh_sounds()  # a soundfont added, switched or removed
+        # Freed once closed, but a download under way goes on and ends in this window.
+        downloads = dialog.sound.downloads
+        if downloads.busy:
+            downloads.ended.connect(dialog.deleteLater)
+        else:
+            dialog.deleteLater()
 
     def _follow(self, dialog: OptionsDialog) -> None:
         """Show at once what is chosen in the options."""
@@ -158,5 +168,6 @@ class Dialogs(QObject):
         donate = box.addButton(_("Donate on Ko-fi"), QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Close)
         box.exec()
+        box.deleteLater()
         if box.clickedButton() is donate:
             self._window.donate()

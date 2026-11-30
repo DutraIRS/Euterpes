@@ -378,12 +378,16 @@ class Palette(QObject):
     def _ask_tempo(self) -> str | None:
         """Ask for a tempo word and number, offered to the staff as ``tempo``."""
         dialog = TempoDialog(self._dialog_parent())
-        return dialog.command() if dialog.exec() == QDialog.DialogCode.Accepted else None
+        chosen = dialog.exec()
+        dialog.deleteLater()
+        return dialog.command() if chosen == QDialog.DialogCode.Accepted else None
 
     def _ask_text(self) -> str | None:
         """Ask for text to place above the selected note, or emoji, or an empty string to clear."""
         dialog = TextMarkDialog(self._dialog_parent())
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        chosen = dialog.exec()
+        dialog.deleteLater()
+        if chosen != QDialog.DialogCode.Accepted:
             return None
         return f"text {dialog.text()}"
 

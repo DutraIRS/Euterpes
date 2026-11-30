@@ -117,6 +117,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **A memory leak**: every Options, Titles, Transpose or other small window stayed in memory
+  after closing, several megabytes for each visit to Options.
 - **Less processor use while idle**: the window looks for news twenty times a second instead
   of sixty when nothing plays or listens.
 - **Scanned pages come out better.** Grace notes are read (Audiveris is asked for small

@@ -66,6 +66,8 @@ class SoundfontDownloads(QGroupBox):
     """A downloaded soundfont should be played from now on."""
     deleted = Signal(Path)
     """A downloaded soundfont was deleted from the disk."""
+    ended = Signal()
+    """A download is over, whether it was kept, failed or was cancelled."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(_("Free soundfonts to download"), parent)
@@ -148,6 +150,11 @@ class SoundfontDownloads(QGroupBox):
 
     # Downloading --------------------------------------------------------------------------
 
+    @property
+    def busy(self) -> bool:
+        """Whether a download is under way."""
+        return self._busy is not None
+
     def start(self, offer: Offer) -> None:
         """Download a soundfont on a worker thread; it is used as soon as it is kept."""
         if self._busy is not None:
@@ -192,6 +199,7 @@ class SoundfontDownloads(QGroupBox):
             )
             self.use_requested.emit(offer.path)
         self.refresh(self._current)
+        self.ended.emit()
 
     # Deleting -----------------------------------------------------------------------------
 

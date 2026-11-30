@@ -83,7 +83,9 @@ class LibraryController(QObject):
     def choose_location(self) -> None:
         """Ask where the library lives, then fill it with the pieces Euterpes ships."""
         dialog = LibrarySetupDialog(self._window)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        chosen = dialog.exec()
+        dialog.deleteLater()
+        if chosen != QDialog.DialogCode.Accepted:
             return
         self._fill(dialog.chosen_path())
 
@@ -117,7 +119,9 @@ class LibraryController(QObject):
         if library is None:
             return
         dialog = LibraryPieceDialog(guess_piece(text, suggested_name), self._window)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
+        chosen = dialog.exec()
+        dialog.deleteLater()
+        if chosen != QDialog.DialogCode.Accepted:
             return
         piece = dialog.piece().with_formats(frozenset())
         piece = piece.with_slug(library.unique_slug(piece.slug))

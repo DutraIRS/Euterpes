@@ -328,6 +328,8 @@ class PracticeController(QObject):
         dialog.show()
 
     def _calibration_done(self) -> None:
+        if self._calibrating is not None:
+            self._calibrating.deleteLater()
         self._calibrating = None
 
     def _tap_calibration(self) -> None:

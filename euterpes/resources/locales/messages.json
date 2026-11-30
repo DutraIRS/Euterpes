@@ -458,13 +458,13 @@
  "about {megabytes} MB · {licence}": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:97"
+   "euterpes/ui/soundfont_downloads.py:99"
   ]
  },
  "About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:150"
+   "euterpes/ui/window_dialogs.py:160"
   ]
  },
  "Accelerando: speeding up": {
@@ -579,19 +579,19 @@
  "Added {name} to the library": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:129"
+   "euterpes/ui/library_controller.py:133"
   ]
  },
  "Adding the pieces Euterpes comes with…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:104"
+   "euterpes/ui/library_controller.py:106"
   ]
  },
  "Adding {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:126"
+   "euterpes/ui/library_controller.py:130"
   ]
  },
  "Agitato: agitated": {
@@ -992,7 +992,7 @@
   "where": [
    "euterpes/ui/import_progress.py:55",
    "euterpes/ui/replay.py:612",
-   "euterpes/ui/soundfont_downloads.py:80"
+   "euterpes/ui/soundfont_downloads.py:82"
   ]
  },
  "Cantabile: singing": {
@@ -1344,13 +1344,13 @@
  "Could not delete it: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:205"
+   "euterpes/ui/soundfont_downloads.py:213"
   ]
  },
  "Could not download it: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:188"
+   "euterpes/ui/soundfont_downloads.py:195"
   ]
  },
  "Could not import the music: {error}": {
@@ -1576,7 +1576,7 @@
   "where": [
    "euterpes/ui/replay.py:248",
    "euterpes/ui/sound_options.py:309",
-   "euterpes/ui/soundfont_downloads.py:104"
+   "euterpes/ui/soundfont_downloads.py:106"
   ]
  },
  "Delete it (Del)": {
@@ -1625,7 +1625,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:157",
-   "euterpes/ui/soundfont_downloads.py:215"
+   "euterpes/ui/soundfont_downloads.py:223"
   ]
  },
  "Delete this recording from this computer?": {
@@ -1637,7 +1637,7 @@
  "Delete {name} ({megabytes} MB) from this computer? It can be downloaded again.": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:216"
+   "euterpes/ui/soundfont_downloads.py:224"
   ]
  },
  "Delete {name} from the program's folder? Your original file is not touched.": {
@@ -1703,7 +1703,7 @@
  "Donate on Ko-fi": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:158"
+   "euterpes/ui/window_dialogs.py:168"
   ]
  },
  "Dot (.)": {
@@ -1775,26 +1775,26 @@
  "Download": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:137",
+   "euterpes/ui/soundfont_downloads.py:139",
    "euterpes/ui/update_notice.py:70"
   ]
  },
  "Download cancelled.": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:186"
+   "euterpes/ui/soundfont_downloads.py:193"
   ]
  },
  "Downloading {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:157"
+   "euterpes/ui/soundfont_downloads.py:164"
   ]
  },
  "Downloading…": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:133"
+   "euterpes/ui/soundfont_downloads.py:135"
   ]
  },
  "Drag to resize the text panel": {
@@ -2345,19 +2345,19 @@
  "Free and public domain (Unlicense). Your music stays on this computer.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:156"
+   "euterpes/ui/window_dialogs.py:166"
   ]
  },
  "Free General MIDI soundfonts, for a fuller sound than the built-in one. They are downloaded only when you ask, and checked before they are kept.": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:86"
+   "euterpes/ui/soundfont_downloads.py:88"
   ]
  },
  "Free soundfonts to download": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:71"
+   "euterpes/ui/soundfont_downloads.py:73"
   ]
  },
  "From bar": {
@@ -2606,7 +2606,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:299",
-   "euterpes/ui/soundfont_downloads.py:135"
+   "euterpes/ui/soundfont_downloads.py:137"
   ]
  },
  "Input": {
@@ -5530,14 +5530,14 @@
  "The library could not be changed: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:149",
+   "euterpes/ui/library_controller.py:153",
    "euterpes/ui/library_page.py:315"
   ]
  },
  "The library is ready": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:106"
+   "euterpes/ui/library_controller.py:108"
   ]
  },
  "the lyrics": {
@@ -6486,7 +6486,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:299",
-   "euterpes/ui/soundfont_downloads.py:137"
+   "euterpes/ui/soundfont_downloads.py:139"
   ]
  },
  "Use for this staff": {
@@ -6694,7 +6694,7 @@
  "Write, hear and practice music.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:154"
+   "euterpes/ui/window_dialogs.py:164"
   ]
  },
  "Writing {name}…": {
@@ -6839,7 +6839,7 @@
  "{megabytes:.0f} MB": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:181"
+   "euterpes/ui/soundfont_downloads.py:188"
   ]
  },
  "{name} (bank {bank}, program {program})": {
@@ -6893,7 +6893,7 @@
  "{name} is ready, and plays from now on.": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:191"
+   "euterpes/ui/soundfont_downloads.py:198"
   ]
  },
  "{name} is still being read. Stop it and quit?": {
@@ -6917,7 +6917,7 @@
  "{name} was deleted.": {
   "plural": null,
   "where": [
-   "euterpes/ui/soundfont_downloads.py:207"
+   "euterpes/ui/soundfont_downloads.py:215"
   ]
  },
  "{name} {version} is available": {

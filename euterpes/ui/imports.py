@@ -356,5 +356,6 @@ class Imports(QObject):
         get = box.addButton(_("Get Audiveris"), QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Close)
         box.exec()
+        box.deleteLater()
         if box.clickedButton() is get:
             QDesktopServices.openUrl(QUrl(AUDIVERIS_URL))
