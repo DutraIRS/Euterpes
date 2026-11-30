@@ -18,6 +18,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Giving a staff another instrument no longer drops the rest of its `\with` block, writes into
+  the next staff's music when the staff is held in a variable, or doubles a transposition. It
+  now sets the clef too, writes the note names in the file's language, works on music outside
+  any `\new Staff`, and writes `midiInstrument`. **Add instrument** follows the file's language
+  as well.
 - The library no longer breaks on another program's `metadata.json`, a piece folder renamed by
   hand, two copies of one piece, a piece that is not UTF-8, or a location that cannot be made;
   an empty or relative location is not accepted.

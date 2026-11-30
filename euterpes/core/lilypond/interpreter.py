@@ -15,6 +15,7 @@ from typing import Any
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
+from euterpes.core.general_midi import program_of
 from euterpes.core.jumps import find_jump, with_jump
 from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS, ParsedFile
 from euterpes.core.lilypond.syntax import (
@@ -194,6 +195,7 @@ class _Staff:
         self.remove_first = False
         self.instrument = ""
         self.sounding = 0
+        self.program: int | None = None
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
         self.default = _Voice("")
@@ -234,6 +236,7 @@ class _Staff:
             remove_first=self.remove_first,
             instrument=self.instrument,
             sounding=self.sounding,
+            program=self.program,
             voices=tuple(voice for context in self.voices for voice in context.build()),
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
@@ -357,10 +360,15 @@ class _Interpreter:
             staff.remove_empty = staff.remove_empty or bool(node.removal)
             staff.remove_first = staff.remove_first or node.removal == "all"
             staff.instrument = node.instrument or staff.instrument
+            own = program_of(node.sound)
+            staff.program = staff.program if own is None else own
             return self._walk(node.body, replace(where, staff=staff, voice=staff.default), position)
         if node.kind in GROUP_CONTEXTS:
             members: list[_Staff] = []
             end = self._walk(node.body, replace(where, group=members), position)
+            shared = program_of(node.sound)  # a piano's brace names the sound of both staves
+            for member in members:
+                member.program = shared if member.program is None else member.program
             if members:
                 kind = GroupKind.BRACE if node.kind in _BRACES else GroupKind.BRACKET
                 self._groups.append((kind, members))

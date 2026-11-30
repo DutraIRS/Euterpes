@@ -71,6 +71,9 @@ r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-func
 INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined together."""
 
+MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
+r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
+
 STAFF_CONTEXTS = frozenset({"Staff", "RhythmicStaff", "TabStaff", "DrumStaff"})
 GROUP_CONTEXTS = frozenset({"PianoStaff", "GrandStaff", "StaffGroup", "ChoirStaff"})
 MUSIC_CONTEXTS = STAFF_CONTEXTS | GROUP_CONTEXTS | {"Voice", "Score", "CueVoice"}
@@ -254,12 +257,33 @@ class ParsedFile:
     hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""
     paragraph_padding: float | None = None
     r"""``\paper``'s ``markup-markup-spacing`` padding, or None when it is not set."""
+    language: str = DUTCH
+    r"""The language the file names its notes in, as its last ``\language`` or include says."""
 
 
 _PARAGRAPH_PADDING = re.compile(
     r"markup-markup-spacing(?:\.padding=#?|=#?'?\(.*?\(padding\.)(?P<value>-?\d+(?:\.\d+)?)"
 )
 """``markup-markup-spacing.padding = #2`` or its padding in the alist form, tokens joined."""
+
+
+@dataclass(frozen=True, slots=True)
+class _ContextOptions:
+    r"""What follows a context type before its music: ``= "name"`` and ``\with { }``.
+
+    Attributes:
+        name: The name given with ``=``, or empty.
+        removal: Whether it hides while empty: ``""``, ``empty`` (``\RemoveEmptyStaves``:
+            from the second line on) or ``all`` (``\RemoveAllEmptyStaves``, or ``\override
+            VerticalAxisGroup.remove-first = ##t``: on the first line too).
+        instrument: The ``instrumentName``, or empty.
+        sound: The ``midiInstrument``, or empty.
+    """
+
+    name: str
+    removal: str
+    instrument: str
+    sound: str
 
 
 def _removal(words: str) -> str:
@@ -365,6 +389,7 @@ class _Parser:
         while self._peek() is not None:
             self._top_level_item()
         self.result.header.update(self._score_header)
+        self.result.language = self._language
 
     def _top_level_item(self) -> None:
         token = self._peek()
@@ -1049,10 +1074,18 @@ class _Parser:
         if kind is None:
             self._report(Severity.ERROR, N_("A context type is missing"), self._end(start))
             return None
-        name, removal, instrument = self._context_options()
+        options = self._context_options()
         if kind.text in MUSIC_CONTEXTS:
             body = self._body()
-            return ContextNode(self._end(start), kind.text, name, body, removal, instrument)
+            return ContextNode(
+                self._end(start),
+                kind.text,
+                options.name,
+                body,
+                options.removal,
+                options.instrument,
+                options.sound,
+            )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
         self._skip_foreign_body()
@@ -1168,19 +1201,11 @@ class _Parser:
 
     def _context_name(self) -> str:
         r"""The optional ``= "name"`` and ``\with { }`` after a context type, in either order."""
-        return self._context_options()[0]
+        return self._context_options().name
 
-    def _context_options(self) -> tuple[str, str, str]:
-        r"""The context's name, whether it hides when empty, and its instrument name.
-
-        Hiding is ``""``, ``empty`` (``\RemoveEmptyStaves`` in its ``\with``: hidden from the
-        second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``, or ``\override
-        VerticalAxisGroup.remove-first = ##t``: on the first line too).
-        ``instrumentName = "Violin"`` names its instrument.
-        """
-        name = ""
-        instrument = ""
-        removal = ""
+    def _context_options(self) -> _ContextOptions:
+        r"""The context's name, and what its ``\with`` asks of it."""
+        name = removal = instrument = sound = ""
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
@@ -1193,7 +1218,9 @@ class _Parser:
                 removal = _removal(words) or removal
                 found = INSTRUMENT_NAME.search(words)
                 instrument = found.group(1) if found else instrument
-        return name, removal, instrument
+                played = MIDI_INSTRUMENT.search(words)
+                sound = played.group(1) if played else sound
+        return _ContextOptions(name, removal, instrument, sound)
 
     def _repeat(self) -> Node | None:
         start = self._take().start

@@ -46,7 +46,7 @@ def test_a_part_is_none_when_the_staves_do_not_match():
 def test_a_transposing_instruments_staff_plays_at_concert_pitch_in_its_written_key():
     clarinet = by_name("Clarinet in B flat")
     concert = parse(r"{ \key d \major d'4 }").score
-    text = staff_text(clarinet.name, clarinet.clef, concert, clarinet.transposition)
+    text = staff_text(clarinet, concert)
     assert "\\transposition bes" in text and "\\key e \\major" in text
     staff = parse(text.replace("R4", "d'4")).score.staves[0]
     assert staff.sounding == -2

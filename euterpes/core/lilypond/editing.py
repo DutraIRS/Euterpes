@@ -7,13 +7,15 @@ then read again from the new text. Nothing here changes a score model and writes
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from fractions import Fraction
 
+from euterpes.core.instruments import Instrument
 from euterpes.core.lilypond.lexer import significant, tokenize
+from euterpes.core.lilypond.names import DUTCH
 from euterpes.core.lilypond.parser import STAFF_CONTEXTS, parse_tokens
+from euterpes.core.lilypond.staff_head import quoted
 from euterpes.core.lilypond.syntax import (
     ContextNode,
     LyricsNode,
@@ -34,9 +36,6 @@ from euterpes.core.lilypond.words import (
 )
 from euterpes.core.model import Clef, Score, Span
 from euterpes.core.pitch import Interval, Key, Pitch
-
-UNTRANSPOSED = Interval(0, 0)
-"""No transposition: an instrument that sounds as written."""
 
 BRACKETED = frozenset({"StaffGroup", "ChoirStaff"})
 """Groups a new staff may join: a bracket. A brace (PianoStaff, GrandStaff) belongs to one
@@ -160,40 +159,40 @@ class _Staves:
     """The places of each staff, gathered in the order the interpreter numbers them."""
 
     def __init__(self) -> None:
-        self.places: list[list[Span]] = []
-        self._named: dict[str, list[Span]] = {}
-        self._implicit: list[Span] | None = None
+        self.places: list[list[Node]] = []
+        self._named: dict[str, list[Node]] = {}
+        self._implicit: list[Node] | None = None
 
-    def add(self, name: str, span: Span) -> None:
+    def add(self, name: str, node: Node) -> None:
         found = self._named.get(name) if name else None
         if found is None:
             found = []
             self.places.append(found)
             if name:
                 self._named[name] = found
-        found.append(span)
+        found.append(node)
 
-    def add_implicit(self, span: Span) -> None:
+    def add_implicit(self, node: Node) -> None:
         """Music outside every staff: LilyPond, and Euterpes, give it all one staff."""
         if self._implicit is None:
             self._implicit = []
             self.places.append(self._implicit)
-        self._implicit.append(span)
+        self._implicit.append(node)
 
     def walk(self, node: Node) -> None:
         if _is_staff(node) or _staff_with_lyrics(node):
             staff = node.items[0] if isinstance(node, SequentialNode) else node
-            self.add(staff.name, extent(node))  # type: ignore[attr-defined]
+            self.add(staff.name, node)  # type: ignore[attr-defined]
         elif not _holds(node, _is_staff):
             if _holds(node, _sounds):
-                self.add_implicit(extent(node))
+                self.add_implicit(node)
         else:
             for child in _children(node):
                 self.walk(child)
 
 
-def staff_extents(text: str) -> list[list[Span]]:
-    r"""Where each staff of the score is written, in order: one list of places per staff.
+def staff_nodes(text: str) -> list[list[Node]]:
+    r"""What writes each staff of the score, in order: one list of places per staff.
 
     A staff's place takes in the ``\addlyrics`` written after it. Contexts of one name are one
     staff, as LilyPond reads them, so a staff may be written in several places; music written
@@ -204,6 +203,11 @@ def staff_extents(text: str) -> list[list[Span]]:
     if root is not None:
         staves.walk(root)
     return staves.places
+
+
+def staff_extents(text: str) -> list[list[Span]]:
+    """Where each staff of the score is written: the stretches of :func:`staff_nodes`."""
+    return [[extent(node) for node in places] for places in staff_nodes(text)]
 
 
 def part_text(text: str, staff_number: int, staff_count: int) -> str | None:
@@ -232,12 +236,7 @@ def part_text(text: str, staff_number: int, staff_count: int) -> str | None:
     return text
 
 
-def quoted(value: str) -> str:
-    """A value as a LilyPond string, its backslashes and quotes escaped."""
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def _diff(text: str, new: str) -> TextEdit:
+def diff(text: str, new: str) -> TextEdit:
     """The change from a text to another, as one edit of the stretch that differs."""
     start = 0
     limit = min(len(text), len(new))
@@ -271,7 +270,7 @@ def remove_staff(text: str, staff_number: int, staff_count: int) -> TextEdit | N
     staves = staff_extents(text)
     if len(staves) != staff_count or len(staves) < 2 or not 0 <= staff_number < len(staves):
         return None
-    return _diff(text, _without(text, staves[staff_number]))
+    return diff(text, _without(text, staves[staff_number]))
 
 
 def move_staff(text: str, staff_number: int, step: int, staff_count: int) -> TextEdit | None:
@@ -303,97 +302,53 @@ def move_staff(text: str, staff_number: int, step: int, staff_count: int) -> Tex
     return TextEdit(first.start, second.end, block, moved if staff_number < other else first.start)
 
 
-def rename_staff(text: str, staff_number: int, staff_count: int, name: str) -> TextEdit | None:
-    r"""Name a staff (its ``instrumentName``), or rename it; None when it cannot be found."""
-    staves = staff_extents(text)
-    if len(staves) != staff_count or not 0 <= staff_number < len(staves):
-        return None
-    start = staves[staff_number][0].start
-    head = text[start : start + 300]
-    named = re.search(r'instrumentName\s*=\s*"((?:[^"\\]|\\.)*)"', head)
-    if named is not None:
-        at = start + named.start(1) - 1  # the opening quote
-        return TextEdit(at, start + named.end(1) + 1, quoted(name), at)
-    command = re.match(r"\\new\s+\w+(?:\s*=\s*[^\s{=]+)?", head)
-    if command is None:
-        return None
-    at = start + command.end()
-    return TextEdit(at, at, f" \\with {{ instrumentName = {quoted(name)} }}", at)
+def note_language(text: str) -> str:
+    r"""The language a text names its notes in, as its last ``\language`` or include says."""
+    return parse_tokens(significant(tokenize(text))).language
 
 
-def assign_instrument(
-    text: str, staff_number: int, staff_count: int, name: str, transposition: Interval
-) -> TextEdit | None:
-    r"""Make a staff of the score played by an instrument: its name and its transposition.
+def transposition_text(transposition: Interval, language: str = DUTCH) -> str:
+    r"""The ``\transposition`` of an instrument that sounds this far from what is written.
 
-    The staff's ``\\new`` head is rebuilt with ``\\with { instrumentName = ... }``, and a
-    ``\\transposition`` is set just inside the braces when the instrument sounds other than
-    written; one already there is replaced, and none is left behind for a non-transposing
-    instrument. The written notes stay as they are: the transposition says how they sound,
-    as LilyPond reads it. None when the staff cannot be found.
+    Empty for one that sounds as written.
     """
-    staves = staff_extents(text)
-    if len(staves) != staff_count or not 0 <= staff_number < len(staves):
-        return None
-    start = staves[staff_number][0].start
-    command = re.match(r"\\new\s+\w+(?:\s*=\s*[^\s{=]+)?", text[start : start + 80])
-    if command is None:
-        return None
-    at = start + command.end()
-    skipped = re.match(r"\s*\\with\s*\{[^{}]*\}", text[at : at + 200])
-    if skipped is not None:
-        at += skipped.end()
-    brace = text.find("{", at)
-    if brace < 0:
-        return None
-    end = brace + 1
-    old = re.match(r"\s*\\transposition\s+\S+", text[end : end + 120])
-    if old is not None:
-        end += old.end()
-    head = command.group(0) + f" \\with {{ instrumentName = {quoted(name)} }} {{"
-    if transposition.semitones:
-        sounds = Pitch(0, 0, 4).transposed(transposition)
-        head += f"\n  \\transposition {pitch_text(sounds, sounds.octave - 3)}"
-    return TextEdit(start, end, head, start)
+    if not transposition.semitones:
+        return ""
+    sounds = Pitch(0, 0, 4).transposed(transposition)
+    return f"\\transposition {pitch_text(sounds, sounds.octave - 3, language)}"
 
 
-def staff_text(
-    name: str,
-    clef: Clef,
-    score: Score,
-    transposition: Interval = UNTRANSPOSED,
-    grand: bool = False,
-) -> str:
+def staff_text(instrument: Instrument, score: Score, language: str = DUTCH) -> str:
     r"""A new staff for an instrument: its name, clef, the key, and rests for every bar.
 
-    A transposing instrument (``transposition`` from written to sounding, as a clarinet in B
-    flat's major second down) gets its ``\transposition``, so it plays at concert pitch, and
-    the key it reads: a concert D major is written E major for it. A grand instrument (the
-    piano) gets a ``PianoStaff`` brace of two staves, treble over bass, its name over the brace.
+    A transposing instrument (as a clarinet in B flat, a major second down) gets its
+    ``\transposition``, so it plays at concert pitch, and the key it reads: a concert D major
+    is written E major for it. A grand instrument (the piano) gets a ``PianoStaff`` brace of
+    two staves, treble over bass, named on the upper one. ``language`` is the one the text it
+    joins names its notes in.
     """
-    body = _staff_text(name, clef, score, transposition)
-    if not grand:
+    body = _staff_text(instrument.name, instrument.clef, instrument, score, language)
+    if not instrument.grand:
         return body
     upper = _indented(body, "  ")
-    lower = _indented(_staff_text("", Clef.BASS, score, transposition), "  ")
+    lower = _indented(_staff_text("", Clef.BASS, instrument, score, language), "  ")
     return "\n".join([r"\new PianoStaff <<", upper, lower, ">>"])
 
 
-def _staff_text(name: str, clef: Clef, score: Score, transposition: Interval) -> str:
-    r"""One staff's text: ``\new Staff`` with its name when it has one, clef, key, rests."""
-    head = r"\new Staff"
-    if name:
-        head += f' \\with {{ instrumentName = "{name}" }}'
+def _staff_text(name: str, clef: Clef, instrument: Instrument, score: Score, language: str) -> str:
+    r"""One staff's text: ``\new Staff`` with its name and sound, clef, key, rests."""
+    settings = f"instrumentName = {quoted(name)} " if name else ""
+    head = f"\\new Staff \\with {{ {settings}midiInstrument = {quoted(instrument.sound)} }}"
     lines = [f"{head} {{", f"  \\clef {CLEF_WORDS[clef]}"]
+    transposition = instrument.transposition
     if transposition.semitones:
-        sounds = Pitch(0, 0, 4).transposed(transposition)
-        lines.append(f"  \\transposition {pitch_text(sounds, sounds.octave - 3)}")
+        lines.append(f"  {transposition_text(transposition, language)}")
     key = score.staves[0].key_at(Fraction(0)) if score.staves else None
     if key is not None and transposition.semitones:
         written = tonic_of(key).transposed(-transposition)
         key = Key.from_tonic(Pitch(written.step, written.alter, 4), key.mode)
     if key is not None and key.fifths:
-        lines.append(f"  {key_text(key)}")
+        lines.append(f"  {key_text(key, language)}")
     lines.append(f"  {bar_rests(score)}")
     lines.append("}")
     return "\n".join(lines)

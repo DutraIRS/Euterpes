@@ -21,6 +21,7 @@ class Instrument:
 
     Attributes:
         name: The instrument's name, for a picker.
+        sound: Its General MIDI sound, as LilyPond's ``midiInstrument`` names it.
         clef: Its usual clef.
         transposition: The interval from a written pitch to the pitch that sounds.
         lowest: The lowest written pitch it can comfortably play.
@@ -29,6 +30,7 @@ class Instrument:
     """
 
     name: str
+    sound: str
     clef: Clef
     transposition: Interval
     lowest: Pitch
@@ -49,26 +51,73 @@ class Instrument:
 
 
 INSTRUMENTS: tuple[Instrument, ...] = (
-    Instrument("Piccolo", Clef.TREBLE, Interval(7, 12), Pitch.parse("D4"), Pitch.parse("C7")),
-    Instrument("Flute", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("C4"), Pitch.parse("D7")),
-    Instrument("Oboe", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("Bb3"), Pitch.parse("A6")),
     Instrument(
-        "Clarinet in B flat", Clef.TREBLE, Interval(-1, -2), Pitch.parse("E3"), Pitch.parse("C7")
-    ),
-    Instrument("Bassoon", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("Bb1"), Pitch.parse("Eb5")),
-    Instrument(
-        "French Horn in F", Clef.TREBLE, Interval(-4, -7), Pitch.parse("B1"), Pitch.parse("F5")
+        "Piccolo",
+        "piccolo",
+        Clef.TREBLE,
+        Interval(7, 12),
+        Pitch.parse("D4"),
+        Pitch.parse("C7"),
     ),
     Instrument(
-        "Trumpet in B flat", Clef.TREBLE, Interval(-1, -2), Pitch.parse("F#3"), Pitch.parse("D6")
+        "Flute", "flute", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("C4"), Pitch.parse("D7")
     ),
-    Instrument("Trombone", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("E2"), Pitch.parse("Bb4")),
-    Instrument("Tuba", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("D1"), Pitch.parse("F4")),
-    Instrument("Violin", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("G3"), Pitch.parse("E7")),
-    Instrument("Viola", Clef.ALTO, NO_TRANSPOSITION, Pitch.parse("C3"), Pitch.parse("E6")),
-    Instrument("Cello", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("C2"), Pitch.parse("C6")),
-    Instrument("Double Bass", Clef.BASS, Interval(-7, -12), Pitch.parse("E2"), Pitch.parse("G5")),
-    Instrument("Piano", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("A0"), Pitch.parse("C8"), True),
+    Instrument(
+        "Oboe", "oboe", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("Bb3"), Pitch.parse("A6")
+    ),
+    Instrument(
+        "Clarinet in B flat",
+        "clarinet",
+        Clef.TREBLE,
+        Interval(-1, -2),
+        Pitch.parse("E3"),
+        Pitch.parse("C7"),
+    ),
+    Instrument(
+        "Bassoon", "bassoon", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("Bb1"), Pitch.parse("Eb5")
+    ),
+    Instrument(
+        "French Horn in F",
+        "french horn",
+        Clef.TREBLE,
+        Interval(-4, -7),
+        Pitch.parse("B1"),
+        Pitch.parse("F5"),
+    ),
+    Instrument(
+        "Trumpet in B flat",
+        "trumpet",
+        Clef.TREBLE,
+        Interval(-1, -2),
+        Pitch.parse("F#3"),
+        Pitch.parse("D6"),
+    ),
+    Instrument(
+        "Trombone", "trombone", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("E2"), Pitch.parse("Bb4")
+    ),
+    Instrument("Tuba", "tuba", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("D1"), Pitch.parse("F4")),
+    Instrument(
+        "Violin", "violin", Clef.TREBLE, NO_TRANSPOSITION, Pitch.parse("G3"), Pitch.parse("E7")
+    ),
+    Instrument("Viola", "viola", Clef.ALTO, NO_TRANSPOSITION, Pitch.parse("C3"), Pitch.parse("E6")),
+    Instrument("Cello", "cello", Clef.BASS, NO_TRANSPOSITION, Pitch.parse("C2"), Pitch.parse("C6")),
+    Instrument(
+        "Double Bass",
+        "contrabass",
+        Clef.BASS,
+        Interval(-7, -12),
+        Pitch.parse("E2"),
+        Pitch.parse("G5"),
+    ),
+    Instrument(
+        "Piano",
+        "acoustic grand",
+        Clef.TREBLE,
+        NO_TRANSPOSITION,
+        Pitch.parse("A0"),
+        Pitch.parse("C8"),
+        grand=True,
+    ),
 )
 """The instruments offered to add a staff for, in the order they are picked from."""
 

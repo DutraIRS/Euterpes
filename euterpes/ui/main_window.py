@@ -59,15 +59,15 @@ from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.lilypond.editing import (
     TextEdit,
-    assign_instrument,
     insert_staff,
     move_staff,
+    note_language,
     part_text,
     remove_staff,
-    rename_staff,
     staff_text,
 )
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
+from euterpes.core.lilypond.instrument_edits import assign_instrument, rename_staff
 from euterpes.core.parts import extract_part
 from euterpes.core.pitch import Key
 from euterpes.core.ports import (
@@ -1791,10 +1791,8 @@ class MainWindow(QMainWindow):
     def _insert_staff(self, name: str) -> None:
         """Add a staff for an instrument to the score's text, beside the staves it has."""
         instrument = by_name(name)
-        score = self._document.score
-        text = staff_text(
-            instrument.name, instrument.clef, score, instrument.transposition, instrument.grand
-        )
+        language = note_language(self._editor.toPlainText())
+        text = staff_text(instrument, self._document.score, language)
         self.show_page(WRITE)
         self._editor.apply_edit(insert_staff(self._editor.toPlainText(), text))
         self._reread_now()
@@ -1826,17 +1824,16 @@ class MainWindow(QMainWindow):
         self._bar.flash(_("Named the staff {name}.").format(name=name))
 
     def _assign_instrument(self, staff_number: int, name: str) -> None:
-        """Make a staff of the score played by an instrument: its name and transposition."""
+        """Make a staff of the score played by an instrument: name, sound, clef, transposition."""
         instrument = by_name(name)
         edit = assign_instrument(
             self._editor.toPlainText(),
             staff_number,
             len(self._document.score.staves),
-            instrument.name,
-            instrument.transposition,
+            instrument,
         )
         if edit is None:
-            self._bar.flash(_("That staff could not be found in the text."))
+            self._bar.flash(_("That staff's instrument cannot be changed safely in this text."))
             return
         self._editor.apply_edit(edit)
         self._reread_now()

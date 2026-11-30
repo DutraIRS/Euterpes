@@ -2,6 +2,7 @@
 
 import pytest
 
+from euterpes.core.general_midi import NAMES, program_of
 from euterpes.core.instruments import INSTRUMENTS, Instrument, by_name, out_of_range_notes
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Interval, Pitch
@@ -43,7 +44,7 @@ def test_written_pitch_is_the_inverse_of_sounding_pitch():
 
 def test_out_of_range_is_true_only_outside_the_comfortable_span():
     instrument = Instrument(
-        "Test", Clef.TREBLE, Interval(0, 0), Pitch.parse("C4"), Pitch.parse("C5")
+        "Test", "flute", Clef.TREBLE, Interval(0, 0), Pitch.parse("C4"), Pitch.parse("C5")
     )
     assert not instrument.out_of_range(Pitch.parse("C4"))
     assert not instrument.out_of_range(Pitch.parse("C5"))
@@ -53,7 +54,7 @@ def test_out_of_range_is_true_only_outside_the_comfortable_span():
 
 def test_out_of_range_notes_finds_notes_above_and_below_the_range():
     instrument = Instrument(
-        "Test", Clef.TREBLE, Interval(0, 0), Pitch.parse("C4"), Pitch.parse("C5")
+        "Test", "flute", Clef.TREBLE, Interval(0, 0), Pitch.parse("C4"), Pitch.parse("C5")
     )
     score = simple_score("C4:1/4 B3:1/4 C5:1/4 D5:1/4")
     staff = score.staves[0]
@@ -67,6 +68,17 @@ def test_out_of_range_notes_is_empty_when_everything_fits():
     flute = by_name("Flute")
     score = simple_score("C5:1/4 D5:1/4")
     assert out_of_range_notes(score.staves[0], flute) == []
+
+
+def test_general_midi_names_stand_at_their_program_numbers():
+    assert len(NAMES) == len(set(NAMES)) == 128
+    known = {"acoustic grand": 0, "violin": 40, "french horn": 60, "flute": 73, "gunshot": 127}
+    assert {name: program_of(name) for name in known} == known
+    assert program_of("kazoo") is None
+
+
+def test_every_instrument_has_a_general_midi_sound():
+    assert all(program_of(instrument.sound) is not None for instrument in INSTRUMENTS)
 
 
 def test_the_piano_spans_its_eighty_eight_keys():

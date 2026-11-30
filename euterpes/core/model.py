@@ -379,6 +379,9 @@ class Staff:
     sounding: int = 0
     """Semitones from a written note to the note that sounds (``\\transposition``): -2 for a
     clarinet in B flat. Playback sounds it; the staff shows what is written."""
+    program: int | None = None
+    """The General MIDI sound the source asks for (``midiInstrument``), numbered from 0; None
+    when it asks for none, and the chosen sound plays."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:

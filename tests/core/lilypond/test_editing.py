@@ -7,18 +7,17 @@ from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.editing import (
     TextEdit,
     _indented,
-    assign_instrument,
     bar_rests,
     insert_staff,
     move_staff,
     remove_staff,
-    rename_staff,
     staff_text,
 )
+from euterpes.core.lilypond.instrument_edits import rename_staff
 from euterpes.core.model import Clef, GroupKind
 from tests.builders import MINUET
 
-FLUTE = staff_text("Flute", Clef.TREBLE, parse(r"{ \time 3/4 c'2. }").score)
+FLUTE = staff_text(by_name("Flute"), parse(r"{ \time 3/4 c'2. }").score)
 
 
 def _clean(text):
@@ -130,40 +129,6 @@ def test_a_staff_written_in_several_places_is_left_where_it_is():
     assert move_staff(text, 0, 1, 2) is None
 
 
-def test_a_staff_is_made_an_instrument_and_its_transposition_is_written():
-    edit = assign_instrument(
-        TWO_STAVES, 1, 2, "Clarinet in B flat", by_name("Clarinet in B flat").transposition
-    )
-    edited = edit.apply(TWO_STAVES)
-    assert _clean(edited) == []
-    assert 'instrumentName = "Clarinet in B flat"' in edited
-    assert "\\transposition bes" in edited  # written c' sounds as bes
-    assert rename_staff(edited, 0, 2, "Flute") is not None  # the staff is still found
-
-
-def test_an_old_transposition_is_replaced_not_doubled():
-    clarinet = by_name("Clarinet in B flat")
-    first = assign_instrument(TWO_STAVES, 1, 2, clarinet.name, clarinet.transposition)
-    once = first.apply(TWO_STAVES)
-    horn = by_name("French Horn in F")
-    second = assign_instrument(once, 1, 2, horn.name, horn.transposition)
-    twice = second.apply(once)
-    assert twice.count("\\transposition") == 1
-    assert "\\transposition f" in twice  # the horn in F sounds a fifth lower
-    plain = by_name("Flute")
-    third = assign_instrument(twice, 1, 2, plain.name, plain.transposition)
-    bare = third.apply(twice)
-    assert "\\transposition" not in bare
-    assert 'instrumentName = "Flute"' in bare
-    assert _clean(bare) == []
-
-
-def test_assign_instrument_gives_none_when_the_staff_is_not_found():
-    flute = by_name("Flute")
-    assert assign_instrument(TWO_STAVES, 5, 2, flute.name, flute.transposition) is None
-    assert assign_instrument(TWO_STAVES, 0, 3, flute.name, flute.transposition) is None
-
-
 def test_a_staff_is_named_and_renamed():
     edit = rename_staff(TWO_STAVES, 1, 2, "Cello")
     edited = edit.apply(TWO_STAVES)
@@ -178,7 +143,7 @@ def test_a_staff_is_named_and_renamed():
 
 def test_a_grand_instrument_gets_a_brace_of_treble_over_bass():
     score = parse(r"{ \time 4/4 c'1 }").score
-    text = staff_text("Piano", Clef.TREBLE, score, grand=True)
+    text = staff_text(by_name("Piano"), score)
     assert text.startswith(r"\new PianoStaff <<")
     assert 'instrumentName = "Piano"' in text
     wrapped = f"<<\n{_indented(text, '  ')}\n>>\n"

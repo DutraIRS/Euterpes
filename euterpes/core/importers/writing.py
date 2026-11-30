@@ -13,6 +13,7 @@ from collections.abc import Iterator, Sequence
 from fractions import Fraction
 
 from euterpes.core.duration import Duration
+from euterpes.core.general_midi import NAMES
 from euterpes.core.importers.notate import pieces
 from euterpes.core.lilypond.names import spell
 from euterpes.core.lilypond.words import (
@@ -120,8 +121,13 @@ def _staff_blocks(score: Score) -> Iterator[list[str]]:
 def _staff_text(score: Score, staff: Staff) -> list[str]:
     voices = [voice for voice in staff.voices if voice.events] or [Voice(0, ())]
     name = f' = "{_escape(staff.name)}"' if staff.name else ""
+    settings = []
     if staff.instrument:
-        name += f' \\with {{ instrumentName = "{_escape(staff.instrument)}" }}'
+        settings.append(f'instrumentName = "{_escape(staff.instrument)}"')
+    if staff.program is not None:
+        settings.append(f'midiInstrument = "{NAMES[staff.program]}"')
+    if settings:
+        name += f" \\with {{ {' '.join(settings)} }}"
     first = staff.number == 0
     lyrics = _lyric_lines(voices[0])
     if len(voices) == 1:

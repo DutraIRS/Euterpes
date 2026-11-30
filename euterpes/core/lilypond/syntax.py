@@ -197,6 +197,7 @@ class ContextNode(Node):
         removal: What its ``\with`` asks while it is empty: nothing (``""``), to be hidden from
             the second line on (``empty``), or on the first line too (``all``).
         instrument: The ``instrumentName`` its ``\with`` gives, or empty.
+        sound: The ``midiInstrument`` its ``\with`` gives, or empty.
     """
 
     kind: str
@@ -204,6 +205,7 @@ class ContextNode(Node):
     body: Node | None
     removal: str = ""
     instrument: str = ""
+    sound: str = ""
 
 
 @dataclass(frozen=True, slots=True)
