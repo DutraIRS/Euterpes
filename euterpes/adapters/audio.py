@@ -22,8 +22,12 @@ BLOCK_FRAMES = 256
 """Samples per callback: about 6 ms at 44.1 kHz."""
 
 
+class SoundStartError(RuntimeError):
+    """PortAudio is there and would not start, as when there is no sound server to reach."""
+
+
 def _sounddevice() -> Any:
-    """The sounddevice module, or a RuntimeError saying PortAudio is missing.
+    """The sounddevice module, or a RuntimeError saying why there is none.
 
     The Windows wheels carry PortAudio; on Linux it is the system's (the libportaudio2 package),
     or else the one a snap or the packaged program carries.
@@ -35,6 +39,8 @@ def _sounddevice() -> Any:
         raise RuntimeError(
             f"PortAudio is not installed (libportaudio2 on Linux): {error}"
         ) from error
+    except Exception as error:  # PortAudio's own error, a type only the failed import defines
+        raise SoundStartError(f"the sound system would not start: {error}") from error
     return sounddevice
 
 
