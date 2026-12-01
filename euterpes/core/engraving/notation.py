@@ -213,6 +213,37 @@ class Accidentals:
         return None
 
 
+@dataclass
+class Reminders:
+    """What the piano and modern styles remember to remind the player of.
+
+    A note is reminded when it differs from the last one on its line or space in this bar or
+    the one before, or from the last one of its name in any octave of this bar. The piano
+    style shares one memory among the staves; the modern style keeps one for each.
+    """
+
+    _now: dict[tuple[int, int], int] = field(default_factory=dict)
+    _before: dict[tuple[int, int], int] = field(default_factory=dict)
+    _names: dict[int, int] = field(default_factory=dict)
+
+    def new_bar(self) -> None:
+        """Move on a bar: only the one just ended is still remembered."""
+        self._before, self._now, self._names = self._now, {}, {}
+
+    def due(self, note: Note) -> bool:
+        """Whether a note needs a reminder, from what sounded before its moment."""
+        pitch = note.pitch
+        place = (pitch.step, pitch.octave)
+        last = self._now.get(place, self._before.get(place))
+        named = self._names.get(pitch.step)
+        return any(earlier is not None and earlier != pitch.alter for earlier in (last, named))
+
+    def keep(self, note: Note) -> None:
+        """Remember a note that sounded."""
+        self._now[(note.pitch.step, note.pitch.octave)] = note.pitch.alter
+        self._names[note.pitch.step] = note.pitch.alter
+
+
 def beamable(event: Event) -> bool:
     """Whether an event can be under a beam: a main note shorter than a crotchet."""
     return event.kind is EventKind.NOTE and not event.grace and event.duration.log2 >= 3

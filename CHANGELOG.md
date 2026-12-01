@@ -56,6 +56,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **Reminder accidentals** are printed when a score asks for the piano or modern accidental
+  style (`ccidentalStyle`).
 - **Playback with a large soundfont no longer drops out.** The score's sound is now rendered
   ahead in a second process, from where you press play, and kept for replays. After opening or
   editing a piece, playing waits a moment for it, without skipping the first notes. While a loop speeds up, notes are still

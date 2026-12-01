@@ -536,6 +536,9 @@ class Score:
     paragraph_padding: float | None = None
     r"""The room between two of those paragraphs, in staff spaces, as ``\paper``'s
     ``markup-markup-spacing.padding`` asks; None for LilyPond's own."""
+    accidental_style: str = ""
+    r"""``piano`` or ``modern``, with or without ``-cautionary``, as ``\\accidentalStyle``
+    asks for reminder accidentals; empty for the usual rule alone."""
     tempo_shown: str = "all"
     r"""How tempo marks print: ``all``, ``words`` (``\set Score.tempoHideNote = ##t``) or
     ``none`` (the metronome mark made transparent or omitted). They play all the same."""

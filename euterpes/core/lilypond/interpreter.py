@@ -110,6 +110,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         paragraphs=tuple(parsed.paragraphs),
         paragraph_padding=parsed.paragraph_padding,
         tempo_shown=parsed.tempo_shown,
+        accidental_style=parsed.accidental_style,
     )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"

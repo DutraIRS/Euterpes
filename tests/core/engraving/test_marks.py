@@ -376,3 +376,13 @@ def test_a_markup_kept_in_a_variable_is_read_where_it_is_used():
     event = next(iter(parse(definition + r"\n{ c''4_\soft d'' }").score.events()))
     assert event.dynamic == "p"
     assert [(mark.text, mark.below) for mark in event.texts] == [("(più)", True)]
+
+
+@pytest.mark.parametrize(("style", "signs"), [("default", 2), ("modern", 4), ("piano", 5)])
+def test_a_style_with_reminders_prints_them(style, signs):
+    r"""After sharps: a plain g an octave up, an f in the next bar, an f on the other staff."""
+    upper = r"\new Staff { fis'4 r4 gis'4 g''4 | f'4 r4 r2 }"
+    lower = r"\new Staff { r4 f4 r2 | r1 }"
+    source = rf"\new PianoStaff << \accidentalStyle Score.{style} {upper} {lower} >>"
+    names = [name for name in _glyphs(_items(source)) if name.startswith("accidental")]
+    assert len(names) == signs, names

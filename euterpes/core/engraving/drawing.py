@@ -502,7 +502,7 @@ class SystemDrawer:
             (
                 places[index],
                 self._analysis.shown[(event.id, index)],
-                event.notes[index].cautionary,
+                event.notes[index].cautionary or (event.id, index) in self._analysis.courtesy,
                 index,
             )
             for index in range(len(places))

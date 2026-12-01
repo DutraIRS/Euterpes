@@ -132,7 +132,8 @@ KEPT_BLOCKS = frozenset(
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
 ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
-PATH_ARGUMENT = frozenset({"accidentalStyle"})
+REMINDER_STYLES = frozenset({"piano", "piano-cautionary", "modern", "modern-cautionary"})
+r"""The ``\accidentalStyle`` names that print reminders; the others are left to the usual rule."""
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
 STEMS = {"stemUp": 1, "stemDown": -1, "stemNeutral": 0}
 """The commands that point the stems of the notes after them, and which way."""
@@ -693,13 +694,24 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._skip_path_and_value(assigns=name in ("override", "set"), command=name)
         elif name in ONE_ARGUMENT:
             self._skip_argument()
-        elif name in PATH_ARGUMENT:
-            self._skip_path()
+        elif name == "accidentalStyle":
+            self._accidental_style()
         elif name in _SKIPPERS:
             _SKIPPERS[name](self)
         else:
             return False
         return True
+
+    def _accidental_style(self) -> None:
+        r"""``\accidentalStyle Score.piano``: keep a style with reminders.
+
+        The others, such as ``forget`` around a single note, change nothing here.
+        """
+        start = self._index
+        self._skip_path()
+        style = "".join(token.text for token in self._tokens[start : self._index]).split(".")[-1]
+        if style in REMINDER_STYLES:
+            self.result.accidental_style = style
 
     def _ottava(self) -> Node:
         r"""``\ottava #1``: how many octaves lower the notes after it are printed."""

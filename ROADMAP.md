@@ -31,7 +31,7 @@ features wait for 1.0.
      flat; 0.03 s of silence in all.
    - Beethoven at 140 %: under 0.1 s lost in 20 s; sound 0.1 s after play on a freshly opened
      piece, 1.8 s after jumping to a part not rendered yet, at once on a replay. ADR 8 asks for
-     1 s: the longer waits are accepted for the beta.
+     1 s: for the beta, waits under 5 s are accepted.
    - Twenty staves: sound returns 2.4 s after an edit (3.5 s on 2 cores, 4.3 s at worst); on 2
      cores it starts 1.2 s after play and then does not pause.
    - On 2 cores a nocturne starts after 0.6 s, 1.4 s after a jump.
@@ -46,8 +46,8 @@ features wait for 1.0.
    or unread marks. Known to be wrong (2026-11-30); the Chopin's other faults are listed under
    v1.0.0, our engraver against LilyPond:
    - ~~Bach: the fermatas at the end, written as `\mark` with a music glyph, are not drawn.~~
-   - ~~Debussy: slurs that cross to the other staff are lost;~~ a reminder accidental in bar 3
-     may be missing.
+   - ~~Debussy: slurs that cross to the other staff are lost; a reminder accidental in bar 3
+     may be missing.~~ Voices a step apart print on top of each other (bars 5 and 7).
    - Rachmaninoff: dynamics sit under the lower staff instead of between the staves, where
      notes fill the gap; voices that cross staves collide (bars 7 and 11);
      ~~on page 5, triplet numbers are drawn twice and run into stems; "sfff" prints as plain

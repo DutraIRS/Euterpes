@@ -30,6 +30,8 @@ class ParsedFile:
     diagnostics: list[Diagnostic] = field(default_factory=list)
     paragraphs: list[Paragraph] = field(default_factory=list)
     """The ``\\markup`` blocks written outside the music, as words set under it."""
+    accidental_style: str = ""
+    """The style with reminders asked for; see :attr:`Score.accidental_style`."""
     tempo_shown: str = "all"
     """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
     remove_empty: str = ""

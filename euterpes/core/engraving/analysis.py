@@ -11,10 +11,12 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from fractions import Fraction
+from itertools import groupby
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.notation import (
     Accidentals,
+    Reminders,
     beam_groups,
     flag_glyph,
     has_stem,
@@ -90,6 +92,8 @@ class Analysis:
     score: Score
     shown: dict[tuple[int, int], int] = field(default_factory=dict)
     """The alteration to print before a note, by (event id, note index)."""
+    courtesy: set[tuple[int, int]] = field(default_factory=set)
+    """The reminders among those that the score's style prints in brackets."""
     up: dict[int, bool] = field(default_factory=dict)
     """Whether the stem of an event points up, by event id."""
     beams: list[tuple[Staff, list[Event]]] = field(default_factory=list)
@@ -114,8 +118,8 @@ def analyse(score: Score) -> Analysis:
             analysis.placed.extend(
                 Placed(event, staff, voice, index) for index, event in enumerate(voice.events)
             )
-        _accidentals(analysis, staff)
         _stems(analysis, staff)
+    _all_accidentals(analysis)
     analysis.columns = [_columns(analysis, bar) for bar in score.bars]
     return analysis
 
@@ -135,6 +139,51 @@ def space(time: Fraction) -> float:
     if time <= 0:
         return SMALLEST_ROOM
     return max(SPACING_BASE + SPACING_STEP * math.log2(float(time) * 16), SMALLEST_ROOM)
+
+
+def _all_accidentals(analysis: Analysis) -> None:
+    """Decide the printed accidentals: each staff's own, then the reminders of the style."""
+    style = analysis.score.accidental_style
+    for staff in analysis.score.staves:
+        _accidentals(analysis, staff)
+    if style.startswith("piano"):
+        _reminders(analysis, list(analysis.score.staves))
+    elif style.startswith("modern"):
+        for staff in analysis.score.staves:
+            _reminders(analysis, [staff])
+
+
+def _reminders(analysis: Analysis, staves: list[Staff]) -> None:
+    """Add the reminders of staves that share a memory, moment by moment."""
+    notes = sorted(
+        (
+            item
+            for item in analysis.placed
+            if item.event.kind is EventKind.NOTE and any(item.staff is staff for staff in staves)
+        ),
+        key=lambda item: (item.event.onset, not item.event.grace),
+    )
+    memory = Reminders()
+    bars = iter(analysis.score.bars)
+    bar = next(bars, None)
+    for (onset, _), together in groupby(
+        notes, key=lambda item: (item.event.onset, not item.event.grace)
+    ):
+        while bar is not None and onset >= bar.end:
+            bar = next(bars, None)
+            memory.new_bar()
+        moment = list(together)  # what sounds at once does not remind of itself
+        for item in moment:
+            for index, note in enumerate(item.event.notes):
+                place = (item.event.id, index)
+                tied = tied_over(item.voice.events, item.index, note)
+                if place not in analysis.shown and not tied and memory.due(note):
+                    analysis.shown[place] = note.pitch.alter
+                    if analysis.score.accidental_style.endswith("-cautionary"):
+                        analysis.courtesy.add(place)
+        for item in moment:
+            for note in item.event.notes:
+                memory.keep(note)
 
 
 def _accidentals(analysis: Analysis, staff: Staff) -> None:
