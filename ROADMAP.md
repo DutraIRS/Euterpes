@@ -24,15 +24,15 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 - [x] **Linux.** Automated checks on GNOME, KDE and XFCE; the build tests the program, installs the
   `.deb` and makes the `.deb`, `.tar.gz` and AppImage.
 - [x] **Quality checks:** 150 % scaling, idle processor use, memory, open handles, repaints.
-- [ ] **Release**
+- [x] **Release**
   - [x] On-disk formats frozen, bug report form, translations and documentation.
   - [x] Published downloads: Windows installer and portable zip, `.deb`, `.tar.gz`, Flatpak bundle.
   - [x] Snap Store, beta channel.
-  - [ ] Microsoft Store.
 
 ## 1.0.0
 
 - [ ] Fixes for what beta testers report.
+- [ ] **Microsoft Store.**
 - [ ] **Large scores.** Twenty staves use about 730 MB while rendering (target: 600 MB), and each
   edit stalls the interface for up to 4 s on two cores.
 - [ ] **Engraving, compared with LilyPond.**
