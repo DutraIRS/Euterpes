@@ -805,6 +805,33 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var waiting by mutableStateOf(false)
         private set
 
+    /** The box open on a note for its syllable or chord name, and where it stands. */
+    var entry by mutableStateOf<WordEntry?>(null)
+        private set
+
+    /** The box's sheet and the middle of its top there, in staff spaces. */
+    var entryPlace by mutableStateOf<Pair<Int, Offset>?>(null)
+        private set
+
+    /** Ask where the box stands, once the score is engraved. */
+    fun loadEntryPlace() {
+        scope.launch {
+            gestures.withLock {
+                val json = guarded { Core.call("staff_entry_place") } ?: return@withLock
+                val found = JSONArray(json)
+                entryPlace = if (found.length() == 0) {
+                    null
+                } else {
+                    found.getInt(0) to Offset(found.getDouble(1).toFloat(), found.getDouble(2).toFloat())
+                }
+            }
+        }
+    }
+
+    /** Write what the box holds on its note, then go on [step] notes (0: close it). */
+    fun typeWord(text: String, hyphen: Boolean, step: Int) =
+        staff { Core.call("staff_word", text, hyphen, step) }
+
     /** One gesture on the staff at a time: the next is read once the score is engraved again. */
     private val gestures = Mutex()
     private val preview = Voices()
@@ -964,6 +991,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val done = JSONObject(json)
                 armed = if (done.isNull("armed")) null else done.getString("armed")
                 waiting = done.getBoolean("waiting")
+                entry = done.optJSONObject("entry")?.let {
+                    WordEntry(it.getString("kind"), it.getString("text"))
+                }
+                if (entry == null) entryPlace = null
                 val message = done.getString("message")
                 if (message.isNotEmpty()) flash(message)
                 val ids = done.getJSONArray("chosen")
@@ -1006,6 +1037,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val ids = done.getJSONArray("chosen")
             chosen = (0 until ids.length()).map { ids.getInt(it) }
             waiting = false
+            entry = null
+            entryPlace = null
         }
     }
 
@@ -1576,6 +1609,9 @@ class BarMarks(
         }
     }
 }
+
+/** A box open on a note: `lyrics` or `chord`, and the words the note has. */
+class WordEntry(val kind: String, val text: String)
 
 /** An export asked about: its format, and what of the score it cannot hold. */
 class Losing(val kind: ExportKind, val lost: List<String>)

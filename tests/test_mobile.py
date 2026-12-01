@@ -807,3 +807,39 @@ def test_an_exported_file_carries_the_score_and_says_what_it_loses(tmp_path: Pat
     assert mobile.export_carry(str(written))
     assert carrier.extract_file(written) == "\\relative c' { c4( d) e f | }"
     assert not mobile.export_carry(str(tmp_path / "piece.pdf"))
+
+
+def _sung(monkeypatch, written):
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    return _Staff(written)
+
+
+def test_lyrics_arm_open_a_box_on_the_note_tapped_and_go_note_by_note(monkeypatch):
+    held = _sung(monkeypatch, r"\new Staff { c'4 d'4( e'4) f'4 }")
+    armed = held.tool("lyrics")
+    assert armed["armed"] == "lyrics" and armed["entry"] is None
+    first = held.tap(0)
+    assert first["armed"] is None and first["entry"]["text"] == "" and not first["changed"]
+    assert json.loads(mobile.staff_entry_place())[0] == 0
+    joined = held.done(mobile.staff_word("hel", True, 1))
+    assert joined["changed"] and joined["entry"]["text"] == ""
+    assert first["message"].startswith("Type the syllable") and joined["message"] == ""
+    last = held.done(mobile.staff_word("lo", False, 1))
+    assert "hel -- lo" in last["text"]
+    assert last["entry"]["event"] != joined["entry"]["event"]
+    back = held.done(mobile.staff_word("", False, -1))
+    assert back["entry"]["text"] == "lo" and not back["changed"]
+    closed = held.done(mobile.staff_word("low", False, 0))
+    assert closed["entry"] is None and "hel -- low" in closed["text"]
+    assert json.loads(mobile.staff_entry_place()) == []
+
+
+def test_a_chord_name_is_typed_on_the_note_tapped(monkeypatch):
+    held = _sung(monkeypatch, r"\new Staff { c'4 d'4 }")
+    held.tool("chord")
+    assert held.tap(1)["entry"]["kind"] == "chord"
+    written = held.done(mobile.staff_word("Am7", False, 0))
+    assert r"\markup { Am7 }" in written["text"] and written["entry"] is None
+    held.tool("chord")
+    assert held.tap(1)["entry"]["text"] == "Am7"
+    assert held.done(mobile.staff_stop())["entry"] is None

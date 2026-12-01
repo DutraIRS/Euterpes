@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
@@ -29,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import android.graphics.Typeface
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -89,9 +93,19 @@ fun iconOf(name: String): Int = when (name) {
     else -> R.drawable.ic_help
 }
 
+private val Narrow = FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD))
+
 /** An icon in a colour: the theme's text colour unless another is given. */
 @Composable
 fun ToolIcon(name: String, size: Dp = 20.dp, tint: Color = colours.text) {
+    if (name == "chord") {
+        val font = with(LocalDensity.current) { (size * 0.65f).toSp() }
+        // As wide as the words need, which is a little more than an icon.
+        Box(Modifier.height(size).defaultMinSize(minWidth = size), contentAlignment = Alignment.Center) {
+            Text("Am7", color = tint, fontSize = font, fontWeight = FontWeight.Bold, fontFamily = Narrow, maxLines = 1, softWrap = false)
+        }
+        return
+    }
     // The Bar tools' drawings are wider than tall, as on the desktop (36 by 26).
     val wide = if (name.startsWith("bar_")) size * (36f / 26f) else size
     Icon(painterResource(iconOf(name)), contentDescription = null, Modifier.size(wide, size), tint = tint)

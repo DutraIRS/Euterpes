@@ -57,6 +57,8 @@ val COMPACT_HEIGHT = 480.dp
 @Composable
 fun PhoneApp(state: AppState) {
     val palette = colours
+    // While words are typed on the score, the bars make room for it above the keyboard.
+    val typing = state.page == Page.WRITE && state.entry != null
     Column(
         Modifier
             .fillMaxSize()
@@ -70,9 +72,9 @@ fun PhoneApp(state: AppState) {
                 // Over the page, so nothing under it moves while it shows.
                 if (state.message.isNotEmpty()) Note(state.message, Modifier.align(Alignment.TopCenter))
             }
-            PhoneTransport(state)
+            if (!typing) PhoneTransport(state)
         }
-        BottomBar(state)
+        if (!typing) BottomBar(state)
     }
 }
 

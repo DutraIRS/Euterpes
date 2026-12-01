@@ -16,6 +16,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **Android:** write notes by tapping the staff, choose several notes (press and hold, or hold
   and drag a box), and delete them. The Move tool drags notes to another pitch, beat or staff, and
   the Bar tools add, move, duplicate, empty and delete bars.
+- **Android:** lyrics and chord names are typed in a box under the note tapped, going note by
+  note as on the desktop.
 - **Android:** Options has the desktop's pages, with note names, paper and spacing, coloured
   notes, own colours, the score's theme, the text editor's choices, starting on the last piece,
   the warning before an export that loses something, and a copy of the score in exported files.

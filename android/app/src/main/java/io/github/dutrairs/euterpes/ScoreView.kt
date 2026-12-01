@@ -474,6 +474,7 @@ fun ScoreView(
                 drawCursor(state.practice.look, view, shown, row, shown.riseAt(seconds), Color(inks.cursor))
             }
         }
+        if (editing && sheets != null) WordBox(state, view, sheets)
         if (state.engraving && overlay == null) {
             Box(Modifier.align(Alignment.Center)) {
                 CircularProgressIndicator(color = palette.accent)
@@ -531,6 +532,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.roam(
 
 /** The Move tool's command, as the core arms it, and the Bar tools'. */
 const val MOVE = "move"
+const val LYRICS = "lyrics"
+const val CHORD = "chord"
 val BAR_TOOLS = setOf("bar one", "bar all")
 
 /** The radius of a ⊕, in staff spaces, as the desktop draws it. */

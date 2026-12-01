@@ -19,6 +19,7 @@ from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.lilypond.commands import Outcome, each, once, run, run_between
 from euterpes.core.lilypond.editing import TextEdit
+from euterpes.core.lilypond.lyric_edits import find_singable_note, set_syllable, singable_notes
 from euterpes.core.lilypond.note_edits import (
     Clip,
     EditError,
@@ -29,6 +30,7 @@ from euterpes.core.lilypond.note_edits import (
     move_in_time,
     move_many,
     move_to_staff,
+    set_text_mark,
 )
 from euterpes.core.model import Event, EventKind, Score
 
@@ -38,6 +40,18 @@ NO_MUSIC = "Tap a note: there is no music there"
 CUT_SHORT = "Only the rest's own length fits there"
 EMPTY_STAFF = "Write the first note of a staff in the text"
 OWN_VOICE = "Drop the note on a note or rest of its own voice to move it in time"
+
+LYRICS, CHORD = "lyrics", "chord"
+"""The tools that open a box on the note tapped, to type its words."""
+
+_TYPE = {
+    LYRICS: "Type the syllable; Space for the next note, - to join, Enter to stop",
+    CHORD: "Type the chord, Am7 for example; Enter to stop",
+}
+_NOT_SUNG = {
+    LYRICS: "Tap a note that takes its own syllable",
+    CHORD: "Tap a note that takes its own chord",
+}
 
 MOVE = "move"
 """The Move tool's command: the only tool that drags a note."""
@@ -72,6 +86,15 @@ def _spans(command: str) -> bool:
 
 
 @dataclass(frozen=True, slots=True)
+class Entry:
+    """A box open on a note: for its syllable or its chord name, holding what it has."""
+
+    kind: str
+    event: int
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
 class Done:
     """What a gesture or a command did.
 
@@ -82,6 +105,7 @@ class Done:
         waiting: Whether a span tool has its first note and waits for its last.
         message: What to tell the player, or empty.
         sound: A note to be heard, as a MIDI pitch, or None.
+        entry: The box open to type words on a note, or None.
     """
 
     text: str
@@ -90,6 +114,7 @@ class Done:
     waiting: bool
     message: str = ""
     sound: int | None = None
+    entry: Entry | None = None
 
 
 class ArmedTools:
@@ -102,6 +127,8 @@ class ArmedTools:
     def __init__(self) -> None:
         self.armed: str | None = None
         self.chosen: list[int] = []
+        self.entry: Entry | None = None
+        """The box open on a note while its words are typed."""
         self._note = -1
         self._anchor: int | None = None
         self._clips: list[Clip] = []
@@ -127,7 +154,7 @@ class ArmedTools:
         self._message, self._sound = "", None
         if text != self._text or self._document is None:
             self._change(text)
-            self.chosen, self._anchor = [], None
+            self.chosen, self._anchor, self.entry = [], None, None
             self.bars.forget()
 
     def done(self) -> Done:
@@ -139,12 +166,14 @@ class ArmedTools:
             self._anchor is not None,
             self._message,
             self._sound,
+            self.entry,
         )
 
     # The tools --------------------------------------------------------------------------
 
     def tool(self, command: str) -> None:
         """A palette symbol or button: arm it, stop it if armed, or do it to the selection."""
+        self.entry = None
         if command == self.armed:
             self.stop()
             self._message = NOTHING_ARMED
@@ -155,8 +184,8 @@ class ArmedTools:
             self.command(command)
 
     def stop(self) -> None:
-        """Put the armed tool down."""
-        self.armed, self._anchor = None, None
+        """Put the armed tool down, and close a box left open."""
+        self.armed, self._anchor, self.entry = None, None, None
         self.bars.forget()
 
     # Taps and sweeps --------------------------------------------------------------------
@@ -167,6 +196,7 @@ class ArmedTools:
 
     def press(self, event_id: int, note: int, extend: bool = False) -> None:
         """A tap on a note or a rest (``note`` -1); ``extend`` adds it to the selection."""
+        self.entry = None  # a box left open closes, writing nothing
         event = self._event(event_id)
         if event is None:
             return
@@ -329,10 +359,64 @@ class ArmedTools:
             self._clips = outcome.clips
         self._take(outcome)
 
+    # Typing words -----------------------------------------------------------------------
+
+    def type_word(self, text: str, hyphen: bool = False, step: int = 0) -> None:
+        """Write what the box holds on its note, then go on ``step`` notes (0: close it).
+
+        Each word is one edit of the text. ``hyphen`` joins a syllable to the next one; an
+        empty text takes away what the note had.
+        """
+        entry = self.entry
+        if entry is None:
+            return
+        self.entry = None
+        notes = singable_notes(self._read, entry.event)
+        if entry.event not in notes:
+            return
+        index = notes.index(entry.event)
+        words = text.strip()
+        if words or entry.text:  # an empty box on a bare note writes nothing
+            make = set_syllable if entry.kind == LYRICS else set_text_mark
+            arguments = (words, hyphen) if entry.kind == LYRICS else (words,)
+            try:
+                change = make(self._read, entry.event, *arguments)
+            except EditError as error:
+                self._message = str(error)
+                return
+            self._change(change.apply(self._text))
+            notes = singable_notes(self._read, notes[0]) or notes  # ids after reading again
+        target = index + step
+        if step and 0 <= target < len(notes):
+            self._open_entry(entry.kind, notes[target])
+
+    def _open_entry(self, kind: str, event_id: int) -> None:
+        """Open the box on a note, or on the one that sings it (a slur, a tie, a rest)."""
+        _notes, target = find_singable_note(self._read, event_id)
+        event = None if target is None else self._event(target)
+        if event is None:
+            self._message = _NOT_SUNG[kind]
+            return
+        if kind == LYRICS:
+            held = event.lyrics[0].text if event.lyrics else ""
+        else:
+            held = next((t.text for t in event.texts if not t.below), "")
+        self.entry = Entry(kind, event.id, held)
+        self.chosen, self._note = [event.id], -1
+
     # Making the edit --------------------------------------------------------------------
 
     def _stamp(self, command: str, event_id: int, note: int) -> None:
-        """Apply the armed tool to the tapped note; the tool stays armed."""
+        """Apply the armed tool to the tapped note; the tool stays armed.
+
+        Lyrics and chord names open their box and put the tool down, as on the desktop.
+        """
+        if command in _TYPE:
+            self.armed = None
+            self._open_entry(command, event_id)
+            if self.entry is not None:
+                self._message = _TYPE[command]  # said as the box opens, not note by note
+            return
         if command in tools.STEPS:
             self._step(event_id, note, tools.STEPS[command])
             return

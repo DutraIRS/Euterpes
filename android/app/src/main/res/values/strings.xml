@@ -427,4 +427,14 @@
     <string name="colour_notes_hint">An altered note takes its accidental\'s colour; the others take their name\'s.</string>
     <string name="sharps">Sharps</string>
     <string name="flats">Flats</string>
+    <string name="lyrics_tool">Lyrics</string>
+    <string name="chord_tool">Chord</string>
+    <string name="armed_lyrics">Lyrics: tap a note and type the words</string>
+    <string name="armed_chord">Chord: tap a note and type a chord name like Am7</string>
+    <string name="lyrics_box">Syllable</string>
+    <string name="chord_box">Chord name</string>
+    <string name="word_before">The note before</string>
+    <string name="word_next">The next note</string>
+    <string name="word_done">Write it and close</string>
+    <string name="word_cancel">Close without writing</string>
 </resources>

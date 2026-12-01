@@ -73,7 +73,8 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [x] The desktop's staff tools by touch: arm then apply, writing notes, choosing several.
   - [x] Moving notes by dragging them, with the Move tool.
   - [x] The Bar tools: adding, choosing, moving, duplicating, emptying and deleting bars.
-  - [ ] Editing by touch: lyrics, chords and titles.
+  - [x] Typing lyrics and chord names on the staff.
+  - [ ] Editing titles on the staff.
   - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
   - [x] The Library as the desktop's: search, preview, categories and adding files.
   - [x] Options as the desktop's, for what the app can do.

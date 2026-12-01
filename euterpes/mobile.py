@@ -44,6 +44,7 @@ from euterpes.core.engraving import (
     codepoint,
     layout_score,
 )
+from euterpes.core.engraving.drawing import LYRIC_TOP
 from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.engraving.svg import write_svg
@@ -730,6 +731,43 @@ def staff_tool(command: str) -> str:
     return _staff(lambda held: held.tool(command))
 
 
+def staff_word(text: str, hyphen: bool = False, step: int = 0) -> str:
+    """Write what the box open on a note holds, then go on ``step`` notes (0: close it).
+
+    Answers as :func:`staff_tool` does.
+    """
+    return _staff(lambda held: held.type_word(text, hyphen, step))
+
+
+def staff_entry_place() -> str:
+    """Where the box for words stands on the sheets last engraved, as JSON.
+
+    ``[page, x, y]`` is the middle of its top, in staff spaces, under the note's staff as the
+    desktop opens it; ``[]`` with no box open.
+    """
+    _tools.open(_current().text)
+    entry = _tools.entry
+    if entry is None or _laid is None:
+        return "[]"
+    layout, sheets = _laid
+    box = layout.box_of(entry.event)
+    event = next((e for e in _tools.score.events() if e.id == entry.event), None)
+    if box is None or event is None:
+        return "[]"
+    middle = (box.top + box.bottom) / 2
+    for number, systems in enumerate(sheets.pages):
+        for system in systems:
+            if system.start <= event.onset <= system.end and system.staff_tops:
+                # The note's staff: the lowest top line not far below the note itself.
+                above = [top for top in system.staff_tops if top <= middle + 3]
+                if middle > system.staff_tops[-1] + 12:
+                    continue
+                staff = max(above) if above else system.staff_tops[0]
+                x = (box.left + box.right) / 2 + sheets.dx
+                return json.dumps([number, _r(x), _r(staff + LYRIC_TOP - 1.6 + sheets.dy(number))])
+    return "[]"
+
+
 def staff_stop() -> str:
     """Put the armed tool down and forget the selection, as :func:`staff_tool` tells it."""
 
@@ -995,6 +1033,9 @@ def _staff(act: Callable[[ArmedTools], None]) -> str:
         waiting=done.waiting,
         message=done.message,
         sound=done.sound,
+        entry=None
+        if done.entry is None
+        else {"kind": done.entry.kind, "event": done.entry.event, "text": done.entry.text},
     )
     return json.dumps(shown, ensure_ascii=False)
 

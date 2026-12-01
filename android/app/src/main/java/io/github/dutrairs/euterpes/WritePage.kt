@@ -113,7 +113,8 @@ private fun PhoneWritePage(state: AppState) {
             }
         }
         // Out of Edit the score is only read: the tabs go, and the music has the room.
-        if (!state.editing) return@Column
+        // While words are typed, the score has it too.
+        if (!state.editing || state.entry != null) return@Column
         HintLine(state)
         val open = state.paletteTab
         if (open >= 0) {
@@ -163,7 +164,8 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
     fun captions(name: String) = state.palette?.tab(name)?.map { it.caption }.orEmpty()
     return when (tab) {
         0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
-            captions("write") + stringResource(R.string.group_clipboard)
+            captions("write") + stringResource(R.string.group_clipboard) +
+            stringResource(R.string.group_words)
         1 -> captions("marks")
         2 -> captions("score")
         3 -> emptyList()
@@ -400,6 +402,11 @@ private fun WriteTab(state: AppState) {
     }
     state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
     ClipboardGroup(state)
+    Group(stringResource(R.string.group_words)) {
+        for ((tool, words) in listOf(LYRICS to R.string.lyrics_tool, CHORD to R.string.chord_tool)) {
+            BigButton(tool, stringResource(words), { state.command(tool) }, checked = state.armed == tool)
+        }
+    }
 }
 
 /** What can be done to the bars chosen with a Bar tool, as the desktop's Bar menu. */
@@ -463,6 +470,8 @@ private fun HintLine(state: AppState) {
     }
     val hint = when {
         armed == MOVE -> stringResource(R.string.armed_move)
+        armed == LYRICS -> stringResource(R.string.armed_lyrics)
+        armed == CHORD -> stringResource(R.string.armed_chord)
         armed == "bar one" -> stringResource(R.string.armed_bar_one)
         armed == "bar all" -> stringResource(R.string.armed_bar_all)
         state.waiting -> stringResource(R.string.span_last)

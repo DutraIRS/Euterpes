@@ -26,6 +26,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   has the articulations, ornaments, dynamics, words, repeats and pedal; the Score tab the clefs,
   keys (*Another key…* lists all thirty) and metres. A long press on a symbol names it. A phone
   shows one section of a tab at a time, named in a row under it.
+- **Words:** *Lyrics* or *Chord* arms; a tap on a note opens a box under it, as on the
+  desktop, and puts the tool down. For lyrics Space goes to the next note and a hyphen joins
+  the syllable to the next; the keyboard's Done or ✓ writes and closes, ‹ and › go back and
+  on (Shift+Tab and Tab on an attached keyboard), ✕ closes without writing. A phone hides its
+  bars while the box is open.
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
