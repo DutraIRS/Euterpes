@@ -82,9 +82,9 @@ features wait for 1.0.
 - **MusicXML.** Export 8va and trill lines; the slur in bar 37 of the Chopin.
 - **PDF import accuracy.** Measure the share of right notes against pieces that come with both a
   PDF and a correct `.ly` (to be collected); at least 95 % proposed. One part name comes out
-  split ("e Tuba." in the Rachmaninoff concerto). The Badinerie: tenuto marks that aren't there, fermatas and trills lost,
-  grace notes wrong. Check what the other library PDFs came out as, and look over the imported
-  library pieces as the bundled ones were.
+  split ("e Tuba." in the Rachmaninoff concerto). The Badinerie: tenuto marks that aren't there,
+  fermatas and trills lost, grace notes wrong. Check what the other library PDFs came out as, and
+  look over the imported library pieces as the bundled ones were.
 - **Practice.** Check and improve the suggestions for what to practice next (practice page, left
   panel).
 - **Two orchestral pieces** for multi-staff layout, transposition and playback: Rachmaninoff, Piano
