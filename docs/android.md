@@ -20,12 +20,12 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   of the ribbon arms and stays pressed, a line under the ribbon says what is armed, and each tap
   on a note applies it; the same symbol again, or *Stop*, puts it down. A note value writes
   where you tap on the staff and changes the length of a note you tap. Legato, hairpins and
-  octave signs take two taps, the first note and the last. The Write tab has the note values,
-  rests and accidentals; the Marks tab the articulations, ornaments, dynamics, words, repeats
-  and pedal; the Score tab the clefs, keys (*Another key…* lists all thirty) and metres. A long
-  press on a symbol names it.
-  Pitch (up or down a step or an octave) arms too and moves each note tapped, *Add a note*
-  (C to B) writes after it, and the repeats take the first and the last note of their bars.
+  octave signs take two taps, the first note and the last, as the repeats do for the first and
+  last note of their bars. The Write tab is the desktop's: Move, the Bar tools, the note values,
+  rests and accidentals, and the Clipboard (with Delete, a key on the desktop); the Marks tab
+  has the articulations, ornaments, dynamics, words, repeats and pedal; the Score tab the clefs,
+  keys (*Another key…* lists all thirty) and metres. A long press on a symbol names it. A phone
+  shows one section of a tab at a time, named in a row under it.
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
@@ -36,8 +36,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   moves the page.
 - **Bars:** *This staff* or *All staves* arms and the bar lines show ⊕ signs: tap one to add a
   bar there, tap a bar to choose it (it is tinted; press and hold to reach to another), and drag
-  a bar sideways onto another to move it. The *Bar* menu inserts, duplicates, deletes, empties
-  or moves the bars chosen.
+  a bar sideways onto another to move it. The *Bar actions* menu inserts, duplicates, deletes,
+  empties or moves the bars chosen.
 - The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
   whatever the tab. The text panel is editable too: the score follows once typing pauses.
 - **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for

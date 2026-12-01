@@ -20,8 +20,10 @@ All notable changes to Euterpes are documented here. The format follows
 ### Changed
 
 - **Android:** editing is the desktop's: a symbol arms and each tap applies it, instead of
-  choosing a note first. Pitch, *Add a note* and the repeats arm too; only Cut, Copy, Paste,
-  Delete and Duplicate act on the notes chosen.
+  choosing a note first. The repeats arm too; only Cut, Copy, Paste, Delete and Duplicate act
+  on the notes chosen.
+- **Android:** the Write tab is the desktop's: the *Pitch* and *Add a note* buttons are gone
+  (Move and the note values do their work), and the clipboard has the desktop's icons.
 - **Android:** on a phone each ribbon tab has a row of sections (Marks: Articulations,
   Ornaments…) and shows the symbols of one at a time.
 - **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as
@@ -38,7 +40,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - **Android:** Legato and Emoji work; hairpins, octave signs and repeats with two endings take a
   first and a last note; the unfinished Scribble tile is gone.
-- **Android:** instrument names are no longer cut off at the edge of a phone's page.
+- **Android:** instrument names are no longer cut off at the edge of a phone's page, nor wide
+  symbols such as *D.S. al Coda* in the ribbon.
 - *Rest of the same length*, clicked on a note, now makes it a rest instead of doing nothing.
 
 ## [0.9.0] - 2026-12-01

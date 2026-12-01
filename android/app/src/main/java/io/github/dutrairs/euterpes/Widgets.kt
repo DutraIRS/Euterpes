@@ -92,7 +92,9 @@ fun iconOf(name: String): Int = when (name) {
 /** An icon in a colour: the theme's text colour unless another is given. */
 @Composable
 fun ToolIcon(name: String, size: Dp = 20.dp, tint: Color = colours.text) {
-    Icon(painterResource(iconOf(name)), contentDescription = null, Modifier.size(size), tint = tint)
+    // The Bar tools' drawings are wider than tall, as on the desktop (36 by 26).
+    val wide = if (name.startsWith("bar_")) size * (36f / 26f) else size
+    Icon(painterResource(iconOf(name)), contentDescription = null, Modifier.size(wide, size), tint = tint)
 }
 
 /** A flat tool button, as the desktop's QToolButton: an icon, a label beside or none. */
