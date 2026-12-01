@@ -22,8 +22,13 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
 $python = Join-Path $root ".venv\Scripts\python.exe"
+if (-not (Test-Path $python)) { $python = "python" }
 $version = & $python -c "import euterpes; print(euterpes.__version__)"
 $identity = "31733IagoDutra.Euterpes"
+# The Store takes no package whose first number is 0, so the package counts one higher:
+# Euterpes 0.9.0 is package 1.9.0.0, and 1.0.0 is 2.0.0.0.
+$parts = ($version -split "-")[0] -split "\."
+$packageVersion = "{0}.{1}.{2}.0" -f ([int]$parts[0] + 1), $parts[1], $parts[2]
 $folder = Join-Path $root "dist\msix-staging\Euterpes"
 $packages = Join-Path $root "dist\msix"
 $package = Join-Path $packages "Euterpes-$version.msix"
@@ -62,7 +67,7 @@ $manifest = @"
     xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
     IgnorableNamespaces="uap uap3 uap5 rescap">
 
-  <Identity Name="$identity" Publisher="$escapedPublisher" Version="$version.0" ProcessorArchitecture="x64"/>
+  <Identity Name="$identity" Publisher="$escapedPublisher" Version="$packageVersion" ProcessorArchitecture="x64"/>
   <Properties>
     <DisplayName>Euterpes</DisplayName>
     <PublisherDisplayName>Iago Dutra</PublisherDisplayName>

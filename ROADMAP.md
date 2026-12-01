@@ -78,7 +78,8 @@ features wait for 1.0.
 8. **Release.**
    - ~~Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
      migration.~~
-- **Linux stores.** Flathub and the Snap Store.
+- **Stores.** The Snap Store (the name `euterpes` is registered); the Microsoft Store once the
+   release has made the MSIX. Not Flathub: the Flatpak is a bundle on the GitHub release.
    - ~~A way for testers to report bugs: an issue template, and where the log is.~~
 - **Translations and docs.** ~~The interface in other languages;~~ the manual, the website,
   ~~the in-app tutorials.~~ (for now, just english and portuguese)

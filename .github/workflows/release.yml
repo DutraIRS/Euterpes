@@ -4,11 +4,14 @@ name: Release
 # download buttons point at /releases/latest/download/<file>, so they update by themselves.
 #
 #   linux     the portable .tar.gz and the .deb (packaging/build-linux.sh)
-#   flatpak   the Flatpak bundle, from the .tar.gz's app folder (no network in the build)
-#   snap      the snap, built from source (packaging/snap/snapcraft.yaml); published to the
-#             Snap Store when SNAPCRAFT_STORE_CREDENTIALS is set
-#   release   the Windows installer, portable zip and MSIX (the Store signs the MSIX), then
-#             publishes everything with the checksums
+#   flatpak   the Flatpak bundle, from the .tar.gz's app folder; attached to the release,
+#             not sent to Flathub
+#   release   the Windows installer and portable zip, then publishes them and the Linux files
+#             with the checksums. The Microsoft Store package (.msix, unsigned: the Store signs
+#             it) is kept as the artifact `microsoft-store-package`, for Partner Center
+#   snap      the snap, built from source (packaging/snap/snapcraft.yaml); attached to the
+#             release, and published to the Snap Store's beta channel when
+#             SNAPCRAFT_STORE_CREDENTIALS is set
 #
 # Run it by hand (Actions > Release > Run workflow) for a dry run: everything is built and kept
 # as workflow artifacts, nothing is published.
@@ -61,8 +64,12 @@ jobs:
           retention-days: 7
 
   flatpak:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [linux]
+    # The image has flatpak-builder and the freedesktop 24.08 runtime and SDK.
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -72,20 +79,88 @@ jobs:
       - name: Unpack the app folder the bundle is made from
         run: tar -xzf dist/Euterpes-Linux-x86_64.tar.gz -C dist
       - name: Build the Flatpak bundle
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          manifest-path: packaging/flatpak/io.github.dutrairs.euterpes.json
-          cache-key: flatpak-builder-${{ github.sha }}
-          bundle: Euterpes-Linux-x86_64.flatpak
-          arch: x86_64
+        run: |
+          flatpak-builder --force-clean --disable-rofiles-fuse --repo=build/repo build/app \
+            packaging/flatpak/io.github.dutrairs.euterpes.json
+          # --runtime-repo: installing the bundle fetches the runtime from Flathub.
+          flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+            build/repo Euterpes-Linux-x86_64.flatpak io.github.dutrairs.euterpes
       - uses: actions/upload-artifact@v4
         with:
           name: flatpak-bundle
           path: Euterpes-Linux-x86_64.flatpak
+          if-no-files-found: error
           retention-days: 7
+
+  release:
+    runs-on: windows-latest
+    needs: [linux, flatpak]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Check the tag matches the version
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $version = (python -c "import euterpes; print(euterpes.__version__)")
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "tag ${{ github.ref_name }} does not match version $version"
+          }
+      - run: choco install innosetup --no-progress -y
+      - name: Run the tests, build the app, the portable zip and the installer
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1
+      - name: Build the Microsoft Store package
+        run: powershell -ExecutionPolicy Bypass -File packaging/make_msix.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store-package
+          path: dist/msix/*.msix
+          if-no-files-found: error
+          retention-days: 90
+      - name: Get the Linux packages and the Flatpak bundle
+        uses: actions/download-artifact@v4
+        with:
+          path: linux-downloads
+          merge-multiple: true
+      - name: Gather every release file in dist
+        shell: pwsh
+        run: |
+          Copy-Item linux-downloads/Euterpes-Linux-x86_64.tar.gz, linux-downloads/Euterpes-Linux-amd64.deb, linux-downloads/Euterpes-Linux-x86_64.flatpak dist/
+          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - name: Keep the downloads (dry run)
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-downloads
+          path: |
+            dist/Euterpes-Setup.exe
+            dist/Euterpes-Portable.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+      - name: Publish
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            dist/Euterpes-Setup.exe
+            dist/Euterpes-Portable.zip
+            dist/Euterpes-Linux-x86_64.tar.gz
+            dist/Euterpes-Linux-amd64.deb
+            dist/Euterpes-Linux-x86_64.flatpak
+            dist/SHA256SUMS.txt
 
   snap:
     runs-on: ubuntu-latest
+    needs: [release]
     env:
       HAS_SNAP_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
     steps:
@@ -106,6 +181,11 @@ jobs:
           name: snap-package
           path: dist/*.snap
           retention-days: 7
+      - name: Attach the snap to the GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/*.snap --clobber
       - name: Publish to the Snap Store (when credentials exist)
         if: github.event_name == 'push' && env.HAS_SNAP_CREDENTIALS == 'true'
         uses: snapcore/action-publish@v1
@@ -113,46 +193,4 @@ jobs:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: ${{ steps.snapcraft.outputs.snap }}
-          release: stable
-
-  release:
-    runs-on: windows-latest
-    needs: [linux, flatpak]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-      - run: pip install -r requirements.txt -r requirements-dev.txt
-      - name: Check the tag matches the version
-        shell: pwsh
-        run: |
-          $version = (python -c "import euterpes; print(euterpes.__version__)")
-          if ("v$version" -ne "${{ github.ref_name }}") {
-            throw "tag ${{ github.ref_name }} does not match version $version"
-          }
-      - run: python -m pytest
-      - run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1
-      - name: Get the Linux packages and the Flatpak bundle
-        uses: actions/download-artifact@v4
-        with:
-          path: linux-downloads
-          merge-multiple: true
-      - name: Gather every release file in dist
-        shell: pwsh
-        run: |
-          Copy-Item linux-downloads/Euterpes-Linux-x86_64.tar.gz, linux-downloads/Euterpes-Linux-amd64.deb, linux-downloads/Euterpes-Linux-x86_64.flatpak dist/
-          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
-          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
-      - name: Publish
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/Euterpes-Setup.exe
-            dist/Euterpes-Portable.zip
-            dist/Euterpes.msix
-            dist/Euterpes-Linux-x86_64.tar.gz
-            dist/Euterpes-Linux-amd64.deb
-            dist/Euterpes-Linux-x86_64.flatpak
-            dist/SHA256SUMS.txt
+          release: beta  # a snap of grade devel cannot go to stable

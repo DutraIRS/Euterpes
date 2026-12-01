@@ -77,7 +77,9 @@ try {
     $package = Get-AppxPackage -Name $name
     $installed = $true
     Check ($null -ne $package) "the package installed for this user"
-    Check ($package.Version -eq "$version.0") "it is version $version"
+    $parts = ($version -split "-")[0] -split "\."
+    $expected = "{0}.{1}.{2}.0" -f ([int]$parts[0] + 1), $parts[1], $parts[2]
+    Check ($package.Version -eq $expected) "it is version $version, package $expected"
     $location = $package.InstallLocation
     foreach ($logo in "Square44x44Logo.png", "Square150x150Logo.png", "Wide310x150Logo.png", "StoreLogo.png") {
         Check (Test-Path (Join-Path $location "assets\$logo")) "it carries its $logo"
