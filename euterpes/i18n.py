@@ -29,11 +29,13 @@ __all__ = ["LANGUAGES", "N_", "_", "install", "language", "load", "n_", "resolve
 log = logging.getLogger(__name__)
 
 LANGUAGES: dict[str, str] = {
+    "de": "Deutsch",
     "en": "English",
     "es": "Español",
     "fr": "Français",
     "it": "Italiano",
     "pt_BR": "Português (Brasil)",
+    "ru": "Русский",
 }
 """The languages the interface has a catalogue for, by their own names. English needs none."""
 
