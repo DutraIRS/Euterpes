@@ -52,7 +52,9 @@ OLD_FOLDERS = ("pt_BR", "zh_CN", "zh-cn", "ar", "de", "es", "fr", "it", "ja", "k
 
 def slugify(text: str) -> str:
     """GitHub-style heading anchors, so #links work on GitHub and on the site."""
-    text = unicodedata.normalize("NFKD", html.unescape(re.sub(r"<[^>]+>", "", text))).lower()
+    text = html.unescape(re.sub(r"<[^>]+>", "", text))
+    form = "NFC" if any("\uac00" <= char <= "\ud7af" for char in text) else "NFKD"
+    text = unicodedata.normalize(form, text).lower()
     text = re.sub(r"[^\w\- ]", "", text)
     return text.strip().replace(" ", "-")
 

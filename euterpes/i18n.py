@@ -36,6 +36,7 @@ LANGUAGES: dict[str, str] = {
     "fr": "Français",
     "it": "Italiano",
     "ja": "日本語",
+    "ko": "한국어",
     "pt_BR": "Português (Brasil)",
     "ru": "Русский",
     "zh_CN": "简体中文",
