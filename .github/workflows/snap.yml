@@ -15,8 +15,6 @@ on:
         description: Publish to the Snap Store's beta channel
         type: boolean
         default: false
-  push:
-    branches: [snap-fix]
 
 jobs:
   snap:
