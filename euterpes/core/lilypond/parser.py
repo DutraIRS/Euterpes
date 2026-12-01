@@ -276,6 +276,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._variables[name] = None
         elif self._at_command("markup"):
             self._take()
+            start = self._index
+            self._markup_variables[name] = self._read_markup()
+            self._index = start
             self._skip_markup()
             self._variables[name] = None
         else:

@@ -368,3 +368,11 @@ def test_a_slur_stands_on_the_side_the_score_asks_for(command, below):
     assert (arc.control1[1] > arc.start[1]) is below
     head = next(item for item in items if isinstance(item, Glyph) and "notehead" in item.name)
     assert abs(arc.start[1] - head.y) > 2.5  # past the stem, not through it
+
+
+def test_a_markup_kept_in_a_variable_is_read_where_it_is_used():
+    r"""``_\name`` draws the dynamic and the words of ``name = \markup``."""
+    definition = r"soft = \markup { \line { \italic ( \italic più \dynamic p \italic ) } }"
+    event = next(iter(parse(definition + r"\n{ c''4_\soft d'' }").score.events()))
+    assert event.dynamic == "p"
+    assert [(mark.text, mark.below) for mark in event.texts] == [("(più)", True)]

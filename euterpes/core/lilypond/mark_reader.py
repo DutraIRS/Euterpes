@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -68,6 +69,10 @@ _FINGERS = 5
 """The highest finger number shown; 0 is the thumb of some books, or an open string."""
 
 
+_Markup = tuple[str, str, bool, bool, bool]
+"""A markup as read: the dynamic in it, its words, and whether italic, bold and boxed."""
+
+
 @dataclass
 class MarkCollector:
     """The marks found after one note, as they are read."""
@@ -127,6 +132,18 @@ class MarkCollector:
             self.slur_starts += 1
         else:
             self.slur_ends += 1
+
+    def markup(self, read: _Markup, below: bool) -> None:
+        """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
+        dynamic, words, italic, bold, boxed = read
+        if dynamic in DYNAMICS:
+            self.louder(dynamic)
+            rest = re.sub(rf"\b{dynamic}\b", " ", words, count=1)
+            words = " ".join(rest.split()).replace("( ", "(").replace(" )", ")")
+            if words == "()":
+                words = ""
+        if words:
+            self.texts.append(TextMark(words, below, italic, bold, boxed))
 
     def louder(self, name: str) -> None:
         """Read a dynamic, which ends a hairpin begun on the same note."""
@@ -206,6 +223,7 @@ class MarkReader(MarkupReader):
     def __init__(self, tokens: Sequence[Token]) -> None:
         super().__init__(tokens)
         self._mark_variables: dict[str, MarkCollector] = {}
+        self._markup_variables: dict[str, _Markup] = {}
         self._tremolo = 8
         """The value of the last tremolo, which a ``:`` without one repeats."""
 
@@ -272,18 +290,21 @@ class MarkReader(MarkupReader):
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
         if name == "markup":
             self._take()
-            dynamic = self._markup_command_string("dynamic")
-            found = self._markup_words()
-            words, italic, bold, boxed = found or ("", False, False, False)
-            if dynamic in DYNAMICS:  # drawn as the sign, with any words beside it kept
-                collected.louder(dynamic)
-                words = words.replace(dynamic, "", 1).strip()
-            if words:
-                collected.texts.append(TextMark(words, below, italic, bold, boxed))
+            collected.markup(self._read_markup(), below)
+        elif name in self._markup_variables:
+            self._take()
+            collected.markup(self._markup_variables[name], below)
         elif name in self._variables:
             self._take()  # a text kept in a variable, such as  ^\pedalMark
         else:
             self._command_mark(name, collected)
+
+    def _read_markup(self) -> _Markup:
+        r"""Read what follows ``\markup``: the dynamic in it, and its words."""
+        dynamic = self._markup_command_string("dynamic")
+        found = self._markup_words()
+        words, italic, bold, boxed = found or ("", False, False, False)
+        return dynamic, words, italic, bold, boxed
 
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:
