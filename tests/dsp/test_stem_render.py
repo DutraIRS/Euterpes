@@ -354,7 +354,7 @@ def test_a_file_that_cannot_be_deleted_now_is_left_for_later(cache: Path, monkey
 
 def test_a_large_score_is_shared_among_several_processes(cache: Path, monkeypatch):
     """Every stem is rendered by exactly one of them, the metronome's too."""
-    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    monkeypatch.setattr("euterpes.dsp.stem_render._processors", lambda: 8)
     notes = tuple(stem_notes(simple_score("C4:1/4", tempo=120), 0))
     jobs = [StemJob(f"s{number}", notes) for number in range(9)]
     jobs.append(StemJob("clicks", clicks=(Click(-0.5, True, 0, 1), Click(0.0, False, 0, 2))))

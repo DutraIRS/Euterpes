@@ -629,10 +629,16 @@ def _work(work: dict[str, Any]) -> None:
 def _worker_count(stems: int) -> int:
     """How many processes render this many stems.
 
-    One for every four, up to four, and no more than half the machine's threads: each
-    holds the soundfont's samples it plays.
+    One for every four, up to four, and no more than half the processors the app may use:
+    each holds the soundfont's samples it plays.
     """
-    return max(1, min(-(-stems // STEMS_PER_WORKER), (os.cpu_count() or 2) // 2, MOST_WORKERS))
+    return max(1, min(-(-stems // STEMS_PER_WORKER), _processors() // 2, MOST_WORKERS))
+
+
+def _processors() -> int:
+    """The processors this process may use; before Python 3.13, those the machine has."""
+    count = getattr(os, "process_cpu_count", os.cpu_count)
+    return count() or 2
 
 
 class StemMixer:
