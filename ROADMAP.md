@@ -43,7 +43,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
   - [ ] Split part names, spurious tenutos, lost fermatas and trills, and grace notes.
   - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
-- [ ] **Practice.** Better suggestions for what to practice next.
+- [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
 - [ ] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
   Concerto No. 2, and Beethoven, Symphony No. 5 (first movements).
 

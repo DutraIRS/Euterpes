@@ -1158,7 +1158,7 @@
  "Chords of three notes or more: {errors} of {notes} went wrong.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:69"
+   "euterpes/core/practice/suggest.py:79"
   ]
  },
  "Circle": {
@@ -1770,7 +1770,7 @@
  "Dotted rhythms: {errors} of {notes} notes went wrong. Count the short note aloud.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:57"
+   "euterpes/core/practice/suggest.py:67"
   ]
  },
  "Double bar line at the end of the bar": {
@@ -2201,7 +2201,7 @@
  "Fast passages (sixteenth notes or shorter): {errors} of {notes} notes went wrong. Start slowly and speed up a little at a time.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:61"
+   "euterpes/core/practice/suggest.py:71"
   ]
  },
  "Faster": {
@@ -2860,7 +2860,7 @@
  "Leaps of a sixth or more: {errors} of {notes} notes went wrong. Practice them slowly, one jump at a time.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:49"
+   "euterpes/core/practice/suggest.py:59"
   ]
  },
  "Left hand": {
@@ -3426,25 +3426,25 @@
  "Music with one flat in the key: {errors} of {notes} notes went wrong.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:74"
+   "euterpes/core/practice/suggest.py:84"
   ]
  },
  "Music with one sharp in the key: {errors} of {notes} notes went wrong.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:73"
+   "euterpes/core/practice/suggest.py:83"
   ]
  },
  "Music with {count} flats in the key: {errors} of {notes} notes went wrong.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:72"
+   "euterpes/core/practice/suggest.py:82"
   ]
  },
  "Music with {count} sharps in the key: {errors} of {notes} notes went wrong.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:71"
+   "euterpes/core/practice/suggest.py:81"
   ]
  },
  "Mute or unmute the &microphone": {
@@ -3603,7 +3603,7 @@
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:65"
+   "euterpes/core/practice/suggest.py:75"
   ]
  },
  "Notes that did not go right (click one to go there)": {
@@ -3615,7 +3615,7 @@
  "Notes with accidentals: {errors} of {notes} went wrong. Play the passages that have them slowly, naming each accidental.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:53"
+   "euterpes/core/practice/suggest.py:63"
   ]
  },
  "Nothing armed: a click selects; click a tool to arm it": {
@@ -4132,6 +4132,18 @@
   "plural": null,
   "where": [
    "euterpes/ui/instruments_dialog.py:158"
+  ]
+ },
+ "Playing ahead of the beat: {errors} of {notes} notes came early. Practice with the metronome, and listen for each beat.": {
+  "plural": null,
+  "where": [
+   "euterpes/core/practice/suggest.py:85"
+  ]
+ },
+ "Playing behind the beat: {errors} of {notes} notes came late. Practice with the metronome, a little slower, and speed up step by step.": {
+  "plural": null,
+  "where": [
+   "euterpes/core/practice/suggest.py:89"
   ]
  },
  "Playing sound: click to mute": {
@@ -5296,7 +5308,7 @@
  "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:58"
+   "euterpes/core/practice/suggest.py:68"
   ]
  },
  "Take the whole octave sign: click its first and last note": {
@@ -7056,16 +7068,22 @@
    "euterpes/ui/update_notice.py:62"
   ]
  },
+ "{part} goes wrong more than the other parts: {errors} of {notes} notes. Practice it alone first.": {
+  "plural": null,
+  "where": [
+   "euterpes/core/practice/suggest.py:93"
+  ]
+ },
  "{part}, bar {first}: {errors} of {notes} notes went wrong over {runs} runs. Practice it slowly.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:79"
+   "euterpes/core/practice/suggest.py:101"
   ]
  },
  "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs. Practice it slowly.": {
   "plural": null,
   "where": [
-   "euterpes/core/practice/suggest.py:75"
+   "euterpes/core/practice/suggest.py:97"
   ]
  },
  "{pitch} in bar {bar}": {

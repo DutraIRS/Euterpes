@@ -87,8 +87,8 @@ Each recording is a folder in `Documents\Euterpes\Recordings\<piece>`, holding `
 
 ## What to practice next
 
-Each finished run adds to a small history of where notes went wrong. The panel turns it into up to three suggestions: a hand and bars that keep going wrong (with a **Loop these bars** button), or a kind of note that goes wrong more than the rest: leaps of a sixth or more, notes with accidentals, dotted or syncopated rhythms, fast passages, notes on ledger lines, chords, or a key signature.
+Each finished run adds to a small history of where notes went wrong. The panel turns it into up to three suggestions: a hand and bars that keep going wrong (with a **Loop these bars** button), a part that goes wrong far more often than the others (practice it alone first), a habit of playing early or late (practice with the metronome), or a kind of note that goes wrong more than the rest: leaps of a sixth or more, notes with accidentals, dotted or syncopated rhythms, fast passages, notes on ledger lines, chords, or a key signature.
 
-Early and late notes are not counted, only wrong and missed ones. A single slip is not a pattern: a kind of note needs at least 8 tries and 3 mistakes, and a bar must have gone wrong in two runs. Until there is enough, the panel says "Keep practicing and suggestions will appear here."
+Early and late notes are not counted as mistakes, only wrong and missed ones; they are counted apart, to tell if you tend to rush or to drag (at least 5 early or late notes, a quarter of those played). A single slip is not a pattern: a kind of note needs at least 8 tries and 3 mistakes, and a bar must have gone wrong in two runs. Until there is enough, the panel says "Keep practicing and suggestions will appear here."
 
 Only counts are kept: never the notes you played or the name of the piece (a piece is told apart by a hash of its notes). Old counts fade, and no more than 200 pieces are remembered. The counts are in `practice-progress.json` in the local data folder. **Forget my history** deletes the file.
