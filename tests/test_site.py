@@ -158,7 +158,10 @@ def test_titles_languages_and_skip_links(site):
         assert skip and skip[0]["href"].lstrip("#") in parsed.ids, page
     portuguese = parse(site / "pt-br" / "index.html")
     assert next(a for t, a in portuguese.attrs if t == "html").get("lang") == "pt-BR"
-    assert not (site / "ar").exists()
+    arabic = parse(site / "ar" / "index.html")
+    arabic_html = next(a for t, a in arabic.attrs if t == "html")
+    assert arabic_html.get("lang") == "ar"
+    assert arabic_html.get("dir") == "rtl"
 
 
 def test_images_have_alt_text_and_landing_has_buttons(site):

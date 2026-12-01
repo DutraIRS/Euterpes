@@ -74,7 +74,7 @@ ALL_LANGS = {
     "ru": ("Русский", "ru", False, ["ru"], "ru"),
     "zh-cn": ("简体中文", "zh-CN", False, ["zh"], "zh_CN"),
 }
-SHIPPED_LANGS = ("it", "ja", "pt-br", "zh-cn")
+SHIPPED_LANGS = ("ar", "it", "ja", "pt-br", "zh-cn")
 LANGS = {folder: ALL_LANGS[folder] for folder in SHIPPED_LANGS}
 GLOBE_ICON = (
     '<svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" '
