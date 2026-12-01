@@ -84,8 +84,8 @@ edge. **LaTeX block** accepts a LaTeX text fragment, including math such as
 to drag a mark, double-click a text or LaTeX block to edit it, or select and
 press Delete to remove it. Right-click or press Escape to stop the tool.
 
-Choose the pen colour, width (in staff spaces) and opacity in **Write ▸ Annotations** before
-drawing. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
+Choose **Freehand** to enable the pen colour, width (in staff spaces) and opacity controls in
+**Write ▸ Annotations**. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
 settings, including in rendered exports.
 
 **Text on note** and **Emoji on note** in the same group add marks above a note, rather than

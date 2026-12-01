@@ -158,7 +158,8 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     assert (text.symbol.command, text.text()) == ("text", "Text on note")
     assert (emoji.symbol.command, emoji.text()) == ("emoji", "Emoji on note")
     assert text.y() == emoji.y() and text.y() > max(button.y() for button in buttons)
-    assert text.x() == buttons[0].x() and emoji.x() == buttons[1].x()
+    assert text.x() == buttons[1].x() and emoji.x() == buttons[0].x()
+    assert buttons[1].x() < buttons[0].x() and buttons[1].y() == buttons[0].y()
     assert all(symbol.iconSize() == buttons[0].iconSize() for symbol in symbols)
     buttons.extend(symbols)
     assert len({button.width() for button in buttons}) == 1

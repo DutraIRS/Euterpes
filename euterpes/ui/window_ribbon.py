@@ -290,21 +290,21 @@ class WindowRibbon:
         annotations = palette.annotation_group
         annotation_buttons = [
             (
-                "ink",
-                self._tool(
-                    "pencil",
-                    _("Freehand"),
-                    lambda: window.arm_annotation("ink"),
-                    _("Draw a freehand annotation above, below or between staves"),
-                ),
-            ),
-            (
                 "text",
                 self._tool(
                     "write",
                     _("Text block"),
                     lambda: window.arm_annotation("text"),
                     _("Place a text annotation above, below or between staves"),
+                ),
+            ),
+            (
+                "ink",
+                self._tool(
+                    "pencil",
+                    _("Freehand"),
+                    lambda: window.arm_annotation("ink"),
+                    _("Draw a freehand annotation above, below or between staves"),
                 ),
             ),
             (
@@ -339,11 +339,6 @@ class WindowRibbon:
             button.setCheckable(True)
             button.setFixedHeight(symbol_height)
 
-        def show_annotation_mode(mode: str | None) -> None:
-            for key, button in annotation_buttons:
-                button.setChecked(mode == key)
-
-        self._parts.view.annotation_mode_changed.connect(show_annotation_mode)
         buttons = [button for _mode, button in annotation_buttons] + palette.annotation_buttons
         annotations.add_rows(buttons)
         width = max(button.sizeHint().width() for button in buttons)
@@ -352,9 +347,20 @@ class WindowRibbon:
         for _mode, button in annotation_buttons:
             if _mode == "select":
                 button.setAccessibleName(_("Select, move or delete annotations"))
-        self._pen_controls(annotations, symbol_height)
+        controls = self._pen_controls(annotations, symbol_height)
 
-    def _pen_controls(self, group: RibbonGroup, height: int) -> None:
+        def show_annotation_mode(mode: str | None) -> None:
+            for key, button in annotation_buttons:
+                button.setChecked(mode == key)
+            for control in controls:
+                control.setEnabled(mode == "ink")
+
+        self._parts.view.annotation_mode_changed.connect(show_annotation_mode)
+        show_annotation_mode(None)
+
+    def _pen_controls(
+        self, group: RibbonGroup, height: int
+    ) -> tuple[QToolButton, QDoubleSpinBox, QSpinBox]:
         """Add the freehand pen's colour, thickness and opacity controls."""
         self.pen_colour = QColor("#202020")
         colour_button = QToolButton()
@@ -405,6 +411,7 @@ class WindowRibbon:
         width = max(control.sizeHint().width() for control in controls)
         for control in controls:
             control.setFixedWidth(width)
+        return controls
 
     def _fill_bar_menu(self, menu: QMenu) -> None:
         """What can be done to the chosen bar, with the key for each."""

@@ -44,6 +44,7 @@ def test_pen_arrows_step_by_a_tenth_and_ten_percent(window, qt):
     window._toolbar.tabs.setCurrentIndex(0)
     qt.processEvents()
     width, opacity = window.ribbon.pen_width, window.ribbon.pen_opacity
+    window.arm_annotation("ink")
     assert width.value() == pytest.approx(0.2)
     assert width.decimals() == 1
     assert window._view._pen_width == pytest.approx(0.2)
@@ -69,6 +70,7 @@ def test_pen_colour_swatch_has_a_contrasting_border(window, qt, monkeypatch, cho
     monkeypatch.setattr(QColorDialog, "getColor", lambda *_args: QColor(chosen))
     group = next(g for g in window._toolbar.page(0).groups if g.caption.text() == "Annotations")
     colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
+    window.arm_annotation("ink")
     QTest.mouseClick(colour, Qt.MouseButton.LeftButton)
     image = colour.icon().pixmap(16, 16).toImage()
     assert image.pixelColor(0, 8) == QColor(border)
@@ -97,12 +99,12 @@ def test_freehand_button_arms_the_working_annotation_tool(window, qt, monkeypatc
     monkeypatch.setattr(QColorDialog, "getColor", lambda *_args: QColor("#e02040"))
     group = next(g for g in window._toolbar.page(0).groups if g.caption.text() == "Annotations")
     colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
-    QTest.mouseClick(colour, Qt.MouseButton.LeftButton)
-    window.ribbon.pen_width.setValue(0.8)
-    window.ribbon.pen_opacity.setValue(40)
     button = _button(window, "Freehand")
     assert button.isEnabled()
     QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(colour, Qt.MouseButton.LeftButton)
+    window.ribbon.pen_width.setValue(0.8)
+    window.ribbon.pen_opacity.setValue(40)
     assert window._view._annotation_mode == "ink"
     assert button.isChecked()
     QTest.mousePress(window._view, Qt.MouseButton.LeftButton, pos=QPoint(150, 100))
@@ -117,6 +119,19 @@ def test_freehand_button_arms_the_working_annotation_tool(window, qt, monkeypatc
     assert loaded.annotations == [item]
     QTest.mouseClick(window._view, Qt.MouseButton.RightButton, pos=QPoint(150, 100))
     assert not button.isChecked()
+
+
+def test_pen_controls_are_enabled_only_for_freehand(window):
+    group = next(g for g in window._toolbar.page(0).groups if g.caption.text() == "Annotations")
+    colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
+    controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
+    assert not any(control.isEnabled() for control in controls)
+    for mode in ("ink", "text", "ink", "latex", "ink", "select", "ink", "ink"):
+        window.arm_annotation(mode)
+        assert all(
+            control.isEnabled() == (window._view._annotation_mode == "ink")
+            for control in controls
+        )
 
 
 def test_pen_colour_width_and_opacity_are_rendered(qt):
