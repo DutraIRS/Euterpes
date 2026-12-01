@@ -8,6 +8,7 @@ which voice a note belongs to, where repeats and bars fall.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
@@ -134,12 +135,10 @@ class _Voice:
         self.number = 0
         self.stem = 0
         r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
-        self.ottava = 0
         self.slur_side = 0
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.tuplet_number = True
         self.tuplet_bracket = True
-        r"""The octaves ``\ottava`` prints the notes lower (1 is 8va); 0 as they sound."""
         self.next_tuplet: dict[str, bool] = {}
         r"""What ``\once`` asks of the next tuplet only."""
         self._lanes: dict[int, list[list[Event]]] = {}
@@ -210,6 +209,8 @@ class _Staff:
         self.program: int | None = None
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
+        self.ottavas: dict[Fraction, int] = {}
+        r"""The octaves ``\ottava`` prints the notes lower (1 is 8va), by where it is asked."""
         self.default = _Voice("")
         self.waiting: list[tuple[Fraction, tuple[TextMark, ...]]] = []
         r"""The words of ``\mark`` and where they stand, for the next note from there on."""
@@ -290,10 +291,24 @@ class _Staff:
             instrument=self.instrument,
             sounding=self.sounding,
             program=self.program,
-            voices=tuple(voice for context in self.voices for voice in context.build()),
+            voices=tuple(
+                self._displaced(voice) for context in self.voices for voice in context.build()
+            ),
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
         )
+
+    def _displaced(self, voice: Voice) -> Voice:
+        r"""A voice with each note under the ``\ottava`` in force on the staff where it starts."""
+        if not self.ottavas:
+            return voice
+        places = sorted(self.ottavas)
+        events = []
+        for event in voice.events:
+            found = bisect_right(places, event.onset)
+            shift = self.ottavas[places[found - 1]] if found else 0
+            events.append(replace(event, ottava=shift))
+        return replace(voice, events=tuple(events))
 
 
 @dataclass(frozen=True, slots=True)
@@ -471,7 +486,7 @@ class _Interpreter:
         return position
 
     def _ottava(self, node: OttavaNode, where: _Where, position: Fraction) -> Fraction:
-        self._voice_for(where).ottava = node.shift
+        self._staff_for(where).ottavas[position] = node.shift
         return position
 
     # Pitch modes and transformations ------------------------------------------------------
@@ -667,7 +682,6 @@ class _Interpreter:
             tremolo=marks.tremolo if value.kind is EventKind.NOTE else 0,
             span=node.span,
             stem=self._voice_for(where).stem,
-            ottava=self._voice_for(where).ottava,
         )
         self._next_id += 1
         return event

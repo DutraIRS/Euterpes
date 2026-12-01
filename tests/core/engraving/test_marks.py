@@ -440,3 +440,19 @@ def test_a_new_clef_key_and_time_at_a_bar_line_stand_one_after_another():
     sharp = next(g for g in glyphs if g.name == "accidentalSharp")
     digit = [g for g in glyphs if g.name.startswith("timeSig")][-1]
     assert clef.x + 1.5 < sharp.x < digit.x - 1.0
+
+
+def test_an_octave_sign_displaces_every_voice_of_its_staff():
+    source = (
+        r"<< { \voiceOne \ottava #1 c'''4 d''' \ottava #0 e'' f'' } "
+        r"\new Voice { \voiceTwo a''4 b'' c'' d'' } >>"
+    )
+    voices = parse(source).score.staves[0].voices
+    assert [[event.ottava for event in voice.events] for voice in voices] == [[1, 1, 0, 0]] * 2
+
+
+def test_accidentals_of_two_voices_that_sound_together_do_not_overlap():
+    items = _items(r"<< { \voiceOne ees'4 } \new Voice { \voiceTwo cis'4 } >>")
+    signs = [g for g in items if isinstance(g, Glyph) and g.name.startswith("accidental")]
+    first, second = sorted(signs, key=lambda g: g.x)
+    assert second.x - first.x > 0.8

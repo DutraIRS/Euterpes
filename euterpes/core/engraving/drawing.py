@@ -157,8 +157,8 @@ class SystemDrawer:
         self._spanning = SpanDrawer(self._canvas)
         self._head_owners = self._shared_heads()
         self._head_boxes: dict[int, list[Box]] = {}
-        self._reached: dict[tuple[int, Fraction], float] = {}
-        """How far left each staff's heads and accidentals reach at a moment."""
+        self._accidental_room: dict[tuple[int, Fraction], tuple[float, list[list[int]]]] = {}
+        """Where each staff's accidentals start at a moment, and the places in each column."""
         self._dotted: list[tuple[Placed, list[int], float]] = []
         """The dots still to be placed: the event, its positions, the right of its heads."""
         """The note heads drawn so far, by the stretch of the line they stand in."""
@@ -507,11 +507,7 @@ class SystemDrawer:
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below, stem)
             rights.append(x + width)
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
-        moment = (item.staff.number, event.onset)
-        if left > centre - width / 2:  # moved right: its accidentals clear the other voice
-            edge = min(edge, self._reached.get(moment, edge))
         reached = self._accidentals(item, event, places, edge, top)
-        self._reached[moment] = min(reached, self._reached.get(moment, reached))
         if "arpeggio" in event.articulations:
             self._arpeggio(event, places, reached - ARPEGGIO_GAP, top)
         self._dotted.append((item, places, max(rights)))
@@ -577,10 +573,11 @@ class SystemDrawer:
     ) -> float:
         """Accidentals left of the heads, in columns so that none overlap.
 
+        Voices that sound together share the columns, left of the leftmost head among them.
+
         Returns:
             The left edge of what stands before the heads: the leftmost accidental, or ``edge``.
         """
-        reached = edge
         shown = [
             (
                 places[index],
@@ -591,7 +588,10 @@ class SystemDrawer:
             for index in range(len(places))
             if (event.id, index) in self._analysis.shown and self._owns(item, index)
         ]
-        columns: list[list[int]] = []
+        moment = (item.staff.number, event.onset)
+        before, columns = self._accidental_room.get(moment, (edge, []))
+        edge = reached = min(edge, before)
+        self._accidental_room[moment] = (edge, columns)
         for position, alter, cautionary, index in sorted(shown, reverse=True):
             column = next(
                 (

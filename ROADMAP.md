@@ -18,7 +18,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 - [ ] **The bundled library pieces engrave correctly:** no collisions, overlaps or unread marks.
   - [x] Fermatas, slurs across staves, reminder accidentals, voices a step apart, dynamics between
     staves, crossing voices, clef changes, bar numbers.
-  - [ ] Two voices that overlap in three places in *Clair de lune*.
+  - [x] Two voices that overlapped in three places in *Clair de lune*.
   - [ ] Review of the remaining pages: Beethoven 2–12, Chopin 3–7, Debussy 2–8, Rachmaninoff 2–4
     and 6–8.
 - [x] **PDF import** (experimental). Runs in the background, reads titles, parts and opus numbers,
