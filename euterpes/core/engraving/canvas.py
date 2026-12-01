@@ -94,6 +94,8 @@ class Canvas:
             staff_tops=list(tops.values()), staff_numbers=[staff.number for staff in shown]
         )
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
+        self._placed: list[Placed] | None = None
+        self._by_staff: dict[int, list[Placed]] | None = None
         """Words placed so far in this line, by staff and side: (left, right, line)."""
 
     def add(self, item: Primitive) -> None:
@@ -105,12 +107,22 @@ class Canvas:
         return self.tops[staff.number]
 
     def placed(self) -> list[Placed]:
-        """The events of this line, on its shown staves."""
-        return [
-            item
-            for item in self.analysis.placed
-            if self.start <= item.event.onset < self.end and item.staff.number in self.tops
-        ]
+        """The events of this line, on its shown staves. Found once: callers must not change it."""
+        if self._placed is None:
+            self._placed = [
+                item
+                for item in self.analysis.placed
+                if self.start <= item.event.onset < self.end and item.staff.number in self.tops
+            ]
+        return self._placed
+
+    def placed_on(self, staff: int) -> list[Placed]:
+        """The events of this line on one staff, in the order of :meth:`placed`."""
+        if self._by_staff is None:
+            self._by_staff = {}
+            for item in self.placed():
+                self._by_staff.setdefault(item.staff.number, []).append(item)
+        return self._by_staff.get(staff, [])
 
     def record(self, event: Event, box: Box, note: int | None) -> None:
         """Remember where an event is, for the mouse."""

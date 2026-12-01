@@ -7,6 +7,7 @@ and says in which order the marks, spans, stems and beams are drawn around them.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from fractions import Fraction
 from itertools import zip_longest
@@ -143,6 +144,7 @@ class SystemDrawer:
 
     def __init__(self, analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> None:
         self._analysis = analysis
+        self._by_staff: dict[int, list[Placed]] | None = None
         self._score = analysis.score
         self._plan = plan
         self._first = first
@@ -215,13 +217,17 @@ class SystemDrawer:
 
     def _room_between(self, upper: Staff, lower: Staff) -> float:
         """The stride that keeps two staves' notes apart, and their dynamics between them."""
-        here = [
-            item
-            for item in self._analysis.placed
-            if self._start <= item.event.onset < self._end
-            and item.staff in (upper, lower)
-            and (item.event.kind is EventKind.NOTE or _written_under(item.event))
-        ]
+        here = sorted(
+            (
+                item
+                for staff in (upper, lower)
+                for item in self._events_of(staff.number)
+                if self._start <= item.event.onset < self._end
+                and (item.event.kind is EventKind.NOTE or _written_under(item.event))
+            ),
+            key=lambda item: item.event.onset,
+        )
+        onsets = [item.event.onset for item in here]
         room = 0.0
         for item in here:
             if item.staff is not upper:
@@ -231,9 +237,8 @@ class SystemDrawer:
             reach = _NEAR * (4 if words else 1)  # words run on past the notes after theirs
             near = [
                 other
-                for other in here
+                for other in here[bisect_left(onsets, onset) : bisect_right(onsets, onset + reach)]
                 if other.event.kind is EventKind.NOTE
-                and onset <= other.event.onset <= onset + reach
             ]
             depth = max((self._reach(o)[1] - 4 for o in near if o.staff is upper), default=0.0)
             rise = max((-self._reach(o)[0] for o in near if o.staff is lower), default=0.0)
@@ -243,6 +248,14 @@ class SystemDrawer:
                 air = _DYNAMIC_ROOM if written else _STAFF_AIR
                 room = max(room, 4 + min(depth + rise + air, _MOST_ROOM))
         return room
+
+    def _events_of(self, staff: int) -> list[Placed]:
+        """Every placed event of a staff in the whole score, found once."""
+        if self._by_staff is None:
+            self._by_staff = {}
+            for item in self._analysis.placed:
+                self._by_staff.setdefault(item.staff.number, []).append(item)
+        return self._by_staff.get(staff, [])
 
     def _reach(self, item: Placed) -> tuple[float, float]:
         """How high and how low a note reaches with its stem, from its staff's top line."""
@@ -764,9 +777,8 @@ class SystemDrawer:
         end = event.onset + event.length
         sounding = [
             other.event
-            for other in self._canvas.placed()
-            if other.staff.number == item.staff.number
-            and other.voice is not item.voice
+            for other in self._canvas.placed_on(item.staff.number)
+            if other.voice is not item.voice
             and other.event.kind is EventKind.NOTE
             and not other.event.grace
             and other.event.onset < end
