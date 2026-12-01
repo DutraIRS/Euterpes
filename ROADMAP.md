@@ -63,8 +63,8 @@ features wait for 1.0.
    - ~~PDF and recording import labelled experimental.~~
    - ~~Nothing to install: Audiveris 5.7.1 (AGPL, shipped as a separate program with its licence
      and a source link) and its English text data come inside Euterpes. 5.11.0 crashes on the
-     Beethoven extract.~~ LilyPond stays optional (proposed). Checked in the Windows build; the
-     Linux packages are still to check.
+     Beethoven extract.~~ LilyPond stays optional (proposed). Checked in the Windows build and in
+     the installed Linux `.deb`, which reads a printed score on GitHub (2026-12-01).
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
      each in under a minute (the Rachmaninoff, 7 pages, may take longer), the right parts and
      titles, at least 95 % of the notes right.
