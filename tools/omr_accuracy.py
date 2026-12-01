@@ -4,14 +4,15 @@ Give a folder with one sub-folder for each piece, holding ``NAME.ly`` (the truth
 ``NAME.read.ly``, what ``euterpes-cli convert NAME-a4.pdf -o NAME.read.ly`` made of the PDF.
 The pieces are not part of the repository.
 
-A note is correct when the reading has the same pitch with the same written length, in the same
-order among the notes of the piece. Grace notes are counted apart.
+A note is correct when its bar, as read, holds a note of the same pitch and written length,
+whatever the staff, voice or place in the bar. The bars of the two are first lined up so that a
+bar missed or read twice costs only itself. Grace notes are counted apart.
 """
 
 from __future__ import annotations
 
 import sys
-from difflib import SequenceMatcher
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -20,31 +21,28 @@ from euterpes.core.lilypond import parse
 from euterpes.core.model import Score
 
 
-def notes(score: Score, with_length: bool, grace: bool = False) -> list[list[tuple]]:
-    """The notes of each staff in the order they are written; chords from the lowest."""
-    found = []
-    for staff in score.staves:
-        listed = sorted(
-            (event.onset, note.pitch.midi, event.duration.log2 if with_length else 0)
-            for voice in staff.voices
-            for event in voice.events
-            if event.grace is grace
-            for note in event.notes
-        )
-        found.append([(pitch, length) for _onset, pitch, length in listed])
-    return found
+def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]:
+    """What each bar holds, all staves together: how often each pitch (and length) stands."""
+    bars: list[Counter] = [Counter() for _bar in score.bars]
+    for event in score.events():
+        bar = score.bar_at(event.onset)
+        if bar is None or event.grace is not grace:
+            continue
+        for note in event.notes:
+            bars[bar.index][note.pitch.midi, event.duration.log2 if with_length else 0] += 1
+    return bars
 
 
-def matched(truth: list[list[tuple]], read: list[list[tuple]]) -> tuple[int, int]:
-    """How many of the true notes are found, in order, and how many there are.
-
-    Staves are compared all together, top to bottom, so a part split or joined by the reading
-    costs only the notes it moves.
-    """
-    expected = [note for staff in truth for note in staff]
-    got = [note for staff in read for note in staff]
-    blocks = SequenceMatcher(a=expected, b=got, autojunk=False).get_matching_blocks()
-    return sum(block.size for block in blocks), len(expected)
+def matched(truth: list[Counter], read: list[Counter]) -> tuple[int, int]:
+    """How many of the true notes are found with the bars best lined up, and how many exist."""
+    best = [0] * (len(read) + 1)
+    for expected in truth:
+        row = [0]
+        for index, got in enumerate(read):
+            paired = best[index] + sum((expected & got).values())
+            row.append(max(paired, best[index + 1], row[index]))
+        best = row
+    return best[-1], sum(sum(bar.values()) for bar in truth)
 
 
 def main(folder: Path) -> int:

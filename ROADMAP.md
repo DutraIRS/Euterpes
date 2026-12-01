@@ -34,9 +34,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Edit a chord symbol by double-clicking it.
   - [x] Mark notes outside an instrument's range.
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
-- [ ] **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a
-  verified LilyPond source (target: 95 %). Fix split part names, spurious tenutos, lost fermatas and
-  trills, and grace notes.
+- [ ] **PDF import accuracy** (target: 95 % of notes right in pitch and length).
+  - [x] Measure it against scores that have both a PDF and a LilyPond source
+    (`tools/omr_accuracy.py`): 77.5 % on eight Mutopia pieces. Two keyboard minuets and a waltz
+    reach 98–100 %.
+  - [ ] Dense piano writing in several voices, where the weakest piece reaches 28 %.
+  - [ ] The small 8 under a treble clef.
+  - [ ] Split part names, spurious tenutos, lost fermatas and trills, and grace notes.
+  - [ ] Opening LilyPond files that put `\chordmode` and notes in one variable.
 - [ ] **Practice.** Better suggestions for what to practice next.
 - [ ] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
   Concerto No. 2, and Beethoven, Symphony No. 5 (first movements).
