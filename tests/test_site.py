@@ -7,7 +7,7 @@ import re
 import shutil
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 import pytest
 
@@ -113,7 +113,7 @@ def test_no_broken_links_or_missing_assets(site):
             if not target.is_file():
                 problems.append(f"{page.relative_to(site)}: <{tag}> {href}")
                 continue
-            fragment = urlparse(href).fragment
+            fragment = unquote(urlparse(href).fragment)
             if fragment and target.suffix == ".html" and fragment not in parse(target).ids:
                 problems.append(f"{page.relative_to(site)}: {href} has no such anchor")
     assert not problems, "\n".join(problems)
