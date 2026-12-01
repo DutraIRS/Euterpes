@@ -148,7 +148,7 @@ def _render_blocks(
     the synthesiser never holds more than the notes sounding at once. A change begins
     with the time it sounds at in the render, which ``hand`` is given with it.
     """
-    keep = np.empty(total, dtype=np.float32)
+    keep = np.empty(0 if sink is not None else total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):
         frames = min(BLOCK_FRAMES, total - begin)
@@ -161,7 +161,29 @@ def _render_blocks(
             sink(begin, block)
         else:
             keep[begin : begin + frames] = block
-    return np.empty(0, dtype=np.float32) if sink is not None else keep
+    return keep
+
+
+class _Cutter:
+    """Cuts rendered blocks into segments, and writes each one as soon as it is full."""
+
+    def __init__(self, store: SegmentStore, key: str, total: int) -> None:
+        self._store = store
+        self._key = key
+        self._total = total
+        self._buffer = np.zeros(store.segment_frames, dtype=np.float32)
+
+    def __call__(self, begin: int, block: np.ndarray) -> None:
+        """Take the block that begins at frame ``begin``; the blocks come in order."""
+        size = self._store.segment_frames
+        done = 0
+        while done < len(block):
+            index, at = divmod(begin + done, size)
+            count = min(size - at, len(block) - done)
+            self._buffer[at : at + count] = block[done : done + count]
+            done += count
+            if at + count == size or begin + done == self._total:
+                self._store.write_segment(self._key, index, self._buffer[: at + count])
 
 
 @dataclass(frozen=True, slots=True)
@@ -253,15 +275,22 @@ class SegmentStore:
         """The indexes of the segment files present on disk, in order."""
         return self._segments(key)
 
-    def read_segment(self, key: str, index: int) -> np.ndarray:
-        """One segment as a stereo float32 array; silence when its file is missing or damaged."""
+    def load_segment(self, key: str, index: int) -> np.ndarray | None:
+        """One segment as a stereo float32 array, or None when its file is missing or damaged."""
         path = self.directory / f"{key}.{index:04d}.wav"
         try:
             with wave.open(str(path), "rb") as reader:
                 pcm = np.frombuffer(reader.readframes(reader.getnframes()), dtype=np.int16)
-        except (OSError, EOFError):
-            return np.zeros((self.segment_frames, 2), dtype=np.float32)
+        except (OSError, EOFError, wave.Error):
+            return None
         return (pcm.reshape(-1, 2).astype(np.float32)) / 32767.0
+
+    def read_segment(self, key: str, index: int) -> np.ndarray:
+        """One segment as a stereo float32 array; silence when its file is missing or damaged."""
+        found = self.load_segment(key, index)
+        if found is None:
+            return np.zeros((self.segment_frames, 2), dtype=np.float32)
+        return found
 
     def write(self, key: str, samples: np.ndarray, sample_rate: int, origin: int = 0) -> None:
         """Write a whole stem: meta first, then every segment."""
@@ -351,11 +380,11 @@ class StemRenderer:
         """Render a staff's notes to segment files, in this process."""
         scale = 100.0 / tempo_percent if tempo_percent else 1.0
         last = max((note.end for note in notes), default=0.0)
-        self._prepare(
-            key, _length_of(last - origin, scale, sample_rate), sample_rate, origin, scale
-        )
-        mono = render_notes(notes, sample_rate, self._spec.factory(), scale)
-        self._keep(key, mono, sample_rate, origin, scale)
+        total = _length_of(last, scale, sample_rate)
+        self._prepare(key, total, sample_rate, origin, scale)
+        cutter = _Cutter(self._store, key, total)
+        render_notes(notes, sample_rate, self._spec.factory(), scale, cutter)
+        self._policy.touch(key)
 
     def render_clicks(
         self,
@@ -457,11 +486,57 @@ class StemMixer:
     A stem whose gain is zero is skipped without a single disk read, which is what
     makes mute instant (ADR 8, item 5). Frames no present segment covers are served as
     silence and counted, so the player knows how many dropouts the ears heard.
+
+    The sound card asks for a block every few milliseconds, so the segments being played
+    are held in memory: :meth:`prepare`, called from another thread, reads the ones that
+    are coming, and :meth:`mix` reads the disk only for one nobody prepared.
     """
 
     def __init__(self, store: SegmentStore) -> None:
         """A mixer over one store."""
         self._store = store
+        self._layouts: dict[str, tuple[int, int, int]] = {}
+        self._held: dict[tuple[str, int], np.ndarray] = {}
+
+    def prepare(
+        self, keys: Sequence[str], gains: Sequence[float], spans: Sequence[tuple[int, int]]
+    ) -> None:
+        """Read the segments these ``(start, frames)`` stretches need, and drop the rest."""
+        held: dict[tuple[str, int], np.ndarray] = {}
+        for key, gain in zip(keys, gains, strict=False):
+            if not gain:
+                continue
+            for start, frames in spans:
+                for index in self._covering(key, start, frames):
+                    found = self._segment(key, index)
+                    if found is not None:
+                        held[key, index] = found
+        self._held = held
+
+    def drop(self) -> None:
+        """Let go of everything read, as when the store is emptied."""
+        self._layouts = {}
+        self._held = {}
+
+    def mix_spans(
+        self,
+        keys: Sequence[str],
+        gains: Sequence[float],
+        spans: Sequence[tuple[int | None, int]],
+    ) -> tuple[np.ndarray, int]:
+        """One block made of ``(start, frames)`` stretches, one after another.
+
+        A stretch without a start is silence. Returns as :meth:`mix` does.
+        """
+        blocks, missing = [], 0
+        for start, frames in spans:
+            if start is None:
+                blocks.append(np.zeros(frames, dtype=np.float32))
+                continue
+            block, gone = self.mix(keys, gains, start, frames)
+            blocks.append(block)
+            missing += gone
+        return (blocks[0] if len(blocks) == 1 else np.concatenate(blocks)), missing
 
     def mix(
         self, keys: Sequence[str], gains: Sequence[float], start: int, frames: int
@@ -490,12 +565,36 @@ class StemMixer:
         covered: np.ndarray,
     ) -> None:
         """One stem's present segments, over the block, marking what they cover."""
-        origin, total, segment = self._store.layout(key)
-        for index in self._store.segments(key):
-            a, b = origin + index * segment, origin + min((index + 1) * segment, total)
-            lo, hi = max(a, start), min(b, start + frames)
-            if hi <= lo:
+        for index in self._covering(key, start, frames):
+            stereo = self._segment(key, index)
+            if stereo is None:
                 continue
-            stereo = self._store.read_segment(key, index)
-            block[lo - start : hi - start] += stereo[lo - a : hi - a, 0] * gain
-            covered[lo - start : hi - start] = True
+            origin, _total, segment = self._layouts[key]
+            a = origin + index * segment
+            lo, hi = max(a, start), min(a + len(stereo), start + frames)
+            if hi > lo:
+                block[lo - start : hi - start] += stereo[lo - a : hi - a, 0] * gain
+                covered[lo - start : hi - start] = True
+
+    def _covering(self, key: str, start: int, frames: int) -> range:
+        """The indexes of the stem's segments that overlap these frames of the stream."""
+        layout = self._layouts.get(key)
+        if layout is None:
+            layout = self._store.layout(key)
+            if not layout[1]:  # not announced yet
+                return range(0)
+            self._layouts[key] = layout
+        origin, total, segment = layout
+        first, last = max(start - origin, 0), min(start + frames - origin, total)
+        if last <= first:
+            return range(0)
+        return range(first // segment, (last - 1) // segment + 1)
+
+    def _segment(self, key: str, index: int) -> np.ndarray | None:
+        """A segment held in memory, read now when it is not; None while it is not written."""
+        found = self._held.get((key, index))
+        if found is None:
+            found = self._store.load_segment(key, index)
+            if found is not None:
+                self._held[key, index] = found
+        return found

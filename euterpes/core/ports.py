@@ -189,6 +189,25 @@ class StemMixer(Protocol):
         """
         ...
 
+    def mix_spans(
+        self,
+        keys: Sequence[str],
+        gains: Sequence[float],
+        spans: Sequence[tuple[int | None, int]],
+    ) -> tuple[Samples, int]:
+        """One block made of ``(start, frames)`` stretches; without a start, silence."""
+        ...
+
+    def prepare(
+        self, keys: Sequence[str], gains: Sequence[float], spans: Sequence[tuple[int, int]]
+    ) -> None:
+        """Read ahead, off the audio thread, what these stretches will need."""
+        ...
+
+    def drop(self) -> None:
+        """Let go of everything read, as when the store is emptied."""
+        ...
+
 
 class AudioInput(Protocol):
     """A microphone, or anything that produces sound to listen to."""

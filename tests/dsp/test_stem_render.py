@@ -244,3 +244,76 @@ def test_a_soundfont_spec_names_its_preset():
     """The spec that a worker process is handed says which synthesiser renders."""
     assert SynthSpec().kind == "builtin"
     assert SynthSpec(kind="soundfont", path="x.sf2", bank=0, program=3).program == 3
+
+
+class WatchedStore(SegmentStore):
+    """A store that writes down which segments are written and read, in order."""
+
+    def __init__(self, directory: Path, segment_frames: int) -> None:
+        super().__init__(directory, segment_frames)
+        self.read_now: list[tuple[str, int]] = []
+
+    def load_segment(self, key: str, index: int):
+        self.read_now.append((key, index))
+        return super().load_segment(key, index)
+
+
+def test_each_segment_is_written_as_soon_as_it_is_rendered(cache: Path, monkeypatch):
+    """The first seconds can be played while the rest is still being rendered."""
+    sounding: list[int] = []
+
+    class Counting(SynthSpec):
+        def factory(self):
+            real = SynthSpec.factory(self)
+
+            def made(rate: int):
+                synth = real(rate)
+                render = synth.render
+                synth.render = lambda frames: (sounding.append(frames), render(frames))[1]
+                return synth
+
+            return made
+
+    written: list[int] = []
+    write = SegmentStore.write_segment
+
+    def watched(self, key, index, block):
+        written.append(sum(sounding))
+        write(self, key, index, block)
+
+    monkeypatch.setattr(SegmentStore, "write_segment", watched)
+    renderer = StemRenderer(cache, Counting(), segment_frames=8192)
+    renderer.render("s0", stem_notes(simple_score("C4:1 D4:1", tempo=120), 0), RATE)
+    assert renderer.has("s0")
+    assert len(written) > 2
+    assert written[0] < written[-1] / 2  # the first was written long before the end
+
+
+def test_what_was_prepared_is_mixed_without_reading_the_disk(cache: Path):
+    """The sound card's thread only adds up what is in memory."""
+    built = two_staves()
+    renderer = StemRenderer(cache, segment_frames=4096)
+    renderer.render("s0", stem_notes(built, 0), RATE)
+    store = WatchedStore(cache, 4096)
+    mixer = StemMixer(store)
+    mixer.prepare(["s0"], [1.0], [(0, 12000)])
+    assert store.read_now == [("s0", 0), ("s0", 1), ("s0", 2)]
+    store.read_now.clear()
+    for start in range(0, 12000, 256):
+        mixer.mix(["s0"], [1.0], start, 256)
+    assert store.read_now == []
+    mixer.prepare(["s0"], [1.0], [(8192, 4096)])  # what is behind is let go
+    mixer.mix(["s0"], [1.0], 0, 256)
+    assert store.read_now == [("s0", 0)]
+
+
+def test_stretches_are_joined_and_one_without_a_start_is_silent(cache: Path):
+    """A block can go round a loop, or stop where practice waits."""
+    renderer = StemRenderer(cache, segment_frames=4096)
+    renderer.render("s0", stem_notes(simple_score(TUNE, tempo=120), 0), RATE)
+    mixer = StemMixer(SegmentStore(cache, 4096))
+    block, missing = mixer.mix_spans(["s0"], [1.0], [(4000, 200), (0, 200), (None, 112)])
+    assert (len(block), missing) == (512, 0)
+    assert np.array_equal(block[:200], mixer.mix(["s0"], [1.0], 4000, 200)[0])
+    assert np.array_equal(block[200:400], mixer.mix(["s0"], [1.0], 0, 200)[0])
+    assert not np.any(block[400:])

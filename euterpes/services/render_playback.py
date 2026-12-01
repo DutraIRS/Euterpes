@@ -21,7 +21,6 @@ from bisect import bisect_left
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from threading import Lock
 
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
@@ -36,6 +35,13 @@ from euterpes.core.render_plan import (
 from euterpes.core.scheduler import voice_channel
 from euterpes.core.transport import TransportState
 from euterpes.services.score_playback import LOOKAHEAD, SILENCE, ScorePlayback
+
+RESYNC_SECONDS = 0.1
+"""How far the sound may be from the transport before it jumps to it: more than the
+unevenness of the clock between two blocks, less than can be seen on the cursor."""
+
+PREPARE_SECONDS = 10.0
+"""How much of the stems ahead of the playhead is read into memory."""
 
 
 class _QuietStems:
@@ -99,6 +105,23 @@ class _QuietMixer:
         """Nothing, of the asked length; nothing is ever missing."""
         return None, 0
 
+    def mix_spans(
+        self,
+        keys: Sequence[str],
+        gains: Sequence[float],
+        spans: Sequence[tuple[int | None, int]],
+    ) -> tuple[object, int]:
+        """Nothing here either."""
+        return None, 0
+
+    def prepare(
+        self, keys: Sequence[str], gains: Sequence[float], spans: Sequence[tuple[int, int]]
+    ) -> None:
+        """Nothing to read."""
+
+    def drop(self) -> None:
+        """Nothing is held."""
+
 
 @dataclass(frozen=True, slots=True)
 class Stems:
@@ -150,10 +173,8 @@ class RenderPlayer(ScorePlayback):
         self._in_process = stems.in_process
         self._plan: RenderPlan | None = None
         self._dropouts = 0
-        self._generation = 0
-        self._origin_clock = 0.0
-        self._origin_position = 0.0
-        self._audio = Lock()
+        self._cursor: int | None = None  # the stream frame the next block begins at
+        self._cursor_generation = 0
         self._report: tuple[tuple[float, str, int, int, int], ...] = ()
         self._reported = 0
 
@@ -173,7 +194,7 @@ class RenderPlayer(ScorePlayback):
 
     def _jumped(self) -> None:
         """After a play, pause, stop, seek or rate change: resync, and cancel what sounded."""
-        self._sync_origin()
+        self._cursor = None
         self._reset_report_at(self._transport.position())
         if self._synth.listener is not None:
             self._synth.listener(SILENCE, self._clock.now(), 0, 0, 0)
@@ -195,8 +216,7 @@ class RenderPlayer(ScorePlayback):
         Call this often, from one thread.
         """
         self._tick_pulse()
-        if self._transport.generation != self._generation:
-            self._sync_origin()
+        self._prepare_ahead()
         self._report_sounds()
 
     # The sound --------------------------------------------------------------------------------
@@ -204,14 +224,15 @@ class RenderPlayer(ScorePlayback):
     def blocks(self, frames: int) -> object:
         """The next mixed block for the sound card: the render callback of the mixer.
 
-        The block begins at the stream frame the transport is at, so the cursor over
-        ``AudioOutput.stream_time()`` and the sound cannot drift apart. Silence comes
-        while it is not playing; during a count-in, only the metronome stem sounds.
+        One block goes on where the last one ended, around a loop and up to the gate
+        where practice waits; it jumps only when playing does, or when it has strayed
+        from the transport the cursor reads. Silence comes while it is not playing.
         """
         if self.state is not TransportState.PLAYING:
+            self._cursor = None
             return self._mixer.mix((), (), 0, frames)[0]
         keys, gains = self._stems()
-        block, missing = self._mixer.mix(keys, gains, self._block_start(), frames)
+        block, missing = self._mixer.mix_spans(keys, gains, self._spans(frames))
         self._dropouts += missing
         return block
 
@@ -223,24 +244,81 @@ class RenderPlayer(ScorePlayback):
     def render_everything_again(self) -> None:
         """Empty the stem cache and render the loaded score from scratch (ADR 8)."""
         self._renderer.clear()
+        self._mixer.drop()
         self._plan = None
         self._replan()
 
-    def _block_start(self) -> int:
-        """The stream frame the next block begins at, from the synced origin."""
-        with self._audio:
-            position = (
-                self._origin_position
-                + (self._clock.now() - self._origin_clock) * self._transport.rate
-            )
-            return round(position * self._sample_rate / self._transport.rate)
+    def _frame(self, seconds: float) -> int:
+        """The frame of the stems at a performance time: they are rendered at the chosen tempo."""
+        return round(seconds * self._sample_rate / self._base_rate)
 
-    def _sync_origin(self) -> None:
-        """Note where playing started from, so blocks map positions to stream frames."""
-        with self._audio:
-            self._generation = self._transport.generation
-            self._origin_clock = self._clock.now()
-            self._origin_position = self._transport.position()
+    def _loop_frames(self) -> tuple[int, int] | None:
+        """The frames the loop starts and stops at, or None without a loop."""
+        loop = self._transport.loop
+        return None if loop is None else (self._frame(loop[0]), self._frame(loop[1]))
+
+    def _spans(self, frames: int) -> list[tuple[int | None, int]]:
+        """The stretches of the stems the next block is made of; None stands for silence."""
+        start = self._resynced()
+        loop = self._loop_frames()
+        held = self._transport.gate
+        gate = None if held is None else self._frame(held)
+        spans: list[tuple[int | None, int]] = []
+        left = frames
+        while left:
+            count = left
+            wraps = loop is not None and start < loop[1]
+            if loop is not None and wraps:
+                count = min(count, loop[1] - start)
+            if gate is not None and start <= gate:
+                count = min(count, gate - start)
+            if count <= 0:  # waiting at the gate: a held note falls silent (ADR 8)
+                spans.append((None, left))
+                break
+            spans.append((start, count))
+            start += count
+            left -= count
+            if loop is not None and wraps and start == loop[1]:
+                start = loop[0]
+        self._cursor = start
+        return spans
+
+    def _resynced(self) -> int:
+        """Where the next block begins: after the last one, unless playing is elsewhere."""
+        expected = self._frame(self._transport.position())
+        generation = self._transport.generation
+        cursor = self._cursor
+        if (
+            cursor is None
+            or generation != self._cursor_generation
+            or self._apart(cursor, expected) > RESYNC_SECONDS * self._sample_rate
+        ):
+            cursor = expected
+        self._cursor_generation = generation
+        return cursor
+
+    def _apart(self, one: int, other: int) -> int:
+        """How many frames lie between two places, the short way round a loop they are in."""
+        apart = abs(one - other)
+        loop = self._loop_frames()
+        if loop is not None and all(loop[0] <= place <= loop[1] for place in (one, other)):
+            return min(apart, loop[1] - loop[0] - apart)
+        return apart
+
+    def _prepare_ahead(self) -> None:
+        """Have the mixer read what is about to be played, so the sound card never waits."""
+        if self._plan is None:
+            return
+        keys, gains = self._stems()
+        here = self._cursor
+        if here is None:
+            here = self._frame(self._transport.position())
+        ahead = round(PREPARE_SECONDS * self._sample_rate)
+        spans = [(here, ahead)]
+        loop = self._loop_frames()
+        if loop is not None:
+            spans.append((loop[0], ahead))
+        self._mixer.prepare(keys, gains, spans)
 
     # The stems --------------------------------------------------------------------------------
 

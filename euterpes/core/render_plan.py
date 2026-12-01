@@ -13,6 +13,7 @@ import hashlib
 import json
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from euterpes.core.metronome import Click
@@ -41,8 +42,15 @@ def soundfont_identity(path: Path | None) -> str:
     """The soundfont part of a stem key: the file's path and content hash, or ``builtin``."""
     if path is None:
         return BUILTIN_SOUNDFONT
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    return f"{path.resolve()}:{digest}"
+    found = path.stat()
+    return f"{path.resolve()}:{_digest(path, found.st_size, found.st_mtime_ns)}"
+
+
+@lru_cache(maxsize=4)
+def _digest(path: Path, size: int, modified: int) -> str:
+    """The hash of a file's content, read again only when its size or time changes."""
+    with path.open("rb") as content:
+        return hashlib.file_digest(content, "sha256").hexdigest()
 
 
 def tempo_map_of(score: Score) -> tuple[tuple[str, str], ...]:

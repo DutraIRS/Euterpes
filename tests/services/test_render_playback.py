@@ -598,3 +598,81 @@ def test_the_worker_process_writes_the_segments(tmp_path: Path):
     )
     assert missing == 0
     assert float(np.max(np.abs(block))) > 0  # the worker's audio is really there
+
+
+class SpanMixer:
+    """A mixer that writes down the stretches it is asked for."""
+
+    def __init__(self) -> None:
+        self.asked: list[list[tuple[int | None, int]]] = []
+
+    def mix(self, keys, gains, start, frames):
+        return np.zeros(frames, dtype=np.float32), 0
+
+    def mix_spans(self, keys, gains, spans):
+        self.asked.append(list(spans))
+        return np.zeros(sum(count for _, count in spans), dtype=np.float32), 0
+
+    def prepare(self, keys, gains, spans) -> None:
+        """Nothing to read."""
+
+    def drop(self) -> None:
+        """Nothing is held."""
+
+
+def playing(clock: FakeClock, mixer: SpanMixer) -> RenderPlayer:
+    """A player of four bars of crotchets at 120: eight seconds."""
+    player = render_player(clock, RecordingSynth(), renderer=FakeRenderer(), mixer=mixer)
+    player.load(simple_score(" ".join(["C4:1/4"] * 16), tempo=120))
+    return player
+
+
+def test_each_block_goes_on_where_the_last_one_ended():
+    """An uneven clock does not repeat or skip samples."""
+    clock, mixer = FakeClock(100.0), SpanMixer()
+    player = playing(clock, mixer)
+    player.play()
+    for uneven in (0.0, 0.002, 0.011, 0.012, 0.025):
+        clock.time = 100.0 + uneven
+        player.blocks(512)
+    assert mixer.asked == [[(number * 512, 512)] for number in range(5)]
+
+
+def test_a_block_that_strays_from_the_cursor_jumps_back_to_it():
+    clock, mixer = FakeClock(100.0), SpanMixer()
+    player = playing(clock, mixer)
+    player.play()
+    player.blocks(512)
+    clock.time = 101.0
+    player.blocks(512)
+    assert mixer.asked[-1] == [(RATE, 512)]
+
+
+def test_a_block_goes_round_the_loop():
+    clock, mixer = FakeClock(100.0), SpanMixer()
+    player = playing(clock, mixer)
+    player.set_loop(LoopRegion(Fraction(0), Fraction(1)))  # the first bar: two seconds
+    player.play()
+    clock.time = 100.0 + (2 * RATE - 100) / RATE
+    player.blocks(512)
+    assert mixer.asked[-1] == [(2 * RATE - 100, 100), (0, 412)]
+    clock.time = 102.0  # the transport wrapped a moment before or after the sound did
+    player.blocks(512)
+    assert mixer.asked[-1] == [(412, 512)]
+
+
+def test_the_sound_stops_at_the_gate_and_goes_on_from_it():
+    """Waiting for the player's note is silent (ADR 8), and nothing of it is skipped."""
+    clock, mixer = FakeClock(100.0), SpanMixer()
+    player = playing(clock, mixer)
+    player.hold_at(0.5)
+    player.play()
+    clock.time = 100.0 + 0.5 - 100 / RATE
+    player.blocks(512)
+    assert mixer.asked[-1] == [(RATE // 2 - 100, 100), (None, 412)]
+    clock.time = 103.0
+    player.blocks(512)
+    assert mixer.asked[-1] == [(None, 512)]
+    player.hold_at(None)
+    player.blocks(512)
+    assert mixer.asked[-1] == [(RATE // 2, 512)]
