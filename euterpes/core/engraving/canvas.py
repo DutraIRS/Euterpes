@@ -17,6 +17,8 @@ TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
 
 STAFF_LINE_REACH = 12.0
+BARLINE_REACH = 15.0
+"""A vertical line this tall is a barline, not a stem."""
 """A level line longer than this is taken for a staff line by what looks for clear room."""
 
 THIN_LINE = metrics.default("staffLineThickness")
@@ -152,6 +154,8 @@ class Canvas:
                 y1, y2 = min(item.y1, item.y2), max(item.y1, item.y2)
                 if item.y1 == item.y2 and x2 - x1 > STAFF_LINE_REACH:
                     continue  # a line of a staff is not something to clear
+                if item.x1 == item.x2 and y2 - y1 >= BARLINE_REACH:
+                    continue  # nor is a barline: things cross it
             elif isinstance(item, Polygon):
                 xs, ys = zip(*item.points, strict=True)
                 x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys)

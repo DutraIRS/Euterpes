@@ -94,7 +94,7 @@ class SpanDrawer:
         Positions further from the staff are tried first; there is not always a clear one
         between two staves, and then the one crossing the fewest things is taken.
         """
-        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, 3, 4, 5, 6, 7, 8)]
+        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8)]
         found: list[tuple[int, float]] = []
         for y in heights:
             hits = self._canvas.ink_hits(left, right, y - half - 0.15, y + half + 0.15)

@@ -14,8 +14,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     The program alone, without a soundfont, holds 146 MB for the concerto.
 - [ ] **Engraving, compared with LilyPond.**
   - [ ] Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
-    2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins cross notes in about 15 places, most of them in
-    the Beethoven, and two flags touch notes in the Rachmaninoff.
+    2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins still cross notes in 7 places (down from 12;
+    four of them in dense chords of the Rachmaninoff prelude), and two flags touch notes in the
+    Rachmaninoff concerto.
   - [x] Beam eighth notes in 3/4 as LilyPond does.
   - [ ] Space staves from the shapes drawn, in place of the present estimate.
   - [x] Text spanners such as "poco ritard."; `check --left-out` reports whatever is left out.

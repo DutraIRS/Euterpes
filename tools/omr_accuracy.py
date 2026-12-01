@@ -6,7 +6,8 @@ The pieces are not part of the repository.
 
 A note is correct when its bar, as read, holds a note of the same pitch and written length,
 whatever the staff, voice or place in the bar. The bars of the two are first lined up so that a
-bar missed or read twice costs only itself. Grace notes are counted apart, by pitch and bar only: how long a grace note is written is cosmetic.
+bar missed or read twice costs only itself. Grace notes are counted apart, by pitch and bar
+only: how long a grace note is written is cosmetic.
 """
 
 from __future__ import annotations

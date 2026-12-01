@@ -87,6 +87,7 @@ All notable changes to Euterpes are documented here. The format follows
 - LilyPond files whose chord names are held in a variable beside the notes open again.
 - LilyPond files that use `\scaleDurations` open with their notes in the right bars.
 - Importing no longer fails on a tempo printed as a range, such as 63–76, or without a number.
+- Hairpins keep clear of barlines and look higher up for room, so fewer of them cross notes.
 
 ### Changed
 
