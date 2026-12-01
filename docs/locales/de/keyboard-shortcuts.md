@@ -1,0 +1,97 @@
+# Tastenkürzel
+
+Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstrichenen Buchstaben. Wenn du mit der Maus über einer Schaltfläche bleibst, zeigt der Hinweis ihr Kürzel an.
+
+## Dateien
+
+| Aktion | Kürzel |
+|---|---|
+| Neue Partitur | Strg+N |
+| Öffnen | Strg+O |
+| Speichern | Strg+S |
+| Speichern unter | Strg+Umschalt+S |
+| Importieren | Strg+I |
+| Zur Bibliothek hinzufügen | Strg+Umschalt+I |
+| Optionen | Strg+, |
+| Dokumentation | F1 |
+| Beenden | Alt+F4 |
+
+## Seiten
+
+| Seite | Kürzel |
+|---|---|
+| Schreiben | Strg+1 |
+| Üben | Strg+2 |
+| Stimmgerät | Strg+3 |
+| Metronom | Strg+4 |
+| Bibliothek | Strg+5 |
+| Partiturtext ein- oder ausblenden | Strg+T |
+
+## Wiedergabe
+
+| Aktion | Kürzel |
+|---|---|
+| Abspielen oder pausieren | Strg+Leertaste |
+| Stoppen und zum Anfang zurückkehren (auch Metronom stoppen) | Strg+. |
+| Übungsdurchlauf neu starten | Strg+R |
+| Lautsprecher stumm schalten oder einschalten | Strg+Umschalt+K |
+| Mikrofon stumm schalten oder einschalten | Strg+Umschalt+M |
+
+## Die Partitur
+
+| Aktion | Kürzel |
+|---|---|
+| Vergrößern | Strg++ oder Strg+Mausrad nach oben |
+| Verkleinern | Strg+- oder Strg+Mausrad nach unten |
+| Rückgängig | Strg+Z |
+| Wiederholen | Strg+Y |
+| Transponieren | Strg+Umschalt+T |
+
+## Direkt im Notensystem bearbeiten
+
+Klicke zuerst auf eine Note. Diese Tasten funktionieren, während das Notensystem fokussiert ist.
+
+| Aktion | Taste |
+|---|---|
+| Zwischen Lesen und Bearbeiten wechseln | E |
+| Einen Schritt nach oben oder unten bewegen | Auf, Ab |
+| Um eine Oktave bewegen | Strg+Auf, Strg+Ab |
+| Vorherige oder nächste Note auswählen | Links, Rechts |
+| Notenwert: ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote | 1, 2, 3, 4, 5, 6 |
+| Note nach der Auswahl hinzufügen | A bis D, F, G (E wechselt zwischen Lesen und Bearbeiten) |
+| Punkt | . |
+| Kreuz, b, Auflösungszeichen | +, -, = |
+| In eine Pause umwandeln | Entf oder Rücktaste |
+| Alles auswählen | Strg+A |
+| Kopieren, Ausschneiden, Einfügen | Strg+C, Strg+X, Strg+V |
+| Duplizieren | Strg+D |
+| Leeren Takt vor dem gewählten einfügen | Einfg |
+| Gewählten Takt mit einem Taktwerkzeug verschieben | Alt+Links, Alt+Rechts |
+
+## Die Maus im Notensystem
+
+| Aktion | Ausführung |
+|---|---|
+| Note auswählen | Klicken |
+| Mehrere auswählen | Rechteck ziehen |
+| Auswahl erweitern oder verkleinern | Umschalt+Klick oder Strg+Klick |
+| Note verschieben | Nach oben oder unten ziehen |
+| Takte für eine Schleife wählen | Alt gedrückt halten und Takte anklicken oder darüber ziehen |
+| Zoom | Strg und Mausrad |
+
+## Die Bildschirmklaviatur
+
+Beim Üben oder Aufnehmen mit *Bildschirm- und Computertasten* spielt die Grundreihe die Noten einer Oktave.
+
+| Tasten | Noten |
+|---|---|
+| A W S E D F T G Y H U J | C, Cis, D, Es, E, F, Fis, G, Gis, A, B, H |
+| K O L P ; ' | C, Cis, D, Es, E, F der nächsten Oktave |
+| Z, X | Eine Oktave tiefer, eine Oktave höher |
+
+## Dialoge
+
+| Aktion | Taste |
+|---|---|
+| Verzögerungsmessung schließen | Escape |
+| Während der Verzögerungsmessung tippen | Beliebige andere Taste |

@@ -1,0 +1,40 @@
+# Kommandozeile
+
+`euterpes-cli` erledigt ohne Fenster die Aufgaben des Programms. Es wird neben `Euterpes.exe` installiert (sowie als `euterpes-cli` mit `pip install`) und ist für Skripte und Stapelverarbeitung gedacht: einen Ordner prüfen, MusicXML-Dateien umwandeln oder Bibliotheksaudio berechnen.
+
+```
+euterpes-cli check piece.ly                      # problems; exit code 1 if there are any
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, a scan or a recording
+euterpes-cli convert take.mp3 -o take.musicxml   # any format to any other, through LilyPond
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # the sound (.wav or .mp3); add --soundfont your.sf2 for your own
+euterpes-cli --json check *.ly                   # answers in JSON, for scripts
+euterpes-cli info piece.ly                       # titles, metre, key, tempo, length, each staff
+euterpes-cli transpose piece.ly --to Bb -o b.ly  # to a key, or --interval "up M3"
+euterpes-cli part piece.ly --staff cello -o c.ly # one staff as its own score; no --staff lists them
+euterpes-cli library list                        # the library, under its folders
+euterpes-cli library add song.musicxml --folder romantic/chopin
+```
+
+## Befehle
+
+- **check** liest Partituren und nennt Unverständliches mit Zeile und Spalte. Bewahrte, aber nicht gezeichnete Bestandteile zählen nicht als Probleme. Unbekannte Befehle sind Warnungen, außer die Datei bindet mit `\include` eine Definitionsdatei ein.
+- **convert** importiert eine andere Dateiart und schreibt LilyPond-Text nach `-o` oder auf die Standardausgabe. Nennt `-o` ein anderes exportierbares Format (`.musicxml`, `.mid`, `.pdf`, `.mp3`), wird dorthin weiterverarbeitet. `--piece N` wählt einen Teil einer LaTeX-Datei mit mehreren Stücken. Scans (PDF, PNG, JPG, TIFF, SVG) benötigen [Audiveris](https://audiveris.github.io/audiveris/); Aufnahmen (WAV, MP3, FLAC, Ogg) werden als eine Stimme transkribiert. Eine von Euterpes exportierte Datei gibt die Partitur unverändert zurück ([eingebettete Kopie](import-export.md#a-copy-of-the-score-in-every-file)).
+- **export** schreibt Bild (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, Audio, MusicXML (`.musicxml` oder `.xml`) oder eine Textkopie entsprechend dem Suffix von `-o`. Außer bei `--no-copy` enthält die Datei eine Partiturkopie. Unvertretbare Inhalte werden als Standardfehler (`"loses"` mit `--json`) genannt. Bilder nutzt der interne Notensetzer; `--engraver lilypond` setzt `.pdf`, `.png` oder `.svg` mit [LilyPond](lilypond.md) (`--lilypond PATH`, wenn es nicht im PATH liegt). Mehrseitige Bilder heißen `name-1`, `name-2` usw.
+- **render** erzeugt 16-Bit-WAV oder bei `.mp3` Mono-MP3 mit 192 kbit/s und 44,1 kHz. MP3 benötigt den mitgelieferten `lameenc`-Encoder. `--soundfont FILE.sf2` verwendet die eigene [Soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, Standard ist das erste Preset); unbrauchbare Dateien erzeugen Fehler und Exitcode 1.
+- **info** meldet Titel, Komponist, Taktzahl, Taktarten, Tonart, Tempomarken, Länge in Sekunden, Prüfprobleme sowie Name, tiefste und höchste Note jedes Systems und gegebenenfalls Noten außerhalb des Instrumentenumfangs.
+- **transpose** transponiert nach `--to` in eine Tonart (`D`, `Bb`, `F#m`, `c minor`) oder um `--interval` (`"up M3"`, `"down P5"`, `+m2`, `--interval=-A4`; P rein, M groß, m klein, A übermäßig, d vermindert). Tonarten wechseln mit; alles Übrige bleibt unverändert.
+- **part** listet Systeme oder schreibt mit `--staff` Nummer/Name eines Systems als eigene Partitur. Die übrigen Systeme werden entfernt; Bindebögen, Gesangstext und Kopf bleiben wie bei *Stimme herauslösen*.
+- **library** arbeitet mit der [Bibliothek](library.md), der Programmbibliothek oder `--root FOLDER`. `list` zeigt alle Stücke; `add FILE` fügt `.ly` oder alles andere Lesbare samt PDF, MIDI und Audio hinzu; `--folder` setzt den Ort (`romantic/chopin`), `--title` und `--composer` überschreiben Metadaten; `move PIECE-OR-FOLDER INTO` verschiebt anhand des Slugs (`/` ist die oberste Ebene); `render-audio` berechnet alles Audio neu.
+
+`--version` gibt die Version aus und beendet sich. `--json` steht vor dem Befehl. Jeder Befehl antwortet etwa mit `{"ok": true, "written": "piece.pdf"}` oder `{"ok": false, "error": "..."}`; `check` liefert die Probleme je Datei.
+
+## Exitcodes
+
+| Code | Bedeutung |
+|---|---|
+| 0 | Alles erfolgreich. |
+| 1 | Partiturprobleme, fehlende oder nicht erzeugbare Datei. |
+| 2 | Ungültige Argumente. |
+
+Nichts wird versendet; die Kommandozeile liest und schreibt nur die genannten Dateien.
