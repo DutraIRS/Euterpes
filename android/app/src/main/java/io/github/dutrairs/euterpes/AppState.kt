@@ -743,7 +743,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
             ExportKind.PDF -> {
                 val (width, height, margin) = options.sheet
-                val json = Core.call("engrave", width, height, margin, measurer)
+                val json = Core.call("engrave", width, height, margin, measurer, PAGES, 0.0, false, false)
                 withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
             }
             ExportKind.PNG -> {
@@ -780,7 +780,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         do {
             paper = compact
             val (width, height, margin) = if (paper) PHONE_PAPER else options.sheet
-            val json = guarded { Core.call("engrave", width, height, margin, measurer) }
+            val json = guarded {
+                Core.call(
+                    "engrave", width, height, margin, measurer, options.view, lineFor(width),
+                    options.constantSpeed,
+                )
+            }
             if (json != null) {
                 sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
                 if (!keepView || paper != compact) {
@@ -791,6 +796,40 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
         } while (paper != compact) // the screen changed size while engraving
         engraving = false
+    }
+
+    /**
+     * How wide a scroll's lines are, in staff spaces: the view's width at the zoom the score will
+     * have, less the music's room round it. Before the view is measured, the paper's.
+     */
+    private fun lineFor(paperMm: Double): Double {
+        val spaces = paperMm / STAFF_SPACE_MM
+        val zoom = when {
+            view.width <= 0 -> return spaces - 4
+            view.fitting -> view.width / spaces
+            else -> view.zoom.toDouble()
+        }
+        return view.width / zoom - 4
+    }
+
+    /** A scroll whose width or zoom changed: lay its lines out again to the new width. */
+    fun reflow(line: Float) {
+        val shown = sheets ?: return
+        if (options.view != SCROLL || engraving || kotlin.math.abs(shown.line - line) < 0.5f) return
+        scope.launch { engrave(keepView = true) }
+    }
+
+    /** Show the score as pages, one long scroll, or one line that follows the music. */
+    fun showAs(chosen: String) {
+        if (options.view == chosen) return
+        options.view = chosen
+        scope.launch { engrave() }
+    }
+
+    /** Space the notes by time, so the cursor moves at one speed, or as an engraver does. */
+    fun setConstantSpeed(on: Boolean) {
+        options.constantSpeed = on
+        scope.launch { engrave(keepView = true) }
     }
 
     /** Take the phone's or the tablet's layout, engraving the score again for its paper. */
@@ -1195,6 +1234,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         player.stop()
         playing = false
         seconds = 0f
+        if (sheets?.view == FOLLOW) view.scrollX = 0f // the line is back at its start
         followMetronome()
     }
 
@@ -1530,6 +1570,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** The ribbon's View tab, shown first. */
         const val VIEW_TAB = 4
+
+        /** A staff space on paper, in millimetres (euterpes/mobile.py). */
+        const val STAFF_SPACE_MM = 1.75
 
         /** Tuner readings gathered before the core is given them. */
         const val READINGS_AT_ONCE = 4

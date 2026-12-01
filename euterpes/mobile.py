@@ -38,6 +38,7 @@ from euterpes.core.engraving import (
     Place,
     Polygon,
     Primitive,
+    Spacing,
     System,
     Text,
     TextStyle,
@@ -45,6 +46,7 @@ from euterpes.core.engraving import (
     layout_score,
 )
 from euterpes.core.engraving.drawing import LYRIC_TOP
+from euterpes.core.engraving.layout import pinned_signs
 from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.engraving.svg import write_svg
@@ -103,6 +105,12 @@ from euterpes.services.practice import Played
 
 STAFF_SPACE_MM = 1.75
 """A staff space on paper, as the desktop's page view and printed pages have it."""
+
+PAGES, SCROLL, FOLLOW = "pages", "scroll", "follow"
+VIEWS = (PAGES, SCROLL, FOLLOW)
+"""The three ways to show a score, as the desktop's."""
+STRIP_RIM = 2.0
+"""The room around the music in scroll and follow, in staff spaces."""
 
 SEED_DIR = "library_seed"
 SEED_FORMATS = ("ly", "mid", "pdf")
@@ -551,48 +559,86 @@ def engrave(
     height_mm: float = 297.0,
     margin_mm: float = 20.0,
     measurer: Measurer | None = None,
+    view: str = PAGES,
+    line: float = 0.0,
+    constant: bool = False,
+    keep: bool = True,
 ) -> str:
-    """Engrave the score shown on sheets of a paper, as the desktop's page view does.
+    """Engrave the score shown in one of the desktop's three views.
 
-    Returns JSON with the sheet's size in staff spaces, each page's primitives in staff spaces
-    from the sheet's top left corner (see :func:`primitive_json`), and the cursor's table (see
-    :func:`cursor_table`). ``measurer`` measures the score's words in the app's font.
+    ``view`` is "pages" (sheets of the paper given), "scroll" (one long strip of lines, each
+    ``line`` staff spaces wide) or "follow" (one endless line, without the titles, to slide past
+    a cursor that stays put). ``constant`` spaces the notes by time, so the cursor moves at one
+    speed. With ``keep`` false (a file being written) the sheets shown, which taps are read
+    against, stay as they were.
+
+    Returns JSON with the ``view``; the sheet's size in staff spaces (in scroll and follow the
+    one sheet holds all the music); ``paper``, the width of the paper given, which a view fits
+    its zoom to; each page's primitives in staff spaces from the sheet's top left corner (see
+    :func:`primitive_json`); the cursor's table (see :func:`cursor_table`); the notes' ``tints``;
+    and in follow the ``signs`` held at the left (see :func:`held_signs`). ``measurer``
+    measures the score's words in the app's font.
     """
     global _laid
-    shown, _laid = _engraved(_current(), Paper(width_mm, height_mm, margin_mm), measurer)
+    paper = Paper(width_mm, height_mm, margin_mm)
+    shown, laid = _engraved(_current(), paper, measurer, view, line, constant)
+    if keep:
+        _laid = laid
     return shown
 
 
 def _engraved(
-    opened: _Open, paper: Paper, measurer: Measurer | None
+    opened: _Open,
+    paper: Paper,
+    measurer: Measurer | None,
+    view: str = PAGES,
+    line: float = 0.0,
+    constant: bool = False,
 ) -> tuple[str, tuple[Layout, Sheets]]:
-    """A score on sheets of a paper, as JSON, with the layout and sheets it was made of."""
+    """A score engraved for a view, as JSON, with the layout and sheets it was made of."""
+    if view not in VIEWS:
+        raise ValueError(f"no such view: {view}")
     width, height, margin = paper.spaces()
+    if view != SCROLL or line <= 0:
+        line = width - 2 * margin
     text_width = None if measurer is None else _measure_with(measurer)
     options = LayoutOptions(
-        width=max(width - 2 * margin, 20.0),
+        width=max(line, 20.0),
+        spacing=Spacing.CONSTANT_SPEED if constant else Spacing.ENGRAVED,
         system_distance=_look.line_space,
         staff_distance=_look.staff_space,
+        title=view != FOLLOW,
+        single_line=view == FOLLOW,
         title_gap=_look.title_gap,
         subtitle_gap=_look.subtitle_gap,
         text_width=text_width,
         picture_ratio=lambda written: _picture_ratio(opened, written),
     )
-    layout = layout_score(opened.score, options)
+    layout = layout_score(opened.score, options, opened.timeline.written_seconds)
     left = min((system.left for system in layout.systems), default=0.0)
-    # Instrument names hang into the margin; a phone's narrow one cannot hold them, and they
-    # keep to the sheet.
-    sheets = Sheets(page_breaks(layout, height - 2 * margin), max(margin - left, 0.5), margin)
+    if view == PAGES:
+        # Instrument names hang into the margin; a phone's narrow one cannot hold them, and
+        # they keep to the sheet.
+        sheets = Sheets(page_breaks(layout, height - 2 * margin), max(margin - left, 0.5), margin)
+        sheet = (width, height)
+    else:
+        sheets = Sheets([list(layout.systems)], max(STRIP_RIM - left, 0.5), STRIP_RIM)
+        right = max([layout.width, *(system.right for system in layout.systems)])  # titles too
+        sheet = (right + sheets.dx + STRIP_RIM, layout.height + 2 * STRIP_RIM)
     placed = [
         _page(layout, systems, number, sheets, opened.folder)
         for number, systems in enumerate(sheets.pages)
     ]
     shown = json.dumps(
         {
-            "width": _r(width),
-            "height": _r(height),
+            "view": view,
+            "width": _r(sheet[0]),
+            "height": _r(sheet[1]),
+            "paper": _r(width),
+            "line": _r(line),
             "space_mm": STAFF_SPACE_MM,
             "pages": placed,
+            "signs": held_signs(opened.score, layout, sheets) if view == FOLLOW else [],
             "cursor": cursor_table(opened.score, opened.timeline, layout, sheets),
             "tints": _tints(opened.score),
         },
@@ -600,6 +646,36 @@ def _engraved(
         separators=(",", ":"),
     )
     return shown, (layout, sheets)
+
+
+def held_signs(score: Score, layout: Layout, sheets: Sheets) -> list[dict[str, Any]]:
+    """What follow holds still at the left while the line slides under it.
+
+    The clefs, keys, time and staff lines, as ``{"from": x, "right": x, "items": [...]}``: from
+    where on the sheet they are in force, where they end, and their primitives. One entry for
+    each place they change, in order, the first from 0.
+    """
+    if not layout.systems:
+        return []
+    system = layout.systems[0]
+    dy = sheets.dy(0)
+    found: list[dict[str, Any]] = []
+    held: tuple[Primitive, ...] | None = None
+    for bar in score.bars:
+        items, right = pinned_signs(score, system, bar.start)
+        if items == held:
+            continue
+        held = items
+        place = layout.cursor(bar.start)
+        shown = (primitive_json(item.moved(sheets.dx, dy)) for item in items)
+        found.append(
+            {
+                "from": 0.0 if not found or place is None else _r(place.x + sheets.dx),
+                "right": _r(right + sheets.dx),
+                "items": [item for item in shown if item is not None],
+            }
+        )
+    return found
 
 
 def _measure_with(measurer: Measurer) -> Callable[[str, float], float]:

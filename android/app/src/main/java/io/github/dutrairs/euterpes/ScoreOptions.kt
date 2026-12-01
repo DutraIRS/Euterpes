@@ -57,6 +57,12 @@ class ScoreOptions(context: Context) {
         preferences.edit().putInt(key, it).apply()
     }
 
+    /** How the score is shown: on `pages`, as one `scroll`, or one line that `follow`s. */
+    var view by word("score view", PAGES)
+
+    /** Notes spaced by time, so the cursor moves at one speed. */
+    var constantSpeed by flag("constant speed", false)
+
     // The paper and the spacing; spaces are kept in tenths of a staff space.
     var paper by word("paper", "A4")
     var landscape by flag("paper sideways", false)

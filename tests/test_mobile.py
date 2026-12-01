@@ -895,3 +895,58 @@ def test_a_chapter_can_be_skipped_and_the_adventure_paused_and_restarted():
     assert _quest("open")["card"]["chapter"] == "feather"
     restarted = _quest("restart")
     assert restarted["card"]["kind"] == "offer" and restarted["saved"]["clues"] == []
+
+
+LONG = """\\header { title = "Long" }
+\\relative c' { c4 d e f | g a b c | \\key d \\major d c b a | g f e d |
+  \\time 3/4 c e g | c2. | c,4 d e | f g a | b c d | c2. }
+"""
+
+
+def _view(**choices):
+    mobile.open_text(LONG)
+    return json.loads(mobile.engrave(100.0, 400.0, 5.0, **choices))
+
+
+def test_the_scroll_view_is_one_sheet_of_lines_as_wide_as_asked():
+    pages = _view()
+    narrow, wide = _view(view="scroll", line=40.0), _view(view="scroll", line=200.0)
+    assert pages["view"] == "pages" and narrow["view"] == "scroll"
+    assert len(narrow["pages"]) == 1 and narrow["signs"] == []
+    assert narrow["height"] > wide["height"], "narrower lines make a taller strip"
+    assert wide["width"] > narrow["width"]
+    assert any("Long" in item for item in narrow["pages"][0]["items"]), "the title is kept"
+    assert {row[1] for row in narrow["cursor"]} == {0.0}
+    assert len({row[2] for row in narrow["cursor"]}) > 1, "several lines"
+
+
+def test_the_follow_view_is_one_endless_line_with_its_signs_to_hold():
+    shown = _view(view="follow")
+    assert len(shown["pages"]) == 1 and {row[2] for row in shown["cursor"]} == {0.0}
+    assert shown["width"] > shown["height"] * 4
+    assert not any("Long" in item for item in shown["pages"][0]["items"]), "no title"
+    signs = shown["signs"]
+    assert len(signs) == 3, "the first bar's, then the new key's and the new time's"
+    assert signs[0]["from"] == 0.0
+    assert [held["from"] for held in signs] == sorted(held["from"] for held in signs)
+    assert all(held["items"] and held["right"] > 0 for held in signs)
+
+
+def test_constant_speed_gives_equal_times_equal_room():
+    rows = _view(view="follow", constant=True)["cursor"]
+    speeds = {
+        round((after[3] - before[3]) / (after[0] - before[0]), 0)
+        for before, after in pairwise(rows)
+        if after[0] - before[0] > 0.1 and after[6] == before[6]
+    }
+    assert len(speeds) == 1, speeds
+
+
+def test_engraving_for_a_file_leaves_the_sheets_shown_alone():
+    mobile.open_text(LONG)
+    mobile.engrave(100.0, 400.0, 5.0, view="follow")
+    shown = mobile._laid
+    mobile.engrave(210.0, 297.0, 20.0, keep=False)
+    assert mobile._laid is shown
+    with pytest.raises(ValueError, match="no such view"):
+        mobile.engrave(view="spiral")

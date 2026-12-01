@@ -22,6 +22,8 @@ All notable changes to Euterpes are documented here. The format follows
   notes, own colours, the score's theme, the text editor's choices, starting on the last piece,
   the warning before an export that loses something, and a copy of the score in exported files.
   A Black theme.
+- **Android:** the score shows as pages, as one long scroll or as one line that slides past
+  the cursor, and notes can be spaced by time (*Constant speed*).
 - **Android:** *Orpheus' Journey*, the desktop's adventure, with its story and pictures and its
   tasks worded for touch; offered at the first start and kept under *Options*.
 

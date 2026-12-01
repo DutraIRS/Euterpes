@@ -48,6 +48,13 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for
   one of the instruments, or give a staff another (name, sound, clef and transposition). Extract
   part and Transpose are shown but not yet usable.
+- **Three ways to show the score**, as the desktop's, on the View tab: *Pages* (sheets of the
+  paper chosen), *Scroll* (one long strip, its lines as wide as the view at the zoom you
+  have, laid out again when you zoom) and *Follow* (one endless line without the titles, which
+  slides past the cursor held still at a fifth of the way in, the clefs, key and time held at
+  the left over the bars passing under them). *Constant speed*, in the bottom bar, spaces
+  the notes by time so that the cursor moves at one speed, in any of the three. The choice is
+  kept.
 - **Edit or read:** *Edit* (beside Undo) switches between editing and reading the score: out of
   Edit, one finger moves the music any way and flings it on, two pinch, a double tap zooms in
   or back to the sheet's width, and nothing is chosen or armed. A phone shows the ribbon's tabs
@@ -139,8 +146,7 @@ Not yet on Android: editing titles on the staff, extracting parts, naming, order
 removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
 exporting a recording as MP3 or video; the desktop's soundfonts (playback uses Android's General
 MIDI synthesiser, and the tuner's tone is the plain one), MP3, import on the Write page and of
-scans and recordings, scroll and follow modes, translations, and a phone on its side laid out
-for landscape.
+scans and recordings, translations, and a phone on its side laid out for landscape.
 
 ## Building
 

@@ -719,21 +719,24 @@ private fun ViewTab(state: AppState) {
         }, enabled = sheets != null, checked = view.fitting)
     }
     Group(stringResource(R.string.group_show)) {
-        BigButton("pages", stringResource(R.string.show_pages), {}, checked = true)
-        BigButton("scroll", stringResource(R.string.show_scroll), {}, enabled = false)
-        BigButton("follow", stringResource(R.string.show_follow), {}, enabled = false)
+        val shown = state.options.view
+        BigButton("pages", stringResource(R.string.show_pages), { state.showAs(PAGES) }, checked = shown == PAGES)
+        BigButton("scroll", stringResource(R.string.show_scroll), { state.showAs(SCROLL) }, checked = shown == SCROLL)
+        BigButton("follow", stringResource(R.string.show_follow), { state.showAs(FOLLOW) }, checked = shown == FOLLOW)
     }
-    Group(stringResource(R.string.group_pages)) {
-        BigButton(
-            "back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = sheets != null, width = 44.dp,
-        )
-        Text(
-            if (sheets == null) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
-            Modifier.padding(horizontal = 6.dp),
-            color = colours.text,
-            fontSize = 14.sp,
-        )
-        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = sheets != null, width = 44.dp)
+    if (state.options.view == PAGES) { // turning pages belongs to pages alone
+        Group(stringResource(R.string.group_pages)) {
+            BigButton(
+                "back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = sheets != null, width = 44.dp,
+            )
+            Text(
+                if (sheets == null) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
+                Modifier.padding(horizontal = 6.dp),
+                color = colours.text,
+                fontSize = 14.sp,
+            )
+            BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = sheets != null, width = 44.dp)
+        }
     }
     Group(stringResource(R.string.group_text)) {
         Box(Modifier.questTarget(state, "text_button")) {

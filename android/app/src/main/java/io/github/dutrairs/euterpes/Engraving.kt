@@ -71,7 +71,22 @@ class CursorRow(
 /** The middle of a note head on a sheet. */
 class Head(val page: Int, val x: Float, val y: Float)
 
-/** The engraved score: sheet size in staff spaces, each sheet's items, the cursor's table. */
+/**
+ * What follow holds still at the left while the music slides under it: the clefs, keys and time
+ * in force from [from] on (a place of the sheet, in staff spaces), ending at [right].
+ */
+class HeldSigns(val from: Float, val right: Float, val items: List<Primitive>)
+
+/** The three ways to show a score, as the desktop's. */
+const val PAGES = "pages"
+const val SCROLL = "scroll"
+const val FOLLOW = "follow"
+
+/**
+ * The engraved score: sheet size in staff spaces, each sheet's items, the cursor's table. In
+ * pages there is a sheet for each page of the paper; in scroll and follow one sheet holds all the
+ * music, as one long strip or one endless line.
+ */
 class Sheets(
     val width: Float,
     val height: Float,
@@ -79,7 +94,17 @@ class Sheets(
     val cursor: List<CursorRow>,
     /** The colour key of each note the reading aids colour, by [tintKey]. */
     val tints: Map<Long, String> = emptyMap(),
+    /** Which of the three views this is. */
+    val view: String = PAGES,
+    /** The width of the paper chosen, which the zoom fits, in staff spaces. */
+    val paper: Float = width,
+    /** In scroll, how wide each line of music is, in staff spaces. */
+    val line: Float = 0f,
+    val signs: List<HeldSigns> = emptyList(),
 ) {
+    /** The signs held where the music is at [x] staff spaces along the sheet, or null. */
+    fun signsAt(x: Float): HeldSigns? = signs.lastOrNull { it.from <= x } ?: signs.firstOrNull()
+
     /** Where the cursor is after [seconds] of the performance at the written tempo. */
     fun cursorAt(seconds: Float): CursorRow? {
         if (cursor.isEmpty()) return null
@@ -175,9 +200,21 @@ class Sheets(
                     tints[tintKey(row.getInt(0), row.getInt(1))] = row.getString(2)
                 }
             }
+            val held = root.optJSONArray("signs")?.let { found ->
+                (0 until found.length()).map { index ->
+                    val signs = found.getJSONObject(index)
+                    val items = signs.getJSONArray("items")
+                    HeldSigns(
+                        signs.getDouble("from").toFloat(), signs.getDouble("right").toFloat(),
+                        (0 until items.length()).mapNotNull { primitive(items.getJSONArray(it)) },
+                    )
+                }
+            }.orEmpty()
+            val width = root.getDouble("width").toFloat()
             return Sheets(
-                root.getDouble("width").toFloat(), root.getDouble("height").toFloat(), read, cursor,
-                tints,
+                width, root.getDouble("height").toFloat(), read, cursor, tints,
+                root.optString("view", PAGES), root.optDouble("paper", width.toDouble()).toFloat(),
+                root.optDouble("line", 0.0).toFloat(), held,
             )
         }
 

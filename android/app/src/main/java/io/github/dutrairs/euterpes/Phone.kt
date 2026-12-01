@@ -293,7 +293,7 @@ private fun PhoneTransport(state: AppState) {
                         )
                     }
                     CheckRow(stringResource(R.string.metronome), state.metronomeOn, state::setMetronome)
-                    CheckRow(stringResource(R.string.constant_speed), false, {}, enabled = false)
+                    CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
                 }
             }
         }

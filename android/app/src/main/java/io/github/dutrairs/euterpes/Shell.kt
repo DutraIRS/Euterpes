@@ -240,7 +240,7 @@ private fun TransportBar(state: AppState) {
             checked = state.metronomeOn,
             drawn = { tint -> MetronomeIcon(state, tint) }, // its stick swings while it ticks
         )
-        CheckRow(stringResource(R.string.constant_speed), false, {}, enabled = false)
+        CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (state.message.isNotEmpty()) {
                 Text(
