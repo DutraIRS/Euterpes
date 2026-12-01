@@ -80,6 +80,9 @@ euterpes = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "--strict-markers --strict-config --import-mode=importlib"
+# A test that hangs ends the run and says where it stood, instead of holding it for hours.
+faulthandler_timeout = 600
+faulthandler_exit_on_timeout = true
 markers = [
     "lilypond: needs a LilyPond installation (skipped when there is none)",
     "hardware: needs a real sound card or MIDI device (run with -m hardware)",

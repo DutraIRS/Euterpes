@@ -49,6 +49,21 @@ def no_modal_questions(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_modal_messages(monkeypatch):
+    """A message nobody can close would block the run: the test fails with its words instead.
+
+    Tests of a message patch ``QMessageBox`` themselves, over this.
+    """
+    from PySide6.QtWidgets import QMessageBox
+
+    def refuse(_parent, _title, text, *_args, **_kwargs):
+        raise AssertionError(f"a message box would block the tests: {text}")
+
+    for kind in ("warning", "critical", "information"):
+        monkeypatch.setattr(QMessageBox, kind, refuse)
+
+
+@pytest.fixture(autouse=True)
 def no_loss_warning(monkeypatch):
     """Exports go ahead without the modal list of what a format loses; tested on its own."""
     monkeypatch.setattr("euterpes.ui.export_controller.confirm_losses", lambda *_args: True)
