@@ -211,6 +211,19 @@ def test_note_mark_icons_remain_readable_after_refresh(window):
         palette.refresh_icons()
 
 
+def test_text_and_latex_blocks_have_distinct_visible_icons(window):
+    tools = {button.text(): (button, glyph) for button, glyph in window.ribbon.buttons}
+    for label, expected in (("Text block", "text_cursor"), ("LaTeX block", "latex")):
+        button, glyph = tools[label]
+        assert glyph == expected
+        image = button.icon().pixmap(button.iconSize()).toImage()
+        assert sum(
+            image.pixelColor(x, y).alpha() > 0
+            for x in range(image.width())
+            for y in range(image.height())
+        ) > 10
+
+
 def test_export_is_in_reach_on_every_tab(window, monkeypatch):
     ribbon = window._toolbar
     export = window.tool_button("export")

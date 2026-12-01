@@ -292,7 +292,7 @@ class WindowRibbon:
             (
                 "text",
                 self._tool(
-                    "write",
+                    "text_cursor",
                     _("Text block"),
                     lambda: window.arm_annotation("text"),
                     _("Place a text annotation above, below or between staves"),
@@ -310,7 +310,7 @@ class WindowRibbon:
             (
                 "latex",
                 self._tool(
-                    "write",
+                    "latex",
                     _("LaTeX block"),
                     lambda: window.arm_annotation("latex"),
                     _("Place a LaTeX text block; requires pdflatex"),
