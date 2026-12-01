@@ -50,10 +50,12 @@ if (-not $SkipZip) {
 }
 
 if (-not $SkipInstaller) {
-    $iscc = Get-ChildItem "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue
-    if (-not $iscc) { $iscc = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue }
+    $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+    if (-not (Test-Path $iscc)) {
+        $iscc = (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue).Source  # on the PATH
+    }
     if ($iscc) {
-        & $iscc.FullName "packaging\installer.iss"
+        & $iscc "packaging\installer.iss"
         if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
     } else {
         Write-Warning "Inno Setup 6 not found; installer skipped."
