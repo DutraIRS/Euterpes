@@ -57,7 +57,15 @@ from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import BAR_AND_MOVE, Palette
 from euterpes.ui.score_view import ScoreView
 from euterpes.ui.staff_bars import BarHost, BarTools
-from euterpes.ui.staff_writing import dragged_pitch, letter_pitch, shown, sounding_at, writing_at
+from euterpes.ui.staff_writing import (
+    beat_target,
+    dragged_pitch,
+    home_voice,
+    letter_pitch,
+    shown,
+    sounding_at,
+    writing_at,
+)
 
 PREVIEW_MS = 280
 """How long a note sounds when it is dragged or written, in milliseconds."""
@@ -384,21 +392,10 @@ class StaffEditor(QObject):
     def _shifted(self, event_id: int, position: Fraction) -> None:
         """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""
         score = self._document().score
-        home = next(
-            (
-                (staff_index, voice_index)
-                for staff_index, staff in enumerate(score.staves)
-                for voice_index, voice in enumerate(staff.voices)
-                if any(e.id == event_id for e in voice.events)
-            ),
-            None,
-        )
+        home = home_voice(score, event_id)
         if home is None:
             return
-        events = score.staves[home[0]].voices[home[1]].events
-        target = next(
-            (e for e in events if not e.grace and e.onset <= position < e.onset + e.length), None
-        )
+        target = beat_target(score, event_id, position)
         if target is None:
             self._flash(_("Drop the note on a note or rest of its own voice to move it in time"))
             return

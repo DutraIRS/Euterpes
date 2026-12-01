@@ -22,6 +22,7 @@ from typing import Any, Protocol
 
 from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
 from euterpes.core.editing.armed import ArmedTools
+from euterpes.core.editing.writing import drag_target, dragged_pitch, goes_sideways
 from euterpes.core.engraving import (
     Anchor,
     Curve,
@@ -731,6 +732,81 @@ def staff_box(page: int, x1: float, y1: float, x2: float, y2: float) -> str:
         held.sweep(sorted(mine), extend=True)
 
     return _staff(box)
+
+
+def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool = False) -> str:
+    """A note dragged on a sheet from one point to another with the Move tool.
+
+    While it is held, returns JSON with the ``ghost`` where the note would land, ``[page, x, y]``,
+    and its ``name`` and ``sound``, or an empty object. With ``drop``, the note moves, and the
+    answer is :func:`staff_tool`'s.
+    """
+    found, end = _on_layout(page, x1, y1), _on_layout(page, x2, y2)
+    opened = _current()
+    hit = (
+        None
+        if found is None
+        else found[0].event_at(found[2], found[3]) or _near(found[0], found[2], found[3])
+    )
+    if found is None or end is None or hit is None or hit.note is None:
+        return _staff(lambda held: None) if drop else "{}"
+    layout = found[0]
+    start = layout.place_at(found[2], found[3])
+    across, down = x2 - x1, y2 - y1
+    steps = round(-down * 2)
+    cross, landing = None, 0
+    if start is not None:
+        _tools.open(opened.text)
+        cross, steps, landing = drag_target(
+            _tools.score,
+            layout,
+            (hit.event_id, hit.note),
+            (start.staff, start.system),
+            steps,
+            frozenset(_tools.chosen),
+        )
+    sideways = (cross is None and not steps) or abs(across) >= 2 * abs(down)
+    if sideways and goes_sideways(across, down):
+        place = layout.place_at(end[2], end[3])
+        if drop:
+            if place is None:
+                return _staff(lambda held: None)
+            return _staff(lambda held: held.shift(hit.event_id, place.position))
+        if place is None:
+            return "{}"
+        at = layout.cursor(place.position)
+        if at is None:
+            return "{}"
+        system = layout.systems[at.system]
+        y = found[3] + system.staff_tops[0] - layout.systems[start.system].staff_tops[0]
+        return _ghost(at.system, at.x, y, "", None)
+    if drop:
+        return _staff(lambda held: held.drag(hit.event_id, hit.note, steps, cross))
+    if start is None:
+        return "{}"
+    system = layout.systems[start.system]
+    numbers = system.staff_numbers or tuple(range(len(system.staff_tops)))
+    top = system.staff_tops[numbers.index(start.staff if cross is None else cross)]
+    event = next(e for e in opened.score.events() if e.id == hit.event_id)
+    staff = next(s for s in opened.score.staves if any(event in v.events for v in s.voices))
+    pitch = dragged_pitch(staff, event, event.notes[hit.note].pitch, steps)
+    box = layout.box_of(hit.event_id)
+    x = found[2] if box is None else (box.left + box.right) / 2
+    name, octave = note_name(pitch.midi)
+    return _ghost(start.system, x, top + 2 - landing / 2, f"{name}{octave}", pitch.midi)
+
+
+def _ghost(system: int, x: float, y: float, name: str, sound: int | None) -> str:
+    """Where a dragged note shows, on its sheet."""
+    assert _laid is not None
+    _layout, sheets = _laid
+    page = next(
+        number
+        for number, systems in enumerate(sheets.pages)
+        if any(item.index == system for item in systems)
+    )
+    shown = [page, _r(x + sheets.dx), _r(y + sheets.dy(page))]
+    return json.dumps({"ghost": shown, "name": name, "sound": sound}, ensure_ascii=False)
 
 
 def _on_layout(page: int, x: float, y: float) -> tuple[Layout, set[int], float, float] | None:

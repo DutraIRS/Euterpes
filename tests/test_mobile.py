@@ -336,6 +336,28 @@ def test_a_tap_far_from_the_music_writes_nothing(staff):
     assert not staff.done(mobile.staff_tap(0, x, y))["changed"]
 
 
+def test_the_move_tool_drags_a_note_up_and_along(staff):
+    assert staff.tool("move")["armed"] == "move"
+    (x, y), (_x, _y) = staff.spot(0), staff.spot(1)
+    held = json.loads(mobile.staff_drag(0, x, y, x, y - 1.0))  # two half spaces up
+    assert held["name"] == "E4" and held["sound"] == 64 and held["ghost"][0] == 0
+    moved = staff.done(mobile.staff_drag(0, x, y, x, y - 1.0, True))
+    assert moved["text"].startswith(r"\relative c' { e4") and moved["armed"] == "move"
+    (x, y), (to, _to_y) = staff.spot(1), staff.spot(3)
+    along = staff.done(mobile.staff_drag(0, x, y, to, y, True))
+    assert along["changed"] and along["chosen"]
+    assert not list(mobile._current().score.events())[1].notes  # a rest where it was
+
+
+def test_a_note_moved_with_its_selection_carries_it(staff):
+    staff.tap(0)
+    staff.tap(1, hold=True)
+    staff.tool("move")
+    x, y = staff.spot(0)
+    done = staff.done(mobile.staff_drag(0, x, y, x, y - 0.5, True))
+    assert "d4 e e f" in done["text"] and len(done["chosen"]) == 2
+
+
 def test_text_changed_elsewhere_forgets_the_selection(staff):
     staff.tap(0)
     mobile.set_text(r"\relative c' { c4 d }")

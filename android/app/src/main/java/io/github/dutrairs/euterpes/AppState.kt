@@ -2,6 +2,7 @@ package io.github.dutrairs.euterpes
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -797,6 +798,50 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** A box drawn on a sheet from one corner to the other. */
     fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
         staff { Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+
+    /** Where a note held by the Move tool would land: its sheet and the place on it. */
+    var ghost by mutableStateOf<Pair<Int, Offset>?>(null)
+        private set
+    private var asked: FloatArray? = null
+    private var dragging: Job? = null
+    private var named = ""
+
+    /** A note is being dragged on a sheet: show and name where it would land. */
+    fun staffDragged(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) {
+        asked = floatArrayOf(x1, y1, x2, y2)
+        if (dragging?.isActive == true) return // the latest is asked for once this one is back
+        dragging = scope.launch {
+            while (true) {
+                val at = asked ?: break
+                asked = null
+                val json = guarded {
+                    Core.call("staff_drag", page, at[0].toDouble(), at[1].toDouble(), at[2].toDouble(), at[3].toDouble())
+                } ?: break
+                val read = JSONObject(json)
+                val found = read.optJSONArray("ghost") ?: continue
+                ghost = found.getInt(0) to Offset(found.getDouble(1).toFloat(), found.getDouble(2).toFloat())
+                val name = read.getString("name")
+                if (name.isNotEmpty() && name != named) { // a step at a time, heard and named
+                    named = name
+                    flash(name)
+                    if (!read.isNull("sound")) sound(read.getInt("sound"))
+                }
+            }
+        }
+    }
+
+    /** The note is let go: it moves there. */
+    fun staffDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) {
+        dragCancelled()
+        staff { Core.call("staff_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble(), true) }
+    }
+
+    fun dragCancelled() {
+        dragging?.cancel()
+        asked = null
+        ghost = null
+        named = ""
+    }
 
     /** Do something with the staff's tools and show what came of it. */
     private fun staff(call: suspend () -> String) {

@@ -10,20 +10,34 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.editing import tools, writing
 from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.lilypond.commands import Outcome, each, once, run, run_between
-from euterpes.core.lilypond.note_edits import Clip, EditError, fill_rest, insert_after
-from euterpes.core.model import Event, EventKind
+from euterpes.core.lilypond.note_edits import (
+    Clip,
+    EditError,
+    fill_rest,
+    insert_after,
+    move,
+    move_in_time,
+    move_many,
+    move_to_staff,
+)
+from euterpes.core.model import Event, EventKind, Score
 
 NOTHING_ARMED = "Nothing armed: a tap selects"
 SPAN_LAST = "Now tap the note it ends on"
 NO_MUSIC = "Tap a note: there is no music there"
 CUT_SHORT = "Only the rest's own length fits there"
 EMPTY_STAFF = "Write the first note of a staff in the text"
+OWN_VOICE = "Drop the note on a note or rest of its own voice to move it in time"
+
+MOVE = "move"
+"""The Move tool's command: the only tool that drags a note."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +104,7 @@ class ArmedTools:
         if command == self.armed:
             self.stop()
             self._message = NOTHING_ARMED
-        elif command.startswith("value ") or tools.armable(command):
+        elif command == MOVE or command.startswith("value ") or tools.armable(command):
             self.armed, self._anchor = command, None
         else:
             self.command(command)
@@ -117,7 +131,7 @@ class ArmedTools:
                 self.chosen, self._note = [*self.chosen, event_id], note
             return
         self._hear(event, note)
-        if self.armed is None:
+        if self.armed in (None, MOVE):
             self.chosen, self._note = [event_id], note
         else:
             self._stamp(self.armed, event_id, note)
@@ -126,12 +140,12 @@ class ArmedTools:
         """A tap on the bare staff, or off the music (None)."""
         if self.armed is None:
             self.chosen = []
-        elif place is None:
+        elif place is None or self.armed == MOVE:
             return
         elif self.writes():
             self._write(place, Duration(int(self.armed.split()[1])))
         else:
-            here = writing.sounding_at(self._score(), place)
+            here = writing.sounding_at(self.score, place)
             if here is None:
                 self._message = NO_MUSIC
             else:
@@ -139,7 +153,7 @@ class ArmedTools:
 
     def sweep(self, ids: Sequence[int], extend: bool = False) -> None:
         """A box drawn over notes: an armed tool works on them all; at rest it selects."""
-        order = {e.id: (e.onset, e.id) for e in self._score().events()}
+        order = {e.id: (e.onset, e.id) for e in self.score.events()}
         found = sorted((i for i in ids if i in order), key=lambda i: order[i])
         armed = self.armed
         if armed is not None and found:
@@ -155,6 +169,52 @@ class ArmedTools:
         self._note = -1
         if found:
             self._message = f"{len(self.chosen)} selected"
+
+    # The Move tool ----------------------------------------------------------------------
+
+    @property
+    def score(self) -> Score:
+        """The score of the text opened, to find where a drag lands."""
+        assert self._document is not None, "open() comes first"
+        return self._document.score
+
+    def drag(self, event_id: int, note: int, steps: int, staff: int | None = None) -> None:
+        """A note let go after a drag up or down, or onto ``staff``.
+
+        A note of the selection carries the whole of it.
+        """
+        if self._event(event_id) is None:
+            return
+        if staff is not None:
+            self._make(move_to_staff, event_id, staff, steps)
+        elif not steps:
+            return
+        elif event_id in self.chosen and len(self.chosen) > 1:
+            try:
+                self._take(once(self._text, move_many, list(self.chosen), steps, keep=self.chosen))
+            except EditError as error:
+                self._message = str(error)
+        else:
+            self._make(move, event_id, note, steps)
+
+    def shift(self, event_id: int, position: Fraction) -> None:
+        """A note dragged sideways: onto the note or rest of its voice at that beat."""
+        score = self.score
+        home = writing.home_voice(score, event_id)
+        if home is None:
+            return
+        target = writing.beat_target(score, event_id, position)
+        if target is None:
+            self._message = OWN_VOICE
+            return
+        if target.id == event_id or not self._make(move_in_time, event_id, target.id):
+            return
+        after = self.score
+        if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):
+            events = after.staves[home[0]].voices[home[1]].events
+            landed = [e.id for e in events if e.onset == target.onset and e.notes]
+            if landed:
+                self.chosen = landed[:1]  # the moved note stays selected, where it went
 
     # The selection commands -------------------------------------------------------------
 
@@ -179,7 +239,7 @@ class ArmedTools:
         event = self._event(self.chosen[-1])
         if event is None:
             return
-        staff = next(s for s in self._score().staves for v in s.voices if event in v.events)
+        staff = next(s for s in self.score.staves for v in s.voices if event in v.events)
         pitch = writing.letter_pitch(staff, event, letter)
         duration = Duration(int(self.armed.split()[1])) if self.writes() else event.duration
         make = insert_after if event.kind is EventKind.NOTE else fill_rest
@@ -196,7 +256,7 @@ class ArmedTools:
                 self._message = SPAN_LAST
                 return
             anchor, self._anchor = self._anchor, None
-            self._span(command, run_between(self._score(), anchor, event_id))
+            self._span(command, run_between(self.score, anchor, event_id))
             return
         found = tools.click_edit(command, note)
         if found is not None:
@@ -209,7 +269,7 @@ class ArmedTools:
         self._make(make, ids, *arguments)
 
     def _write(self, place: Place, duration: Duration) -> None:
-        staves = self._score().staves
+        staves = self.score.staves
         if place.staff >= len(staves):
             return
         found = writing.writing_at(staves[place.staff], place, duration)
@@ -240,12 +300,8 @@ class ArmedTools:
         self._text = text
         self._document = parse(text)
 
-    def _score(self):
-        assert self._document is not None, "open() comes first"
-        return self._document.score
-
     def _event(self, event_id: int) -> Event | None:
-        return next((e for e in self._score().events() if e.id == event_id), None)
+        return next((e for e in self.score.events() if e.id == event_id), None)
 
     def _hear(self, event: Event, note: int) -> None:
         if event.notes and 0 <= note < len(event.notes):

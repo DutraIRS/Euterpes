@@ -6,16 +6,10 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF
 
+from euterpes.core.editing import writing
 from euterpes.core.engraving import Layout
-from euterpes.core.engraving.notation import MIDDLE_LINE, TOP_LINE
-from euterpes.core.model import GroupKind, Score
+from euterpes.core.model import Score
 from euterpes.ui.score_panes import Pane
-
-LEDGER_REACH = 14
-"""How far from the middle line a dragged note may go, in half spaces: five ledger lines."""
-
-SHIFT_MINIMUM = 1.5
-"""How far sideways, in staff spaces, a drag must go to move a note to another beat."""
 
 
 @dataclass(eq=False)
@@ -48,9 +42,8 @@ class NoteDrag:
         """
         if self.steps or self.cross is not None:
             return False
-        across = end.x() - self.start_x
-        down = end.y() - self.start_y
-        return abs(across) >= SHIFT_MINIMUM * zoom and abs(across) >= 2 * abs(down)
+        across = (end.x() - self.start_x) / zoom
+        return writing.goes_sideways(across, (end.y() - self.start_y) / zoom)
 
 
 def drag_target(
@@ -60,43 +53,18 @@ def drag_target(
     steps: int,
     selected: frozenset[int],
 ) -> tuple[int | None, int]:
-    """Where a dragged note lands: the other staff of its instrument or None, and its steps.
-
-    The pitch follows the mouse a step at a time. Once another staff under the same brace
-    (a piano's two hands) shows that pitch with fewer ledger lines than the note's own, the
-    note goes there, as written music would have it. No staff takes it further than five
-    ledger lines. Several notes dragged together stay on their staves.
+    """Where a dragged note lands, as :func:`euterpes.core.editing.writing.drag_target` says.
 
     ``drag.landing`` is set to where the note would stand on the staff it goes to.
     """
-    event = next((e for e in score.events() if e.id == drag.event_id), None)
-    if event is None or drag.note is None or drag.note >= len(event.notes):
+    if drag.note is None:
         return None, steps
-    if drag.event_id in selected and len(selected) > 1:
-        return None, steps
-    staves = {staff.number: staff for staff in score.staves}
-    if drag.staff not in staves:
-        return None, steps
-    target = event.notes[drag.note].pitch.diatonic + steps
-
-    def middle(number: int) -> int:
-        return MIDDLE_LINE[staves[number].clef_at(event.onset)]
-
-    def ledgers(number: int) -> int:
-        return max(abs(target - middle(number)) - TOP_LINE, 0)
-
-    family = _braced_with(score, layout, drag.staff, drag.system)
-    best = min(family, key=lambda number: (ledgers(number), number != drag.staff))
-    position = target - middle(best)
-    reached = min(max(position, -LEDGER_REACH), LEDGER_REACH)
-    drag.landing = reached
-    return (best if best != drag.staff else None), steps + reached - position
-
-
-def _braced_with(score: Score, layout: Layout, staff: int, system: int) -> list[int]:
-    """The staves of the line under the same brace as ``staff``; itself when unbraced."""
-    shown = layout.systems[system].staff_numbers if 0 <= system < len(layout.systems) else ()
-    for group in score.groups:
-        if group.kind is GroupKind.BRACE and staff in group.staves:
-            return [number for number in group.staves if number in shown] or [staff]
-    return [staff]
+    cross, steps, drag.landing = writing.drag_target(
+        score,
+        layout,
+        (drag.event_id, drag.note),
+        (drag.staff, drag.system),
+        steps,
+        selected,
+    )
+    return cross, steps

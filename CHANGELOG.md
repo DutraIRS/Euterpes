@@ -14,7 +14,7 @@ All notable changes to Euterpes are documented here. The format follows
   length bars, effects and cursor styles. Runs can be recorded, watched and heard again, and
   exported as WAV.
 - **Android:** write notes by tapping the staff, choose several notes (press and hold, or hold
-  and drag a box), and delete them.
+  and drag a box), and delete them. The Move tool drags notes to another pitch, beat or staff.
 
 ### Changed
 

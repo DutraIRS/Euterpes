@@ -135,6 +135,13 @@ class ScoreViewState {
     fun pageAt(sheets: Sheets, y: Float): Int? =
         ((y + scrollY - gap) / (sheetHeight(sheets) + gap)).toInt().takeIf { it in sheets.pages.indices }
 
+    /** Whether a point of the view is on a note, within a finger's reach. */
+    fun onNote(sheets: Sheets, at: Offset): Boolean {
+        val page = pageAt(sheets, at.y) ?: return false
+        val point = onSheet(sheets, page, at)
+        return sheets.noteAt(page, point.x, point.y) != null
+    }
+
     /** A point of the view on a sheet, in its staff spaces. */
     fun onSheet(sheets: Sheets, page: Int, at: Offset) =
         Offset((at.x - sheetLeft(sheets)) / zoom, (at.y - sheetTop(sheets, page)) / zoom)
@@ -381,10 +388,15 @@ fun ScoreView(
                         }
                         .scrollable(vertical, Orientation.Vertical)
                         .scrollable(horizontal, Orientation.Horizontal)
+                        // With the Move tool, a drag that begins on a note moves it, not the page.
+                        .pointerInput(sheets, editing) { moveNotes(state, view, sheets) }
                         // Last, so that once a press is held the drag is this one's, not a scroll.
                         .pointerInput(sheets, editing) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = { box = it to it },
+                                onDragStart = {
+                                    val moves = state.armed == MOVE && sheets != null && view.onNote(sheets, it)
+                                    box = if (moves) null else it to it
+                                },
                                 onDrag = { change, _ ->
                                     change.consume()
                                     box = box?.let { it.first to change.position }
@@ -424,6 +436,17 @@ fun ScoreView(
                     ?: state.chosen.associateWith { inks.chosen }
                 drawSheets(painter, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
                 overlay?.over?.invoke(this, view, sheets)
+                state.ghost?.let { (page, at) ->
+                    if (page in sheets.pages.indices) {
+                        val z = view.zoom
+                        val centre = Offset(view.sheetLeft(sheets) + at.x * z, view.sheetTop(sheets, page) + at.y * z)
+                        drawOval(
+                            Color(inks.chosen).copy(alpha = 0.6f),
+                            Offset(centre.x - 0.65f * z, centre.y - 0.5f * z),
+                            Size(1.3f * z, z),
+                        )
+                    }
+                }
                 box?.let { (from, to) ->
                     val corner = Offset(min(from.x, to.x), min(from.y, to.y))
                     val area = Size(abs(to.x - from.x), abs(to.y - from.y))
@@ -493,6 +516,50 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.roam(
                 }
             }
         }
+    }
+}
+
+/** The Move tool's command, as the core arms it. */
+const val MOVE = "move"
+
+/**
+ * With the Move tool armed, a finger put on a note and dragged takes the note along; anywhere
+ * else, and for a tap, the page behaves as it does without it. A second finger calls it off.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveNotes(
+    state: AppState,
+    view: ScoreViewState,
+    sheets: Sheets?,
+) {
+    if (sheets == null) return
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        if (state.armed != MOVE || !view.onNote(sheets, down.position)) return@awaitEachGesture
+        val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
+        val from = view.onSheet(sheets, page, down.position)
+        var moved = false
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.changes.count { it.pressed } > 1) {
+                state.dragCancelled()
+                return@awaitEachGesture
+            }
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            moved = moved || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+            val to = view.onSheet(sheets, page, change.position)
+            if (!change.pressed) {
+                if (moved) {
+                    change.consume()
+                    state.staffDropped(page, from.x, from.y, to.x, to.y)
+                }
+                return@awaitEachGesture
+            }
+            if (moved) {
+                change.consume()
+                state.staffDragged(page, from.x, from.y, to.x, to.y)
+            }
+        }
+        state.dragCancelled()
     }
 }
 

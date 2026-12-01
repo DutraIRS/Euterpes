@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from euterpes.core.editing.writing import (
     Writing,
+    beat_target,
     dragged_pitch,
+    home_voice,
     letter_pitch,
     sounding_at,
     writing_at,
@@ -19,4 +21,13 @@ def shown(pitch: Pitch) -> str:
     return names.display(f"{STEP_NAMES[pitch.step]}{signs[pitch.alter]}{pitch.octave}")
 
 
-__all__ = ["Writing", "dragged_pitch", "letter_pitch", "shown", "sounding_at", "writing_at"]
+__all__ = [
+    "Writing",
+    "beat_target",
+    "dragged_pitch",
+    "home_voice",
+    "letter_pitch",
+    "shown",
+    "sounding_at",
+    "writing_at",
+]

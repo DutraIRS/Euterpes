@@ -1140,19 +1140,19 @@
   "plural": null,
   "where": [
    "euterpes/core/lilypond/commands.py:202",
-   "euterpes/ui/staff_editor.py:505"
+   "euterpes/ui/staff_editor.py:502"
   ]
  },
  "Click a note first: pasted notes go after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:619"
+   "euterpes/ui/staff_editor.py:616"
   ]
  },
  "Click a note first; new notes are written after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:657"
+   "euterpes/ui/staff_editor.py:654"
   ]
  },
  "Click a note in the score: its text lights up in the editor.": {
@@ -1176,7 +1176,7 @@
  "Click a note: there is no music there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:695"
+   "euterpes/ui/staff_editor.py:692"
   ]
  },
  "Click any notehead in the score on the right.": {
@@ -1302,7 +1302,7 @@
  "Copied {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:615"
+   "euterpes/ui/staff_editor.py:612"
   ]
  },
  "Copies the report and opens an empty issue form to paste it into": {
@@ -1812,7 +1812,7 @@
  "Drop it on a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:716"
+   "euterpes/ui/staff_editor.py:713"
   ]
  },
  "Drop the note on a note or a rest": {
@@ -1830,7 +1830,7 @@
  "Drop the note on a note or rest of its own voice to move it in time": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:403"
+   "euterpes/ui/staff_editor.py:400"
   ]
  },
  "Drop the note on another beat": {
@@ -1903,7 +1903,7 @@
  "Edit: a click selects; E returns to Read": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:516"
+   "euterpes/ui/staff_editor.py:513"
   ]
  },
  "Effect colours": {
@@ -3578,8 +3578,8 @@
  "Nothing armed: a click selects; click a tool to arm it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:203",
-   "euterpes/ui/staff_editor.py:478"
+   "euterpes/ui/staff_editor.py:211",
+   "euterpes/ui/staff_editor.py:475"
   ]
  },
  "Nothing was played. Press Start to try again.": {
@@ -3591,7 +3591,7 @@
  "Now click the note it ends on (Esc to cancel)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:263"
+   "euterpes/ui/staff_editor.py:271"
   ]
  },
  "Octave": {
@@ -3726,7 +3726,7 @@
  "Only the rest's own length fits there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:732"
+   "euterpes/ui/staff_editor.py:729"
   ]
  },
  "Open a score": {
@@ -4133,8 +4133,8 @@
  "Press E to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:469",
-   "euterpes/ui/staff_editor.py:740"
+   "euterpes/ui/staff_editor.py:466",
+   "euterpes/ui/staff_editor.py:737"
   ]
  },
  "Press Play and let the old song sound, just to hear the strings again.": {
@@ -4236,7 +4236,7 @@
  "Read: a click sets where Play starts; E edits": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:514"
+   "euterpes/ui/staff_editor.py:511"
   ]
  },
  "Reading printed music and recordings is experimental: check the result.": {
@@ -4698,7 +4698,7 @@
  "Select some notes first, or transpose the whole score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:626"
+   "euterpes/ui/staff_editor.py:623"
   ]
  },
  "Select the notes to repeat first": {
@@ -5165,8 +5165,8 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:216",
-   "euterpes/ui/staff_editor.py:743"
+   "euterpes/ui/staff_editor.py:224",
+   "euterpes/ui/staff_editor.py:740"
   ]
  },
  "Stop the import": {
@@ -6695,7 +6695,7 @@
  "Write the first note of a staff in the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:728"
+   "euterpes/ui/staff_editor.py:725"
   ]
  },
  "Write this instrument's name, sound, clef and transposition on the staff": {
@@ -6828,7 +6828,7 @@
  "{count} selected": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:371"
+   "euterpes/ui/staff_editor.py:379"
   ]
  },
  "{date}: {minutes} min, {share} in tune, {drift}": {

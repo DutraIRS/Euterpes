@@ -28,6 +28,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). The commands for what is chosen never arm: Cut, Copy, Paste, Delete and
   Duplicate, Pitch (up or down a step or an octave), *Add a note* (C to B) and the repeats.
+- **Move:** the hand of the Write tab arms, and a finger put on a note drags it: up or down for
+  its pitch (named as it goes), sideways for its beat in its own voice, or onto the other staff
+  of a piano. A note of the selection carries the whole selection. Dragging elsewhere still
+  moves the page.
 - The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
   whatever the tab. The text panel is editable too: the score follows once typing pauses.
 - **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for

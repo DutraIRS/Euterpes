@@ -302,6 +302,9 @@ private fun BigButton(
  */
 @Composable
 private fun WriteTab(state: AppState) {
+    Group(stringResource(R.string.group_mouse)) {
+        BigButton("hand", stringResource(R.string.move_tool), { state.command(MOVE) }, checked = state.armed == MOVE)
+    }
     state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
     Group(stringResource(R.string.group_pitch)) {
         Column {
@@ -360,6 +363,7 @@ private fun HintLine(state: AppState) {
     // Words, a tempo or a key asked for are armed as "text dolce": named by what was written.
     val name = symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (") ?: armed
     val hint = when {
+        armed == MOVE -> stringResource(R.string.armed_move)
         state.waiting -> stringResource(R.string.span_last)
         armed.startsWith("value ") -> stringResource(R.string.armed_value, name)
         armed.substringBefore(' ') in SPAN_WORDS -> stringResource(R.string.armed_span, name)

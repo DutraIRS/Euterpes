@@ -71,7 +71,8 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [x] The Tuner and the Metronome as the desktop's, together on a Tools page.
   - [x] Adding and changing instruments, on an Instruments tab in place of the Composition page.
   - [x] The desktop's staff tools by touch: arm then apply, writing notes, choosing several.
-  - [ ] Editing by touch: moving notes, bar tools, lyrics, chords and titles.
+  - [x] Moving notes by dragging them, with the Move tool.
+  - [ ] Editing by touch: bar tools, lyrics, chords and titles.
   - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
   - [x] The Library as the desktop's: search, preview, categories and adding files.
   - [ ] Scroll and follow views.

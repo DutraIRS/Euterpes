@@ -353,4 +353,7 @@
     <string name="armed_value">%1$s: tap a place to write, or a note to change its length</string>
     <string name="armed_span">%1$s: tap the note it starts on, then the one it ends on</string>
     <string name="armed_tool">%1$s: tap notes to apply</string>
+    <string name="group_mouse">Mouse</string>
+    <string name="move_tool">Move</string>
+    <string name="armed_move">Move: drag a note up or down for its pitch, sideways for its beat</string>
 </resources>

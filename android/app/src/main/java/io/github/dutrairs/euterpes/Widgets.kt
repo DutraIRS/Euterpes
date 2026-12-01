@@ -80,6 +80,7 @@ fun iconOf(name: String): Int = when (name) {
     "scroll" -> R.drawable.ic_scroll
     "follow" -> R.drawable.ic_follow
     "transpose" -> R.drawable.ic_transpose
+    "hand" -> R.drawable.ic_hand
     "lyrics" -> R.drawable.ic_lyrics
     "more" -> R.drawable.ic_more
     "menu" -> R.drawable.ic_menu
