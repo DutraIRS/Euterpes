@@ -171,7 +171,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
         1 -> captions("marks")
         2 -> captions("score")
         3 -> emptyList()
-        else -> listOf(R.string.group_zoom, R.string.group_show, R.string.group_pages, R.string.group_text)
+        else -> listOf(R.string.group_zoom, R.string.group_show, R.string.group_text)
             .map { stringResource(it) }
     }
 }
@@ -723,20 +723,16 @@ private fun ViewTab(state: AppState) {
         BigButton("pages", stringResource(R.string.show_pages), { state.showAs(PAGES) }, checked = shown == PAGES)
         BigButton("scroll", stringResource(R.string.show_scroll), { state.showAs(SCROLL) }, checked = shown == SCROLL)
         BigButton("follow", stringResource(R.string.show_follow), { state.showAs(FOLLOW) }, checked = shown == FOLLOW)
-    }
-    if (state.options.view == PAGES) { // turning pages belongs to pages alone
-        Group(stringResource(R.string.group_pages)) {
-            BigButton(
-                "back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = sheets != null, width = 44.dp,
-            )
-            Text(
-                if (sheets == null) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
-                Modifier.padding(horizontal = 6.dp),
-                color = colours.text,
-                fontSize = 14.sp,
-            )
-            BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = sheets != null, width = 44.dp)
-        }
+        // Turning pages belongs to pages alone: greyed in the other views.
+        val turning = sheets != null && shown == PAGES
+        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
+        Text(
+            if (sheets == null || shown != PAGES) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
+            Modifier.padding(horizontal = 6.dp),
+            color = colours.text,
+            fontSize = 14.sp,
+        )
+        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
     }
     Group(stringResource(R.string.group_text)) {
         Box(Modifier.questTarget(state, "text_button")) {
