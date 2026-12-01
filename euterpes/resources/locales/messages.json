@@ -374,7 +374,7 @@
  "A pickup bar is only read at the start of the piece": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:596"
+   "euterpes/core/lilypond/interpreter.py:611"
   ]
  },
  "A pitch can only be added to a written note or chord": {
@@ -777,7 +777,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:860"
+   "euterpes/core/lilypond/interpreter.py:874"
   ]
  },
  "Bar of beats": {
@@ -3604,7 +3604,7 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:757"
+   "euterpes/core/lilypond/interpreter.py:771"
   ]
  },
  "Off": {
@@ -4194,7 +4194,7 @@
  "q has no chord before it to repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:615"
+   "euterpes/core/lilypond/interpreter.py:630"
   ]
  },
  "Quarter note (3)": {
@@ -6016,7 +6016,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:705"
+   "euterpes/core/lilypond/interpreter.py:719"
   ]
  },
  "There is nothing copied to paste": {
@@ -6034,7 +6034,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:688"
+   "euterpes/core/lilypond/interpreter.py:702"
   ]
  },
  "These notes already stand under an octave sign": {
@@ -6281,7 +6281,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:765"
+   "euterpes/core/lilypond/interpreter.py:779"
   ]
  },
  "Tre corde: lift the soft pedal": {
