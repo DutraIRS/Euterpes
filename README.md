@@ -2,7 +2,7 @@
 
 **Write, hear and practice music.** Euterpes is a free score editor for Windows and Linux. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
-> Beta software. It works, but there is no stable release yet. Keep a copy of scores you care about.
+> Beta software: it works, but expect rough edges. Keep a copy of scores you care about.
 
 - [Project website](https://dutrairs.github.io/Euterpes/)
 - [Documentation](https://dutrairs.github.io/Euterpes/docs/) ([tutorial: your first 30 minutes](docs/tutorial.md))
@@ -16,14 +16,14 @@
 - **Hear.** A built-in synthesiser (or your own SoundFont), a metronome with a swinging pendulum, count-in and tempo from 25 to 400 per cent.
 - **Practice.** Play your part on a MIDI keyboard, the on-screen keys or a microphone. *Wait for me* or *Keep tempo*; delay calibration; loop with a tempo ramp; a shadow of what you played; and suggestions for what to practice next. See [Practicing](docs/practice.md).
 - **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
-- **Keep.** A library of pieces, with six to try.
+- **Keep.** A library of pieces, with eight to start with.
 - **Compose.** Add staves for fourteen instruments and check their range.
 - **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the Audiveris that comes with it (experimental). Or play a piece in and get the score.
 - **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.
 - **Script.** `euterpes-cli` checks, converts, exports and renders without a window.
-- Five themes, an adventure that teaches the program (*Orpheus' Journey*), and ten languages of documentation.
+- Six themes, an adventure that teaches the program (*Orpheus' Journey*), and an interface and documentation in eleven languages.
 
-Nothing leaves your computer except one optional update check. The microphone is never recorded. See [Privacy](PRIVACY.md).
+Your scores stay on your computer. Euterpes uses the network only for an optional update check and for the soundfonts you ask it to download. See [Privacy](PRIVACY.md).
 
 ## Install
 
@@ -32,7 +32,8 @@ From the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest):
 - **Windows** 10 or later, 64-bit: **Euterpes-Setup.exe**, or the portable zip.
 - **Linux**, 64-bit: **Euterpes-Linux-amd64.deb** for Debian, Ubuntu and their relatives
   (`sudo apt install ./Euterpes-Linux-amd64.deb`), or the portable **Euterpes-Linux-x86_64.tar.gz**
-  (unpack it and run `Euterpes/Euterpes`), or the AppImage. Tested on Debian 13; Ubuntu 24.04 or
+  (unpack it and run `Euterpes/Euterpes`), or the Flatpak bundle
+  (`flatpak install --user ./Euterpes-Linux-x86_64.flatpak`). Tested on Debian 13; Ubuntu 24.04 or
   newer and other distributions with glibc 2.39 or newer should work. Sound needs PortAudio
   (`libportaudio2`), which the .deb installs.
 

@@ -112,7 +112,7 @@
   "faq_q1": "Ai-je besoin de LilyPond ?",
   "faq_a1": "Non. Euterpes lit et joue vos partitions tout seul. LilyPond est facultatif et fournit des pages gravées en PDF et PNG.",
   "faq_q2": "Est-il prêt pour un usage quotidien ?",
-  "faq_a2": "Pas encore. Euterpes est en pré-alpha : attendez-vous à quelques imperfections et faites des sauvegardes.",
+  "faq_a2": "Pas encore. Euterpes est en bêta : attendez-vous à quelques imperfections et faites des sauvegardes.",
   "faq_q3": "Combien ça coûte ?",
   "faq_a3": "Rien. C’est dans le domaine public ; un don aide seulement à poursuivre le travail.",
   "faq_more": "Lire toute la FAQ",

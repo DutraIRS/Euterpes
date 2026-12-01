@@ -114,7 +114,7 @@
   "faq_q1": "Do I need LilyPond?",
   "faq_a1": "No. Euterpes reads and plays your scores by itself. LilyPond is optional, and gives you engraved PDF and PNG pages.",
   "faq_q2": "Is it ready for everyday use?",
-  "faq_a2": "Not yet. Euterpes is pre-alpha, so expect rough edges and keep backups.",
+  "faq_a2": "Not yet. Euterpes is in beta, so expect rough edges and keep backups.",
   "faq_q3": "What does it cost?",
   "faq_a3": "Nothing. It is public domain; a donation only helps the work go on.",
   "faq_more": "Read the whole FAQ",

@@ -234,7 +234,7 @@ def _lyrics(painter: QPainter, size: int) -> None:
 
 
 def _chord(painter: QPainter, size: int) -> None:
-    """The Chord tool: 'Am7' icon (ROADMAP.md)."""
+    """The Chord tool: 'Am7' icon."""
     font = QFont()
     font.setFamilies(
         [

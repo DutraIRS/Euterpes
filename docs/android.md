@@ -73,8 +73,7 @@ Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing 
 once, Practice, Composition, the desktop's
 soundfonts (playback uses Android's General MIDI synthesiser), MP3, the tuner's
 chart and session summary, import, scroll and follow modes, translations, and a phone
-on its side laid out for landscape
-(see [phones](../android/PHONES.md)).
+on its side laid out for landscape.
 
 ## Building
 

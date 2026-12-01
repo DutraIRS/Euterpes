@@ -1,4 +1,4 @@
-# Test the MSIX package on this machine, end to end (roadmap F4).
+# Test the MSIX package on this machine, end to end.
 #
 # Installs dist\msix\Euterpes-<version>.msix (built with make_msix.ps1 -Sign) for the current
 # user, checks its Start menu entry and logos, runs the packaged program's self-test through its

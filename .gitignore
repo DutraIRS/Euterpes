@@ -16,9 +16,6 @@ dist/
 *.msix
 *.part
 
-# What tools/platform_checks.py writes on each system
-/platform-check/
-
 # Tests, coverage and caches
 .pytest_cache/
 .hypothesis/
@@ -41,17 +38,7 @@ venv/
 # Logs
 *.log
 
-# Local assistant settings and notes, never published
-.claude/
-CLAUDE.md
-PLAN.md
-
-# Local plans and scratch
-.hermes/
-.probe/
-
-
-# The Android app's build output and machine settings, left behind when switching from android-port
+# The Android app's build output and machine settings
 android/.gradle/
 android/.kotlin/
 android/build/

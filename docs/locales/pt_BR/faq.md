@@ -6,7 +6,7 @@ Sim. É gratuito e de código aberto, colocado em domínio público sob a [Unlic
 
 ### Está pronto para o uso diário?
 
-É software pré-alfa. Funciona e seus testes são rigorosos, mas ainda não há uma versão estável. Guarde uma cópia das partituras importantes.
+É software beta. Funciona e seus testes são rigorosos, mas ainda não há uma versão estável. Guarde uma cópia das partituras importantes.
 
 ### Precisa de internet?
 

@@ -21,7 +21,7 @@ Geprüft mit einem tabletgroßen Emulator (1280 × 800 dp, Querformat), hell und
 - **Symbol** adaptiv, aus `tools/lyre.svg` über `tools/make_icon.py`; Launcher und Designs passen die Form bzw. Färbung an.
 - **Handys**: unter 600 dp Breite oder 480 dp Höhe wechseln sofort beim Drehen/Entfalten die Layouts. Schreiben, Üben, Komposition, Bibliothek und Optionen (`≡`) liegen unten; Stimmgerät und Metronom öffnen aus der Steuerleiste. Eine schmale obere Leiste enthält Seitentitel, Bearbeiten, Rückgängig, Wiederholen, Text und Dateibefehle. Ribbon-Tabs liegen am Fuß von Schreiben und öffnen Gruppen über der weiterhin sichtbaren Partitur; Text kann die Partitur ersetzen. Partituren werden auf 100-mm-Papier gesetzt und fließen neu. Wiedergabe, Stopp, Position, Stimmgerät, Metronom, Tempo, Mikrofon und Klang bleiben sichtbar; Bibliotheksdetails stehen unter dem Baum, Metronom-/Stimmgerät-Bedienung bricht um.
 
-Noch nicht auf Android: Gesangstext und Titel im Ribbon, Notenziehen, Mehrfachauswahl, Üben, Komposition, Desktop-Soundfonts (Androids General-MIDI-Synth wird verwendet), MP3, Stimmverlaufsdiagramm und Sitzungsübersicht, Import, Rollen-/Folgemodi, Übersetzungen und Querformat-Handylayout (siehe [Handys](../android/PHONES.md)).
+Noch nicht auf Android: Gesangstext und Titel im Ribbon, Notenziehen, Mehrfachauswahl, Üben, Komposition, Desktop-Soundfonts (Androids General-MIDI-Synth wird verwendet), MP3, Stimmverlaufsdiagramm und Sitzungsübersicht, Import, Rollen-/Folgemodi, Übersetzungen und Querformat-Handylayout.
 
 ## Bauen
 

@@ -33,7 +33,6 @@ from euterpes import APP_NAME, REPO_URL, __version__  # noqa: E402
 from tools.website import (  # noqa: E402
     ENGLISH,
     LANGS,
-    NOT_PAGES,
     PAGES,
     Doc,
     absolute,
@@ -75,7 +74,7 @@ def stems_in(folder: str) -> set[str]:
     directory = source_dir(folder)
     if not directory.is_dir():
         return set()
-    return {p.stem for p in directory.glob("*.md") if p.stem not in NOT_PAGES}
+    return {p.stem for p in directory.glob("*.md")}
 
 
 def first_heading(text: str, default: str) -> str:

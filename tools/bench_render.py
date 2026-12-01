@@ -1,4 +1,4 @@
-"""Benchmark rendering performance of score playback (ROADMAP PL1, ADR 8).
+"""Benchmark rendering performance of score playback (ADR 8).
 
 Measures how long it takes to turn scores into audio for the golden library pieces,
 both with the built-in synthesiser and optional SoundFont files.

@@ -73,8 +73,7 @@ Todavía no en Android: letras y títulos de la cinta, arrastrar notas, elegir v
 una vez, Práctica, Composición, el escritorio
 fuentes de sonido (la reproducción usa el sintetizador General MIDI de Android), MP3, el afinador
 resumen de gráficos y sesiones, modos de importación, desplazamiento y seguimiento, traducciones y un teléfono
-en su lado dispuesto para el paisaje
-(ver [teléfonos](../../../android/PHONES.md)).
+en su lado dispuesto para el paisaje.
 
 ## Edificio
 

@@ -4,10 +4,10 @@ Status: accepted, 2026-11-23.
 
 ## Context
 
-PLAN.md section 5.11 planned the Android port on `pyside6-android-deploy` with a new Qt Quick
-interface. That tool runs only on a Linux or macOS host; Euterpes is built on Windows, with no
-WSL distribution. The user's other program, ZettelApp, already ships on Android another way, with
-the same layering as Euterpes: a pure-Python core under a desktop interface.
+The first plan for the Android port was `pyside6-android-deploy` with a new Qt Quick interface.
+That tool runs only on a Linux or macOS host, and Euterpes is developed on Windows. ZettelApp, by
+the same author, already ships on Android another way, with the same layering as Euterpes: a
+pure-Python core under a desktop interface.
 
 ## Decision
 

@@ -2,7 +2,7 @@
 
 Euterpes es un programa gratuito para Windows que permite escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond. Puedes editar ese texto o hacer clic y arrastrar en el pentagrama; ambas acciones modifican el mismo texto.
 
-Euterpes es un software pre-alfa. Funciona, pero tenga en cuenta las asperezas y guarde una copia de las partituras que le interesen.
+Euterpes es un software beta. Funciona, pero tenga en cuenta las asperezas y guarde una copia de las partituras que le interesen.
 
 ![La página de escritura: el texto de la partitura al lado del pentagrama](../../../website/assets/screenshots/write-light.png)
 

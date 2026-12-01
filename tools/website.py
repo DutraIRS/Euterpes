@@ -49,8 +49,6 @@ PAGES = [
     ("architecture", "Architecture"),
     ("development", "Development"),
 ]
-NOT_PAGES = {"tutorial-images"}
-"""Files in docs/ that are notes for the project, not pages of the site."""
 TUTORIAL_STEMS = ("tutorial", "getting-started", "index")
 
 CSP = (

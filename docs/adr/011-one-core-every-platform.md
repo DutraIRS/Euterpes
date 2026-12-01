@@ -1,14 +1,14 @@
 # ADR 11: One core, every platform
 
-Status: **accepted** as a direction (2026-11-26); the audit it asks for is ROADMAP item AN2.
+Status: **accepted** as a direction (2026-11-26).
 Amends ADR 7 (`007-android-with-chaquopy.md`, which exists only on the `android-port` branch until it merges).
 
 ## Context
 
 ADR 7 shares the Python core with the Android app but keeps the sound and the pitch tracker in Kotlin, and
 says "numpy is not used on Android yet". That was a stopgap, and it has grown: the WAV synthesiser and the
-tuner's YIN tracker already exist twice, and the soundfont renderer (C19) was about to be a third.
-Every duplicate is a bug waiting to diverge. The user's rule: Android reuses as much code as possible, and the
+tuner's YIN tracker already exist twice, and the soundfont renderer was about to be a third.
+Every duplicate is a bug waiting to diverge. The rule: Android reuses as much code as possible, and the
 backbone features are platform independent and reusable across the board.
 
 ## Decision
@@ -30,14 +30,14 @@ backbone features are platform independent and reusable across the board.
 
 | Kotlin implementation today | Why | Parity test | Verdict |
 |---|---|---|---|
-| WAV additive synthesiser | Android has no numpy yet | none | to replace with the shared engine (AN2) |
+| WAV additive synthesiser | Android has no numpy yet | none | to replace with the shared engine  |
 | YIN tracker (`YinTrackerTest`) | real-time microphone | Kotlin test only | to audit: call the Python one |
 | Drawing the display list on a Canvas | the toolkit differs | n/a | stays (drawing is the platform's) |
-| Soundfont renderer (C19, planned) | system synthesiser has none | none | **do not build**; ADR 8 |
+| Soundfont renderer (planned) | system synthesiser has none | none | **do not build**; ADR 8 |
 
 ## Consequences
 
 - Fewer lines to maintain and one behaviour to test; a fix lands everywhere.
-- The Android build grows by numpy's size (to be measured; part of spike PL1).
+- The Android build grows by numpy's size (to be measured).
 - The interface is still written twice (Qt Widgets, Compose); item 2 keeps both thin.
 - iOS is not covered; it would need the same adapters and a different embedding of Python.

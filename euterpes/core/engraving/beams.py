@@ -177,7 +177,7 @@ class BeamDrawer:
                 if not item.event.grace:
                     groups[(id(item.voice), depth, tuplet.id)].append(item)
         # Sorted by staff, voice, depth and tuplet, never by id(): an address would make the
-        # order, and so the display list, depend on what was allocated before (roadmap J5).
+        # order, and so the display list, depend on what was allocated before.
         seen = {key: order for order, key in enumerate(groups)}
 
         def stable(entry: tuple[tuple[int, int, int], list[Placed]]) -> tuple[int, ...]:

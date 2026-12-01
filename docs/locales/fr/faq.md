@@ -6,7 +6,7 @@ Oui. Il est gratuit et libre, placé dans le domaine public sous [l'Unlicense](h
 
 ### Est-il prêt pour un usage quotidien ?
 
-C'est un logiciel pré-alpha. Il fonctionne et ses tests sont approfondis, mais il n'y a pas encore de version stable. Gardez une copie des partitions qui comptent.
+C'est un logiciel bêta. Il fonctionne et ses tests sont approfondis, mais il n'y a pas encore de version stable. Gardez une copie des partitions qui comptent.
 
 ### Faut-il internet ?
 

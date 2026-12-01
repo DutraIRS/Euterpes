@@ -21,7 +21,7 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
 - **Icona adattiva** derivata da `tools/lyre.svg`: la forma è adattata al launcher e i temi ne colorano la lira.
 - **Telefoni**: app unica, interfaccia stretta sotto 600 dp di larghezza o 480 dp di altezza. Scrivi, Esercitati, Composizione, Biblioteca e Opzioni sono in fondo; Accordatore e Metronomo si aprono dalla barra. Una barra superiore contiene titolo, Modifica, Annulla, Ripeti, testo e file. Le schede di Scrivi aprono pannelli sopra la barra, lasciando visibili le note. Il testo sostituisce il rigo e la musica viene reimpaginata su carta larga 100 mm. Riproduzione, posizione, Accordatore, Metronomo, tempo, microfono e audio restano visibili. I dettagli della Biblioteca stanno sotto l'albero.
 
-Non ancora disponibili su Android: testo e titoli dalla barra, trascinamento e selezione multipla di note, Esercitati, Composizione, soundfont desktop (si usa General MIDI Android), MP3, grafico e riepilogo dell'accordatore, importazione, modalità di scorrimento/seguito, traduzioni e disposizione orizzontale del telefono. Vedi [telefoni](../android/PHONES.md).
+Non ancora disponibili su Android: testo e titoli dalla barra, trascinamento e selezione multipla di note, Esercitati, Composizione, soundfont desktop (si usa General MIDI Android), MP3, grafico e riepilogo dell'accordatore, importazione, modalità di scorrimento/seguito, traduzioni e disposizione orizzontale del telefono.
 
 ## Compilazione
 

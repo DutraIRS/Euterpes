@@ -2,7 +2,7 @@
 
 Euterpes est un programme gratuit pour Windows pour écrire, écouter et travailler la musique. Une partition est un simple fichier texte LilyPond. Vous pouvez modifier ce texte, ou cliquer et faire glisser sur la portée ; les deux changent le même texte.
 
-Euterpes est en pré-alpha. Il fonctionne, mais reste rugueux : gardez une copie des partitions qui comptent pour vous.
+Euterpes est en bêta. Il fonctionne, mais reste rugueux : gardez une copie des partitions qui comptent pour vous.
 
 ![La page Écrire : le texte de la partition à côté de la portée](../../../website/assets/screenshots/write-light.png)
 

@@ -209,7 +209,7 @@ def stick_swinging(shown):
 
 
 def test_a_swinging_stick_held_still_is_silent_until_let_go(page, qt):
-    """C14, the user's own path: press the swinging stick, drag, hold still, let go."""
+    """A person's own path: press the swinging stick, drag, hold still, let go."""
     shown, clock, player = page
     synth = player._synth.synth
     shown.set_on(True)

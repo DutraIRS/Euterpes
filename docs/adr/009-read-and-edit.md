@@ -14,7 +14,7 @@ The user needs four things from one score window: **(a)** just check the score; 
 middle and play from there; **(c)** annotate, edit notes, put marks, comments and chord symbols above the
 staff; **(d)** edit bars (add, copy, move, delete). The old Select and Write modes did not differ (every tool
 worked in both), and it was unclear whether to click the staff or the symbol first. Euterpes is for a music
-student who imports, annotates and practises a piece (ROADMAP).
+student who imports, annotates and practises a piece.
 
 ## Decision
 
@@ -64,9 +64,8 @@ Delete** and **Transpose** (the selection's transpose; key and general transpose
 They never arm and never stay pressed. They sit in their own **group above the ribbon**, apart from the
 tools, so the two models — *arm, then point* and *select, then command* — never mix. With nothing
 selected they are greyed with "Select notes first". Delete does exactly what §2's table says.
-The complete behaviour — the laws, the armed-lifecycle state table, the dispatch flowcharts and the
-span tool's two-click mode — is **UX-SPEC, "The decision flows"**, which wins wherever prose and code
-disagree about the tools.
+The code and its tests define the details: the life of an armed tool and the two-click mode of
+the span tools.
 
 **How you can tell.** Armed tools stay pressed and the pointer carries their miniature; selection
 commands are flat buttons that act at once. A **hint line under the ribbon** states what is in force:
@@ -136,7 +135,7 @@ not appear and the score is not cluttered with them.
 
 Each is one Undo (L5) and leaves the other bars' content alone.
 
-**Two Bar tools, side by side (decided 2026-11-27): "Bars, every staff" and "Bars, this staff".**
+**Two Bar tools, side by side: "Bars, every staff" and "Bars, this staff".**
 A checkbox is hidden state — the same click must not change meaning with an option somewhere else —
 so the scope is a tool you can see armed. **The bar sequence stays shared**: there are never different
 numbers of bars in different staves. A this-staff operation moves **only that staff's content**, and

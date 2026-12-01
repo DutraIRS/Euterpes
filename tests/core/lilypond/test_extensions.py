@@ -1,4 +1,4 @@
-r"""The parser reads what LilyPond accepts for extensions (ADR 10, ROADMAP SC1).
+r"""The parser reads what LilyPond accepts for extensions (ADR 10).
 
 Hyphenated ``\header`` names, no-op function calls with plain-string arguments at the top
 level, inside music and around music: read quietly, kept byte for byte.

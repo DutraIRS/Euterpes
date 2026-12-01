@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Email the maintainer through the GitHub profile of the repository owner, or open a private
+Contact the maintainer through the GitHub profile of the repository owner, or open a private
 security advisory at https://github.com/DutraIRS/Euterpes/security/advisories. Please do not
 open a public issue for a vulnerability. You will hear back within 14 days.
 
@@ -20,4 +20,4 @@ open a public issue for a vulnerability. You will hear back within 14 days.
 
 ## Supported versions
 
-None yet; the project is pre-alpha and only the development branch receives fixes.
+The latest release. Euterpes is beta software; fixes arrive in new releases.

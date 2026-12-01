@@ -73,7 +73,7 @@ novembro de 2026:
 Ainda não estão no Android: letras e títulos pela faixa, arrastar notas, selecionar várias notas de
 uma vez, Prática, Composição, soundfonts do desktop (a reprodução usa o sintetizador General MIDI do
 Android), MP3, gráfico e resumo do afinador, importação, modos de rolagem e acompanhamento,
-traduções e layout paisagem para telefone deitado (veja [telefones](../../../android/PHONES.md)).
+traduções e layout paisagem para telefone deitado.
 
 ## Compilar
 

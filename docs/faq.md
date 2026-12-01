@@ -6,7 +6,7 @@ Yes. It is free and open source, released into the public domain under [the Unli
 
 ### Is it ready for everyday use?
 
-It is pre-alpha software. It works, and its tests are thorough, but there is no stable release yet. Keep a copy of scores you care about.
+It is beta software. It works, and its tests are thorough, but there is no stable release yet. Keep a copy of scores you care about.
 
 ### Does it need the internet?
 

@@ -163,7 +163,7 @@ private fun Ribbon(state: AppState) {
         ) {
             Tabs.forEachIndexed { index, label -> RibbonTab(stringResource(label), state.ribbonTab == index) { state.ribbonTab = index } }
             Box(Modifier.weight(1f))
-            // Edit, Undo and Redo stay in sight on every tab (roadmap G20, as the desktop will
+            // Edit, Undo and Redo stay in sight on every tab (as the desktop will
             // have Undo and Redo). Out of Edit, the score is only read: it pans and zooms freely.
             ToolButton(
                 "write",

@@ -1,6 +1,6 @@
 # ADR 10: How Euterpes adds to the score text
 
-Status: **accepted** (2026-11-26, the user); the LilyPond side is **tested**; Euterpes' parser must now follow (ROADMAP SC1). Amends [ADR 6](006-score-format.md), which settled *what* goes in the
+Status: **accepted** (2026-11-26); tested with LilyPond and with Euterpes' parser. Amends [ADR 6](006-score-format.md), which settled *what* goes in the
 file; this settles *how* anything LilyPond lacks is written.
 
 ## Context
@@ -13,7 +13,7 @@ LilyPond fails Euterpes' own rule: it must read every construct **without LilyPo
 live engraver). ADR 6 also says library data stays outside the score; PLAN §3's "structured comment at the
 end of the file" contradicts it. ADR 6 is later and wins.
 
-For the student (ROADMAP), almost every annotation is already native LilyPond.
+For a student, almost every annotation is already native LilyPond.
 
 ## Decision
 
@@ -50,13 +50,12 @@ around music:
 
 So decisions 2 and 3 hold, and the control shows the self-contained block is *necessary*, not decoration.
 
-**Euterpes' own parser does not yet accept the file:** `euterpes-cli check` reports `Unexpected -` for hyphenated
-header names and `Unexpected "math"` for each call with a string argument, although `render` still plays all the
-notes (it is tolerant). Making it accept these quietly, and keep them verbatim, is ROADMAP SC1.
+**Euterpes' parser** reads the same constructs without complaint and keeps them as written
+(`tests/core/lilypond/test_extensions.py`).
 
 ## Consequences
 
 - No new file type and no parser for a second language.
-- Maths, tables and LaTeX (ROADMAP L, A13) stay deferred; if built, they follow items 3 to 5.
+- Maths, tables and LaTeX stay deferred; if built, they follow items 3 to 5.
 - Exporting to LaTeX is a separate, later back end reading Euterpes' own model, not LilyPond's AST.
-- LilyPond side proved (see *Tested*); Euterpes' parser must now accept the same file (ROADMAP SC1).
+- Proved with LilyPond (see *Tested*) and read by Euterpes' parser.

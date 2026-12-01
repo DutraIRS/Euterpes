@@ -33,14 +33,15 @@ The rules behind them:
 - A docstring on every public module, class and function (ruff `D`, Google style).
 - A complexity cap of 10 per function. If a function needs more, split it.
 - `mypy --strict` on `euterpes/core` and `euterpes/services`.
-- British spelling in interface text ("colour", "practice" the verb).
+- British spelling in interface text ("colour"), except "practice", spelled so as noun and verb.
 - Tests for everything in `core`, `dsp` and `services`; UI flows are tested offscreen.
 
 ## What is welcome
 
 - Fixes and tests around the LilyPond subset, the live engraver, timing and practice.
 - Corpus pieces for `tests/fixtures/` (public domain only, with source and licence noted).
-- Translations of the documentation (`docs/locales/<code>/`; missing pages fall back to English) and, as they arrive, of the program's interface.
+- Translations of the program (`euterpes/resources/locales/`) and of the documentation
+  (`docs/locales/<code>/`; missing pages fall back to English).
 - Documentation fixes. Keep claims to what the code and tests show.
 
 Ask before starting large work: open an issue first so efforts do not overlap.
