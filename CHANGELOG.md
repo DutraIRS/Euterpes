@@ -6,6 +6,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Android:** Practice, with the on-screen piano: your part, waiting for you or keeping tempo,
+  loops that speed up, marks on the score, results and what to practice next.
+
 ### Changed
 
 - **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as

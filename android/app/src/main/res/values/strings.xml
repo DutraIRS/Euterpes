@@ -196,7 +196,47 @@
     <string name="mic_failed">The microphone could not be opened</string>
 
     <!-- Pages still to come -->
-    <string name="practice_later">Practice comes to Android in a later version: play your part while Euterpes plays the rest, with marks for every note.</string>
+    <string name="practice_part">Part</string>
+    <string name="practice_input">Input</string>
+    <string name="practice_loop">Loop</string>
+    <string name="wait_for_me">Wait for me</string>
+    <string name="keep_tempo">Keep tempo</string>
+    <string name="input_keys">On-screen keys</string>
+    <string name="hear_my_part">Hear my part too</string>
+    <string name="sound_my_notes">Sound the notes I play</string>
+    <string name="any_octave">Any octave counts</string>
+    <string name="repeat_bars">Repeat bars</string>
+    <string name="from_bar">From bar</string>
+    <string name="to_bar">to</string>
+    <string name="start_slower">Start slower, then speed up</string>
+    <string name="begin_at">Begin at</string>
+    <string name="faster_by">Faster by</string>
+    <string name="each_time">each time</string>
+    <string name="less">Less</string>
+    <string name="more_of">More</string>
+    <string name="start_practicing">Start practicing</string>
+    <string name="restart">Restart</string>
+    <string name="piano">Piano</string>
+    <string name="octave_lower">Lower keys</string>
+    <string name="octave_higher">Higher keys</string>
+    <string name="tick_a_staff">Tick at least one staff as your part.</string>
+    <string name="how_it_went">How it went</string>
+    <string name="choose_and_start">Choose your part and press Start.</string>
+    <string name="found_notes">%1$d of %2$d notes · on time %3$d %%</string>
+    <string name="right">right</string>
+    <string name="early">early</string>
+    <string name="late">late</string>
+    <string name="wrong">wrong</string>
+    <string name="missed">missed</string>
+    <string name="last_right">Right</string>
+    <string name="last_early">Early by %1$d ms</string>
+    <string name="last_late">Late by %1$d ms</string>
+    <string name="last_wrong">Not that note</string>
+    <string name="last_missed">Missed a note</string>
+    <string name="practice_next">What to practice next</string>
+    <string name="no_suggestions">Keep practicing and suggestions will appear here.</string>
+    <string name="loop_these">Loop these bars</string>
+    <string name="forget_history">Forget my history</string>
 
     <!-- Options -->
     <string name="theme">Theme</string>

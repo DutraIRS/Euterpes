@@ -26,6 +26,7 @@ from euterpes.core.engraving import (
 from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.model import Section
 from euterpes.core.timing import Timeline
+from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
 
 
@@ -457,3 +458,74 @@ def test_saving_over_a_piece_drops_the_pdf_that_showed_it_as_it_was(home):
     assert (folder / "petzold-minuet-in-g.pdf").is_file()
     mobile.save_score(opened["text"] + "% changed\n")
     assert not (folder / "petzold-minuet-in-g.pdf").is_file()
+
+
+class _Clock:
+    def __init__(self):
+        self.time = 100.0
+
+    def now(self):
+        return self.time
+
+
+@pytest.fixture
+def practice(home, monkeypatch):
+    """A practice session on a clock the test moves, over two staves of one bar each."""
+    clock = _Clock()
+    session = app_practice.Session(home, clock)
+    monkeypatch.setattr(mobile, "_practice", session)
+    mobile.open_text(
+        r"<< \new Staff { \tempo 4 = 60 c'4 d' e' f' } \new Staff { \clef bass c1 } >>"
+    )
+    return clock
+
+
+def _run(**options):
+    chosen = {"staves": [0], "mode": "wait", **options}
+    return json.loads(mobile.practice_start(json.dumps(chosen)))
+
+
+def test_the_music_waits_for_each_note_and_judges_what_is_played(practice):
+    about = json.loads(mobile.practice_about())
+    assert about["parts"][1] == "Staff 2 (bass clef)" and about["first_bar"] == 1
+    state = _run()
+    assert state["active"] and state["waiting"] and state["hints"] == [60]
+    practice.time += 5  # the music has not moved on
+    state = json.loads(mobile.practice_tick())
+    assert state["position"] == 0 and state["waiting"]
+    state = json.loads(mobile.practice_tick("[[61, 90, 0]]"))
+    assert state["last"][0] == "wrong"
+    for pitch in (60, 62, 64, 65):
+        practice.time += 1.1
+        state = json.loads(mobile.practice_tick(f"[[{pitch}, 90, 0]]"))
+    assert state["summary"]["found"] == 4 and state["summary"]["wrong"] == 1
+    practice.time += 10
+    state = json.loads(mobile.practice_tick())
+    assert not state["active"] and "suggestions" in state
+    assert set(state["marks"].values()) == {"wrong", "correct"}
+
+
+def test_keeping_tempo_calls_unplayed_notes_missed_and_remembers_them(practice):
+    state = _run(mode="tempo", count_in=1, percent=50)
+    assert state["position"] == -4 and state["percent"] == 50
+    practice.time += 30
+    state = json.loads(mobile.practice_tick())
+    assert not state["active"] and state["summary"]["missed"] == 4
+    assert json.loads(mobile.practice_forget())["suggestions"] == []
+
+
+def test_a_loop_repeats_and_speeds_up_until_stopped(practice):
+    loop = {"from": 1, "to": 1, "slower": True, "start": 50, "step": 25}
+    state = _run(mode="tempo", loop=loop)
+    assert state["percent"] == 50
+    for _step in range(100):
+        practice.time += 0.1
+        state = json.loads(mobile.practice_tick())
+    assert state["active"] and state["percent"] == 75
+    assert not json.loads(mobile.practice_stop())["active"]
+
+
+def test_the_practiced_staff_is_left_out_of_the_sound(practice, tmp_path):
+    mobile.write_midi_file(str(tmp_path / "all.mid"))
+    mobile.write_midi_file(str(tmp_path / "rest.mid"), 100, False, 0, "[0]")
+    assert (tmp_path / "rest.mid").stat().st_size < (tmp_path / "all.mid").stat().st_size

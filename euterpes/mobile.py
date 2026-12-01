@@ -70,7 +70,8 @@ from euterpes.core.tuning import (
     note_name,
     plain_first,
 )
-from euterpes.paths import default_library_dir, resource_path, set_android_home
+from euterpes.paths import default_library_dir, local_data_dir, resource_path, set_android_home
+from euterpes.services.app_practice import Session
 from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
 from euterpes.services.library import METADATA_FILE, Library, file_in
 
@@ -112,6 +113,8 @@ _own: str | None = None
 to; None for a new score, which is saved as a new piece under a title."""
 _taps = TapTempo()
 _tuning = TuningLog()
+_practice: Session | None = None
+"""The practice session, made when first asked for: it reads the history from the app's folder."""
 _clips: list[Clip] = []
 """What Copy last kept, to paste."""
 
@@ -711,12 +714,13 @@ def _edited(opened: _Open, text: str, message: str) -> str:
 
 
 def write_midi_file(
-    path: str, percent: int = 100, metronome: bool = False, count_in: int = 0
+    path: str, percent: int = 100, metronome: bool = False, count_in: int = 0, silent: str = ""
 ) -> str:
     """Write the score shown as a MIDI file to play, at a tempo in per cent of the written one.
 
     ``metronome`` writes a click on every beat of the score; ``count_in`` bars of clicks come
-    before the music (with or without the metronome, as on the desktop).
+    before the music (with or without the metronome, as on the desktop). ``silent`` (a JSON
+    list of staff numbers) leaves those staves out: the part the player practices.
 
     Returns JSON with the length of the performance at that tempo, in seconds; ``lead``, the
     seconds of count-in at the start of the file; and the ``clicks`` heard, each as
@@ -724,7 +728,10 @@ def write_midi_file(
     """
     opened = _current()
     stretch = 100.0 / percent
-    notes = performance(opened.score, opened.timeline)
+    left_out = set(json.loads(silent)) if silent else set()
+    notes = [
+        note for note in performance(opened.score, opened.timeline) if note.staff not in left_out
+    ]
     heard = [
         click
         for click in clicks(opened.score, opened.timeline, count_in)
@@ -753,6 +760,55 @@ def write_midi_file(
 def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:
     start, end = (played.start + lead) * factor, (played.end + lead) * factor
     return replace(played, start=start, end=end)
+
+
+# Practice -----------------------------------------------------------------------------------
+
+
+def _session() -> Session:
+    global _practice
+    if _practice is None:
+        _practice = Session(local_data_dir())
+    return _practice
+
+
+def practice_about() -> str:
+    """The parts and bars of the score shown, and what to practice next, as JSON."""
+    return json.dumps(_session().about(_current().score), ensure_ascii=False)
+
+
+def practice_start(options: str) -> str:
+    """Begin a practice run of the score shown, with the choices given.
+
+    ``options`` is JSON: see
+    :meth:`~euterpes.services.app_practice.Session.start`. Returns the run's state as JSON.
+    """
+    return json.dumps(_session().start(_current().score, json.loads(options)), ensure_ascii=False)
+
+
+def practice_tick(played: str = "[]") -> str:
+    """Judge the keys pressed since the last tick and move the run on.
+
+    ``played`` is JSON rows of ``[pitch, velocity, age]``. Returns the run's state as JSON.
+    """
+    return json.dumps(_session().tick(json.loads(played)), ensure_ascii=False)
+
+
+def practice_stop() -> str:
+    """Stop the run where it is. Returns its state as JSON."""
+    return json.dumps(_session().stop(), ensure_ascii=False)
+
+
+def practice_leave() -> str:
+    """Stop any run and drop its marks, as when the Practice page is left."""
+    _session().clear()
+    return ""
+
+
+def practice_forget() -> str:
+    """Delete the practice history; returns what :func:`practice_about` does."""
+    _session().forget()
+    return practice_about()
 
 
 # Export -------------------------------------------------------------------------------------

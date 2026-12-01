@@ -178,6 +178,67 @@ class Metronome : SoundStream() {
 }
 
 /**
+ * The notes played on the on-screen piano, sounded at once: each a few soft harmonics that fade
+ * in quickly, die away slowly while held and quickly once let go.
+ */
+class Voices : SoundStream() {
+    private class Voice(val pitch: Int, val step: Double) {
+        var phase = 0.0
+        var gain = 0.0
+        var struck = false
+
+        @Volatile var released = false
+    }
+
+    private val sounding = java.util.concurrent.CopyOnWriteArrayList<Voice>()
+
+    fun noteOn(pitch: Int) {
+        noteOff(pitch)
+        val hertz = 440.0 * 2.0.pow((pitch - 69) / 12.0)
+        sounding += Voice(pitch, 2 * PI * hertz / SAMPLE_RATE)
+        open()
+    }
+
+    fun noteOff(pitch: Int) {
+        for (voice in sounding) if (voice.pitch == pitch) voice.released = true
+    }
+
+    override fun render(block: FloatArray, first: Long) {
+        block.fill(0f)
+        val attack = LEVEL / (ATTACK_SECONDS * SAMPLE_RATE)
+        val held = SILENT.pow(1.0 / (HELD_SECONDS * SAMPLE_RATE))
+        val let = SILENT.pow(1.0 / (RELEASE_SECONDS * SAMPLE_RATE))
+        for (voice in sounding) {
+            for (i in block.indices) {
+                if (!voice.struck && !voice.released) {
+                    voice.gain += attack
+                    if (voice.gain >= LEVEL) voice.struck = true
+                } else {
+                    voice.gain *= if (voice.released) let else held
+                }
+                val wave = sin(voice.phase) + 0.35 * sin(2 * voice.phase) + 0.15 * sin(3 * voice.phase)
+                block[i] += (voice.gain * wave / 1.5).toFloat()
+                voice.phase = (voice.phase + voice.step) % (2 * PI)
+            }
+            if ((voice.struck || voice.released) && voice.gain < LEVEL * SILENT) sounding.remove(voice)
+        }
+    }
+
+    override fun close() {
+        super.close()
+        sounding.clear()
+    }
+
+    private companion object {
+        const val LEVEL = 0.22
+        const val ATTACK_SECONDS = 0.008
+        const val HELD_SECONDS = 4.0
+        const val RELEASE_SECONDS = 0.15
+        const val SILENT = 1e-3
+    }
+}
+
+/**
  * The tuner's reference tone, as the desktop makes it (euterpes/dsp/tone.py): a fundamental with
  * a few soft harmonics, fading in and out so it never clicks; struck, it dies away.
  */

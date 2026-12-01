@@ -164,6 +164,17 @@ class ScoreViewState {
     }
 }
 
+/**
+ * What a page puts on the score instead of Write's selection and cursor: notes in colours of
+ * their own, where the cursor stands (in seconds at the written tempo, or none), and whether the
+ * view follows it.
+ */
+class ScoreOverlay(
+    val colours: () -> Map<Int, Color>,
+    val cursor: () -> Float?,
+    val following: () -> Boolean,
+)
+
 /** The colours a score is painted with: the paper, the ink, the desk around the sheets. */
 private class Inks(
     val paper: Int,
@@ -294,12 +305,12 @@ private fun darker(colour: Color): Color =
  * and a cursor that follows playback.
  */
 @Composable
-fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
+fun ScoreView(state: AppState, modifier: Modifier = Modifier, overlay: ScoreOverlay? = null) {
     val context = LocalContext.current
     val palette = colours
     val view = state.view
     val sheets = state.sheets
-    val editing = state.editing
+    val editing = state.editing && overlay == null
     val painter = remember {
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
     }
@@ -363,13 +374,18 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier) {
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color(inks.desk))
-            if (sheets != null) drawSheets(painter, view, sheets, inks, state.chosen.toSet())
+            if (sheets != null) {
+                val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
+                    ?: state.chosen.associateWith { inks.chosen }
+                drawSheets(painter, view, sheets, inks, marked)
+            }
         }
-        if (sheets != null && state.playing || state.seconds > 0f) {
+        if (sheets != null && (overlay != null || state.playing || state.seconds > 0f)) {
             Canvas(Modifier.fillMaxSize()) {
-                val shown = sheets ?: return@Canvas
-                val row = shown.cursorAt(state.writtenSeconds) ?: return@Canvas
-                if (state.playing) view.reveal(shown, row)
+                val shown = sheets
+                val seconds = if (overlay == null) state.writtenSeconds else overlay.cursor() ?: return@Canvas
+                val row = shown.cursorAt(seconds) ?: return@Canvas
+                if (overlay?.following?.invoke() ?: state.playing) view.reveal(shown, row)
                 val x = view.sheetLeft(shown) + row.x * view.zoom
                 val top = view.sheetTop(shown, row.page)
                 drawLine(
@@ -462,7 +478,7 @@ private fun DrawScope.drawSheets(
     view: ScoreViewState,
     sheets: Sheets,
     inks: Inks,
-    chosen: Set<Int>,
+    marked: Map<Int, Int>,
 ) {
     val z = view.zoom
     val left = view.sheetLeft(sheets)
@@ -482,10 +498,11 @@ private fun DrawScope.drawSheets(
             native.save()
             native.clipRect(left, max(top, 0f), left + width, min(top + height, size.height))
             for (item in items) {
-                val mine = chosen.isNotEmpty() && eventOf(item) in chosen
-                if (mine) painter.ink(inks.chosen) // the chosen notes, in the accent colour
+                // The chosen notes, or the judged ones, in their colours.
+                val mine = if (marked.isEmpty()) null else marked[eventOf(item)]
+                if (mine != null) painter.ink(mine)
                 painter.draw(native, item, left, top, z)
-                if (mine) painter.ink(inks.ink)
+                if (mine != null) painter.ink(inks.ink)
             }
             native.restore()
         }

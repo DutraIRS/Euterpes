@@ -222,13 +222,13 @@ private fun PhoneTransport(state: AppState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ToolButton(
-            if (state.playing) "pause" else "play",
+            if (state.playing || state.practice.running) "pause" else "play",
             stringResource(R.string.play_pause),
             state::playPause,
             enabled = state.ready && state.sheets != null,
             tint = palette.success,
         )
-        ToolButton("stop", stringResource(R.string.stop), state::stop, enabled = state.ready)
+        ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
         Text(
             where(state),
             Modifier.weight(1f).padding(start = 4.dp),

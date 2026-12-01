@@ -1,0 +1,356 @@
+package io.github.dutrairs.euterpes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The colour of a missed note, as the desktop's light score has it. */
+private val Missed = Color(0xFF8250DF)
+
+/** The colour a verdict marks a note with. */
+fun verdictColour(verdict: String, palette: Palette): Color = when (verdict) {
+    "correct" -> palette.success
+    "early", "late" -> palette.warning
+    "wrong" -> palette.danger
+    else -> Missed
+}
+
+/**
+ * The Practice page, as on the desktop: play your part while Euterpes plays the rest. A tablet
+ * has the run's choices in a bar over the score, the loop and the results beside it and the
+ * piano under it; a phone the score, Start and the result, and the rest in a panel.
+ */
+@Composable
+fun PracticePage(state: AppState) {
+    val practice = state.practice
+    LaunchedEffect(state.textVersion) { practice.refresh() }
+    if (LocalCompact.current) PhonePractice(state, practice) else TabletPractice(state, practice)
+}
+
+@Composable
+private fun TabletPractice(state: AppState, practice: PracticeRun) {
+    val palette = colours
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 150.dp)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Section(R.string.practice_part) { PartChoices(practice) }
+            Section(R.string.tempo) { TempoChoices(practice) }
+            Section(R.string.practice_input) { InputChoices(practice) }
+        }
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier
+                    .width(300.dp)
+                    .fillMaxHeight()
+                    .background(palette.window)
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(stringResource(R.string.page_practice), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Section(R.string.practice_loop) { LoopChoices(practice) }
+                Buttons(practice)
+                Results(practice)
+                Suggestions(practice)
+            }
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
+                }
+                if (practice.pianoShown) Piano(practice, Modifier.fillMaxWidth().height(130.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhonePractice(state: AppState, practice: PracticeRun) {
+    val palette = colours
+    var options by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        ScoreView(state, Modifier.weight(1f).fillMaxWidth(), practiceOverlay(practice))
+        if (options) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 300.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Section(R.string.practice_part) { PartChoices(practice) }
+                Section(R.string.tempo) { TempoChoices(practice) }
+                Section(R.string.practice_input) { InputChoices(practice) }
+                Section(R.string.practice_loop) { LoopChoices(practice) }
+                CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
+                Results(practice)
+                Suggestions(practice)
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Buttons(practice)
+            val summary = practice.summary
+            Text(
+                listOfNotNull(
+                    if (summary.expected > 0) "${summary.accuracy} %" else null,
+                    practice.last?.let { lastText(it) },
+                ).joinToString(" · "),
+                Modifier.weight(1f),
+                color = practice.last?.let { verdictColour(it.verdict, palette) } ?: palette.text,
+                fontSize = 14.sp,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+            )
+            PushButton(stringResource(R.string.options), { options = !options }, checked = options)
+        }
+        // Closed while the choices are open: the score keeps some room.
+        if (practice.pianoShown && !options) Piano(practice, Modifier.fillMaxWidth().height(110.dp))
+    }
+}
+
+/** The marks, the waited-for notes and the cursor a run puts on the score. */
+@Composable
+private fun practiceOverlay(practice: PracticeRun): ScoreOverlay {
+    val score = Light // the score is light whatever the theme
+    return ScoreOverlay(
+        colours = {
+            if (!practice.shown) {
+                emptyMap()
+            } else {
+                practice.marks.mapValues { verdictColour(it.value, score) } +
+                    practice.awaited.associateWith { score.accent }
+            }
+        },
+        cursor = { if (practice.shown) practice.position.coerceAtLeast(0f) else null },
+        following = { practice.running },
+    )
+}
+
+@Composable
+private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(stringResource(title), color = colours.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        content()
+    }
+}
+
+/** The staves to play, in columns of three. */
+@Composable
+private fun PartChoices(practice: PracticeRun) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((column, names) in practice.parts.chunked(3).withIndex()) {
+            Column {
+                names.forEachIndexed { row, name ->
+                    val staff = column * 3 + row
+                    CheckRow(name, staff in practice.staves, { practice.choose(staff, it) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TempoChoices(practice: PracticeRun) {
+    Pick(R.string.wait_for_me, practice.waitForMe) { practice.waitForMe = true }
+    Pick(R.string.keep_tempo, !practice.waitForMe) { practice.waitForMe = false }
+}
+
+@Composable
+private fun Pick(text: Int, chosen: Boolean, onClick: () -> Unit) {
+    val palette = colours
+    Row(
+        Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(chosen, onClick, colors = RadioButtonDefaults.colors(selectedColor = palette.accent, unselectedColor = palette.borderStrong))
+        Text(stringResource(text), color = palette.text, fontSize = 14.sp)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InputChoices(practice: PracticeRun) {
+    Text(stringResource(R.string.input_keys), color = colours.text, fontSize = 14.sp)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CheckRow(stringResource(R.string.hear_my_part), practice.hearPart, { practice.hearPart = it })
+        CheckRow(stringResource(R.string.sound_my_notes), practice.echo, { practice.echo = it })
+        CheckRow(stringResource(R.string.any_octave), practice.anyOctave, { practice.anyOctave = it })
+    }
+}
+
+@Composable
+private fun Labelled(label: Int, content: @Composable () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(vertical = 2.dp),
+    ) {
+        Text(stringResource(label), Modifier.width(80.dp), color = colours.text, fontSize = 14.sp)
+        content()
+    }
+}
+
+@Composable
+private fun LoopChoices(practice: PracticeRun) {
+    val less = stringResource(R.string.less)
+    val more = stringResource(R.string.more_of)
+    CheckRow(stringResource(R.string.repeat_bars), practice.loopOn, { practice.changeLoop(on = it) })
+    Labelled(R.string.from_bar) {
+        Stepper(practice.loopFrom.toString(), { practice.changeLoop(from = practice.loopFrom - 1) }, { practice.changeLoop(from = practice.loopFrom + 1) }, less, more, width = 48.dp)
+    }
+    Labelled(R.string.to_bar) {
+        Stepper(practice.loopTo.toString(), { practice.changeLoop(to = practice.loopTo - 1) }, { practice.changeLoop(to = practice.loopTo + 1) }, less, more, width = 48.dp)
+    }
+    CheckRow(stringResource(R.string.start_slower), practice.loopSlower, { practice.changeLoop(slower = it) })
+    if (practice.loopSlower) {
+        Labelled(R.string.begin_at) {
+            Stepper("${practice.loopStart} %", { practice.changeLoop(start = practice.loopStart - 5) }, { practice.changeLoop(start = practice.loopStart + 5) }, less, more)
+        }
+        Labelled(R.string.faster_by) {
+            Stepper("${practice.loopStep} %", { practice.changeLoop(step = practice.loopStep - 1) }, { practice.changeLoop(step = practice.loopStep + 1) }, less, more)
+        }
+        Text(stringResource(R.string.each_time), color = colours.textMuted, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun Buttons(practice: PracticeRun) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PushButton(
+            stringResource(if (practice.running) R.string.stop_short else R.string.start_practicing),
+            { if (practice.running) practice.stop() else practice.start() },
+            tone = Tone.GO,
+        )
+        if (practice.running) PushButton(stringResource(R.string.restart), practice::start)
+    }
+}
+
+@Composable
+private fun lastText(last: LastNote): String = when (last.verdict) {
+    "correct" -> stringResource(R.string.last_right)
+    "early" -> stringResource(R.string.last_early, last.milliseconds)
+    "late" -> stringResource(R.string.last_late, last.milliseconds)
+    "wrong" -> stringResource(R.string.last_wrong)
+    else -> stringResource(R.string.last_missed)
+}
+
+@Composable
+private fun Card(content: @Composable ColumnScope.() -> Unit) {
+    val palette = colours
+    val round = RoundedCornerShape(8.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(round)
+            .background(palette.surface)
+            .border(1.dp, palette.border, round)
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Results(practice: PracticeRun) {
+    val palette = colours
+    val summary = practice.summary
+    Card {
+        Text(stringResource(R.string.how_it_went), color = palette.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(if (summary.expected > 0) "${summary.accuracy} %" else "–", color = palette.text, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+        if (summary.expected == 0) {
+            Text(stringResource(R.string.choose_and_start), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
+            return@Card
+        }
+        Text(
+            stringResource(R.string.found_notes, summary.found, summary.expected, summary.onTime),
+            color = palette.text,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+            Count("correct", summary.correct, R.string.right)
+            Count("early", summary.early, R.string.early)
+            Count("late", summary.late, R.string.late)
+            Count("wrong", summary.wrong, R.string.wrong)
+            Count("missed", summary.missed, R.string.missed)
+        }
+        practice.last?.let { Text(lastText(it), color = verdictColour(it.verdict, palette), fontSize = 14.sp) }
+    }
+}
+
+@Composable
+private fun Count(verdict: String, count: Int, name: Int) {
+    val palette = colours
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.size(8.dp).clip(CircleShape).background(verdictColour(verdict, palette))) {}
+        Text(" $count ${stringResource(name)}", color = palette.text, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun Suggestions(practice: PracticeRun) {
+    val palette = colours
+    Card {
+        Text(stringResource(R.string.practice_next), color = palette.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (practice.advice.isEmpty()) {
+            Text(stringResource(R.string.no_suggestions), color = palette.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+        }
+        for (item in practice.advice) {
+            Text(item.text, Modifier.fillMaxWidth(), color = palette.text, fontSize = 13.sp)
+            if (item.firstBar != null && item.staff != null) {
+                PushButton(stringResource(R.string.loop_these), { practice.loop(item) })
+            }
+        }
+        PushButton(stringResource(R.string.forget_history), practice::forget)
+    }
+}

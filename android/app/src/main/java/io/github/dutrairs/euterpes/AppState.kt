@@ -57,11 +57,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     private var shownPage by mutableStateOf(Page.WRITE)
 
+    val practice by lazy { PracticeRun(this, context, scope) }
+
     /** The page shown; leaving Tools closes what the tuner opened, as on the desktop. */
     var page: Page
         get() = shownPage
         set(value) {
             if (value != Page.TOOLS) leaveTuner()
+            if (value != Page.PRACTICE && shownPage == Page.PRACTICE) practice.leave()
+            if (value == Page.PRACTICE && shownPage != Page.PRACTICE) stop()
             shownPage = value
         }
 
@@ -312,7 +316,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    private suspend fun <T> guarded(block: suspend () -> T): T? = try {
+    suspend fun <T> guarded(block: suspend () -> T): T? = try {
         block()
     } catch (error: Exception) {
         Log.e(TAG, "A call to the core failed", error)
@@ -912,6 +916,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     fun playPause() {
+        if (page == Page.PRACTICE) { // the bar's Play runs practice there
+            if (practice.running) practice.stop() else practice.start()
+            return
+        }
         if (playing) {
             player.pause()
             playing = false
@@ -926,8 +934,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * The one metronome, as on the desktop: while the score plays it clicks with the score (the
      * clicks are in the sound), and otherwise it ticks on its own.
      */
-    private fun followMetronome() {
-        if (!metronomeOn || playing) {
+    fun followMetronome() {
+        if (!metronomeOn || playing || practice.running) {
             metronome.close()
         } else if (!metronome.playing) {
             metronome.start(perMinute, beatsPerBar, accentFirst)
@@ -936,7 +944,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Start the metronome ticking on its own again, after a change to how it ticks. */
     private fun restartPulse() {
-        if (metronomeOn && !playing) metronome.start(perMinute, beatsPerBar, accentFirst)
+        if (metronomeOn && !playing && !practice.running) metronome.start(perMinute, beatsPerBar, accentFirst)
     }
 
     /** Stop and go back to the start. */
@@ -972,12 +980,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
         }
         swing = when {
-            !metronomeOn -> null
+            !metronomeOn || practice.running -> null
             playing -> swingAt(scoreClicks, (player.seconds - late).toDouble())
             else -> metronome.swing(late)
         }
         if (toneOn && !tone.sounding) toneOn = false
         if (listening) follow()
+        practice.tick()
     }
 
     // The score view ------------------------------------------------------------------------
@@ -1223,6 +1232,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun pauseForBackground() {
         if (player.playing) player.pause()
         playing = false
+        practice.stop()
         if (metronomeOn) setMetronome(false)
         leaveTuner()
     }
@@ -1232,6 +1242,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         metronome.close()
         tone.close()
         microphone.stop()
+        practice.release()
     }
 
     companion object {

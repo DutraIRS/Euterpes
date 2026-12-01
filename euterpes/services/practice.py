@@ -273,6 +273,11 @@ class Practice:
         return chord.event_ids if chord is not None else frozenset()
 
     @property
+    def gate(self) -> float | None:
+        """Where the music waits for the player, in performance seconds, or None."""
+        return self._gate
+
+    @property
     def hints(self) -> frozenset[int]:
         """The MIDI numbers of the chord the music waits for, to show on a keyboard."""
         chord = self._follower.awaited() if self._follower is not None else None

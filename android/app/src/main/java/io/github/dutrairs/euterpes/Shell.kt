@@ -77,7 +77,7 @@ fun CurrentPage(state: AppState) {
         !state.ready -> Message(stringResource(R.string.starting))
         else -> when (state.page) {
             Page.WRITE -> WritePage(state)
-            Page.PRACTICE -> LaterPage(R.string.page_practice, R.string.practice_later)
+            Page.PRACTICE -> PracticePage(state)
             Page.TOOLS -> ToolsPage(state)
             Page.LIBRARY -> LibraryPage(state)
             Page.OPTIONS -> OptionsPage(state)
@@ -117,16 +117,6 @@ private fun TabletApp(state: AppState) {
 private fun Message(text: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(text, color = colours.textSecondary, fontSize = 16.sp, textAlign = TextAlign.Center)
-    }
-}
-
-/** A page whose features come to Android later: its title and what it will do. */
-@Composable
-fun LaterPage(title: Int, text: Int) {
-    Column(Modifier.fillMaxSize().pagePadding()) {
-        PageTitle(stringResource(title))
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(text), color = colours.textSecondary, fontSize = 15.sp)
     }
 }
 
@@ -206,13 +196,13 @@ private fun TransportBar(state: AppState) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ToolButton(
-            if (state.playing) "pause" else "play",
+            if (state.playing || state.practice.running) "pause" else "play",
             stringResource(R.string.play_pause),
             state::playPause,
             enabled = state.ready && state.sheets != null,
             tint = palette.success,
         )
-        ToolButton("stop", stringResource(R.string.stop), state::stop, enabled = state.ready)
+        ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
         ToolButton("loop", stringResource(R.string.loop), {}, enabled = false)
         Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
         Stepper(
@@ -267,8 +257,11 @@ fun MicButton(state: AppState) {
 /** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */
 @Composable
 fun where(state: AppState): String {
-    val bar = state.sheets?.cursorAt(state.writtenSeconds)?.bar ?: 1
-    val total = state.seconds
+    // While practicing, where the run is.
+    val practicing = state.practice.shown
+    val run = if (practicing) state.practice.position.coerceAtLeast(0f) else null
+    val bar = state.sheets?.cursorAt(run ?: state.writtenSeconds)?.bar ?: 1
+    val total = run ?: state.seconds
     val minutes = (total / 60).toInt()
     return stringResource(R.string.where, bar.toString(), minutes, total - minutes * 60)
 }

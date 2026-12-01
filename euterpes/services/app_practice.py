@@ -1,0 +1,228 @@
+"""Practice for the Android app: the desktop's practice service, run without its sound.
+
+The desktop's :class:`~euterpes.services.practice.Practice` judges what is played and says where
+the music waits, on a player whose synthesiser here is silent: the app sounds the run itself, from
+a MIDI file of the parts it should hear, and keeps that sound where the player's transport is.
+Everything given and taken is plain values, for :mod:`euterpes.mobile` to pass as JSON.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Mapping, Sequence
+from fractions import Fraction
+from pathlib import Path
+from typing import Any
+
+from euterpes.core.looping import Ramp, bars_region
+from euterpes.core.model import Clef, GroupKind, Score
+from euterpes.core.ports import Clock
+from euterpes.core.practice import Judgement, Suggestion
+from euterpes.services.player import Player
+from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
+from euterpes.services.progress import Progress
+
+_CLEF_NAMES = {
+    Clef.TREBLE: "treble clef",
+    Clef.BASS: "bass clef",
+    Clef.ALTO: "alto clef",
+    Clef.TENOR: "tenor clef",
+    Clef.TREBLE_8VB: "tenor voice",
+}
+
+
+class _SystemClock:
+    def now(self) -> float:
+        return time.monotonic()
+
+
+class _Silent:
+    """A synthesiser that makes no sound: the app sounds the run from a file."""
+
+    def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
+        pass
+
+    def note_off(self, pitch: int, channel: int, at: float) -> None:
+        pass
+
+    def click(self, accent: bool, at: float) -> None:
+        pass
+
+    def silence(self) -> None:
+        pass
+
+    def use_sounds(self, sounds: Mapping[int, int]) -> None:
+        pass
+
+
+def staff_labels(score: Score) -> list[str]:
+    """A name for each staff, as the desktop's practice panel names them."""
+    hands: dict[int, str] = {}
+    for group in score.groups:
+        if group.kind is GroupKind.BRACE and len(group.staves) == 2:
+            hands[group.staves[0]] = "Right hand"
+            hands[group.staves[1]] = "Left hand"
+    labels = []
+    for staff in score.staves:
+        clef = _CLEF_NAMES.get(staff.clefs[0].clef, "staff")
+        default = f"Staff {staff.number + 1} ({clef})"
+        labels.append(hands.get(staff.number) or staff.name or default)
+    return labels
+
+
+class Session:
+    """The app's practice: one run at a time, and what is remembered of past ones."""
+
+    def __init__(self, folder: Path, clock: Clock | None = None) -> None:
+        self._player = Player(clock or _SystemClock(), _Silent())
+        self._practice = Practice(self._player)
+        self._progress = Progress(folder)
+        self._score: Score | None = None
+        self._running = False
+
+    # What can be chosen ---------------------------------------------------------------------
+
+    def about(self, score: Score) -> dict[str, Any]:
+        """The parts of a score, its first and last bar numbers, and what to practice next."""
+        numbers = [bar.number for bar in score.bars]
+        return {
+            "parts": staff_labels(score),
+            "first_bar": min(numbers, default=0),
+            "last_bar": max(numbers, default=0),
+            "suggestions": self.suggestions(score),
+        }
+
+    def suggestions(self, score: Score) -> list[dict[str, Any]]:
+        """Up to three things to practice next, in words, with the bars to loop if any."""
+        parts = staff_labels(score)
+        return [_suggestion(item, parts) for item in self._progress.suggestions(score)]
+
+    def forget(self) -> None:
+        """Delete the practice history."""
+        self._progress.forget()
+
+    # A run ----------------------------------------------------------------------------------
+
+    def start(self, score: Score, options: Mapping[str, Any]) -> dict[str, Any]:
+        """Begin a run from the top (or the loop's start); a run going on is not counted.
+
+        ``options``: ``staves`` (numbers), ``mode`` (``wait`` or ``tempo``), ``hear_part``,
+        ``octave_free``, ``delay_ms``, ``percent`` (of the written tempo), ``count_in`` (bars),
+        and ``loop``: null or ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``.
+        """
+        self._running = False
+        self._practice.stop()
+        player = self._player
+        self._score = score
+        player.load(score)
+        player.set_count_in(int(options.get("count_in", 0)))
+        player.set_rate(int(options.get("percent", 100)) / 100)
+        loop = options.get("loop")
+        region = bars_region(score.bars, int(loop["from"]), int(loop["to"])) if loop else None
+        ramp = None
+        if loop and region is not None and loop.get("slower"):
+            ramp = Ramp(int(loop["start"]), int(loop["step"]))
+        player.set_loop(region, ramp)
+        self._practice.start(
+            PracticeOptions(
+                frozenset(int(number) for number in options["staves"]),
+                PracticeMode(options.get("mode", PracticeMode.WAIT.value)),
+                hear_part=bool(options.get("hear_part")),
+                octave_free=bool(options.get("octave_free")),
+                delay=int(options.get("delay_ms", 0)) / 1000,
+            )
+        )
+        self._running = True
+        return self._state([], with_marks=True)
+
+    def tick(self, played: Sequence[Sequence[float]]) -> dict[str, Any]:
+        """Judge the keys pressed since the last tick and move the music on.
+
+        ``played`` rows are ``[pitch, velocity, age]``: velocity 0 releases the key, and age is
+        how many seconds ago it happened.
+        """
+        now = self._player.now()
+        for pitch, velocity, age in played:
+            self._practice.note(int(pitch), int(velocity), now - float(age))
+        self._player.tick()
+        judged = self._practice.tick()
+        ended = self._running and not self._practice.active
+        if ended:
+            self._record()
+        return self._state(judged, with_marks=ended or bool(judged))
+
+    def stop(self) -> dict[str, Any]:
+        """Stop the run where it is; what was played is counted."""
+        self._practice.stop()
+        if self._running:
+            self._record()
+        return self._state([], with_marks=True)
+
+    def clear(self) -> None:
+        """Drop the run and its marks, as when the Practice page is left."""
+        if self._running:
+            self.stop()
+        self._practice = Practice(self._player)
+
+    def _record(self) -> None:
+        self._running = False
+        if self._score is not None:
+            self._progress.record(self._score, self._practice.marks.items())
+
+    def _state(self, judged: Sequence[Judgement], with_marks: bool) -> dict[str, Any]:
+        practice, player = self._practice, self._player
+        position = player.position()
+        awaited = practice.awaited
+        found: dict[str, Any] = {
+            "active": practice.active,
+            "position": round(position, 4),
+            "written": _fraction(player.written_position()),
+            "percent": round(player.rate * 100),
+            "waiting": practice.active and bool(awaited) and self._held(position),
+            "awaited": sorted(awaited),
+            "hints": sorted(practice.hints),
+            "judged": [[item.verdict.value, item.event_id] for item in judged],
+            "summary": self._summary(),
+        }
+        if judged:
+            last = judged[-1]
+            found["last"] = [last.verdict.value, round(abs(last.offset) * 1000)]
+        if with_marks:
+            found["marks"] = {str(key): value.value for key, value in practice.marks.items()}
+        if not practice.active and self._score is not None:
+            found["suggestions"] = self.suggestions(self._score)
+        return found
+
+    def _held(self, position: float) -> bool:
+        """Whether the music has come to the awaited chord and waits there."""
+        follower_gate = self._practice.gate
+        return follower_gate is not None and position >= follower_gate - 1e-4
+
+    def _summary(self) -> dict[str, Any]:
+        summary = self._practice.summary()
+        return {
+            "expected": summary.expected,
+            "found": summary.found,
+            "accuracy": round(summary.accuracy * 100),
+            "on_time": round(summary.on_time * 100),
+            "correct": summary.correct,
+            "early": summary.early,
+            "late": summary.late,
+            "wrong": summary.wrong,
+            "missed": summary.missed,
+        }
+
+
+def _fraction(value: Fraction) -> float:
+    return round(float(value), 5)
+
+
+def _suggestion(item: Suggestion, parts: Sequence[str]) -> dict[str, Any]:
+    staff = item.staff
+    part = parts[staff] if staff is not None and 0 <= staff < len(parts) else ""
+    return {
+        "text": item.message.format(part=part, **item.arguments),
+        "first_bar": item.first_bar,
+        "last_bar": item.last_bar,
+        "staff": staff,
+    }
