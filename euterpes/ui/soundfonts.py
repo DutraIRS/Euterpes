@@ -168,6 +168,22 @@ def render_factory() -> SynthFactory | None:
     return lambda rate: _synth_for(font, key, rate)  # type: ignore[return-value]
 
 
+def playback_sound() -> tuple[Path, int, int] | None:
+    """The soundfont, bank and program chosen for playback, or None for the built-in sound."""
+    key = settings.get(settings.SOUNDFONT_PLAYBACK)
+    if not key:
+        return None
+    try:
+        font = chosen_font()
+    except SoundfontError as error:
+        log.warning("Soundfont not used for playback: %s", error)
+        return None
+    preset = choose_preset(font, key) if font else None
+    if preset is None:
+        return None
+    return Path(settings.get(settings.SOUNDFONT_PATH)), preset.bank, preset.program
+
+
 def on_change(listener: Callable[[], str]) -> None:
     """Call ``listener`` whenever the soundfont choice changes. It returns a problem, or ""."""
     _listeners.append(listener)

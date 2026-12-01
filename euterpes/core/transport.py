@@ -362,6 +362,13 @@ class Transport:
         if after is not None and (before is None or after < before):
             self._changed()
 
+    def hold_here(self) -> None:
+        """Set the gate where playing is, at this very moment."""
+        self._settle()
+        self._fold()
+        self._gate = self._origin
+        self._changed()
+
     # Inside -------------------------------------------------------------------------------
 
     def _motion(self) -> _Motion:

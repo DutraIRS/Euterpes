@@ -521,6 +521,16 @@ class StemRenderer:
         at = max(frame - origin, 0)
         return at >= total or at // segment in self._store.segments(key)
 
+    def use(self, spec: SynthSpec) -> None:
+        """Render with this sound from now on."""
+        self.stop()
+        self._spec = spec
+
+    def wait(self, seconds: float) -> None:
+        """Wait for the background rendering to end, at most this long."""
+        if self._worker is not None:
+            self._worker.join(seconds)
+
     def has(self, key: str) -> bool:
         """Whether a stem is fully on disk."""
         return self._store.has(key)

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from euterpes.core.looping import LoopRegion
+from euterpes.core.looping import LoopRegion, Ramp
 from euterpes.core.metronome import Click
 from euterpes.core.transport import TransportState
 from euterpes.dsp.stem_render import SegmentStore, StemMixer, StemRenderer, SynthSpec
@@ -700,3 +700,44 @@ def test_the_background_renders_from_the_place_that_is_played(tmp_path: Path):
     renderer.stems.update(player._plan.stems.values())  # all is rendered
     player.seek(Fraction(0))
     assert len(renderer.asked) == 2
+
+
+class MovingClock(FakeClock):
+    """A clock that has moved on each time it is read, as a real one has."""
+
+    def now(self) -> float:
+        self.time += 0.0001
+        return self.time
+
+
+def test_playing_waits_for_the_sound_at_the_playhead():
+    """Nothing is skipped while the first segment is being rendered."""
+    clock, renderer, mixer = MovingClock(100.0), FakeRenderer(), SpanMixer()
+    player = render_player(
+        clock, RecordingSynth(), renderer=renderer, mixer=mixer, in_process=False
+    )
+    player.load(simple_score(TUNE, tempo=120))
+    player.play()
+    player.tick()
+    held = player.position()
+    clock.time += 2.0
+    player.blocks(512)
+    assert player.position() == held < 0.01
+    assert mixer.asked[-1] == [(None, 512)]
+    renderer.stems.update(player._plan.stems.values())  # now it is there
+    player.tick()
+    clock.time += 1.0
+    assert player.position() == pytest.approx(held + 1.0, abs=0.01)
+
+
+def test_a_loop_that_speeds_up_is_scheduled_live():
+    """Each pass has its own tempo, so the synthesiser plays it, and the stems are silent."""
+    clock, synth, mixer = FakeClock(100.0), RecordingSynth(), SpanMixer()
+    player = render_player(clock, synth, renderer=FakeRenderer(), mixer=mixer)
+    player.load(simple_score(" ".join(["C4:1/4"] * 16), tempo=120))
+    player.set_loop(LoopRegion(Fraction(0), Fraction(1)), Ramp(50, 10))
+    player.play()
+    player.tick()
+    player.blocks(512)
+    assert synth.of("on") and mixer.asked == []
+    assert player.rate == 0.5

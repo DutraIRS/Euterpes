@@ -8,6 +8,7 @@ runs it on the packaged program.
 from __future__ import annotations
 
 import logging
+import multiprocessing
 import os
 import sys
 import threading
@@ -46,7 +47,7 @@ def _sound():  # type: ignore[no-untyped-def]
     from euterpes.adapters.clock import StreamClock
     from euterpes.dsp.switching import SwitchingSynth, SwitchingTone
     from euterpes.dsp.synth import AdditiveSynth
-    from euterpes.dsp.tone import ReferenceTone, mix
+    from euterpes.dsp.tone import LaterSource, ReferenceTone, mix
     from euterpes.dsp.volume import MasterVolume
     from euterpes.ui import soundfonts
 
@@ -55,13 +56,52 @@ def _sound():  # type: ignore[no-untyped-def]
     tone = SwitchingTone(ReferenceTone(output.sample_rate))
     soundfonts.on_change(lambda: soundfonts.apply(synth, tone))
     soundfonts.apply(synth, tone)  # the user's own soundfont, if one is chosen and readable
-    volume = MasterVolume(mix(synth.render, tone.render))
+    stems = LaterSource()  # the score's rendered sound, once there is a player
+    volume = MasterVolume(mix(synth.render, tone.render, stems.render))
     try:
         output.start(volume.render)
     except (RuntimeError, OSError, ImportError):
         log.warning("No sound output; playing silently", exc_info=True)
         output = SilentOutput()
-    return output, synth, volume, StreamClock(output), tone
+    return output, synth, volume, StreamClock(output), tone, stems
+
+
+def _player(output, synth, clock, stems):  # type: ignore[no-untyped-def]
+    """The score's player, and what to call at the end.
+
+    It renders the sound ahead (ADR 8); without a sound card there is nothing to render for.
+    """
+    from euterpes.adapters.audio import SilentOutput
+    from euterpes.dsp.stem_render import SegmentStore, StemMixer, StemRenderer, SynthSpec
+    from euterpes.paths import local_data_dir
+    from euterpes.services.player import Player
+    from euterpes.services.render_playback import RenderPlayer, Stems
+    from euterpes.ui import soundfonts
+
+    if isinstance(output, SilentOutput):
+        return Player(clock, synth), lambda: None
+    cache = local_data_dir() / "Cache" / "Stems"
+    renderer = StemRenderer(cache)
+    mixer = StemMixer(SegmentStore(cache))
+    player = RenderPlayer(
+        clock, synth, Stems(renderer, mixer, output.sample_rate, in_process=False)
+    )
+
+    def follow_the_soundfont() -> str:
+        chosen = soundfonts.playback_sound()
+        if chosen is None:
+            renderer.use(SynthSpec())
+            player.set_sound(None)
+        else:
+            path, bank, program = chosen
+            renderer.use(SynthSpec("soundfont", str(path), bank, program))
+            player.set_sound(path, f"{bank}:{program}")
+        return ""
+
+    follow_the_soundfont()
+    soundfonts.on_change(follow_the_soundfont)
+    stems.source = player.blocks
+    return player, renderer.stop
 
 
 def _devices(clock):  # type: ignore[no-untyped-def]
@@ -175,6 +215,7 @@ def _follow_theme(app, window) -> None:  # type: ignore[no-untyped-def]
 
 def main(argv: list[str] | None = None) -> int:
     """Start the program, or run the self-test with ``--self-test``. Returns the exit code."""
+    multiprocessing.freeze_support()  # the packaged program starts its renderers as itself
     args = sys.argv[1:] if argv is None else argv
     if "--self-test" in args:
         return self_test()
@@ -182,7 +223,6 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtCore import QTimer
 
     from euterpes import i18n, settings
-    from euterpes.services.player import Player
     from euterpes.services.session import Session
     from euterpes.ui.main_window import MainWindow, welcome_text
     from euterpes.ui.score_view import load_music_font
@@ -193,9 +233,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0  # the running window opens the file and comes forward
     _theme(app)
     i18n.install(app, settings.get(settings.UI_LANGUAGE))
-    output, synth, volume, clock, tone = _sound()
+    output, synth, volume, clock, tone, stems = _sound()
     outside = _outside(output, synth, volume, clock, tone)
-    window = MainWindow(Session(welcome_text()), Player(clock, synth), load_music_font(), outside)
+    player, stop_rendering = _player(output, synth, clock, stems)
+    window = MainWindow(Session(welcome_text()), player, load_music_font(), outside)
     listen(window, window.handle_launch)
     _report_errors(window)
     path = next((arg for arg in args if not arg.startswith("-")), None)
@@ -212,7 +253,27 @@ def main(argv: list[str] | None = None) -> int:
     outside.listener.stop()
     outside.midi.close()
     output.stop()
+    stop_rendering()
     return code
+
+
+def _renders_in_the_background(score) -> bool:  # type: ignore[no-untyped-def]
+    """Whether a worker process can be started, and writes a stem of the score."""
+    import tempfile
+
+    from euterpes.core.playback import performance
+    from euterpes.core.render_plan import StemJob
+    from euterpes.core.timing import Timeline
+    from euterpes.dsp.stem_render import StemRenderer
+
+    with tempfile.TemporaryDirectory(prefix="euterpes-self-test-") as folder:
+        renderer = StemRenderer(Path(folder))
+        notes = performance(score, Timeline(score))
+        renderer.render_async([StemJob("check", notes)], 22050)
+        renderer.wait(60.0)
+        done = renderer.has("check")
+        renderer.stop()
+    return done
 
 
 def self_test() -> int:
@@ -251,5 +312,8 @@ def self_test() -> int:
     player.stop()
     window.close()
     del app
+    if not _renders_in_the_background(session.document.score):
+        print("self-test failed: the background renderer made no sound", file=sys.stderr)
+        return 1
     print(f"{APP_NAME} {__version__} self-test OK")
     return 0

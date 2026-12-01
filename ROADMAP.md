@@ -25,6 +25,12 @@ features wait for 1.0.
 1. **Playback holds.** Editing for a long time, re-parsing and playing many staves stay stable; no
    dropouts, crackling or drift under load. Measure what ADR 8 still owes: the 216 MB soundfont, a
    weak laptop, memory use.
+   - ~~Playback rendered ahead, as ADR 8 decides (it was built but never connected).~~ With the
+     216 MB soundfont, the Beethoven at 140 % on this PC loses under 0.1 s in 20 s; sound starts
+     about 2 s after opening a piece, 4 s after jumping to a part not rendered yet (ADR 8 asks
+     for 1 s), at once on a replay.
+   - Left: that first wait; the stems are stored in stereo, twice the size needed; a long editing
+     session; many staves; memory; a weak laptop.
 2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
    PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
    is lost.~~
@@ -55,8 +61,11 @@ features wait for 1.0.
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
      each in under a minute (the Rachmaninoff, 7 pages, may take longer), the right parts and
      titles, at least 95 % of the notes right.
-6. **Linux.** One sitting on a real XFCE, GNOME and KDE desktop through PLATFORM_CHECKS.md; ship the
-   `.deb` and `.tar.gz` that CI already builds.
+6. **Linux.** Ship the `.deb` and `.tar.gz` that CI already builds. No manual checks (decided
+   2026-11-30): the scripted ones in PLATFORM_CHECKS.md are what is checked, and what only a
+   person can see or hear is left to the beta testers.
+   - ~~Scripted checks on GNOME and KDE.~~
+   - XFCE: no scripted results yet.
 7. ~~**Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
    needless repaints.~~
 8. **Release.**

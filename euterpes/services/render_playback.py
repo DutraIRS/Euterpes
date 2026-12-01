@@ -35,7 +35,8 @@ from euterpes.core.render_plan import (
 )
 from euterpes.core.scheduler import voice_channel
 from euterpes.core.transport import TransportState
-from euterpes.services.score_playback import LOOKAHEAD, SILENCE, ScorePlayback
+from euterpes.services.player import Player
+from euterpes.services.score_playback import LOOKAHEAD, SILENCE
 
 RESYNC_SECONDS = 0.1
 """How far the sound may be from the transport before it jumps to it: more than the
@@ -148,8 +149,11 @@ class Stems:
     in_process: bool = True
 
 
-class RenderPlayer(ScorePlayback):
+class RenderPlayer(Player):
     """Plays one score at a time from rendered stems, with a metronome stem apart.
+
+    While a loop speeds up from pass to pass, notes are handed to the synthesiser as
+    :class:`~euterpes.services.player.Player` does: each pass would need stems of its own.
 
     Raises nothing on load that the renderer does not; a stem that cannot be rendered
     is heard as silence, and counted as dropouts while it should sound.
@@ -183,18 +187,35 @@ class RenderPlayer(ScorePlayback):
         self._cursor_generation = 0
         self._asked_from = 0  # the frame the background rendering was last started at
         self._planned_rate = 1.0
+        self._variant = ""  # which of the soundfont's presets plays
+        self._waiting = False  # held until the sound at the playhead is rendered
+        self._heard: set[tuple[str, int]] = set()  # stems known to be ready, by second
         self._report: tuple[tuple[float, str, int, int, int], ...] = ()
         self._reported = 0
 
     # What happens ------------------------------------------------------------------------------
 
+    @property
+    def _live(self) -> bool:
+        """Whether notes are scheduled live now: while a loop's tempo ramps up."""
+        return self._ramp is not None and self._looping
+
     def _score_changed(self) -> None:
+        super()._score_changed()
         self._replan()
         self._reset_report()
 
     def _clicks_changed(self) -> None:
         """The count-in is part of the metronome stem: its key changes, and it renders again."""
+        super()._clicks_changed()
         self._replan()
+
+    def _loop_changed(self) -> None:
+        """Silence what was scheduled live, and tell of the sounds from here on."""
+        super()._loop_changed()
+        self._synth.silence()
+        self._cursor = None
+        self._reset_report_at(self._transport.position())
 
     def _rate_changed(self) -> None:
         """The tempo is rendered, not time-stretched (ADR 8, item 5): every stem again."""
@@ -210,22 +231,39 @@ class RenderPlayer(ScorePlayback):
 
     def set_metronome(self, enabled: bool) -> None:
         """Click along with the score, or stop clicking. The metronome is a stem: its gain."""
-        self._metronome = enabled
+        super().set_metronome(enabled)
 
     def set_muted_staves(self, staves: Collection[int]) -> None:
         """Leave these staves out of what is heard, so that someone can play them.
 
         A muted stem's gain is zero: the mix changes at once and nothing is rendered.
         """
-        self._muted = frozenset(staves)
+        super().set_muted_staves(staves)
+
+    def set_sound(self, soundfont: Path | None, variant: str = "") -> None:
+        """Play with this soundfont and preset, or the built-in sound with None.
+
+        The renderer must have been given the same sound: the stems are rendered again.
+        """
+        self._soundfont, self._variant = soundfont, variant
+        self._replan()
+
+    def hold_at(self, seconds: float | None) -> None:
+        """Hold playing at a performance time until the hold is moved on or cleared."""
+        self._waiting = False
+        super().hold_at(seconds)
 
     def tick(self) -> None:
         """Keep the pulse going and tell the listener what sounded.
 
         Call this often, from one thread.
         """
+        if self._live:
+            super().tick()
+            return
         self._tick_pulse()
-        self._prepare_ahead()
+        self._prepare_ahead()  # before playing goes on: nothing is left to read then
+        self._wait_for_the_sound()
         self._report_sounds()
 
     # The sound --------------------------------------------------------------------------------
@@ -237,7 +275,7 @@ class RenderPlayer(ScorePlayback):
         where practice waits; it jumps only when playing does, or when it has strayed
         from the transport the cursor reads. Silence comes while it is not playing.
         """
-        if self.state is not TransportState.PLAYING:
+        if self.state is not TransportState.PLAYING or self._live:
             self._cursor = None
             return self._mixer.mix((), (), 0, frames)[0]
         keys, gains = self._stems()
@@ -254,6 +292,7 @@ class RenderPlayer(ScorePlayback):
         """Empty the stem cache and render the loaded score from scratch (ADR 8)."""
         self._renderer.clear()
         self._mixer.drop()
+        self._heard.clear()
         self._plan = None
         self._replan()
 
@@ -329,6 +368,35 @@ class RenderPlayer(ScorePlayback):
             spans.append((loop[0], ahead))
         self._mixer.prepare(keys, gains, spans)
 
+    def _wait_for_the_sound(self) -> None:
+        """Hold the playhead while what is to be heard there is still being rendered.
+
+        Pressing play just after an edit then starts a moment late instead of losing
+        the first notes. A gate somebody else set, as practice does, is left alone.
+        """
+        if self._in_process or self.state is not TransportState.PLAYING:
+            return
+        if not self._waiting and self._transport.gate is not None:
+            return
+        ready = self._ready_at(max(self._transport.position(), 0.0))
+        if self._waiting and ready:
+            self._waiting = False
+            self._transport.hold_at(None)
+        elif not self._waiting and not ready:
+            self._waiting = True
+            self._transport.hold_here()
+
+    def _ready_at(self, position: float) -> bool:
+        """Whether every stem that would be heard at a performance time can be."""
+        frame = self._frame(position)
+        second = frame // self._sample_rate
+        for key, gain in zip(*self._stems(), strict=True):
+            if gain and (key, second) not in self._heard:
+                if not self._renderer.ready(key, frame):
+                    return False
+                self._heard.add((key, second))
+        return True
+
     # The stems --------------------------------------------------------------------------------
 
     def _percent(self) -> float:
@@ -339,13 +407,13 @@ class RenderPlayer(ScorePlayback):
         """Plan the stems again, forget the ones gone, and render the ones missing."""
         if self._score is None:
             return
-        settings = RenderSettings(
-            soundfont_identity(self._soundfont), self._percent(), self._sample_rate
-        )
+        sound = f"{soundfont_identity(self._soundfont)}:{self._variant}"
+        settings = RenderSettings(sound, self._percent(), self._sample_rate)
         fresh = make_plan(self._score, self._notes, self._clicks, settings)
         if self._plan is not None:
             self._renderer.stop()
             self._forget_gone(fresh)
+            self._heard.clear()
         self._plan = fresh
         self._planned_rate = self._base_rate
         self._render_missing(self._frame(self._transport.position()))

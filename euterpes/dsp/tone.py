@@ -125,6 +125,19 @@ class ReferenceTone:
         return np.asarray(wave) / sum(amplitude for _, amplitude in partials)
 
 
+class LaterSource:
+    """A render callback for a source made after the sound card was opened: silence till then."""
+
+    def __init__(self) -> None:
+        self.source: Callable[[int], object] | None = None
+
+    def render(self, frames: int) -> np.ndarray:
+        """The source's next samples."""
+        if self.source is None:
+            return np.zeros(frames, dtype=np.float32)
+        return np.asarray(self.source(frames), dtype=np.float32)
+
+
 def mix(*renders: Callable[[int], np.ndarray]) -> Callable[[int], np.ndarray]:
     """One render callback that adds several, kept within -1 to 1."""
 

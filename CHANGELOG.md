@@ -55,6 +55,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **Playback with a large soundfont no longer drops out.** The score's sound is now rendered
+  ahead in a second process, from where you press play, and kept for replays. After opening or
+  editing a piece, playing waits a moment for it. While a loop speeds up, notes are still
+  synthesised as they sound.
 - The metronome stick responds before its first paint on Wayland, and Undo and Redo tooltips
   show the desktop's standard shortcuts.
 - **MusicXML and MIDI round trips.** Clef and key changes after a staff's first voice fell
