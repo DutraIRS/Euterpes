@@ -173,7 +173,15 @@ class ScoreOverlay(
     val colours: () -> Map<Int, Color>,
     val cursor: () -> Float?,
     val following: () -> Boolean,
+    val moved: () -> Map<Int, Moved> = { emptyMap() },
+    val over: DrawScope.(ScoreViewState, Sheets) -> Unit = { _, _ -> },
 )
+
+/**
+ * A note drawn larger or pushed aside: how much larger, how far sideways in staff spaces, and
+ * whether only its head is (a pulse), or the whole note (a shake).
+ */
+class Moved(val scale: Float, val push: Float = 0f, val headOnly: Boolean = true)
 
 /** The colours a score is painted with: the paper, the ink, the desk around the sheets. */
 private class Inks(
@@ -377,7 +385,8 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier, overlay: ScoreOver
             if (sheets != null) {
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
-                drawSheets(painter, view, sheets, inks, marked)
+                drawSheets(painter, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
+                overlay?.over?.invoke(this, view, sheets)
             }
         }
         if (sheets != null && (overlay != null || state.playing || state.seconds > 0f)) {
@@ -386,14 +395,7 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier, overlay: ScoreOver
                 val seconds = if (overlay == null) state.writtenSeconds else overlay.cursor() ?: return@Canvas
                 val row = shown.cursorAt(seconds) ?: return@Canvas
                 if (overlay?.following?.invoke() ?: state.playing) view.reveal(shown, row)
-                val x = view.sheetLeft(shown) + row.x * view.zoom
-                val top = view.sheetTop(shown, row.page)
-                drawLine(
-                    Color(inks.cursor),
-                    androidx.compose.ui.geometry.Offset(x, top + row.top * view.zoom),
-                    androidx.compose.ui.geometry.Offset(x, top + row.bottom * view.zoom),
-                    strokeWidth = 2.5f * density.density,
-                )
+                drawCursor(state.practice.look, view, shown, row, shown.riseAt(seconds), Color(inks.cursor))
             }
         }
         if (state.engraving) {
@@ -479,6 +481,7 @@ private fun DrawScope.drawSheets(
     sheets: Sheets,
     inks: Inks,
     marked: Map<Int, Int>,
+    moved: Map<Int, Moved>,
 ) {
     val z = view.zoom
     val left = view.sheetLeft(sheets)
@@ -501,11 +504,61 @@ private fun DrawScope.drawSheets(
                 // The chosen notes, or the judged ones, in their colours.
                 val mine = if (marked.isEmpty()) null else marked[eventOf(item)]
                 if (mine != null) painter.ink(mine)
-                painter.draw(native, item, left, top, z)
+                val change = if (moved.isEmpty()) null else moved[eventOf(item)]
+                val head = if (change == null) null else sheets.heads[eventOf(item)]
+                val grows = change != null && (!change.headOnly || (item is GlyphItem && item.note >= 0))
+                if (change != null && head != null && grows) {
+                    // About the head itself; a pulsing chord's heads each about their own.
+                    val own = item as? GlyphItem
+                    val about = if (change.headOnly && own != null) own.y else head.y
+                    native.save()
+                    native.translate(change.push * z, 0f)
+                    native.scale(change.scale, change.scale, left + head.x * z, top + about * z)
+                    painter.draw(native, item, left, top, z)
+                    native.restore()
+                } else {
+                    painter.draw(native, item, left, top, z)
+                }
                 if (mine != null) painter.ink(inks.ink)
             }
             native.restore()
         }
+    }
+}
+
+/** How high the bouncing cursor rises between two notes, in staff spaces. */
+private const val BOUNCE = 2.2f
+
+/** The cursor in the look Options chose; [rise] is how high a bouncing one is, 0 to 1. */
+private fun DrawScope.drawCursor(
+    look: PracticeLook,
+    view: ScoreViewState,
+    sheets: Sheets,
+    row: CursorRow,
+    rise: Float,
+    colour: Color,
+) {
+    val z = view.zoom
+    val x = view.sheetLeft(sheets) + row.x * z
+    val top = view.sheetTop(sheets, row.page) + row.top * z
+    val bottom = view.sheetTop(sheets, row.page) + row.bottom * z
+    val size = look.cursorSize / 100f
+    val style = look.cursorStyle
+    val lift = if (style.startsWith("bounce")) rise * BOUNCE * z else 0f
+    when (style) {
+        "dot", "bounce" -> {
+            val radius = (if (style == "dot") 0.45f else 0.5f) * z * size
+            drawCircle(colour, radius, Offset(x, top + 0.6f * z - lift))
+        }
+        "emoji", "bounce_emoji" -> {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textAlign = Paint.Align.CENTER
+                textSize = max(2.2f * z * size, 12f)
+                color = colour.toArgb()
+            }
+            drawContext.canvas.nativeCanvas.drawText(look.cursorEmoji, x, top - 0.4f * z * size - lift, paint)
+        }
+        else -> drawLine(colour, Offset(x, top), Offset(x, bottom), strokeWidth = 2.5f * density)
     }
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.max
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -68,6 +75,8 @@ fun PracticePage(state: AppState) {
     val practice = state.practice
     LaunchedEffect(state.textVersion) { practice.refresh() }
     LaunchedEffect(Unit) { practice.findKeyboards() }
+    // The bars are placed on the sheets, so a new engraving moves them.
+    LaunchedEffect(state.sheets, practice.look.bars) { if (practice.look.bars) practice.loadBars() }
     CalibrationDialog(practice)
     if (LocalCompact.current) PhonePractice(state, practice) else TabletPractice(state, practice)
 }
@@ -79,14 +88,15 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(max = 150.dp)
+                .heightIn(max = 180.dp)
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Section(R.string.practice_part) { PartChoices(practice) }
             Section(R.string.tempo) { TempoChoices(practice) }
-            Section(R.string.practice_input) { InputChoices(practice) }
+            Section(R.string.practice_input) { InputChoices(practice, Modifier.widthIn(max = 430.dp)) }
+            Section(R.string.on_the_score) { ScoreChoices(practice.look) }
         }
         Row(Modifier.weight(1f).fillMaxWidth()) {
             Column(
@@ -133,6 +143,7 @@ private fun PhonePractice(state: AppState, practice: PracticeRun) {
                 Section(R.string.practice_part) { PartChoices(practice) }
                 Section(R.string.tempo) { TempoChoices(practice) }
                 Section(R.string.practice_input) { InputChoices(practice) }
+                Section(R.string.on_the_score) { ScoreChoices(practice.look) }
                 Section(R.string.practice_loop) { LoopChoices(practice) }
                 CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
                 Results(practice)
@@ -164,7 +175,7 @@ private fun PhonePractice(state: AppState, practice: PracticeRun) {
     }
 }
 
-/** The marks, the waited-for notes and the cursor a run puts on the score. */
+/** The marks, the waited-for notes, the effects and the cursor a run puts on the score. */
 @Composable
 private fun practiceOverlay(practice: PracticeRun): ScoreOverlay {
     val score = Light // the score is light whatever the theme
@@ -179,7 +190,79 @@ private fun practiceOverlay(practice: PracticeRun): ScoreOverlay {
         },
         cursor = { if (practice.shown) practice.position.coerceAtLeast(0f) else null },
         following = { practice.running },
+        moved = { if (practice.shown) practice.moved() else emptyMap() },
+        over = { view, sheets -> paintPractice(practice, view, sheets, score) },
     )
+}
+
+/** The shadow of what was played, the duration bars and the bursts, over the music. */
+private fun DrawScope.paintPractice(practice: PracticeRun, view: ScoreViewState, sheets: Sheets, score: Palette) {
+    val look = practice.look
+    val z = view.zoom
+    val left = view.sheetLeft(sheets)
+    fun y(page: Int, height: Float) = view.sheetTop(sheets, page) + height * z
+    fun shows(at: Float) = at > -4 * z && at < size.height + 4 * z
+    if (look.bars) {
+        for (bar in practice.bars) {
+            val middle = y(bar.page, bar.y)
+            if (!shows(middle)) continue
+            val colour = practice.marks[bar.event]?.let { verdictColour(it, score) } ?: score.accent
+            drawRoundRect(
+                colour.copy(alpha = 0.47f),
+                Offset(left + bar.x * z, middle - BAR_HEIGHT * z / 2),
+                Size((bar.end - bar.x) * z, BAR_HEIGHT * z),
+                CornerRadius(BAR_HEIGHT * z / 2),
+            )
+        }
+    }
+    if (look.shadow) {
+        for (note in practice.shadows) {
+            val middle = y(note.page, note.y)
+            if (!shows(middle)) continue
+            val x = left + note.x * z
+            val end = note.end
+            if (end != null && end - note.x > RING) {
+                drawRoundRect(
+                    Shade.copy(alpha = 0.84f),
+                    Offset(x + RING * z, middle - BAR_HEIGHT * z / 2),
+                    Size((end - note.x - RING) * z, BAR_HEIGHT * z),
+                    CornerRadius(BAR_HEIGHT * z / 2),
+                )
+            }
+            val corner = Offset(x - RING * z, middle - 0.66f * z)
+            val oval = Size(2 * RING * z, 1.32f * z)
+            drawOval(Shade.copy(alpha = 0.27f), corner, oval)
+            drawOval(Shade, corner, oval, style = Stroke(max(z * 0.14f, 1.5f)))
+            if (note.ledger) {
+                drawLine(Shade, Offset(x - 1.1f * z, middle), Offset(x + 1.1f * z, middle), max(z * 0.14f, 1.5f))
+            }
+        }
+    }
+    val effects = look.effects
+    val colours = look.colours
+    for ((event, progress, verdict) in practice.bursting()) {
+        val head = sheets.heads[event] ?: continue
+        val centre = Offset(left + head.x * z, y(head.page, head.y))
+        paintBurst(effects, Burst(centre, BURST_HEAD * z, progress, verdictColour(verdict, score), event, colours))
+    }
+}
+
+/** The colour of the shadow of what was played, as the desktop's light score has it. */
+private val Shade = Color(0xFF1F6FEB)
+
+private const val RING = 0.85f
+private const val BAR_HEIGHT = 0.5f
+private const val BURST_HEAD = 0.9f
+
+/** What the score shows of the playing. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ScoreChoices(look: PracticeLook) {
+    Column {
+        CheckRow(stringResource(R.string.show_shadow), look.shadow, { look.shadow = it })
+        CheckRow(stringResource(R.string.pulse_note), look.pulse, { look.pulse = it })
+        CheckRow(stringResource(R.string.length_bars), look.bars, { look.bars = it })
+    }
 }
 
 @Composable
@@ -281,36 +364,38 @@ private fun Pick(text: Int, chosen: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun InputChoices(practice: PracticeRun) {
+private fun InputChoices(practice: PracticeRun, modifier: Modifier = Modifier) {
     val keysName = stringResource(R.string.input_keys)
     val microphone = stringResource(R.string.input_microphone)
     val inputs = listOf(PracticeRun.KEYS_INPUT to keysName) +
         practice.keyboards.map { PracticeRun.MIDI_INPUT + it to stringResource(R.string.input_midi, it) } +
         (PracticeRun.MIC_INPUT to microphone)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Choice(
-            inputs.map { it.second },
-            inputs.indexOfFirst { it.first == practice.input }.coerceAtLeast(0),
-            { practice.chooseInput(inputs[it].first) },
-        )
-        PushButton(stringResource(R.string.find_keyboards), practice::findKeyboards)
-        PushButton(stringResource(R.string.calibrate), practice::calibrate)
-        if (practice.delayMs != 0) {
-            Text(
-                stringResource(R.string.delay_ms, practice.delayMs),
-                Modifier.align(Alignment.CenterVertically),
-                color = colours.textSecondary,
-                fontSize = 13.sp,
+    Column(modifier) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Choice(
+                inputs.map { it.second },
+                inputs.indexOfFirst { it.first == practice.input }.coerceAtLeast(0),
+                { practice.chooseInput(inputs[it].first) },
             )
+            PushButton(stringResource(R.string.find_keyboards), practice::findKeyboards)
+            PushButton(stringResource(R.string.calibrate), practice::calibrate)
+            if (practice.delayMs != 0) {
+                Text(
+                    stringResource(R.string.delay_ms, practice.delayMs),
+                    Modifier.align(Alignment.CenterVertically),
+                    color = colours.textSecondary,
+                    fontSize = 13.sp,
+                )
+            }
         }
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CheckRow(stringResource(R.string.hear_my_part), practice.hearPart, { practice.hearPart = it })
-        CheckRow(stringResource(R.string.sound_my_notes), practice.echo, { practice.echo = it })
-        CheckRow(stringResource(R.string.any_octave), practice.anyOctave, { practice.anyOctave = it })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CheckRow(stringResource(R.string.hear_my_part), practice.hearPart, { practice.hearPart = it })
+            CheckRow(stringResource(R.string.sound_my_notes), practice.echo, { practice.echo = it })
+            CheckRow(stringResource(R.string.any_octave), practice.anyOctave, { practice.anyOctave = it })
+        }
     }
 }
 

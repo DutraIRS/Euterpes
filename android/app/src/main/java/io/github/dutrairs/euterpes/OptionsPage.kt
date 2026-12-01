@@ -3,7 +3,16 @@ package io.github.dutrairs.euterpes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -106,6 +115,7 @@ fun OptionsPage(state: AppState) {
                     checked = state.metronomeOn,
                 )
             }
+            Section(stringResource(R.string.page_practice)) { PracticeOptionsSection(state.practice.look) }
             Section(stringResource(R.string.donate)) {
                 Text(stringResource(R.string.donate_why), color = palette.textSecondary, fontSize = 14.sp)
                 Spacer(Modifier.height(10.dp))
@@ -124,6 +134,90 @@ fun OptionsPage(state: AppState) {
                     fontSize = 14.sp,
                 )
             }
+        }
+    }
+}
+
+/** The effects of a note you hit, their colours, and the cursor, as the desktop's options. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PracticeOptionsSection(look: PracticeLook) {
+    val palette = colours
+
+    @Composable
+    fun Heading(text: Int) {
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(text), color = palette.textSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    }
+
+    Heading(R.string.note_you_hit)
+    val effects = look.effects
+    for ((effect, name) in Effects) {
+        CheckRow(stringResource(name), effect in effects, { look.toggle(effect, it) })
+    }
+    Heading(R.string.effect_colours)
+    Text(stringResource(R.string.effect_colours_hint), color = palette.textSecondary, fontSize = 13.sp)
+    Spacer(Modifier.height(6.dp))
+    Choice(
+        EffectPalettes.map { stringResource(it.second) },
+        EffectPalettes.indexOfFirst { it.first == look.palette }.coerceAtLeast(0),
+        { look.palette = EffectPalettes[it].first },
+    )
+    if (look.palette == "custom") {
+        for ((chosen, choose) in listOf<Pair<Int, (Int) -> Unit>>(
+            look.first to { look.first = it },
+            look.second to { look.second = it },
+            look.third to { look.third = it },
+        )) {
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (swatch in Swatches) {
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color(swatch))
+                            .border(if (swatch == chosen) 3.dp else 1.dp, if (swatch == chosen) palette.text else palette.border, CircleShape)
+                            .clickable { choose(swatch) },
+                    )
+                }
+            }
+        }
+    }
+    Heading(R.string.the_cursor)
+    Choice(
+        CursorStyles.map { stringResource(it.second) },
+        CursorStyles.indexOfFirst { it.first == look.cursorStyle }.coerceAtLeast(0),
+        { look.cursorStyle = CursorStyles[it].first },
+    )
+    val emoji = look.cursorStyle.endsWith("emoji")
+    if (emoji) {
+        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (offered in CursorEmoji) {
+                PushButton(offered, { look.cursorEmoji = offered }, checked = look.cursorEmoji == offered)
+            }
+        }
+        OutlinedTextField(
+            value = look.cursorEmoji,
+            onValueChange = { look.cursorEmoji = it },
+            label = { Text(stringResource(R.string.cursor_emoji_own)) },
+            singleLine = true,
+            modifier = Modifier.padding(top = 8.dp).width(200.dp),
+        )
+    }
+    if (look.cursorStyle != "bar") {
+        Row(
+            Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.cursor_size), color = palette.text, fontSize = 14.sp)
+            Stepper(
+                "${look.cursorSize} %",
+                { look.cursorSize = (look.cursorSize - 10).coerceAtLeast(40) },
+                { look.cursorSize = (look.cursorSize + 10).coerceAtMost(300) },
+                stringResource(R.string.less),
+                stringResource(R.string.more_of),
+            )
         }
     }
 }

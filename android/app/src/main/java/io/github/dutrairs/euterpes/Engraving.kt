@@ -68,6 +68,9 @@ class CursorRow(
     val bar: Int,
 )
 
+/** The middle of a note head on a sheet. */
+class Head(val page: Int, val x: Float, val y: Float)
+
 /** The engraved score: sheet size in staff spaces, each sheet's items, the cursor's table. */
 class Sheets(
     val width: Float,
@@ -92,6 +95,29 @@ class Sheets(
             seconds, before.page, before.line, before.x + (after.x - before.x) * share,
             before.top, before.bottom, before.bar,
         )
+    }
+
+    /** Where each event's first note head is: its sheet, and its middle in staff spaces. */
+    val heads: Map<Int, Head> by lazy {
+        val found = HashMap<Int, Head>()
+        pages.forEachIndexed { page, items ->
+            for (item in items) {
+                if (item is GlyphItem && item.event >= 0 && item.note >= 0) {
+                    found.getOrPut(item.event) { Head(page, item.x + HEAD_HALF * item.scale, item.y) }
+                }
+            }
+        }
+        found
+    }
+
+    /** How high a bouncing cursor is at [seconds]: 0 on a note's onset, 1 between two notes. */
+    fun riseAt(seconds: Float): Float {
+        val index = cursor.indexOfLast { it.seconds <= seconds }
+        val before = cursor.getOrNull(index) ?: return 0f
+        val after = cursor.getOrNull(index + 1) ?: return 0f
+        if (after.line != before.line || after.seconds <= before.seconds) return 0f
+        val share = (seconds - before.seconds) / (after.seconds - before.seconds)
+        return kotlin.math.sin(Math.PI * share.coerceIn(0f, 1f)).toFloat()
     }
 
     /**

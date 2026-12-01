@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +18,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** A suggestion of what to practice next, with the bars to loop and the staff, if it names any. */
 class Advice(val text: String, val firstBar: Int?, val lastBar: Int?, val staff: Int?)
@@ -151,6 +155,95 @@ class PracticeRun(
             putBoolean("loop slower", loopSlower)
             putInt("loop start", loopStart)
             putInt("loop step", loopStep)
+        }
+    }
+
+    // What the score shows of the playing ------------------------------------------------------
+
+    val look = PracticeLook(context)
+
+    /** A played note on a sheet: where, how far it reaches (or not yet), and its ledger line. */
+    class Shadow(val page: Int, val x: Float, val y: Float, val end: Float?, val ledger: Boolean)
+
+    /** A duration bar: its event, its sheet, from where to where, at what height. */
+    class Bar(val event: Int, val page: Int, val x: Float, val end: Float, val y: Float)
+
+    var shadows by mutableStateOf<List<Shadow>>(emptyList())
+        private set
+    var bars by mutableStateOf<List<Bar>>(emptyList())
+        private set
+
+    /** The notes sounding now and when they began, on the clock, for their pulse. */
+    private var sounding: List<Int> = emptyList()
+    private var soundingSince = 0L
+
+    /** The notes hit and when, while their effects last. */
+    private val hits = HashMap<Int, Pair<Long, String>>()
+
+    /** Changes with every frame while something on the score moves: reading it keeps it drawn. */
+    var frame by mutableLongStateOf(0L)
+        private set
+
+    /** Get the bars of the score as it is engraved now. */
+    fun loadBars() {
+        scope.launch {
+            val json = state.guarded { Core.call("practice_bars") } ?: return@launch
+            val rows = JSONArray(json)
+            bars = (0 until rows.length()).map {
+                val r = rows.getJSONArray(it)
+                Bar(r.getInt(0), r.getInt(1), r.getDouble(2).toFloat(), r.getDouble(3).toFloat(), r.getDouble(4).toFloat())
+            }
+        }
+    }
+
+    private fun life() = BURST_SECONDS * if ("fireworks" in look.effects) FIREWORK_LIFE else 1f
+
+    /** The notes grown or shaken now: the pulse at the cursor, the awaited chord, the hits. */
+    fun moved(): Map<Int, Moved> {
+        val now = frame
+        val found = HashMap<Int, Moved>()
+        val effects = look.effects
+        if (look.pulse) {
+            val elapsed = (now - soundingSince) / 1e9
+            if ("head" in effects && elapsed in 0.0..PULSE_SECONDS) {
+                val grow = 1f + PULSE_GROWTH * sin(PI * elapsed / PULSE_SECONDS).toFloat()
+                for (event in sounding) found[event] = Moved(grow)
+            }
+            if (awaited.isNotEmpty()) {
+                val breath = 1f + BREATH_GROWTH * (1f - cos(2 * PI * (now / 1e9) / BREATH_SECONDS).toFloat()) / 2f
+                for (event in awaited) found[event] = Moved(breath)
+            }
+        }
+        if ("shake" in effects) {
+            for ((event, hit) in hits) {
+                val p = ((now - hit.first) / 1e9 / BURST_SECONDS).toFloat()
+                if (p < 0f || p >= 1f) continue
+                val grow = 1f + SHAKE_GROWTH * sin(PI.toFloat() * p)
+                val push = SHAKE_REACH * sin(2f * PI.toFloat() * SHAKES * p) * (1f - p)
+                found[event] = Moved(grow, push, headOnly = false)
+            }
+        }
+        return found
+    }
+
+    /** The bursts to paint now: each note's event, how far along, and its verdict. */
+    fun bursting(): List<Triple<Int, Float, String>> {
+        val now = frame
+        return hits.mapNotNull { (event, hit) ->
+            val p = ((now - hit.first) / 1e9 / BURST_SECONDS).toFloat()
+            if (p >= 0f && p * BURST_SECONDS < life()) Triple(event, p, hit.second) else null
+        }
+    }
+
+    private fun judged(rows: JSONArray) {
+        val now = System.nanoTime()
+        for (i in 0 until rows.length()) {
+            val row = rows.getJSONArray(i)
+            val verdict = row.getString(0)
+            val good = verdict == "correct" || verdict == "early" || verdict == "late"
+            if (good && !row.isNull(1) && (look.effects - "head").isNotEmpty()) {
+                hits[row.getInt(1)] = now to verdict
+            }
         }
     }
 
@@ -396,6 +489,10 @@ class PracticeRun(
         marks = emptyMap()
         last = null
         keys.clear()
+        shadows = emptyList()
+        hits.clear()
+        sounding = emptyList()
+        if (look.bars) loadBars()
         state.followMetronome()
         scope.launch {
             percent = if (loopOn && loopSlower) loopStart else state.tempoPercent
@@ -480,12 +577,18 @@ class PracticeRun(
         awaited = emptySet()
         hints = emptySet()
         marks = emptyMap()
+        shadows = emptyList()
+        hits.clear()
+        sounding = emptyList()
         position = 0f
         scope.launch { state.guarded { Core.call("practice_leave") } }
     }
 
     /** Called on every frame: send the keys to the core and follow where it says the music is. */
     fun tick() {
+        val now0 = System.nanoTime()
+        hits.entries.removeAll { (now0 - it.value.first) / 1e9 > life() }
+        if (hits.isNotEmpty() || running) frame = now0
         if (!running || !live || busy) return
         busy = true
         val mine = generation
@@ -516,6 +619,21 @@ class PracticeRun(
         }
         read.optJSONArray("last")?.let { last = LastNote(it.getString(0), it.getInt(1)) }
         read.optJSONArray("suggestions")?.let { advice = advice(it) }
+        read.optJSONArray("judged")?.let(::judged)
+        read.optJSONArray("shadow")?.let { rows ->
+            shadows = (0 until rows.length()).map {
+                val r = rows.getJSONArray(it)
+                Shadow(
+                    r.getInt(0), r.getDouble(1).toFloat(), r.getDouble(2).toFloat(),
+                    if (r.isNull(3)) null else r.getDouble(3).toFloat(), r.getInt(4) == 1,
+                )
+            }
+        }
+        val now = read.optJSONArray("sounding")?.let(::ints).orEmpty()
+        if (now != sounding) {
+            sounding = now
+            soundingSince = System.nanoTime() - (read.optDouble("since", 0.0) * 1e9).toLong()
+        }
         if (!read.getBoolean("active") && running) { // the music reached its end
             running = false
             microphone.stop()
@@ -568,5 +686,15 @@ class PracticeRun(
         private const val VELOCITY = 96
         private const val WAITING_DRIFT = 0.05f
         private const val RUNNING_DRIFT = 0.15f
+
+        // The desktop's measures (euterpes/ui/practice_display.py).
+        private const val BURST_SECONDS = 0.7
+        private const val PULSE_SECONDS = 0.35
+        private const val PULSE_GROWTH = 0.7f
+        private const val SHAKE_GROWTH = 0.5f
+        private const val SHAKE_REACH = 0.35f
+        private const val SHAKES = 4
+        private const val BREATH_SECONDS = 0.9
+        private const val BREATH_GROWTH = 0.25f
     }
 }

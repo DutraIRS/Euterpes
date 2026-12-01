@@ -549,3 +549,16 @@ def test_the_input_delay_is_measured_from_taps_with_the_clicks():
     assert few == {"counted": 2, "delay_ms": None}
     enough = json.loads(mobile.practice_calibration(json.dumps([0.65, 1.25, 1.86, 2.45])))
     assert enough == {"counted": 4, "delay_ms": 50}
+
+
+def test_played_notes_and_note_lengths_are_placed_on_the_sheets(practice):
+    mobile.engrave()
+    bars = json.loads(mobile.practice_bars())
+    assert len(bars) >= 4 and all(row[3] > row[2] for row in bars)
+    state = _run()
+    assert state["sounding"] if state["position"] >= 0 else "sounding" not in state
+    practice.time += 0.5
+    state = json.loads(mobile.practice_tick("[[84, 90, 0]]"))  # C6: far above the staff
+    page, x, y, _end, ledger = state["shadow"][0]
+    assert page == 0 and x > 0 and y > 0 and ledger == 1
+    assert state["sounding"]

@@ -38,6 +38,7 @@ from euterpes.core.engraving import (
     layout_score,
 )
 from euterpes.core.engraving.pages import page_breaks, page_top
+from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.engraving.svg import write_svg
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.instruments import INSTRUMENTS, by_name
@@ -111,6 +112,8 @@ _open: _Open | None = None
 _own: str | None = None
 """The folder, from the library's root, of the library piece that is open, which Save writes back
 to; None for a new score, which is saved as a new piece under a title."""
+_laid: tuple[Layout, Sheets] | None = None
+"""The score shown as it was last engraved, to draw practice on."""
 _taps = TapTempo()
 _tuning = TuningLog()
 _practice: Session | None = None
@@ -237,7 +240,7 @@ def preview_piece(key: str, measurer: Measurer | None = None) -> str:
     path = _score_of(library(), key)
     text = path.read_text(encoding="utf-8")
     score = parse(text).score
-    return _engraved(_Open(text, score, Timeline(score), path.parent), Paper(), measurer)
+    return _engraved(_Open(text, score, Timeline(score), path.parent), Paper(), measurer)[0]
 
 
 def library_change(action: str, path: str, argument: str = "") -> str:
@@ -474,10 +477,15 @@ def engrave(
     from the sheet's top left corner (see :func:`primitive_json`), and the cursor's table (see
     :func:`cursor_table`). ``measurer`` measures the score's words in the app's font.
     """
-    return _engraved(_current(), Paper(width_mm, height_mm, margin_mm), measurer)
+    global _laid
+    shown, _laid = _engraved(_current(), Paper(width_mm, height_mm, margin_mm), measurer)
+    return shown
 
 
-def _engraved(opened: _Open, paper: Paper, measurer: Measurer | None) -> str:
+def _engraved(
+    opened: _Open, paper: Paper, measurer: Measurer | None
+) -> tuple[str, tuple[Layout, Sheets]]:
+    """A score on sheets of a paper, as JSON, with the layout and sheets it was made of."""
     width, height, margin = paper.spaces()
     text_width = None if measurer is None else _measure_with(measurer)
     options = LayoutOptions(
@@ -496,7 +504,7 @@ def _engraved(opened: _Open, paper: Paper, measurer: Measurer | None) -> str:
         _page(layout, systems, number, sheets, opened.folder)
         for number, systems in enumerate(sheets.pages)
     ]
-    return json.dumps(
+    shown = json.dumps(
         {
             "width": _r(width),
             "height": _r(height),
@@ -507,6 +515,7 @@ def _engraved(opened: _Open, paper: Paper, measurer: Measurer | None) -> str:
         ensure_ascii=False,
         separators=(",", ":"),
     )
+    return shown, (layout, sheets)
 
 
 def _measure_with(measurer: Measurer) -> Callable[[str, float], float]:
@@ -777,6 +786,64 @@ def practice_about() -> str:
     return json.dumps(_session().about(_current().score), ensure_ascii=False)
 
 
+def practice_bars() -> str:
+    """A bar after every note head as long as its note lasts, on the sheets last engraved.
+
+    Returns JSON rows ``[event, page, x, end, y]`` in staff spaces of the sheet.
+    """
+    if _laid is None:
+        return "[]"
+    layout, sheets = _laid
+    events = {event.id: event for event in _current().score.events() if not event.grace}
+    rows = []
+    for box, event_id, note in layout.targets:
+        event = events.get(event_id)
+        end = None if note is None or event is None else bar_end(layout, event)
+        if event is None or end is None or end - box.right < 0.4:
+            continue
+        index = layout.system_of(event.onset)
+        if index is None:
+            continue
+        page, dy = _on_sheet(sheets, index)
+        x, y = box.right + sheets.dx, (box.top + box.bottom) / 2 + dy
+        rows.append([event_id, page, _r(x), _r(end + sheets.dx), _r(y)])
+    return json.dumps(rows)
+
+
+def _on_sheet(sheets: Sheets, system: int) -> tuple[int, float]:
+    """The sheet a line of music is on, and what is added to its heights there."""
+    page = next(
+        number
+        for number, systems in enumerate(sheets.pages)
+        if any(line.index == system for line in systems)
+    )
+    return page, sheets.dy(page)
+
+
+def _shadow(session: Session) -> list[list[float | None]]:
+    """The notes played, as ``[page, x, y, end or null, ledger]`` on the sheets engraved.
+
+    A key still held reaches where the music is now.
+    """
+    if _laid is None:
+        return []
+    layout, sheets = _laid
+    staves = [staff for staff in _current().score.staves if staff.number in session.staves]
+    rows: list[list[float | None]] = []
+    for note in session.played:
+        end = note.end
+        if end is None and session.cursor > note.start:
+            end = session.cursor
+        place = played_place(layout, staves, note.pitch, note.start, end)
+        if place is None:
+            continue
+        page, dy = _on_sheet(sheets, place.system)
+        reach = None if place.end is None else _r(place.end + sheets.dx)
+        ledger = int(abs(place.steps) > 5)
+        rows.append([page, _r(place.x + sheets.dx), _r(place.y + dy), reach, ledger])
+    return rows
+
+
 def practice_start(options: str) -> str:
     """Begin a practice run of the score shown, with the choices given.
 
@@ -792,7 +859,9 @@ def practice_tick(played: str = "[]", frames: str = "[]") -> str:
     ``played`` and ``frames`` are JSON, as :meth:`~euterpes.services.app_practice.Session.tick`
     takes them. Returns the run's state as JSON.
     """
-    state = _session().tick(json.loads(played), json.loads(frames))
+    session = _session()
+    state = session.tick(json.loads(played), json.loads(frames))
+    state["shadow"] = _shadow(session)
     return json.dumps(state, ensure_ascii=False)
 
 

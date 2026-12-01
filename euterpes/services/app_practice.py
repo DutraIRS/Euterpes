@@ -9,6 +9,7 @@ Everything given and taken is plain values, for :mod:`euterpes.mobile` to pass a
 from __future__ import annotations
 
 import time
+from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from fractions import Fraction
 from pathlib import Path
@@ -21,7 +22,7 @@ from euterpes.core.ports import Clock
 from euterpes.core.practice import Calibration, Judgement, Segmenter, Suggestion
 from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.services.player import Player
-from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
+from euterpes.services.practice import Played, Practice, PracticeMode, PracticeOptions
 from euterpes.services.progress import Progress
 
 _CLEF_NAMES = {
@@ -106,6 +107,8 @@ class Session:
         self._score: Score | None = None
         self._running = False
         self._ears = Segmenter()
+        self._onsets: list[float] = []
+        self._sounding: list[list[int]] = []
         self._singing: int | None = None
         """The note the microphone hears, not yet ended."""
 
@@ -155,6 +158,11 @@ class Session:
         player.set_loop(region, ramp)
         self._ears = Segmenter(reference=float(options.get("reference", DEFAULT_REFERENCE)))
         self._singing = None
+        at: dict[float, list[int]] = {}
+        for note in player.notes:
+            at.setdefault(note.start, []).append(note.event_id)
+        self._onsets = sorted(at)
+        self._sounding = [at[onset] for onset in self._onsets]
         self._practice.start(
             PracticeOptions(
                 frozenset(int(number) for number in options["staves"]),
@@ -189,6 +197,21 @@ class Session:
         if ended:
             self._record()
         return self._state(judged, with_marks=ended or bool(judged))
+
+    @property
+    def played(self) -> tuple[Played, ...]:
+        """The notes played in this run, each with where on the page it began and ended."""
+        return self._practice.played
+
+    @property
+    def staves(self) -> frozenset[int]:
+        """The staves practiced."""
+        return self._practice.options.staves
+
+    @property
+    def cursor(self) -> Fraction:
+        """Where on the page the music is."""
+        return self._player.written_position()
 
     def stop(self) -> dict[str, Any]:
         """Stop the run where it is; what was played is counted."""
@@ -234,7 +257,6 @@ class Session:
         found: dict[str, Any] = {
             "active": practice.active,
             "position": round(position, 4),
-            "written": _fraction(player.written_position()),
             "percent": round(player.rate * 100),
             "waiting": practice.active and bool(awaited) and self._held(position),
             "awaited": sorted(awaited),
@@ -242,6 +264,11 @@ class Session:
             "judged": [[item.verdict.value, item.event_id] for item in judged],
             "summary": self._summary(),
         }
+        onset = bisect_right(self._onsets, position) - 1
+        if practice.active and onset >= 0:
+            # The notes that sound now, and for how long they have, for their pulse.
+            found["sounding"] = self._sounding[onset]
+            found["since"] = round((position - self._onsets[onset]) / player.rate, 3)
         if judged:
             last = judged[-1]
             found["last"] = [last.verdict.value, round(abs(last.offset) * 1000)]
@@ -269,10 +296,6 @@ class Session:
             "wrong": summary.wrong,
             "missed": summary.missed,
         }
-
-
-def _fraction(value: Fraction) -> float:
-    return round(float(value), 5)
 
 
 def _suggestion(item: Suggestion, parts: Sequence[str]) -> dict[str, Any]:

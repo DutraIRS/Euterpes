@@ -60,7 +60,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   service judges it (`euterpes/services/app_practice.py`) on a silent player; the app sounds the parts
   to be heard from a MIDI file kept in step with it. The input is the on-screen keys, a MIDI
   keyboard (USB or Bluetooth, through Android's MIDI service) or the microphone, one voice; and
-  *Calibrate* measures the input delay by tapping along with clicks.
+  *Calibrate* measures the input delay by tapping along with clicks. *On the score* shows the
+  notes played as a shadow, makes the current note pulse and draws note lengths as bars; Options
+  holds the effects of a note hit (shake, halo, glow, sparks, stars, hearts, fireworks), their
+  palette, and the cursor's look (bar, dot, bouncing dot, emoji), as the desktop's.
 - **Tools:** the Metronome and the Tuner on one page of the rail. Swipe left from the Metronome
   to reach the Tuner, right to come back, or tap their names in the title, which marks the one
   shown. The pendulum's stick and the tuner's wheel take drags that start on them.
@@ -99,8 +102,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 Not yet on Android: lyrics, chord symbols and titles from the ribbon, extracting parts, naming,
 ordering and removing staves, range checks, transposing, the bar tools, dragging notes, choosing
-several notes at once; in Practice, the shadow, pulse, bars and effects on the score, other cursor styles, choosing loop bars on the
-score, and recording runs; the desktop's soundfonts (playback uses Android's General MIDI
+several notes at once; in Practice, choosing loop bars on the score and recording runs; the
+colouring of notes by name or accidental; the desktop's soundfonts (playback uses Android's General MIDI
 synthesiser, and the tuner's tone is the plain one), note naming systems, MP3, import on the
 Write page and of scans and recordings, scroll and follow modes, translations, and a phone on
 its side laid out for landscape.
