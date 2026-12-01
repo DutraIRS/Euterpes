@@ -2,30 +2,30 @@
 
 Un giro pratico. Ogni passo dice cosa fare e cosa dovresti vedere. I passi *facoltativi* richiedono una tastiera MIDI, un microfono o uno strumento; saltali se non li hai.
 
-Preferisci un gioco? *Help ▸ Orpheus' Journey* insegna le stesse abilità come breve avventura.
+Preferisci un gioco? *Aiuto ▸ Il viaggio di Orfeo* insegna le stesse abilità come breve avventura.
 
 ## 1. Installare e aprire la prima partitura
 
 1. Scarica **Euterpes-Setup.exe** dall'[ultima versione](https://github.com/DutraIRS/Euterpes/releases/latest) ed eseguilo.
 2. Avvia Euterpes.
 
-**Dovresti vedere** la pagina Write con il *Song of Seikilos*, il più antico canto completo conosciuto: testo LilyPond a sinistra, pentagramma a destra. Se una finestra chiede dove tenere la libreria, per ora accetta il suggerimento.
+**Dovresti vedere** la pagina Scrivi con il *Canto di Seikilo*, il più antico canto completo conosciuto: testo LilyPond a sinistra, pentagramma a destra. Se una finestra chiede dove tenere la libreria, accetta il suggerimento.
 
 ![La pagina Write](../../../website/assets/screenshots/write-light.png)
 
 ## 2. Ascoltarla
 
-Premi **Ctrl+Spazio** o il pulsante verde Play in basso a sinistra.
+Premi **Ctrl+Spazio** o il pulsante verde Riproduci in basso a sinistra.
 
 **Dovresti vedere** un cursore scorrere sul pentagramma mentre la musica suona. **Ctrl+Spazio** di nuovo mette in pausa; **Ctrl+.** ferma e torna all'inizio.
 
-Prova la casella **Tempo** accanto a Play: 50 suona a metà velocità. La partitura non cambia; solo la riproduzione è più lenta.
+Prova la casella **Tempo** accanto a Riproduci: 50 suona a metà velocità. La partitura non cambia; solo la riproduzione è più lenta.
 
 ## 3. Tenere il tempo
 
-Fai clic sul pulsante **Metronome** nella barra in basso: il metronomo comincia a battere. Premi Play: ora batte con la musica. Un altro clic lo ferma. La sua freccia apre la pagina del metronomo e il conteggio iniziale.
+Fai clic sul pulsante **Metronomo** nella barra in basso: il metronomo comincia a battere. Premi Riproduci: ora batte con la musica. Un altro clic lo ferma. La sua freccia apre la pagina del metronomo e il conteggio iniziale.
 
-**Dovresti vedere** un piccolo pendolo oscillare accanto al pulsante Metronome mentre batte, e sentire un clic a ogni battito, accentato sul primo di ogni battuta.
+**Dovresti vedere** un piccolo pendolo oscillare accanto al pulsante Metronomo mentre batte, e sentire un clic a ogni battito, accentato sul primo di ogni battuta.
 
 ## 4. Cambiare una nota nel testo
 
@@ -82,7 +82,7 @@ Premi **Ctrl+S** e dai un nome alla partitura. Poi fai clic su **Export** nella 
 
 ## 12. Esercitarsi
 
-Apri **Practice** (**Ctrl+2**). Scegli la tua parte, per esempio *Right hand*, lascia l'ingresso su *On-screen and computer keys* e premi **Start practicing**.
+Apri **Esercitati** (**Ctrl+2**). Scegli la tua parte, per esempio *Mano destra*, lascia l'ingresso su *Tasti a schermo e del computer* e premi **Inizia a esercitarti**.
 
 ![La pagina Practice](../../../website/assets/screenshots/practice-light.png)
 
@@ -98,7 +98,7 @@ Tieni premuto **Alt** e trascina su due o tre battute della partitura, poi premi
 
 ## 14. Accordare uno strumento (facoltativo)
 
-Apri **Tuner** (**Ctrl+3**). Scegli uno strumento, per esempio *Violin*, e premi **Play tone** per sentire la nota di una corda. Oppure premi **Listen** e suona una corda.
+Apri **Accordatore** (**Ctrl+3**). Scegli uno strumento, per esempio *Violino*, e premi **Riproduci tono** per sentire la nota di una corda. Oppure premi **Ascolta** e suona una corda.
 
 ![La pagina Tuner](../../../website/assets/screenshots/tuner-light.png)
 
@@ -106,7 +106,7 @@ Apri **Tuner** (**Ctrl+3**). Scegli uno strumento, per esempio *Violin*, e premi
 
 ## 15. Dare un'occhiata
 
-- **Metronome** (**Ctrl+4**): un clic autonomo con tap tempo.
+- **Metronomo** (**Ctrl+4**): un clic autonomo con tap tempo.
 - **Composition** (**Ctrl+5**): aggiungi un pentagramma per flauto, violoncello e altro.
 - **Library** (**Ctrl+6**): i brani che conservi. *Open to practice* ne apre uno.
 - *View ▸ Theme*: prova Dark o Sepia.

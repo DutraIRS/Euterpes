@@ -38,11 +38,11 @@ Sì, con una tastiera MIDI, i tasti a schermo o un microfono: *File ▸ Record f
 
 ### Posso esercitarmi con un microfono o una tastiera MIDI?
 
-Sì. Nella pagina Practice scegli sotto *You play on* una tastiera MIDI o il microfono (una voce alla volta). Se le note suonate a tempo risultano in ritardo, misura il ritardo di ingresso. Vedi [Esercitarsi](practice.md).
+Sì. Nella pagina Esercitati scegli come suonare una tastiera MIDI o il microfono (una voce alla volta). Se le note suonate a tempo risultano in ritardo, misura il ritardo di ingresso. Vedi [Esercitarsi](practice.md).
 
 ### Posso usare i miei suoni di strumenti?
 
-Sì: *Options ▸ Sound* aggiunge un file SoundFont 2 (`.sf2`). Vedi [Riproduzione e metronomo](playback.md).
+Sì: *Opzioni ▸ Audio* aggiunge un file SoundFont 2 (`.sf2`). Vedi [I tuoi soundfont](soundfonts.md).
 
 ### Il mio microfono viene registrato?
 
@@ -50,7 +50,7 @@ No. Il microfono si apre solo mentre accordatore, esercizio o registrazione asco
 
 ### Euterpes cerca aggiornamenti?
 
-Sì, una volta all'avvio: una richiesta per un piccolo file sul sito del progetto, senza nulla su di te o sulle tue partiture. Una versione più recente produce un avviso, una volta. Disattivalo con *Help ▸ Check for updates at startup*.
+Sì, una volta all'avvio: una richiesta per un piccolo file sul sito del progetto, senza nulla su di te o sulle tue partiture. Una versione più recente produce un avviso, una volta. Disattivalo con *Aiuto ▸ Controlla gli aggiornamenti all'avvio*.
 
 ### Come lo disinstallo e che ne è dei miei file?
 
