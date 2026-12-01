@@ -692,12 +692,13 @@ def test_the_background_renders_from_the_place_that_is_played(tmp_path: Path):
     player = render_player(FakeClock(100.0), RecordingSynth(), renderer=renderer, in_process=False)
     player.load(score(staff(melody("C4:1 " * 40)), staff(melody("E4:1 " * 40)), tempo=120))
     (keys, start), *rest = renderer.asked
-    assert (sorted(keys), start, rest) == (sorted(player._plan.stems.values()), 0, [])
+    every = {*player._plan.stems.values(), player._plan.metronome}
+    assert (set(keys), start, rest) == (every, 0, [])
     player.seek(Fraction(1))  # two seconds on: rendered first already
     assert len(renderer.asked) == 1
     player.seek(Fraction(30))  # a minute on
     assert renderer.asked[-1][1] == 60 * RATE
-    renderer.stems.update(player._plan.stems.values())  # all is rendered
+    renderer.stems.update(every)  # all is rendered
     player.seek(Fraction(0))
     assert len(renderer.asked) == 2
 

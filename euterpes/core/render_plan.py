@@ -67,10 +67,15 @@ def tempo_map_of(score: Score) -> tuple[tuple[str, str], ...]:
 
 @dataclass(frozen=True, slots=True)
 class StemJob:
-    """One stem to render: the name of its audio, and the notes of its staff."""
+    """One stem to render: the name of its audio, and the notes of its staff.
+
+    The metronome's stem has clicks instead; the first of them, which a count-in puts
+    before the music, is where it begins.
+    """
 
     key: str
-    notes: tuple[PlayedNote, ...]
+    notes: tuple[PlayedNote, ...] = ()
+    clicks: tuple[Click, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

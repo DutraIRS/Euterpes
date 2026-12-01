@@ -60,6 +60,8 @@ All notable changes to Euterpes are documented here. The format follows
   ahead in a second process, from where you press play, and kept for replays. After opening or
   editing a piece, playing waits a moment for it. While a loop speeds up, notes are still
   synthesised as they sound.
+- A large score renders in several processes, so that it keeps up while playing, and loading
+  it is quicker.
 - **The tuner and practice hear a wider range**: from a double bass's low E (40 Hz) to a
   piano's top C (4300 Hz), where they stopped at 55 and 1760 Hz.
 - The metronome stick responds before its first paint on Wayland, and Undo and Redo tooltips

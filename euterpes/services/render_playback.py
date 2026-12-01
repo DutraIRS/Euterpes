@@ -416,26 +416,22 @@ class RenderPlayer(Player):
             self._heard.clear()
         self._plan = fresh
         self._planned_rate = self._base_rate
+        self._wait_for_the_sound()  # at once: nothing is counted as lost meanwhile
         self._render_missing(self._frame(self._transport.position()))
-        if self._metronome_stale(fresh):
-            self._renderer.render_clicks(
-                fresh.metronome,
-                self._clicks,
-                self._sample_rate,
-                self._percent(),
-                min((click.time for click in self._clicks), default=0.0),
-            )
 
     def _missing(self) -> list[StemJob]:
-        """The stems of the plan that are not fully on disk."""
+        """The stems of the plan that are not fully on disk, the metronome's among them."""
         if self._plan is None:
             return []
         grouped = staff_notes(self._notes)
-        return [
+        jobs = [
             StemJob(key, grouped.get(number, ()))
             for number, key in self._plan.stems.items()
             if not self._renderer.has(key)
         ]
+        if not self._renderer.has(self._plan.metronome):
+            jobs.append(StemJob(self._plan.metronome, clicks=tuple(self._clicks)))
+        return jobs
 
     def _render_missing(self, start: int) -> None:
         """Render what is missing: here and now, or in the background from ``start`` on."""
@@ -444,10 +440,21 @@ class RenderPlayer(Player):
             return
         if self._in_process:
             for job in jobs:
-                self._renderer.render(job.key, job.notes, self._sample_rate, self._percent())
+                self._render_now(job)
             return
         self._asked_from = max(start, 0)
         self._renderer.render_async(jobs, self._sample_rate, self._percent(), self._asked_from)
+
+    def _render_now(self, job: StemJob) -> None:
+        """Render one stem in this process."""
+        assert self._plan is not None
+        if job.key != self._plan.metronome:
+            self._renderer.render(job.key, job.notes, self._sample_rate, self._percent())
+            return
+        origin = min((click.time for click in job.clicks), default=0.0)
+        self._renderer.render_clicks(
+            job.key, job.clicks, self._sample_rate, self._percent(), origin
+        )
 
     def _render_from_here(self) -> None:
         """After a jump to a place not rendered yet, have the rendering go there first."""
@@ -466,10 +473,6 @@ class RenderPlayer(Player):
             self._renderer.forget(key)
         if fresh.metronome != self._plan.metronome:
             self._renderer.forget(self._plan.metronome)
-
-    def _metronome_stale(self, fresh: RenderPlan) -> bool:
-        """Whether the metronome stem must be rendered: it is not on disk."""
-        return not self._renderer.has(fresh.metronome)
 
     def _stems(self) -> tuple[list[str], list[float]]:
         """The stem keys to mix now, and their gains: one per staff, plus the metronome."""

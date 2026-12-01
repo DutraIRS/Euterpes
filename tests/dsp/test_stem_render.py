@@ -303,7 +303,7 @@ def test_the_worker_process_renders_what_is_missing(cache: Path):
     notes = tuple(stem_notes(simple_score(TUNE, tempo=120), 0))
     renderer = StemRenderer(cache)
     renderer.render_async([StemJob("s0", notes)], RATE)
-    renderer._worker.join(60)
+    renderer.wait(60)
     assert renderer.has("s0") and renderer.ready("s0", 0)
     renderer.stop()
 
@@ -350,3 +350,28 @@ def test_a_file_that_cannot_be_deleted_now_is_left_for_later(cache: Path, monkey
     renderer.forget("s0")
     renderer.clear()
     assert list(cache.glob("s0.*"))
+
+
+def test_a_large_score_is_shared_among_several_processes(cache: Path, monkeypatch):
+    """Every stem is rendered by exactly one of them, the metronome's too."""
+    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    notes = tuple(stem_notes(simple_score("C4:1/4", tempo=120), 0))
+    jobs = [StemJob(f"s{number}", notes) for number in range(9)]
+    jobs.append(StemJob("clicks", clicks=(Click(-0.5, True, 0, 1), Click(0.0, False, 0, 2))))
+    renderer = StemRenderer(cache)
+    renderer.render_async(jobs, 22050)
+    assert len(renderer._workers) == 3
+    renderer.wait(90)
+    assert all(renderer.has(job.key) for job in jobs)
+    assert renderer.origin("clicks") == -11025
+    renderer.stop()
+
+
+@pytest.mark.parametrize("start", [0, 50000])
+def test_the_metronome_rendered_by_segments_sounds_as_rendered_whole(cache: Path, start: int):
+    clicks = tuple(Click(-1.0 + 0.37 * n, n % 4 == 0, 0, n) for n in range(12))
+    renderer = StemRenderer(cache, segment_frames=10000)
+    renderer.render_together([StemJob("c", clicks=clicks)], RATE, start=start)
+    whole = render_clicks(clicks, RATE, SynthSpec().factory(), origin=-1.0)
+    pieces = SegmentStore(cache, 10000).read("c", -RATE, len(whole))
+    assert np.max(np.abs(whole - pieces)) < 1e-3

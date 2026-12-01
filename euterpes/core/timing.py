@@ -114,6 +114,8 @@ class Timeline:
         self._section_seconds = starts
         self._total = passes[-1].end_seconds if passes else Fraction(0)
         self._written = _WrittenClock(passes)
+        # The staves of a large score ask for the same few times over and over.
+        self._found: dict[tuple[int, Fraction], float] = {}
 
     @property
     def duration(self) -> float:
@@ -153,7 +155,11 @@ class Timeline:
         Raises:
             IndexError: If there is no such section.
         """
-        return float(self._exact_seconds_in(section, position))
+        found = self._found.get((section, position))
+        if found is None:
+            found = float(self._exact_seconds_in(section, position))
+            self._found[section, position] = found
+        return found
 
     def seconds(self, position: Fraction, occurrence: int = 0) -> float:
         """The performance time of a written position the n-th time it is played.

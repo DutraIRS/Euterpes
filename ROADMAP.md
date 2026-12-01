@@ -29,7 +29,10 @@ features wait for 1.0.
      216 MB soundfont, the Beethoven at 140 % on this PC loses under 0.1 s in 20 s; sound starts
      0.1 s after pressing play on a freshly opened piece, 1.8 s after jumping to a part not
      rendered yet (ADR 8 asks for 1 s), at once on a replay.
-   - Left: that wait after a jump; a long editing session; many staves; memory; a weak laptop.
+   - Twenty staves with the same soundfont: several processes render faster than it plays,
+     sound returns 2.4 s after an edit, the interface takes up to 3 s to read each edit (100
+     bars of eighths on every staff), memory is 130 MB plus 600 MB while rendering.
+   - Left: the waits after a jump and an edit; a long editing session; a weak laptop.
 2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
    PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
    is lost.~~

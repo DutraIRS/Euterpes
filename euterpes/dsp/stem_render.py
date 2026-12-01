@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import multiprocessing
 import os
+import time
 import wave
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -44,6 +45,11 @@ SEGMENT_SECONDS = 2.0
 
 SEGMENT_FRAMES = round(SEGMENT_SECONDS * 44100)
 """The fixed length of a segment file, in frames (at 44.1 kHz)."""
+
+
+STEMS_PER_WORKER = 4
+MOST_WORKERS = 4
+"""How the stems of a large score are shared among rendering processes."""
 
 
 class RenderingSynth(Protocol):
@@ -226,6 +232,32 @@ class _StemSound:
         return np.asarray(self._synth.render(frames), dtype=np.float32)
 
 
+class _ClickSound:
+    """The metronome's stem as it is rendered, from any segment of it."""
+
+    def __init__(
+        self,
+        clicks: Sequence[Click],
+        sample_rate: int,
+        factory: SynthFactory,
+        scale: float,
+        origin: float,
+    ) -> None:
+        self._times = [((click.time - origin) * scale, click) for click in clicks]
+        self._rate = sample_rate
+        self._factory = factory
+
+    def render(self, begin: int, frames: int) -> np.ndarray:
+        """The stem's ``frames`` samples from frame ``begin``, as float32."""
+        lead = min(begin, self._rate)  # a click begun just before is still heard
+        first = (begin - lead) / self._rate
+        until = (begin + frames) / self._rate
+        near = [(at - first, 0, click) for at, click in self._times if first <= at < until]
+        near.sort(key=lambda change: change[0])
+        synth = self._factory(self._rate)
+        return _render_blocks(synth, self._rate, near, lead + frames, _hand_click)[lead:]
+
+
 @dataclass(frozen=True, slots=True)
 class SynthSpec:
     """Which synthesiser renders the stems: the built-in one, or a SoundFont preset.
@@ -398,7 +430,7 @@ class StemRenderer:
         self._store = SegmentStore(directory, segment_frames)
         self._policy = CachePolicy(directory, limit_bytes)
         self._spec = spec or SynthSpec()
-        self._worker: Any = None
+        self._workers: list[Any] = []
 
     def render(
         self,
@@ -416,12 +448,14 @@ class StemRenderer:
         sample_rate: int,
         tempo_percent: float = 100.0,
         start: int = 0,
+        keep: Sequence[str] = (),
     ) -> None:
         """Render several stems in this process, a segment of each at a time.
 
         The segment holding frame ``start`` comes first, of every stem, then those
         after it, then those before: what is about to be played is ready soonest.
-        Segments already written are left as they are.
+        Segments already written are left as they are. Stems named in ``keep`` are not
+        deleted to make room.
         """
         if not jobs:
             return
@@ -431,16 +465,23 @@ class StemRenderer:
         keys = [job.key for job in jobs]
         stems = []
         for job in jobs:
-            last = max((note.end for note in job.notes), default=0.0)
+            origin = min((click.time for click in job.clicks), default=0.0)
+            if job.clicks:
+                last = max(click.time for click in job.clicks) - origin
+                sound = _ClickSound(job.clicks, sample_rate, factory, scale, origin)
+            else:
+                last = max((note.end for note in job.notes), default=0.0)
+                sound = _StemSound(job.notes, sample_rate, factory, scale)
             total = _length_of(last, scale, sample_rate)
-            self._prepare(job.key, total, sample_rate, 0.0, scale, keys)
-            stems.append((job.key, total, _StemSound(job.notes, sample_rate, factory, scale)))
-        count = max(-(-total // size) for _, total, _ in stems)
-        first = min(max(start, 0) // size, count - 1)
-        for index in (*range(first, count), *range(first)):
-            begin = index * size
-            for key, total, sound in stems:
-                if begin < total and not self._store.written(key, index):
+            self._prepare(job.key, total, sample_rate, origin, scale, (*keys, *keep))
+            count = -(-total // size)
+            at = start - round(origin * scale * sample_rate)
+            stems.append((job.key, total, count, min(max(at, 0) // size, count - 1), sound))
+        for step in range(max(count for _, _, count, _, _ in stems)):
+            for key, total, count, first, sound in stems:
+                index = (first + step) % count
+                if step < count and not self._store.written(key, index):
+                    begin = index * size
                     block = sound.render(begin, min(size, total - begin))
                     self._store.write_segment(key, index, block)
         for key in keys:
@@ -475,32 +516,40 @@ class StemRenderer:
         tempo_percent: float = 100.0,
         start: int = 0,
     ) -> None:
-        """Render these stems in a worker process, which returns at once.
+        """Render these stems in worker processes, which returns at once.
 
-        The worker takes over from the one before it, which is stopped: what that one
-        had written stays. It renders as :meth:`render_together` does.
+        The workers take over from those before them, which are stopped: what those had
+        written stays. Each renders its share as :meth:`render_together` does; a large
+        score is shared among several, so that it renders faster than it plays.
         """
         self.stop()
-        work = {
-            "directory": str(self._store.directory),
-            "segment": self._store.segment_frames,
-            "spec": self._spec,
-            "jobs": tuple(jobs),
-            "rate": sample_rate,
-            "percent": tempo_percent,
-            "start": start,
-        }
-        process = multiprocessing.get_context("spawn").Process(target=_work, args=(work,))
-        process.daemon = True
-        process.start()
-        self._worker = process
+        count = _worker_count(len(jobs))
+        keys = tuple(job.key for job in jobs)
+        for share in range(count):
+            work = {
+                "directory": str(self._store.directory),
+                "segment": self._store.segment_frames,
+                "spec": self._spec,
+                "jobs": tuple(jobs[share::count]),
+                "rate": sample_rate,
+                "percent": tempo_percent,
+                "start": start,
+                "keep": keys,
+            }
+            process = multiprocessing.get_context("spawn").Process(target=_work, args=(work,))
+            process.daemon = True
+            process.start()
+            self._workers.append(process)
 
     def stop(self) -> None:
-        """Stop the worker process, if one is rendering."""
-        worker, self._worker = self._worker, None
-        if worker is not None and worker.is_alive():
+        """Stop the worker processes that are rendering."""
+        workers, self._workers = self._workers, []
+        running = [worker for worker in workers if worker.is_alive()]
+        for worker in running:
             worker.terminate()
+        for worker in running:
             worker.join(2.0)
+        if running:
             for part in self._store.directory.glob("*.part"):
                 discard(part)
 
@@ -518,9 +567,10 @@ class StemRenderer:
         self._spec = spec
 
     def wait(self, seconds: float) -> None:
-        """Wait for the background rendering to end, at most this long."""
-        if self._worker is not None:
-            self._worker.join(seconds)
+        """Wait for the background rendering to end, at most about this long."""
+        until = time.monotonic() + seconds
+        for worker in self._workers:
+            worker.join(max(until - time.monotonic(), 0.0))
 
     def has(self, key: str) -> bool:
         """Whether a stem is fully on disk."""
@@ -571,7 +621,18 @@ class StemRenderer:
 def _work(work: dict[str, Any]) -> None:
     """The renders of a worker process (top level, because Windows spawns)."""
     renderer = StemRenderer(Path(work["directory"]), work["spec"], segment_frames=work["segment"])
-    renderer.render_together(work["jobs"], work["rate"], work["percent"], work["start"])
+    renderer.render_together(
+        work["jobs"], work["rate"], work["percent"], work["start"], work["keep"]
+    )
+
+
+def _worker_count(stems: int) -> int:
+    """How many processes render this many stems.
+
+    One for every four, up to four, and no more than half the machine's threads: each
+    holds the soundfont's samples it plays.
+    """
+    return max(1, min(-(-stems // STEMS_PER_WORKER), (os.cpu_count() or 2) // 2, MOST_WORKERS))
 
 
 class StemMixer:
