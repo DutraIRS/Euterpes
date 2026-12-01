@@ -15,7 +15,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     the Beethoven, and two flags touch notes in the Rachmaninoff.
   - [x] Beam eighth notes in 3/4 as LilyPond does.
   - [ ] Space staves from the shapes drawn, in place of the present estimate.
-  - [ ] Text spanners such as "poco ritard."; `check` should report whatever is left out.
+  - [x] Text spanners such as "poco ritard."; `check --left-out` reports whatever is left out.
   - [ ] Turns with their accidentals.
   - [ ] Copyright line, footer and instrument name.
   - [ ] Cadenzas (`\cadenzaOn`) kept on one line.

@@ -295,6 +295,7 @@ class SystemDrawer:
         self._beaming.tuplets()
         self._markings.place_dynamics()
         self._spanning.trills()
+        self._spanning.text_spans()
         self._markings.place_texts()
         self._markings.tempos()
         self._lyrics()

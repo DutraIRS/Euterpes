@@ -46,6 +46,7 @@ from euterpes.core.lilypond.syntax import (
     Severity,
     SimultaneousNode,
     SlurSideNode,
+    SpannerTextNode,
     StemNode,
     TempoNode,
     TimeNode,
@@ -79,6 +80,9 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
+
+_SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
+r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
 
 SCHEME_PAIR = re.compile(r"\(\s*(\d+)\s+\.\s+(\d+)\s*\)")
 """A fraction written as a Scheme pair, ``#'(4 . 5)``."""
@@ -651,6 +655,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 return TupletStyleNode(self._end(start), number=shown, once=once)
             if "TupletBracket.stencil" in written:
                 return TupletStyleNode(self._end(start), bracket=shown, once=once)
+            spanner = _SPANNER_TEXT.search(written) if name == "override" else None
+            if spanner is not None:
+                return SpannerTextNode(self._end(start), spanner[1])
             self._kept(name, start)
             return None
         if self._skip_arguments(name):

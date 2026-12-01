@@ -106,6 +106,8 @@ class Marks:
     """The note value written after ``:``, which a tremolo repeats the note in; 0 for none."""
     fingers: tuple[int, ...] = ()
     """The fingerings, in text order: ``-1``."""
+    text_span: tuple[str, ...] = ()
+    r"""Lines of words here: ``"start"`` for ``\startTextSpan``, ``"stop"`` for its end."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +138,13 @@ class SlurSideNode(Node):
     """
 
     side: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SpannerTextNode(Node):
+    r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets."""
+
+    text: str
 
 
 @dataclass(frozen=True, slots=True)

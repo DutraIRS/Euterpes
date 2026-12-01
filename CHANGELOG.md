@@ -15,6 +15,7 @@ All notable changes to Euterpes are documented here. The format follows
   follow each other move as a block.
 - Tremolos between two notes (`\repeat tremolo`) are drawn as one, with a tool to make them, and sound as the two notes in turn.
 - Practice suggestions also tell of a part that goes wrong far more than the others, and of a habit of playing early or late.
+- Lines of words such as *poco ritard. - - -* (`\startTextSpan`) are drawn, and `euterpes-cli check --left-out` lists what the text keeps without showing.
 - **2nd** gives a bar a second voice, with a rest to click and write notes into.
 - Tools that draw a pedal line or a trill line from one note to another.
 - *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome

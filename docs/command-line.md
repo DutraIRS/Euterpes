@@ -21,7 +21,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 ## Commands
 
-- **check** reads each score and lists what it could not understand, with line and column.
+- **check** reads each score and lists what it could not understand, with line and column. With `--left-out` it also lists, as notes that do not make the check fail, the settings and commands the text keeps but the score neither shows nor plays.
   Things the reader keeps but does not draw are not problems. A command it does not know is a
   warning, unless the file `\include`s another that could define it.
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard

@@ -47,6 +47,7 @@ from euterpes.core.lilypond.syntax import (
     Severity,
     SimultaneousNode,
     SlurSideNode,
+    SpannerTextNode,
     StemNode,
     TempoNode,
     TimeNode,
@@ -141,6 +142,8 @@ class _Voice:
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.tuplet_number = True
         self.tuplet_bracket = True
+        self.spanner_text = ""
+        r"""The words ``\startTextSpan`` begins a line with, as last set."""
         self.next_tuplet: dict[str, bool] = {}
         r"""What ``\once`` asks of the next tuplet only."""
         self._lanes: dict[int, list[list[Event]]] = {}
@@ -531,6 +534,10 @@ class _Interpreter:
         self._home_voice(where).slur_side = node.side
         return position
 
+    def _spanner_text(self, node: SpannerTextNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).spanner_text = node.text.strip()
+        return position
+
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
         asked = {"number": node.number, "bracket": node.bracket}
@@ -697,6 +704,10 @@ class _Interpreter:
             texts=marks.texts,
             pedal=marks.pedal,
             trill_span=marks.trill_span,
+            text_span=tuple(
+                f"start:{self._home_voice(where).spanner_text}" if each == "start" else each
+                for each in marks.text_span
+            ),
             hairpin_text=marks.hairpin_text,
             tremolo=_tremolo_of(node, where, marks, value),
             tremolo_pair=self._next_in_pair(where, value),
@@ -989,6 +1000,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     RepeatNode: _Interpreter._repeat,
     TupletNode: _Interpreter._tuplet,
     TupletStyleNode: _Interpreter._tuplet_style,
+    SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
     MarkNode: _Interpreter._mark,
     GraceNode: _Interpreter._grace,

@@ -47,6 +47,8 @@ PEDALS = {
 }
 r"""The sustain pedal marks read after a note: ``\sustainOn`` puts the pedal down."""
 TRILL_SPANS = {"startTrillSpan": "start", "stopTrillSpan": "stop"}
+TEXT_SPANS = {"startTextSpan": "start", "stopTextSpan": "stop"}
+r"""A line of words begins at ``\startTextSpan`` and ends at ``\stopTextSpan``."""
 r"""A trill line begins at ``\startTrillSpan`` and ends at ``\stopTrillSpan``."""
 HAIRPINS = {
     **{sign: (sign, False) for sign in ("<", ">", "!")},
@@ -58,7 +60,7 @@ r"""Each hairpin command: its sign, and whether it is written as words (``\\cres
 HARMLESS_AFTER_NOTE = frozenset(
     {"<", ">", "!", "[", "]", "laissezVibrer", "repeatTie"}
     | {"startTrillSpan", "stopTrillSpan", "sustainOn", "sustainOff", "sostenutoOn"}
-    | {"sostenutoOff", "unaCorda", "treCorde", "startTextSpan", "stopTextSpan"}
+    | {"sostenutoOff", "unaCorda", "treCorde"}
     | {"harmonic", "noBeam"}
     | {"startGroup", "stopGroup", "fermataMarkup", "melisma", "melismaEnd", "breathe"}
     | {"sustainUp", "sustainDown", "startTrillSpan", "stopTrillSpan", "~"}
@@ -90,6 +92,7 @@ class MarkCollector:
     texts: list[TextMark] = field(default_factory=list)
     pedal: list[str] = field(default_factory=list)
     trill_span: list[str] = field(default_factory=list)
+    text_span: list[str] = field(default_factory=list)
     tremolo: int = 0
     fingers: list[int] = field(default_factory=list)
 
@@ -99,6 +102,7 @@ class MarkCollector:
         self.texts.extend(other.texts)
         self.pedal.extend(other.pedal)
         self.trill_span.extend(other.trill_span)
+        self.text_span.extend(other.text_span)
         self.dynamic = other.dynamic or self.dynamic
         self.hairpin_start = other.hairpin_start or self.hairpin_start
         self.hairpin_end = self.hairpin_end or other.hairpin_end
@@ -108,6 +112,8 @@ class MarkCollector:
         r"""Read a pedal mark (``\sustainOn``) or a trill line's start or stop."""
         if name in PEDALS:
             self.pedal.append(PEDALS[name])
+        elif name in TEXT_SPANS:
+            self.text_span.append(TEXT_SPANS[name])
         else:
             self.trill_span.append(TRILL_SPANS[name])
 
@@ -177,6 +183,7 @@ class MarkCollector:
             self.hairpin_text,
             self.tremolo,
             tuple(self.fingers),
+            tuple(self.text_span),
         )
 
 
@@ -209,7 +216,7 @@ _MARK_COMMANDS: dict[str, Callable[[MarkCollector, str], None]] = {
     **dict.fromkeys(HARMLESS_AFTER_NOTE, MarkCollector.ignored),
     "rest": MarkCollector.made_rest,
     **dict.fromkeys(("(", ")"), MarkCollector.slur),
-    **dict.fromkeys((*PEDALS, *TRILL_SPANS), MarkCollector.line_mark),
+    **dict.fromkeys((*PEDALS, *TRILL_SPANS, *TEXT_SPANS), MarkCollector.line_mark),
     **dict.fromkeys(ARTICULATIONS, MarkCollector.articulated),
     **dict.fromkeys(HAIRPINS, _hairpin_command),
     **dict.fromkeys(DYNAMICS, MarkCollector.louder),
