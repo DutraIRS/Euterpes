@@ -17,6 +17,14 @@ class FakeMicrophone:
         self.deliver = None
         self.stopped = False
 
+    chosen = ""
+
+    def names(self):
+        return ["Built-in", "USB"]
+
+    def choose(self, name):
+        self.chosen = name
+
     def start(self, on_block):
         self.deliver = on_block
 
@@ -139,3 +147,19 @@ def test_a_missing_microphone_leaves_nothing_wanted():
     with pytest.raises(RuntimeError):
         listener.start()
     assert not listener.wanted and not listener.listening
+
+
+def test_another_microphone_is_opened_at_once_when_listening():
+    microphone = FakeMicrophone()
+    listener = Listener(microphone, YinTracker(), FakeClock())
+    assert listener.microphones() == ["Built-in", "USB"]
+    listener.use_microphone("USB")
+    assert (microphone.chosen, listener.listening) == ("USB", False)
+    listener.start()
+    opened: list[str] = []
+    start = microphone.start
+    microphone.start = lambda on_block: (opened.append(microphone.chosen), start(on_block))
+    listener.use_microphone("Built-in")
+    assert opened == ["Built-in"] and listener.listening
+    listener.use_microphone("Built-in")  # the same one: nothing is reopened
+    assert opened == ["Built-in"]

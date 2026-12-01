@@ -54,13 +54,18 @@ class Sound(QObject):
             self._volume.muted = muted
         self._bar.show_sound(muted)
         if self._listener is not None:
+            self._listener.use_microphone(settings.get(settings.MICROPHONE))  # not open yet
             self._listener.set_muted(settings.get(settings.MIC_MUTED))
             self._listener.set_reference(self._tuner.reference)
 
     def apply_preferences(self) -> None:
-        """Show the mutes Options changed."""
+        """Use the microphone Options chose, and show the mutes it changed."""
         self.set_muted(settings.get(settings.SOUND_MUTED))
         if self._listener is not None:
+            try:
+                self._listener.use_microphone(settings.get(settings.MICROPHONE))
+            except RuntimeError as error:
+                self._warn_unopened(error)
             with contextlib.suppress(RuntimeError):  # a microphone that cannot open stays shut
                 self._listener.set_muted(settings.get(settings.MIC_MUTED))
             self._show_mic()

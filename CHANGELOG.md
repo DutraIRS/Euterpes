@@ -15,6 +15,7 @@ All notable changes to Euterpes are documented here. The format follows
 - **The website shows English and Portuguese only** until the other translations are finished;
   their catalogues stay in the repository.
 
+- **Choose the microphone** in Options ▸ Sound; it changes at once.
 - **Reading scans needs nothing installed.** Audiveris 5.7.1 and the data it reads English
   words with come inside the Windows and Linux packages, so instrument names are read too.
 - **Importing in the background.** The window of a scan or recording being read shows how far

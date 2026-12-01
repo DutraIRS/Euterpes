@@ -127,15 +127,44 @@ class SilentOutput:
 
 
 class PortAudioInput:
-    """An ``AudioInput`` that records the default microphone through ``sounddevice``."""
+    """An ``AudioInput`` that records a microphone through ``sounddevice``.
+
+    PortAudio lists the devices once, when it starts: one plugged in later is not seen
+    until the program starts again.
+    """
 
     def __init__(self, sample_rate: int = 44100, block: int = 512) -> None:
         self.sample_rate = sample_rate
         self._block = block
         self._stream: Any = None
+        self._name = ""
+
+    def names(self) -> list[str]:
+        """The names of the microphones that can be chosen; none without PortAudio."""
+        try:
+            return list(self._inputs(_sounddevice()))
+        except Exception:  # PortAudio reports device problems with many types
+            return []
+
+    def choose(self, name: str) -> None:
+        """Open this microphone from the next start on; "" or an absent one, the system's."""
+        self._name = name
+
+    @staticmethod
+    def _inputs(sounddevice: Any) -> dict[str, int]:
+        """The index of each input device by name, among those of the system's usual API.
+
+        Windows offers every device through several APIs; one of them is enough.
+        """
+        usual = sounddevice.default.hostapi
+        found: dict[str, int] = {}
+        for index, device in enumerate(sounddevice.query_devices()):
+            if device["hostapi"] == usual and device["max_input_channels"] > 0:
+                found.setdefault(device["name"], index)
+        return found
 
     def start(self, on_block: Callable[[Samples, float], None]) -> None:
-        """Open the default input device and deliver its sound to ``on_block``.
+        """Open the chosen input device and deliver its sound to ``on_block``.
 
         Raises:
             RuntimeError: If no input device can be opened.
@@ -152,6 +181,7 @@ class PortAudioInput:
 
         try:
             stream = sounddevice.InputStream(
+                device=self._inputs(sounddevice).get(self._name) if self._name else None,
                 samplerate=self.sample_rate,
                 channels=1,
                 dtype="float32",

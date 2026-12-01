@@ -33,7 +33,10 @@ features wait for 1.0.
 2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
    PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
    is lost.~~
-3. **Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the microphone.
+3. ~~**Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the
+   microphone.~~ On generated tones, 40 to 4300 Hz within 6 cents; the tuner shows a pitch 40
+   to 70 ms after it starts and practice hears a note after 70 to 110 ms, plus the sound
+   card's delay. No real microphone was used.
 4. **The bundled library pieces look right** next to their reference PDFs: no collisions, overlaps
    or unread marks. Known to be wrong (2026-11-30); the Chopin's other faults are listed under
    v1.0.0, our engraver against LilyPond:

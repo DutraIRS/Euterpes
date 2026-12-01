@@ -194,3 +194,34 @@ def test_the_output_reports_the_device_s_latency(fake_sounddevice):
     output._stream.latency = 0.085
     assert output.latency() == pytest.approx(0.085)
     assert SilentOutput().latency() == 0.0
+
+
+def test_the_chosen_microphone_is_opened_and_an_absent_one_means_the_system_s(monkeypatch):
+    opened = []
+
+    class Stream:
+        def __init__(self, **options):
+            opened.append(options["device"])
+
+        def start(self):
+            pass
+
+        def close(self):
+            pass
+
+    def device(name, inputs, hostapi=0):
+        return {"name": name, "max_input_channels": inputs, "hostapi": hostapi}
+
+    devices = [device("Speakers", 0), device("Built-in", 2), device("USB", 1)]
+    devices.append(device("USB", 1, hostapi=1))
+    fake = types.SimpleNamespace(
+        default=types.SimpleNamespace(hostapi=0), query_devices=lambda: devices, InputStream=Stream
+    )
+    monkeypatch.setitem(sys.modules, "sounddevice", fake)
+    microphone = PortAudioInput()
+    assert microphone.names() == ["Built-in", "USB"]
+    for name in ("USB", "gone", ""):
+        microphone.choose(name)
+        microphone.start(lambda *_: None)
+        microphone.stop()
+    assert opened == [2, None, None]

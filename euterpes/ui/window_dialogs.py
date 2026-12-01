@@ -83,6 +83,7 @@ class Dialogs(QObject):
             found if isinstance(found, LilyPondAdapter) else None,
             parts.editor,
             device_latency=self._latency(),
+            microphones=self._microphones(),
         )
         self._follow(dialog)
         dialog.exec()
@@ -153,6 +154,10 @@ class Dialogs(QObject):
         window = self._window.recordings_window()
         window.exec()
         window.deleteLater()
+
+    def _microphones(self) -> list[str]:
+        listener = self._outside.listener
+        return [] if listener is None else listener.microphones()
 
     def about(self) -> None:
         """Say what the program is, with a way to support it."""

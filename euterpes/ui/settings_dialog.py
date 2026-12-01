@@ -12,11 +12,14 @@ bars of a loop, the Metronome's and the Tuner's own choices) stays there:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QAbstractButton,
     QButtonGroup,
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QHBoxLayout,
@@ -110,11 +113,13 @@ class OptionsDialog(QDialog):
         lilypond: LilyPondAdapter | None = None,
         editor: LilyPondEditor | None = None,
         device_latency: float = 0.0,
+        microphones: Sequence[str] = (),
     ) -> None:
         super().__init__(parent)
         self._lilypond = lilypond
         self._editor = editor
         self._device_latency = device_latency
+        self._microphones = tuple(microphones)
         self._name_labels: list[tuple[QLabel, str]] = []
         """The labels that name a note, to show again when the naming system changes."""
         self._effect_boxes: dict[str, QCheckBox] = {}
@@ -259,6 +264,23 @@ class OptionsDialog(QDialog):
         own.addStretch(1)
         column.add(self._own_colours)
         self._show_own_colours()
+
+    def microphone_row(self, column: Column) -> None:
+        """Which microphone listens; one chosen earlier is listed even while it is away."""
+        self.microphone = QComboBox()
+        self.microphone.addItem(_("The same as the system"), "")
+        chosen = settings.get(settings.MICROPHONE)
+        absent = [chosen] if chosen and chosen not in self._microphones else []
+        for name in (*self._microphones, *absent):
+            self.microphone.addItem(name, name)
+        self.microphone.setCurrentIndex(max(self.microphone.findData(chosen), 0))
+        self.microphone.setToolTip(
+            _("A microphone plugged in later is listed after the program starts again.")
+        )
+        self.microphone.activated.connect(
+            lambda: settings.put(settings.MICROPHONE, self.microphone.currentData())
+        )
+        column.row(_("Microphone"), self.microphone)
 
     def sound_sources(self, column: Column) -> None:
         """The soundfont, and LilyPond when the program can use it."""

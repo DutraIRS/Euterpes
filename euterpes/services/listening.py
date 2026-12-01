@@ -39,6 +39,7 @@ class Listener:
         self._muted = False
         self._open = False
         self._offset: float | None = None
+        self._microphone = ""
         self._reference = DEFAULT_REFERENCE
         self._segmenter = Segmenter(reference=self._reference)
         self.latest: PitchFrame | None = None
@@ -70,6 +71,26 @@ class Listener:
     def reference(self) -> float:
         """The frequency of A4 that notes are named by, in hertz."""
         return self._reference
+
+    def microphones(self) -> list[str]:
+        """The names of the microphones that can be chosen."""
+        return self._source.names()
+
+    def use_microphone(self, name: str) -> None:
+        """Listen with this microphone, or with the system's for "". It changes at once.
+
+        Raises:
+            RuntimeError: If it is listening and the microphone cannot be opened.
+        """
+        if name == self._microphone:
+            return
+        self._microphone = name
+        if self._open:
+            self._source.stop()
+            self._open = False
+            self._forget()
+        self._source.choose(name)
+        self._apply()
 
     def set_reference(self, hertz: float) -> None:
         """Name notes by another tuning of A4, such as 415 or 442 hertz."""

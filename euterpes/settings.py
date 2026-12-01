@@ -58,6 +58,7 @@ PULSE_VIEW = "metronome/view"  # how the page shows the beat: a key of beat_view
 SHOW_PENDULUM = "playback/showPendulum"  # swing a small pendulum while the score plays
 SOUND_MUTED = "sound/muted"  # the whole program is silent
 MIC_MUTED = "sound/microphoneMuted"  # the microphone stays closed, whatever asks for it
+MICROPHONE = "sound/microphone"  # its name; "" means the system's own
 PICTURE_DELAY_MS = "sound/pictureDelayMs"  # cursor and pendulums behind the clock; -1: automatic
 PRACTICE_MODE = "practice/mode"  # wait | tempo
 PRACTICE_INPUT = "practice/input"  # keyboard | microphone | midi:<port name>
@@ -145,6 +146,7 @@ DEFAULTS: dict[str, Any] = {
     SHOW_PENDULUM: True,
     SOUND_MUTED: False,
     MIC_MUTED: False,
+    MICROPHONE: "",
     PICTURE_DELAY_MS: -1,
     PRACTICE_MODE: "wait",
     PRACTICE_INPUT: "keyboard",

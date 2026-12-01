@@ -225,6 +225,14 @@ class AudioInput(Protocol):
     sample_rate: int
     """Samples per second."""
 
+    def names(self) -> list[str]:
+        """The names of the microphones that can be chosen."""
+        ...
+
+    def choose(self, name: str) -> None:
+        """Open this microphone from the next start on; "" or an absent one, the system's."""
+        ...
+
     def start(self, on_block: Callable[[Samples, float], None]) -> None:
         """Begin delivering sound to ``on_block(samples, time)``, on the audio thread.
 

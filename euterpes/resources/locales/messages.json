@@ -341,6 +341,12 @@
    "euterpes/ui/nav_rail.py:17"
   ]
  },
+ "A microphone plugged in later is listed after the program starts again.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/settings_dialog.py:278"
+  ]
+ },
  "A note crosses the start or end of the repeat": {
   "plural": null,
   "where": [
@@ -464,7 +470,7 @@
  "About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:160"
+   "euterpes/ui/window_dialogs.py:165"
   ]
  },
  "Accelerando: speeding up": {
@@ -681,7 +687,7 @@
  "Appearance": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:623"
+   "euterpes/ui/option_pages.py:624"
   ]
  },
  "Armed: {tool} — click notes to apply (Esc or the icon to stop)": {
@@ -753,7 +759,7 @@
  "Automatic ({ms} ms)": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:343"
+   "euterpes/ui/settings_dialog.py:365"
   ]
  },
  "bar": {
@@ -807,7 +813,7 @@
  "Bars of clicks before the music starts; 0 starts it at once.": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:584"
+   "euterpes/ui/option_pages.py:585"
   ]
  },
  "Bars of every staff: click one, drag it to move it, click ⊕ to add one": {
@@ -1052,7 +1058,7 @@
  "Change…": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:184"
+   "euterpes/ui/settings_dialog.py:189"
   ]
  },
  "Chapter {n} of {total}": {
@@ -1259,7 +1265,7 @@
  "Colour {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:252"
+   "euterpes/ui/settings_dialog.py:257"
   ]
  },
  "Composer": {
@@ -1417,7 +1423,7 @@
  "Count-in before playing, in bars": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:583"
+   "euterpes/ui/option_pages.py:584"
   ]
  },
  "Count-in before the score starts:": {
@@ -1568,7 +1574,7 @@
  "Delay the cursor to match the sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:602"
+   "euterpes/ui/option_pages.py:603"
   ]
  },
  "Delete": {
@@ -1703,7 +1709,7 @@
  "Donate on Ko-fi": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:168"
+   "euterpes/ui/window_dialogs.py:173"
   ]
  },
  "Dot (.)": {
@@ -2345,7 +2351,7 @@
  "Free and public domain (Unlicense). Your music stays on this computer.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:166"
+   "euterpes/ui/window_dialogs.py:171"
   ]
  },
  "Free General MIDI soundfonts, for a fuller sound than the built-in one. They are downloaded only when you ask, and checked before they are kept.": {
@@ -2375,7 +2381,7 @@
  "General": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:622"
+   "euterpes/ui/option_pages.py:623"
   ]
  },
  "Get Audiveris": {
@@ -2538,7 +2544,7 @@
  "How long the cursor and the pendulum wait for the sound to be heard.": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:603"
+   "euterpes/ui/option_pages.py:604"
   ]
  },
  "How notes and keys are named on screen. The score's text keeps LilyPond's names.": {
@@ -2562,7 +2568,7 @@
  "If the notes or clicks are heard after the cursor or the pendulum passes them, raise it while the music plays until they meet. Automatic waits as long as the sound card says it takes.": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:612"
+   "euterpes/ui/option_pages.py:613"
   ]
  },
  "Import": {
@@ -2848,7 +2854,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:18",
-   "euterpes/ui/settings_dialog.py:189"
+   "euterpes/ui/settings_dialog.py:194"
   ]
  },
  "Licence": {
@@ -3171,6 +3177,12 @@
    "euterpes/core/symbols.py:132"
   ]
  },
+ "Microphone": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/settings_dialog.py:283"
+  ]
+ },
  "Microphone (one voice)": {
   "plural": null,
   "where": [
@@ -3182,13 +3194,13 @@
  "Microphone allowed": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:112"
+   "euterpes/ui/sound_controller.py:117"
   ]
  },
  "Microphone muted": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:112"
+   "euterpes/ui/sound_controller.py:117"
   ]
  },
  "Microphone muted: click to allow listening": {
@@ -3511,8 +3523,8 @@
  "Not chosen yet": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:182",
-   "euterpes/ui/settings_dialog.py:275"
+   "euterpes/ui/settings_dialog.py:187",
+   "euterpes/ui/settings_dialog.py:297"
   ]
  },
  "Not now": {
@@ -3804,7 +3816,7 @@
  "Option pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:128"
+   "euterpes/ui/settings_dialog.py:133"
   ]
  },
  "optional, for instance romantic/chopin": {
@@ -3817,7 +3829,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:59",
-   "euterpes/ui/settings_dialog.py:121"
+   "euterpes/ui/settings_dialog.py:126"
   ]
  },
  "Options (Ctrl+,)": {
@@ -3995,7 +4007,7 @@
  "Pitch of A4 for the tuner": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:591"
+   "euterpes/ui/option_pages.py:592"
   ]
  },
  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": {
@@ -4083,7 +4095,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:15",
-   "euterpes/ui/option_pages.py:625",
+   "euterpes/ui/option_pages.py:626",
    "euterpes/ui/practice_panel.py:145",
    "euterpes/ui/window_ribbon.py:104"
   ]
@@ -4632,7 +4644,7 @@
  "Score view": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:624"
+   "euterpes/ui/option_pages.py:625"
   ]
  },
  "Scribble freehand on the score (coming soon)": {
@@ -4936,7 +4948,7 @@
  "Sound": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:626",
+   "euterpes/ui/option_pages.py:627",
    "euterpes/ui/sound_options.py:37"
   ]
  },
@@ -5563,7 +5575,7 @@
   "where": [
    "euterpes/ui/practice_controller.py:230",
    "euterpes/ui/recording_controller.py:122",
-   "euterpes/ui/sound_controller.py:119"
+   "euterpes/ui/sound_controller.py:124"
   ]
  },
  "The microphone is analysed as you play and never recorded. Notes are kept in memory until you save the score.": {
@@ -5581,7 +5593,7 @@
  "The microphone is muted: click its icon below to listen.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:156"
+   "euterpes/ui/sound_controller.py:161"
   ]
  },
  "The microphone opens only while the tuner or practice listens; nothing is kept.": {
@@ -5737,7 +5749,8 @@
  "The same as the system": {
   "plural": null,
   "where": [
-   "euterpes/ui/option_pages.py:112"
+   "euterpes/ui/option_pages.py:112",
+   "euterpes/ui/settings_dialog.py:271"
   ]
  },
  "The score": {
@@ -5797,7 +5810,7 @@
  "The sound is muted: click the speaker below to hear the tone.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:172"
+   "euterpes/ui/sound_controller.py:177"
   ]
  },
  "The sound of the tone: a plain steady tone, or an instrument of your soundfont": {
@@ -5979,13 +5992,13 @@
   "where": [
    "euterpes/ui/practice_controller.py:219",
    "euterpes/ui/recording_controller.py:117",
-   "euterpes/ui/sound_controller.py:142"
+   "euterpes/ui/sound_controller.py:147"
   ]
  },
  "There is no microphone to mute.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_controller.py:102"
+   "euterpes/ui/sound_controller.py:107"
   ]
  },
  "There is no place there to move the bars to": {
@@ -6694,7 +6707,7 @@
  "Write, hear and practice music.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:164"
+   "euterpes/ui/window_dialogs.py:169"
   ]
  },
  "Writing {name}…": {

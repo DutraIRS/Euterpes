@@ -107,6 +107,13 @@ class SweepInput:
         self.frequency: float | None = None
         """What is being played to it, in hertz, or None for silence."""
 
+    def names(self) -> list[str]:
+        """No microphone to choose between."""
+        return []
+
+    def choose(self, name: str) -> None:
+        """There is only this one."""
+
     def start(self, on_block: Callable[[np.ndarray, float], None]) -> None:
         """Begin delivering sound."""
         self._callback = on_block

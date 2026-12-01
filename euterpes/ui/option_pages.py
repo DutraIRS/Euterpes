@@ -577,6 +577,7 @@ _SOUND: tuple[Row, ...] = (
         key=settings.MIC_MUTED,
         label=N_("Keep the microphone closed, whatever asks for it"),
     ),
+    Custom(lambda dialog, column: dialog.microphone_row(column)),
     Whole(
         name="count_in",
         key=settings.COUNT_IN_BARS,
