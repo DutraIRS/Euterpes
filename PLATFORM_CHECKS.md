@@ -162,7 +162,8 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
 
 - [x] Windows — *2026-11-30, by `tools/platform_checks.py` (Windows 11, screen at 125 %, and
   150 % on top):* the tests behind every item pass on the real desktop (the three Undo and Redo
-  tests first failed: the tests looked for the menus outside the title bar; corrected), and the
+  tests first failed: the tests looked for the menus outside the title bar; corrected; one
+  pointer-shape test failed in one of the runs and passed when run again), and the
   pictures show the trill, espressivo, staccato dots, loop shading, own accent and ribbon whole.
   Not seen or heard by a person: the sound, a touchpad, pointer shapes, the colour picker, a file
   double-clicked in Explorer, two accounts at once.
