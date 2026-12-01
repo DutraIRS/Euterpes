@@ -17,4 +17,5 @@ def _own_data_folders(tmp_path_factory, monkeypatch):
     """Point the per-user folders at a temporary place, so tests leave no trace on the machine."""
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("LOCALAPPDATA", str(home / "local"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(home / "data"))
     monkeypatch.setenv("EUTERPES_SETTINGS_FILE", str(home / "settings.ini"))

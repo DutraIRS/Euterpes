@@ -11,7 +11,16 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from euterpes.core.metronome import Swing
@@ -181,11 +190,9 @@ class PendulumView(QWidget):
         """Paint the body, the stick, its weight and the beat."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        side = min(self.width() / 0.8, self.height() * 1.0)
-        width, height = side * 0.8, side
-        left = (self.width() - width) / 2
-        top = (self.height() - height) / 2
-        self._geometry = QRectF(left, top, width, height)
+        self._geometry = self._geometry_for_size()
+        left, top = self._geometry.left(), self._geometry.top()
+        width, height = self._geometry.width(), self._geometry.height()
         self._body(painter, self._geometry)
         pivot_share = ICON_PIVOT_SHARE if self._compact else PIVOT_SHARE
         length_share = ICON_STICK_SHARE if self._compact else STICK_SHARE
@@ -278,6 +285,17 @@ class PendulumView(QWidget):
             colour = current.q("text_secondary")
         painter.setPen(colour)
         painter.drawText(box, Qt.AlignmentFlag.AlignCenter, str(self._swing.beat))
+
+    def _geometry_for_size(self) -> QRectF:
+        """The pendulum's drawing box, available before the first paint."""
+        side = min(self.width() / 0.8, self.height())
+        width, height = side * 0.8, side
+        return QRectF((self.width() - width) / 2, (self.height() - height) / 2, width, height)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep hit-testing geometry current even before the first paint."""
+        super().resizeEvent(event)
+        self._geometry = self._geometry_for_size()
 
 
 def draw_icon(painter: QPainter, size: int) -> None:

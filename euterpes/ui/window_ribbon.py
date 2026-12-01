@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QByteArray, QMimeData, QPoint, QSize, Qt
-from PySide6.QtGui import QAction, QDrag, QMouseEvent
+from PySide6.QtGui import QAction, QDrag, QKeySequence, QMouseEvent
 from PySide6.QtWidgets import QApplication, QButtonGroup, QLabel, QMenu, QToolButton, QWidget
 
 from euterpes.i18n import _
@@ -117,13 +117,15 @@ class WindowRibbon:
         """New, Open, Save, Undo and Redo after the tabs; Import, Record and Export far right."""
         window = self._window
         editor = self._parts.editor
+        undo_key = QKeySequence(QKeySequence.StandardKey.Undo).toString()
+        redo_key = QKeySequence(QKeySequence.StandardKey.Redo).toString()
         quick = [
             # New, Open and Save as icons, as a word processor's quick tools; the rest named.
             ("new", "", lambda: window.files.new_file(), _("Start a new score (Ctrl+N)")),
             ("open", "", lambda: window.files.open_dialog(), _("Open a score (Ctrl+O)")),
             ("save", "", lambda: window.files.save(), _("Save the score (Ctrl+S)")),
-            ("undo", "", editor.undo, _("Undo (Ctrl+Z)")),
-            ("redo", "", editor.redo, _("Redo (Ctrl+Y)")),
+            ("undo", "", editor.undo, _("Undo (Ctrl+Z)").replace("Ctrl+Z", undo_key)),
+            ("redo", "", editor.redo, _("Redo (Ctrl+Y)").replace("Ctrl+Y", redo_key)),
             (
                 "import",
                 _("Import"),

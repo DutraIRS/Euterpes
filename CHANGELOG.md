@@ -55,6 +55,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- The metronome stick responds before its first paint on Wayland, and Undo and Redo tooltips
+  show the desktop's standard shortcuts.
 - **MusicXML and MIDI round trips.** Clef and key changes after a staff's first voice fell
   silent no longer pile up at the end of an imported score, and no rests are printed beside
   another voice's notes there. Through MusicXML, repeats that end inside a bar, every
