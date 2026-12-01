@@ -1,0 +1,19 @@
+# Enregistrer en notation
+
+Jouez un morceau et Euterpes l'écrit. Ouvrez **Fichier ▸ Enregistrer depuis le clavier ou le microphone…** ou appuyez sur **Enregistrer** dans la barre d'outils.
+
+1. **Jouer avec** : touches à l'écran et du clavier (A S D F… pour les touches blanches, Z et X pour changer d'octave), clavier MIDI (appuyez sur *Rechercher les claviers* s'il manque) ou microphone, qui entend une note à la fois.
+2. Choisissez le **tempo**, le **chiffrage de mesure**, l'activation du **métronome**, le nombre de mesures de **décompte** et la valeur à laquelle **quantifier le rythme**.
+3. Appuyez sur **Démarrer**, jouez après le décompte, puis sur **Arrêter et créer la partition**.
+
+Le résultat s'ouvre comme nouvelle partition non enregistrée : enregistrez-la pour la conserver. Il est noté comme un MIDI importé. Les positions sont arrondies à la grille choisie, les notes simultanées deviennent des accords, le jeu à deux mains produit deux portées, les notes longues sont liées entre mesures, une note relâchée un peu tôt dure jusqu'à la suivante, les écarts plus longs deviennent des silences et l'armure est déduite des notes. La partition est du texte LilyPond simple : vous pouvez tout nettoyer à la main ou enregistrer de nouveau.
+
+Sans métronome, il n'y a pas de décompte : la première note ouvre la première mesure, et le tempo choisi sert toujours de référence au rythme.
+
+## Confidentialité et limites
+
+Le microphone est analysé pendant le jeu et jamais enregistré. Les notes jouées restent en mémoire seulement jusqu'à l'enregistrement de la partition. Une prise s'arrête après vingt minutes, et la partition l'indique.
+
+## Pas encore disponible
+
+Les triolets ne sont pas proposés : ils seraient arrondis à la double croche la plus proche.

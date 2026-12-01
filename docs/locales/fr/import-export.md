@@ -1,0 +1,76 @@
+# Import et export
+
+## Importer
+
+*Fichier ▸ Importer…* (**Ctrl+I**) ou **Importer** dans la barre d'outils. Le résultat s'ouvre comme une **nouvelle partition non enregistrée**, sous forme de texte LilyPond. Enregistrez-la pour la conserver. Si la partition ouverte comporte des modifications non enregistrées, Euterpes demande d'abord confirmation.
+
+| Vous importez | Types de fichier | Remarques |
+|---|---|---|
+| MusicXML | `.musicxml`, `.xml`, `.mxl` (compressé) | Lecture directe. |
+| MIDI | `.mid`, `.midi` | Noté par quantification sur une grille : accords, silences et liaisons à travers les barres de mesure. |
+| LilyPond | `.ly`, `.ily` | Le texte d'origine, inchangé. Il doit être en UTF-8. |
+| LaTeX | `.tex`, `.lytex` | Le LilyPond contenu dans le document. S'il contient plusieurs morceaux, Euterpes demande *Lequel ?* |
+| Une numérisation ou une image de musique imprimée | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Lue par [Audiveris](https://audiveris.github.io/audiveris/). |
+| Un enregistrement | `.wav`, `.mp3`, `.flac`, `.ogg` | Une voix transcrite ; voir [Enregistrements](#enregistrements-expérimental). |
+
+Un fichier exporté par Euterpes s'ouvre **sans perte**, quel que soit son format : voir [Une copie de la partition dans chaque fichier](#une-copie-de-la-partition-dans-chaque-fichier).
+
+### Numérisations et Audiveris (expérimental)
+
+La musique imprimée est lue par **Audiveris**, programme libre (AGPL) fourni avec Euterpes, accompagné des données nécessaires à la reconnaissance des mots anglais : rien à installer ni à envoyer sur Internet. (Depuis les sources, `python tools/fetch_engines.py` récupère les deux éléments ; un Audiveris installé sur l'ordinateur est sinon utilisé.)
+
+Une fenêtre affiche l'avancement. **Continuer en arrière-plan** déplace l'opération dans la barre inférieure, où vous pouvez l'arrêter et où **Ouvrir** attend la fin : la partition ouverte n'est jamais remplacée sans votre accord. Plusieurs pages sont lues en parallèle. Une page prend quelques secondes ; une partition orchestrale de quelques pages environ une ou deux minutes.
+
+Depuis un PDF contenant ses mots sous forme de texte, le titre, le sous-titre, le compositeur et le numéro de catalogue sont également lus. Une ligne *cresc.* ou *dim.* en pointillés, interprétée comme des signes tenuto, est restaurée.
+
+La reconnaissance n'est jamais parfaite, surtout sur une page orchestrale complète. Chaque mesure est contrainte à son chiffrage : une durée mal lue ne gâche que sa propre mesure ; ce qui dépasse est omis et ce qui manque devient un silence. Comparez le résultat à la page, corrigez le texte (voir [Écrire de la musique](writing.md)), puis écoutez-le pour repérer les erreurs.
+
+### Enregistrements (expérimental)
+
+Euterpes écoute l'enregistrement comme l'accordeur écoute le microphone et transcrit l'unique voix entendue : hauteur, début et durée de chaque note. Le tempo est déduit de la position des notes et la tonalité des notes elles-mêmes ; les mesures sont à 3/4 lorsque les notes longues et fortes tombent tous les trois temps, sinon à 4/4, depuis la première note (un morceau commençant par une anacrouse nécessite de déplacer les barres). Une note rejouée se distingue d'une note tenue grâce à son attaque. Le résultat est meilleur avec un seul instrument ou chanteur ; accords et instruments simultanés deviennent une seule ligne. Le traitement s'effectue en arrière-plan, sur cet ordinateur. MP3, FLAC et Ogg sont décodés par miniaudio, fourni avec le programme (MIT).
+
+### Enregistrer en notation
+
+Vous pouvez aussi jouer un morceau directement. Voir [Enregistrer en notation](recording.md).
+
+## Exporter
+
+Cliquez sur **Exporter** dans la barre d'outils, ou ouvrez *Fichier ▸ Exporter*. Euterpes n'écrit le fichier que là où vous le choisissez.
+
+| Entrée du menu | Résultat |
+|---|---|
+| Exporter en PDF | La partition gravée par le graveur propre à Euterpes, sur le papier choisi dans Options. |
+| Exporter en image PNG | La même, sous forme d'image. |
+| Exporter en image JPEG | La même, sous forme d'image JPEG. |
+| Exporter en image SVG | La même, sous forme de dessin vectoriel. |
+| Exporter en MIDI | L'interprétation en fichier MIDI standard, avec indications de tempo et chiffres de mesure, afin qu'un autre programme (ou Euterpes lors d'une nouvelle importation) retrouve la mesure et les durées écrites. |
+| Exporter en WAV | L'interprétation en audio 16 bits. |
+| Exporter en MP3 | L'interprétation en MP3 mono 192 kbit/s, 44,1 kHz. |
+| Exporter en MusicXML | La partition pour d'autres logiciels de notation. |
+| Enregistrer une copie en LilyPond | Le texte tel quel. |
+
+Lorsque LilyPond est installé, *Exporter en PDF/PNG/SVG avec LilyPond* et l'aperçu avant impression sont aussi disponibles. Voir [Gravure avec LilyPond](lilypond.md).
+
+### Audio
+
+Les WAV et MP3 sont générés en arrière-plan, avec indication d'avancement, à l'aide du synthétiseur intégré ou de la [soundfont](playback.md#votre-propre-soundfont) choisie. Le MP3 est encodé par LAME via `lameenc`, fourni avec le programme (LGPL, indiqué dans `THIRD_PARTY_NOTICES.md`) ; s'il manque, l'entrée du menu le signale.
+
+### MusicXML
+
+L'export contient les notes, liaisons, accords, tuplets, appoggiatures, voix, portées de piano, tonalités, clés, mesures, tempo, nuances, soufflets, articulations, liaisons, paroles, indications sur les notes, pédale forte, barres de mesure, répétitions et leurs crochets de reprise, noms des portées et tous les champs d'en-tête. Les mots placés sous la musique (paragraphes `\markup`) et les images n'ont pas d'équivalent en MusicXML. Relus par Euterpes, notes et signes reviennent tels qu'ils ont été écrits : une nuance ou un soufflet sur un silence fantôme (`s`, comme dans les partitions de piano entre les notes) reste sur un silence fantôme, et les appoggiatures conservent les leurs. Les répétitions reviennent en `\repeat volta` avec leurs fins `\alternative` et se jouent comme prévu. Depuis un autre programme, un signe placé là où aucune note ne commence est posé sur un silence fantôme.
+
+Le MIDI contient les notes, le tempo, la mesure, la tonalité, le titre, l'instrument et le son de chaque portée (`midiInstrument`) ainsi que les paroles ; pas les liaisons, clés, tuplets, appoggiatures ni l'orthographe des notes.
+
+### Contenu de chaque format
+
+Avant d'écrire un format incapable de tout conserver, Euterpes liste, pour cette partition, les éléments qu'il perdrait : les mots sous la musique en MusicXML, les liaisons et clés en MIDI, toute l'écriture dans un enregistrement. Appuyez sur **Exporter** pour continuer ou **Annuler**. Cochez *Ne plus me le demander* pour supprimer cette liste ; *Options ▸ Général ▸ Indiquer ce qu'un format ne peut pas conserver avant d'y exporter* la réactive.
+
+### Une copie de la partition dans chaque fichier
+
+Chaque fichier exporté par Euterpes contient aussi le texte LilyPond de la partition, dans une zone de métadonnées ignorée des autres programmes : une pièce jointe `score.ly` dans un PDF (les lecteurs PDF peuvent l'extraire), un bloc de texte PNG, des commentaires JPEG, MusicXML et SVG, une piste supplémentaire MIDI, un bloc WAV et une balise MP3. Importez un tel fichier pour récupérer exactement votre partition, commentaires compris, même après une chaîne de formats (MIDI exporté, ouvert, exporté en MP3 puis rouvert).
+
+La copie contient une empreinte du reste du fichier. Si un autre programme modifie celui-ci, elle ne correspond plus et Euterpes lit alors le fichier de façon ordinaire ; une modification externe n'est jamais annulée. Toute personne qui reçoit le fichier reçoit aussi cette copie ; désactivez-la dans *Options ▸ Général ▸ Conserver une copie de la partition dans les fichiers exportés*, ou avec `--no-copy` en ligne de commande.
+
+### Depuis des scripts
+
+Les mêmes imports et exports fonctionnent sans fenêtre : voir [Ligne de commande](command-line.md).

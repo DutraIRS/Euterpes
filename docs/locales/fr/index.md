@@ -4,9 +4,7 @@ Euterpes est un programme gratuit pour Windows pour écrire, écouter et travail
 
 Euterpes est en pré-alpha. Il fonctionne, mais reste rugueux : gardez une copie des partitions qui comptent pour vous.
 
-Pour l'instant, les menus et boutons du programme sont en anglais ; ces pages les nomment tels que vous les voyez (par exemple **Practice** pour « S'exercer »).
-
-![La page Write : le texte de la partition à côté de la portée](../../../website/assets/screenshots/write-light.png)
+![La page Écrire : le texte de la partition à côté de la portée](../../../website/assets/screenshots/write-light.png)
 
 ## Pour commencer
 
@@ -18,24 +16,26 @@ Pour l'instant, les menus et boutons du programme sont en anglais ; ces pages le
 
 - [Écrire de la musique](writing.md) : le texte et l'édition sur la portée.
 - [Texte de la partition](score-text.md) : les parties de LilyPond comprises par Euterpes.
-- [Lecture et métronome](playback.md)
-- [Gravure avec LilyPond](lilypond.md)
-- [S'exercer](practice.md)
-- [L'accordeur](tuner.md)
-- [La bibliothèque](library.md)
-- [Composition](composition.md)
-- [Import et export](import-export.md)
-- [Enregistrer en notation](recording.md)
-- [Ligne de commande](command-line.md)
+- [Lecture et métronome](playback.md) : écouter la partition, régler le tempo et le décompte, utiliser une soundfont.
+- [Vos propres soundfonts](soundfonts.md) : ajouter un fichier SF2 pour la musique et la note de l'accordeur.
+- [Gravure avec LilyPond](lilypond.md) : PDF et aperçu imprimables facultatifs, si LilyPond est installé.
+- [S'exercer](practice.md) : jouer votre partie, obtenir une évaluation, boucler des mesures difficiles et choisir quoi travailler.
+- [L'accordeur](tuner.md) : accorder à l'oreille ou à l'aiguille.
+- [La bibliothèque](library.md) : conserver vos pièces ensemble.
+- [Composition](composition.md) : ajouter des portées d'instruments, vérifier leur étendue et extraire des parties.
+- [Import et export](import-export.md) : MusicXML, MIDI, numérisations, PDF et audio.
+- [Enregistrer en notation](recording.md) : jouer un morceau pour en obtenir la partition.
+- [Ligne de commande](command-line.md) : faire tout cela depuis des scripts.
 
 ## Bon à savoir
 
+- [Options](options.md) : toutes les préférences, page par page.
 - [Confidentialité](privacy.md) : ce qui reste sur votre ordinateur et ce qui est stocké où.
 - [FAQ](faq.md)
 
 ## Pour les contributeurs
 
-- [Architecture](architecture.md)
-- [Développement](development.md)
+- [Architecture](architecture.md) : les couches et leurs règles.
+- [Développement](development.md) : préparer, vérifier, compiler et tester l'installateur.
 - [Journaux de décisions](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
 - [Feuille de route](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)

@@ -1,0 +1,53 @@
+# Vos propres soundfonts
+
+Euterpes utilise un petit synthétiseur intégré et ne nécessite rien d'autre. Pour un son plus naturel, téléchargez l'une des trois soundfonts gratuites proposées dans Options, ou apportez tout fichier SoundFont 2 (`.sf2`). Le programme n'en fournit aucune et ne la télécharge que sur demande.
+
+## Depuis l'installateur
+
+L'installateur Windows propose, sur sa page Son, l'une des soundfonts General MIDI gratuites ci-dessous, ou aucune :
+
+| Choix | Soundfont | Taille | Licence |
+|---|---|---|---|
+| Aucun | synthétiseur intégré | aucun téléchargement | |
+| Légère | TimGM6mb | environ 6 Mo | GPL 2 |
+| Standard (recommandée) | GeneralUser GS 2.0.3 | environ 32 Mo | licence GeneralUser GS |
+| Meilleure | MuseScore General | environ 216 Mo | MIT |
+
+Le fichier est téléchargé pendant l'installation, avec progression, depuis une adresse correspondant à une version fixe, puis vérifié par SHA-256 ; un échec de correspondance est refusé. Il est placé dans le dossier `Soundfonts` des données locales, choisi pour la musique et la note de l'accordeur (piano à queue), puis listé sous Soundfonts installées dans Options. Si le téléchargement échoue ou est annulé, Euterpes utilise son synthétiseur intégré.
+
+Une installation silencieuse ne télécharge rien sauf demande explicite : `/SOUNDFONT=light`, `standard` ou `best`.
+
+## Télécharger depuis Options
+
+Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur, avec taille et licence.
+
+- **Télécharger** récupère le fichier, affiche la progression et permet d'**Annuler**, depuis la même adresse fixe, puis ne le conserve que si son SHA-256 est correct. Il joue immédiatement la musique ; le bouton devient *En cours d'utilisation*.
+- **Utiliser** revient à un fichier téléchargé précédemment, sans nouveau téléchargement. Le changement ne supprime jamais les autres.
+- **Supprimer** le retire de l'ordinateur, après confirmation. S'il était actif, le synthétiseur intégré prend le relais.
+
+Les soundfonts téléchargées restent dans le dossier `Soundfonts` des données locales, à côté de vos copies ajoutées, et figurent également sous Soundfonts installées. **Ouvrir le dossier des soundfonts** permet de voir ou d'ajouter des fichiers à la main.
+
+## En ajouter une
+
+Tout fichier SoundFont 2 est accepté, quelle que soit sa provenance.
+
+Ouvrez Options, puis Son.
+
+1. Appuyez sur Ajouter une soundfont et choisissez un `.sf2`. Cochez d'abord « Conserver une copie dans le dossier propre au programme » si le fichier doit être copié dans `Soundfonts` ; sinon, il reste à son emplacement et y est lu.
+2. Les préréglages sont listés (nom, banque, programme). Le premier joue immédiatement la musique.
+3. Choisissez « Son de la musique » et « Son de la note de l'accordeur ». Pour l'accordeur, la simple note est utilisée sauf choix d'un préréglage. Un échantillon bouclé se tient aussi longtemps que voulu ; un échantillon ponctuel ne joue qu'une fois.
+4. Vos soundfonts apparaissent sous « Vos soundfonts », chacune avec **Utiliser** ou **En cours d'utilisation** et **Supprimer**. Supprimer retire une copie créée par Euterpes après confirmation ; pour un fichier resté en place, seule son entrée disparaît. Votre original n'est jamais supprimé. « Synthétiseur intégré » cesse d'utiliser une soundfont tout en conservant le fichier.
+
+Les changements sont immédiats, sans redémarrer le son. Si le fichier est illisible (endommagé, mauvais format, déplacé ou supprimé), Options explique pourquoi et le synthétiseur intégré joue.
+
+## Fonctions prises en charge
+
+Préréglages et instruments, plages de touches et de vélocité, touche racine et accord, boucles, enveloppe de volume (délai, attaque, maintien, chute, niveau entretenu, relâchement) et atténuation. Les filtres, modulateurs, effets, panoramiques et fichiers SoundFont 3 compressés ne sont pas pris en charge. Les échantillons sont lus à leur première utilisation, donc un gros fichier consomme peu de mémoire.
+
+## Exports
+
+Les exports WAV et MP3, la première écoute audio d'une pièce dans la bibliothèque et `render --soundfont` en ligne de commande utilisent le préréglage choisi pour la musique (la ligne de commande utilise uniquement le fichier indiqué). Le clic du métronome reste celui du synthétiseur intégré.
+
+## Confidentialité
+
+Rien n'est envoyé. Le chemin du fichier reste dans vos préférences sur cet ordinateur. Un téléchargement, seulement sur demande, récupère le fichier publié sur GitHub pour les versions légère et standard, ou sur le miroir MuseScore de l'OSU Open Source Lab pour la meilleure.
