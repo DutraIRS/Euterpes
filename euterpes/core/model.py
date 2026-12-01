@@ -249,6 +249,9 @@ class Event:
     """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
     tremolo: int = 0
     r"""The note value a note is trembled in (``c4:32`` is 32), or 0 for none."""
+    tremolo_pair: int = 0
+    r"""1 for the first and 2 for the second of the two notes of a tremolo written as
+    ``\repeat tremolo 4 { c16 e }``, which sound again and again in turn; 0 for neither."""
     lyrics: tuple[Syllable, ...] = ()
     """The syllables sung on this note, one per verse that gives it one."""
     texts: tuple[TextMark, ...] = ()

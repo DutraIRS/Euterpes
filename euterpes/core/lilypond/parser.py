@@ -845,7 +845,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 alternatives = self._items_until(TokenKind.CLOSE_BRACE)
                 self._accept(TokenKind.CLOSE_BRACE)
         written = kind.text if kind else "volta"
-        if written in ("percent", "tremolo"):
+        if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
         times = max(int(count.text), 1) if count else 2
         return RepeatNode(self._end(start), written, times, body, tuple(alternatives))

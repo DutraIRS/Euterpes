@@ -188,13 +188,13 @@
  "8va: sounds an octave above (first, last note)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:175"
+   "euterpes/core/symbols.py:178"
   ]
  },
  "8vb: sounds an octave below (first, last note)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:176"
+   "euterpes/core/symbols.py:179"
   ]
  },
  "\\\\ separates voices only inside << >>": {
@@ -344,7 +344,7 @@
  "A major or F♯ minor: three sharps": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:277"
+   "euterpes/core/symbols.py:280"
   ]
  },
  "A metronome with a swinging pendulum": {
@@ -386,7 +386,7 @@
  "A pickup bar is only read at the start of the piece": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:612"
+   "euterpes/core/lilypond/interpreter.py:619"
   ]
  },
  "A pitch can only be added to a written note or chord": {
@@ -446,13 +446,26 @@
  "A tempo: back to the tempo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:209"
+   "euterpes/core/symbols.py:212"
   ]
  },
  "A time signature goes at the start of a bar": {
   "plural": null,
   "where": [
    "euterpes/core/lilypond/note_edits.py:1084"
+  ]
+ },
+ "A tremolo between notes needs exactly two notes": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/twin_edits.py:32"
+  ]
+ },
+ "A tremolo between notes needs two plain notes of one length": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/twin_edits.py:45",
+   "euterpes/core/lilypond/twin_edits.py:47"
   ]
  },
  "A tuplet needs a fraction such as 3/2": {
@@ -494,7 +507,7 @@
  "Accelerando: speeding up": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:208"
+   "euterpes/core/symbols.py:211"
   ]
  },
  "Accent": {
@@ -621,7 +634,7 @@
  "Agitato: agitated": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:199"
+   "euterpes/core/symbols.py:202"
   ]
  },
  "All parts": {
@@ -645,7 +658,7 @@
  "Alto clef": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:266"
+   "euterpes/core/symbols.py:269"
   ]
  },
  "alto clef": {
@@ -669,19 +682,19 @@
  "Annotations": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:180"
+   "euterpes/core/symbols.py:183"
   ]
  },
  "Another key…": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:281"
+   "euterpes/core/symbols.py:284"
   ]
  },
  "Another metre…": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:294"
+   "euterpes/core/symbols.py:297"
   ]
  },
  "Any note": {
@@ -717,7 +730,7 @@
  "Armed: {tool} — click notes to apply (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:204"
+   "euterpes/ui/staff_tools.py:208"
   ]
  },
  "Arpeggio: roll the chord": {
@@ -801,7 +814,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:875"
+   "euterpes/core/lilypond/interpreter.py:894"
   ]
  },
  "Bar of beats": {
@@ -861,19 +874,19 @@
  "Bars, every staff armed: click a bar to select it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:196"
+   "euterpes/ui/staff_tools.py:200"
   ]
  },
  "Bars, this staff armed: click a bar to select it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:194"
+   "euterpes/ui/staff_tools.py:198"
   ]
  },
  "Bass clef": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:265"
+   "euterpes/core/symbols.py:268"
   ]
  },
  "bass clef": {
@@ -923,6 +936,12 @@
   "where": [
    "euterpes/ui/theme.py:42",
    "euterpes/ui/theme.py:56"
+  ]
+ },
+ "Both notes must be in one voice": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/twin_edits.py:38"
   ]
  },
  "Bouncing dot": {
@@ -996,19 +1015,19 @@
  "B♭ major or G minor: two flats": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:279"
+   "euterpes/core/symbols.py:282"
   ]
  },
  "C major or A minor: no sharps or flats": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:274"
+   "euterpes/core/symbols.py:277"
   ]
  },
  "Caesura: stop for a moment": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:184"
+   "euterpes/core/symbols.py:187"
   ]
  },
  "Calibrate": {
@@ -1028,7 +1047,7 @@
  "Cantabile: singing": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:196"
+   "euterpes/core/symbols.py:199"
   ]
  },
  "Catalogue number": {
@@ -1064,7 +1083,7 @@
  "Change the pedal: lift it and press it again": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:248"
+   "euterpes/core/symbols.py:251"
   ]
  },
  "Change the tempo to anything other than 100 per cent.": {
@@ -1151,7 +1170,7 @@
  "Clef": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:261"
+   "euterpes/core/symbols.py:264"
   ]
  },
  "Click a bar with a Bar tool first, or select a note in it": {
@@ -1163,7 +1182,7 @@
  "Click a note first, then choose what to do with it": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:201",
+   "euterpes/core/lilypond/commands.py:210",
    "euterpes/ui/staff_editor.py:536"
   ]
  },
@@ -1230,7 +1249,7 @@
  "Click the note it starts on, then the one it ends on (Esc to cancel)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:203"
+   "euterpes/ui/staff_tools.py:207"
   ]
  },
  "Click, then click a note and type a chord name like Am7": {
@@ -1265,7 +1284,7 @@
  "Coda": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:227"
+   "euterpes/core/symbols.py:230"
   ]
  },
  "Colour every note by its name (all the Cs alike…)": {
@@ -1302,7 +1321,7 @@
  "Con fuoco: with fire": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:197"
+   "euterpes/core/symbols.py:200"
   ]
  },
  "Constant speed": {
@@ -1350,7 +1369,7 @@
  "Copy some notes first": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:252"
+   "euterpes/core/lilypond/commands.py:260"
   ]
  },
  "Copy the report": {
@@ -1471,13 +1490,13 @@
  "Crescendo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:141"
+   "euterpes/core/symbols.py:144"
   ]
  },
  "Crescendo as a word and a dashed line": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:143"
+   "euterpes/core/symbols.py:146"
   ]
  },
  "Crotchets a minute": {
@@ -1555,7 +1574,7 @@
  "D major or B minor: two sharps": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:276"
+   "euterpes/core/symbols.py:279"
   ]
  },
  "D&uplicate notes": {
@@ -1567,13 +1586,13 @@
  "Da capo al fine: from the start to Fine": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:229"
+   "euterpes/core/symbols.py:232"
   ]
  },
  "Dal segno al coda: from the segno, then to the coda": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:235"
+   "euterpes/core/symbols.py:238"
   ]
  },
  "Dark": {
@@ -1586,7 +1605,7 @@
  "Decrescendo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:142"
+   "euterpes/core/symbols.py:145"
   ]
  },
  "Dedication": {
@@ -1685,7 +1704,7 @@
  "Diminuendo as a word and a dashed line": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:144"
+   "euterpes/core/symbols.py:147"
   ]
  },
  "Direction": {
@@ -1709,7 +1728,7 @@
  "Dolce: sweetly": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:194"
+   "euterpes/core/symbols.py:197"
   ]
  },
  "Don't check for updates": {
@@ -1757,7 +1776,7 @@
  "Double bar line at the end of the bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:224"
+   "euterpes/core/symbols.py:227"
   ]
  },
  "Double flat": {
@@ -1799,7 +1818,7 @@
  "Down bow": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:151"
+   "euterpes/core/symbols.py:154"
   ]
  },
  "Download": {
@@ -1878,7 +1897,7 @@
  "Dynamics": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:128"
+   "euterpes/core/symbols.py:131"
   ]
  },
  "Each note gets a bar as long as it lasts, as in a piano roll": {
@@ -1958,7 +1977,7 @@
  "Emoji above the note…": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:186"
+   "euterpes/core/symbols.py:189"
   ]
  },
  "Empty it: rests": {
@@ -1982,7 +2001,7 @@
  "Espressivo: with expression": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:195"
+   "euterpes/core/symbols.py:198"
   ]
  },
  "Eurydice is gone, taken into Hades. Orpheus stands at the cave that leads down, and the Muse Euterpe answers him from the strings of his own lyre.": {
@@ -2146,7 +2165,7 @@
  "Expression": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:191"
+   "euterpes/core/symbols.py:194"
   ]
  },
  "Extract part": {
@@ -2170,13 +2189,13 @@
  "E♭ major or C minor: three flats": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:280"
+   "euterpes/core/symbols.py:283"
   ]
  },
  "F major or D minor: one flat": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:278"
+   "euterpes/core/symbols.py:281"
   ]
  },
  "Fast passages (sixteenth notes or shorter): {errors} of {notes} notes went wrong. Start slowly and speed up a little at a time.": {
@@ -2213,7 +2232,7 @@
  "Final bar line at the end of the bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:225"
+   "euterpes/core/symbols.py:228"
   ]
  },
  "Find again": {
@@ -2225,43 +2244,43 @@
  "Fine: where the piece ends": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:237"
+   "euterpes/core/symbols.py:240"
   ]
  },
  "Finger 1": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:163"
+   "euterpes/core/symbols.py:166"
   ]
  },
  "Finger 2": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:164"
+   "euterpes/core/symbols.py:167"
   ]
  },
  "Finger 3": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:165"
+   "euterpes/core/symbols.py:168"
   ]
  },
  "Finger 4": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:166"
+   "euterpes/core/symbols.py:169"
   ]
  },
  "Finger 5": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:167"
+   "euterpes/core/symbols.py:170"
   ]
  },
  "Fingering": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:160"
+   "euterpes/core/symbols.py:163"
   ]
  },
  "Fireworks": {
@@ -2285,7 +2304,7 @@
  "Five crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:292"
+   "euterpes/core/symbols.py:295"
   ]
  },
  "Flat (-)": {
@@ -2351,25 +2370,25 @@
  "Forte": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:136"
+   "euterpes/core/symbols.py:139"
   ]
  },
  "Fortissimo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:137"
+   "euterpes/core/symbols.py:140"
   ]
  },
  "Fortississimo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:138"
+   "euterpes/core/symbols.py:141"
   ]
  },
  "Four crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:290"
+   "euterpes/core/symbols.py:293"
   ]
  },
  "Free and public domain (Unlicense). Your music stays on this computer.": {
@@ -2399,7 +2418,7 @@
  "G major or E minor: one sharp": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:275"
+   "euterpes/core/symbols.py:278"
   ]
  },
  "General": {
@@ -2495,7 +2514,7 @@
  "Harmonic": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:153"
+   "euterpes/core/symbols.py:156"
   ]
  },
  "Hear my part played too": {
@@ -2784,7 +2803,7 @@
  "Key": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:271",
+   "euterpes/core/symbols.py:274",
    "euterpes/ui/palette.py:368",
    "euterpes/ui/transpose_dialog.py:99"
   ]
@@ -2890,13 +2909,13 @@
  "Lift the sostenuto pedal": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:254"
+   "euterpes/core/symbols.py:257"
   ]
  },
  "Lift the sustain pedal": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:246"
+   "euterpes/core/symbols.py:249"
   ]
  },
  "Light": {
@@ -3049,7 +3068,7 @@
  "Loud, then at once soft": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:140"
+   "euterpes/core/symbols.py:143"
   ]
  },
  "Lyrics": {
@@ -3067,7 +3086,7 @@
  "Maestoso: majestic": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:198"
+   "euterpes/core/symbols.py:201"
   ]
  },
  "major": {
@@ -3192,13 +3211,13 @@
  "Mezzo forte": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:135"
+   "euterpes/core/symbols.py:138"
   ]
  },
  "Mezzo piano": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:134"
+   "euterpes/core/symbols.py:137"
   ]
  },
  "Microphone": {
@@ -3323,7 +3342,7 @@
  "Move armed: grab a note and drag it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:192"
+   "euterpes/ui/staff_tools.py:196"
   ]
  },
  "Move down": {
@@ -3621,14 +3640,14 @@
  "Octave": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:172",
+   "euterpes/core/symbols.py:175",
    "euterpes/ui/transpose_dialog.py:40"
   ]
  },
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:772"
+   "euterpes/core/lilypond/interpreter.py:791"
   ]
  },
  "Off": {
@@ -3704,7 +3723,7 @@
  "Only a note can have an accidental": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:78",
+   "euterpes/core/lilypond/commands.py:79",
    "euterpes/core/lilypond/note_edits.py:637"
   ]
  },
@@ -3786,13 +3805,13 @@
  "Open string (0)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:168"
+   "euterpes/core/symbols.py:171"
   ]
  },
  "Open string, or open (no mute)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:156"
+   "euterpes/core/symbols.py:159"
   ]
  },
  "Open the &log folder": {
@@ -3989,13 +4008,13 @@
  "Pedal": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:242"
+   "euterpes/core/symbols.py:245"
   ]
  },
  "Pedal held from the first note to the last": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:257"
+   "euterpes/core/symbols.py:260"
   ]
  },
  "Pendulum": {
@@ -4019,19 +4038,19 @@
  "Pianissimo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:132"
+   "euterpes/core/symbols.py:135"
   ]
  },
  "Pianississimo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:131"
+   "euterpes/core/symbols.py:134"
   ]
  },
  "Piano": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:133"
+   "euterpes/core/symbols.py:136"
   ]
  },
  "Piece {number}": {
@@ -4049,7 +4068,7 @@
  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:198"
+   "euterpes/ui/staff_tools.py:202"
   ]
  },
  "Plain tuning tone": {
@@ -4189,13 +4208,13 @@
  "Press the sostenuto pedal: hold the sounding notes": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:252"
+   "euterpes/core/symbols.py:255"
   ]
  },
  "Press the sustain pedal (Ped.)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:245"
+   "euterpes/core/symbols.py:248"
   ]
  },
  "Print preview with LilyPond": {
@@ -4231,7 +4250,7 @@
  "q has no chord before it to repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:631"
+   "euterpes/core/lilypond/interpreter.py:638"
   ]
  },
  "Quarter note (3)": {
@@ -4371,7 +4390,7 @@
  "Rehearsal mark: the next letter, in a box": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:238"
+   "euterpes/core/symbols.py:241"
   ]
  },
  "Remove": {
@@ -4474,7 +4493,7 @@
  "Repeat the selected bars": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:217"
+   "euterpes/core/symbols.py:220"
   ]
  },
  "Repeat the selected notes after them (Ctrl+D)": {
@@ -4486,13 +4505,13 @@
  "Repeat with two endings: the last selected bar, then the bar after": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:221"
+   "euterpes/core/symbols.py:224"
   ]
  },
  "Repeats": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:213"
+   "euterpes/core/symbols.py:216"
   ]
  },
  "Report a &problem…": {
@@ -4516,7 +4535,7 @@
  "Respiration mark": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:183"
+   "euterpes/core/symbols.py:186"
   ]
  },
  "Rest of the same length (Delete)": {
@@ -4582,7 +4601,7 @@
  "Ritardando: slowing down": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:207"
+   "euterpes/core/symbols.py:210"
   ]
  },
  "Round rhythm to": {
@@ -4693,7 +4712,7 @@
  "Scribble freehand on the score (coming soon)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:187"
+   "euterpes/core/symbols.py:190"
   ]
  },
  "Scroll": {
@@ -4723,7 +4742,7 @@
  "Segno": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:226"
+   "euterpes/core/symbols.py:229"
   ]
  },
  "Select &all notes": {
@@ -4798,13 +4817,13 @@
  "Seven quavers a bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:293"
+   "euterpes/core/symbols.py:296"
   ]
  },
  "Sforzando: a sudden accent": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:139"
+   "euterpes/core/symbols.py:142"
   ]
  },
  "Sharp (+)": {
@@ -4919,7 +4938,7 @@
  "Six quavers a bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:291"
+   "euterpes/core/symbols.py:294"
   ]
  },
  "Sixteenth note (5)": {
@@ -4974,7 +4993,7 @@
  "Snap pizzicato": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:154"
+   "euterpes/core/symbols.py:157"
   ]
  },
  "Solfège: Do Re Mi Fa Sol La Si": {
@@ -5234,7 +5253,7 @@
  "Stopped or muted": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:155"
+   "euterpes/core/symbols.py:158"
   ]
  },
  "Strike": {
@@ -5246,7 +5265,7 @@
  "Strings and winds": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:148"
+   "euterpes/core/symbols.py:151"
   ]
  },
  "Subtitle": {
@@ -5315,7 +5334,7 @@
  "Tempo": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:203",
+   "euterpes/core/symbols.py:206",
    "euterpes/ui/metronome_page.py:148",
    "euterpes/ui/practice_panel.py:149",
    "euterpes/ui/tempo_dialog.py:37",
@@ -5332,7 +5351,7 @@
  "Tempo mark: a word, a number or both…": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:206"
+   "euterpes/core/symbols.py:209"
   ]
  },
  "Tempo, in per cent of the written tempo. Type a number and press Enter to apply it.": {
@@ -5344,7 +5363,7 @@
  "Tenor clef": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:267"
+   "euterpes/core/symbols.py:270"
   ]
  },
  "tenor clef": {
@@ -5388,7 +5407,7 @@
  "Text or emoji above the note": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:185"
+   "euterpes/core/symbols.py:188"
   ]
  },
  "Text size of the editor": {
@@ -5959,6 +5978,12 @@
    "euterpes/ui/tutorial.py:143"
   ]
  },
+ "The two notes must follow each other": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/twin_edits.py:41"
+  ]
+ },
  "the voices within a staff": {
   "plural": null,
   "where": [
@@ -6066,7 +6091,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:720"
+   "euterpes/core/lilypond/interpreter.py:739"
   ]
  },
  "There is nothing copied to paste": {
@@ -6084,7 +6109,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:703"
+   "euterpes/core/lilypond/interpreter.py:722"
   ]
  },
  "These notes already stand under an octave sign": {
@@ -6134,7 +6159,7 @@
  "This command is not available here yet": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:256"
+   "euterpes/core/lilypond/commands.py:264"
   ]
  },
  "This file holds {count} pieces of music. Which one?": {
@@ -6244,10 +6269,16 @@
    "euterpes/ui/palette.py:281"
   ]
  },
+ "This tremolo is not written in a form that can be undone here": {
+  "plural": null,
+  "where": [
+   "euterpes/core/lilypond/twin_edits.py:83"
+  ]
+ },
  "Three crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:289"
+   "euterpes/core/symbols.py:292"
   ]
  },
  "Throb the head of each note you hit": {
@@ -6265,7 +6296,7 @@
  "Time": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:285"
+   "euterpes/core/symbols.py:288"
   ]
  },
  "Time bends like water around you, and you cross where it runs smooth.": {
@@ -6349,25 +6380,31 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:780"
+   "euterpes/core/lilypond/interpreter.py:799"
   ]
  },
  "Tre corde: lift the soft pedal": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:256"
+   "euterpes/core/symbols.py:259"
   ]
  },
  "Treble clef": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:264"
+   "euterpes/core/symbols.py:267"
   ]
  },
  "treble clef": {
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:41"
+  ]
+ },
+ "Tremolo between two notes: click the first, then the second": {
+  "plural": null,
+  "where": [
+   "euterpes/core/symbols.py:125"
   ]
  },
  "Tremolo in eighth notes": {
@@ -6385,7 +6422,7 @@
  "Tremolo in thirty-second notes": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:124"
+   "euterpes/core/symbols.py:127"
   ]
  },
  "Trill": {
@@ -6470,7 +6507,7 @@
  "Two crotchets a bar": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:288"
+   "euterpes/core/symbols.py:291"
   ]
  },
  "Two numbers, such as 3/4 or 3+2/8:": {
@@ -6506,7 +6543,7 @@
  "Una corda: the soft pedal, quieter": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:255"
+   "euterpes/core/symbols.py:258"
   ]
  },
  "Undo (Ctrl+Z)": {
@@ -6554,7 +6591,7 @@
  "Up bow": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:152"
+   "euterpes/core/symbols.py:155"
   ]
  },
  "Update available": {

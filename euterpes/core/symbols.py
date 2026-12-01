@@ -121,6 +121,9 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark glissando", "gliss.", N_("Glissando: slide to the next note")),
             Symbol("tremolo 8", "", N_("Tremolo in eighth notes")),  # tremolo1
             Symbol("tremolo 16", "", N_("Tremolo in sixteenth notes")),  # tremolo2
+            Symbol(
+                "twin", "a~b", N_("Tremolo between two notes: click the first, then the second")
+            ),
             Symbol("tremolo 32", "", N_("Tremolo in thirty-second notes")),  # tremolo3
         ),
     ),

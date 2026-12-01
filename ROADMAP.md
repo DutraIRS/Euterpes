@@ -25,7 +25,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Common time and cut time shown as C and ¢ or as numbers.
   - [x] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
     the end of the passage, followed by practice.
-  - [ ] Two-note tremolos drawn as one, with a tool.
+  - [x] Two-note tremolos drawn as one, with a tool.
 - [ ] **Writing.**
   - [x] Move notes in time and pitch in one drag, and move blocks.
   - [x] Pedal and trill lines as span tools.

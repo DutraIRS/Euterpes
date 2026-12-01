@@ -50,6 +50,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
+from euterpes.core.lilypond.twin_edits import span_twin
 from euterpes.core.lilypond.voice_edits import add_voice
 from euterpes.core.model import EventKind
 from euterpes.core.pitch import Pitch
@@ -189,6 +190,14 @@ def once(text: str, make: Make, *arguments: object, keep: Sequence[int] = ()) ->
     return Outcome(text, [event.id] if event is not None else [])
 
 
+_RANGES: dict[str, Callable[[str], tuple[Make, tuple[object, ...]]]] = {
+    "ottava": lambda argument: (span_ottava, (int(argument),)),
+    "line": lambda argument: (span_line, (argument,)),
+    "twin": lambda _argument: (span_twin, ()),
+}
+"""The tools that work over the run of notes chosen, by their word: the edit and its arguments."""
+
+
 def run(
     text: str, command: str, chosen: Sequence[int], note: int = 0, clips: Sequence[Clip] = ()
 ) -> Outcome:
@@ -203,10 +212,9 @@ def run(
     many = len(chosen) > 1
     if word == "hairpin" and many:
         return once(text, span_hairpin, list(chosen), argument, keep=chosen)
-    if word == "ottava":
-        return once(text, span_ottava, list(chosen), int(argument), keep=chosen)
-    if word == "line":
-        return once(text, span_line, list(chosen), argument, keep=chosen)
+    if word in _RANGES:
+        make, arguments = _RANGES[word](argument)
+        return once(text, make, list(chosen), *arguments, keep=chosen)
     found = per_note(command)
     if found is not None:
         return each(text, chosen, found[0], *found[1])

@@ -31,6 +31,7 @@ from euterpes.core.lilypond.syntax import (
     LyricsNode,
     LyricToken,
     MarkNode,
+    Marks,
     ModeNode,
     Node,
     NoteNode,
@@ -344,6 +345,8 @@ class _Where:
     grace_slash: bool = False
     grace_slur: bool = False
     transpositions: tuple[Interval, ...] = ()
+    pair: int = 0
+    """Inside a two-note tremolo: how many times its two notes repeat."""
 
 
 class _Interpreter:
@@ -368,6 +371,7 @@ class _Interpreter:
         self._next_tuplet = 0
         self._last_voice: _Voice | None = None
         self._lyric_requests: list[tuple[_Voice | str, LyricsNode]] = []
+        self._pair_place = 0
 
     def run(
         self, music: Node | None, header: dict[str, str]
@@ -570,6 +574,9 @@ class _Interpreter:
 
     def _unfold(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
         """Write a repeat out: the body and the right ending, once per pass."""
+        if node.kind == "tremolo" and _two_notes(node) is not None and not where.grace:
+            self._pair_place = 0
+            return self._walk(node.body, replace(where, pair=node.count), position)  # type: ignore[arg-type]
         layout = Repeat(
             position, position, tuple((position, position) for _ in node.alternatives), node.count
         )
@@ -632,9 +639,13 @@ class _Interpreter:
         if node.chord and not node.repeat:
             self._last_chord = pitches
         length = Fraction(0) if where.grace else node.duration.length * where.scale
+        shape = node.duration
+        if where.pair:  # the two notes of a tremolo each last as long as all its repeats of one
+            length *= where.pair
+            shape = Duration.from_length(node.duration.length * where.pair) or shape
         kind = EventKind.NOTE if pitches and not node.rest else EventKind.REST
         notes = tuple(_note(pitch, node, index) for index, pitch in enumerate(pitches))
-        event = self._event(node, where, position, _Value(kind, length, node.duration, notes))
+        event = self._event(node, where, position, _Value(kind, length, shape, notes))
         self._add(event, where, self._syntax_of(node, where, reference))
         return position + length
 
@@ -651,6 +662,13 @@ class _Interpreter:
             self._add(self._event(node, where, position, value), where, syntax)
             position += length
         return position
+
+    def _next_in_pair(self, where: _Where, value: _Value) -> int:
+        """1 for the first note of a two-note tremolo, 2 for the second, 0 outside one."""
+        if not where.pair or value.kind is not EventKind.NOTE:
+            return 0
+        self._pair_place += 1
+        return self._pair_place
 
     def _event(
         self, node: NoteNode | RestNode, where: _Where, position: Fraction, value: _Value
@@ -680,7 +698,8 @@ class _Interpreter:
             pedal=marks.pedal,
             trill_span=marks.trill_span,
             hairpin_text=marks.hairpin_text,
-            tremolo=marks.tremolo if value.kind is EventKind.NOTE else 0,
+            tremolo=_tremolo_of(node, where, marks, value),
+            tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
             stem=self._voice_for(where).stem,
         )
@@ -901,6 +920,32 @@ def relative_pitch(reference: Pitch, step: int, alter: int, marks: int) -> Pitch
 
 def _absolute(written: PitchSyntax) -> Pitch:
     return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
+
+
+def _two_notes(node: RepeatNode) -> tuple[NoteNode, NoteNode] | None:
+    """The two notes a tremolo repeat is made of, if they can be drawn as a tremolo of two.
+
+    They must be plain notes or chords of one length, and each, lasting as long as all the
+    repeats of it, must be a length a note can be written in.
+    """
+    body = node.body
+    items = body.items if isinstance(body, SequentialNode) else ()
+    if len(items) != 2 or not all(isinstance(item, NoteNode) and not item.rest for item in items):
+        return None
+    first, second = items
+    assert isinstance(first, NoteNode) and isinstance(second, NoteNode)
+    if first.duration.length != second.duration.length or first.repeat or second.repeat:
+        return None
+    if Duration.from_length(first.duration.length * node.count) is None:
+        return None
+    return first, second
+
+
+def _tremolo_of(node: NoteNode | RestNode, where: _Where, marks: Marks, value: _Value) -> int:
+    """The note value a note is trembled in: its own mark, or that of the tremolo it is in."""
+    if value.kind is not EventKind.NOTE:
+        return 0
+    return 1 << node.duration.log2 if where.pair else marks.tremolo
 
 
 def _note(pitch: Pitch, node: NoteNode, index: int) -> Note:

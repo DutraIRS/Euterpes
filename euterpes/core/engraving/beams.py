@@ -48,6 +48,8 @@ class BeamDrawer:
         self._ends: dict[int, float] = {}
         self._trembling: list[tuple[Event, float, float]] = []
         """Stems that tremolo strokes will cross: event, x and the head nearest the stem's end."""
+        self._twins: list[tuple[Event, float, float]] = []
+        """The same for the notes of two-note tremolos, whose strokes go between two stems."""
 
     def stem(
         self, event: Event, places: list[int], left: float, width: float, up: bool, top: float
@@ -57,7 +59,9 @@ class BeamDrawer:
         x = left + width - STEM_THICKNESS / 2 if up else left + STEM_THICKNESS / 2
         start = lowest - 0.17 if up else highest + 0.17
         near = highest if up else lowest
-        if event.tremolo:
+        if event.tremolo_pair:
+            self._twins.append((event, x, near))
+        elif event.tremolo:
             self._trembling.append((event, x, near))
         if event.id in self._canvas.analysis.beamed:
             self._stems[event.id] = _Stem(x, start, near, beam_count(event.duration))
@@ -91,6 +95,28 @@ class BeamDrawer:
             self._beam(staff, group, [stem for stem in stems if stem is not None])
         for event, x, near in self._trembling:
             self._strokes(event, x, (near + self._ends.get(event.id, near)) / 2)
+        for (first, x1, near1), (second, x2, near2) in zip(
+            self._twins, self._twins[1:], strict=False
+        ):
+            if (first.tremolo_pair, second.tremolo_pair) == (1, 2):
+                self._twin_strokes(first, (x1, near1), (x2, near2), second.id)
+
+    def _twin_strokes(
+        self, first: Event, left: tuple[float, float], right: tuple[float, float], second_id: int
+    ) -> None:
+        """The strokes of a two-note tremolo: beams halfway up the two stems, slanting with them."""
+        (x1, near1), (x2, near2) = left, right
+        y1 = (near1 + self._ends.get(first.id, near1)) / 2
+        y2 = (near2 + self._ends.get(second_id, near2)) / 2
+        strokes = first.duration.tremolo_strokes(first.tremolo)
+        slope = (y2 - y1) / (x2 - x1) if x2 > x1 else 0.0
+        for stroke in range(strokes):
+            offset = (stroke - (strokes - 1) / 2) * BEAM_STEP * 1.0
+
+            def beam_y(x: float, base: float = y1) -> float:
+                return base + slope * (x - x1)
+
+            self._canvas.add(self._beam_polygon(x1, x2, beam_y, offset, 1.0, first.id))
 
     def _beam(self, staff: Staff, group: list[Event], stems: list[_Stem]) -> None:
         up = self._canvas.analysis.up[group[0].id]

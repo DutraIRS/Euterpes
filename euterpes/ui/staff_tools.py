@@ -31,6 +31,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
+from euterpes.core.lilypond.twin_edits import span_twin
 from euterpes.core.lilypond.voice_edits import add_voice
 from euterpes.i18n import _
 
@@ -82,7 +83,7 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
 }
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
-SPANS = ("hairpin", "legato", "ottava", "line")
+SPANS = ("hairpin", "legato", "ottava", "line", "twin")
 """The tools that mark a run of notes: armed, they take its first and last note."""
 
 _ARMABLE = _ALTERS | frozenset(
@@ -103,6 +104,7 @@ _ARMABLE_WORDS = frozenset(
         "tempo",
         "ottava",
         "line",
+        "twin",
         "tremolo",
         "finger",
         "barline",
@@ -168,6 +170,8 @@ def span_edit(command: str) -> Edit:
         return span_hairpin, (argument,)
     if word == "line":
         return span_line, (argument,)
+    if word == "twin":
+        return span_twin, ()
     if word == "ottava":
         return span_ottava, (int(argument),)
     return span_slur, ()

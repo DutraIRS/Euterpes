@@ -823,7 +823,8 @@ def _marks(
                 _text(container, "other-ornament", name)
             if trembles:
                 strokes = event.duration.tremolo_strokes(event.tremolo)
-                SubElement(container, "tremolo", type="single").text = str(strokes)
+                kind = {1: "start", 2: "stop"}.get(event.tremolo_pair, "single")
+                SubElement(container, "tremolo", type=kind).text = str(strokes)
     for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
         if name in names:
             SubElement(notations, tag)

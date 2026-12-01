@@ -515,7 +515,7 @@ class SystemDrawer:
         self._dotted.append((item, places, max(rights)))
         if has_stem(event.duration):
             self._beaming.stem(event, places, left, width, up, top)
-        elif event.tremolo:
+        elif event.tremolo and not event.tremolo_pair:
             self._beaming.whole_tremolo(event, centre, y_of(max(places), top))
         self._markings.note(item, left + width / 2, up)
 
