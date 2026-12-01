@@ -48,9 +48,16 @@ jobs:
       - name: Why the score could not be read
         if: failure()
         run: |
-          snap run --shell euterpes.cli -c \
-            '"$SNAP/lib/python3.12/site-packages/engines/audiveris/bin/Audiveris" -batch -export \
-             -output "$SNAP_USER_COMMON/why" -- "$HOME/minuet.pdf" 2>&1 | head -150' || true
+          # Audiveris as the app runs it, its whole answer without the stack frames.
+          cat > "$HOME/why.sh" <<'WHY'
+          engines="$SNAP/lib/python3.12/site-packages/engines"
+          export TESSDATA_PREFIX="$engines/tessdata" JAVA_TOOL_OPTIONS="-Duser.home=$HOME"
+          export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          "$engines/audiveris/bin/Audiveris" -batch -export -output "$HOME/why" \
+              -- "$SNAP_REAL_HOME/minuet.pdf" 2>&1 | grep -v '^[[:space:]]*at ' | head -150
+          WHY
+          snap run --shell euterpes.cli -c 'bash "$SNAP_REAL_HOME/why.sh"' || true
           sudo dmesg | grep -i 'apparmor="DENIED".*euterpes' | tail -20 || true
       - name: It finds its sound library
         run: |
