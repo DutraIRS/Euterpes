@@ -750,6 +750,7 @@
  "Trill line from the first note to the last": "Линия трели от первой ноты до последней",
  "A line needs two notes": "Для линии нужны две ноты",
  "\\scaleDurations needs a fraction such as 2/3": "Для \\scaleDurations нужна дробь, например 2/3",
+ "Only notes that follow each other can be moved together": "Вместе можно перемещать только идущие подряд ноты",
  "Right hand": "Правая рука",
  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Нажмите правой кнопкой мыши, чтобы сделать, переименовать или удалить категории и части; перетащите их, чтобы переместить их. Изменения, внесенные в папки за пределами Euterpes, также представлены здесь.",
  "Ritardando: slowing down": "Ритардандо: замедление",

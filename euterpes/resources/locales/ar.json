@@ -753,6 +753,7 @@
  "Trill line from the first note to the last": "خط زغردة من النوتة الأولى إلى الأخيرة",
  "A line needs two notes": "يحتاج الخط إلى نوتتين",
  "\\scaleDurations needs a fraction such as 2/3": "يحتاج \\scaleDurations إلى كسر مثل 2/3",
+ "Only notes that follow each other can be moved together": "يمكن نقل النغمات المتتالية فقط معًا",
  "Right hand": "اليد اليمنى",
  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "الحق في صنع أو إعادة تسمية أو إزالة الفئات والقطع؛ سحبها لنقلها. تغييرات أُجريت للملفات خارج برنامج \"كزكس كيز\" هنا أيضاً",
  "Ritardando: slowing down": "ريتارداندو:",

@@ -749,6 +749,7 @@
  "Trill line from the first note to the last": "Línea de trino desde la primera nota hasta la última",
  "A line needs two notes": "Una línea necesita dos notas",
  "\\scaleDurations needs a fraction such as 2/3": "\\scaleDurations necesita una fracción como 2/3",
+ "Only notes that follow each other can be moved together": "Solo las notas consecutivas pueden moverse juntas",
  "Right hand": "Món derecha",
  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Clic con el botón direito para criar, renombrar el quitar categorias y piezas; arrastra para movê-las. Mudanças feitas en las carpetas fuera del Euterpes también aparecem aquí.",
  "Ritardando: slowing down": "Ritardando: desacelerando",

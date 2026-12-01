@@ -748,6 +748,7 @@
  "Trill line from the first note to the last": "从第一个音到最后一个音的颤音线",
  "A line needs two notes": "画线需要两个音符",
  "\\scaleDurations needs a fraction such as 2/3": "\\scaleDurations 需要诸如 2/3 的分数",
+ "Only notes that follow each other can be moved together": "只有相连的音符才能一起移动",
  "Right hand": "右手",
  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "右键单击可创建、重命名或移除分类和乐曲；拖动可移动它们。在 Euterpes 外对文件夹所做的更改也会显示在此处。",
  "Ritardando: slowing down": "渐慢",

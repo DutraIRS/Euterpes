@@ -27,7 +27,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     the end of the passage, followed by practice.
   - [ ] Two-note tremolos drawn as one, with a tool.
 - [ ] **Writing.**
-  - [ ] Move notes in time and pitch in one drag, and move blocks.
+  - [x] Move notes in time and pitch in one drag, and move blocks.
   - [x] Pedal and trill lines as span tools.
   - [ ] A second voice on a staff.
   - [x] Solo a part.

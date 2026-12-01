@@ -126,7 +126,7 @@ class ScoreView(QWidget):
     note_dragged = Signal(int, int, int)
     """A note let go after a drag: event, note, steps up (negative for down)."""
     staff_dragged = Signal(int, int, int)
-    note_shifted = Signal(int, object)
+    note_shifted = Signal(int, object, int, int)
     """A note dragged sideways and let go: its event id, and the written position it landed on."""
     """A note dragged onto the other staff of its instrument: event, that staff, steps moved."""
     note_toggled = Signal(int)
@@ -1114,6 +1114,12 @@ class ScoreView(QWidget):
             self.setCursor(Qt.CursorShape.SizeVerCursor)
             self.drag_moved.emit(drag.event_id, drag.note, steps)
             self.update()
+        sideways = drag.goes_sideways(event.position(), self._zoom)
+        shift = (event.position().x() - drag.start_x) / self._zoom if sideways else 0.0
+        if shift != drag.shift:
+            drag.shift = shift
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+            self.update()
 
     def _follow_pointer(self, position: QPointF) -> None:
         """Carry the armed tool's icon at the pointer; it moves only as the mouse does."""
@@ -1229,7 +1235,7 @@ class ScoreView(QWidget):
             self.note_dragged.emit(drag.event_id, drag.note, drag.steps)
 
     def _shifted(self, drag: NoteDrag, end: QPointF) -> bool:
-        """A drag mostly sideways, of more than a note's width: move the note in time (A19)."""
+        """A drag well across, by over a note's width: move the note in time, and pitch (A19)."""
         if not drag.goes_sideways(end, self._zoom):
             return False
         found = self._to_layout(end)
@@ -1237,7 +1243,9 @@ class ScoreView(QWidget):
         if place is None:
             return False
         self.update()
-        self.note_shifted.emit(drag.event_id, place.position)
+        note = -1 if drag.note is None else drag.note
+        steps = drag.pitch_steps(end, self._zoom)
+        self.note_shifted.emit(drag.event_id, place.position, note, steps)
         return True
 
     def _finish_band(self, start: QPointF, end: QPointF, extend: bool, on_note: bool) -> None:
