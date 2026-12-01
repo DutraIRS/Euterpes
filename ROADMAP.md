@@ -27,8 +27,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 - [ ] **Release**
   - [x] On-disk formats frozen, bug report form, translations and documentation.
   - [x] Published downloads: Windows installer and portable zip, `.deb`, `.tar.gz`, Flatpak bundle.
-  - [ ] Snap Store, beta channel. The snap passes its checks: it installs, starts, reads printed
-    scores and plays through PulseAudio.
+  - [x] Snap Store, beta channel.
   - [ ] Microsoft Store.
 
 ## 1.0.0
