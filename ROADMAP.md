@@ -70,7 +70,7 @@ features wait for 1.0.
    2026-11-30): the scripted ones in PLATFORM_CHECKS.md are what is checked, and what only a
    person can see or hear is left to the beta testers.
    - ~~Scripted checks on GNOME and KDE.~~
-   - XFCE: no scripted results yet.
+   - ~~XFCE: no scripted results yet.~~
 7. ~~**Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
    needless repaints.~~
 8. **Release.**
