@@ -356,3 +356,15 @@ def test_the_words_beside_a_dynamic_in_markup_stay():
     event = next(parse(r"{ c'1_\markup { \dynamic fff \italic pesante } }").score.events())
     assert event.dynamic == "fff"
     assert [mark.text for mark in event.texts] == ["pesante"]
+
+
+@pytest.mark.parametrize(("command", "below"), [("slurUp", False), ("slurDown", True)])
+def test_a_slur_stands_on_the_side_the_score_asks_for(command, below):
+    r"""``\slurUp`` and ``\slurDown`` win over the side the stems leave free."""
+    # Low notes have stems up, so a free slur goes below them; high ones the reverse.
+    pitch = "g'" if not below else "d''"
+    items = _items(rf"{{ \{command} {pitch}4( {pitch}4) r2 }}")
+    arc = next(item for item in items if isinstance(item, Curve))
+    assert (arc.control1[1] > arc.start[1]) is below
+    head = next(item for item in items if isinstance(item, Glyph) and "notehead" in item.name)
+    assert abs(arc.start[1] - head.y) > 2.5  # past the stem, not through it

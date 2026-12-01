@@ -39,12 +39,14 @@ class Head:
         right: The right edge of the head.
         y: The y of its centre.
         below: Whether a tie or a slur from it curves below or above.
+        stem: Which way its stem points: 1 up, -1 down, 0 without one.
     """
 
     left: float
     right: float
     y: float
     below: bool
+    stem: int = 0
 
 
 @dataclass

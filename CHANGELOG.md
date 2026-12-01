@@ -64,6 +64,8 @@ All notable changes to Euterpes are documented here. The format follows
   it is quicker.
 - **The tuner and practice hear a wider range**: from a double bass's low E (40 Hz) to a
   piano's top C (4300 Hz), where they stopped at 55 and 1760 Hz.
+- **Slurs stand on the side the score asks for** (`\slurUp`, `\slurDown` and the
+  phrasing slurs' own), clear of the stems.
 - The metronome stick responds before its first paint on Wayland, and Undo and Redo tooltips
   show the desktop's standard shortcuts.
 - **MusicXML and MIDI round trips.** Clef and key changes after a staff's first voice fell

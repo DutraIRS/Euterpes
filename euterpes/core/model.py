@@ -215,6 +215,7 @@ class Event:
             own being written (an acciaccatura or appoggiatura).
         slur_starts: How many slurs begin here.
         slur_ends: How many slurs end here.
+        slur_side: The side asked for the slurs that begin here: 1 above, -1 below, 0 free.
         articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
         dynamic: A dynamic that starts here, such as ``"p"`` or ``"mf"``. Empty if none.
         span: Where the whole event is written, duration included.
@@ -234,6 +235,7 @@ class Event:
     slur_starts: int = 0
     slur_ends: int = 0
     slur_voice: int = 0
+    slur_side: int = 0
     """The logical voice's identity before notes move between staves."""
     articulations: tuple[str, ...] = ()
     dynamic: str = ""

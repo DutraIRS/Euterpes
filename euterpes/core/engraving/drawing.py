@@ -434,7 +434,8 @@ class SystemDrawer:
             # Ties and slurs go opposite the stem; among several voices, on the stem's side,
             # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
             below = up if item.voice.number == 0 else not up
-            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below)
+            stem = (1 if up else -1) if has_stem(event.duration) else 0
+            self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below, stem)
             rights.append(x + width)
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
         reached = self._accidentals(item, event, places, edge, top)

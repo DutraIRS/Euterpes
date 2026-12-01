@@ -33,6 +33,7 @@ from euterpes.core.model import Event, EventKind, Score, grace_slurs
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
+_STEM_REACH = 3.0  # how far from its head a slur on the stem's side begins
 _STEEP_BOW = 0.35  # how much deeper a slur bows for each space between the heights of its ends
 """How far a slur's ends stand from the heads they join, in staff spaces."""
 LEFT_MARGIN = 1.0
@@ -742,16 +743,19 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
             where.setdefault(event_id, (number, []))[1].append(head)
     voices: dict[int, list[Event]] = {}
     staff_of: dict[int, int] = {}
+    side_of: dict[int, int] = {}
     for item in analysis.placed:  # grace notes too: a slur may start or end on one
         voice_id = item.event.slur_voice or id(item.voice)
         voices.setdefault(voice_id, []).append(item.event)
         staff_of[item.event.id] = item.staff.number
+        side_of[item.event.id] = item.event.slur_side
     for events in voices.values():
         events.sort(key=lambda event: (event.onset, event.id))
         for start, end in _slur_ends(events, where):
             if start in where:
                 across = staff_of[start] != staff_of[end]
-                _slur(analysis, drawn, where[start], where[end], (start, end), across)
+                ids, side = (start, end), side_of[start]
+                _slur(analysis, drawn, where[start], where[end], ids, across, side)
     _grace_slurs(analysis, drawn, where)
 
 
@@ -783,23 +787,27 @@ def _slur(
     landing: tuple[int, list[Head]],
     ids: tuple[int, int],
     across: bool = False,
+    side: int = 0,
 ) -> None:
     """One slur, from the heads of one event to those of another; ``ids`` are theirs.
 
     ``across`` two staves, each end stands at its own note and the arc slants between them.
+    A ``side`` asked for (1 above, -1 below) wins over the one the stems leave free.
     """
     (first_line, starts), (last_line, ends) = source, landing
     event_id, last_id = ids
-    below = starts[0].below
+    below = side < 0 if side else starts[0].below
     pick = max if below else min
     start = pick(starts, key=lambda head: head.y)
     end = pick(ends, key=lambda head: head.y)
     centre_start, centre_end = (start.left + start.right) / 2, (end.left + end.right) / 2
     start_y, end_y = start.y, end.y
+    if side:  # asked onto the stems' side, it starts and ends clear of them
+        start_y, end_y = _clear_of_stem(start, below), _clear_of_stem(end, below)
     if not below:  # a slur above its notes starts and ends above their fingerings
         start_y = _above_fingers(drawn[first_line], event_id, start_y)
         end_y = _above_fingers(drawn[last_line], last_id, end_y)
-    if across and end.y < start.y:  # rising to the other staff, it bows under the notes
+    if across and not side and end.y < start.y:  # rising to the other staff, it bows under
         below, start_y, end_y = True, start.y, end.y
     if first_line == last_line:
         left_y, right_y = (start_y, end_y) if across else (pick(start_y, end_y),) * 2
@@ -810,6 +818,12 @@ def _slur(
     edge = stops[-1][1] + 0.6 if stops else centre_start + 3.0
     drawn[first_line].items.append(_arc(centre_start, edge, start_y, below, event_id))
     drawn[last_line].items.append(_arc(centre_end - 3.0, centre_end, end_y, below, event_id))
+
+
+def _clear_of_stem(head: Head, below: bool) -> float:
+    """The height a slur on one side starts from at a head: past the stem, if it is there."""
+    towards = -1 if below else 1
+    return head.y - towards * _STEM_REACH if head.stem == towards else head.y
 
 
 def _above_fingers(line: Drawn, event_id: int, y: float) -> float:

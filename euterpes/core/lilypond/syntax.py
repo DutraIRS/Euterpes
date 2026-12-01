@@ -128,6 +128,17 @@ class MarkNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class SlurSideNode(Node):
+    r"""``\slurUp``, ``\slurDown`` and their like: the side of the slurs from here on.
+
+    Attributes:
+        side: 1 above the notes, -1 below them, 0 as the stems leave room.
+    """
+
+    side: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class TupletStyleNode(Node):
     r"""A ``TupletNumber`` or ``TupletBracket`` stencil setting."""
 

@@ -44,6 +44,7 @@ from euterpes.core.lilypond.syntax import (
     SequentialNode,
     Severity,
     SimultaneousNode,
+    SlurSideNode,
     StemNode,
     TempoNode,
     TimeNode,
@@ -133,6 +134,8 @@ class _Voice:
         self.stem = 0
         r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
         self.ottava = 0
+        self.slur_side = 0
+        r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.tuplet_number = True
         self.tuplet_bracket = True
         r"""The octaves ``\ottava`` prints the notes lower (1 is 8va); 0 as they sound."""
@@ -503,6 +506,10 @@ class _Interpreter:
         inner = replace(where, tuplets=(*where.tuplets, tuplet), scale=scale)
         return self._walk(node.body, inner, position) if node.body else position
 
+    def _slur_side(self, node: SlurSideNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).slur_side = node.side
+        return position
+
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
         home = self._home_voice(where)
         asked = {"number": node.number, "bracket": node.bracket}
@@ -647,6 +654,7 @@ class _Interpreter:
             slur_starts=marks.slur_starts,
             slur_ends=marks.slur_ends,
             slur_voice=id(self._home_voice(where)),
+            slur_side=self._home_voice(where).slur_side,
             articulations=marks.articulations,
             dynamic=marks.dynamic,
             hairpin_start=marks.hairpin_start,
@@ -920,6 +928,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     RepeatNode: _Interpreter._repeat,
     TupletNode: _Interpreter._tuplet,
     TupletStyleNode: _Interpreter._tuplet_style,
+    SlurSideNode: _Interpreter._slur_side,
     MarkNode: _Interpreter._mark,
     GraceNode: _Interpreter._grace,
     TimeNode: _Interpreter._time,

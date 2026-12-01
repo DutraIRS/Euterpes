@@ -45,6 +45,7 @@ from euterpes.core.lilypond.syntax import (
     SequentialNode,
     Severity,
     SimultaneousNode,
+    SlurSideNode,
     StemNode,
     TempoNode,
     TimeNode,
@@ -113,9 +114,9 @@ BARLINES = {
 LAYOUT_ONLY = frozenset(
     {"break", "pageBreak", "noBreak", "pageTurn", "noPageBreak", "noPageTurn", "breathe"}
     | {"caesura"}
-    | {"slurUp", "slurDown", "slurNeutral", "tieUp"}
+    | {"tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
-    | {"tupletDown", "tupletNeutral", "phrasingSlurUp", "phrasingSlurDown", "slurDashed"}
+    | {"tupletDown", "tupletNeutral", "slurDashed"}
     | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn", "cadenzaOn", "cadenzaOff"}
     | {"numericTimeSignature", "defaultTimeSignature", "fine", "segno", "coda", "default"}
     | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures"}
@@ -135,6 +136,17 @@ PATH_ARGUMENT = frozenset({"accidentalStyle"})
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
 STEMS = {"stemUp": 1, "stemDown": -1, "stemNeutral": 0}
 """The commands that point the stems of the notes after them, and which way."""
+SLUR_SIDES = {
+    f"{kind}{word}": side
+    for kind in ("slur", "phrasingSlur")
+    for word, side in (("Up", 1), ("Down", -1), ("Neutral", 0))
+}
+"""The commands that put the slurs after them on one side; slurs and phrasing slurs alike."""
+DIRECTIONS: dict[str, tuple[type[StemNode] | type[SlurSideNode], int]] = {
+    **{name: (StemNode, way) for name, way in STEMS.items()},
+    **{name: (SlurSideNode, way) for name, way in SLUR_SIDES.items()},
+}
+"""The commands that say which way things point, with the node each one makes."""
 MODES = frozenset(
     {"major", "minor", "ionian", "dorian", "phrygian", "lydian", "mixolydian", "aeolian"}
     | {"locrian"}
@@ -573,8 +585,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._variables[name]
         if base in VOICE_NUMBERS:
             return VoiceNumberNode(self._take().span, VOICE_NUMBERS[base])
-        if base in STEMS:
-            return StemNode(self._take().span, STEMS[base])
+        if base in DIRECTIONS:
+            node, way = DIRECTIONS[base]
+            return node(self._take().span, way)
         if base in GRACES:
             return self._grace(base in SLASHED_GRACES, base in SLURRED_GRACES)
         if base == "ottava":
