@@ -7,8 +7,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 
 - [ ] Fixes for what beta testers report.
 - [ ] **Microsoft Store.**
-- [ ] **Large scores.** Twenty staves use about 730 MB while rendering (target: 600 MB), and each
-  edit stalls the interface for up to 4 s on two cores.
+- [ ] **Large scores.**
+  - [x] An edit to a seventeen-staff score (the Rachmaninoff concerto) takes 1 s to appear, not 2 s
+    or more: laying it out takes 0.5 s, not 5 s.
+  - [ ] Twenty staves use about 730 MB while rendering with a large soundfont (target: 600 MB).
+    The program alone, without a soundfont, holds 146 MB for the concerto.
 - [ ] **Engraving, compared with LilyPond.**
   - [ ] Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
     2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins cross notes in about 15 places, most of them in

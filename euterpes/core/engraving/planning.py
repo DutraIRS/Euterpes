@@ -110,6 +110,7 @@ class Planner:
     ) -> None:
         self._analysis = analysis
         self._score = analysis.score
+        self._changes_cache: dict[int, float] = {}
         self._options = options
         self._indent = indent
         """How much narrower the first line is: room at its left for the instruments' names."""
@@ -202,6 +203,12 @@ class Planner:
 
     def _changes_width(self, bar: Bar) -> float:
         """The width of the signs a bar starts with when it does not start a line."""
+        known = self._changes_cache.get(bar.index)
+        if known is None:
+            known = self._changes_cache[bar.index] = self._find_changes_width(bar)
+        return known
+
+    def _find_changes_width(self, bar: Bar) -> float:
         width = 0.0
         if bar.start in self._time_changes and bar.index > 0:
             time = self._score.time_at(bar.start)

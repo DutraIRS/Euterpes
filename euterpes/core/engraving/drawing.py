@@ -145,6 +145,7 @@ class SystemDrawer:
     def __init__(self, analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> None:
         self._analysis = analysis
         self._by_staff: dict[int, list[Placed]] | None = None
+        self._onsets: dict[int, list[Fraction]] = {}
         self._score = analysis.score
         self._plan = plan
         self._first = first
@@ -221,9 +222,8 @@ class SystemDrawer:
             (
                 item
                 for staff in (upper, lower)
-                for item in self._events_of(staff.number)
-                if self._start <= item.event.onset < self._end
-                and (item.event.kind is EventKind.NOTE or _written_under(item.event))
+                for item in self._events_between(staff.number)
+                if item.event.kind is EventKind.NOTE or _written_under(item.event)
             ),
             key=lambda item: item.event.onset,
         )
@@ -249,13 +249,19 @@ class SystemDrawer:
                 room = max(room, 4 + min(depth + rise + air, _MOST_ROOM))
         return room
 
-    def _events_of(self, staff: int) -> list[Placed]:
-        """Every placed event of a staff in the whole score, found once."""
+    def _events_between(self, staff: int) -> list[Placed]:
+        """The events of a staff that start in this line, found by bisecting a sorted list."""
         if self._by_staff is None:
-            self._by_staff = {}
-            for item in self._analysis.placed:
-                self._by_staff.setdefault(item.staff.number, []).append(item)
-        return self._by_staff.get(staff, [])
+            grouped: dict[int, list[Placed]] = {}
+            for item in sorted(self._analysis.placed, key=lambda each: each.event.onset):
+                grouped.setdefault(item.staff.number, []).append(item)
+            self._by_staff = grouped
+            self._onsets = {
+                number: [item.event.onset for item in items] for number, items in grouped.items()
+            }
+        items = self._by_staff.get(staff, [])
+        onsets = self._onsets[staff] if items else []
+        return items[bisect_left(onsets, self._start) : bisect_left(onsets, self._end)]
 
     def _reach(self, item: Placed) -> tuple[float, float]:
         """How high and how low a note reaches with its stem, from its staff's top line."""
