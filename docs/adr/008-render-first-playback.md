@@ -41,6 +41,10 @@ mean two cursor-sync designs and two places to fix every timing bug.
 6. **The same store can keep a history of the score text** (snapshots by hash, with a time), for "restore an
    earlier version" across sessions. Optional, separate from rendering.
 
+**Changed on 2026-11-30**, from measurements: a segment file holds 2 s, not 10 (the first sound
+came after 1.2 to 2.5 s with 10 s segments, 0.6 to 1.4 s with 2 s), and is mono, as the engine is
+(half the size).
+
 ## Measured on 2026-11-26 (ROADMAP PL1, desktop part)
 
 This PC: i5-11300H, 4 cores / 8 threads, 16 GB. The existing `euterpes-cli render`, one process per piece

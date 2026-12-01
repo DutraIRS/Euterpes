@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
@@ -20,7 +21,7 @@ from euterpes.core.metronome import Click
 from euterpes.core.model import Score
 from euterpes.core.playback import PlayedNote
 
-ENGINE_VERSION = 1
+ENGINE_VERSION = 2
 """Bumped whenever rendering itself changes, so old cache entries are never played."""
 
 CACHE_LIMIT_BYTES = 500_000_000
@@ -261,15 +262,29 @@ class CachePolicy:
             The keys evicted; their files are already gone.
         """
         keep = set(protect) | {key}
+        sizes = self._sizes()
+        total = sum(sizes.values())
         evicted: list[str] = []
-        for candidate in self.keys():
-            if self.total_bytes() + incoming <= self._limit:
+        for candidate in sorted(sizes, key=lambda found: self._uses.get(found, 0)):
+            if total + incoming <= self._limit:
                 break
             if candidate in keep:
                 continue
             self.forget(candidate)
+            total -= sizes[candidate]
             evicted.append(candidate)
         return evicted
+
+    def _sizes(self) -> dict[str, int]:
+        """The bytes of each stem, from one look through the folder."""
+        sizes: dict[str, int] = {}
+        if self._directory.is_dir():
+            with os.scandir(self._directory) as entries:
+                for entry in entries:
+                    key = self._key_of(entry.name)
+                    if key is not None:
+                        sizes[key] = sizes.get(key, 0) + entry.stat().st_size
+        return sizes
 
     def _files_of(self, key: str) -> list[Path]:
         """The entries of the folder that belong to a stem key."""

@@ -2,7 +2,7 @@
 
 One staff (and the metronome) is one stem: its notes are rendered offline, with the
 same block-scheduling loop the whole-score offline render uses, and written as
-16-bit stereo WAV segments of about ten seconds named after the stem's key (ADR 8,
+16-bit mono WAV segments of two seconds named after the stem's key (ADR 8,
 items 4 and 5). The player asks the mixer for blocks; the mixer reads only the
 segments of stems that are not muted, so mute, solo and volume are instant and
 render nothing.
@@ -39,11 +39,11 @@ RING_SECONDS = 4.0
 """How long after its release a note may still be heard: rendering that starts in the
 middle of a piece begins early enough for every such note."""
 
-SEGMENT_SECONDS = 10.0
-"""How much audio one segment file holds (ADR 8: about 10 s)."""
+SEGMENT_SECONDS = 2.0
+"""How much audio one segment file holds: short, so the first one is soon ready."""
 
 SEGMENT_FRAMES = round(SEGMENT_SECONDS * 44100)
-"""The fixed length of a segment file, in frames (about 10 s at 44.1 kHz)."""
+"""The fixed length of a segment file, in frames (at 44.1 kHz)."""
 
 
 class RenderingSynth(Protocol):
@@ -251,7 +251,7 @@ class SegmentStore:
     """The segment WAV files of the stems, named by key, under one cache folder.
 
     A stem is a ``meta`` file (its first frame, its rate, its full length) and numbered
-    16-bit stereo segments. The meta is written before the segments, so a half-rendered
+    16-bit mono segments. The meta is written before the segments, so a half-rendered
     stem is seen as incomplete by :meth:`has` and read as silence where its segments
     are missing.
     """
@@ -268,20 +268,20 @@ class SegmentStore:
         (self.directory / f"{key}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
 
     def write_segment(self, key: str, index: int, block: np.ndarray) -> None:
-        """Write one 16-bit stereo segment from a mono float32 block.
+        """Write one 16-bit mono segment from a float32 block.
 
         The segment lands whole: it is written under a temporary name and renamed, so
         a reader (the mixer, or ``has`` counting files) never sees one half written.
         """
         pcm = (np.clip(np.asarray(block, dtype=np.float32), -1.0, 1.0) * 32767.0).astype(np.int16)
-        final = self.directory / f"{key}.{index:04d}.wav"
+        final = self._path(key, index)
         temp = self.directory / f"{key}.{index:04d}.{os.getpid()}.part"
         try:
             with wave.open(str(temp), "wb") as writer:
-                writer.setnchannels(2)
+                writer.setnchannels(1)
                 writer.setsampwidth(2)
                 writer.setframerate(int(self._meta(key)["rate"]))
-                writer.writeframes(np.repeat(pcm.reshape(-1, 1), 2, axis=1).tobytes())
+                writer.writeframes(pcm.tobytes())
             os.replace(temp, final)
         finally:
             temp.unlink(missing_ok=True)
@@ -292,7 +292,11 @@ class SegmentStore:
         if meta is None:
             return False
         expected = -(-int(meta["frames"]) // self.segment_frames)
-        return len(self._segments(key)) == expected
+        return all(self.written(key, index) for index in range(expected))
+
+    def written(self, key: str, index: int) -> bool:
+        """Whether one segment of a stem is on disk."""
+        return self._path(key, index).is_file()
 
     def frames(self, key: str) -> int:
         """The stem's full length in frames, 0 when it is not in the store."""
@@ -311,25 +315,20 @@ class SegmentStore:
             return 0, 0, 1
         return int(meta["origin"]), int(meta["frames"]), self.segment_frames
 
-    def segments(self, key: str) -> list[int]:
-        """The indexes of the segment files present on disk, in order."""
-        return self._segments(key)
-
     def load_segment(self, key: str, index: int) -> np.ndarray | None:
-        """One segment as a stereo float32 array, or None when its file is missing or damaged."""
-        path = self.directory / f"{key}.{index:04d}.wav"
+        """One segment as float32 samples, or None when its file is missing or damaged."""
         try:
-            with wave.open(str(path), "rb") as reader:
+            with wave.open(str(self._path(key, index)), "rb") as reader:
                 pcm = np.frombuffer(reader.readframes(reader.getnframes()), dtype=np.int16)
         except (OSError, EOFError, wave.Error):
             return None
-        return (pcm.reshape(-1, 2).astype(np.float32)) / 32767.0
+        return pcm.astype(np.float32) / 32767.0
 
     def read_segment(self, key: str, index: int) -> np.ndarray:
-        """One segment as a stereo float32 array; silence when its file is missing or damaged."""
+        """One segment as float32 samples; silence when its file is missing or damaged."""
         found = self.load_segment(key, index)
         if found is None:
-            return np.zeros((self.segment_frames, 2), dtype=np.float32)
+            return np.zeros(self.segment_frames, dtype=np.float32)
         return found
 
     def write(self, key: str, samples: np.ndarray, sample_rate: int, origin: int = 0) -> None:
@@ -340,11 +339,11 @@ class SegmentStore:
             self.write_segment(key, index, mono[begin : begin + self.segment_frames])
 
     def read(self, key: str, start: int, frames: int) -> np.ndarray:
-        """The stem's frames from ``start``, stereo float32; silence where missing."""
-        out = np.zeros((frames, 2), dtype=np.float32)
+        """The stem's frames from ``start``, float32; silence where missing."""
+        out = np.zeros(frames, dtype=np.float32)
         origin, total, segment = self.layout(key)
         first, last = start - origin, start - origin + frames
-        for index in self._segments(key):
+        for index in range(max(first, 0) // segment, -(-min(last, total) // segment)):
             a, b = index * segment, min((index + 1) * segment, total)
             lo, hi = max(a, first), min(b, last)
             if hi <= lo:
@@ -369,16 +368,8 @@ class SegmentStore:
             if entry.suffix in {".wav", ".json", ".part"}:
                 entry.unlink(missing_ok=True)
 
-    def _segments(self, key: str) -> list[int]:
-        """The indexes of a stem's segment files, from their names."""
-        if not self.directory.is_dir():
-            return []
-        found = [
-            int(entry.stem.rsplit(".", 1)[1])
-            for entry in self.directory.iterdir()
-            if entry.name.startswith(f"{key}.") and entry.suffix == ".wav"
-        ]
-        return sorted(found)
+    def _path(self, key: str, index: int) -> Path:
+        return self.directory / f"{key}.{index:04d}.wav"
 
     def _meta(self, key: str) -> dict[str, int] | None:
         """A stem's meta, or None when it has none (or it is damaged)."""
@@ -449,7 +440,7 @@ class StemRenderer:
         for index in (*range(first, count), *range(first)):
             begin = index * size
             for key, total, sound in stems:
-                if begin < total and index not in self._store.segments(key):
+                if begin < total and not self._store.written(key, index):
                     block = sound.render(begin, min(size, total - begin))
                     self._store.write_segment(key, index, block)
         for key in keys:
@@ -519,7 +510,7 @@ class StemRenderer:
         if not total:
             return False
         at = max(frame - origin, 0)
-        return at >= total or at // segment in self._store.segments(key)
+        return at >= total or self._store.written(key, at // segment)
 
     def use(self, spec: SynthSpec) -> None:
         """Render with this sound from now on."""
@@ -565,7 +556,7 @@ class StemRenderer:
     ) -> None:
         """Announce a stem's length and make room in the cache before rendering it."""
         origin_frames = round(origin * scale * sample_rate)
-        for stale in self._policy.admit(key, frames * 4, protect=(key, *keep)):
+        for stale in self._policy.admit(key, frames * 2, protect=(key, *keep)):
             self._store.forget(stale)
         self._store.plan(key, origin_frames, sample_rate, frames)
 
@@ -669,14 +660,14 @@ class StemMixer:
     ) -> None:
         """One stem's present segments, over the block, marking what they cover."""
         for index in self._covering(key, start, frames):
-            stereo = self._segment(key, index)
-            if stereo is None:
+            mono = self._segment(key, index)
+            if mono is None:
                 continue
             origin, _total, segment = self._layouts[key]
             a = origin + index * segment
-            lo, hi = max(a, start), min(a + len(stereo), start + frames)
+            lo, hi = max(a, start), min(a + len(mono), start + frames)
             if hi > lo:
-                block[lo - start : hi - start] += stereo[lo - a : hi - a, 0] * gain
+                block[lo - start : hi - start] += mono[lo - a : hi - a] * gain
                 covered[lo - start : hi - start] = True
 
     def _covering(self, key: str, start: int, frames: int) -> range:

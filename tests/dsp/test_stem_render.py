@@ -57,7 +57,7 @@ def test_a_stem_equals_the_offline_render_of_its_score(cache: Path):
     renderer = StemRenderer(cache)
     key = "k" * 8
     renderer.render(key, notes, RATE)
-    mono = SegmentStore(cache).read(key, 0, SegmentStore(cache).frames(key))[:, 0]
+    mono = SegmentStore(cache).read(key, 0, SegmentStore(cache).frames(key))
     whole = render_score(built, RATE)
     limit = min(len(whole), len(mono))
     assert np.max(np.abs(whole[:limit] - mono[:limit])) < 1e-4
@@ -70,8 +70,8 @@ def test_a_stem_of_one_staff_is_not_the_mix_of_two(cache: Path):
     for number in (0, 1):
         renderer.render(f"stem{number}", stem_notes(built, number), RATE)
     store = SegmentStore(cache)
-    top = store.read("stem0", 0, store.frames("stem0"))[:, 0]
-    lower = store.read("stem1", 0, store.frames("stem1"))[:, 0]
+    top = store.read("stem0", 0, store.frames("stem0"))
+    lower = store.read("stem1", 0, store.frames("stem1"))
     assert not np.allclose(top, lower)
 
 
@@ -85,8 +85,8 @@ def test_the_tempo_is_rendered_not_stretched(cache: Path):
     assert np.max(np.abs(at_hundred_forty)) > 0  # it sounds
 
 
-def test_segments_are_stereo_sixteen_bit(cache: Path, store: SegmentStore):
-    """A stem is cut into 16-bit stereo WAV segment files named by its key."""
+def test_segments_are_mono_sixteen_bit(cache: Path, store: SegmentStore):
+    """A stem is cut into 16-bit mono WAV segment files named by its key."""
     built = simple_score("C4:1 D4:1 E4:1 F4:1 G4:1", tempo=120)
     renderer = StemRenderer(cache, segment_frames=store.segment_frames)
     key = "k" * 8
@@ -95,14 +95,13 @@ def test_segments_are_stereo_sixteen_bit(cache: Path, store: SegmentStore):
     expected = -(-store.frames(key) // store.segment_frames)
     assert sum(1 for name in files if name.endswith(".wav")) == expected
     assert f"{key}.meta.json" in files
-    segment = store.read_segment(key, 0)
-    assert segment.shape[1] == 2  # stereo
-    assert np.allclose(segment[:, 0], segment[:, 1])  # the two channels carry the same stem
+    with wave.open(str(cache / f"{key}.0000.wav"), "rb") as reader:
+        assert (reader.getnchannels(), reader.getsampwidth()) == (1, 2)
 
 
 def test_a_long_piece_needs_more_than_one_segment(cache: Path, store: SegmentStore):
-    """About ten seconds of audio per segment, at the reference rate."""
-    assert pytest.approx(10.0 * RATE) == SEGMENT_FRAMES
+    """Two seconds of audio per segment, at the reference rate."""
+    assert pytest.approx(2.0 * RATE) == SEGMENT_FRAMES
 
 
 def test_muted_stems_are_skipped_without_a_read(cache: Path, store: SegmentStore):
@@ -177,7 +176,7 @@ def test_a_stem_is_not_complete_until_every_segment_is_written(cache: Path, stor
         if segment != only:
             segment.unlink()
     assert not store.has(key)  # the meta promises more segments than are on disk
-    assert store.read(key, 0, store.frames(key))[:, 0].any()  # the survivor still sounds
+    assert store.read(key, 0, store.frames(key)).any()  # the survivor still sounds
 
 
 def test_replaying_a_rendered_stem_is_byte_identical(cache: Path, store: SegmentStore):
@@ -237,7 +236,7 @@ def test_a_damaged_segment_reads_as_silence(cache: Path, store: SegmentStore):
     only.write_bytes(b"")  # as a reader finds a file mid-write
     index = int(only.stem.rsplit(".", 1)[1])
     segment = store.read_segment(key, index)
-    assert segment.shape == (store.segment_frames, 2)
+    assert segment.shape == (store.segment_frames,)
     assert not segment.any()
 
 
@@ -295,7 +294,7 @@ def test_rendering_started_anywhere_sounds_as_from_the_beginning(cache: Path, st
         notes = stem_notes(built, number)
         renderer.render_together([StemJob(f"s{number}", tuple(notes))], RATE, start=start)
         whole = render_notes(notes, RATE, SynthSpec().factory())
-        pieces = SegmentStore(cache, 10000).read(f"s{number}", 0, len(whole))[:, 0]
+        pieces = SegmentStore(cache, 10000).read(f"s{number}", 0, len(whole))
         assert np.max(np.abs(whole - pieces)) < 1e-3
 
 

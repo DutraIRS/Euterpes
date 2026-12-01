@@ -27,10 +27,9 @@ features wait for 1.0.
    weak laptop, memory use.
    - ~~Playback rendered ahead, as ADR 8 decides (it was built but never connected).~~ With the
      216 MB soundfont, the Beethoven at 140 % on this PC loses under 0.1 s in 20 s; sound starts
-     about 2 s after opening a piece, 4 s after jumping to a part not rendered yet (ADR 8 asks
-     for 1 s), at once on a replay.
-   - Left: that first wait; the stems are stored in stereo, twice the size needed; a long editing
-     session; many staves; memory; a weak laptop.
+     0.1 s after pressing play on a freshly opened piece, 1.8 s after jumping to a part not
+     rendered yet (ADR 8 asks for 1 s), at once on a replay.
+   - Left: that wait after a jump; a long editing session; many staves; memory; a weak laptop.
 2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
    PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
    is lost.~~
