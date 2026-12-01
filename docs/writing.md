@@ -66,7 +66,8 @@ passes into Edit and arms there instead.
 
 The palette sits above the staff, in the tabs of the ribbon:
 
-- **Write**: the mouse mode (Write or Select), note values, rests, accidentals, annotations, the clipboard and words (lyrics).
+- **Write**: the mouse mode, bars, annotations, the clipboard and words (lyrics).
+- **Notes**: note values, rests and accidentals (on Android, these remain on Write).
 - **Marks**: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.
 - **Score**: how the piece is set up: clef, key, time, bars and titles.
 - **Instruments**: add an instrument's staff, check ranges, extract a part, and transpose.
@@ -105,8 +106,8 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
-| Ornaments | trill, mordent, prall trill, turn, arpeggio. Playback plays their notes. |
-| Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open |
+| Ornaments | trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. |
+| Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark |
 | Octave | 8va and 8vb: click the first note, then the last. The notes sound as before and are printed an octave away; the same again over the same notes takes the sign off. |
 | Dynamics | ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as *cresc.* and *dim.* with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |

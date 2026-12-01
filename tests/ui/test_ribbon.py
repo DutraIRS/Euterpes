@@ -37,6 +37,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
     ribbon = window._toolbar
     assert [ribbon.tabs.tabText(i) for i in range(ribbon.tabs.count())] == [
         "Write",
+        "Notes",
         "Marks",
         "Score",
         "Instruments",
@@ -46,15 +47,13 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 0) == [
         "Mouse",
         "Bars",
-        "Note",
-        "Rests",
-        "Accidentals",
         "Annotations",
         "Clipboard",
         "Words",
     ]
+    assert _captions(ribbon, 1) == ["Note", "Rests", "Accidentals"]
     # Marks: everything written onto the notes to be played and read, tempo and pedal too.
-    assert _captions(ribbon, 1) == [
+    assert _captions(ribbon, 2) == [
         "Articulations",
         "Ornaments",
         "Dynamics",
@@ -67,11 +66,11 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Pedal",
     ]
     # Score: how the piece is set up.
-    assert _captions(ribbon, 2) == ["Clef", "Key", "Time", "Titles"]
-    assert _captions(ribbon, 3) == ["Instruments", "Transpose"]
+    assert _captions(ribbon, 3) == ["Clef", "Key", "Time", "Titles"]
+    assert _captions(ribbon, 4) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
-    assert _captions(ribbon, 4) == ["Part", "Tempo", "Input", "On the score"]
-    assert _captions(ribbon, 5) == ["Zoom", "Show the score", "Pages", "Text"]
+    assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
+    assert _captions(ribbon, 6) == ["Zoom", "Show the score", "Pages", "Text"]
 
 
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
@@ -89,7 +88,7 @@ def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
 
 def test_every_symbol_sits_in_its_group_on_its_tab(window):
     ribbon = window._toolbar
-    tabs = {"write": 0, "marks": 1, "score": 2}
+    tabs = {"write": 0, "notes": 1, "marks": 2, "score": 3}
     for group, buttons in window._palette.groups:
         tab = "write" if any(symbol.command == "scribble" for symbol in group) else group.tab
         page = ribbon.page(tabs[tab])
@@ -99,6 +98,20 @@ def test_every_symbol_sits_in_its_group_on_its_tab(window):
     assert sum(
         symbol.command != "scribble" for group in GROUPS for symbol in group
     ) == len(window._palette._buttons)
+
+
+def test_caesura_and_breath_are_in_their_new_groups(window, qt):
+    ribbon = window._toolbar
+    ribbon.tabs.setCurrentIndex(2)
+    qt.processEvents()
+    for command, caption in (("mark caesura", "Ornaments"), ("mark breathe", "Strings and winds")):
+        group = next(group for group in ribbon.page(2).groups if group.caption.text() == caption)
+        button = next(
+            button for button in window._palette._buttons if button.symbol.command == command
+        )
+        assert group.isAncestorOf(button)
+        button.click()
+        assert window._staff_editor.armed == command
 
 
 def _assert_mouse_and_bar_tools_fit(window):
@@ -124,12 +137,13 @@ def test_mouse_and_bar_tools_fit_in_portuguese(qt, monkeypatch):
     shown.resize(1280, 800)
     shown.show()
     qt.processEvents()
+    assert shown._toolbar.tabs.tabText(1) == "Notas"
     _assert_mouse_and_bar_tools_fit(shown)
     shown.close()
 
 
 def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
-    group = window._toolbar.page(0).groups[5]
+    group = window._toolbar.page(0).groups[2]
     assert group.caption.text() == "Annotations"
     symbols = [button for button in window._palette._buttons if group.isAncestorOf(button)]
     assert all(button.symbol.command != "scribble" for button in symbols)
@@ -175,10 +189,10 @@ def test_export_is_in_reach_on_every_tab(window, monkeypatch):
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
     ribbon = window._toolbar
     window.show_page(PRACTICE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(6)] == [False] * 4 + [True, True]
-    assert ribbon.tabs.currentIndex() == 4, "the Practice tab opens"
+    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [False] * 5 + [True, True]
+    assert ribbon.tabs.currentIndex() == 5, "the Practice tab opens"
     window.show_page(WRITE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(6)] == [True] * 4 + [False, True]
+    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [True] * 5 + [False, True]
     assert ribbon.tabs.currentIndex() == 0
 
 

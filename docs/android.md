@@ -21,8 +21,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   on a note applies it; the same symbol again, or *Stop*, puts it down. A note value writes
   where you tap on the staff and changes the length of a note you tap. Legato, hairpins and
   octave signs take two taps, the first note and the last, as the repeats do for the first and
-  last note of their bars. The Write tab is the desktop's: Move, the Bar tools, the note values,
-  rests and accidentals, and the Clipboard (with Delete, a key on the desktop); the Marks tab
+  last note of their bars. The Write tab includes Move, the Bar tools, note values, rests,
+  accidentals and the Clipboard (with Delete, a key on the desktop). The desktop puts the
+  note values, rests and accidentals on its separate Notes tab. The Marks tab
   has the articulations, ornaments, dynamics, words, repeats and pedal; the Score tab the clefs,
   keys (*Another key…* lists all thirty) and metres. A long press on a symbol names it. A phone
   shows one section of a tab at a time, named in a row under it.

@@ -901,12 +901,12 @@ def _picture_ratio(opened: _Open, written: str) -> float:
 def palette() -> str:
     """The desktop's palette: each ribbon tab's captioned groups of symbols, and every key.
 
-    Symbols that do nothing yet are left out.
+    Android keeps note groups on Write. Symbols that do nothing yet are left out.
     """
     groups = [
         {
             "caption": group.caption,
-            "tab": group.tab,
+            "tab": "write" if group.tab == "notes" else group.tab,
             "symbols": [[s.command, s.glyph, s.tip] for s in group if s.command not in SOON],
         }
         for group in GROUPS

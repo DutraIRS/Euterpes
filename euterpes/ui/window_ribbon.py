@@ -39,11 +39,11 @@ from euterpes.ui.window_parts import Parts
 if TYPE_CHECKING:
     from euterpes.ui.main_window import MainWindow
 
-PRACTICE_TAB = 4
+PRACTICE_TAB = 5
 """The ribbon's Practice tab: its choices, shown on the Practice page only."""
 
-EDIT_TABS = (0, 1, 2, 3)
-"""The ribbon's Write, Marks, Score and Instruments tabs: put away while practicing."""
+EDIT_TABS = (0, 1, 2, 3, 4)
+"""The ribbon's editing tabs: put away while practicing."""
 
 LEADING_TOOLS = ("new", "open", "save", "undo", "redo")
 """The quick tools that stand just after the ribbon's tabs."""
@@ -118,6 +118,7 @@ class WindowRibbon:
             key: self.ribbon.add_tab(name)
             for key, name in (
                 ("write", _("Write")),
+                ("notes", _("Notes")),
                 ("marks", _("Marks")),
                 ("score", _("Score")),
                 ("instruments", _("Instruments")),

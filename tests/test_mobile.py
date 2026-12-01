@@ -224,6 +224,16 @@ def test_the_palette_is_the_desktop_s():
     assert "scribble" not in commands
 
 
+def test_mobile_keeps_note_groups_on_write_and_moves_the_marks():
+    groups = {group["caption"]: group for group in json.loads(mobile.palette())["groups"]}
+    assert all(groups[name]["tab"] == "write" for name in ("Note", "Rests", "Accidentals"))
+    assert "mark caesura" in [s[0] for s in groups["Ornaments"]["symbols"]]
+    assert "mark breathe" in [s[0] for s in groups["Strings and winds"]["symbols"]]
+    assert all(
+        s[0] not in ("mark caesura", "mark breathe") for s in groups["Annotations"]["symbols"]
+    )
+
+
 class _Words:
     def width(self, text, size):
         return len(text) * size * 0.45

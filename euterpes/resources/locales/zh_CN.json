@@ -582,6 +582,7 @@
  "Not now": "暂不",
  "Not that note": "不是那个音符",
  "Note": "音符",
+ "Notes": "音符",
  "Note names": "音名",
  "Note wheel": "音符轮盘",
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": "加线上的音符有 {errors}/{notes} 个错误。逐个学习它们的位置。",

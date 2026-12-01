@@ -33,7 +33,7 @@ class SymbolGroup:
 
     Attributes:
         caption: The group's name, shown under it, marked for translation.
-        tab: The ribbon tab it goes on: "write", "marks" or "score".
+        tab: The desktop ribbon tab it goes on: "notes", "marks" or "score".
         symbols: Its symbols, in order.
     """
 
@@ -49,7 +49,7 @@ class SymbolGroup:
 GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Note"),
-        "write",
+        "notes",
         (
             Symbol("value 0", "", N_("Whole note (1)")),  # noteWhole
             Symbol("value 1", "", N_("Half note (2)")),  # noteHalfUp
@@ -68,7 +68,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Rests"),
-        "write",
+        "notes",
         (
             Symbol("rest", "", N_("Rest of the same length (Delete)")),  # restQuarter
             Symbol("rest 0", "", N_("Whole rest")),  # restWhole
@@ -81,7 +81,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Accidentals"),
-        "write",
+        "notes",
         (
             Symbol("sharp", "", N_("Sharp (+)")),  # accidentalSharp
             Symbol("flat", "", N_("Flat (-)")),  # accidentalFlat
@@ -125,6 +125,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
                 "twin", "a~b", N_("Tremolo between two notes: click the first, then the second")
             ),
             Symbol("tremolo 32", "", N_("Tremolo in thirty-second notes")),  # tremolo3
+            Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura
         ),
     ),
     SymbolGroup(
@@ -157,6 +158,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark snappizzicato", "", N_("Snap pizzicato")),  # pluckedSnapPizzicatoAbove
             Symbol("mark stopped", "", N_("Stopped or muted")),  # brassMuteClosed
             Symbol("mark open", "", N_("Open string, or open (no mute)")),  # brassMuteOpen
+            Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
         ),
     ),
     SymbolGroup(
@@ -183,8 +185,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
         N_("Annotations"),
         "marks",
         (
-            Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
-            Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura
             Symbol("text", "T", N_("Text or emoji above the note")),
             Symbol("emoji", "☺", N_("Emoji above the note…")),
             Symbol("scribble", "✏", N_("Scribble freehand on the score")),
