@@ -113,6 +113,7 @@ PEDAL_WORD_SIZE = 1.5
 PEDAL_DROP = 2.8
 """How far under the dynamics' line the pedal signs stand, in staff spaces."""
 
+_DYNAMIC_ASIDE = (0.8, 1.6, 2.4)  # how far right a dynamic may move to stay between staves
 DYNAMIC_GAP = 0.5
 """The least room between a dynamic and any ink over it, in staff spaces."""
 
@@ -330,12 +331,12 @@ class MarkDrawer:
             if dynamic:
                 box = _dynamic_box(event.dynamic)
                 pedal_low = low
-                low = self._clear_of_ink(centre - 0.6, centre + box.width, box, low)
-                x = centre - 0.6
+                x, low = self._dynamic_place(staff, centre - 0.6, box, low)
+                start = x
                 for glyph in dynamic:
                     self._canvas.add(Glyph(x, low, glyph, 1.0, event.id))
                     x += metrics.advance(glyph)
-                self._canvas.free_line((staff, True), centre - 0.6, x)
+                self._canvas.free_line((staff, True), start, x)
             self._lows[event.id] = low
             if event.pedal:
                 pedalled.setdefault(staff, []).append(
@@ -350,6 +351,22 @@ class MarkDrawer:
             )
             for event, centre, _low in marked:
                 self._pedal(event, staff, centre, level)
+
+    def _dynamic_place(self, staff: int, left: float, box: Box, low: float) -> tuple[float, float]:
+        """Where a dynamic starts and stands: clear of ink, and above the staff below if it can.
+
+        Rather than pass that staff, it moves a little to the right, past what is in its way.
+        """
+        below = min((top for top in self._canvas.tops.values() if top > low - 4), default=None)
+        first = (left, self._clear_of_ink(left, left + box.width + 0.6, box, low))
+        if below is None or first[1] < below:
+            return first
+        for aside in _DYNAMIC_ASIDE:
+            x = left + aside
+            found = self._clear_of_ink(x, x + box.width + 0.6, box, low)
+            if found < below:
+                return x, found
+        return first
 
     def _pedal(self, event: Event, staff: int, centre: float, y: float) -> None:
         """Ped. where the sustain pedal goes down, a star where it comes up, under the dynamics.

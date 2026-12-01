@@ -6,6 +6,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dynamics of an upper staff stay between the staves** when low and high notes crowd the gap:
+  the staves move apart for them, where they dropped under the lower staff.
+
 ## [0.9.0] - 2026-12-01
 
 The first beta.

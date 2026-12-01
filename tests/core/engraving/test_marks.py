@@ -399,3 +399,18 @@ def test_of_two_voices_a_step_apart_the_higher_stands_left_and_dots_follow_both(
     assert high.x < low.x
     assert all(dot.x > low.x + 1.0 for dot in dots)
     assert len({dot.y for dot in dots}) == 2  # one in the space above, one below
+
+
+def test_a_dynamic_stays_between_staves_whose_notes_crowd_the_gap():
+    upper = r"{ c4\p c4 c4 c4 }"
+    lower = r"{ \clef bass g'4 g'4 g'4 g'4 }"
+    items = _items(rf"<< \new Staff {upper} \new Staff {lower} >>")
+    sign = next(g for g in items if isinstance(g, Glyph) and g.name.startswith("dynamic"))
+    staves = sorted(
+        {
+            line.y1
+            for line in items
+            if isinstance(line, Line) and line.y1 == line.y2 and line.x2 - line.x1 > 20
+        }
+    )
+    assert staves[4] < sign.y < staves[5]  # under the upper staff, above the lower one
