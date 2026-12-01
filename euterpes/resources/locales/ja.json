@@ -583,6 +583,8 @@
  "Not that note": "注意しない",
  "Note": "お問い合わせ",
  "Notes": "音符",
+ "Text on note": "音符のテキスト",
+ "Emoji on note": "音符の絵文字",
  "Note names": "お名前 (必須)",
  "Note wheel": "ノート ホイール",
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": "レジャーラインのノート:{notes}の{errors}が間違っていた。 自分がどこにいるのかを時間通りに学びましょう。",

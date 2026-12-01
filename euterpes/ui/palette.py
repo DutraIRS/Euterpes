@@ -320,7 +320,6 @@ class Palette(QObject):
                 pages[group.tab].add_group(_(group.caption)).add_rows(buttons)
         self.annotation_group = pages["write"].add_group(_(annotations[0].caption))
         self.annotation_buttons = annotations[1]
-        self.annotation_group.add_rows(self.annotation_buttons)
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)

@@ -88,6 +88,9 @@ Choose the pen colour, width (in staff spaces) and opacity in **Write ▸ Annota
 drawing. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
 settings, including in rendered exports.
 
+**Text on note** and **Emoji on note** in the same group add marks above a note, rather than
+placing annotation blocks freely on the page.
+
 On Android, use **Write ▸ Annotations** to draw or place a text block. Choose **Move annotations**
 to select and drag a mark; use the edit and delete controls for the selected mark. The **Pen**
 dialog sets the colour, width and opacity. Existing LaTeX blocks are displayed and exported,

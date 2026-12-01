@@ -327,6 +327,12 @@ class WindowRibbon:
             ),
         ]
         symbol_height = max(button.sizeHint().height() for button in palette.annotation_buttons)
+        for button, label in zip(
+            palette.annotation_buttons, (_("Text on note"), _("Emoji on note")), strict=True
+        ):
+            button.setText(label)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            button.setFixedHeight(symbol_height)
         for _mode, button in annotation_buttons:
             button.setCheckable(True)
             button.setFixedHeight(symbol_height)
@@ -336,10 +342,12 @@ class WindowRibbon:
                 button.setChecked(mode == key)
 
         self._parts.view.annotation_mode_changed.connect(show_annotation_mode)
-        annotations.add_rows([button for _mode, button in annotation_buttons])
-        width = max(button.sizeHint().width() for _mode, button in annotation_buttons)
-        for _mode, button in annotation_buttons:
+        buttons = [button for _mode, button in annotation_buttons] + palette.annotation_buttons
+        annotations.add_rows(buttons)
+        width = max(button.sizeHint().width() for button in buttons)
+        for button in buttons:
             button.setFixedWidth(width)
+        for _mode, button in annotation_buttons:
             if _mode == "select":
                 button.setAccessibleName(_("Select, move or delete annotations"))
         self._pen_controls(annotations, symbol_height)

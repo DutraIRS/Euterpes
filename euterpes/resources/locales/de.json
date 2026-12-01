@@ -581,6 +581,8 @@
  "Not that note": "Nicht diese Note",
  "Note": "Note",
  "Notes": "Noten",
+ "Text on note": "Text an Note",
+ "Emoji on note": "Emoji an Note",
  "Note names": "Notennamen",
  "Note wheel": "Notenrad",
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": "Noten auf Hilfslinien: {errors} von {notes} waren falsch. Lerne ihre Positionen einzeln.",

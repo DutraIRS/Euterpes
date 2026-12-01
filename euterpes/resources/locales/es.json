@@ -584,6 +584,8 @@
  "Not that note": "En el é essa nota",
  "Note": "Nota",
  "Notes": "Notas",
+ "Text on note": "Texto en nota",
+ "Emoji on note": "Emoji en nota",
  "Note names": "Nombres de las notas",
  "Note wheel": "Rueda de notas",
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": "Notas en líneas suplementares: {errors} de {notes} saíram erradas. Aprenda donde quedan, una de cada vez.",
