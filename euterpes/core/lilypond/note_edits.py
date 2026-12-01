@@ -1463,6 +1463,52 @@ def _slur_removals(document: Document, first: Event, last: Event) -> list[_Edit]
     return edits
 
 
+_LINES = {
+    "pedal": (r"\sustainOn", r"\sustainOff"),
+    "trill": (r"\startTrillSpan", r"\stopTrillSpan"),
+}
+"""The lines drawn from one note to another: what is written on the first and on the last."""
+
+
+def span_line(document: Document, event_ids: Iterable[int], kind: str) -> TextEdit:
+    r"""A pedal or trill line from the first of the chosen notes to the last.
+
+    Each voice gets its own. Choosing the notes of a line again takes it away.
+
+    Raises:
+        EditError: If a voice's run holds fewer than two notes, or a note is not
+            written on its own.
+    """
+    ids = set(event_ids)
+    edits: list[_Edit] = []
+    chosen: list[Event] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            events = [e for e in voice.events if e.id in ids and not e.grace]
+            if events:
+                edits += _line_edits(document, events, _LINES[kind])
+                chosen += events
+    if not chosen:
+        raise EditError(N_("Select some notes first"))
+    first = _event(document, min(chosen, key=lambda e: e.onset).id)[2]
+    return _settle(document, edits, {e.id for e in chosen}, first.start)
+
+
+def _line_edits(document: Document, events: list[Event], marks: tuple[str, str]) -> list[_Edit]:
+    """What :func:`span_line` changes in one voice's run of notes."""
+    if len(events) < 2:
+        raise EditError(N_("A line needs two notes"))
+    written: list[tuple[int, int]] = []  # where each end's mark stands, or would go
+    for event, mark in zip((events[0], events[-1]), marks, strict=True):
+        _found, syntax, span = _event(document, event.id)
+        start = _duration_end(syntax)
+        at = document.text[start : span.end].find(mark)
+        written.append((start + at if at >= 0 else span.end, len(mark) if at >= 0 else 0))
+    if all(length for _at, length in written):  # the whole line is there: take it away
+        return [(at, at + length, "") for at, length in written]
+    return [(at, at, mark) for (at, length), mark in zip(written, marks, strict=True) if not length]
+
+
 _OTTAVA_BEFORE = re.compile(r"\\ottava\s*#?-?\d\s*$")
 _OTTAVA_AFTER = re.compile(r"\s*\\ottava\s*#?0(?!\d)")
 

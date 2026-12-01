@@ -19,6 +19,7 @@ from euterpes.core.lilypond.note_edits import (
     set_pedal,
     set_tempo,
     span_hairpin,
+    span_line,
     span_ottava,
     span_slur,
     toggle_dot,
@@ -79,7 +80,7 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
 }
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
-SPANS = ("hairpin", "legato", "ottava")
+SPANS = ("hairpin", "legato", "ottava", "line")
 """The tools that mark a run of notes: armed, they take its first and last note."""
 
 _ARMABLE = _ALTERS | frozenset(
@@ -99,6 +100,7 @@ _ARMABLE_WORDS = frozenset(
         "pedal",
         "tempo",
         "ottava",
+        "line",
         "tremolo",
         "finger",
         "barline",
@@ -158,10 +160,12 @@ def marking_edit(command: str, note: int) -> Edit | None:
 
 
 def span_edit(command: str) -> Edit:
-    """The edit of a span tool over a run of notes: a hairpin, a slur or an octave sign."""
+    """The edit of a span tool over a run of notes: a hairpin, slur, octave sign or line."""
     word, _space, argument = command.partition(" ")
     if word == "hairpin":
         return span_hairpin, (argument,)
+    if word == "line":
+        return span_line, (argument,)
     if word == "ottava":
         return span_ottava, (int(argument),)
     return span_slur, ()

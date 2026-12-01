@@ -28,7 +28,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Two-note tremolos drawn as one, with a tool.
 - [ ] **Writing.**
   - [ ] Move notes in time and pitch in one drag, and move blocks.
-  - [ ] Pedal and trill lines as span tools.
+  - [x] Pedal and trill lines as span tools.
   - [ ] A second voice on a staff.
   - [x] Solo a part.
   - [x] Edit a chord symbol by double-clicking it.

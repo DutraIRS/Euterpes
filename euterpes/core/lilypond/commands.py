@@ -38,6 +38,7 @@ from euterpes.core.lilypond.note_edits import (
     set_pedal,
     set_tempo,
     span_hairpin,
+    span_line,
     span_ottava,
     to_rest,
     toggle_dot,
@@ -202,6 +203,8 @@ def run(
         return once(text, span_hairpin, list(chosen), argument, keep=chosen)
     if word == "ottava":
         return once(text, span_ottava, list(chosen), int(argument), keep=chosen)
+    if word == "line":
+        return once(text, span_line, list(chosen), argument, keep=chosen)
     found = per_note(command)
     if found is not None:
         return each(text, chosen, found[0], *found[1])

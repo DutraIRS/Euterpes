@@ -115,6 +115,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark mordent", "", N_("Mordent")),  # ornamentMordent
             Symbol("mark prallprall", "", N_("Prall prall trill")),  # ornamentTremblement
             Symbol("mark turn", "", N_("Turn")),  # ornamentTurn
+            Symbol("line trill", "tr~", N_("Trill line from the first note to the last")),
             Symbol("mark arpeggio", "", N_("Arpeggio: roll the chord")),  # arpeggiato
             Symbol("mark glissando", "gliss.", N_("Glissando: slide to the next note")),
             Symbol("tremolo 8", "", N_("Tremolo in eighth notes")),  # tremolo1
@@ -252,6 +253,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("pedal sostenuto up", "*", N_("Lift the sostenuto pedal")),
             Symbol("pedal una corda", "u.c.", N_("Una corda: the soft pedal, quieter")),
             Symbol("pedal tre corde", "t.c.", N_("Tre corde: lift the soft pedal")),
+            Symbol("line pedal", "Ped._*", N_("Pedal held from the first note to the last")),
         ),
     ),
     SymbolGroup(
