@@ -43,6 +43,7 @@ from euterpes.core.model import (
     Tuplet,
     Voice,
     Volta,
+    change_at,
 )
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
 from euterpes.core.repeats import from_signs, play_order, volta_label
@@ -370,6 +371,8 @@ class _Reader:
         self._inner: dict[Fraction, Barline] = {}
         """Repeat signs inside a bar, by position."""
         self._pickup: Fraction | None = None
+        self._measures: list[tuple[Fraction, Fraction]] = []
+        """Where each measure of the first part begins and ends, as the file wrote them."""
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
@@ -392,6 +395,8 @@ class _Reader:
                 self._pickup = end - start
             if span is not None:
                 self._fit(index, before, end)
+            if index == 0:
+                self._measures.append((start, end))
             start = end
         for staff in list(state.pending_at):
             self._to_spacer(index, staff, state)
@@ -700,12 +705,28 @@ class _Reader:
                 return {end: style}
         return {}
 
+    def _overlong(self, changes: tuple[TimeChange, ...]) -> list[tuple[Fraction, Fraction]]:
+        """The measures with notes that start after their time signature's length is used up.
+
+        Such a measure is a cadenza, with no bar lines of its own; one that only has a note
+        crossing its end is a measure stretched by it, and is cut by the time signature.
+        """
+        onsets = sorted(
+            event.onset for lane in self._events.values() for event in lane if self._grid is None
+        )
+        found = []
+        for start, end in self._measures:
+            full = start + change_at(changes, start).time.bar_length
+            if end > full and any(full <= onset < end for onset in onsets):
+                found.append((start, end))
+        return found
+
     def score(self, header: tuple[tuple[str, str], ...]) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
-        bars = build_bars(changes, length, self._pickup, self._barlines)
+        bars = build_bars(changes, length, self._pickup, self._barlines, self._overlong(changes))
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
         inner = tuple(sorted(self._inner.items()))
         self._place_spacers([bar.end for bar in bars])

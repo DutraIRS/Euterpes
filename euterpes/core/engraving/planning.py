@@ -89,6 +89,12 @@ def change_widths(staves: Sequence[Staff], position: Fraction) -> tuple[float, f
     return clef, key
 
 
+SQUEEZE_LIMIT = 0.5
+SQUEEZED_COLUMN = 1.35
+"""The nearest two columns of a packed bar come: a note head and a little air, in staff spaces."""
+"""The least share of its room a column may keep when a lone bar is packed into a line."""
+
+
 class Planner:
     """Lays bars out in lines, for one score and one set of options."""
 
@@ -211,12 +217,40 @@ class Planner:
         if self._options.single_line:
             return 1.0
         natural = self._engraved_width(plan, 1.0)
+        if natural > target and len(plan.bars) == 1:
+            return self._squeezed(plan, target)  # a cadenza or other bar too wide for a line
         if natural >= target or (last and natural < STRETCH_LIMIT * target):
             return 1.0
         low, high = 1.0, 64.0
         for _ in range(40):
             middle = (low + high) / 2
             if self._engraved_width(plan, middle) > target:
+                high = middle
+            else:
+                low = middle
+        return low
+
+    def _squeezed(self, plan: Plan, target: float) -> float:
+        """The factor that packs a lone bar into ``target``, no tighter than the notes allow."""
+        if self._engraved_width(plan, 0.0) >= target:
+            return -self._tightest(plan, target)  # not even at the least room: tighter still
+        low, high = 0.0, 1.0
+        for _ in range(40):
+            middle = (low + high) / 2
+            if self._engraved_width(plan, middle) > target:
+                high = middle
+            else:
+                low = middle
+        return low
+
+    def _tightest(self, plan: Plan, target: float) -> float:
+        """How much of the least room each column keeps (0.5 to 1) for the bar to fit."""
+        low, high = SQUEEZE_LIMIT, 1.0
+        if self._engraved_width(plan, -low) > target:
+            return low  # as tight as is allowed, and it still runs over
+        for _ in range(40):
+            middle = (low + high) / 2
+            if self._engraved_width(plan, -middle) > target:
                 high = middle
             else:
                 low = middle
@@ -394,6 +428,8 @@ def _digits_width(number: int) -> float:
 def _gap(column: Column, following: Column | None, factor: float) -> float:
     """The distance from a column's centre line to the next one, or to the bar line."""
     least = column.tail + (following.lead if following else BARLINE_GAP)
+    if factor < 0:  # a bar packed tighter than the columns ask: -factor of their least room
+        return max(least * -factor, min(least, SQUEEZED_COLUMN))
     return max(column.room * factor, least)
 
 

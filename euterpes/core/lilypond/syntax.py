@@ -377,6 +377,13 @@ class BarNode(Node):
 
 
 @dataclass(frozen=True, slots=True)
+class CadenzaNode(Node):
+    r"""``\cadenzaOn`` or ``\cadenzaOff``: music with no bar lines of its own."""
+
+    begins: bool
+
+
+@dataclass(frozen=True, slots=True)
 class BarCheckNode(Node):
     """``|``: the composer says a bar ends here."""
 

@@ -26,6 +26,7 @@ from euterpes.core.lilypond.names import DUTCH, language_named, language_of_incl
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
+    CadenzaNode,
     ChangeNode,
     ClefNode,
     ContextNode,
@@ -124,7 +125,7 @@ LAYOUT_ONLY = frozenset(
     | {"tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
     | {"tupletDown", "tupletNeutral", "slurDashed"}
-    | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn", "cadenzaOn", "cadenzaOff"}
+    | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn"}
     | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
     | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures"}
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
@@ -641,6 +642,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
         once = getattr(next(before, None), "text", "") == "\\once"
         self._take_command()
+        if name in ("cadenzaOn", "cadenzaOff"):
+            return CadenzaNode(self._end(start), name == "cadenzaOn")
         if name == "numericTimeSignature":  # for the whole piece, wherever it stands
             self.result.numeric_time = True
             return None

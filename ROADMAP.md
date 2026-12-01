@@ -18,7 +18,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Text spanners such as "poco ritard."; `check --left-out` reports whatever is left out.
   - [ ] Turns with their accidentals.
   - [ ] Copyright line, footer and instrument name.
-  - [ ] Cadenzas (`\cadenzaOn`) kept on one line.
+  - [x] Cadenzas (`\cadenzaOn`) kept on one line.
   - [ ] Dynamics inside words.
   - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
 - [ ] **Notation.**

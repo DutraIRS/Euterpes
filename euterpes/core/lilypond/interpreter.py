@@ -22,6 +22,7 @@ from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
+    CadenzaNode,
     ChangeNode,
     ClefNode,
     ContextNode,
@@ -365,6 +366,7 @@ class _Interpreter:
         self._tempos: list[TempoMark] = []
         self._pickup: Fraction | None = None
         self._barlines: dict[Fraction, Barline] = {}
+        self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
         self._syntax: dict[int, NoteSyntax] = {}
@@ -631,6 +633,10 @@ class _Interpreter:
         self._barlines[position] = node.barline
         return position
 
+    def _cadenza(self, node: CadenzaNode, where: _Where, position: Fraction) -> Fraction:
+        self._cadenzas.setdefault(position, node.begins)
+        return position
+
     def _bar_check(self, node: BarCheckNode, where: _Where, position: Fraction) -> Fraction:
         if not where.grace:
             self._checks.setdefault(node.span, position)
@@ -833,7 +839,13 @@ class _Interpreter:
         )
         times = self._time_changes()
         sections, straight, voltas, signs = self._repeat_structure(length)
-        bars = build_bars(times, length, self._pickup, {**signs, **self._barlines})
+        bars = build_bars(
+            times,
+            length,
+            self._pickup,
+            {**signs, **self._barlines},
+            _cadenza_spans(self._cadenzas, length),
+        )
         self._check_bars(bars, length)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))
@@ -933,6 +945,23 @@ def _absolute(written: PitchSyntax) -> Pitch:
     return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
 
 
+def _cadenza_spans(
+    marks: dict[Fraction, bool], length: Fraction
+) -> list[tuple[Fraction, Fraction]]:
+    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``; one left on lasts to the end."""
+    spans: list[tuple[Fraction, Fraction]] = []
+    began: Fraction | None = None
+    for position in sorted(marks):
+        if marks[position] and began is None:
+            began = position
+        elif not marks[position] and began is not None:
+            spans.append((began, position))
+            began = None
+    if began is not None:
+        spans.append((began, length))
+    return spans
+
+
 def _two_notes(node: RepeatNode) -> tuple[NoteNode, NoteNode] | None:
     """The two notes a tremolo repeat is made of, if they can be drawn as a tremolo of two.
 
@@ -1011,6 +1040,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TempoNode: _Interpreter._tempo,
     PartialNode: _Interpreter._partial,
     BarNode: _Interpreter._bar,
+    CadenzaNode: _Interpreter._cadenza,
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,
     StemNode: _Interpreter._stem,
