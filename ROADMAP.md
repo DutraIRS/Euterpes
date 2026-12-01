@@ -42,20 +42,11 @@ features wait for 1.0.
      letters.~~
    - All pieces: 3/4 bars of eighths are beamed differently from LilyPond (no collision).
    - Not yet compared: Beethoven pages 2–12, Chopin 3–7, Debussy 2–8, Rachmaninoff 2–4 and 6–8.
-5. **PDF import.**
-   - ~~An option to send it to the background, with a progress bar at the right of the status
-     bar.~~
-   - ~~Faster: pages recognised in parallel, if Audiveris allows it.~~
-   - ~~Title, composer and instrument right (the Badinerie came out untitled and for "voice"),
-     and an opus or catalogue number field in the titles.~~
-   - ~~PDF and recording import labelled experimental.~~
-   - ~~Nothing to install: Audiveris 5.7.1 (AGPL, shipped as a separate program with its licence
-     and a source link) and its English text data come inside Euterpes. 5.11.0 crashes on the
-     Beethoven extract.~~ LilyPond stays optional (proposed). Checked in the Windows build and in
-     the installed Linux `.deb`, which reads a printed score on GitHub (2026-12-01).
-   - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
-     each in under a minute (the Rachmaninoff, 7 pages, may take longer), the right parts and
-     titles, at least 95 % of the notes right.
+5. ~~**PDF import.** In the background with a progress bar; pages read in parallel; titles,
+   composer, parts and opus; labelled experimental; nothing to install, checked in the Windows
+   build and the installed Linux `.deb`. On the three extracts: the Badinerie in 24 s,
+   Beethoven in 72 s (accepted), the Rachmaninoff in 194 s. How many notes are right is
+   measured in v1.0.0.~~
 6. ~~**Linux.** Scripted checks on GNOME, KDE and XFCE; GitHub's build passes the tests, installs
    the `.deb` and makes the `.deb`, `.tar.gz` and AppImage. No manual checks (decided
    2026-11-30). Publishing them is part of item 8.~~
@@ -89,7 +80,9 @@ features wait for 1.0.
   trill lines as first/last-note tools. A second voice on a staff. Solo a part. Double-click a
   chord symbol to edit it. Colour the notes an instrument can't play.
 - **MusicXML.** Export 8va and trill lines; the slur in bar 37 of the Chopin.
-- **PDF import accuracy.** The Badinerie: tenuto marks that aren't there, fermatas and trills lost,
+- **PDF import accuracy.** Measure the share of right notes against pieces that come with both a
+  PDF and a correct `.ly` (to be collected); at least 95 % proposed. One part name comes out
+  split ("e Tuba." in the Rachmaninoff concerto). The Badinerie: tenuto marks that aren't there, fermatas and trills lost,
   grace notes wrong. Check what the other library PDFs came out as, and look over the imported
   library pieces as the bundled ones were.
 - **Practice.** Check and improve the suggestions for what to practice next (practice page, left
