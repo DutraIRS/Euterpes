@@ -731,9 +731,7 @@ def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
                     element = _GRACE_SLUR if number < ends[event.id] else "slur"
                     marks.append((element, "stop", slur_number))
             for number in range(starts[event.id] + event.slur_starts):
-                free = next(
-                    (n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None
-                )
+                free = next((n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None)
                 if free is not None:
                     stack.append(free)
                     open_slurs.add(free)
