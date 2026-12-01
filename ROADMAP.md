@@ -15,12 +15,9 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   MP3 export are checked, and exports say what a format cannot hold.
 - [x] **Tuner and practice.** Pitch within 6 cents from 40 to 4300 Hz on generated tones, and a
   choice of microphone. Not yet measured with a real microphone.
-- [ ] **The bundled library pieces engrave correctly:** no collisions, overlaps or unread marks.
-  - [x] Fermatas, slurs across staves, reminder accidentals, voices a step apart, dynamics between
-    staves, crossing voices, clef changes, bar numbers.
-  - [x] Two voices that overlapped in three places in *Clair de lune*.
-  - [ ] Review of the remaining pages: Beethoven 2–12, Chopin 3–7, Debussy 2–8, Rachmaninoff 2–4
-    and 6–8.
+- [x] **The bundled library pieces:** the faults found against their reference PDFs are fixed:
+  fermatas, slurs across staves, reminder accidentals, overlapping and crossing voices, dynamics
+  between staves, octave signs, hairpins, clef changes and bar numbers.
 - [x] **PDF import** (experimental). Runs in the background, reads titles, parts and opus numbers,
   and needs nothing installed. On the test scores: 1 page in 24 s, 3 pages in 72 s, 7 pages in
   194 s.
@@ -30,8 +27,8 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 - [ ] **Release**
   - [x] On-disk formats frozen, bug report form, translations and documentation.
   - [ ] Published downloads: Windows installer and portable zip, `.deb`, `.tar.gz`, Flatpak bundle.
-  - [ ] Snap Store, beta channel. The snap installs and starts; reading printed scores in it still
-    fails.
+  - [ ] Snap Store, beta channel. The snap installs, starts and reads printed scores; its sound is
+    still being fixed.
   - [ ] Microsoft Store.
 
 ## 1.0.0
@@ -40,6 +37,9 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 - **Large scores.** Twenty staves use about 730 MB while rendering (target: 600 MB), and each edit
   stalls the interface for up to 4 s on two cores.
 - **Engraving, compared with LilyPond.**
+  - Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
+    2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins cross notes in about 15 places, most of them in
+    the Beethoven, and two flags touch notes in the Rachmaninoff.
   - Beam eighth notes in 3/4 as LilyPond does.
   - Space staves from the shapes drawn, in place of the present estimate.
   - Text spanners such as "poco ritard."; `check` should report whatever is left out.

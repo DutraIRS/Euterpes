@@ -31,6 +31,6 @@ The first public beta, for Windows and Linux.
 ### Known limitations
 
 - The built-in engraver spaces and breaks lines differently from LilyPond, and leaves out some
-  rarer constructs.
+  rarer constructs. In places, hairpins cross notes.
 - Large scores use much memory while rendering, and edits to them take a few seconds to appear.
 - Imported scans and recordings need checking.
