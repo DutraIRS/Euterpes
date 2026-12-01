@@ -44,8 +44,14 @@ its icons and passes `--self-test`.
   18 deleting it; ruff, format, mypy and `extract` clean. The built program imported the three PDF
   extracts with its own Audiveris (25 s, 117 s, 406 s). `build_site.py` runs, but the committed
   `website/` is older than `docs/` and changes when built.
-- [ ] GNOME
-- [ ] KDE
+- [ ] GNOME — *2026-11-30, Debian 13 Wayland:* the Linux CI test selection passed
+  (2,278 passed, one deselected), as did the source self-test, ruff and mypy.
+- [ ] KDE — *2026-11-30, KDE Plasma 6.3.6 on Debian 13 Wayland:* the source-program
+  self-test, 11 desktop-theme tests, ruff and mypy passed. The Linux CI selection had
+  2,277 passed, one deselected and one failure: the single-instance subprocess timed out
+  in the full run, but its test group and 44 tests including preceding UI tests passed on
+  rerun. An isolated build produced the `.deb`, archive and AppImage; checksums and the
+  packaged app and AppImage self-tests passed. The `.deb` was not installed.
 
 ### 1.2 The tutorial card (changed, H5)
 
@@ -58,8 +64,12 @@ clue, the finale. In English, Arabic (justified right to left) and Japanese or C
   light and dark: two justified paragraphs with a gap, the clue box below, nothing cut, the card
   inside the window. Arabic and Japanese could not be seen: there is no interface translation yet
   (G3), so the card is English in every language.
-- [ ] GNOME
-- [ ] KDE
+- [ ] GNOME — *2026-11-30, by `tools/platform_checks.py`:* 13 tutorial tests passed;
+  light and dark screenshots were captured at Qt scale factors 1 and 1.5. Visual and
+  language checks remain.
+- [ ] KDE — *2026-11-30, by `tools/platform_checks.py`:* 13 tutorial tests passed and
+  screenshots were captured at Qt scale factors 1 and 1.5, in light and dark. The screenshots
+  and language cases still need a person's review.
 
 ### 1.3 Dark and light followed live (fixed on every OS)
 
@@ -167,8 +177,13 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   pictures show the trill, espressivo, staccato dots, loop shading, own accent and ribbon whole.
   Not seen or heard by a person: the sound, a touchpad, pointer shapes, the colour picker, a file
   double-clicked in Explorer, two accounts at once.
-- [ ] GNOME
-- [ ] KDE
+- [ ] GNOME — *2026-11-30, by `tools/platform_checks.py`:* all 11 scripted groups passed
+  on Wayland and 16 screenshots were captured at Qt scale factors 1 and 1.5. The manual
+  sound, input, cursor, file-manager and live-theme checks remain.
+- [ ] KDE — *2026-11-30, by `tools/platform_checks.py`:* all 11 scripted groups passed
+  on Wayland; 16 screenshots were captured at Qt scale factors 1 and 1.5. Sound by ear,
+  touchpad, cursor shapes, colour picker, Dolphin activation and live theme switching remain
+  to be checked by a person.
 
 ## 2. Windows only: shared code changed for Linux, Windows must be as before
 

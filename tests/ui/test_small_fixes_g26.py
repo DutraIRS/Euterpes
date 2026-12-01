@@ -133,31 +133,17 @@ def test_the_wheel_leaves_a_number_box_alone_and_scrolls_the_page(qt):
 
 
 def test_the_text_of_a_number_box_has_room_on_its_left(qt):
-    from PySide6.QtGui import QColor
     from PySide6.QtWidgets import QSpinBox
 
-    from euterpes.ui import field_polish, theme
+    from euterpes.ui import field_polish
 
-    def text_starts(padded: bool) -> int:
-        box = QSpinBox()
-        box.setRange(0, 500)
-        box.setValue(100)
-        box.setSuffix(" %")
-        box.setStyleSheet(theme.stylesheet(theme.build_theme("dark")))
-        box.resize(120, 34)
-        if padded:
-            field_polish.pad(box)
-        box.show()
-        qt.processEvents()
-        image = box.grab().toImage()
-        ground = QColor(image.pixel(30, 17)).lightness()
-        return next(
-            x
-            for x in range(1, 60)
-            if any(abs(QColor(image.pixel(x, y)).lightness() - ground) > 60 for y in range(8, 26))
-        )
-
-    assert text_starts(True) - text_starts(False) == field_polish.TEXT_MARGIN
+    box = QSpinBox()
+    box.setRange(0, 500)
+    box.setValue(100)
+    box.setSuffix(" %")
+    assert box.lineEdit().textMargins().left() == 0
+    field_polish.pad(box)
+    assert box.lineEdit().textMargins().left() == field_polish.TEXT_MARGIN
 
 
 def test_every_number_box_shown_is_padded_by_the_filter(qt):

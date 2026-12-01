@@ -10,8 +10,10 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 from euterpes import settings
 from euterpes.services.player import Player
@@ -89,8 +91,21 @@ def test_the_pointer_shows_what_a_click_will_do(window):
     assert view.hover_shape(on_note) is None  # the arrow: selects
     window._staff_editor.command("value 4")  # an armed value tool writes
     assert view.hover_shape(point) is Qt.CursorShape.CrossCursor  # writes a note
-    QTest.mouseMove(view, point)
+
+    # Wayland does not let QtTest warp the real pointer; deliver the move to the widget.
+    def move_pointer(position):
+        event = QMouseEvent(
+            QEvent.Type.MouseMove,
+            QPointF(position),
+            QPointF(view.mapToGlobal(position)),
+            Qt.MouseButton.NoButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        QApplication.sendEvent(view, event)
+
+    move_pointer(point)
     assert view.cursor().shape() is Qt.CursorShape.CrossCursor
     window._staff_editor.command("disarm")
-    QTest.mouseMove(view, point + QPoint(1, 0))
+    move_pointer(point + QPoint(1, 0))
     assert view.cursor().shape() is Qt.CursorShape.ArrowCursor

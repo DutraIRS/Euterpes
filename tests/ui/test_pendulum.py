@@ -6,8 +6,10 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QSize, Qt
+from PySide6.QtGui import QResizeEvent
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
 from euterpes.ui.pendulum import PendulumView
 
@@ -20,6 +22,18 @@ def view(qt):
     qt.processEvents()  # a first paint, so the geometry the drag maps through exists
     yield pendulum
     pendulum.close()
+
+
+def test_stick_can_be_pressed_after_resize_before_paint(qt):
+    view = PendulumView()
+    view.resize(200, 300)
+    QApplication.sendEvent(view, QResizeEvent(view.size(), QSize()))
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=QPoint(100, 150))
+    try:
+        assert view._held is not None
+    finally:
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=QPoint(100, 150))
+        view.close()
 
 
 def test_dragging_the_stick_reports_the_tempo_while_held(view, qt):

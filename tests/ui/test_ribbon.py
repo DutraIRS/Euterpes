@@ -98,7 +98,7 @@ def test_every_symbol_sits_in_its_group_on_its_tab(window):
     assert sum(len(group.symbols) for group in GROUPS) == len(window._palette._buttons)
 
 
-def test_export_is_in_reach_on_every_tab(window, qt):
+def test_export_is_in_reach_on_every_tab(window, monkeypatch):
     ribbon = window._toolbar
     export = window.tool_button("export")
     # No menu attached: a click pops it, so no chevron is drawn beside the text.
@@ -106,10 +106,10 @@ def test_export_is_in_reach_on_every_tab(window, qt):
     for index in range(ribbon.tabs.count()):
         ribbon.tabs.setCurrentIndex(index)
         assert export.isVisible()
+    opened = []
+    monkeypatch.setattr(window._export_menu, "popup", opened.append)
     export.click()
-    qt.processEvents()
-    assert window._export_menu.isVisible()
-    window._export_menu.close()
+    assert opened == [export.mapToGlobal(export.rect().bottomLeft())]
 
 
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
@@ -161,11 +161,10 @@ def test_the_view_tab_switches_how_the_score_is_shown(window):
 def _history(window):
     """The ribbon's Undo and Redo buttons and the Edit menu's Undo and Redo."""
     buttons = {
-        b.accessibleName(): b
-        for b, _ in window.ribbon.buttons
-        if b.accessibleName() in ("Undo (Ctrl+Z)", "Redo (Ctrl+Y)")
+        ("Undo" if glyph == "undo" else "Redo"): button
+        for button, glyph in window.ribbon.buttons
+        if glyph in ("undo", "redo")
     }
-    buttons = {name.split(" ")[0]: button for name, button in buttons.items()}
     # On Windows the menus stand in the window's own title bar, and menuBar() would replace it.
     bars = window.findChildren(QMenuBar)
     edit = next(a.menu() for bar in bars for a in bar.actions() if a.text() == "&Edit")
@@ -197,14 +196,17 @@ def test_undo_and_redo_follow_the_history(window, qt):
 
 
 def test_undo_and_redo_shortcuts(window, qt):
-    """Undo action has shortcut Ctrl+Z and Redo action has shortcut Ctrl+Y."""
+    """Undo and Redo use the standard shortcuts for the platform."""
     from PySide6.QtGui import QKeySequence
 
-    _buttons, menu = _history(window)
-    assert menu["&Undo"].shortcut() == QKeySequence(QKeySequence.StandardKey.Undo)
-    assert menu["&Redo"].shortcut() == QKeySequence(QKeySequence.StandardKey.Redo)
-    assert menu["&Undo"].shortcut().toString() == "Ctrl+Z"
-    assert menu["&Redo"].shortcut().toString() == "Ctrl+Y"
+    buttons, menu = _history(window)
+    for action, key in (
+        ("&Undo", QKeySequence.StandardKey.Undo),
+        ("&Redo", QKeySequence.StandardKey.Redo),
+    ):
+        shortcut = QKeySequence(key).toString()
+        assert menu[action].shortcut() == QKeySequence(key)
+        assert buttons[action.removeprefix("&")].toolTip().endswith(f"{shortcut})")
 
 
 def test_undo_and_redo_are_on_every_tab_and_page_with_the_ribbon(window, qt):

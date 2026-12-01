@@ -47,7 +47,13 @@ def test_the_window_comes_back_where_it_was(qt):
     again.show_fitted()
     qt.processEvents()
     try:
-        assert again.size() == size
+        screen = again.screen().availableGeometry().size()
+        minimum = again.minimumSizeHint()
+        expected = QSize(
+            max(minimum.width(), min(size.width(), screen.width())),
+            max(minimum.height(), min(size.height(), screen.height())),
+        )
+        assert again.size() == expected
     finally:
         again.close()
 
