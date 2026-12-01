@@ -163,6 +163,9 @@ class Metronome : SoundStream() {
         return Swing(beats, index + 1, accentFirst && index == 0)
     }
 
+    /** Seconds of clicks the speaker has played since they started. */
+    fun heard(): Double = playedFrames().toDouble() / SAMPLE_RATE
+
     private fun click(frequency: Double, gain: Double): FloatArray {
         val length = (CLICK_SECONDS * SAMPLE_RATE).toInt()
         return FloatArray(length) {

@@ -529,3 +529,23 @@ def test_the_practiced_staff_is_left_out_of_the_sound(practice, tmp_path):
     mobile.write_midi_file(str(tmp_path / "all.mid"))
     mobile.write_midi_file(str(tmp_path / "rest.mid"), 100, False, 0, "[0]")
     assert (tmp_path / "rest.mid").stat().st_size < (tmp_path / "all.mid").stat().st_size
+
+
+def test_notes_sung_into_the_microphone_are_judged(practice):
+    _run(octave_free=True)
+
+    def sing(hertz):
+        frames = [[0.2 - step * 0.02, hertz, 0.2] for step in range(5)]
+        practice.time += 0.5
+        return json.loads(mobile.practice_tick("[]", json.dumps(frames)))
+
+    sing(130.8)  # C3: any octave counts
+    state = sing(293.7)
+    assert state["summary"]["found"] == 2 and state["summary"]["wrong"] == 0
+
+
+def test_the_input_delay_is_measured_from_taps_with_the_clicks():
+    few = json.loads(mobile.practice_calibration(json.dumps([0.65, 1.25])))
+    assert few == {"counted": 2, "delay_ms": None}
+    enough = json.loads(mobile.practice_calibration(json.dumps([0.65, 1.25, 1.86, 2.45])))
+    assert enough == {"counted": 4, "delay_ms": 50}

@@ -1179,11 +1179,32 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         tone.stop() // a struck note too
     }
 
+    /** Do something that listens, once the microphone may be used: not muted, and allowed. */
+    fun withMicrophone(listen: () -> Unit) {
+        if (micMuted) {
+            flash(context.getString(R.string.mic_muted_first))
+            return
+        }
+        val ask = askMicrophone
+        if (ask == null) {
+            listen()
+            return
+        }
+        ask { granted ->
+            if (!granted) {
+                flash(context.getString(R.string.mic_refused))
+            } else if (page == Page.PRACTICE) {
+                listen()
+            }
+        }
+    }
+
     /** The microphone's global mute: muting stops anything listening. */
     fun toggleMic() {
         micMuted = !micMuted
         save { putBoolean("mic muted", micMuted) }
         if (micMuted && listening) stopListening()
+        if (micMuted) practice.microphoneMuted()
     }
 
     fun changeCompareChosen(on: Boolean) {
@@ -1233,6 +1254,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (player.playing) player.pause()
         playing = false
         practice.stop()
+        practice.closeCalibration()
         if (metronomeOn) setMetronome(false)
         leaveTuner()
     }

@@ -9,7 +9,8 @@ All notable changes to Euterpes are documented here. The format follows
 ### Added
 
 - **Android:** Practice, with the on-screen piano: your part, waiting for you or keeping tempo,
-  loops that speed up, marks on the score, results and what to practice next.
+  loops that speed up, marks on the score, results and what to practice next. It also takes a
+  MIDI keyboard or the microphone, and measures the input delay.
 
 ### Changed
 

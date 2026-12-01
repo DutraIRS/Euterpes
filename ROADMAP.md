@@ -77,7 +77,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] Import on the Write page, and of scans and recordings.
   - [ ] The desktop's sound engine and soundfonts.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.
-  - [ ] Practice with the microphone and MIDI keyboards, and the delay calibration.
+  - [x] Practice with the microphone and MIDI keyboards, and the delay calibration.
   - [ ] Practice's shadow, pulse, bars, effects and cursor styles.
   - [ ] Recording practice runs.
   - [ ] Translations.

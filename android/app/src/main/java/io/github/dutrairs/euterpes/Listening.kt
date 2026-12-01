@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.SystemClock
 import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.roundToInt
@@ -102,6 +103,9 @@ fun readingAgainst(frequency: Double, target: Int, reference: Double): TunerRead
 /** A note within this many cents of its target counts as in tune. */
 const val IN_TUNE_CENTS = 5.0
 
+/** A frame heard: when it began (the clock of elapsedRealtimeNanos), its pitch and level. */
+class MicFrame(val at: Long, val frequency: Double?, val level: Double)
+
 /**
  * The microphone, heard on a thread of its own: every [HOP] samples the last frame is tracked,
  * and the newest pitch is left for the screen to take on its next frame. Nothing is kept or
@@ -119,6 +123,11 @@ class Microphone {
         private set
 
     val listening: Boolean get() = running
+
+    private val kept = java.util.concurrent.ConcurrentLinkedQueue<MicFrame>()
+
+    /** The frames heard since the last call, oldest first; at most the last few seconds'. */
+    fun drain(): List<MicFrame> = generateSequence { kept.poll() }.toList()
 
     /** Start listening; false when the microphone could not be opened. */
     @SuppressLint("MissingPermission") // the caller asks for the permission first
@@ -143,6 +152,7 @@ class Microphone {
         running = true
         frames = 0
         latest = null
+        kept.clear()
         record.startRecording()
         thread = Thread({ hear(record) }, "euterpes-microphone").apply { start() }
         return true
@@ -160,8 +170,12 @@ class Microphone {
             for (i in 0 until read) frame[frame.size - read + i] = block[i] / 32768f
             filled = minOf(filled + read, frame.size)
             if (filled < frame.size) continue
-            latest = tracker.analyse(frame).first
+            val (pitch, level) = tracker.analyse(frame)
+            latest = pitch
             frames++
+            val began = SystemClock.elapsedRealtimeNanos() - YinTracker.FRAME * 1_000_000_000L / SAMPLE_RATE
+            kept.add(MicFrame(began, pitch, level))
+            while (kept.size > KEPT) kept.poll() // nothing takes them while only the tuner listens
         }
         record.stop()
         record.release()
@@ -177,6 +191,9 @@ class Microphone {
     companion object {
         /** Samples between two analyses: a pitch about 43 times a second. */
         const val HOP = 1024
+
+        /** The most frames kept for practice between two of its ticks: about three seconds. */
+        const val KEPT = 128
     }
 }
 

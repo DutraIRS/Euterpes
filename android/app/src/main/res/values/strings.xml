@@ -202,6 +202,17 @@
     <string name="wait_for_me">Wait for me</string>
     <string name="keep_tempo">Keep tempo</string>
     <string name="input_keys">On-screen keys</string>
+    <string name="input_midi">MIDI: %1$s</string>
+    <string name="input_microphone">Microphone (one voice)</string>
+    <string name="find_keyboards">Find keyboards</string>
+    <string name="calibrate">Calibrate</string>
+    <string name="delay_ms">Input delay: %1$d ms</string>
+    <string name="midi_failed">Could not open %1$s</string>
+    <string name="calibration_title">Measure the input delay</string>
+    <string name="calibration_tap">Tap in time with the clicks: the pad, a key or your keyboard. Counted: %1$d</string>
+    <string name="calibration_found">Input delay: %1$d ms. It is set for practicing.</string>
+    <string name="calibration_too_few">Too few taps were counted.</string>
+    <string name="try_again">Try again</string>
     <string name="hear_my_part">Hear my part too</string>
     <string name="sound_my_notes">Sound the notes I play</string>
     <string name="any_octave">Any octave counts</string>

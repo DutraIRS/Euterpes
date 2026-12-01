@@ -3,6 +3,9 @@ package io.github.dutrairs.euterpes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +27,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +67,8 @@ fun verdictColour(verdict: String, palette: Palette): Color = when (verdict) {
 fun PracticePage(state: AppState) {
     val practice = state.practice
     LaunchedEffect(state.textVersion) { practice.refresh() }
+    LaunchedEffect(Unit) { practice.findKeyboards() }
+    CalibrationDialog(practice)
     if (LocalCompact.current) PhonePractice(state, practice) else TabletPractice(state, practice)
 }
 
@@ -182,6 +190,62 @@ private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
+/** The delay calibration: tap along with the clicks, and the input delay is measured. */
+@Composable
+private fun CalibrationDialog(practice: PracticeRun) {
+    val now = practice.calibration ?: return
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = practice::closeCalibration,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.calibration_title), color = palette.text) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val said = when {
+                    now.delayMs != null -> stringResource(R.string.calibration_found, now.delayMs)
+                    now.tooFew -> stringResource(R.string.calibration_too_few)
+                    else -> stringResource(R.string.calibration_tap, now.counted)
+                }
+                Text(said, color = palette.textSecondary, fontSize = 14.sp, textAlign = TextAlign.Center)
+                when {
+                    now.tooFew -> PushButton(stringResource(R.string.try_again), practice::calibrate)
+                    now.delayMs == null -> TapPad(practice)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = practice::closeCalibration) {
+                Text(stringResource(R.string.close), color = palette.accent)
+            }
+        },
+    )
+}
+
+/** A large pad that counts a tap the moment the finger lands, not when it lifts. */
+@Composable
+private fun TapPad(practice: PracticeRun) {
+    val palette = colours
+    Box(
+        Modifier
+            .size(150.dp)
+            .clip(CircleShape)
+            .background(palette.accent)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    practice.tapCalibration()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(stringResource(R.string.tap), color = palette.onAccent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
 /** The staves to play, in columns of three. */
 @Composable
 private fun PartChoices(practice: PracticeRun) {
@@ -218,7 +282,31 @@ private fun Pick(text: Int, chosen: Boolean, onClick: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InputChoices(practice: PracticeRun) {
-    Text(stringResource(R.string.input_keys), color = colours.text, fontSize = 14.sp)
+    val keysName = stringResource(R.string.input_keys)
+    val microphone = stringResource(R.string.input_microphone)
+    val inputs = listOf(PracticeRun.KEYS_INPUT to keysName) +
+        practice.keyboards.map { PracticeRun.MIDI_INPUT + it to stringResource(R.string.input_midi, it) } +
+        (PracticeRun.MIC_INPUT to microphone)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Choice(
+            inputs.map { it.second },
+            inputs.indexOfFirst { it.first == practice.input }.coerceAtLeast(0),
+            { practice.chooseInput(inputs[it].first) },
+        )
+        PushButton(stringResource(R.string.find_keyboards), practice::findKeyboards)
+        PushButton(stringResource(R.string.calibrate), practice::calibrate)
+        if (practice.delayMs != 0) {
+            Text(
+                stringResource(R.string.delay_ms, practice.delayMs),
+                Modifier.align(Alignment.CenterVertically),
+                color = colours.textSecondary,
+                fontSize = 13.sp,
+            )
+        }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         CheckRow(stringResource(R.string.hear_my_part), practice.hearPart, { practice.hearPart = it })
         CheckRow(stringResource(R.string.sound_my_notes), practice.echo, { practice.echo = it })

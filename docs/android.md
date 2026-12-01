@@ -58,7 +58,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   device. It is played on the on-screen piano (five octaves on a tablet, two with arrows on a
   phone), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
   service judges it (`euterpes/services/app_practice.py`) on a silent player; the app sounds the parts
-  to be heard from a MIDI file kept in step with it.
+  to be heard from a MIDI file kept in step with it. The input is the on-screen keys, a MIDI
+  keyboard (USB or Bluetooth, through Android's MIDI service) or the microphone, one voice; and
+  *Calibrate* measures the input delay by tapping along with clicks.
 - **Tools:** the Metronome and the Tuner on one page of the rail. Swipe left from the Metronome
   to reach the Tuner, right to come back, or tap their names in the title, which marks the one
   shown. The pendulum's stick and the tuner's wheel take drags that start on them.
@@ -97,8 +99,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 Not yet on Android: lyrics, chord symbols and titles from the ribbon, extracting parts, naming,
 ordering and removing staves, range checks, transposing, the bar tools, dragging notes, choosing
-several notes at once; in Practice, the microphone, MIDI keyboards and the delay calibration,
-the shadow, pulse, bars and effects on the score, other cursor styles, choosing loop bars on the
+several notes at once; in Practice, the shadow, pulse, bars and effects on the score, other cursor styles, choosing loop bars on the
 score, and recording runs; the desktop's soundfonts (playback uses Android's General MIDI
 synthesiser, and the tuner's tone is the plain one), note naming systems, MP3, import on the
 Write page and of scans and recordings, scroll and follow modes, translations, and a phone on
@@ -130,7 +131,7 @@ The Gradle project lives in `android/`.
 | A phone's window: top bar, pages along the bottom, controls | `Phone.kt` |
 | Pages | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
 | Library | `LibraryDialogs.kt`, `LibraryPreview.kt` |
-| Practice | `PracticePage.kt`, `Practice.kt`, `Piano.kt`; `euterpes/services/app_practice.py` |
+| Practice | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |

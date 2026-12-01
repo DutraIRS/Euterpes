@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +42,9 @@ class RunSummary(
         )
     }
 }
+
+/** The calibration as it stands: taps counted, the delay found, or too few taps in time. */
+class Calibrating(val counted: Int = 0, val delayMs: Int? = null, val tooFew: Boolean = false)
 
 /** How the last note went: the verdict and how far off its time, in milliseconds. */
 class LastNote(val verdict: String, val milliseconds: Int)
@@ -149,6 +154,112 @@ class PracticeRun(
         }
     }
 
+    // The input ---------------------------------------------------------------------------------
+
+    private val midi = MidiKeys(context)
+    private val microphone = Microphone()
+
+    /** What is played on: "keys", "mic", or "midi:" and a keyboard's name. */
+    var input by mutableStateOf(preferences.getString("practice input", KEYS_INPUT) ?: KEYS_INPUT)
+        private set
+
+    /** The MIDI keyboards found the last time they were looked for. */
+    var keyboards by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    fun chooseInput(chosen: String) {
+        stop()
+        input = chosen
+        keep { putString("practice input", chosen) }
+        openMidi()
+    }
+
+    /** Look for MIDI keyboards again and open the chosen one. */
+    fun findKeyboards() {
+        keyboards = midi.names()
+        midi.close()
+        openMidi()
+    }
+
+    private fun openMidi() {
+        val name = input.removePrefix(MIDI_INPUT)
+        if (name == input) {
+            midi.close()
+            return
+        }
+        midi.open(name, ::midiNote) { state.flash(context.getString(R.string.midi_failed, name)) }
+    }
+
+    private fun midiNote(pitch: Int, velocity: Int, at: Long) {
+        if (velocity > 0) {
+            held = held + pitch
+            tapCalibration(at)
+            if (echo) voices.noteOn(pitch)
+        } else {
+            held = held - pitch
+            voices.noteOff(pitch)
+        }
+        if (running) keys += Triple(pitch, velocity, at)
+    }
+
+    /** The input delay measured by tapping along with clicks, in milliseconds. */
+    var delayMs by number("practice delay", 0)
+        private set
+
+    /** The calibration going on: the taps counted, or a result; null when closed. */
+    var calibration by mutableStateOf<Calibrating?>(null)
+        private set
+    private val clicks = Metronome()
+    /** The calibration is timed by what its metronome has played, which leaves out its start. */
+    private val taps = mutableListOf<Double>()
+    private var calibrationJob: Job? = null
+
+    /** Click at 100 a minute and measure how late the taps that answer arrive. */
+    fun calibrate() {
+        stop()
+        if (state.metronomeOn) state.setMetronome(false)
+        taps.clear()
+        calibration = Calibrating()
+        clicks.start(CALIBRATION_TEMPO, 4, true)
+        calibrationJob?.cancel()
+        calibrationJob = scope.launch {
+            delay(CALIBRATION_LASTS)
+            clicks.close()
+            if (calibration?.delayMs == null) calibration = Calibrating(tooFew = true)
+        }
+    }
+
+    fun tapCalibration(at: Long = SystemClock.elapsedRealtimeNanos()) {
+        val now = calibration ?: return
+        if (now.delayMs != null || now.tooFew) return
+        val ago = (SystemClock.elapsedRealtimeNanos() - at) / 1e9
+        taps += clicks.heard() - ago
+        val sent = JSONArray(taps).toString()
+        scope.launch {
+            val json = state.guarded { JSONObject(Core.call("practice_calibration", sent)) } ?: return@launch
+            if (calibration == null || calibration?.delayMs != null) return@launch
+            val found = if (json.isNull("delay_ms")) null else json.getInt("delay_ms")
+            calibration = Calibrating(json.getInt("counted"), found)
+            if (found != null) {
+                clicks.close()
+                calibrationJob?.cancel()
+                delayMs = found
+                keep { putInt("practice delay", found) }
+            }
+        }
+    }
+
+    fun closeCalibration() {
+        calibrationJob?.cancel()
+        clicks.close()
+        calibration = null
+    }
+
+    /** The microphone's global mute, or leaving, stops a run that listens. */
+    fun microphoneMuted() {
+        if (running && input == MIC_INPUT) stop()
+    }
+
     // The score practiced ---------------------------------------------------------------------
 
     var parts by mutableStateOf<List<String>>(emptyList())
@@ -245,6 +356,7 @@ class PracticeRun(
     fun press(pitch: Int) {
         if (pitch in held) return
         held = held + pitch
+        tapCalibration()
         heard(pitch, VELOCITY)
         if (echo) voices.noteOn(pitch)
     }
@@ -266,6 +378,16 @@ class PracticeRun(
             state.flash(context.getString(R.string.tick_a_staff))
             return
         }
+        if (input != MIC_INPUT) {
+            begin()
+            return
+        }
+        state.withMicrophone { // asks Android the first time; refused or muted, it says so
+            if (microphone.start()) begin() else state.flash(context.getString(R.string.mic_failed))
+        }
+    }
+
+    private fun begin() {
         state.stop() // the score's own playback
         val mine = ++generation
         running = true
@@ -308,6 +430,8 @@ class PracticeRun(
             .put("octave_free", anyOctave)
             .put("percent", state.tempoPercent)
             .put("count_in", state.countIn)
+            .put("delay_ms", delayMs)
+            .put("reference", state.reference.toDouble())
             .put("loop", loop)
             .toString()
     }
@@ -332,6 +456,7 @@ class PracticeRun(
         if (!running) return
         generation++
         running = false
+        microphone.stop()
         sound.stop()
         state.followMetronome()
         scope.launch {
@@ -342,13 +467,16 @@ class PracticeRun(
 
     /** The Practice page is left: stop the run and take its marks off the score. */
     fun leave() {
+        midi.close()
+        microphone.stop()
+        closeCalibration()
+        voices.close()
+        held = emptySet()
         if (!shown && !running) return
         generation++
         running = false
         shown = false
         sound.stop()
-        voices.close()
-        held = emptySet()
         awaited = emptySet()
         hints = emptySet()
         marks = emptyMap()
@@ -364,8 +492,11 @@ class PracticeRun(
         val now = SystemClock.elapsedRealtimeNanos()
         val sent = JSONArray(keys.map { JSONArray(listOf(it.first, it.second, (now - it.third) / 1e9)) })
         keys.clear()
+        val heard = JSONArray(
+            microphone.drain().map { JSONArray(listOf((now - it.at) / 1e9, it.frequency ?: 0.0, it.level)) },
+        )
         scope.launch {
-            val json = state.guarded { Core.call("practice_tick", sent.toString()) }
+            val json = state.guarded { Core.call("practice_tick", sent.toString(), heard.toString()) }
             if (json != null && mine == generation) {
                 val read = JSONObject(json)
                 apply(read)
@@ -387,6 +518,7 @@ class PracticeRun(
         read.optJSONArray("suggestions")?.let { advice = advice(it) }
         if (!read.getBoolean("active") && running) { // the music reached its end
             running = false
+            microphone.stop()
             sound.stop()
             state.followMetronome()
         }
@@ -420,11 +552,21 @@ class PracticeRun(
     fun release() {
         sound.release()
         voices.close()
+        midi.close()
+        microphone.stop()
+        clicks.close()
     }
 
-    private companion object {
-        const val VELOCITY = 96
-        const val WAITING_DRIFT = 0.05f
-        const val RUNNING_DRIFT = 0.15f
+    companion object {
+        const val KEYS_INPUT = "keys"
+        const val MIC_INPUT = "mic"
+        const val MIDI_INPUT = "midi:"
+
+        /** The calibration's clicks a minute, and how long they go on, in milliseconds. */
+        private const val CALIBRATION_TEMPO = 100
+        private const val CALIBRATION_LASTS = 11_100L
+        private const val VELOCITY = 96
+        private const val WAITING_DRIFT = 0.05f
+        private const val RUNNING_DRIFT = 0.15f
     }
 }

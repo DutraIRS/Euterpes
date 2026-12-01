@@ -71,7 +71,7 @@ from euterpes.core.tuning import (
     plain_first,
 )
 from euterpes.paths import default_library_dir, local_data_dir, resource_path, set_android_home
-from euterpes.services.app_practice import Session
+from euterpes.services.app_practice import Session, calibration
 from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
 from euterpes.services.library import METADATA_FILE, Library, file_in
 
@@ -786,12 +786,19 @@ def practice_start(options: str) -> str:
     return json.dumps(_session().start(_current().score, json.loads(options)), ensure_ascii=False)
 
 
-def practice_tick(played: str = "[]") -> str:
-    """Judge the keys pressed since the last tick and move the run on.
+def practice_tick(played: str = "[]", frames: str = "[]") -> str:
+    """Judge what was played since the last tick and move the run on.
 
-    ``played`` is JSON rows of ``[pitch, velocity, age]``. Returns the run's state as JSON.
+    ``played`` and ``frames`` are JSON, as :meth:`~euterpes.services.app_practice.Session.tick`
+    takes them. Returns the run's state as JSON.
     """
-    return json.dumps(_session().tick(json.loads(played)), ensure_ascii=False)
+    state = _session().tick(json.loads(played), json.loads(frames))
+    return json.dumps(state, ensure_ascii=False)
+
+
+def practice_calibration(taps: str) -> str:
+    """What taps along with the calibration's clicks (JSON seconds) say of the input delay."""
+    return json.dumps(calibration(json.loads(taps)))
 
 
 def practice_stop() -> str:

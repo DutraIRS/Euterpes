@@ -14,10 +14,12 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from euterpes.core.frames import PitchFrame
 from euterpes.core.looping import Ramp, bars_region
 from euterpes.core.model import Clef, GroupKind, Score
 from euterpes.core.ports import Clock
-from euterpes.core.practice import Judgement, Suggestion
+from euterpes.core.practice import Calibration, Judgement, Segmenter, Suggestion
+from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.services.player import Player
 from euterpes.services.practice import Practice, PracticeMode, PracticeOptions
 from euterpes.services.progress import Progress
@@ -29,6 +31,30 @@ _CLEF_NAMES = {
     Clef.TENOR: "tenor clef",
     Clef.TREBLE_8VB: "tenor voice",
 }
+
+
+HEARD_VELOCITY = 80
+"""The loudness given to notes heard through the microphone, as on the desktop."""
+
+CALIBRATION_CLICKS = tuple(0.6 + number * 0.6 for number in range(16))
+"""When the calibration's clicks are counted, in seconds from the first: 100 a minute, the
+first one not counted."""
+
+
+def calibration(taps: Sequence[float]) -> dict[str, Any]:
+    """What taps (seconds from the first click) say of the input delay.
+
+    Returns ``counted``, the taps that answered a click, and ``delay_ms``, the delay measured
+    once there are enough, else None.
+    """
+    state = Calibration(CALIBRATION_CLICKS)
+    for at in taps:
+        state.tap(float(at))
+    delay = state.measure()
+    return {
+        "counted": state.counted,
+        "delay_ms": None if delay is None else round(delay * 1000),
+    }
 
 
 class _SystemClock:
@@ -79,6 +105,9 @@ class Session:
         self._progress = Progress(folder)
         self._score: Score | None = None
         self._running = False
+        self._ears = Segmenter()
+        self._singing: int | None = None
+        """The note the microphone hears, not yet ended."""
 
     # What can be chosen ---------------------------------------------------------------------
 
@@ -108,7 +137,8 @@ class Session:
 
         ``options``: ``staves`` (numbers), ``mode`` (``wait`` or ``tempo``), ``hear_part``,
         ``octave_free``, ``delay_ms``, ``percent`` (of the written tempo), ``count_in`` (bars),
-        and ``loop``: null or ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``.
+        ``reference`` (A4 in hertz, to name what the microphone hears), and ``loop``: null or
+        ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``.
         """
         self._running = False
         self._practice.stop()
@@ -123,6 +153,8 @@ class Session:
         if loop and region is not None and loop.get("slower"):
             ramp = Ramp(int(loop["start"]), int(loop["step"]))
         player.set_loop(region, ramp)
+        self._ears = Segmenter(reference=float(options.get("reference", DEFAULT_REFERENCE)))
+        self._singing = None
         self._practice.start(
             PracticeOptions(
                 frozenset(int(number) for number in options["staves"]),
@@ -135,15 +167,22 @@ class Session:
         self._running = True
         return self._state([], with_marks=True)
 
-    def tick(self, played: Sequence[Sequence[float]]) -> dict[str, Any]:
-        """Judge the keys pressed since the last tick and move the music on.
+    def tick(
+        self, played: Sequence[Sequence[float]], frames: Sequence[Sequence[float]] = ()
+    ) -> dict[str, Any]:
+        """Judge what was played since the last tick and move the music on.
 
-        ``played`` rows are ``[pitch, velocity, age]``: velocity 0 releases the key, and age is
-        how many seconds ago it happened.
+        ``played`` rows are keys, ``[pitch, velocity, age]``: velocity 0 releases the key, and
+        age is how many seconds ago it happened. ``frames`` are what the microphone heard,
+        ``[age, frequency, level]`` in time order, with frequency 0 for no pitch.
         """
         now = self._player.now()
         for pitch, velocity, age in played:
             self._practice.note(int(pitch), int(velocity), now - float(age))
+        if frames:
+            self._hear(
+                [PitchFrame(now - age, hertz or None, level) for age, hertz, level in frames]
+            )
         self._player.tick()
         judged = self._practice.tick()
         ended = self._running and not self._practice.active
@@ -163,6 +202,25 @@ class Session:
         if self._running:
             self.stop()
         self._practice = Practice(self._player)
+
+    def _hear(self, frames: Sequence[PitchFrame]) -> None:
+        """Play the notes found in the microphone's frames.
+
+        A microphone tells only where notes
+        begin, so a note ends when the next one begins, or when the sound falls quiet.
+        """
+        notes = self._ears.feed(frames)
+        for note in notes:
+            self._release(note.time)
+            self._practice.note(note.pitch, HEARD_VELOCITY, note.time)
+            self._singing = note.pitch
+        if not notes and frames[-1].frequency is None:
+            self._release(None)
+
+    def _release(self, at: float | None) -> None:
+        if self._singing is not None:
+            self._practice.note(self._singing, 0, at)
+            self._singing = None
 
     def _record(self) -> None:
         self._running = False
