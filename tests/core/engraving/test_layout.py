@@ -200,6 +200,28 @@ def test_tuplet_bracket_omitted_when_single_unbroken_beam_spans_tuplet():
     assert bracket_lines == []
 
 
+def test_a_hidden_tuplet_number_and_bracket_are_not_drawn():
+    from euterpes.core.engraving.primitives import Glyph
+
+    score = parse(
+        r"""{ \override TupletNumber.stencil = ##f
+        \override TupletBracket.stencil = ##f
+        \tuplet 3/2 { c8 d8 e8 } }"""
+    ).score
+    assert all(
+        not tuplet.number and not tuplet.bracket
+        for event in score.events()
+        for tuplet in event.tuplets
+    )
+    layout = layout_score(score, LayoutOptions(width=40, title=False))
+    assert not [
+        item
+        for system in layout.systems
+        for item in system.items
+        if isinstance(item, Glyph) and item.name.startswith("tuplet")
+    ]
+
+
 def test_tuplet_bracket_drawn_when_beam_is_broken_or_unbeamed():
     """EN2: A tuplet bracket is drawn when beams are broken or notes are unbeamed."""
     from euterpes.core.engraving.primitives import Glyph, Line

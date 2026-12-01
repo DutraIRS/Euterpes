@@ -34,6 +34,19 @@ def test_a_slur_sits_on_the_head_side_opposite_the_stems():
     assert arc.control1[1] > max(head.y for head in heads)  # stems up: the slur is below
 
 
+def test_a_slur_keeps_its_endpoints_when_the_voice_changes_staff():
+    text = r"""
+    \new PianoStaff <<
+      \new Staff = "upper" {
+        \change Staff = "lower" c'4(
+        \change Staff = "upper" d'2.)
+      }
+      \new Staff = "lower" { s1 }
+    >>
+    """
+    assert len([item for item in _items(text) if isinstance(item, Curve)]) == 1
+
+
 def test_nested_slurs_make_two_curves_and_a_slur_over_a_line_break_two_halves():
     nested = _items(r"{ c'4( d'( e' f') g') }")
     assert sum(isinstance(i, Curve) for i in nested) == 2
@@ -53,6 +66,31 @@ def test_articulations_fermata_trill_and_dynamics_are_drawn():
         "dynamicPP",
     ):
         assert wanted in names
+
+
+def test_a_dynamic_written_as_markup_uses_dynamic_glyphs_not_letters():
+    score = parse(r"{ c'1_\markup { \dynamic sfff } }").score
+    event = next(score.events())
+    assert event.dynamic == "sfff"
+    assert event.texts == ()
+    names = _glyphs(_items(r"{ c'1_\markup { \dynamic sfff } }"))
+    assert "dynamicSforzando1" in names
+    assert "dynamicFF" in names
+
+
+def test_unison_heads_shared_by_two_voices_are_not_drawn_twice():
+    items = _items(r"<< { c'8 } \\ { c'8 } >>")
+    heads = [item for item in items if isinstance(item, Glyph) and "notehead" in item.name]
+    assert len(heads) == 1
+
+
+def test_a_standalone_fermata_rehearsal_mark_is_applied_at_the_end_of_its_staff():
+    score = parse(r'{ c\'1 \mark \markup { \musicglyph "scripts.ufermata" } }').score
+    event = next(score.events())
+    assert "fermata" in event.articulations
+    assert "fermataAbove" in _glyphs(
+        _items(r'{ c\'1 \mark \markup { \musicglyph "scripts.ufermata" } }')
+    )
 
 
 def test_articulations_go_above_when_the_stem_points_down():
@@ -293,3 +331,28 @@ def test_an_accent_still_stands_clear_of_the_staff():
     system = layout.systems[0]
     accent = next(i for i in system.items if isinstance(i, Glyph) and "Accent" in i.name)
     assert not system.staff_tops[0] < accent.y < system.staff_tops[0] + 4
+
+
+def test_voices_a_semitone_spelled_two_ways_keep_both_heads():
+    items = _items(r"<< { cis''4 } " + "\\" * 2 + " { des''4 } >>")
+    assert sum(isinstance(i, Glyph) and "notehead" in i.name for i in items) == 2
+
+
+def test_the_words_of_a_mark_stand_over_the_note_that_follows():
+    score = parse(r"{ \mark " + '"A"' + r" c4 d e f | \mark " + '"B"' + r" g1 }").score
+    marked = {e.onset: [t.text for t in e.texts] for e in score.events() if e.texts}
+    assert marked == {0: ["A"], 1: ["B"]}
+
+
+def test_once_hides_the_number_of_the_next_tuplet_only():
+    score = parse(
+        r"""{ \once \override TupletNumber.stencil = ##f
+        \tuplet 3/2 { c8 d e } \tuplet 3/2 { c8 d e } }"""
+    ).score
+    assert [e.tuplets[0].number for e in score.events() if e.tuplets] == [False] * 3 + [True] * 3
+
+
+def test_the_words_beside_a_dynamic_in_markup_stay():
+    event = next(parse(r"{ c'1_\markup { \dynamic fff \italic pesante } }").score.events())
+    assert event.dynamic == "fff"
+    assert [mark.text for mark in event.texts] == ["pesante"]

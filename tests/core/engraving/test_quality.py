@@ -140,6 +140,30 @@ def test_dynamics_clear_the_note_heads(piece):
                 )
 
 
+def test_note_heads_of_different_events_do_not_overlap(piece):
+    """Unisons in simultaneous voices share a head instead of drawing the ink twice."""
+    from euterpes.core.engraving import metrics
+    from euterpes.core.engraving.primitives import Glyph
+
+    _score, layout, _timeline = piece
+    for system in layout.systems:
+        heads = [
+            (item.event_id, metrics.box(item.name).moved(item.x, item.y))
+            for item in system.items
+            if isinstance(item, Glyph) and item.name.startswith("notehead")
+        ]
+        for index, (first_id, first) in enumerate(heads):
+            for second_id, second in heads[index + 1 :]:
+                if first_id == second_id:
+                    continue
+                across = first.right > second.left and first.left < second.right
+                assert not (across and first.bottom > second.top and first.top < second.bottom), (
+                    system.index,
+                    first_id,
+                    second_id,
+                )
+
+
 def test_constant_speed_is_one_speed_between_tempo_changes(piece):
     """The cursor never speeds up or slows down between lines (PL2: bar 14 fast, 15 slow).
 

@@ -33,6 +33,7 @@ from euterpes.core.model import Event, EventKind, Score, grace_slurs
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
+_STEEP_BOW = 0.35  # how much deeper a slur bows for each space between the heights of its ends
 """How far a slur's ends stand from the heads they join, in staff spaces."""
 LEFT_MARGIN = 1.0
 GROUP_MARGIN = 2.2
@@ -740,12 +741,17 @@ def _slurs(analysis: Analysis, drawn: list[Drawn]) -> None:
         for (event_id, _note), head in lines.heads.items():
             where.setdefault(event_id, (number, []))[1].append(head)
     voices: dict[int, list[Event]] = {}
+    staff_of: dict[int, int] = {}
     for item in analysis.placed:  # grace notes too: a slur may start or end on one
-        voices.setdefault(id(item.voice), []).append(item.event)
+        voice_id = item.event.slur_voice or id(item.voice)
+        voices.setdefault(voice_id, []).append(item.event)
+        staff_of[item.event.id] = item.staff.number
     for events in voices.values():
+        events.sort(key=lambda event: (event.onset, event.id))
         for start, end in _slur_ends(events, where):
             if start in where:
-                _slur(analysis, drawn, where[start], where[end], (start, end))
+                across = staff_of[start] != staff_of[end]
+                _slur(analysis, drawn, where[start], where[end], (start, end), across)
     _grace_slurs(analysis, drawn, where)
 
 
@@ -776,8 +782,12 @@ def _slur(
     source: tuple[int, list[Head]],
     landing: tuple[int, list[Head]],
     ids: tuple[int, int],
+    across: bool = False,
 ) -> None:
-    """One slur, from the heads of one event to those of another; ``ids`` are theirs."""
+    """One slur, from the heads of one event to those of another; ``ids`` are theirs.
+
+    ``across`` two staves, each end stands at its own note and the arc slants between them.
+    """
     (first_line, starts), (last_line, ends) = source, landing
     event_id, last_id = ids
     below = starts[0].below
@@ -789,9 +799,12 @@ def _slur(
     if not below:  # a slur above its notes starts and ends above their fingerings
         start_y = _above_fingers(drawn[first_line], event_id, start_y)
         end_y = _above_fingers(drawn[last_line], last_id, end_y)
-    y = pick(start_y, end_y)
+    if across and end.y < start.y:  # rising to the other staff, it bows under the notes
+        below, start_y, end_y = True, start.y, end.y
     if first_line == last_line:
-        drawn[first_line].items.append(_arc(centre_start, centre_end, y, below, event_id))
+        left_y, right_y = (start_y, end_y) if across else (pick(start_y, end_y),) * 2
+        arc = _arc(centre_start, centre_end, left_y, below, event_id, right_y)
+        drawn[first_line].items.append(arc)
         return
     stops = drawn[first_line].stops
     edge = stops[-1][1] + 0.6 if stops else centre_start + 3.0
@@ -805,15 +818,34 @@ def _above_fingers(line: Drawn, event_id: int, y: float) -> float:
     return y if top is None else min(y, top + _ARC_GAP - 0.3)
 
 
-def _arc(left: float, right: float, y: float, below: bool, event_id: int) -> Curve:
-    """A slur from ``left`` to ``right``: higher the longer it is, clear of the heads."""
+def _arc(
+    left: float,
+    right: float,
+    y: float,
+    below: bool,
+    event_id: int,
+    end_y: float | None = None,
+) -> Curve:
+    """A slur from ``left`` to ``right``: higher the longer it is, clear of the heads.
+
+    ``end_y`` is the height of the note it ends on, where that differs from where it starts.
+    """
     side = 1.0 if below else -1.0
     base = y + side * _ARC_GAP
+    last = base if end_y is None else end_y + side * _ARC_GAP
     height = min(0.7 + 0.08 * max(right - left, 0.0), 2.4)
+    height += min(_STEEP_BOW * abs(last - base), 3.0)  # a steep slur bows deeper, off the notes
     third = (right - left) / 3
-    lift = base + side * height
+    slope = (last - base) / 3
+    first_lift = base + slope + side * height
+    last_lift = last - slope + side * height
     return Curve(
-        (left, base), (left + third, lift), (right - third, lift), (right, base), _TIE, event_id
+        (left, base),
+        (left + third, first_lift),
+        (right - third, last_lift),
+        (right, last),
+        _TIE,
+        event_id,
     )
 
 

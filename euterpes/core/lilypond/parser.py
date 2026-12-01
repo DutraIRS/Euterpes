@@ -21,7 +21,7 @@ from fractions import Fraction
 from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
-from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, url_of
+from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquoted, url_of
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
@@ -31,6 +31,7 @@ from euterpes.core.lilypond.syntax import (
     ContextNode,
     GraceNode,
     KeyNode,
+    MarkNode,
     ModeNode,
     Node,
     NoteNode,
@@ -50,6 +51,7 @@ from euterpes.core.lilypond.syntax import (
     TransposeNode,
     TranspositionNode,
     TupletNode,
+    TupletStyleNode,
     VoiceNumberNode,
 )
 from euterpes.core.lilypond.token_reader import ParsedFile
@@ -60,6 +62,7 @@ from euterpes.core.model import (
     EventKind,
     Paragraph,
     Span,
+    TextMark,
     TimeSignature,
 )
 from euterpes.core.text import N_
@@ -576,8 +579,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return self._grace(base in SLASHED_GRACES, base in SLURRED_GRACES)
         if base == "ottava":
             return self._ottava()
-        self._other_command(name)
-        return None
+        if base == "mark":
+            return self._standalone_mark()
+        return self._other_command(name)
 
     def _joined_command(self) -> str:
         r"""The name of the command ahead, its hyphenated parts joined: ``euterpes-note``."""
@@ -606,13 +610,26 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._take()
             end = word.end
 
-    def _other_command(self, name: str) -> None:
+    def _other_command(self, name: str) -> Node | None:
         token = self._peek()
         assert token is not None
         start = token.start
+        before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
+        once = getattr(next(before, None), "text", "") == "\\once"
         self._take_command()
         if name in LAYOUT_ONLY:
-            return
+            return None
+        if name in ("override", "revert"):
+            argument = self._index
+            self._skip_path_and_value(assigns=name == "override", command=name)
+            written = "".join(token.text for token in self._tokens[argument : self._index])
+            shown = not written.endswith("##f")
+            if "TupletNumber.stencil" in written:
+                return TupletStyleNode(self._end(start), number=shown, once=once)
+            if "TupletBracket.stencil" in written:
+                return TupletStyleNode(self._end(start), bracket=shown, once=once)
+            self._kept(name, start)
+            return None
         if self._skip_arguments(name):
             self._kept(name, start)
         elif name == "\\":
@@ -622,6 +639,32 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         else:
             message = N_("Unknown command \\{name}, read as taking no arguments")
             self._report(Severity.INFO, message, self._end(start), name=name)
+        return None
+
+    def _standalone_mark(self) -> MarkNode | None:
+        r"""Read ``\mark`` as a fermata glyph or words at the current position."""
+        start = self._take().start
+        if self._at_command("markup"):
+            self._take()
+            glyph = self._markup_command_string("musicglyph")
+            if glyph in ("scripts.ufermata", "scripts.dfermata"):
+                self._skip_markup()
+                return MarkNode(self._end(start), articulations=("fermata",))
+            found = self._markup_words()
+            if found is None:
+                self._kept("mark", start)
+                return None
+            words, italic, bold, boxed = found
+            return MarkNode(
+                self._end(start),
+                texts=(TextMark(words, italic=italic, bold=bold, boxed=boxed),),
+            )
+        token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
+        if token is None:
+            self._skip_argument()
+            self._kept("mark", start)
+            return None
+        return MarkNode(self._end(start), texts=(TextMark(unquoted(token.text)),))
 
     def _skip_arguments(self, name: str) -> bool:
         """Skip what a command that is only kept takes. False for a command not known."""

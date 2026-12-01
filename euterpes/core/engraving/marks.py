@@ -131,6 +131,40 @@ DYNAMICS = {
 }
 
 
+def dynamic_glyphs(name: str) -> tuple[str, ...]:
+    """The SMuFL glyphs that make one written dynamic."""
+    direct = DYNAMICS.get(name)
+    if direct is not None:
+        return (direct,)
+    if name.startswith("sf") and set(name[2:]) <= {"f"}:
+        forte = {"": (), "f": ("dynamicForte",), "ff": ("dynamicFF",), "fff": ("dynamicFFF",)}
+        return ("dynamicSforzando1", *forte.get(name[2:], ("dynamicFFF", "dynamicForte")))
+    if name and set(name) == {"p"}:
+        return ("dynamicPPP", "dynamicPP" if len(name) == 5 else "dynamicPiano")
+    if name and set(name) == {"f"}:
+        return ("dynamicFFF", "dynamicFF" if len(name) == 5 else "dynamicForte")
+    return ()
+
+
+def dynamic_width(name: str) -> float:
+    """The advance used by every glyph making one dynamic."""
+    return sum(metrics.advance(glyph) for glyph in dynamic_glyphs(name))
+
+
+def _dynamic_box(name: str) -> Box:
+    x = 0.0
+    boxes = []
+    for glyph in dynamic_glyphs(name):
+        boxes.append(metrics.box(glyph).moved(x, 0.0))
+        x += metrics.advance(glyph)
+    return Box(
+        min((box.left for box in boxes), default=0.0),
+        min((box.top for box in boxes), default=0.0),
+        max((box.right for box in boxes), default=0.0),
+        max((box.bottom for box in boxes), default=0.0),
+    )
+
+
 def tempo_words(mark: TempoMark) -> str:
     """A tempo mark as it reads: ``Allegro ♩ = 120``, the word or the number alone."""
     parts = [mark.text] if mark.text else []
@@ -215,7 +249,7 @@ class MarkDrawer:
 
     def _keep(self, event: Event, staff: int, centre: float, high: float, low: float) -> None:
         """Keep an event's dynamic, pedals and words for after every note of the line."""
-        if DYNAMICS.get(event.dynamic) is not None or event.pedal:
+        if dynamic_glyphs(event.dynamic) or event.pedal:
             self._dynamics.append((event, staff, centre, low))
         if event.texts:
             self._words.append((event, staff, centre, high, low))
@@ -292,15 +326,21 @@ class MarkDrawer:
         """
         pedalled: dict[int, list[tuple[Event, float, float]]] = {}
         for event, staff, centre, low in self._dynamics:
-            dynamic = DYNAMICS.get(event.dynamic)
-            if dynamic is not None:
-                box = metrics.box(dynamic)
+            dynamic = dynamic_glyphs(event.dynamic)
+            if dynamic:
+                box = _dynamic_box(event.dynamic)
+                pedal_low = low
                 low = self._clear_of_ink(centre - 0.6, centre + box.width, box, low)
-                self._canvas.add(Glyph(centre - 0.6, low, dynamic, 1.0, event.id))
-                self._canvas.free_line((staff, True), centre - 0.6, centre + 1.6)
+                x = centre - 0.6
+                for glyph in dynamic:
+                    self._canvas.add(Glyph(x, low, glyph, 1.0, event.id))
+                    x += metrics.advance(glyph)
+                self._canvas.free_line((staff, True), centre - 0.6, x)
             self._lows[event.id] = low
             if event.pedal:
-                pedalled.setdefault(staff, []).append((event, centre, low))
+                pedalled.setdefault(staff, []).append(
+                    (event, centre, pedal_low if dynamic else low)
+                )
         for staff, marked in pedalled.items():
             # The pedal signs of a line stand level: under whatever reaches lowest at any.
             box = metrics.box(PEDAL_GLYPHS["down"])

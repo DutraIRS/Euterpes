@@ -191,6 +191,8 @@ class BeamDrawer:
     def _tuplet(self, members: list[Placed], depth: int) -> None:
         tuplet = members[0].event.tuplets[depth]
         assert tuplet is not None
+        if not tuplet.number and not tuplet.bracket:
+            return
         notes = [item for item in members if item.event.kind is EventKind.NOTE]
         up = self._canvas.analysis.up[notes[0].event.id] if notes else True
         top = self._canvas.top(members[0].staff)
@@ -199,14 +201,16 @@ class BeamDrawer:
         y = min(known) - 0.6 if up else max(known) + 0.6 + 1.5
         y = min(y, top - 0.6) if up else max(y, top + 4 + 2.1)
         xs = [self._canvas.plan.centres[item.event.onset] for item in members]
-        digits = str(tuplet.numerator)
-        width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)
-        x = (min(xs) + max(xs)) / 2 - width / 2
-        y -= depth * 1.6 if up else -depth * 1.6
-        for digit in digits:
-            self._canvas.add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
-            x += metrics.advance(f"tuplet{digit}")
-        if not self._single_unbroken_beam(members):
+        if tuplet.number:
+            digits = str(tuplet.numerator)
+            width = sum(metrics.advance(f"tuplet{digit}") for digit in digits)
+            x = (min(xs) + max(xs)) / 2 - width / 2
+            y -= depth * 1.6 if up else -depth * 1.6
+            for digit in digits:
+                self._canvas.add(Glyph(x, y, f"tuplet{digit}", event_id=members[0].event.id))
+                x += metrics.advance(f"tuplet{digit}")
+        # A bracket over a single note, the rest of its group on another staff, says nothing.
+        if tuplet.bracket and len(members) > 1 and not self._single_unbroken_beam(members):
             self._tuplet_bracket(min(xs) - 0.6, max(xs) + 0.6, y - 0.75, up)
 
     def _single_unbroken_beam(self, members: list[Placed]) -> bool:

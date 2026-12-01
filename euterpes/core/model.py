@@ -116,11 +116,15 @@ class Tuplet:
         id: Identifies the bracket within its score.
         numerator: The number printed over the bracket.
         denominator: How many notes of the same value the group replaces.
+        number: Whether LilyPond's ``TupletNumber.stencil`` allows the numeral.
+        bracket: Whether LilyPond's ``TupletBracket.stencil`` allows the bracket.
     """
 
     id: int
     numerator: int
     denominator: int
+    number: bool = True
+    bracket: bool = True
 
     @property
     def ratio(self) -> Fraction:
@@ -229,6 +233,8 @@ class Event:
     beam: BeamMark = BeamMark.AUTO
     slur_starts: int = 0
     slur_ends: int = 0
+    slur_voice: int = 0
+    """The logical voice's identity before notes move between staves."""
     articulations: tuple[str, ...] = ()
     dynamic: str = ""
     hairpin_start: str = ""

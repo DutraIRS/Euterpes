@@ -106,6 +106,25 @@ _LEDGER = metrics.default("legerLineThickness")
 _LEDGER_EXTENSION = metrics.default("legerLineExtension")
 
 
+_HeadKey = tuple[int, Fraction, str, int, Fraction]
+"""A place where a head can stand once: staff, time, shape, height and alteration."""
+
+_STRETCH = 4.0
+"""The width of the stretches heads are sorted into, wider than any head."""
+
+
+def _head_key(item: Placed, index: int) -> _HeadKey:
+    event = item.event
+    height = positions(event, item.staff)[index]  # an 8va line moves where it stands
+    alter = Fraction(event.notes[index].pitch.alter)
+    return (item.staff.number, event.onset, notehead(event.duration), height, alter)
+
+
+def _covers(first: Box, second: Box) -> bool:
+    across = first.right > second.left and first.left < second.right
+    return across and first.bottom > second.top and first.top < second.bottom
+
+
 class SystemDrawer:
     """Draws one line of music from its plan."""
 
@@ -124,6 +143,29 @@ class SystemDrawer:
         self._markings = MarkDrawer(self._canvas)
         self._beaming = BeamDrawer(self._canvas)
         self._spanning = SpanDrawer(self._canvas)
+        self._head_owners = self._shared_heads()
+        self._head_boxes: dict[int, list[Box]] = {}
+        """The note heads drawn so far, by the stretch of the line they stand in."""
+
+    def _shared_heads(self) -> dict[_HeadKey, int]:
+        """Which event draws each head that voices share: one with an accidental, if any."""
+        owners: dict[_HeadKey, int] = {}
+        marked: set[_HeadKey] = set()
+        for item in self._analysis.placed:
+            if item.event.kind is not EventKind.NOTE or item.event.grace:
+                continue
+            for index in range(len(item.event.notes)):
+                key = _head_key(item, index)
+                shown = (item.event.id, index) in self._analysis.shown
+                if key not in owners or (shown and key not in marked):
+                    owners[key] = item.event.id
+                    if shown:
+                        marked.add(key)
+        return owners
+
+    def _owns(self, item: Placed, index: int) -> bool:
+        """Whether this event draws that head: grace notes follow each other, sharing none."""
+        return item.event.grace or self._head_owners[_head_key(item, index)] == item.event.id
 
     def _staff_tops(self, stride: float) -> dict[int, float]:
         """Where each shown staff's top line is: a stride apart, more under verses of lyrics."""
@@ -367,32 +409,35 @@ class SystemDrawer:
         head = notehead(event.duration)
         width = metrics.box(head).width
         far = second_sides(places, up)
-        left = centre - width / 2
+        left = self._clear_head_left(item, centre, places, up)
         rights = []
         for index, (position, aside) in enumerate(zip(places, far, strict=True)):
             other_side = (width - STEM_THICKNESS) if up else -(width - STEM_THICKNESS)
             x = left + other_side if aside else left
             y = y_of(position, top)
-            self._add(Glyph(x, y, head, event_id=event.id, note=index))
+            if self._owns(item, index):
+                self._add(Glyph(x, y, head, event_id=event.id, note=index))
+                box = metrics.box(head).moved(x, y)
+                self._head_boxes.setdefault(int(x // _STRETCH), []).append(box)
+                for ledger in ledger_positions(position):
+                    line_y = y_of(ledger, top)
+                    self._add(
+                        Line(
+                            x - _LEDGER_EXTENSION,
+                            line_y,
+                            x + width + _LEDGER_EXTENSION,
+                            line_y,
+                            _LEDGER,
+                        )
+                    )
             self._canvas.record(event, metrics.box(head).moved(x, y), index)
             # Ties and slurs go opposite the stem; among several voices, on the stem's side,
             # each voice's out of the others' way, as LilyPond's \voiceOne to \voiceFour set.
             below = up if item.voice.number == 0 else not up
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below)
-            for ledger in ledger_positions(position):
-                line_y = y_of(ledger, top)
-                self._add(
-                    Line(
-                        x - _LEDGER_EXTENSION,
-                        line_y,
-                        x + width + _LEDGER_EXTENSION,
-                        line_y,
-                        _LEDGER,
-                    )
-                )
             rights.append(x + width)
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
-        reached = self._accidentals(event, places, edge, top)
+        reached = self._accidentals(item, event, places, edge, top)
         if "arpeggio" in event.articulations:
             self._arpeggio(event, places, reached - ARPEGGIO_GAP, top)
         self._dots(event, places, max(rights), top)
@@ -400,7 +445,29 @@ class SystemDrawer:
             self._beaming.stem(event, places, left, width, up, top)
         elif event.tremolo:
             self._beaming.whole_tremolo(event, centre, y_of(max(places), top))
-        self._markings.note(item, centre, up)
+        self._markings.note(item, left + width / 2, up)
+
+    def _clear_head_left(self, item: Placed, centre: float, places: list[int], up: bool) -> float:
+        """Where a note column starts: moved aside when a head would cover another."""
+        head = notehead(item.event.duration)
+        width = metrics.box(head).width
+        top = self._top(item.staff)
+        visible = [
+            y_of(position, top) for index, position in enumerate(places) if self._owns(item, index)
+        ]
+        side = 1.0 if up else -1.0
+        for offset in (0.0, side * (width + 0.1), -side * (width + 0.1)):
+            left = centre - width / 2 + offset
+            current = [metrics.box(head).moved(left, y) for y in visible]
+            stretch = int(left // _STRETCH)
+            near = [
+                box
+                for number in (stretch - 1, stretch, stretch + 1)
+                for box in self._head_boxes.get(number, ())
+            ]
+            if not any(_covers(a, b) for a in current for b in near):
+                return left
+        return centre - width / 2 + side * (width + 0.1)
 
     def _arpeggio(self, event: Event, places: list[int], x: float, top: float) -> None:
         """The wavy line before a chord that is played from its lowest note up."""
@@ -421,7 +488,9 @@ class SystemDrawer:
             )
             y, side = following, -side
 
-    def _accidentals(self, event: Event, places: list[int], edge: float, top: float) -> float:
+    def _accidentals(
+        self, item: Placed, event: Event, places: list[int], edge: float, top: float
+    ) -> float:
         """Accidentals left of the heads, in columns so that none overlap.
 
         Returns:
@@ -436,7 +505,7 @@ class SystemDrawer:
                 index,
             )
             for index in range(len(places))
-            if (event.id, index) in self._analysis.shown
+            if (event.id, index) in self._analysis.shown and self._owns(item, index)
         ]
         columns: list[list[int]] = []
         for position, alter, cautionary, index in sorted(shown, reverse=True):

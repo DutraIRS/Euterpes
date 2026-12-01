@@ -182,6 +182,48 @@ class MarkupReader(TokenReader):
             return None
         return text, "italic" in styles, "bold" in styles, "box" in styles
 
+    def _markup_command_string(self, command: str) -> str:
+        r"""The first string or word argument of one command in the markup ahead."""
+        start = self._index
+        depth = 0
+        opened = False
+        answer = ""
+        try:
+            while self._peek() is not None:
+                token = self._take()
+                if token.kind in (TokenKind.OPEN_BRACE, TokenKind.OPEN_SIMULTANEOUS):
+                    opened = True
+                depth += _MARKUP_DEPTH.get(token.kind, 0)
+                if (
+                    opened
+                    and depth <= 0
+                    and token.kind
+                    in (
+                        TokenKind.CLOSE_BRACE,
+                        TokenKind.CLOSE_SIMULTANEOUS,
+                    )
+                ):
+                    break
+                if token.kind is not TokenKind.COMMAND:
+                    if not opened and token.kind in (TokenKind.STRING, TokenKind.WORD):
+                        break
+                    continue
+                if self._markup_command(token) != command:
+                    continue
+                while (space := self._peek()) is not None and space.kind is TokenKind.SPACE:
+                    self._take()
+                argument = self._peek()
+                if argument is not None and argument.kind in (
+                    TokenKind.STRING,
+                    TokenKind.WORD,
+                ):
+                    answer = unquoted(self._take().text)
+                    break
+                break
+            return answer
+        finally:
+            self._index = start
+
     def _column_lines(self, first: int, end: int) -> list[tuple[str, bool, bool, bool]]:
         r"""The lines of a ``\column { "a" \italic "b" }`` markup, one per item; else none."""
         self._index = first

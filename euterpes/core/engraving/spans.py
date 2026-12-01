@@ -7,7 +7,7 @@ from fractions import Fraction
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed, positions
 from euterpes.core.engraving.canvas import TEXT_SIZE, THIN_LINE, Canvas, text_width
-from euterpes.core.engraving.marks import DYNAMICS
+from euterpes.core.engraving.marks import dynamic_glyphs, dynamic_width
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.engraving.primitives import Anchor, Glyph, Line, Text, TextStyle
 from euterpes.core.model import Event
@@ -62,9 +62,9 @@ class SpanDrawer:
             y = canvas.top(item.staff) + 4.0 + 2.2
             spread = HAIRPIN_HALF
             gap = 0.7
-            if event.dynamic in DYNAMICS:  # it starts after its dynamic
-                left += metrics.box(DYNAMICS[event.dynamic]).width - 0.2
-            if end is not None and end.dynamic in DYNAMICS:
+            if dynamic_glyphs(event.dynamic):  # it starts after its dynamic
+                left += dynamic_width(event.dynamic) - 0.2
+            if end is not None and dynamic_glyphs(end.dynamic):
                 gap = 1.2
             right = max(right, left + gap + 1.0)
             y = self._clearest(left, right - gap, spread, y)

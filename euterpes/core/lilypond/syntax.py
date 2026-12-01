@@ -120,6 +120,24 @@ class Node:
 
 
 @dataclass(frozen=True, slots=True)
+class MarkNode(Node):
+    r"""A standalone ``\mark`` at the current position."""
+
+    articulations: tuple[str, ...] = ()
+    texts: tuple[TextMark, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TupletStyleNode(Node):
+    r"""A ``TupletNumber`` or ``TupletBracket`` stencil setting."""
+
+    number: bool | None = None
+    bracket: bool | None = None
+    once: bool = False
+    r"""Whether it was written after ``\once``: for the next tuplet only."""
+
+
+@dataclass(frozen=True, slots=True)
 class NoteNode(Node):
     r"""A note, a chord or a pitched rest.
 

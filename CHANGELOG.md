@@ -117,6 +117,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **More of the library pieces drawn as printed**: fermatas written with `\mark`; slurs that
+  cross to the other staff; dynamics written as markup, "sfff" included, drawn as signs;
+  triplet numbers and brackets a score hides; one head where two voices share a note; words of `\mark` over the note that
+  follows.
 - **A memory leak**: every Options, Titles, Transpose or other small window stayed in memory
   after closing, several megabytes for each visit to Options.
 - **Less processor use while idle**: the window looks for news twenty times a second instead

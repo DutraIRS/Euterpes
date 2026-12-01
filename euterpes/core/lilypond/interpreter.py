@@ -29,6 +29,7 @@ from euterpes.core.lilypond.syntax import (
     KeyNode,
     LyricsNode,
     LyricToken,
+    MarkNode,
     ModeNode,
     Node,
     NoteNode,
@@ -49,6 +50,7 @@ from euterpes.core.lilypond.syntax import (
     TransposeNode,
     TranspositionNode,
     TupletNode,
+    TupletStyleNode,
     VoiceNumberNode,
 )
 from euterpes.core.lilypond.token_reader import ParsedFile
@@ -72,6 +74,7 @@ from euterpes.core.model import (
     StaffGroup,
     Syllable,
     TempoMark,
+    TextMark,
     TimeChange,
     TimeSignature,
     Tuplet,
@@ -130,7 +133,11 @@ class _Voice:
         self.stem = 0
         r"""The stem direction asked for by ``\stemUp`` or ``\stemDown``; 0 when free."""
         self.ottava = 0
+        self.tuplet_number = True
+        self.tuplet_bracket = True
         r"""The octaves ``\ottava`` prints the notes lower (1 is 8va); 0 as they sound."""
+        self.next_tuplet: dict[str, bool] = {}
+        r"""What ``\once`` asks of the next tuplet only."""
         self._lanes: dict[int, list[list[Event]]] = {}
 
     def add(self, event: Event) -> bool:
@@ -200,6 +207,8 @@ class _Staff:
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
         self.default = _Voice("")
+        self.waiting: list[tuple[Fraction, tuple[TextMark, ...]]] = []
+        r"""The words of ``\mark`` and where they stand, for the next note from there on."""
         self.voices: list[_Voice] = [self.default]
         self._named: dict[str, _Voice] = {}
 
@@ -223,6 +232,45 @@ class _Staff:
     def named(self, name: str) -> _Voice | None:
         """The voice of this name on this staff, or None."""
         return self._named.get(name)
+
+    def take_waiting(self, onset: Fraction) -> tuple[TextMark, ...]:
+        """The words waiting for a note that starts here or later, which now has them."""
+        due = tuple(text for place, texts in self.waiting if place <= onset for text in texts)
+        self.waiting = [(place, texts) for place, texts in self.waiting if place > onset]
+        return due
+
+    def place_waiting(self) -> None:
+        r"""Words of a ``\mark`` with no note after it go on the last note."""
+        for place, texts in self.waiting:
+            self.mark_last(texts=texts, position=place)
+        self.waiting = []
+
+    def mark_last(
+        self,
+        position: Fraction,
+        articulations: tuple[str, ...] = (),
+        texts: tuple[TextMark, ...] = (),
+    ) -> bool:
+        """Add a mark to the final note ending by a position."""
+        candidates = [
+            (event.end, event.onset, voice, lanes, index, event)
+            for voice in self.voices
+            for voice_lanes in voice._lanes.values()
+            for lanes in voice_lanes
+            for index, event in enumerate(lanes)
+            if event.kind is EventKind.NOTE and event.end <= position
+        ]
+        if not candidates:
+            return False
+        _end, _onset, _voice, lanes, index, event = max(
+            candidates, key=lambda item: (item[0] == position, item[0], item[1])
+        )
+        lanes[index] = replace(
+            event,
+            articulations=event.articulations + articulations,
+            texts=event.texts + texts,
+        )
+        return True
 
     def build(self, number: int) -> Staff:
         """The model staff, numbered as it will appear in the score."""
@@ -441,11 +489,41 @@ class _Interpreter:
         return self._walk(node.body, inner, position) if node.body else position
 
     def _tuplet(self, node: TupletNode, where: _Where, position: Fraction) -> Fraction:
-        tuplet = Tuplet(self._next_tuplet, node.numerator, node.denominator)
+        home = self._home_voice(where)
+        once, home.next_tuplet = home.next_tuplet, {}
+        tuplet = Tuplet(
+            self._next_tuplet,
+            node.numerator,
+            node.denominator,
+            once.get("number", home.tuplet_number),
+            once.get("bracket", home.tuplet_bracket),
+        )
         self._next_tuplet += 1
         scale = where.scale * tuplet.ratio
         inner = replace(where, tuplets=(*where.tuplets, tuplet), scale=scale)
         return self._walk(node.body, inner, position) if node.body else position
+
+    def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
+        home = self._home_voice(where)
+        asked = {"number": node.number, "bracket": node.bracket}
+        for name, shown in asked.items():
+            if shown is None:
+                continue
+            if node.once:
+                home.next_tuplet[name] = shown
+            elif name == "number":
+                home.tuplet_number = shown
+            else:
+                home.tuplet_bracket = shown
+        return position
+
+    def _mark(self, node: MarkNode, where: _Where, position: Fraction) -> Fraction:
+        staff = self._staff_for(where)
+        if node.articulations:  # a sign over the last note's end, such as a closing fermata
+            staff.mark_last(position, articulations=node.articulations)
+        if node.texts:  # words stand where they are written: over what comes next
+            staff.waiting.append((position, node.texts))
+        return position
 
     def _grace(self, node: GraceNode, where: _Where, position: Fraction) -> Fraction:
         if node.body is not None:
@@ -568,6 +646,7 @@ class _Interpreter:
             beam=marks.beam,
             slur_starts=marks.slur_starts,
             slur_ends=marks.slur_ends,
+            slur_voice=id(self._home_voice(where)),
             articulations=marks.articulations,
             dynamic=marks.dynamic,
             hairpin_start=marks.hairpin_start,
@@ -586,6 +665,9 @@ class _Interpreter:
 
     def _add(self, event: Event, where: _Where, syntax: NoteSyntax) -> None:
         voice = self._voice_for(where)
+        staff = self._staff_for(where)
+        if staff.waiting and event.kind is not EventKind.SKIP and not event.grace:
+            event = replace(event, texts=event.texts + staff.take_waiting(event.onset))
         if voice.add(event):
             self._syntax[event.id] = syntax
         self._last_voice = voice
@@ -679,6 +761,8 @@ class _Interpreter:
 
     def _assemble(self, header: dict[str, str]) -> Score:
         staves = [staff for staff in self._staves if not (staff.implicit and staff.empty)]
+        for context in staves:
+            context.place_waiting()
         built = [
             replace(
                 staff,
@@ -835,6 +919,8 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TransposeNode: _Interpreter._transpose,
     RepeatNode: _Interpreter._repeat,
     TupletNode: _Interpreter._tuplet,
+    TupletStyleNode: _Interpreter._tuplet_style,
+    MarkNode: _Interpreter._mark,
     GraceNode: _Interpreter._grace,
     TimeNode: _Interpreter._time,
     KeyNode: _Interpreter._key,

@@ -13,7 +13,7 @@ from euterpes.core.text import N_
 
 DYNAMICS = frozenset(
     {"ppppp", "pppp", "ppp", "pp", "p", "mp", "mf", "f", "ff", "fff", "ffff", "fffff"}
-    | {"fp", "sf", "sff", "sp", "spp", "sfz", "rfz", "fz", "sfp"}
+    | {"fp", "sf", "sff", "sfff", "sffff", "sfffff", "sp", "spp", "sfz", "rfz", "fz", "sfp"}
 )
 ARTICULATIONS = frozenset(
     {"staccato", "staccatissimo", "accent", "marcato", "tenuto", "portato", "fermata"}
@@ -272,9 +272,13 @@ class MarkReader(MarkupReader):
         """A command after ``-``, ``^`` or ``_``: a markup, a kept text or a mark."""
         if name == "markup":
             self._take()
+            dynamic = self._markup_command_string("dynamic")
             found = self._markup_words()
-            if found is not None:
-                words, italic, bold, boxed = found
+            words, italic, bold, boxed = found or ("", False, False, False)
+            if dynamic in DYNAMICS:  # drawn as the sign, with any words beside it kept
+                collected.louder(dynamic)
+                words = words.replace(dynamic, "", 1).strip()
+            if words:
                 collected.texts.append(TextMark(words, below, italic, bold, boxed))
         elif name in self._variables:
             self._take()  # a text kept in a variable, such as  ^\pedalMark
