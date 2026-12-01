@@ -12,6 +12,7 @@ One score is open at a time; its parsed form and its timeline are kept here betw
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import tempfile
 from collections.abc import Callable, Collection, Iterator, Sequence
@@ -51,7 +52,8 @@ from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.engraving.svg import write_svg
 from euterpes.core.exporters import write_musicxml
-from euterpes.core.instruments import INSTRUMENTS, by_name
+from euterpes.core.importers.writing import write_score
+from euterpes.core.instruments import INSTRUMENTS, by_name, out_of_range_notes
 from euterpes.core.library import (
     LibraryNode,
     LibraryPiece,
@@ -63,11 +65,21 @@ from euterpes.core.library import (
 )
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
-from euterpes.core.lilypond.editing import insert_staff, note_language, staff_text
-from euterpes.core.lilypond.instrument_edits import assign_instrument
+from euterpes.core.lilypond.editing import (
+    insert_staff,
+    move_staff,
+    note_language,
+    part_text,
+    staff_text,
+)
+from euterpes.core.lilypond.instrument_edits import assign_instrument, rename_staff
+from euterpes.core.lilypond.note_edits import EditError
+from euterpes.core.lilypond.note_edits import transpose as transpose_notes
 from euterpes.core.metronome import TapTempo, clicks, marking
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score, Section
+from euterpes.core.parts import extract_part
+from euterpes.core.pitch import Interval
 from euterpes.core.playback import PlayedNote, performance
 from euterpes.core.practice import Verdict
 from euterpes.core.symbols import GROUPS, KEYS
@@ -1130,6 +1142,17 @@ def instruments() -> str:
             "number": staff.number,
             "label": staff.instrument or staff.name or f"Staff {staff.number + 1}",
             "instrument": staff.instrument,
+            "range": (
+                None
+                if not (instrument := next(
+                    (item for item in INSTRUMENTS if item.name == staff.instrument), None
+                ))
+                else {
+                    "lowest": str(instrument.lowest),
+                    "highest": str(instrument.highest),
+                    "out": len(out_of_range_notes(staff, instrument)),
+                }
+            ),
         }
         for staff in _current().score.staves
     ]
@@ -1154,6 +1177,68 @@ def change_instrument(staff: int, name: str) -> str:
         refusal = "That staff's instrument cannot be changed safely in this text."
         return _edited(opened, opened.text, refusal)
     return _edited(opened, change.apply(opened.text), f"The staff now plays the {name}.")
+
+
+def rename_instrument(staff: int, name: str) -> str:
+    """Set the displayed title of a staff without changing its music or instrument."""
+    opened = _current()
+    change = rename_staff(opened.text, staff, len(opened.score.staves), name.strip())
+    if change is None:
+        return _edited(opened, opened.text, "That staff could not be renamed safely.")
+    return _edited(opened, change.apply(opened.text), f"Named the staff {name.strip()}.")
+
+
+def move_instrument(staff: int, step: int) -> str:
+    """Move one staff up or down in the score."""
+    opened = _current()
+    change = move_staff(opened.text, staff, step, len(opened.score.staves))
+    if change is None:
+        return _edited(opened, opened.text, "That staff cannot move.")
+    return _edited(opened, change.apply(opened.text), "Moved the staff.")
+
+
+def extract_instrument_part(staff: int) -> str:
+    """Return one staff as standalone LilyPond text."""
+    opened = _current()
+    cut = part_text(opened.text, staff, len(opened.score.staves))
+    if cut is not None:
+        return json.dumps({"error": "", "text": cut})
+    try:
+        return json.dumps({"error": "", "text": write_score(extract_part(opened.score, staff))})
+    except ValueError as error:
+        return json.dumps({"error": str(error), "text": ""})
+
+
+def transpose_score(interval: str) -> str:
+    """Transpose the open score by a written interval."""
+    opened = _current()
+    try:
+        change = transpose_notes(parse(opened.text), _parse_interval(interval))
+    except (ValueError, KeyError, EditError) as error:
+        return json.dumps({"error": str(error)})
+    return _edited(opened, change.apply(opened.text), "Transposed the score.")
+
+
+def _parse_interval(written: str) -> Interval:
+    """Read the compact interval form used by the desktop transpose dialog."""
+    qualities = {"P": 0, "M": 0, "m": -1, "A": 1, "d": -1}
+    spoken = written.strip()
+    for word, sign in (("up ", "+"), ("down ", "-")):
+        if spoken.lower().startswith(word):
+            spoken = sign + spoken[len(word) :].strip()
+    found = re.fullmatch(r"([+-]?)([PMmAd])(\d{1,2})", spoken)
+    if found is None:
+        raise ValueError(f"{written!r} is not an interval such as +M3, -P5 or m2")
+    sign, quality, number_text = found.groups()
+    number = int(number_text)
+    steps = number - 1
+    perfect = steps % 7 in {0, 3, 4}
+    if number < 1 or (quality in "Mm" and perfect) or (quality == "P" and not perfect):
+        raise ValueError(f"{written!r} is not a valid interval")
+    base = (0, 2, 4, 5, 7, 9, 11)[steps % 7] + 12 * (steps // 7)
+    shift = qualities[quality] + (-1 if quality == "d" and not perfect else 0)
+    direction = -1 if sign == "-" else 1
+    return Interval(direction * steps, direction * (base + shift))
 
 
 def _edited(opened: _Open, text: str, message: str) -> str:

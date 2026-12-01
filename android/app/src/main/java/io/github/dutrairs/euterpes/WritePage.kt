@@ -611,17 +611,56 @@ private fun MusicGlyph(glyph: String, colour: Color) {
 
 /**
  * The Instruments tab, as the desktop's, which took over the Composition page: add a staff for an
- * instrument or give a staff another. Extracting a part and transposing are still to come.
+ * instrument or give a staff another, rename and order staves, extract parts and transpose.
  */
 @Composable
 private fun InstrumentsTab(state: AppState) {
     Group(stringResource(R.string.group_instruments)) {
         AddInstrument(state)
         ChangeInstrument(state)
-        BigButton("export", twoLines(R.string.extract_part), {}, enabled = false)
+        RenameStaff(state)
+        ExtractPart(state)
     }
     Group(stringResource(R.string.group_transpose)) {
-        BigButton("transpose", stringResource(R.string.transpose), {}, enabled = false)
+        BigButton("transpose", stringResource(R.string.transpose), { state.asking = "transpose" })
+    }
+}
+
+@Composable
+private fun RenameStaff(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BigButton("titles", twoLines(R.string.titles), {
+            state.loadInstruments()
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            for (staff in state.instruments?.staves.orEmpty()) {
+                MenuChoice(staff.label) {
+                    open = false
+                    state.askStaffName(staff.number)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtractPart(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BigButton("export", twoLines(R.string.extract_part), {
+            state.loadInstruments()
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            for (staff in state.instruments?.staves.orEmpty()) {
+                MenuChoice(staff.label) {
+                    open = false
+                    state.extractPart(staff.number)
+                }
+            }
+        }
     }
 }
 
@@ -670,6 +709,23 @@ private fun ChangeInstrument(state: AppState) {
             } else if (staff == null) {
                 for (each in choices.staves) MenuChoice("${each.label} ›") { picked = each }
             } else {
+                staff.range?.let { range ->
+                    MenuChoice(
+                        "${range.lowest}–${range.highest}" +
+                            if (range.outOfRange == 0) "" else " (${range.outOfRange} out of range)",
+                        enabled = false,
+                    ) {}
+                }
+                if (choices.staves.size > 1) {
+                    MenuChoice(stringResource(R.string.semitone_up)) {
+                        state.moveStaff(staff.number, -1)
+                        open = false
+                    }
+                    MenuChoice(stringResource(R.string.semitone_down)) {
+                        state.moveStaff(staff.number, 1)
+                        open = false
+                    }
+                }
                 for (name in choices.names) {
                     MenuChoice(name, chosen = name == staff.instrument) {
                         open = false

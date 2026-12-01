@@ -929,6 +929,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A command that needs words, a number or a choice first: its dialog is open. */
     var asking by mutableStateOf<String?>(null)
+    var namingStaff by mutableStateOf<Int?>(null)
     private val undone = ArrayDeque<String>()
     private val redone = ArrayDeque<String>()
     var canUndo by mutableStateOf(false)
@@ -958,6 +959,48 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     fun changeInstrument(staff: Int, name: String) {
         change { Core.call("change_instrument", staff, name) }
+    }
+
+    fun renameStaff(staff: Int, name: String) {
+        change { Core.call("rename_instrument", staff, name) }
+    }
+
+    fun askStaffName(staff: Int) {
+        namingStaff = staff
+        asking = "staff title"
+    }
+
+    fun moveStaff(staff: Int, step: Int) {
+        change { Core.call("move_instrument", staff, step) }
+    }
+
+    fun transpose(interval: String) {
+        scope.launch {
+            val json = guarded { Core.call("transpose_score", interval) } ?: return@launch
+            val result = JSONObject(json)
+            val error = result.optString("error")
+            if (error.isNotEmpty()) {
+                flash(error)
+                return@launch
+            }
+            change { json }
+        }
+    }
+
+    fun extractPart(staff: Int) {
+        scope.launch {
+            val result = guarded { JSONObject(Core.call("extract_instrument_part", staff)) } ?: return@launch
+            val error = result.optString("error")
+            if (error.isNotEmpty()) {
+                flash(error)
+                return@launch
+            }
+            val name = instruments?.staves?.firstOrNull { it.number == staff }?.label
+                ?: context.getString(R.string.untitled)
+            writeFile("$name.ly", "text/x-lilypond") {
+                result.getString("text").toByteArray()
+            }
+        }
     }
 
     private suspend fun loadPalette() {
@@ -1712,7 +1755,14 @@ class WordEntry(val kind: String, val text: String)
 class Losing(val kind: ExportKind, val lost: List<String>)
 
 /** A staff of the score: its number, how it is called, and its instrument if it names one. */
-class StaffInfo(val number: Int, val label: String, val instrument: String)
+class StaffInfo(
+    val number: Int,
+    val label: String,
+    val instrument: String,
+    val range: StaffRange?,
+)
+
+class StaffRange(val lowest: String, val highest: String, val outOfRange: Int)
 
 /** What the Instruments tab offers: every instrument's name, and the staves to give them to. */
 class InstrumentChoices(val names: List<String>, val staves: List<StaffInfo>) {
@@ -1725,7 +1775,19 @@ class InstrumentChoices(val names: List<String>, val staves: List<StaffInfo>) {
                 (0 until names.length()).map(names::getString),
                 (0 until staves.length()).map {
                     val staff = staves.getJSONObject(it)
-                    StaffInfo(staff.getInt("number"), staff.getString("label"), staff.getString("instrument"))
+                    val range = staff.optJSONObject("range")?.let {
+                        StaffRange(
+                            it.getString("lowest"),
+                            it.getString("highest"),
+                            it.getInt("out"),
+                        )
+                    }
+                    StaffInfo(
+                        staff.getInt("number"),
+                        staff.getString("label"),
+                        staff.getString("instrument"),
+                        range,
+                    )
                 },
             )
         }
