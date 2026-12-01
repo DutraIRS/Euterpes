@@ -7,13 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,11 +56,18 @@ fun RecordingsDialog(state: AppState) {
     val recordings = state.recordings
     if (!recordings.open) return
     val palette = colours
+    // A dialog's window starts under the status bar but is as tall as the screen: measured here,
+    // where the system's bars are known, its foot would otherwise lie under the navigation bar.
+    val density = LocalDensity.current
+    val bars = WindowInsets.safeDrawing
+    val room = LocalView.current.rootView.height - bars.getTop(density) - bars.getBottom(density)
     Dialog(
         onDismissRequest = recordings::close,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Column(Modifier.fillMaxSize().background(palette.window).safeDrawingPadding().padding(10.dp)) {
+        Column(
+            Modifier.fillMaxWidth().height(with(density) { room.toDp() }).background(palette.window).padding(10.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.recordings_title),
