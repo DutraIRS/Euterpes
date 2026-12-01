@@ -45,6 +45,13 @@ jobs:
           cp euterpes/resources/library_seed/petzold-minuet-in-g/petzold-minuet-in-g.pdf "$HOME/minuet.pdf"
           euterpes.cli convert "$HOME/minuet.pdf" -o "$HOME/minuet.ly"
           euterpes.cli check "$HOME/minuet.ly"
+      - name: Why the score could not be read
+        if: failure()
+        run: |
+          snap run --shell euterpes.cli -c \
+            '"$SNAP/lib/python3.12/site-packages/engines/audiveris/bin/Audiveris" -batch -export \
+             -output "$SNAP_USER_COMMON/why" -- "$HOME/minuet.pdf" 2>&1 | head -150' || true
+          sudo dmesg | grep -i 'apparmor="DENIED".*euterpes' | tail -20 || true
       - name: It finds its sound library
         run: |
           snap run --shell euterpes -c \
