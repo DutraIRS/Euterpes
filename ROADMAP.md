@@ -76,6 +76,7 @@ features wait for 1.0.
 7. ~~**Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
    needless repaints.~~
 8. **Release.**
+   - ~~Version 0.9.0, tagged `v0.9.0` (2026-12-01).~~
    - ~~Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
      migration.~~
 - **Stores.** The Snap Store (the name `euterpes` is registered); the Microsoft Store once the
