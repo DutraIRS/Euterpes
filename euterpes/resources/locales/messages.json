@@ -206,7 +206,7 @@
  "\\alternative must follow a \\repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:855"
+   "euterpes/core/lilypond/parser.py:856"
   ]
  },
  "\\change needs a staff and its name": {
@@ -224,7 +224,7 @@
  "\\key needs a pitch and a mode": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:946"
+   "euterpes/core/lilypond/parser.py:947"
   ]
  },
  "\\octaveCheck needs a pitch": {
@@ -242,31 +242,31 @@
  "\\partial needs a duration": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:986"
+   "euterpes/core/lilypond/parser.py:987"
   ]
  },
  "\\scaleDurations needs a fraction such as 2/3": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:895"
+   "euterpes/core/lilypond/parser.py:896"
   ]
  },
  "\\skip needs a duration": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:1005"
+   "euterpes/core/lilypond/parser.py:1006"
   ]
  },
  "\\time needs a fraction such as 3/4": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:923"
+   "euterpes/core/lilypond/parser.py:924"
   ]
  },
  "\\times needs a fraction such as 2/3": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:877"
+   "euterpes/core/lilypond/parser.py:878"
   ]
  },
  "\\transpose needs two pitches": {
@@ -278,7 +278,7 @@
  "\\transposition needs a pitch": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:932"
+   "euterpes/core/lilypond/parser.py:933"
   ]
  },
  "A << is not closed": {
@@ -458,7 +458,7 @@
  "A tuplet needs a fraction such as 3/2": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:866"
+   "euterpes/core/lilypond/parser.py:867"
   ]
  },
  "A word, such as Allegro, or none": {
@@ -6090,7 +6090,7 @@
  "This bar line is shown as a plain one": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:996"
+   "euterpes/core/lilypond/parser.py:997"
   ]
  },
  "This change would move other notes; make it in the text instead": {
@@ -6168,7 +6168,7 @@
  "This repeat is shown written out": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:848"
+   "euterpes/core/lilypond/parser.py:849"
   ]
  },
  "This run cannot be recorded: {error}": {
@@ -6488,7 +6488,7 @@
  "Unknown clef {name}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:955"
+   "euterpes/core/lilypond/parser.py:956"
   ]
  },
  "Unknown command \\{name}, read as taking no arguments": {

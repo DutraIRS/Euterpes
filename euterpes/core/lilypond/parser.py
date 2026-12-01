@@ -804,7 +804,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _skip_foreign_body(self) -> None:
         """Skip what a lyrics, chord-name or other context holds: a command and its block."""
         if self._at(TokenKind.COMMAND):
-            self._take()
+            if self._take().text[1:] in self._variables:
+                return  # the variable is all the context holds
             if not self._accept(TokenKind.STRING):
                 self._accept(TokenKind.WORD)
         self._skip_block()

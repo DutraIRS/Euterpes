@@ -18,6 +18,7 @@ All notable changes to Euterpes are documented here. The format follows
 ### Fixed
 
 - A guitar part imported from a PDF sounds at its true pitch, no longer an octave high.
+- LilyPond files whose chord names are held in a variable beside the notes open again.
 - LilyPond files that use `\scaleDurations` open with their notes in the right bars.
 - Importing no longer fails on a tempo printed as a range, such as 63–76, or without a number.
 
