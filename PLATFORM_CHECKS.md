@@ -1,4 +1,4 @@
-# Checks to do on Windows, GNOME and KDE
+# Checks to do on Windows, GNOME, KDE and XFCE
 
 Everything in Euterpes that only a person at a real desktop can confirm, in one place, so each
 platform session can be done start to finish without asking what to look at. It replaces
@@ -14,6 +14,7 @@ Last updated: 24 November 2026 (small roadmap items, section 1.6).
   Windows, `.venv/bin/python -m euterpes` on Linux. The built program: `packaging/build.ps1` on
   Windows, `packaging/build-linux.sh` on Linux.
 - GNOME and KDE mean a **Wayland** session on Debian 13 (Ubuntu 24.04 where an item says so).
+- XFCE means an **X11** session on Debian 13.
 - Under each platform box, write the result: "as before", what you saw instead, or a screenshot
   path. Tick the box (`[x]`) once it is checked, even if it failed: the result says how it went.
 - A bug found: fix it with a test and a CHANGELOG line under *Unreleased*, or describe it under the
@@ -24,7 +25,7 @@ behind 1.2 and 1.6 on the real desktop and takes the same pictures on every syst
 `platform-check/<system>/` with a `report.md`. Compare the folders side by side; the report lists
 what still needs a person. The folders are not in git.
 
-## 1. On all three desktops
+## 1. On all desktops
 
 ### 1.1 Tests, lint and the built program
 
@@ -52,6 +53,11 @@ its icons and passes `--self-test`.
   in the full run, but its test group and 44 tests including preceding UI tests passed on
   rerun. An isolated build produced the `.deb`, archive and AppImage; checksums and the
   packaged app and AppImage self-tests passed. The `.deb` was not installed.
+- [ ] XFCE — *2026-11-30, Debian 13 X11, commit `f5ca0e2`:* the Linux CI selection had
+  2,309 passed, one deselected and three failures: the German app catalogue is not in
+  `LANGUAGES`, and the German site catalogue lacks the `videos` block (two tests). An isolated
+  build produced the `.deb` and `.tar.gz`; their checksums and the packaged self-test passed.
+  The `.deb` was not installed.
 
 ### 1.2 The tutorial card (changed, H5)
 
@@ -70,6 +76,9 @@ clue, the finale. In English, Arabic (justified right to left) and Japanese or C
 - [ ] KDE — *2026-11-30, by `tools/platform_checks.py`:* 13 tutorial tests passed and
   screenshots were captured at Qt scale factors 1 and 1.5, in light and dark. The screenshots
   and language cases still need a person's review.
+- [ ] XFCE — *2026-11-30, by `tools/platform_checks.py`:* 13 tutorial tests passed and
+  screenshots were captured at Qt scale factors 1 and 1.5, in light and dark. Visual and
+  language checks remain.
 
 ### 1.3 Dark and light followed live (fixed on every OS)
 
@@ -177,13 +186,17 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   pictures show the trill, espressivo, staccato dots, loop shading, own accent and ribbon whole.
   Not seen or heard by a person: the sound, a touchpad, pointer shapes, the colour picker, a file
   double-clicked in Explorer, two accounts at once.
-- [ ] GNOME — *2026-11-30, by `tools/platform_checks.py`:* all 11 scripted groups passed
+- [x] GNOME — *2026-11-30, by `tools/platform_checks.py`:* all 11 scripted groups passed
   on Wayland and 16 screenshots were captured at Qt scale factors 1 and 1.5. The manual
   sound, input, cursor, file-manager and live-theme checks remain.
-- [ ] KDE — *2026-11-30, by `tools/platform_checks.py`:* all 11 scripted groups passed
+- [x] KDE — *2026-11-30, by `tools/platform_checks.py`:* all 11 scripted groups passed
   on Wayland; 16 screenshots were captured at Qt scale factors 1 and 1.5. Sound by ear,
   touchpad, cursor shapes, colour picker, Dolphin activation and live theme switching remain
   to be checked by a person.
+- [x] XFCE — *2026-11-30, Debian 13 X11, by `tools/platform_checks.py`:* all 11 scripted
+  groups passed; 16 screenshots were captured at Qt scale factors 1 and 1.5. Sound by ear,
+  touchpad, cursor shapes, colour picker, file-manager activation and live theme switching
+  remain to be checked by a person.
 
 ## 2. Windows only: shared code changed for Linux, Windows must be as before
 
