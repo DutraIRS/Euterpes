@@ -21,6 +21,7 @@ import sys
 import tempfile
 import unicodedata
 from pathlib import Path
+from urllib.parse import unquote
 
 from markdown_it import MarkdownIt
 from rational.export import export_site
@@ -86,11 +87,18 @@ def first_heading(text: str, default: str) -> str:
 class Linker:
     """Maps the links and images of a Markdown page to their place on the site."""
 
-    def __init__(self, folder: str, pages: dict[str, set[str]]) -> None:
+    def __init__(self, folder: str, pages: dict[str, set[str]], stem: str) -> None:
         """Link for a page of language *folder*; *pages* is the stems each folder has."""
         self.folder = folder
         self.pages = pages
+        self.stem = stem
         self.up = "../../" if folder else "../"
+        self._anchors = {}
+        for translated in pages:
+            if not translated:
+                continue
+            for stem in pages[translated]:
+                self._anchors[(translated, stem)] = self._translated_anchors(translated, stem)
 
     def page(self, folder: str, stem: str) -> str:
         """The link to a documentation page of *folder* from a page of this language."""
@@ -101,7 +109,15 @@ class Linker:
     def rewrite(self, href: str) -> str:
         """Rewrite one href or src; links to files outside the site go to GitHub."""
         path, _, fragment = href.partition("#")
-        if re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or not path or path.startswith("/"):
+        fragment = unquote(fragment)
+        if path.endswith("playback.md") and "soundfont" in fragment.lower():
+            path, fragment = path.removesuffix("playback.md") + "soundfonts.md", ""
+        if not path:
+            anchors = self._anchors.get((self.folder, self.stem), {})
+            source = slugify(fragment)
+            translated = anchors.get(source, source if source in anchors.values() else fragment)
+            return f"#{translated}" if translated else href
+        if re.match(r"^[a-z][a-z0-9+.-]*:", href, re.I) or path.startswith("/"):
             return href
         tail = f"#{fragment}" if fragment else ""
         base = f"docs/locales/{LANGS[self.folder][4]}" if self.folder else "docs"
@@ -111,12 +127,39 @@ class Linker:
             owner = {"docs": ""} | {f"docs/locales/{v[4]}": f for f, v in LANGS.items()}
             folder = owner.get(posixpath.dirname(target))
             if folder is not None and stem in self.pages.get(folder, ()):
+                anchors = self._anchors.get((folder, stem), {})
+                source = slugify(fragment)
+                translated = anchors.get(source, source if source in anchors.values() else fragment)
+                tail = f"#{translated}" if translated else ""
                 return self.page(folder, stem) + tail
             if folder is not None and stem in self.pages[""]:  # not translated yet
                 return self.page("", stem) + tail
         elif target.startswith("website/"):
             return self.up + target[len("website/") :] + tail
         return BLOB + target + tail
+
+    @staticmethod
+    def _translated_anchors(folder: str, stem: str) -> dict[str, str]:
+        """English source anchors mapped to the same heading in one translation."""
+        english = DOCS / f"{stem}.md"
+        translated = source_dir(folder) / f"{stem}.md"
+        if not english.is_file() or not translated.is_file():
+            return {}
+        return dict(
+            zip(
+                _headings(english.read_text(encoding="utf-8")),
+                _headings(translated.read_text(encoding="utf-8")),
+                strict=False,
+            )
+        )
+
+
+def _headings(markdown: str) -> list[str]:
+    """The slugs of headings in source order."""
+    return [
+        slugify(match.group(1).strip())
+        for match in re.finditer(r"^#{1,6}\s+(.+)$", markdown, re.MULTILINE)
+    ]
 
 
 def postprocess(body: str, linker: Linker) -> str:
@@ -177,9 +220,9 @@ def load_docs(md: MarkdownIt) -> dict[tuple[str, str], Doc]:
             (stem, labels.get(stem, english_titles[stem]), stem not in have)
             for stem in ordered(english)
         )
-        linker = Linker(folder, pages)
         source = f"{BLOB}docs/{f'locales/{LANGS[folder][4]}/' if folder else ''}"
         for stem in have:
+            linker = Linker(folder, pages, stem)
             docs[(folder, stem)] = Doc(
                 folder=folder,
                 stem=stem,
