@@ -648,9 +648,10 @@ class _Reader:
         if metronome is not None and metronome.findtext("per-minute"):
             unit = _TYPES.get(metronome.findtext("beat-unit") or "quarter", 2)
             beat = Duration(unit, 1 if metronome.find("beat-unit-dot") is not None else 0).length
-            self._tempo(position, float(metronome.findtext("per-minute") or 0), beat, tempo_word)
+            self._tempo(position, _first_number(metronome.findtext("per-minute")), beat, tempo_word)
         elif sound is not None and sound.get("tempo") and position not in self._tempos:
-            self._tempo(position, float(sound.get("tempo", "0")), Fraction(1, 4), tempo_word)
+            speed = _first_number(sound.get("tempo"))
+            self._tempo(position, speed, Fraction(1, 4), tempo_word)
         elif tempo_word:
             self._tempos[position] = TempoMark(position, Fraction(1, 4), None, tempo_word)
         elif word:
@@ -661,6 +662,8 @@ class _Reader:
     def _tempo(self, position: Fraction, per_minute: float, beat: Fraction, word: str) -> None:
         if per_minute > 0:
             self._tempos[position] = TempoMark(position, beat, per_minute, word)
+        elif word:  # no number to be had: the word alone
+            self._tempos[position] = TempoMark(position, Fraction(1, 4), None, word)
 
     def _barline(self, element: ElementTree.Element, start: Fraction) -> None:
         repeat = element.find("repeat")
@@ -809,6 +812,12 @@ def _gap_end(lane: list[Event], at: Fraction) -> Fraction | None:
     if not lane or any(event.onset <= at < event.end for event in lane):
         return None
     return min((event.onset for event in lane if event.onset > at), default=None)
+
+
+def _first_number(written: str | None) -> float:
+    """The first number of a tempo as printed, such as ``63-76`` or ``c. 120``; 0 without one."""
+    found = re.search(r"\d+(?:\.\d+)?", written or "")
+    return float(found.group()) if found else 0.0
 
 
 def _clef(element: ElementTree.Element) -> Clef | None:

@@ -12,6 +12,10 @@ All notable changes to Euterpes are documented here. The format follows
 - Double-click a chord name above a note to change it.
 - Notes a staff's instrument cannot play are drawn in red on the screen.
 
+### Fixed
+
+- Importing no longer fails on a tempo printed as a range, such as 63–76, or without a number.
+
 ### Changed
 
 - 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
