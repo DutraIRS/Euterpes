@@ -270,7 +270,7 @@ private fun Ribbon(state: AppState) {
                 Modifier.questTarget(state, "save"), checked = state.dirty,
             )
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
-            ToolButton("import", stringResource(R.string.import_score), {}, label = stringResource(R.string.import_score), enabled = false)
+            ToolButton("import", stringResource(R.string.import_score), state::importScore, label = stringResource(R.string.import_score))
             ToolButton("record", stringResource(R.string.record), {}, label = stringResource(R.string.record), enabled = false)
             var exports by remember { mutableStateOf(false) }
             Box {

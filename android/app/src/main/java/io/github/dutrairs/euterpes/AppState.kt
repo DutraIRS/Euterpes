@@ -455,6 +455,29 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** Choose a file of music and show its contents as the current, unsaved score. */
+    fun importScore() = whenSaved {
+        chooseFile?.invoke { uri ->
+            if (uri == null) return@invoke
+            scope.launch {
+                val opened = guarded {
+                    val copy = copyIn(uri)
+                    try {
+                        val read = JSONObject(Core.call("read_import", copy.absolutePath))
+                        if (read.getString("error").isNotEmpty()) {
+                            flash(read.getString("error"))
+                            return@guarded null
+                        }
+                        JSONObject(Core.call("open_text", read.getString("text")))
+                    } finally {
+                        withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
+                    }
+                } ?: return@launch
+                begin(opened, own = false, showWrite = true)
+            }
+        }
+    }
+
     /** A copy of a chosen file, under its own name, which says what kind of file it is. */
     private suspend fun copyIn(uri: android.net.Uri): File = withContext(Dispatchers.IO) {
         val name = displayName(uri).substringAfterLast('/').ifBlank { "score" }
