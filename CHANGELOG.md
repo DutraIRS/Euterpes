@@ -23,6 +23,7 @@ All notable changes to Euterpes are documented here. The format follows
   the warning before an export that loses something, and a copy of the score in exported files.
   A Black theme.
 - **Android:** MP3 export, of a score and of a practice recording.
+- **Android:** the piano's C labels follow the note names chosen in Options (Do5, not C5).
 - **Android:** linked words in a score (as the Seikilos epitaph's Wikipedia line) open in the
   browser when tapped; the adventure's card can be dragged by its title; the Move tool takes a
   note grabbed within a finger's width, so that a drag near it no longer scrolls the page.
