@@ -23,7 +23,7 @@ import numpy as np
 
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
-from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy
+from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy, StemJob
 from euterpes.core.scheduler import sounds_of
 from euterpes.dsp.sf2 import SoundFont
 from euterpes.dsp.soundfont import SoundfontSynth
@@ -34,6 +34,10 @@ TAIL_SECONDS = 2.0
 
 BLOCK_FRAMES = 4096
 """Samples rendered at a time."""
+
+RING_SECONDS = 4.0
+"""How long after its release a note may still be heard: rendering that starts in the
+middle of a piece begins early enough for every such note."""
 
 SEGMENT_SECONDS = 10.0
 """How much audio one segment file holds (ADR 8: about 10 s)."""
@@ -63,7 +67,6 @@ def render_notes(
     sample_rate: int,
     synth_factory: SynthFactory,
     scale: float = 1.0,
-    sink: Callable[[int, np.ndarray], None] | None = None,
 ) -> np.ndarray:
     """One stem's notes as float32 samples within -1 to 1, block by block.
 
@@ -72,11 +75,9 @@ def render_notes(
         sample_rate: Samples per second.
         synth_factory: Makes the synthesiser that plays them.
         scale: Multiplies every time, so the tempo is rendered (100 / tempo percent).
-        sink: Given ``(begin, block)`` per rendered block, to write segments as they
-            come; when it is given, nothing large is kept in memory.
 
     Returns:
-        The whole stem as one float32 array (empty when a ``sink`` was given).
+        The whole stem as one float32 array.
     """
     changes = sorted(
         [(note.end * scale, 0, note) for note in notes]
@@ -87,7 +88,7 @@ def render_notes(
     synth = synth_factory(sample_rate)
     synth.use_sounds(sounds_of(notes, lambda note: note.staff))
     total = _length_of(last, scale, sample_rate)
-    return _render_blocks(synth, sample_rate, changes, total, _hand_note, sink)
+    return _render_blocks(synth, sample_rate, changes, total, _hand_note)
 
 
 def render_clicks(
@@ -140,7 +141,6 @@ def _render_blocks(
     changes: Sequence[tuple[float, int, Any]],
     total: int,
     hand: Callable[[RenderingSynth, tuple[float, int, Any], float], None],
-    sink: Callable[[int, np.ndarray], None] | None = None,
 ) -> np.ndarray:
     """The one block-scheduling loop, shared with the whole-score offline render.
 
@@ -148,7 +148,7 @@ def _render_blocks(
     the synthesiser never holds more than the notes sounding at once. A change begins
     with the time it sounds at in the render, which ``hand`` is given with it.
     """
-    keep = np.empty(0 if sink is not None else total, dtype=np.float32)
+    keep = np.empty(total, dtype=np.float32)
     upcoming = 0
     for begin in range(0, total, BLOCK_FRAMES):
         frames = min(BLOCK_FRAMES, total - begin)
@@ -157,33 +157,73 @@ def _render_blocks(
             hand(synth, changes[upcoming], changes[upcoming][0])
             upcoming += 1
         block = np.asarray(synth.render(frames), dtype=np.float32)
-        if sink is not None:
-            sink(begin, block)
-        else:
-            keep[begin : begin + frames] = block
+        keep[begin : begin + frames] = block
     return keep
 
 
-class _Cutter:
-    """Cuts rendered blocks into segments, and writes each one as soon as it is full."""
+class _StemSound:
+    """One stem as it is rendered: going on from where it was, or starting anywhere.
 
-    def __init__(self, store: SegmentStore, key: str, total: int) -> None:
-        self._store = store
-        self._key = key
-        self._total = total
-        self._buffer = np.zeros(store.segment_frames, dtype=np.float32)
+    A note sounds the same wherever rendering starts, so long as it starts before
+    every note still heard there; the synthesiser keeps its notes apart.
+    """
 
-    def __call__(self, begin: int, block: np.ndarray) -> None:
-        """Take the block that begins at frame ``begin``; the blocks come in order."""
-        size = self._store.segment_frames
-        done = 0
-        while done < len(block):
-            index, at = divmod(begin + done, size)
-            count = min(size - at, len(block) - done)
-            self._buffer[at : at + count] = block[done : done + count]
-            done += count
-            if at + count == size or begin + done == self._total:
-                self._store.write_segment(self._key, index, self._buffer[: at + count])
+    def __init__(
+        self,
+        notes: Sequence[PlayedNote],
+        sample_rate: int,
+        factory: SynthFactory,
+        scale: float,
+    ) -> None:
+        self._notes = notes
+        self._rate = sample_rate
+        self._factory = factory
+        self._scale = scale
+        self._synth: RenderingSynth | None = None
+        self._changes: list[tuple[float, int, Any]] = []
+        self._upcoming = 0
+        self._first = 0  # the frame the synthesiser's own time starts at
+        self._at = 0  # the next frame it renders
+
+    def render(self, begin: int, frames: int) -> np.ndarray:
+        """The stem's ``frames`` samples from frame ``begin``, as float32."""
+        if self._synth is None or begin != self._at:
+            self._start(begin)
+        out = np.empty(frames, dtype=np.float32)
+        for at in range(0, frames, BLOCK_FRAMES):
+            count = min(BLOCK_FRAMES, frames - at)
+            out[at : at + count] = self._block(count)
+        return out
+
+    def _start(self, begin: int) -> None:
+        """A fresh synthesiser, run up to ``begin`` from the first note heard there."""
+        heard_from = begin / self._rate - RING_SECONDS
+        near = [note for note in self._notes if note.end * self._scale > heard_from]
+        starts = [round(note.start * self._scale * self._rate) for note in near]
+        first = min([begin, *starts])
+        self._first = first - first % BLOCK_FRAMES
+        shift = self._first / self._rate
+        self._changes = sorted(
+            [(note.end * self._scale - shift, 0, note) for note in near]
+            + [(note.start * self._scale - shift, 1, note) for note in near],
+            key=lambda change: (change[0], change[1]),  # a release before an attack at one moment
+        )
+        self._upcoming = 0
+        self._synth = self._factory(self._rate)
+        self._synth.use_sounds(sounds_of(self._notes, lambda note: note.staff))
+        self._at = self._first
+        while self._at < begin:
+            self._block(min(BLOCK_FRAMES, begin - self._at))
+
+    def _block(self, frames: int) -> np.ndarray:
+        assert self._synth is not None
+        until = (self._at - self._first + frames) / self._rate
+        changes = self._changes
+        while self._upcoming < len(changes) and changes[self._upcoming][0] < until:
+            _hand_note(self._synth, changes[self._upcoming], changes[self._upcoming][0])
+            self._upcoming += 1
+        self._at += frames
+        return np.asarray(self._synth.render(frames), dtype=np.float32)
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,7 +407,7 @@ class StemRenderer:
         self._store = SegmentStore(directory, segment_frames)
         self._policy = CachePolicy(directory, limit_bytes)
         self._spec = spec or SynthSpec()
-        self._running: list[Any] = []
+        self._worker: Any = None
 
     def render(
         self,
@@ -375,16 +415,45 @@ class StemRenderer:
         notes: Sequence[PlayedNote],
         sample_rate: int,
         tempo_percent: float = 100.0,
-        origin: float = 0.0,
     ) -> None:
         """Render a staff's notes to segment files, in this process."""
+        self.render_together([StemJob(key, tuple(notes))], sample_rate, tempo_percent)
+
+    def render_together(
+        self,
+        jobs: Sequence[StemJob],
+        sample_rate: int,
+        tempo_percent: float = 100.0,
+        start: int = 0,
+    ) -> None:
+        """Render several stems in this process, a segment of each at a time.
+
+        The segment holding frame ``start`` comes first, of every stem, then those
+        after it, then those before: what is about to be played is ready soonest.
+        Segments already written are left as they are.
+        """
+        if not jobs:
+            return
         scale = 100.0 / tempo_percent if tempo_percent else 1.0
-        last = max((note.end for note in notes), default=0.0)
-        total = _length_of(last, scale, sample_rate)
-        self._prepare(key, total, sample_rate, origin, scale)
-        cutter = _Cutter(self._store, key, total)
-        render_notes(notes, sample_rate, self._spec.factory(), scale, cutter)
-        self._policy.touch(key)
+        factory = self._spec.factory()
+        size = self._store.segment_frames
+        keys = [job.key for job in jobs]
+        stems = []
+        for job in jobs:
+            last = max((note.end for note in job.notes), default=0.0)
+            total = _length_of(last, scale, sample_rate)
+            self._prepare(job.key, total, sample_rate, 0.0, scale, keys)
+            stems.append((job.key, total, _StemSound(job.notes, sample_rate, factory, scale)))
+        count = max(-(-total // size) for _, total, _ in stems)
+        first = min(max(start, 0) // size, count - 1)
+        for index in (*range(first, count), *range(first)):
+            begin = index * size
+            for key, total, sound in stems:
+                if begin < total and index not in self._store.segments(key):
+                    block = sound.render(begin, min(size, total - begin))
+                    self._store.write_segment(key, index, block)
+        for key in keys:
+            self._policy.touch(key)
 
     def render_clicks(
         self,
@@ -410,30 +479,47 @@ class StemRenderer:
 
     def render_async(
         self,
-        key: str,
-        notes: Sequence[PlayedNote],
+        jobs: Sequence[StemJob],
         sample_rate: int,
         tempo_percent: float = 100.0,
-        origin: float = 0.0,
+        start: int = 0,
     ) -> None:
-        """Render a staff's notes in a worker process, which returns at once.
+        """Render these stems in a worker process, which returns at once.
 
-        The worker renders at least as fast as the music plays (ADR 8, item 3) and
-        writes segment by segment, so playing can begin on the first seconds.
+        The worker takes over from the one before it, which is stopped: what that one
+        had written stays. It renders as :meth:`render_together` does.
         """
-        job = {
+        self.stop()
+        work = {
             "directory": str(self._store.directory),
-            "key": key,
-            "notes": notes,
+            "segment": self._store.segment_frames,
+            "spec": self._spec,
+            "jobs": tuple(jobs),
             "rate": sample_rate,
             "percent": tempo_percent,
-            "origin": origin,
-            "spec": self._spec,
+            "start": start,
         }
-        process = multiprocessing.get_context("spawn").Process(target=_work, args=(job,))
+        process = multiprocessing.get_context("spawn").Process(target=_work, args=(work,))
         process.daemon = True
         process.start()
-        self._running = [old for old in self._running if old.is_alive()] + [process]
+        self._worker = process
+
+    def stop(self) -> None:
+        """Stop the worker process, if one is rendering."""
+        worker, self._worker = self._worker, None
+        if worker is not None and worker.is_alive():
+            worker.terminate()
+            worker.join(2.0)
+            for part in self._store.directory.glob("*.part"):
+                part.unlink(missing_ok=True)
+
+    def ready(self, key: str, frame: int) -> bool:
+        """Whether the stem can be heard at a frame: written there, or over before it."""
+        origin, total, segment = self._store.layout(key)
+        if not total:
+            return False
+        at = max(frame - origin, 0)
+        return at >= total or at // segment in self._store.segments(key)
 
     def has(self, key: str) -> bool:
         """Whether a stem is fully on disk."""
@@ -454,15 +540,22 @@ class StemRenderer:
 
     def clear(self) -> None:
         """Empty the store: *render everything again* (ADR 8)."""
+        self.stop()
         self._store.clear()
         self._policy.clear()
 
     def _prepare(
-        self, key: str, frames: int, sample_rate: int, origin: float, scale: float
+        self,
+        key: str,
+        frames: int,
+        sample_rate: int,
+        origin: float,
+        scale: float,
+        keep: Sequence[str] = (),
     ) -> None:
         """Announce a stem's length and make room in the cache before rendering it."""
         origin_frames = round(origin * scale * sample_rate)
-        for stale in self._policy.admit(key, frames * 4, protect=(key,)):
+        for stale in self._policy.admit(key, frames * 4, protect=(key, *keep)):
             self._store.forget(stale)
         self._store.plan(key, origin_frames, sample_rate, frames)
 
@@ -474,10 +567,10 @@ class StemRenderer:
         self._policy.touch(key)
 
 
-def _work(job: dict[str, Any]) -> None:
-    """One stem render in a worker process (top level, because Windows spawns)."""
-    renderer = StemRenderer(Path(job["directory"]), job["spec"])
-    renderer.render(job["key"], job["notes"], job["rate"], job["percent"], job["origin"])
+def _work(work: dict[str, Any]) -> None:
+    """The renders of a worker process (top level, because Windows spawns)."""
+    renderer = StemRenderer(Path(work["directory"]), work["spec"], segment_frames=work["segment"])
+    renderer.render_together(work["jobs"], work["rate"], work["percent"], work["start"])
 
 
 class StemMixer:

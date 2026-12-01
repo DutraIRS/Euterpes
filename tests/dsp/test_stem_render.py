@@ -10,6 +10,7 @@ import pytest
 
 from euterpes.core.metronome import Click
 from euterpes.core.playback import performance
+from euterpes.core.render_plan import StemJob
 from euterpes.core.timing import Timeline
 from euterpes.dsp.offline import render_score
 from euterpes.dsp.stem_render import (
@@ -258,35 +259,54 @@ class WatchedStore(SegmentStore):
         return super().load_segment(key, index)
 
 
-def test_each_segment_is_written_as_soon_as_it_is_rendered(cache: Path, monkeypatch):
-    """The first seconds can be played while the rest is still being rendered."""
-    sounding: list[int] = []
-
-    class Counting(SynthSpec):
-        def factory(self):
-            real = SynthSpec.factory(self)
-
-            def made(rate: int):
-                synth = real(rate)
-                render = synth.render
-                synth.render = lambda frames: (sounding.append(frames), render(frames))[1]
-                return synth
-
-            return made
-
-    written: list[int] = []
+def test_every_stem_gets_a_segment_before_any_gets_the_next_from_the_start_asked(
+    cache: Path, monkeypatch
+):
+    """What is about to be played is written first, for every staff."""
+    written: list[tuple[str, int]] = []
     write = SegmentStore.write_segment
 
     def watched(self, key, index, block):
-        written.append(sum(sounding))
+        written.append((key, index))
         write(self, key, index, block)
 
     monkeypatch.setattr(SegmentStore, "write_segment", watched)
-    renderer = StemRenderer(cache, Counting(), segment_frames=8192)
-    renderer.render("s0", stem_notes(simple_score("C4:1 D4:1", tempo=120), 0), RATE)
-    assert renderer.has("s0")
-    assert len(written) > 2
-    assert written[0] < written[-1] / 2  # the first was written long before the end
+    built = two_staves()
+    jobs = [StemJob(f"s{n}", tuple(stem_notes(built, n))) for n in (0, 1)]
+    renderer = StemRenderer(cache, segment_frames=44100)
+    renderer.render_together(jobs, RATE, start=2 * 44100 + 5)
+    count = max(index for _, index in written) + 1
+    order = [*range(2, count), 0, 1]
+    assert written == [(key, index) for index in order for key in ("s0", "s1")]
+    assert renderer.has("s0") and renderer.has("s1")
+    written.clear()
+    renderer.render_together(jobs, RATE)
+    assert written == []  # nothing is rendered twice
+
+
+@pytest.mark.parametrize("start", [0, 30000, 100000])
+def test_rendering_started_anywhere_sounds_as_from_the_beginning(cache: Path, start: int):
+    """A segment begun in the middle of held notes is the same sound."""
+    built = score(
+        staff(melody("C4:1 E4:1/2 G4:1/2 C5:1")), staff(melody("C3:1 G3:1 C3:1")), tempo=120
+    )
+    renderer = StemRenderer(cache, segment_frames=10000)
+    for number in (0, 1):
+        notes = stem_notes(built, number)
+        renderer.render_together([StemJob(f"s{number}", tuple(notes))], RATE, start=start)
+        whole = render_notes(notes, RATE, SynthSpec().factory())
+        pieces = SegmentStore(cache, 10000).read(f"s{number}", 0, len(whole))[:, 0]
+        assert np.max(np.abs(whole - pieces)) < 1e-3
+
+
+def test_the_worker_process_renders_what_is_missing(cache: Path):
+    """The background worker is a real process; stopping it is safe at any time."""
+    notes = tuple(stem_notes(simple_score(TUNE, tempo=120), 0))
+    renderer = StemRenderer(cache)
+    renderer.render_async([StemJob("s0", notes)], RATE)
+    renderer._worker.join(60)
+    assert renderer.has("s0") and renderer.ready("s0", 0)
+    renderer.stop()
 
 
 def test_what_was_prepared_is_mixed_without_reading_the_disk(cache: Path):

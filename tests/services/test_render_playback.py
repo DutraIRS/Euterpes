@@ -74,8 +74,10 @@ class FakeRenderer:
         self.rendered: list[str] = []
         self.forgotten: list[str] = []
         self.stems: set[str] = set()
+        self.asked: list[tuple[list[str], int]] = []
+        self.stopped = 0
 
-    def render(self, key, notes, sample_rate, tempo_percent=100.0, origin=0.0) -> None:
+    def render(self, key, notes, sample_rate, tempo_percent=100.0) -> None:
         self.rendered.append(key)
         self.stems.add(key)
 
@@ -83,8 +85,14 @@ class FakeRenderer:
         self.rendered.append(key)
         self.stems.add(key)
 
-    def render_async(self, key, notes, sample_rate, tempo_percent=100.0, origin=0.0) -> None:
-        self.render(key, notes, sample_rate, tempo_percent, origin)
+    def render_async(self, jobs, sample_rate, tempo_percent=100.0, start=0) -> None:
+        self.asked.append(([job.key for job in jobs], start))
+
+    def ready(self, key: str, frame: int) -> bool:
+        return key in self.stems
+
+    def stop(self) -> None:
+        self.stopped += 1
 
     def has(self, key: str) -> bool:
         return key in self.stems
@@ -111,8 +119,8 @@ class DelayedRenderer(FakeRenderer):
         self._real = real
         self._waiting: list[tuple[str, object]] = []
 
-    def render(self, key, notes, sample_rate, tempo_percent=100.0, origin=0.0) -> None:
-        self._waiting.append((key, (notes, sample_rate, tempo_percent, origin)))
+    def render(self, key, notes, sample_rate, tempo_percent=100.0) -> None:
+        self._waiting.append((key, (notes, sample_rate, tempo_percent, None)))
 
     def render_clicks(self, key, clicks, sample_rate, tempo_percent=100.0, origin=0.0) -> None:
         self._waiting.append((key, (clicks, sample_rate, tempo_percent, origin)))
@@ -125,7 +133,7 @@ class DelayedRenderer(FakeRenderer):
             if notes and isinstance(notes[0], Click):
                 self._real.render_clicks(key, notes, rate, percent, origin)
             else:
-                self._real.render(key, notes, rate, percent, origin)
+                self._real.render(key, notes, rate, percent)
             self.stems.add(key)
             self.rendered.append(key)
 
@@ -676,3 +684,19 @@ def test_the_sound_stops_at_the_gate_and_goes_on_from_it():
     player.hold_at(None)
     player.blocks(512)
     assert mixer.asked[-1] == [(RATE // 2, 512)]
+
+
+def test_the_background_renders_from_the_place_that_is_played(tmp_path: Path):
+    """One request for every staff, from the cursor; a far jump asks again from there."""
+    renderer = FakeRenderer()
+    player = render_player(FakeClock(100.0), RecordingSynth(), renderer=renderer, in_process=False)
+    player.load(score(staff(melody("C4:1 " * 40)), staff(melody("E4:1 " * 40)), tempo=120))
+    (keys, start), *rest = renderer.asked
+    assert (sorted(keys), start, rest) == (sorted(player._plan.stems.values()), 0, [])
+    player.seek(Fraction(1))  # two seconds on: rendered first already
+    assert len(renderer.asked) == 1
+    player.seek(Fraction(30))  # a minute on
+    assert renderer.asked[-1][1] == 60 * RATE
+    renderer.stems.update(player._plan.stems.values())  # all is rendered
+    player.seek(Fraction(0))
+    assert len(renderer.asked) == 2

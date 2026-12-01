@@ -64,6 +64,14 @@ def tempo_map_of(score: Score) -> tuple[tuple[str, str], ...]:
 
 
 @dataclass(frozen=True, slots=True)
+class StemJob:
+    """One stem to render: the name of its audio, and the notes of its staff."""
+
+    key: str
+    notes: tuple[PlayedNote, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class RenderSettings:
     """What every stem of a render shares.
 

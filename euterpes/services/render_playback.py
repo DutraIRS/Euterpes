@@ -28,6 +28,7 @@ from euterpes.core.ports import Clock, StemMixer, StemRenderer, Synth
 from euterpes.core.render_plan import (
     RenderPlan,
     RenderSettings,
+    StemJob,
     make_plan,
     soundfont_identity,
     staff_notes,
@@ -53,7 +54,6 @@ class _QuietStems:
         notes: Sequence[PlayedNote],
         sample_rate: int,
         tempo_percent: float = 100.0,
-        origin: float = 0.0,
     ) -> None:
         """Nothing to render."""
 
@@ -69,13 +69,19 @@ class _QuietStems:
 
     def render_async(
         self,
-        key: str,
-        notes: Sequence[PlayedNote],
+        jobs: Sequence[StemJob],
         sample_rate: int,
         tempo_percent: float = 100.0,
-        origin: float = 0.0,
+        start: int = 0,
     ) -> None:
         """Nothing to render."""
+
+    def ready(self, key: str, frame: int) -> bool:
+        """Nothing is ever on disk."""
+        return False
+
+    def stop(self) -> None:
+        """Nothing is running."""
 
     def has(self, key: str) -> bool:
         """Nothing is ever on disk."""
@@ -175,6 +181,8 @@ class RenderPlayer(ScorePlayback):
         self._dropouts = 0
         self._cursor: int | None = None  # the stream frame the next block begins at
         self._cursor_generation = 0
+        self._asked_from = 0  # the frame the background rendering was last started at
+        self._planned_rate = 1.0
         self._report: tuple[tuple[float, str, int, int, int], ...] = ()
         self._reported = 0
 
@@ -195,6 +203,7 @@ class RenderPlayer(ScorePlayback):
     def _jumped(self) -> None:
         """After a play, pause, stop, seek or rate change: resync, and cancel what sounded."""
         self._cursor = None
+        self._render_from_here()
         self._reset_report_at(self._transport.position())
         if self._synth.listener is not None:
             self._synth.listener(SILENCE, self._clock.now(), 0, 0, 0)
@@ -327,7 +336,7 @@ class RenderPlayer(ScorePlayback):
         return self._base_rate * 100.0
 
     def _replan(self) -> None:
-        """Plan the stems again, forget the ones gone, and render the ones changed."""
+        """Plan the stems again, forget the ones gone, and render the ones missing."""
         if self._score is None:
             return
         settings = RenderSettings(
@@ -335,13 +344,11 @@ class RenderPlayer(ScorePlayback):
         )
         fresh = make_plan(self._score, self._notes, self._clicks, settings)
         if self._plan is not None:
+            self._renderer.stop()
             self._forget_gone(fresh)
-        grouped = staff_notes(self._notes)
-        for number, key in fresh.stems.items():
-            if not self._renders_fresh(key, number, fresh):
-                continue
-            render = self._renderer.render if self._in_process else self._renderer.render_async
-            render(key, grouped.get(number, ()), self._sample_rate, self._percent())
+        self._plan = fresh
+        self._planned_rate = self._base_rate
+        self._render_missing(self._frame(self._transport.position()))
         if self._metronome_stale(fresh):
             self._renderer.render_clicks(
                 fresh.metronome,
@@ -350,7 +357,39 @@ class RenderPlayer(ScorePlayback):
                 self._percent(),
                 min((click.time for click in self._clicks), default=0.0),
             )
-        self._plan = fresh
+
+    def _missing(self) -> list[StemJob]:
+        """The stems of the plan that are not fully on disk."""
+        if self._plan is None:
+            return []
+        grouped = staff_notes(self._notes)
+        return [
+            StemJob(key, grouped.get(number, ()))
+            for number, key in self._plan.stems.items()
+            if not self._renderer.has(key)
+        ]
+
+    def _render_missing(self, start: int) -> None:
+        """Render what is missing: here and now, or in the background from ``start`` on."""
+        jobs = self._missing()
+        if not jobs:
+            return
+        if self._in_process:
+            for job in jobs:
+                self._renderer.render(job.key, job.notes, self._sample_rate, self._percent())
+            return
+        self._asked_from = max(start, 0)
+        self._renderer.render_async(jobs, self._sample_rate, self._percent(), self._asked_from)
+
+    def _render_from_here(self) -> None:
+        """After a jump to a place not rendered yet, have the rendering go there first."""
+        if self._in_process or self._plan is None or self._planned_rate != self._base_rate:
+            return
+        here = max(self._frame(self._transport.position()), 0)
+        if 0 <= here - self._asked_from < PREPARE_SECONDS * self._sample_rate:
+            return  # it is being rendered first already
+        if any(not self._renderer.ready(job.key, here) for job in self._missing()):
+            self._render_missing(here)
 
     def _forget_gone(self, fresh: RenderPlan) -> None:
         """Delete the stems the fresh plan no longer has, and a replaced metronome stem."""
@@ -360,16 +399,8 @@ class RenderPlayer(ScorePlayback):
         if fresh.metronome != self._plan.metronome:
             self._renderer.forget(self._plan.metronome)
 
-    def _renders_fresh(self, key: str, number: int, fresh: RenderPlan) -> bool:
-        """Whether a stem must be rendered: its key changed, or it is not on disk."""
-        if self._plan is None or self._plan.stems.get(number) != key:
-            return True
-        return not self._renderer.has(key)
-
     def _metronome_stale(self, fresh: RenderPlan) -> bool:
-        """Whether the metronome stem must be rendered: new, changed, or not on disk."""
-        if self._plan is None or fresh.metronome != self._plan.metronome:
-            return True
+        """Whether the metronome stem must be rendered: it is not on disk."""
         return not self._renderer.has(fresh.metronome)
 
     def _stems(self) -> tuple[list[str], list[float]]:

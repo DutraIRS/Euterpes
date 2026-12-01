@@ -19,6 +19,7 @@ from euterpes.core.frames import PitchFrame
 from euterpes.core.importers.scanned import PageLine
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
+from euterpes.core.render_plan import StemJob
 
 type Samples = Any
 """A block of mono sound: a float32 numpy array of shape ``(frames,)`` with values in -1 to 1.
@@ -116,7 +117,6 @@ class StemRenderer(Protocol):
         notes: Sequence[PlayedNote],
         sample_rate: int,
         tempo_percent: float = 100.0,
-        origin: float = 0.0,
     ) -> None:
         """Render a staff's notes to segment files, in this process."""
         ...
@@ -134,13 +134,23 @@ class StemRenderer(Protocol):
 
     def render_async(
         self,
-        key: str,
-        notes: Sequence[PlayedNote],
+        jobs: Sequence[StemJob],
         sample_rate: int,
         tempo_percent: float = 100.0,
-        origin: float = 0.0,
+        start: int = 0,
     ) -> None:
-        """Render a staff's notes in a worker process; the segments appear as written."""
+        """Render these stems in a worker process, from frame ``start`` on, then the rest.
+
+        It takes the place of the work asked for before; the segments appear as written.
+        """
+        ...
+
+    def ready(self, key: str, frame: int) -> bool:
+        """Whether a stem can be heard at a frame: written there, or over before it."""
+        ...
+
+    def stop(self) -> None:
+        """Stop rendering in the background."""
         ...
 
     def has(self, key: str) -> bool:
