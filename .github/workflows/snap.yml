@@ -61,8 +61,35 @@ jobs:
           sudo dmesg | grep -i 'apparmor="DENIED".*euterpes' | tail -20 || true
       - name: It finds its sound library
         run: |
-          snap run --shell euterpes -c \
-            '"$SNAP/bin/python3" -c "import sounddevice, rtmidi; print(sounddevice.get_portaudio_version())"'
+          cat > "$HOME/sound.py" <<'SOUND'
+          import rtmidi  # noqa: F401  the MIDI library loads too
+
+          from euterpes.adapters.audio import _sounddevice
+
+          print(_sounddevice().get_portaudio_version())
+          SOUND
+          snap run --shell euterpes -c '"$SNAP/bin/python3" "$SNAP_REAL_HOME/sound.py"'
+      - name: Whether it plays through PulseAudio (a runner has no sound card)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          sudo mkdir -p "$XDG_RUNTIME_DIR" && sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          cat > "$HOME/play.py" <<'PLAY'
+          import numpy as np
+
+          from euterpes.adapters.audio import _sounddevice
+
+          sounddevice = _sounddevice()
+          print(sounddevice.query_devices())
+          sounddevice.play(np.zeros(4410, dtype="float32"), 44100)
+          sounddevice.wait()
+          print("played")
+          PLAY
+          snap run --shell euterpes -c '"$SNAP/bin/python3" "$SNAP_REAL_HOME/play.py"'
       - name: Attach the snap to the GitHub release
         if: inputs.publish && startsWith(github.ref, 'refs/tags/')
         env:

@@ -187,6 +187,19 @@ def test_missing_portaudio_is_a_sound_error_not_a_crash(device, monkeypatch):
         device().start(lambda *_args: None)
 
 
+def test_in_a_snap_the_library_inside_it_is_found(monkeypatch, tmp_path):
+    library = tmp_path / "usr" / "lib" / "x86_64-linux-gnu" / "libportaudio.so.2"
+    library.parent.mkdir(parents=True)
+    library.write_bytes(b"")
+    monkeypatch.setenv("SNAP", str(tmp_path))
+    monkeypatch.setattr(audio.ctypes.util, "find_library", lambda name: None)
+    search = audio.ctypes.util.find_library
+    with audio._snap_library("portaudio", "libportaudio.so.2"):
+        assert audio.ctypes.util.find_library("portaudio") == str(library)
+        assert audio.ctypes.util.find_library("another") is None
+    assert audio.ctypes.util.find_library is search  # as it was
+
+
 def test_the_output_reports_the_device_s_latency(fake_sounddevice):
     output = PortAudioOutput()
     assert output.latency() == 0.0  # nothing open yet

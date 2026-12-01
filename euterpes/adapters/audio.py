@@ -7,8 +7,12 @@ moves smoothly and the clock never goes back.
 
 from __future__ import annotations
 
+import ctypes.util
+import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 from euterpes.core.ports import RenderCallback, Samples
@@ -20,15 +24,37 @@ BLOCK_FRAMES = 256
 def _sounddevice() -> Any:
     """The sounddevice module, or a RuntimeError saying PortAudio is missing.
 
-    The Windows wheels carry PortAudio; on Linux it is the system's (the libportaudio2 package).
+    The Windows wheels carry PortAudio; on Linux it is the system's (the libportaudio2 package),
+    and in a snap the one inside it.
     """
     try:
-        import sounddevice
+        with _snap_library("portaudio", "libportaudio.so.2"):
+            import sounddevice
     except (OSError, ImportError) as error:  # OSError: sounddevice found no PortAudio
         raise RuntimeError(
             f"PortAudio is not installed (libportaudio2 on Linux): {error}"
         ) from error
     return sounddevice
+
+
+@contextmanager
+def _snap_library(name: str, file: str) -> Iterator[None]:
+    """While this lasts, let ``find_library`` find a library carried inside the snap.
+
+    It asks the system's tools, which in a snap know nothing of the snap's own libraries.
+    Outside a snap, or without that file, nothing changes.
+    """
+    snap = os.environ.get("SNAP")
+    found = next(Path(snap).glob(f"usr/lib/*/{file}"), None) if snap else None
+    if found is None:
+        yield
+        return
+    search = ctypes.util.find_library
+    ctypes.util.find_library = lambda wanted: str(found) if wanted == name else search(wanted)
+    try:
+        yield
+    finally:
+        ctypes.util.find_library = search
 
 
 class PortAudioOutput:
