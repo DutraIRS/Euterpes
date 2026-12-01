@@ -200,85 +200,85 @@
  "\\\\ separates voices only inside << >>": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:653"
+   "euterpes/core/lilypond/parser.py:654"
   ]
  },
  "\\alternative must follow a \\repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:837"
+   "euterpes/core/lilypond/parser.py:849"
   ]
  },
  "\\change needs a staff and its name": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:781"
+   "euterpes/core/lilypond/parser.py:793"
   ]
  },
  "\\fixed needs a pitch": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:724"
+   "euterpes/core/lilypond/parser.py:736"
   ]
  },
  "\\key needs a pitch and a mode": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:909"
+   "euterpes/core/lilypond/parser.py:921"
   ]
  },
  "\\octaveCheck needs a pitch": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:772"
+   "euterpes/core/lilypond/parser.py:784"
   ]
  },
  "\\parallelMusic needs a list of names and music in braces": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:307"
+   "euterpes/core/lilypond/parser.py:308"
   ]
  },
  "\\partial needs a duration": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:949"
+   "euterpes/core/lilypond/parser.py:961"
   ]
  },
  "\\skip needs a duration": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:968"
+   "euterpes/core/lilypond/parser.py:980"
   ]
  },
  "\\time needs a fraction such as 3/4": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:886"
+   "euterpes/core/lilypond/parser.py:898"
   ]
  },
  "\\times needs a fraction such as 2/3": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:859"
+   "euterpes/core/lilypond/parser.py:871"
   ]
  },
  "\\transpose needs two pitches": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:736"
+   "euterpes/core/lilypond/parser.py:748"
   ]
  },
  "\\transposition needs a pitch": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:895"
+   "euterpes/core/lilypond/parser.py:907"
   ]
  },
  "A << is not closed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:475"
+   "euterpes/core/lilypond/parser.py:476"
   ]
  },
  "A bar rest takes the whole bar; put a note into it instead": {
@@ -290,19 +290,19 @@
  "A brace is not closed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:452"
+   "euterpes/core/lilypond/parser.py:453"
   ]
  },
  "A chord is not closed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:527"
+   "euterpes/core/lilypond/parser.py:528"
   ]
  },
  "A context type is missing": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:748"
+   "euterpes/core/lilypond/parser.py:760"
   ]
  },
  "A grace note goes before a note": {
@@ -374,7 +374,7 @@
  "A pickup bar is only read at the start of the piece": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:595"
+   "euterpes/core/lilypond/interpreter.py:596"
   ]
  },
  "A pitch can only be added to a written note or chord": {
@@ -404,7 +404,7 @@
  "A score needs braces": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:378"
+   "euterpes/core/lilypond/parser.py:379"
   ]
  },
  "A short adventure through Euterpes' features": {
@@ -446,7 +446,7 @@
  "A tuplet needs a fraction such as 3/2": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:848"
+   "euterpes/core/lilypond/parser.py:860"
   ]
  },
  "A word, such as Allegro, or none": {
@@ -777,7 +777,7 @@
  "Bar check failed: the bar is not full here": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:859"
+   "euterpes/core/lilypond/interpreter.py:860"
   ]
  },
  "Bar of beats": {
@@ -2754,7 +2754,7 @@
  "Kept as written but not shown: {what}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/token_reader.py:119"
+   "euterpes/core/lilypond/token_reader.py:121"
   ]
  },
  "Key": {
@@ -3604,7 +3604,7 @@
  "Octave check failed; corrected": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:756"
+   "euterpes/core/lilypond/interpreter.py:757"
   ]
  },
  "Off": {
@@ -3720,7 +3720,7 @@
  "Only the first score is shown; this one is kept": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:240"
+   "euterpes/core/lilypond/parser.py:241"
   ]
  },
  "Only the rest's own length fits there": {
@@ -4194,7 +4194,7 @@
  "q has no chord before it to repeat": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:614"
+   "euterpes/core/lilypond/interpreter.py:615"
   ]
  },
  "Quarter note (3)": {
@@ -6016,7 +6016,7 @@
  "There is no voice called {name} to sing these lyrics to": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:704"
+   "euterpes/core/lilypond/interpreter.py:705"
   ]
  },
  "There is nothing copied to paste": {
@@ -6034,7 +6034,7 @@
  "These lyrics have no music before them": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:687"
+   "euterpes/core/lilypond/interpreter.py:688"
   ]
  },
  "These notes already stand under an octave sign": {
@@ -6058,7 +6058,7 @@
  "This bar line is shown as a plain one": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:959"
+   "euterpes/core/lilypond/parser.py:971"
   ]
  },
  "This change would move other notes; make it in the text instead": {
@@ -6130,13 +6130,13 @@
  "This note-name language is not understood; reading Dutch names": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:296"
+   "euterpes/core/lilypond/parser.py:297"
   ]
  },
  "This repeat is shown written out": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:830"
+   "euterpes/core/lilypond/parser.py:842"
   ]
  },
  "This run cannot be recorded: {error}": {
@@ -6281,7 +6281,7 @@
  "Transposing needs more than a double accidental; not transposed": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/interpreter.py:764"
+   "euterpes/core/lilypond/interpreter.py:765"
   ]
  },
  "Tre corde: lift the soft pedal": {
@@ -6444,19 +6444,19 @@
  "Unexpected {text}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/token_reader.py:116"
+   "euterpes/core/lilypond/token_reader.py:118"
   ]
  },
  "Unknown clef {name}": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:918"
+   "euterpes/core/lilypond/parser.py:930"
   ]
  },
  "Unknown command \\{name}, read as taking no arguments": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:656"
+   "euterpes/core/lilypond/parser.py:657"
   ]
  },
  "Up": {
@@ -6900,7 +6900,7 @@
  "{name} is given no value": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:265"
+   "euterpes/core/lilypond/parser.py:266"
   ]
  },
  "{name} is ready, and plays from now on.": {
@@ -6991,7 +6991,7 @@
  "{word} is not a note name": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/parser.py:491"
+   "euterpes/core/lilypond/parser.py:492"
   ]
  },
  "“A cracked lyre goes false before the throne,” Euterpe warns. “Mend it now.”": {

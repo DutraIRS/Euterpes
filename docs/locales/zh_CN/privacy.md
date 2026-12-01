@@ -1,0 +1,45 @@
+# 隐私
+
+## 哪些数据会离开电脑
+
+**除一次小型更新检查和你主动请求的下载外，没有任何数据。** Euterpes 没有账号、遥测或广告，工作时也不会从互联网加载内容。它可能发出的全部网络请求如下：
+
+| 时机 | Euterpes 联系 | 发送内容 |
+|---|---|---|
+| 启动约 4 秒后（可关闭） | `https://dutrairs.github.io/Euterpes/version.json` | 一次 HTTPS 文件请求，带 `User-Agent: Euterpes/<version>` 头；不含乐谱、设置或标识符，失败静默忽略。 |
+| 点击网页链接、**捐赠**、*帮助 ▸ 文档*、更新提示中的**下载**，或**获取 Audiveris** | 浏览器打开页面 | Euterpes 不发送任何内容。 |
+| 在错误窗口选择**在 GitHub 上报告…** | 浏览器打开带标题的空白新议题表单 | 你自行粘贴报告并提交前不会发送任何内容。 |
+| 安装时在“声音”页选择了 SoundFont | GitHub，最佳版则为 OSU Open Source Lab 的 MuseScore 镜像 | 仅通过 HTTPS 下载该文件，不发送任何关于你或电脑的信息。 |
+| 在*选项 ▸ 声音*的免费 SoundFont 旁按**下载** | 与安装程序相同的地址 | 一次带 `User-Agent: Euterpes/<version>` 头的 HTTPS 下载；仅在 SHA-256 校验正确后保留，不发送关于你或电脑的信息。 |
+
+取消*帮助 ▸ 启动时检查更新*（或“选项”中同名选项）可停止更新检查，此后 Euterpes 不会主动发起网络请求。
+
+LilyPond、Audiveris 和 SoundFont 都在**本机**运行或读取，处理内容绝不会上传。
+
+## 麦克风
+
+麦克风只在调音器、练习或录音正在聆听时打开。声音到达后会立即分析音高，**绝不会发送**，也不会写入日志。只有一种情况会保存：在“练习”页面勾选**录制本次练习**并使用麦克风演奏。此时录音会保存在 `Documents\Euterpes\Recordings`，直到你通过*录音…*或手动删除。录入记谱只在内存中保留所演奏音符，直到保存乐谱。
+
+底栏有两个全局开关：**麦克风**开关会让所有请求都无法打开麦克风，**声音**开关会使整个程序静音。其状态会被记住。
+
+## 数据存放位置
+
+| 内容 | 位置 |
+|---|---|
+| 你的乐谱 | 你保存它们的位置。 |
+| 曲库中每部作品的 LilyPond、MIDI、PDF、音频和 `metadata.json` | 你选择的文件夹，默认是 *Documents\Euterpes\Library*。 |
+| 首选项和教程进度 | 注册表 `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`。 |
+| 后续练习建议 | `%LOCALAPPDATA%\Euterpes` 中的 `practice-progress.json`。只保存计数，绝不保存你演奏的音符或作品名，最多记住 200 部作品。**清除我的历史**会删除它。 |
+| 日志 | `%LOCALAPPDATA%\Euterpes\Logs`，约 1 MB 时轮换，保留四个文件；只记录错误，不记录音乐。 |
+| 你选择*保留副本*添加的 SoundFont 副本 | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| 乐谱文本副本 | 每个导出文件（PDF、图片、MIDI、MusicXML、音频）的内部，以便再次打开时完整恢复。接收文件的人也会获得副本，包含注释；可在*选项 ▸ 常规*关闭（[详情](import-export.md#每个文件中的乐谱副本)）。 |
+
+错误窗口会显示完整回溯。**复制报告**会将其写入剪贴板，并把主目录显示为 `~`，避免分享用户名。
+
+## 乐谱文件安全
+
+`.ly` 文件可以包含 Scheme 代码。Euterpes 自己的读取器绝不会运行它。LilyPond 制版时会以你拥有的电脑权限运行代码（LilyPond 自 2.23.12 版后不再提供安全模式），因此 Euterpes 会在包含 `\include` 或 Scheme 的乐谱制版前询问，并在有时限的临时文件夹中运行 LilyPond。参见 [LilyPond 制版](lilypond.md#安全)。
+
+## 删除全部数据
+
+卸载程序会询问**同时删除 Euterpes 曲库及全部 Euterpes 数据？** 选择默认的*否*只移除程序；选择*是*还会删除曲库文件夹、设置、日志和本地数据。静默卸载（`/VERYSILENT`）默认保留数据，除非添加 `/DELETEDATA`。手动删除时，请移除曲库文件夹、`%LOCALAPPDATA%\Euterpes` 和上述注册表项。
