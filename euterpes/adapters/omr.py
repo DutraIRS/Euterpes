@@ -121,10 +121,18 @@ class AudiverisEngine:
         Audiveris needs Tesseract's data with both its engines, which what other programs
         install often lacks, so the shipped data goes before what the system names.
         """
+        extra = {}
         data = None if self._shipped is None else self._shipped / "tessdata"
-        if data is None or not (data / "eng.traineddata").exists():
-            return None
-        return {**os.environ, "TESSDATA_PREFIX": str(data)}
+        if data is not None and (data / "eng.traineddata").exists():
+            extra["TESSDATA_PREFIX"] = str(data)
+        home = os.environ.get("HOME")
+        if os.environ.get("SNAP") and home:
+            # Java asks the system for the user's home, which a snap may not write in.
+            extra["JAVA_TOOL_OPTIONS"] = f"-Duser.home={home}"
+            for name, folder in (("CONFIG", ".config"), ("CACHE", ".cache")):
+                extra[f"XDG_{name}_HOME"] = f"{home}/{folder}"
+            extra["XDG_DATA_HOME"] = f"{home}/.local/share"
+        return {**os.environ, **extra} if extra else None
 
 
 def _command(program: Path, source: Path, out_dir: Path, settings: tuple[str, ...] = ()) -> list:

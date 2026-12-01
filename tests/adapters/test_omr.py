@@ -111,6 +111,16 @@ def test_what_comes_with_euterpes_goes_before_what_is_installed(monkeypatch, tmp
     assert calls[0][1]["env"]["TESSDATA_PREFIX"] == str(shipped / "tessdata")
 
 
+def test_in_a_snap_java_writes_in_the_snaps_home(monkeypatch, tmp_path, program):
+    monkeypatch.setenv("SNAP", "/snap/euterpes/1")
+    monkeypatch.setenv("HOME", "/home/ana/snap/euterpes/1")
+    calls = run_as(monkeypatch, FakeProcess(makes=[tmp_path / "out" / "page.mxl"]))
+    AudiverisEngine(program).recognise(tmp_path / "page.pdf", tmp_path / "out")
+    environment = calls[0][1]["env"]
+    assert environment["JAVA_TOOL_OPTIONS"] == "-Duser.home=/home/ana/snap/euterpes/1"
+    assert environment["XDG_CONFIG_HOME"] == "/home/ana/snap/euterpes/1/.config"
+
+
 def test_when_what_was_saved_will_not_do_the_pages_are_read_one_by_one(
     monkeypatch, tmp_path, program
 ):
