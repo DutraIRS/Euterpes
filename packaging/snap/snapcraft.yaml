@@ -11,7 +11,7 @@ summary: Write, hear and practice music
 description: |
   Euterpes is a free score editor. A score is a plain LilyPond text file: edit the text, or click
   and drag on the staff, and both change the same text. It plays scores, has a metronome and a
-  tuner, lets you practise your part on a MIDI keyboard or the microphone, and exports PDF,
+  tuner, lets you practice your part on a MIDI keyboard or the microphone, and exports PDF,
   MusicXML, MIDI, WAV and MP3.
 
 apps:
@@ -27,6 +27,7 @@ apps:
       - alsa # MIDI keyboards (ALSA sequencer)
   cli: # typed as euterpes.cli
     command: bin/euterpes-cli
+    extensions: [gnome] # reading a scan and drawing a score both need its fonts
     plugs:
       - home
 
