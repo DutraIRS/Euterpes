@@ -67,7 +67,12 @@ _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
 
 def symbol_pixmap(
-    music_font: str, symbol: Symbol, pixels: int, ratio: float, colour: QColor | None = None
+    music_font: str,
+    symbol: Symbol,
+    pixels: int,
+    ratio: float,
+    colour: QColor | None = None,
+    font_scale: float = 0.72,
 ) -> QPixmap:
     """A symbol drawn centred in a square, in the theme's text colour or ``colour``."""
     size = round(pixels * ratio)
@@ -92,7 +97,7 @@ def symbol_pixmap(
             italic = symbol.glyph.isascii()
             font = QFont(painter.font())
             font.setItalic(italic)
-        font.setPixelSize(round(pixels * 0.72))
+        font.setPixelSize(round(pixels * font_scale))
         painter.setFont(font)
         _centred(painter, symbol.glyph, QRectF(0, 0, pixels, pixels))
     painter.end()
@@ -490,7 +495,13 @@ class Palette(QObject):
         screen = QGuiApplication.primaryScreen()
         ratio = screen.devicePixelRatio() if screen is not None else 1.0
         for button in self._buttons:
-            pixmap = symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio)
+            labelled = button.symbol.command in ("text", "emoji") and (
+                button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+            )
+            pixels = button.iconSize().width() if labelled else ICON_PIXELS
+            pixmap = symbol_pixmap(
+                self._music_font, button.symbol, pixels, ratio, font_scale=1.0 if labelled else 0.72
+            )
             button.setIcon(QIcon(pixmap))
         for tool_id, button in self.tool_buttons.items():
             width = 36 if tool_id in ("bar one", "bar all") else None

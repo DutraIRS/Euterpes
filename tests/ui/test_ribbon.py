@@ -159,6 +159,7 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     assert (emoji.symbol.command, emoji.text()) == ("emoji", "Emoji on note")
     assert text.y() == emoji.y() and text.y() > max(button.y() for button in buttons)
     assert text.x() == buttons[0].x() and emoji.x() == buttons[1].x()
+    assert all(symbol.iconSize() == buttons[0].iconSize() for symbol in symbols)
     buttons.extend(symbols)
     assert len({button.width() for button in buttons}) == 1
     assert all(button.width() >= button.sizeHint().width() for button in buttons)
@@ -191,6 +192,20 @@ def test_note_text_and_emoji_buttons_still_arm_note_marks(window, monkeypatch):
     assert palette._emoji_picker is not None
     palette._emoji_picker.chosen.emit("🎵")
     assert window._staff_editor.armed == "text 🎵"
+
+
+def test_note_mark_icons_remain_readable_after_refresh(window):
+    palette = window._palette
+    for _ in range(2):
+        for button in palette.annotation_buttons:
+            image = button.icon().pixmap(button.iconSize()).toImage()
+            rows = [
+                y
+                for y in range(image.height())
+                if any(image.pixelColor(x, y).alpha() for x in range(image.width()))
+            ]
+            assert rows and rows[-1] - rows[0] + 1 >= 10, button.symbol.command
+        palette.refresh_icons()
 
 
 def test_export_is_in_reach_on_every_tab(window, monkeypatch):

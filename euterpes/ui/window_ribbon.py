@@ -332,7 +332,9 @@ class WindowRibbon:
         ):
             button.setText(label)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            button.setIconSize(annotation_buttons[0][1].iconSize())
             button.setFixedHeight(symbol_height)
+        palette.refresh_icons()
         for _mode, button in annotation_buttons:
             button.setCheckable(True)
             button.setFixedHeight(symbol_height)
