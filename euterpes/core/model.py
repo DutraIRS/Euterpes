@@ -336,6 +336,11 @@ class TimeSignature:
         """The length of one full bar, in whole notes."""
         return Fraction(self.numerator, self.denominator)
 
+    @property
+    def sign(self) -> str:
+        """``common`` or ``cut`` for 4/4 and 2/2, which have a sign of their own; else empty."""
+        return {(4, 4): "common", (2, 2): "cut"}.get((self.numerator, self.denominator), "")
+
 
 @dataclass(frozen=True, slots=True)
 class ClefChange:
@@ -542,6 +547,8 @@ class Score:
     tempo_shown: str = "all"
     r"""How tempo marks print: ``all``, ``words`` (``\set Score.tempoHideNote = ##t``) or
     ``none`` (the metronome mark made transparent or omitted). They play all the same."""
+    numeric_time: bool = False
+    r"""Whether 4/4 and 2/2 print as numbers (``\numericTimeSignature``), not as C and ¢."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

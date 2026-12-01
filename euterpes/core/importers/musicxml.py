@@ -364,6 +364,7 @@ class _Reader:
         self._staff_counts: list[int] = []
         self._names: list[str] = []
         self._times: dict[Fraction, TimeSignature] = {}
+        self._numeric_time = False
         self._tempos: dict[Fraction, TempoMark] = {}
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
@@ -512,12 +513,16 @@ class _Reader:
             staves = [int(number)] if number else range(1, state.staves + 1)
             for staff in staves:
                 self._keys.setdefault((part, staff), {})[position] = Key(fifths, mode)
-        time = None if self._grid else element.find("time")
+        time = element.find("time")
         if time is not None and time.findtext("beats") and time.findtext("beat-type"):
             beats = sum(
                 int(part_beats) for part_beats in (time.findtext("beats") or "4").split("+")
             )
-            self._times[position] = TimeSignature(beats, int(time.findtext("beat-type") or 4))
+            written = TimeSignature(beats, int(time.findtext("beat-type") or 4))
+            if written.sign and time.get("symbol") not in ("common", "cut"):
+                self._numeric_time = True  # MusicXML shows numbers unless it names a sign
+            if not self._grid:  # a grid brings its own metres
+                self._times[position] = written
         for clef in element.findall("clef"):
             found = _clef(clef)
             if found is not None:
@@ -720,6 +725,7 @@ class _Reader:
             voltas=voltas,
             inner_signs=inner,
             header=header,
+            numeric_time=self._numeric_time,
         )
 
     def _place_spacers(self, bar_lines: list[Fraction]) -> None:

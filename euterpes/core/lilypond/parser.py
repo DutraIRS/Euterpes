@@ -118,7 +118,7 @@ LAYOUT_ONLY = frozenset(
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
     | {"tupletDown", "tupletNeutral", "slurDashed"}
     | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn", "cadenzaOn", "cadenzaOff"}
-    | {"numericTimeSignature", "defaultTimeSignature", "fine", "segno", "coda", "default"}
+    | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
     | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures"}
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
     | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
@@ -634,6 +634,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
         once = getattr(next(before, None), "text", "") == "\\once"
         self._take_command()
+        if name == "numericTimeSignature":  # for the whole piece, wherever it stands
+            self.result.numeric_time = True
+            return None
         if name in LAYOUT_ONLY:
             return None
         if name in ("override", "revert"):

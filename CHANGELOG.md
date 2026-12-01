@@ -4,6 +4,13 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
+  MusicXML keeps the choice both ways.
+
 ## [0.9.0] - 2026-12-01
 
 The first public beta, for Windows and Linux.

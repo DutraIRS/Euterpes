@@ -49,6 +49,7 @@ from euterpes.core.engraving.planning import (
     PREFIX_START,
     Plan,
     change_widths,
+    time_sign,
     time_width,
 )
 from euterpes.core.engraving.primitives import (
@@ -342,7 +343,8 @@ class SystemDrawer:
 
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
         time = self._score.time_at(self._start if position is None else position)
-        self._drawn.items.extend(time_signature(time, x, self._top(staff)))
+        numeric = self._score.numeric_time
+        self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric))
 
     def _bar_start(self, index: int) -> None:
         """Signs a bar starts with when it does not start the line: clef, key and time changes."""
@@ -824,7 +826,8 @@ def opening_signs(
         items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
         items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
         if with_time:
-            items.extend(time_signature(score.time_at(position), time_x, top))
+            time = score.time_at(position)
+            items.extend(time_signature(time, time_x, top, score.numeric_time))
     return items
 
 
@@ -875,9 +878,11 @@ def _cancelled(old: Key, new: Key, clef: Clef) -> tuple[int, ...]:
     return positions
 
 
-def time_signature(time: TimeSignature, x: float, top: float) -> list[Primitive]:
-    """The two numbers of a time signature from ``x``, each centred over the other."""
-    width = time_width(time.numerator, time.denominator)
+def time_signature(time: TimeSignature, x: float, top: float, numeric: bool) -> list[Primitive]:
+    """A time signature from ``x``: C or ¢, or its two numbers, each centred over the other."""
+    if sign := time_sign(time, numeric):
+        return [Glyph(x, y_of(0, top), sign)]
+    width = time_width(time, numeric)
     items: list[Primitive] = []
     for number, line in ((time.numerator, 2), (time.denominator, -2)):
         digits = str(number)

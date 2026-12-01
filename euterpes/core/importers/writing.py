@@ -235,6 +235,8 @@ class _VoiceWriter:
         found = _repeat_marks(repeats)
         signs = {position for repeat in repeats for position in repeat.barlines()}
         if self.directives:
+            if self.score.numeric_time:  # LilyPond sets it staff by staff
+                found.append((Fraction(0), -1, r"\numericTimeSignature"))
             found += [
                 (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
                 for change in self.staff.clefs

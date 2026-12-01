@@ -33,36 +33,40 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 
 ## 1.0.0
 
-- Fixes for what beta testers report.
-- **Large scores.** Twenty staves use about 730 MB while rendering (target: 600 MB), and each edit
-  stalls the interface for up to 4 s on two cores.
-- **Engraving, compared with LilyPond.**
-  - Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
+- [ ] Fixes for what beta testers report.
+- [ ] **Large scores.** Twenty staves use about 730 MB while rendering (target: 600 MB), and each
+  edit stalls the interface for up to 4 s on two cores.
+- [ ] **Engraving, compared with LilyPond.**
+  - [ ] Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
     2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins cross notes in about 15 places, most of them in
     the Beethoven, and two flags touch notes in the Rachmaninoff.
-  - Beam eighth notes in 3/4 as LilyPond does.
-  - Space staves from the shapes drawn, in place of the present estimate.
-  - Text spanners such as "poco ritard."; `check` should report whatever is left out.
-  - Turns with their accidentals.
-  - Copyright line, footer and instrument name.
-  - Cadenzas (`\cadenzaOn`) kept on one line.
-  - Dynamics inside words.
-  - Remaining collisions of words with slurs and notes, and tighter line spacing.
-- **Notation.**
-  - Common time and cut time shown as C and ¢ or as numbers.
-  - Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or the
-    end of the passage, followed by practice.
-  - Two-note tremolos drawn as one, with a tool.
-- **Writing.** Move notes in time and pitch in one drag, and move blocks; pedal and trill lines as
-  span tools; a second voice on a staff; solo a part; edit a chord symbol by double-clicking it;
-  mark notes outside an instrument's range.
-- **MusicXML.** The slur in bar 37 of the Chopin nocturne.
-- **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a verified
-  LilyPond source (target: 95 %). Fix split part names, spurious tenutos, lost fermatas and trills,
-  and grace notes.
-- **Practice.** Better suggestions for what to practice next.
-- **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano Concerto
-  No. 2, and Beethoven, Symphony No. 5 (first movements).
+  - [ ] Beam eighth notes in 3/4 as LilyPond does.
+  - [ ] Space staves from the shapes drawn, in place of the present estimate.
+  - [ ] Text spanners such as "poco ritard."; `check` should report whatever is left out.
+  - [ ] Turns with their accidentals.
+  - [ ] Copyright line, footer and instrument name.
+  - [ ] Cadenzas (`\cadenzaOn`) kept on one line.
+  - [ ] Dynamics inside words.
+  - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
+- [ ] **Notation.**
+  - [x] Common time and cut time shown as C and ¢ or as numbers.
+  - [ ] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
+    the end of the passage, followed by practice.
+  - [ ] Two-note tremolos drawn as one, with a tool.
+- [ ] **Writing.**
+  - [ ] Move notes in time and pitch in one drag, and move blocks.
+  - [ ] Pedal and trill lines as span tools.
+  - [ ] A second voice on a staff.
+  - [ ] Solo a part.
+  - [ ] Edit a chord symbol by double-clicking it.
+  - [ ] Mark notes outside an instrument's range.
+- [ ] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
+- [ ] **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a
+  verified LilyPond source (target: 95 %). Fix split part names, spurious tenutos, lost fermatas and
+  trills, and grace notes.
+- [ ] **Practice.** Better suggestions for what to practice next.
+- [ ] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
+  Concerto No. 2, and Beethoven, Symphony No. 5 (first movements).
 
 ## Later
 

@@ -10,7 +10,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Column, clef_before, key_before
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.model import Bar, Barline, Staff
+from euterpes.core.model import Bar, Barline, Staff, TimeSignature
 
 PREFIX_START = 0.8
 """Where the clef begins, from the left edge of the line."""
@@ -187,13 +187,8 @@ class Planner:
         )
         width = PREFIX_START + clef + PREFIX_GAP + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
         if self._time_starts(bar_index):
-            width += (
-                time_width(
-                    self._score.time_at(bar.start).numerator,
-                    self._score.time_at(bar.start).denominator,
-                )
-                + PREFIX_GAP
-            )
+            time = self._score.time_at(bar.start)
+            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
         return width
 
     def _time_starts(self, bar_index: int) -> bool:
@@ -204,7 +199,7 @@ class Planner:
         width = 0.0
         if bar.start in self._time_changes and bar.index > 0:
             time = self._score.time_at(bar.start)
-            width += time_width(time.numerator, time.denominator) + PREFIX_GAP
+            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
         clef, key = change_widths(self._score.staves, bar.start)
         width += sum(part + PREFIX_GAP for part in (clef, key) if part)
         return width
@@ -378,9 +373,18 @@ class Planner:
         return self._seconds_at(position)
 
 
-def time_width(numerator: int, denominator: int) -> float:
-    """The width of a time signature: its wider number."""
-    return max(_digits_width(numerator), _digits_width(denominator))
+def time_sign(time: TimeSignature, numeric: bool) -> str:
+    """The glyph a time signature prints as, C or ¢; empty when it prints as numbers."""
+    if numeric or not time.sign:
+        return ""
+    return {"common": "timeSigCommon", "cut": "timeSigCutCommon"}[time.sign]
+
+
+def time_width(time: TimeSignature, numeric: bool) -> float:
+    """The width of a time signature: its sign, or its wider number."""
+    if sign := time_sign(time, numeric):
+        return metrics.advance(sign)
+    return max(_digits_width(time.numerator), _digits_width(time.denominator))
 
 
 def _digits_width(number: int) -> float:
