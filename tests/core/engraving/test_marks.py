@@ -431,3 +431,12 @@ def test_a_number_written_apart_from_its_hash_is_not_printed_as_words():
     markup = r"\markup { \hspace # -1.0 \raise # 0.5 dolce \hspace # -1.0 }"
     event = next(iter(parse(rf"{{ c''4_{markup} }}").score.events()))
     assert [mark.text for mark in event.texts] == ["dolce"]
+
+
+def test_a_new_clef_key_and_time_at_a_bar_line_stand_one_after_another():
+    music = r"{ c''1 \clef bass \key d \major \time 3/4 d2. }"
+    glyphs = [g for g in _items(music) if isinstance(g, Glyph)]
+    clef = next(g for g in glyphs if g.name == "fClefChange")
+    sharp = next(g for g in glyphs if g.name == "accidentalSharp")
+    digit = [g for g in glyphs if g.name.startswith("timeSig")][-1]
+    assert clef.x + 1.5 < sharp.x < digit.x - 1.0

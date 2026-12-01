@@ -10,7 +10,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Column, clef_before, key_before
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.model import Bar, Barline
+from euterpes.core.model import Bar, Barline, Staff
 
 PREFIX_START = 0.8
 """Where the clef begins, from the left edge of the line."""
@@ -72,6 +72,21 @@ class Plan:
     barlines: dict[int, float] = field(default_factory=dict)
     right: float = 0.0
     final_x: float = 0.0
+
+
+def change_widths(staves: Sequence[Staff], position: Fraction) -> tuple[float, float]:
+    """The room the new clefs and the new key signatures take where a bar starts."""
+    clef = key = 0.0
+    for staff in staves:
+        now = staff.clef_at(position)
+        if now != clef_before(staff, position):
+            clef = max(clef, metrics.advance(CLEF_GLYPHS[now][1]))
+        old_key = key_before(staff, position)
+        if staff.key_at(position) != old_key:
+            old = len(key_positions(old_key, now))
+            new = len(key_positions(staff.key_at(position), now))
+            key = max(key, (old + new) * KEY_STEP)
+    return clef, key
 
 
 class Planner:
@@ -190,14 +205,8 @@ class Planner:
         if bar.start in self._time_changes and bar.index > 0:
             time = self._score.time_at(bar.start)
             width += time_width(time.numerator, time.denominator) + PREFIX_GAP
-        for staff in self._score.staves:
-            old_key = key_before(staff, bar.start)
-            if staff.key_at(bar.start) != old_key:
-                old = len(key_positions(old_key, staff.clef_at(bar.start)))
-                new = len(key_positions(staff.key_at(bar.start), staff.clef_at(bar.start)))
-                width = max(width, (old + new) * KEY_STEP + PREFIX_GAP)
-            if staff.clef_at(bar.start) != clef_before(staff, bar.start):
-                width += metrics.advance(CLEF_GLYPHS[staff.clef_at(bar.start)][1]) + PREFIX_GAP
+        clef, key = change_widths(self._score.staves, bar.start)
+        width += sum(part + PREFIX_GAP for part in (clef, key) if part)
         return width
 
     # Placing columns ----------------------------------------------------------------------

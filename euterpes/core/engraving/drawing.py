@@ -48,6 +48,7 @@ from euterpes.core.engraving.planning import (
     PREFIX_GAP,
     PREFIX_START,
     Plan,
+    change_widths,
     time_width,
 )
 from euterpes.core.engraving.primitives import (
@@ -344,21 +345,25 @@ class SystemDrawer:
         self._drawn.items.extend(time_signature(time, x, self._top(staff)))
 
     def _bar_start(self, index: int) -> None:
-        """Signs a bar starts with when it does not start the line: time, key and clef changes."""
+        """Signs a bar starts with when it does not start the line: clef, key and time changes."""
         bar = self._score.bars[index]
         x = self._plan.bar_starts[index] + 0.4
-        if bar.start in {change.position for change in self._score.times}:
-            for staff in self._shown:
-                self._time(staff, x, bar.start)
-            time = self._score.time_at(bar.start)
-            x += time_width(time.numerator, time.denominator) + PREFIX_GAP
+        clef_width, key_width = change_widths(self._shown, bar.start)
+        for staff in self._shown:
+            if staff.clef_at(bar.start) != clef_before(staff, bar.start):
+                _glyph, small, line = CLEF_GLYPHS[staff.clef_at(bar.start)]
+                self._add(Glyph(x, y_of(line, self._top(staff)), small))
+        if clef_width:
+            x += clef_width + PREFIX_GAP
         for staff in self._shown:
             old_key = key_before(staff, bar.start)
             if staff.key_at(bar.start) != old_key:
                 self._key(staff, staff.key_at(bar.start), x, cancel=old_key)
-            if staff.clef_at(bar.start) != clef_before(staff, bar.start):
-                _glyph, small, line = CLEF_GLYPHS[staff.clef_at(bar.start)]
-                self._add(Glyph(x, y_of(line, self._top(staff)), small))
+        if key_width:
+            x += key_width + PREFIX_GAP
+        if bar.start in {change.position for change in self._score.times}:
+            for staff in self._shown:
+                self._time(staff, x, bar.start)
 
     def _lyrics(self) -> None:
         """The syllables under each staff, line by line, with hyphens and extender lines.

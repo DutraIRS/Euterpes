@@ -8,6 +8,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A new clef, key signature and time signature at the same bar line stand one after another,
+  where they printed on top of each other.
 - **Dynamics of an upper staff stay between the staves** when low and high notes crowd the gap:
   the staves move apart for them, where they dropped under the lower staff.
 - **Notes of two staves no longer print into each other**: low notes of one and high notes of
