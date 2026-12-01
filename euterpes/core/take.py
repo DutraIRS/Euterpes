@@ -166,6 +166,42 @@ def keys_until(take: Take, time: float) -> tuple[tuple[int, float, float | None]
     return tuple(held)
 
 
+LIVE_CHANNEL = 127
+"""The channel the program sounds your keys on, as an echo: a mix adds your keys itself."""
+
+
+def sounded_notes(take: Take, with_keys: bool) -> tuple[tuple[float, float, int, int], ...]:
+    """The notes to be heard in a take, as (start, end, pitch, velocity) in the take's seconds.
+
+    The program's own notes, and with ``with_keys`` (there is no recording of a microphone) the
+    keys you played. A silence ends what sounds, as does the end of the take.
+    """
+    changes = [
+        (event.time, event.kind, event.pitch, event.velocity, event.channel)
+        for event in take.sounds
+        if event.channel != LIVE_CHANNEL and event.kind != CLICK
+    ]
+    if with_keys:
+        changes += [
+            (key.time, ON if key.velocity else OFF, key.pitch, key.velocity, -1)
+            for key in take.keys
+        ]
+    found = []
+    held: dict[tuple[int, int], tuple[float, int]] = {}
+    for time, kind, pitch, velocity, channel in sorted(changes, key=lambda change: change[0]):
+        if kind == SILENCE:
+            ended = list(held)
+        else:
+            ended = [(channel, pitch)] if (channel, pitch) in held else []
+        for key in ended:
+            start, loudness = held.pop(key)
+            found.append((start, time, key[1], loudness))
+        if kind == ON:
+            held[channel, pitch] = (time, velocity)
+    found += [(start, take.duration, key[1], loudness) for key, (start, loudness) in held.items()]
+    return tuple(sorted(found))
+
+
 def to_data(take: Take) -> dict[str, Any]:
     """The take as plain values, ready to be written as JSON."""
     data = asdict(take)

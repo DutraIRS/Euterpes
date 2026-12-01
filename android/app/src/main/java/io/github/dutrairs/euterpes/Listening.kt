@@ -126,6 +126,13 @@ class Microphone {
 
     private val kept = java.util.concurrent.ConcurrentLinkedQueue<MicFrame>()
 
+    @Volatile private var writer: WavWriter? = null
+
+    /** Write all that is heard from now on to a recording, or stop writing with null. */
+    fun writeTo(recording: WavWriter?) {
+        writer = recording
+    }
+
     /** The frames heard since the last call, oldest first; at most the last few seconds'. */
     fun drain(): List<MicFrame> = generateSequence { kept.poll() }.toList()
 
@@ -165,6 +172,7 @@ class Microphone {
         while (running) {
             val read = record.read(block, 0, HOP)
             if (read <= 0) continue
+            writer?.write(block, read)
             // Slide the frame along by what was read and append it.
             System.arraycopy(frame, read, frame, 0, frame.size - read)
             for (i in 0 until read) frame[frame.size - read + i] = block[i] / 32768f

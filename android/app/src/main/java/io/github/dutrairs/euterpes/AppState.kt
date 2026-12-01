@@ -58,6 +58,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private var shownPage by mutableStateOf(Page.WRITE)
 
     val practice by lazy { PracticeRun(this, context, scope) }
+    val recordings by lazy { Recordings(this, context, scope) }
 
     /** The page shown; leaving Tools closes what the tuner opened, as on the desktop. */
     var page: Page
@@ -589,6 +590,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
+    /** Ask where, then write what [bytes] gives to a file of a name and type. */
+    fun writeFile(name: String, mime: String, bytes: suspend () -> ByteArray) {
+        createFile?.invoke(name, mime) { uri ->
+            if (uri == null) return@invoke
+            scope.launch {
+                val written = guarded {
+                    val made = bytes()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(made) }
+                            ?: error(context.getString(R.string.not_written))
+                    }
+                    displayName(uri)
+                }
+                if (written != null) flash(context.getString(R.string.saved, written))
+            }
+        }
+    }
+
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
         if (kind == ExportKind.WAV) flash(context.getString(R.string.rendering))
@@ -987,6 +1006,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (toneOn && !tone.sounding) toneOn = false
         if (listening) follow()
         practice.tick()
+        recordings.tick()
     }
 
     // The score view ------------------------------------------------------------------------
@@ -1255,6 +1275,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         playing = false
         practice.stop()
         practice.closeCalibration()
+        recordings.pause()
         if (metronomeOn) setMetronome(false)
         leaveTuner()
     }

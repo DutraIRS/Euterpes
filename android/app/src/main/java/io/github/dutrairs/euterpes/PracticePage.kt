@@ -76,8 +76,11 @@ fun PracticePage(state: AppState) {
     LaunchedEffect(state.textVersion) { practice.refresh() }
     LaunchedEffect(Unit) { practice.findKeyboards() }
     // The bars are placed on the sheets, so a new engraving moves them.
-    LaunchedEffect(state.sheets, practice.look.bars) { if (practice.look.bars) practice.loadBars() }
+    LaunchedEffect(state.sheets, practice.look.bars) {
+        if (practice.look.bars) practice.picture.loadBars(state, this)
+    }
     CalibrationDialog(practice)
+    RecordingsDialog(state)
     if (LocalCompact.current) PhonePractice(state, practice) else TabletPractice(state, practice)
 }
 
@@ -110,6 +113,7 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
             ) {
                 Text(stringResource(R.string.page_practice), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Section(R.string.practice_loop) { LoopChoices(practice) }
+                Section(R.string.practice_record) { RecordChoices(state, practice) }
                 Buttons(practice)
                 Results(practice)
                 Suggestions(practice)
@@ -145,6 +149,7 @@ private fun PhonePractice(state: AppState, practice: PracticeRun) {
                 Section(R.string.practice_input) { InputChoices(practice) }
                 Section(R.string.on_the_score) { ScoreChoices(practice.look) }
                 Section(R.string.practice_loop) { LoopChoices(practice) }
+                Section(R.string.practice_record) { RecordChoices(state, practice) }
                 CheckRow(stringResource(R.string.piano), practice.pianoShown, { practice.pianoShown = it })
                 Results(practice)
                 Suggestions(practice)
@@ -177,36 +182,59 @@ private fun PhonePractice(state: AppState, practice: PracticeRun) {
 
 /** The marks, the waited-for notes, the effects and the cursor a run puts on the score. */
 @Composable
-private fun practiceOverlay(practice: PracticeRun): ScoreOverlay {
+private fun practiceOverlay(practice: PracticeRun): ScoreOverlay = pictureOverlay(
+    practice.picture,
+    practice.look,
+    shown = { practice.shown },
+    frame = { practice.frame },
+    cursor = { if (practice.shown) practice.position.coerceAtLeast(0f) else null },
+    following = { practice.running },
+)
+
+/** What a picture of practice puts on a score, in a run or a recording of one. */
+fun pictureOverlay(
+    picture: Picture,
+    look: PracticeLook,
+    shown: () -> Boolean,
+    frame: () -> Long,
+    cursor: () -> Float?,
+    following: () -> Boolean,
+): ScoreOverlay {
     val score = Light // the score is light whatever the theme
     return ScoreOverlay(
         colours = {
-            if (!practice.shown) {
+            if (!shown()) {
                 emptyMap()
             } else {
-                practice.marks.mapValues { verdictColour(it.value, score) } +
-                    practice.awaited.associateWith { score.accent }
+                picture.marks.mapValues { verdictColour(it.value, score) } +
+                    picture.awaited.associateWith { score.accent }
             }
         },
-        cursor = { if (practice.shown) practice.position.coerceAtLeast(0f) else null },
-        following = { practice.running },
-        moved = { if (practice.shown) practice.moved() else emptyMap() },
-        over = { view, sheets -> paintPractice(practice, view, sheets, score) },
+        cursor = cursor,
+        following = following,
+        moved = { if (shown()) picture.moved(frame(), look) else emptyMap() },
+        over = { view, sheets -> paintPractice(picture, look, frame(), view, sheets, score) },
     )
 }
 
 /** The shadow of what was played, the duration bars and the bursts, over the music. */
-private fun DrawScope.paintPractice(practice: PracticeRun, view: ScoreViewState, sheets: Sheets, score: Palette) {
-    val look = practice.look
+private fun DrawScope.paintPractice(
+    picture: Picture,
+    look: PracticeLook,
+    now: Long,
+    view: ScoreViewState,
+    sheets: Sheets,
+    score: Palette,
+) {
     val z = view.zoom
     val left = view.sheetLeft(sheets)
     fun y(page: Int, height: Float) = view.sheetTop(sheets, page) + height * z
     fun shows(at: Float) = at > -4 * z && at < size.height + 4 * z
     if (look.bars) {
-        for (bar in practice.bars) {
+        for (bar in picture.bars) {
             val middle = y(bar.page, bar.y)
             if (!shows(middle)) continue
-            val colour = practice.marks[bar.event]?.let { verdictColour(it, score) } ?: score.accent
+            val colour = picture.marks[bar.event]?.let { verdictColour(it, score) } ?: score.accent
             drawRoundRect(
                 colour.copy(alpha = 0.47f),
                 Offset(left + bar.x * z, middle - BAR_HEIGHT * z / 2),
@@ -216,7 +244,7 @@ private fun DrawScope.paintPractice(practice: PracticeRun, view: ScoreViewState,
         }
     }
     if (look.shadow) {
-        for (note in practice.shadows) {
+        for (note in picture.shadows) {
             val middle = y(note.page, note.y)
             if (!shows(middle)) continue
             val x = left + note.x * z
@@ -240,7 +268,7 @@ private fun DrawScope.paintPractice(practice: PracticeRun, view: ScoreViewState,
     }
     val effects = look.effects
     val colours = look.colours
-    for ((event, progress, verdict) in practice.bursting()) {
+    for ((event, progress, verdict) in picture.bursting(now, look)) {
         val head = sheets.heads[event] ?: continue
         val centre = Offset(left + head.x * z, y(head.page, head.y))
         paintBurst(effects, Burst(centre, BURST_HEAD * z, progress, verdictColour(verdict, score), event, colours))
@@ -327,6 +355,16 @@ private fun TapPad(practice: PracticeRun) {
     ) {
         Text(stringResource(R.string.tap), color = palette.onAccent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** Whether runs are recorded, and the way to the recordings. */
+@Composable
+private fun RecordChoices(state: AppState, practice: PracticeRun) {
+    CheckRow(stringResource(R.string.record_run), practice.record, { practice.record = it })
+    PushButton(stringResource(R.string.recordings), {
+        practice.stop()
+        state.recordings.show()
+    })
 }
 
 /** The staves to play, in columns of three. */

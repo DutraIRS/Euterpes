@@ -11,7 +11,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **Android:** Practice, with the on-screen piano: your part, waiting for you or keeping tempo,
   loops that speed up, marks on the score, results and what to practice next. It also takes a
   MIDI keyboard or the microphone, measures the input delay, and has the desktop's shadow, pulse,
-  length bars, effects and cursor styles.
+  length bars, effects and cursor styles. Runs can be recorded, watched and heard again, and
+  exported as WAV.
 
 ### Changed
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
@@ -61,7 +61,19 @@ from euterpes.core.metronome import TapTempo, clicks, marking
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score, Section
 from euterpes.core.playback import PlayedNote, performance
+from euterpes.core.practice import Verdict
 from euterpes.core.symbols import GROUPS, KEYS
+from euterpes.core.take import (
+    CLICK,
+    Take,
+    keys_until,
+    marks_between,
+    mistakes,
+    position_at,
+    sounded_notes,
+    time_at,
+    verdicts_until,
+)
 from euterpes.core.timing import Timeline
 from euterpes.core.tuning import (
     STRINGS,
@@ -71,10 +83,17 @@ from euterpes.core.tuning import (
     note_name,
     plain_first,
 )
-from euterpes.paths import default_library_dir, local_data_dir, resource_path, set_android_home
+from euterpes.paths import (
+    default_library_dir,
+    default_takes_dir,
+    local_data_dir,
+    resource_path,
+    set_android_home,
+)
 from euterpes.services.app_practice import Session, calibration
 from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
 from euterpes.services.library import METADATA_FILE, Library, file_in
+from euterpes.services.practice import Played
 
 STAFF_SPACE_MM = 1.75
 """A staff space on paper, as the desktop's page view and printed pages have it."""
@@ -777,7 +796,7 @@ def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:
 def _session() -> Session:
     global _practice
     if _practice is None:
-        _practice = Session(local_data_dir())
+        _practice = Session(local_data_dir(), default_takes_dir())
     return _practice
 
 
@@ -786,15 +805,23 @@ def practice_about() -> str:
     return json.dumps(_session().about(_current().score), ensure_ascii=False)
 
 
-def practice_bars() -> str:
-    """A bar after every note head as long as its note lasts, on the sheets last engraved.
+def practice_bars(replay: bool = False) -> str:
+    """A bar after every note head, as long as its note lasts.
+
+    On the sheets last engraved, or with ``replay`` on those of the recording shown.
 
     Returns JSON rows ``[event, page, x, end, y]`` in staff spaces of the sheet.
     """
-    if _laid is None:
+    if replay:
+        if _replay is None:
+            return "[]"
+        score, laid = _replay[1], _replay[2]
+    elif _laid is None:
         return "[]"
-    layout, sheets = _laid
-    events = {event.id: event for event in _current().score.events() if not event.grace}
+    else:
+        score, laid = _current().score, _laid
+    layout, sheets = laid
+    events = {event.id: event for event in score.events() if not event.grace}
     rows = []
     for box, event_id, note in layout.targets:
         event = events.get(event_id)
@@ -820,20 +847,26 @@ def _on_sheet(sheets: Sheets, system: int) -> tuple[int, float]:
     return page, sheets.dy(page)
 
 
-def _shadow(session: Session) -> list[list[float | None]]:
-    """The notes played, as ``[page, x, y, end or null, ledger]`` on the sheets engraved.
+def _shadow(
+    laid: tuple[Layout, Sheets] | None,
+    score: Score,
+    practiced: Collection[int],
+    played: Sequence[Played],
+    cursor: Fraction,
+) -> list[list[float | None]]:
+    """The notes played, as ``[page, x, y, end or null, ledger]`` on the sheets laid out.
 
-    A key still held reaches where the music is now.
+    A key still held reaches where the music is, the ``cursor``.
     """
-    if _laid is None:
+    if laid is None:
         return []
-    layout, sheets = _laid
-    staves = [staff for staff in _current().score.staves if staff.number in session.staves]
+    layout, sheets = laid
+    staves = [staff for staff in score.staves if staff.number in practiced]
     rows: list[list[float | None]] = []
-    for note in session.played:
+    for note in played:
         end = note.end
-        if end is None and session.cursor > note.start:
-            end = session.cursor
+        if end is None and cursor > note.start:
+            end = cursor
         place = played_place(layout, staves, note.pitch, note.start, end)
         if place is None:
             continue
@@ -861,13 +894,157 @@ def practice_tick(played: str = "[]", frames: str = "[]") -> str:
     """
     session = _session()
     state = session.tick(json.loads(played), json.loads(frames))
-    state["shadow"] = _shadow(session)
+    state["shadow"] = _shadow(
+        _laid, _current().score, session.staves, session.played, session.cursor
+    )
     return json.dumps(state, ensure_ascii=False)
 
 
 def practice_calibration(taps: str) -> str:
     """What taps along with the calibration's clicks (JSON seconds) say of the input delay."""
     return json.dumps(calibration(json.loads(taps)))
+
+
+def practice_keep(microphone: str = "", age: float = 0.0) -> str:
+    """Keep the recording of the run that ended, if one was made.
+
+    ``microphone`` is the app's recording of it, a WAV file begun ``age`` seconds ago, or empty.
+    Returns whether a take was kept, as JSON.
+    """
+    kept = _session().keep(Path(microphone) if microphone else None, age)
+    return json.dumps(kept is not None)
+
+
+# The recordings -----------------------------------------------------------------------------
+
+_replay: tuple[Take, Score, tuple[Layout, Sheets], Timeline] | None = None
+"""The recording shown: the take, its score, how that is laid out, and its timeline."""
+
+
+def _take_folder(name: str) -> Path:
+    root = _session().takes.root
+    folder = root / name
+    if folder.parent.parent != root:
+        raise ValueError(f"not a recording: {name}")
+    return folder
+
+
+def recordings() -> str:
+    """The recorded runs, the newest first, as JSON."""
+    store = _session().takes
+    found = [
+        {
+            "folder": folder.relative_to(store.root).as_posix(),
+            "name": take.name or take.title,
+            "created": take.created,
+            "duration": _r(take.duration),
+        }
+        for folder, take in store.folders()
+    ]
+    return json.dumps(found, ensure_ascii=False)
+
+
+def recording_open(folder: str, width_mm: float, height_mm: float, measurer: Measurer) -> str:
+    """Show a recording: its score engraved on sheets, its length and what did not go right.
+
+    Returns JSON with ``sheets`` (as :func:`engrave` gives them), ``duration`` and ``mistakes``,
+    each with the ``time`` to go to, the ``note`` name, the ``verdict`` and the ``bar`` or null.
+    """
+    global _replay
+    take = _session().takes.load(_take_folder(folder))
+    score = parse(take.score).score
+    opened = _Open(take.score, score, Timeline(score), None)
+    margin = width_mm * 20.0 / 210.0 if width_mm >= 150 else 6.0
+    shown, laid = _engraved(opened, Paper(width_mm, height_mm, margin), measurer)
+    _replay = (take, score, laid, opened.timeline)
+    wrong = []
+    for mark in mistakes(take):
+        bar = score.bar_at(opened.timeline.locate(max(mark.position, 0.0)).position)
+        name, octave = note_name(mark.pitch)
+        when = mark.time
+        if mark.verdict is Verdict.MISSED:  # judged late: go to where it was due
+            when = time_at(take, mark.position)
+        wrong.append(
+            {
+                "time": _r(when),
+                "note": f"{name}{octave}",
+                "verdict": mark.verdict.value,
+                "bar": None if bar is None else bar.number,
+            }
+        )
+    return json.dumps(
+        {"sheets": json.loads(shown), "duration": _r(take.duration), "mistakes": wrong},
+        ensure_ascii=False,
+    )
+
+
+def recording_show(now: float, since: float = -1.0) -> str:
+    """The recording as it was at ``now``, in its seconds.
+
+    Returns JSON with ``seconds`` (where the music was), ``marks`` so far, the notes ``judged``
+    after ``since`` (for their effects; none when ``since`` is negative) and the ``shadow`` of
+    what was played.
+    """
+    if _replay is None:
+        raise RuntimeError("no recording is shown")
+    take, score, laid, timeline = _replay
+
+    def written(seconds: float) -> Fraction:
+        return timeline.locate(max(seconds, 0.0)).position
+
+    played = []
+    for pitch, start, end in keys_until(take, now):
+        begin = position_at(take, start)
+        if begin < 0:
+            continue  # pressed during the count-in: it has no place on the page
+        released = None if end is None else written(position_at(take, end))
+        played.append(Played(pitch, written(begin), released))
+    seconds = position_at(take, now)
+    fresh = () if since < 0 else marks_between(take, since, now)
+    return json.dumps(
+        {
+            "seconds": _r(seconds),
+            "marks": {str(key): value.value for key, value in verdicts_until(take, now).items()},
+            "judged": [[mark.verdict.value, mark.event_id] for mark in fresh],
+            "shadow": _shadow(laid, score, take.staves, played, written(seconds)),
+        }
+    )
+
+
+def recording_sound(folder: str) -> str:
+    """What a recording sounds like, for the app to render.
+
+    Returns JSON with ``notes`` ``[start, end, pitch, velocity]``, ``clicks`` ``[time,
+    accented]``, the ``microphone`` recording's path (or empty) and when it begins (``offset``).
+    """
+    store = _session().takes
+    where = _take_folder(folder)
+    take = store.load(where)
+    microphone = store.microphone(where) if take.microphone is not None else None
+    return json.dumps(
+        {
+            "notes": [
+                [_r(start), _r(end), pitch, velocity]
+                for start, end, pitch, velocity in sounded_notes(take, microphone is None)
+            ],
+            "clicks": [[_r(e.time), e.accent] for e in take.sounds if e.kind == CLICK],
+            "duration": _r(take.duration),
+            "microphone": "" if microphone is None else str(microphone),
+            "offset": take.microphone or 0.0,
+        }
+    )
+
+
+def recording_rename(folder: str, name: str) -> str:
+    """Give a recording a name of the player's own."""
+    _session().takes.rename(_take_folder(folder), name)
+    return ""
+
+
+def recording_delete(folder: str) -> str:
+    """Delete a recording."""
+    _session().takes.delete(_take_folder(folder))
+    return ""
 
 
 def practice_stop() -> str:

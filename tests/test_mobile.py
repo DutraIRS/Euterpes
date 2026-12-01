@@ -25,6 +25,7 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.model import Section
+from euterpes.core.take import PlayedKey, SoundEvent, Take, sounded_notes
 from euterpes.core.timing import Timeline
 from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
@@ -472,7 +473,7 @@ class _Clock:
 def practice(home, monkeypatch):
     """A practice session on a clock the test moves, over two staves of one bar each."""
     clock = _Clock()
-    session = app_practice.Session(home, clock)
+    session = app_practice.Session(home, home / "takes", clock)
     monkeypatch.setattr(mobile, "_practice", session)
     mobile.open_text(
         r"<< \new Staff { \tempo 4 = 60 c'4 d' e' f' } \new Staff { \clef bass c1 } >>"
@@ -562,3 +563,61 @@ def test_played_notes_and_note_lengths_are_placed_on_the_sheets(practice):
     page, x, y, _end, ledger = state["shadow"][0]
     assert page == 0 and x > 0 and y > 0 and ledger == 1
     assert state["sounding"]
+
+
+def test_a_recorded_run_is_kept_watched_and_deleted(practice, tmp_path):
+    record = {"title": "Two staves", "text": mobile._current().text, "microphone": True}
+    _run(record=record)
+    for pitch in (60, 61, 62):
+        practice.time += 0.5
+        mobile.practice_tick(f"[[{pitch}, 90, 0]]")
+    mobile.practice_stop()
+    sound = tmp_path / "heard.wav"
+    sound.write_bytes(b"RIFF")
+    assert json.loads(mobile.practice_keep(str(sound), 1.5)) is True
+    assert not sound.exists()  # moved beside the take
+
+    (found,) = json.loads(mobile.recordings())
+    assert found["name"] == "Two staves" and found["duration"] > 1
+    shown = json.loads(mobile.recording_open(found["folder"], 210.0, 297.0, _Words()))
+    assert shown["sheets"]["pages"] and shown["mistakes"][0]["verdict"] == "wrong"
+    later = json.loads(mobile.recording_show(found["duration"], 0))
+    assert "correct" in later["marks"].values() or "wrong" in later["marks"].values()
+    assert later["judged"] and later["shadow"]
+    heard = json.loads(mobile.recording_sound(found["folder"]))
+    assert heard["microphone"].endswith("microphone.wav") and heard["offset"] == 0
+    mobile.recording_rename(found["folder"], "My best")
+    assert json.loads(mobile.recordings())[0]["name"] == "My best"
+    mobile.recording_delete(found["folder"])
+    assert json.loads(mobile.recordings()) == []
+    with pytest.raises(ValueError):
+        mobile.recording_delete("../..")
+
+
+class _Words:
+    def width(self, text, size):
+        return len(text) * size * 0.45
+
+
+def test_the_notes_of_a_take_pair_their_beginnings_and_ends():
+    take = Take(
+        "t",
+        "now",
+        "",
+        (0,),
+        "wait",
+        10.0,
+        sounds=(
+            SoundEvent(1.0, "on", 60, 90, 1),
+            SoundEvent(2.0, "off", 60, 0, 1),
+            SoundEvent(3.0, "on", 62, 90, 1),
+            SoundEvent(4.0, "silence"),
+        ),
+        keys=(PlayedKey(5.0, 64, 80),),
+    )
+    assert sounded_notes(take, True) == (
+        (1.0, 2.0, 60, 90),
+        (3.0, 4.0, 62, 90),
+        (5.0, 10.0, 64, 80),
+    )
+    assert len(sounded_notes(take, False)) == 2

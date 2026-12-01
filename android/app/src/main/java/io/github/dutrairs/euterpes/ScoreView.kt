@@ -313,11 +313,16 @@ private fun darker(colour: Color): Color =
  * and a cursor that follows playback.
  */
 @Composable
-fun ScoreView(state: AppState, modifier: Modifier = Modifier, overlay: ScoreOverlay? = null) {
+fun ScoreView(
+    state: AppState,
+    modifier: Modifier = Modifier,
+    overlay: ScoreOverlay? = null,
+    shown: Sheets? = state.sheets,
+    view: ScoreViewState = state.view,
+) {
     val context = LocalContext.current
     val palette = colours
-    val view = state.view
-    val sheets = state.sheets
+    val sheets = shown
     val editing = state.editing && overlay == null
     val painter = remember {
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
@@ -398,7 +403,7 @@ fun ScoreView(state: AppState, modifier: Modifier = Modifier, overlay: ScoreOver
                 drawCursor(state.practice.look, view, shown, row, shown.riseAt(seconds), Color(inks.cursor))
             }
         }
-        if (state.engraving) {
+        if (state.engraving && overlay == null) {
             Box(Modifier.align(Alignment.Center)) {
                 CircularProgressIndicator(color = palette.accent)
             }

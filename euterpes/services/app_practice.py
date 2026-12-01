@@ -11,6 +11,7 @@ from __future__ import annotations
 import time
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
+from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,7 @@ from euterpes.core.tuning import DEFAULT_REFERENCE
 from euterpes.services.player import Player
 from euterpes.services.practice import Played, Practice, PracticeMode, PracticeOptions
 from euterpes.services.progress import Progress
+from euterpes.services.takes import RunInfo, TakeRecorder, TakeStore
 
 _CLEF_NAMES = {
     Clef.TREBLE: "treble clef",
@@ -100,10 +102,13 @@ def staff_labels(score: Score) -> list[str]:
 class Session:
     """The app's practice: one run at a time, and what is remembered of past ones."""
 
-    def __init__(self, folder: Path, clock: Clock | None = None) -> None:
+    def __init__(self, folder: Path, takes: Path, clock: Clock | None = None) -> None:
         self._player = Player(clock or _SystemClock(), _Silent())
         self._practice = Practice(self._player)
         self._progress = Progress(folder)
+        self.takes = TakeStore(takes)
+        """The recorded runs."""
+        self._recorder = TakeRecorder(self._player, self._practice, self.takes)
         self._score: Score | None = None
         self._running = False
         self._ears = Segmenter()
@@ -141,9 +146,12 @@ class Session:
         ``options``: ``staves`` (numbers), ``mode`` (``wait`` or ``tempo``), ``hear_part``,
         ``octave_free``, ``delay_ms``, ``percent`` (of the written tempo), ``count_in`` (bars),
         ``reference`` (A4 in hertz, to name what the microphone hears), and ``loop``: null or
-        ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``.
+        ``from``, ``to`` (bar numbers), ``slower``, ``start``, ``step``. ``record``: null, or the
+        ``title`` and ``text`` of the score, to keep the run (with ``microphone`` true when the
+        app records the microphone's sound).
         """
         self._running = False
+        self._recorder.discard()  # a run begun again is not kept
         self._practice.stop()
         player = self._player
         self._score = score
@@ -163,15 +171,27 @@ class Session:
             at.setdefault(note.start, []).append(note.event_id)
         self._onsets = sorted(at)
         self._sounding = [at[onset] for onset in self._onsets]
-        self._practice.start(
-            PracticeOptions(
-                frozenset(int(number) for number in options["staves"]),
-                PracticeMode(options.get("mode", PracticeMode.WAIT.value)),
-                hear_part=bool(options.get("hear_part")),
-                octave_free=bool(options.get("octave_free")),
-                delay=int(options.get("delay_ms", 0)) / 1000,
-            )
+        chosen = PracticeOptions(
+            frozenset(int(number) for number in options["staves"]),
+            PracticeMode(options.get("mode", PracticeMode.WAIT.value)),
+            hear_part=bool(options.get("hear_part")),
+            octave_free=bool(options.get("octave_free")),
+            delay=int(options.get("delay_ms", 0)) / 1000,
         )
+        record = options.get("record")
+        if record:
+            self._recorder.start(
+                RunInfo(
+                    title=str(record.get("title", "")),
+                    created=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    score=str(record.get("text", "")),
+                    staves=tuple(sorted(chosen.staves)),
+                    mode=chosen.mode.value,
+                    delay=chosen.delay,
+                    microphone=bool(record.get("microphone")),
+                )
+            )
+        self._practice.start(chosen)
         self._running = True
         return self._state([], with_marks=True)
 
@@ -193,6 +213,9 @@ class Session:
             )
         self._player.tick()
         judged = self._practice.tick()
+        self._recorder.judged(judged)
+        if self._practice.active:
+            self._recorder.sample()
         ended = self._running and not self._practice.active
         if ended:
             self._record()
@@ -220,11 +243,24 @@ class Session:
             self._record()
         return self._state([], with_marks=True)
 
+    def keep(self, microphone: Path | None = None, age: float = 0.0) -> Path | None:
+        """Keep the recording of the run that ended, if one was made.
+
+        ``microphone`` is the app's recording of the microphone, begun ``age`` seconds ago.
+        Returns the take's folder, or None if nothing was recorded or played.
+        """
+        if not self._recorder.recording or self._practice.active:
+            return None
+        recorded = None if microphone is None else (microphone, self._player.now() - age)
+        return self._recorder.stop(recorded)
+
     def clear(self) -> None:
         """Drop the run and its marks, as when the Practice page is left."""
         if self._running:
             self.stop()
+        self._recorder.discard()
         self._practice = Practice(self._player)
+        self._recorder = TakeRecorder(self._player, self._practice, self.takes)
 
     def _hear(self, frames: Sequence[PitchFrame]) -> None:
         """Play the notes found in the microphone's frames.

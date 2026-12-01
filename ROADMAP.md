@@ -79,7 +79,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.
   - [x] Practice with the microphone and MIDI keyboards, and the delay calibration.
   - [x] Practice's shadow, pulse, bars, effects and cursor styles.
-  - [ ] Recording practice runs.
+  - [x] Recording practice runs, replaying them and exporting their sound.
   - [ ] Translations.
 - **Annotations:** freehand marks and text blocks, placed above, below or between staves.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
