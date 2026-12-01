@@ -20,6 +20,7 @@ All notable changes to Euterpes are documented here. The format follows
 - A dynamic written inside words (*sempre pp*) is set on the words' line, as LilyPond sets it.
 - Two orchestral scores join the library: the openings of Beethoven's Fifth Symphony and Rachmaninoff's Second Piano Concerto.
 - Laying out a large score is ten times faster: a seventeen-staff concerto takes half a second, so edits to big scores appear sooner.
+- PDF import joins a part name printed over two staves (*3 Tromboni e Tuba*).
 - **2nd** gives a bar a second voice, with a rest to click and write notes into.
 - Tools that draw a pedal line or a trill line from one note to another.
 - *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome

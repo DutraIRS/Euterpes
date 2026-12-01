@@ -44,7 +44,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Dense piano writing in several voices and unmarked tuplets, where the weakest piece
     reaches 31 %: Audiveris itself misses a third of its notes.
   - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
-  - [ ] Split part names, spurious tenutos, lost fermatas and trills, and grace notes.
+  - [x] Part names split over two lines (`3 Tromboni` and `e Tuba`) are joined.
+  - [ ] Spurious tenutos, lost fermatas and trills, and grace notes.
   - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
 - [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
 - [x] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano

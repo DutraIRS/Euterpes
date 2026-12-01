@@ -89,3 +89,13 @@ def test_a_guitar_part_sounds_an_octave_below_its_treble_clef():
     assert [note.pitch.midi for note in chord.notes] == [52, 59]
     flute = parse(r'\new Staff \with { instrumentName = "Flute" } { a4 }').score
     assert tidy(flute, []).staves[0] == flute.staves[0]
+
+
+def test_a_name_that_goes_on_from_the_staff_above_is_joined_to_it():
+    scanned = parse(
+        r"""<< \new Staff \with { instrumentName = "3 Tromboni" } { c'1 }
+        \new Staff \with { instrumentName = "e Tuba." } { c1 }
+        \new Staff \with { instrumentName = "Timpani" } { c1 } >>"""
+    ).score
+    names = [staff.instrument for staff in tidy(scanned, []).staves]
+    assert names == ["3 Tromboni e Tuba.", "", "Timpani"]

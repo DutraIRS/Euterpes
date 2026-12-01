@@ -153,8 +153,30 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
-    staves = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
+    staves = _joined_names(tuple(_tidy_staff(staff, kinds) for staff in score.staves))
     return replace(score, header=tuple(header.items()), staves=staves)
+
+
+_CONJUNCTION = re.compile(r"^(e|and|et|und|y|ed)\s+(\S.*)$", re.IGNORECASE)
+"""A name that goes on from the one above: ``e Tuba`` after ``3 Tromboni``."""
+
+
+def _joined_names(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
+    """Staves whose printed name goes on from the staff above share it: ``3 Tromboni e Tuba``.
+
+    The words printed on two lines are read as two names. The first staff takes them both and
+    the second goes unnamed, as a staff sharing its name is.
+    """
+    joined = list(staves)
+    for index in range(1, len(joined)):
+        found = _CONJUNCTION.match(joined[index].instrument)
+        above = joined[index - 1].instrument
+        if found is not None and above:
+            joined[index - 1] = replace(
+                joined[index - 1], instrument=f"{above.rstrip('. ')} {found[1].lower()} {found[2]}"
+            )
+            joined[index] = replace(joined[index], instrument="")
+    return tuple(joined)
 
 
 def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
