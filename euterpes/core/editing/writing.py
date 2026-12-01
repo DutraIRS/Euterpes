@@ -22,8 +22,20 @@ SHIFT_MINIMUM = 1.5
 
 
 def goes_sideways(across: float, down: float) -> bool:
-    """Whether a drag by so many staff spaces is mostly sideways, by more than a note's width."""
-    return abs(across) >= SHIFT_MINIMUM and abs(across) >= 2 * abs(down)
+    """Whether a drag by so many staff spaces moves the note in time.
+
+    It does when it goes well across, over a note's width; one mostly up or down changes only
+    the pitch.
+    """
+    return abs(across) >= SHIFT_MINIMUM and 2 * abs(across) >= abs(down)
+
+
+def pitch_steps(sideways: bool, down: float, steps: int) -> int:
+    """The steps of pitch a drag asks for.
+
+    A move in time that strays up or down by less than a staff space keeps the pitch.
+    """
+    return 0 if sideways and abs(down) < 1 else steps
 
 
 def drag_target(

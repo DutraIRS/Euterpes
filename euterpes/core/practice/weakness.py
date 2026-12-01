@@ -29,6 +29,9 @@ SYNCOPATED = "syncopated"
 FAST = "fast"
 LEDGER = "ledger"
 CHORD = "chord"
+EARLY = "early"
+LATE = "late"
+"""Counted as kinds, though not features of a note: of those played, how many were early or late."""
 KEY_PREFIX = "key:"
 """Key signatures are kinds of their own: ``key:-3`` is three flats."""
 
@@ -325,6 +328,9 @@ def analyse(score: Score, verdicts: Iterable[tuple[int, Verdict]]) -> Stats:
         total += one
         for kind in note.kinds:
             kinds[kind] = kinds.get(kind, Tally()) + one
+        if verdict not in _FAILED:  # a note that was played, and when
+            for kind, off in ((EARLY, Verdict.EARLY), (LATE, Verdict.LATE)):
+                kinds[kind] = kinds.get(kind, Tally()) + Tally(1, int(verdict is off))
         place = (note.staff, note.bar)
         bar_tallies[place] = bar_tallies.get(place, Tally()) + one
     bars = {

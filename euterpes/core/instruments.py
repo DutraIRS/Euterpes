@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from euterpes.core.model import Clef, Event, Note, Staff
+from euterpes.core.model import Clef, Event, Note, Score, Staff
 from euterpes.core.pitch import Interval, Pitch
 
 NO_TRANSPOSITION = Interval(0, 0)
@@ -132,6 +132,23 @@ def by_name(name: str) -> Instrument:
     if found is None:
         raise KeyError(f"no such instrument: {name!r}")
     return found
+
+
+def unplayable_notes(score: Score) -> frozenset[tuple[int, int]]:
+    """The notes their staff's instrument cannot play, by (event id, index in its chord).
+
+    Only staves that name one of :data:`INSTRUMENTS` are judged; the others have none.
+    """
+    known = {instrument.name: instrument for instrument in INSTRUMENTS}
+    return frozenset(
+        (event.id, index)
+        for staff in score.staves
+        if (instrument := known.get(staff.instrument))
+        for voice in staff.voices
+        for event in voice.events
+        for index, note in enumerate(event.notes)
+        if instrument.out_of_range(note.pitch)
+    )
 
 
 def out_of_range_notes(staff: Staff, instrument: Instrument) -> list[tuple[Event, Note]]:

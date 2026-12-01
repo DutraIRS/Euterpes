@@ -16,8 +16,9 @@ def build_bars(
     length: Fraction,
     partial: Fraction | None = None,
     barlines: Mapping[Fraction, Barline] | None = None,
+    cadenzas: Sequence[tuple[Fraction, Fraction]] = (),
 ) -> tuple[Bar, ...]:
-    """Cut a piece of ``length`` whole notes into bars.
+    r"""Cut a piece of ``length`` whole notes into bars.
 
     A bar is as long as the time signature in effect at its start says. It is cut short by a
     time signature change that falls inside it, and the last bar stops where the music stops.
@@ -28,6 +29,8 @@ def build_bars(
         partial: The length of a pickup bar before the first full bar, if there is one.
         barlines: Barlines the composer asked for, by the position where each bar ends.
             Bars without an entry end with a normal line.
+        cadenzas: Stretches of music with no bar lines of their own (``\cadenzaOn`` to
+            ``\cadenzaOff``): the bar that holds the start of one lasts to its end.
 
     Returns:
         The bars in order, with no gaps. Empty when ``length`` is zero. A pickup bar has
@@ -40,6 +43,9 @@ def build_bars(
     while start < length:
         full = partial if (partial and not bars) else change_at(times, start).time.bar_length
         end = min(start + full, length, _next_change(times, start) or length)
+        for began, stopped in cadenzas:
+            if start <= began < end:
+                end = min(max(end, stopped), length)
         barline = requested.get(end, Barline.NORMAL)
         bars.append(Bar(len(bars), number, start, end - start, barline))
         start, number = end, number + 1

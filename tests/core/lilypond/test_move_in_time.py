@@ -60,3 +60,34 @@ def test_a_chord_moves_whole_and_the_notes_after_keep_their_octaves():
 def test_a_move_that_would_not_add_up_is_refused(text, index, target):
     with pytest.raises(EditError):
         _move(text, index, target)
+
+
+def test_a_note_moves_in_time_and_pitch_at_once():
+    text = r"\relative c' { \key g \major c4 r e g | c,1 }"
+    events = _events(text)
+    moved = move_in_time(parse(text), events[0].id, events[1].id, 3, 0).apply(text)
+    assert _pitches(moved) == ["r", "F#4", "E4", "G4", "C4"]
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        (2, ["r", "r", "C4", "D4", "G4"]),
+        (1, ["r", "C4", "D4", "r", "G4"]),  # onto itself, a beat later
+    ],
+)
+def test_a_run_of_notes_moves_together(target, expected):
+    text = r"\relative c' { c4 d r r | g1 }"
+    events = _events(text)
+    block = [events[0].id, events[1].id]
+    moved = move_in_time(parse(text), events[0].id, events[target].id, block=block).apply(text)
+    assert _pitches(moved) == expected
+    _bars_add_up(moved)
+
+
+def test_notes_apart_from_each_other_do_not_move_together():
+    text = r"{ c'4 d' e' r }"
+    events = _events(text)
+    block = [events[0].id, events[2].id]
+    with pytest.raises(EditError):
+        move_in_time(parse(text), events[0].id, events[1].id, block=block)

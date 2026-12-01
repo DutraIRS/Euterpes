@@ -34,6 +34,8 @@ class ParsedFile:
     """The style with reminders asked for; see :attr:`Score.accidental_style`."""
     tempo_shown: str = "all"
     """How tempo marks print: all, words, or none; see :attr:`Score.tempo_shown`."""
+    numeric_time: bool = False
+    """Whether 4/4 and 2/2 print as numbers; see :attr:`Score.numeric_time`."""
     remove_empty: str = ""
     r"""What a ``\layout`` asks of empty staves: nothing, ``empty`` (``\RemoveEmptyStaves``:
     hidden from the second line on while empty) or ``all`` (``\RemoveAllEmptyStaves``)."""

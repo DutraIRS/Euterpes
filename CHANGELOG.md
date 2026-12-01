@@ -63,6 +63,37 @@ All notable changes to Euterpes are documented here. The format follows
   symbols such as *D.S. al Coda* in the ribbon.
 - **Android:** letting go of a dragged note no longer says that something went wrong.
 - *Rest of the same length*, clicked on a note, now makes it a rest instead of doing nothing.
+- **Playback ▸ Solo** plays one staff alone.
+- Double-click a chord name above a note to change it.
+- Notes a staff's instrument cannot play are drawn in red on the screen.
+- Drag a note across and up or down at once to move it in time and pitch; selected notes that
+  follow each other move as a block.
+- Tremolos between two notes (`\repeat tremolo`) are drawn as one, with a tool to make them, and sound as the two notes in turn.
+- Practice suggestions also tell of a part that goes wrong far more than the others, and of a habit of playing early or late.
+- Lines of words such as *poco ritard. - - -* (`\startTextSpan`) are drawn, and `euterpes-cli check --left-out` lists what the text keeps without showing.
+- Cadenzas (`\cadenzaOn` to `\cadenzaOff`) are one bar, set on one line even when the music has to be packed tight.
+- A dynamic written inside words (*sempre pp*) is set on the words' line, as LilyPond sets it.
+- Two orchestral scores join the library: the openings of Beethoven's Fifth Symphony and Rachmaninoff's Second Piano Concerto.
+- Laying out a large score is ten times faster: a seventeen-staff concerto takes half a second, so edits to big scores appear sooner.
+- PDF import joins a part name printed over two staves (*3 Tromboni e Tuba*).
+- **2nd** gives a bar a second voice, with a rest to click and write notes into.
+- Tools that draw a pedal line or a trill line from one note to another.
+- *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome
+  and practice follow.
+
+### Fixed
+
+- A guitar part imported from a PDF sounds at its true pitch, no longer an octave high.
+- LilyPond files whose chord names are held in a variable beside the notes open again.
+- LilyPond files that use `\scaleDurations` open with their notes in the right bars.
+- Importing no longer fails on a tempo printed as a range, such as 63–76, or without a number.
+
+### Changed
+
+- 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
+  MusicXML keeps the choice both ways.
+- Plain eighth notes are beamed together across a whole bar of 3/4 and half a bar of 4/4, as
+  LilyPond beams them.
 
 ## [0.9.0] - 2026-12-01
 

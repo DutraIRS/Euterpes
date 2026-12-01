@@ -38,6 +38,7 @@ from euterpes.core.lilypond.note_edits import (
     set_pedal,
     set_tempo,
     span_hairpin,
+    span_line,
     span_ottava,
     span_slur,
     to_rest,
@@ -50,6 +51,8 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
+from euterpes.core.lilypond.twin_edits import span_twin
+from euterpes.core.lilypond.voice_edits import add_voice
 from euterpes.core.model import EventKind, Score
 from euterpes.core.pitch import Pitch
 from euterpes.core.text import N_
@@ -98,6 +101,7 @@ def per_note(command: str) -> tuple[Make, tuple[object, ...]] | None:
         return toggle_reminder, (REMINDERS[command],)
     found: dict[str, tuple[Make, tuple[object, ...]]] = {
         "triplet": (make_triplet, ()),
+        "voice": (add_voice, ()),
         **{kind: (add_grace, (kind,)) for kind in GRACE_KINDS},
         "barline": (set_bar_line, (argument,)),
         "dot": (toggle_dot, ()),
@@ -190,6 +194,14 @@ def once(text: str, make: Make, *arguments: object, keep: Sequence[int] = ()) ->
     return Outcome(text, [event.id] if event is not None else [])
 
 
+_RANGES: dict[str, Callable[[str], tuple[Make, tuple[object, ...]]]] = {
+    "ottava": lambda argument: (span_ottava, (int(argument),)),
+    "line": lambda argument: (span_line, (argument,)),
+    "twin": lambda _argument: (span_twin, ()),
+}
+"""The tools that work over the run of notes chosen, by their word: the edit and its arguments."""
+
+
 def run(
     text: str, command: str, chosen: Sequence[int], note: int = 0, clips: Sequence[Clip] = ()
 ) -> Outcome:
@@ -204,8 +216,9 @@ def run(
     many = len(chosen) > 1
     if word == "hairpin" and many:
         return once(text, span_hairpin, list(chosen), argument, keep=chosen)
-    if word == "ottava":
-        return once(text, span_ottava, list(chosen), int(argument), keep=chosen)
+    if word in _RANGES:
+        make, arguments = _RANGES[word](argument)
+        return once(text, make, list(chosen), *arguments, keep=chosen)
     if command == "legato":
         return once(text, span_slur, list(chosen), keep=chosen)
     found = per_note(command)

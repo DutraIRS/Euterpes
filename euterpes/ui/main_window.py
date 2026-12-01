@@ -216,7 +216,13 @@ class MainWindow(QMainWindow):
         self.staves = StaffActions(self, host, parts, self.files, staff_screen)
         self.dialogs = Dialogs(self, host, outside, parts, music_font, self._output_latency)
         self.tutorial = Tutorial(self)
-        playing = Playing(self._player_toggle, self._player_stop, self._restart_practice)
+        playing = Playing(
+            self._player_toggle,
+            self._player_stop,
+            self._restart_practice,
+            self._player,
+            lambda: self._document.score,
+        )
         build_menus(self, parts, playing)
         self._connect()
         self._restore_options()

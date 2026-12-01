@@ -10,7 +10,7 @@ from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, Column, clef_before, key_before
 from euterpes.core.engraving.notation import CLEF_GLYPHS, key_positions
 from euterpes.core.engraving.options import LayoutOptions, Spacing
-from euterpes.core.model import Bar, Barline, Staff
+from euterpes.core.model import Bar, Barline, Staff, TimeSignature
 
 PREFIX_START = 0.8
 """Where the clef begins, from the left edge of the line."""
@@ -89,6 +89,12 @@ def change_widths(staves: Sequence[Staff], position: Fraction) -> tuple[float, f
     return clef, key
 
 
+SQUEEZE_LIMIT = 0.5
+SQUEEZED_COLUMN = 1.35
+"""The nearest two columns of a packed bar come: a note head and a little air, in staff spaces."""
+"""The least share of its room a column may keep when a lone bar is packed into a line."""
+
+
 class Planner:
     """Lays bars out in lines, for one score and one set of options."""
 
@@ -104,6 +110,7 @@ class Planner:
     ) -> None:
         self._analysis = analysis
         self._score = analysis.score
+        self._changes_cache: dict[int, float] = {}
         self._options = options
         self._indent = indent
         """How much narrower the first line is: room at its left for the instruments' names."""
@@ -187,13 +194,8 @@ class Planner:
         )
         width = PREFIX_START + clef + PREFIX_GAP + (keys * KEY_STEP + PREFIX_GAP if keys else 0.0)
         if self._time_starts(bar_index):
-            width += (
-                time_width(
-                    self._score.time_at(bar.start).numerator,
-                    self._score.time_at(bar.start).denominator,
-                )
-                + PREFIX_GAP
-            )
+            time = self._score.time_at(bar.start)
+            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
         return width
 
     def _time_starts(self, bar_index: int) -> bool:
@@ -201,10 +203,16 @@ class Planner:
 
     def _changes_width(self, bar: Bar) -> float:
         """The width of the signs a bar starts with when it does not start a line."""
+        known = self._changes_cache.get(bar.index)
+        if known is None:
+            known = self._changes_cache[bar.index] = self._find_changes_width(bar)
+        return known
+
+    def _find_changes_width(self, bar: Bar) -> float:
         width = 0.0
         if bar.start in self._time_changes and bar.index > 0:
             time = self._score.time_at(bar.start)
-            width += time_width(time.numerator, time.denominator) + PREFIX_GAP
+            width += time_width(time, self._score.numeric_time) + PREFIX_GAP
         clef, key = change_widths(self._score.staves, bar.start)
         width += sum(part + PREFIX_GAP for part in (clef, key) if part)
         return width
@@ -216,12 +224,40 @@ class Planner:
         if self._options.single_line:
             return 1.0
         natural = self._engraved_width(plan, 1.0)
+        if natural > target and len(plan.bars) == 1:
+            return self._squeezed(plan, target)  # a cadenza or other bar too wide for a line
         if natural >= target or (last and natural < STRETCH_LIMIT * target):
             return 1.0
         low, high = 1.0, 64.0
         for _ in range(40):
             middle = (low + high) / 2
             if self._engraved_width(plan, middle) > target:
+                high = middle
+            else:
+                low = middle
+        return low
+
+    def _squeezed(self, plan: Plan, target: float) -> float:
+        """The factor that packs a lone bar into ``target``, no tighter than the notes allow."""
+        if self._engraved_width(plan, 0.0) >= target:
+            return -self._tightest(plan, target)  # not even at the least room: tighter still
+        low, high = 0.0, 1.0
+        for _ in range(40):
+            middle = (low + high) / 2
+            if self._engraved_width(plan, middle) > target:
+                high = middle
+            else:
+                low = middle
+        return low
+
+    def _tightest(self, plan: Plan, target: float) -> float:
+        """How much of the least room each column keeps (0.5 to 1) for the bar to fit."""
+        low, high = SQUEEZE_LIMIT, 1.0
+        if self._engraved_width(plan, -low) > target:
+            return low  # as tight as is allowed, and it still runs over
+        for _ in range(40):
+            middle = (low + high) / 2
+            if self._engraved_width(plan, -middle) > target:
                 high = middle
             else:
                 low = middle
@@ -378,9 +414,18 @@ class Planner:
         return self._seconds_at(position)
 
 
-def time_width(numerator: int, denominator: int) -> float:
-    """The width of a time signature: its wider number."""
-    return max(_digits_width(numerator), _digits_width(denominator))
+def time_sign(time: TimeSignature, numeric: bool) -> str:
+    """The glyph a time signature prints as, C or ¢; empty when it prints as numbers."""
+    if numeric or not time.sign:
+        return ""
+    return {"common": "timeSigCommon", "cut": "timeSigCutCommon"}[time.sign]
+
+
+def time_width(time: TimeSignature, numeric: bool) -> float:
+    """The width of a time signature: its sign, or its wider number."""
+    if sign := time_sign(time, numeric):
+        return metrics.advance(sign)
+    return max(_digits_width(time.numerator), _digits_width(time.denominator))
 
 
 def _digits_width(number: int) -> float:
@@ -390,6 +435,8 @@ def _digits_width(number: int) -> float:
 def _gap(column: Column, following: Column | None, factor: float) -> float:
     """The distance from a column's centre line to the next one, or to the bar line."""
     least = column.tail + (following.lead if following else BARLINE_GAP)
+    if factor < 0:  # a bar packed tighter than the columns ask: -factor of their least room
+        return max(least * -factor, min(least, SQUEEZED_COLUMN))
     return max(column.room * factor, least)
 
 

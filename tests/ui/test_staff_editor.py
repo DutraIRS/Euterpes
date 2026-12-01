@@ -590,3 +590,11 @@ def _centre(shown, event_id):
     found = shown._view._to_layout(shown._view.event_rect(event_id).center())
     assert found is not None
     return found
+
+
+def test_the_second_voice_tool_gives_the_clicked_bar_two_voices(window):
+    editor = window._staff_editor
+    editor.tool("voice")
+    editor._pressed(next(iter(window._document.score.events())).id, 0)
+    text = window._session.text
+    assert "<<" in text and "\\\\" in text

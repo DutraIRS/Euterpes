@@ -106,6 +106,8 @@ class Marks:
     """The note value written after ``:``, which a tremolo repeats the note in; 0 for none."""
     fingers: tuple[int, ...] = ()
     """The fingerings, in text order: ``-1``."""
+    text_span: tuple[str, ...] = ()
+    r"""Lines of words here: ``"start"`` for ``\startTextSpan``, ``"stop"`` for its end."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +138,13 @@ class SlurSideNode(Node):
     """
 
     side: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SpannerTextNode(Node):
+    r"""The words that lines of words begin with from here, as ``\override TextSpanner`` sets."""
+
+    text: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -286,17 +295,19 @@ class RepeatNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class TupletNode(Node):
-    r"""``\tuplet 3/2 { ... }`` or ``\times 2/3 { ... }``.
+    r"""``\tuplet 3/2 { ... }``, ``\times 2/3 { ... }`` or ``\scaleDurations 2/3 { ... }``.
 
     Attributes:
         numerator: The number printed: 3 for a triplet.
         denominator: How many notes of the same value the group replaces: 2 for a triplet.
         body: The music inside.
+        hidden: Whether only the lengths change, with no number or bracket printed.
     """
 
     numerator: int
     denominator: int
     body: Node | None
+    hidden: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -363,6 +374,13 @@ class BarNode(Node):
     r"""``\bar "|."``."""
 
     barline: Barline
+
+
+@dataclass(frozen=True, slots=True)
+class CadenzaNode(Node):
+    r"""``\cadenzaOn`` or ``\cadenzaOff``: music with no bar lines of its own."""
+
+    begins: bool
 
 
 @dataclass(frozen=True, slots=True)

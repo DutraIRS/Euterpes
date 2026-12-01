@@ -15,8 +15,6 @@ on:
         description: Publish to the Snap Store's beta channel
         type: boolean
         default: false
-  push:
-    branches: [snap-fix]
 
 jobs:
   snap:
@@ -59,20 +57,9 @@ jobs:
           WHY
           snap run --shell euterpes.cli -c 'bash "$SNAP_REAL_HOME/why.sh"' || true
           sudo dmesg | grep -i 'apparmor="DENIED".*euterpes' | tail -20 || true
-      - name: It finds its sound library
+      - name: It plays through PulseAudio (into a silent sink, as a runner has no sound card)
         run: |
-          cat > "$HOME/sound.py" <<'SOUND'
-          import rtmidi  # noqa: F401  the MIDI library loads too
-
-          from euterpes.adapters.audio import _sounddevice
-
-          print(_sounddevice().get_portaudio_version())
-          SOUND
-          snap run --shell euterpes -c '"$SNAP/bin/python3" "$SNAP_REAL_HOME/sound.py"'
-      - name: Whether it plays through PulseAudio (a runner has no sound card)
-        continue-on-error: true
-        run: |
-          sudo apt-get install -y pulseaudio pulseaudio-utils
+          sudo apt-get update && sudo apt-get install -y pulseaudio pulseaudio-utils
           export XDG_RUNTIME_DIR="/run/user/$(id -u)"
           sudo mkdir -p "$XDG_RUNTIME_DIR" && sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
           pulseaudio --start --exit-idle-time=-1
@@ -80,6 +67,7 @@ jobs:
           pactl set-default-sink silent
           cat > "$HOME/play.py" <<'PLAY'
           import numpy as np
+          import rtmidi  # noqa: F401  the MIDI library loads too
 
           from euterpes.adapters.audio import _sounddevice
 

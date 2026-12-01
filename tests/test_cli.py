@@ -183,3 +183,12 @@ def test_an_exported_file_converts_back_exactly_and_to_any_format(score, tmp_pat
 def test_export_notes_what_the_format_cannot_hold(score, tmp_path, capsys):
     assert cli.main(["export", str(score), "-o", str(tmp_path / "m.mid")]) == 0
     assert "note: mid cannot hold" in capsys.readouterr().err
+
+
+def test_check_lists_what_is_kept_but_not_shown_only_when_asked(tmp_path, capsys):
+    kept = tmp_path / "kept.ly"
+    kept.write_text(r"{ \set Staff.foo = 1 c'4 d' }", encoding="utf-8")
+    assert cli.main(["check", str(kept)]) == 0
+    assert "no problems" in capsys.readouterr().out
+    assert cli.main(["check", "--left-out", str(kept)]) == 0, "a note is not a failure"
+    assert "Kept as written but not shown" in capsys.readouterr().out

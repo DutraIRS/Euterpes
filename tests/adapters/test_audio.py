@@ -187,6 +187,21 @@ def test_missing_portaudio_is_a_sound_error_not_a_crash(device, monkeypatch):
         device().start(lambda *_args: None)
 
 
+@pytest.mark.parametrize("device", [PortAudioOutput, PortAudioInput])
+def test_a_portaudio_that_will_not_start_is_a_sound_error(device, monkeypatch):
+    class NoServer:
+        """Fails the import as sounddevice does, with an error type of its own."""
+
+        def find_spec(self, name, path=None, target=None):
+            if name == "sounddevice":
+                raise Exception("PulseAudio_Initialize: Can't connect to server")
+
+    monkeypatch.delitem(sys.modules, "sounddevice", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [NoServer(), *sys.meta_path])
+    with pytest.raises(audio.SoundStartError, match="would not start"):
+        device().start(lambda *_args: None)
+
+
 def test_in_a_snap_the_library_inside_it_is_found(monkeypatch, tmp_path):
     library = tmp_path / "usr" / "lib" / "x86_64-linux-gnu" / "libportaudio.so.2"
     library.parent.mkdir(parents=True)
@@ -194,10 +209,30 @@ def test_in_a_snap_the_library_inside_it_is_found(monkeypatch, tmp_path):
     monkeypatch.setenv("SNAP", str(tmp_path))
     monkeypatch.setattr(audio.ctypes.util, "find_library", lambda name: None)
     search = audio.ctypes.util.find_library
-    with audio._snap_library("portaudio", "libportaudio.so.2"):
+    with audio._carried_library("portaudio", "libportaudio.so.2"):
         assert audio.ctypes.util.find_library("portaudio") == str(library)
         assert audio.ctypes.util.find_library("another") is None
     assert audio.ctypes.util.find_library is search  # as it was
+
+
+def test_the_packaged_program_finds_its_own_library(monkeypatch, tmp_path):
+    """As inside a Flatpak, where the system has no PortAudio."""
+    library = tmp_path / "libportaudio.so.2"
+    library.write_bytes(b"")
+    monkeypatch.delenv("SNAP", raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    monkeypatch.setattr(audio.ctypes.util, "find_library", lambda name: None)
+    with audio._carried_library("portaudio", "libportaudio.so.2"):
+        assert audio.ctypes.util.find_library("portaudio") == str(library)
+
+
+def test_the_system_s_library_comes_before_the_carried_one(monkeypatch, tmp_path):
+    (tmp_path / "libportaudio.so.2").write_bytes(b"")
+    monkeypatch.delenv("SNAP", raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    monkeypatch.setattr(audio.ctypes.util, "find_library", lambda name: "of the system")
+    with audio._carried_library("portaudio", "libportaudio.so.2"):
+        assert audio.ctypes.util.find_library("portaudio") == "of the system"
 
 
 def test_the_output_reports_the_device_s_latency(fake_sounddevice):

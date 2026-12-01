@@ -52,7 +52,7 @@ class Player(ScorePlayback):
         heard = self._clicks if self._metronome else ()
         if not self._metronome and self._count_in:
             heard = tuple(click for click in self._clicks if click.time < 0)
-        notes = [note for note in self._notes if note.staff not in self._muted]
+        notes = [note for note in self._notes if not self._silent(note.staff)]
         return cues(notes, heard)
 
     def _restart_ramp(self) -> None:
@@ -81,6 +81,12 @@ class Player(ScorePlayback):
         muted = frozenset(staves)
         if muted != self._muted:
             self._muted = muted
+            self._scheduler.set_cues(self._cues())
+
+    def set_solo(self, staff: int | None) -> None:
+        """Hear one staff alone, or all of them again with None. Muted staves stay muted."""
+        if staff != self._solo:
+            self._solo = staff
             self._scheduler.set_cues(self._cues())
 
     def tick(self) -> None:

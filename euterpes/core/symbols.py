@@ -60,6 +60,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
             Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("triplet", "", N_("Triplet: split the note in three")),  # tuplet3
+            Symbol("voice", "2nd", N_("Second voice: give the note's bar two voices")),
             # graceNoteAcciaccaturaStemUp, graceNoteAppoggiaturaStemUp
             Symbol("acciaccatura", "", N_("Grace note with a slash, before the note")),
             Symbol("appoggiatura", "", N_("Grace note, before the note")),
@@ -115,10 +116,14 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark mordent", "", N_("Mordent")),  # ornamentMordent
             Symbol("mark prallprall", "", N_("Prall prall trill")),  # ornamentTremblement
             Symbol("mark turn", "", N_("Turn")),  # ornamentTurn
+            Symbol("line trill", "tr~", N_("Trill line from the first note to the last")),
             Symbol("mark arpeggio", "", N_("Arpeggio: roll the chord")),  # arpeggiato
             Symbol("mark glissando", "gliss.", N_("Glissando: slide to the next note")),
             Symbol("tremolo 8", "", N_("Tremolo in eighth notes")),  # tremolo1
             Symbol("tremolo 16", "", N_("Tremolo in sixteenth notes")),  # tremolo2
+            Symbol(
+                "twin", "a~b", N_("Tremolo between two notes: click the first, then the second")
+            ),
             Symbol("tremolo 32", "", N_("Tremolo in thirty-second notes")),  # tremolo3
         ),
     ),
@@ -252,6 +257,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("pedal sostenuto up", "*", N_("Lift the sostenuto pedal")),
             Symbol("pedal una corda", "u.c.", N_("Una corda: the soft pedal, quieter")),
             Symbol("pedal tre corde", "t.c.", N_("Tre corde: lift the soft pedal")),
+            Symbol("line pedal", "Ped._*", N_("Pedal held from the first note to the last")),
         ),
     ),
     SymbolGroup(

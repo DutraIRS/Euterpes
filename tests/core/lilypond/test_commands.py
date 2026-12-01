@@ -93,5 +93,7 @@ def test_every_palette_symbol_is_understood_or_known_to_need_more():
                 "rehearsal",
                 "legato",
                 "ottava",
+                "line",
+                "twin",
             )
             assert known, symbol.command

@@ -346,6 +346,7 @@ class _Part:
         self._multi = len(staves) > 1
         self._starts = [measure.start for measure in measures]
         self._times = {change.position: change.time for change in score.times}
+        self._numeric_time = score.numeric_time
         self._changes: dict[int, list[tuple[int, str, Clef | Key]]] = {}
         self._voice_lanes: dict[int, _Lane] = {}
         """The lane of each voice with notes, by the voice's ``id``."""
@@ -468,7 +469,7 @@ class _Part:
                 self._attribute(attributes, number, kind, value)
         time = self._times.get(measure.start)
         if time is not None:
-            _time(attributes, time)
+            _time(attributes, time, self._numeric_time)
         if index == 0 and self._multi:
             _text(attributes, "staves", len(self._staves))
         for number, kind, value in changes:
@@ -822,7 +823,8 @@ def _marks(
                 _text(container, "other-ornament", name)
             if trembles:
                 strokes = event.duration.tremolo_strokes(event.tremolo)
-                SubElement(container, "tremolo", type="single").text = str(strokes)
+                kind = {1: "start", 2: "stop"}.get(event.tremolo_pair, "single")
+                SubElement(container, "tremolo", type=kind).text = str(strokes)
     for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
         if name in names:
             SubElement(notations, tag)
@@ -842,8 +844,10 @@ def _tuplet_marks(
             SubElement(notations, "tuplet", type="stop")
 
 
-def _time(attributes: Element, time: TimeSignature) -> None:
+def _time(attributes: Element, time: TimeSignature, numeric: bool) -> None:
     element = SubElement(attributes, "time")
+    if time.sign and not numeric:
+        element.set("symbol", time.sign)
     _text(element, "beats", time.numerator)
     _text(element, "beat-type", time.denominator)
 

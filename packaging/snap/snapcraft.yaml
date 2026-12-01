@@ -14,10 +14,24 @@ description: |
   tuner, lets you practice your part on a MIDI keyboard or the microphone, and exports PDF,
   MusicXML, MIDI, WAV and MP3.
 
+# The sound library reads its configuration and plugins from fixed places. Without them it
+# does not merely stay silent: PortAudio aborts the program.
+layout:
+  /usr/share/alsa:
+    bind: $SNAP/usr/share/alsa
+  /usr/lib/x86_64-linux-gnu/alsa-lib:
+    bind: $SNAP/usr/lib/x86_64-linux-gnu/alsa-lib
+  /etc/asound.conf:
+    bind-file: $SNAP/etc/asound.conf
+
 apps:
   euterpes:
     command: bin/euterpes
     extensions: [gnome]
+    environment:
+      # The desktop's sound server (PulseAudio, or PipeWire speaking its protocol).
+      PULSE_SERVER: unix:$XDG_RUNTIME_DIR/../pulse/native
+      LD_LIBRARY_PATH: $LD_LIBRARY_PATH:$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio
     plugs:
       - home
       - removable-media
@@ -41,6 +55,9 @@ parts:
     stage-packages:
       - libportaudio2 # sounddevice loads the system's PortAudio on Linux
       - libasound2t64
+      - libasound2-data # alsa.conf
+      - libasound2-plugins # the way from ALSA to the sound server
+      - libpulse0
       # Qt's X11 plugin needs libxcb-cursor, which the gnome runtime does not ship.
       - libxcb-cursor0
     # The gnome extension puts the SDK's Python packages on PYTHONPATH while building, and its
@@ -52,6 +69,10 @@ parts:
       # What reads printed music comes inside the program, beside the installed package.
       python3 tools/fetch_engines.py
       cp -a engines "$CRAFT_PART_INSTALL"/lib/python3.12/site-packages/engines
+      # ALSA's default device is the desktop's sound server.
+      mkdir -p "$CRAFT_PART_INSTALL/etc"
+      printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' \
+        > "$CRAFT_PART_INSTALL/etc/asound.conf"
       install -Dm644 packaging/io.github.dutrairs.euterpes.desktop \
         "$CRAFT_PART_INSTALL/usr/share/applications/io.github.dutrairs.euterpes.desktop"
       install -Dm644 packaging/io.github.dutrairs.euterpes.metainfo.xml \

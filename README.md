@@ -16,7 +16,7 @@
 - **Hear.** A built-in synthesiser (or your own SoundFont), a metronome with a swinging pendulum, count-in and tempo from 25 to 400 per cent.
 - **Practice.** Play your part on a MIDI keyboard, the on-screen keys or a microphone. *Wait for me* or *Keep tempo*; delay calibration; loop with a tempo ramp; a shadow of what you played; and suggestions for what to practice next. See [Practicing](docs/practice.md).
 - **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
-- **Keep.** A library of pieces, with eight to start with.
+- **Keep.** A library of pieces, with ten to start with.
 - **Compose.** Add staves for fourteen instruments and check their range.
 - **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the Audiveris that comes with it (experimental). Or play a piece in and get the score.
 - **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.

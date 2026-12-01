@@ -6,6 +6,7 @@ space above it, -2 the line below it. Lines are at even positions.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -254,12 +255,14 @@ def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
 
     Beams written by hand win. Otherwise notes are beamed within one beat of the metre (a
     crotchet in simple time, a dotted crotchet in compound time), never across a rest or a bar
-    line. A group of one note takes a flag instead and is left out.
+    line. As in LilyPond, plain quavers run on further in 3/4 (the whole bar) and in 4/4 (each
+    half of it), while the beats they join hold nothing else. A group of one note takes a flag
+    instead and is left out.
     """
     groups: list[list[Event]] = []
     current: list[Event] = []
     by_hand = False
-    for event in events:
+    for index, event in enumerate(events):
         if not beamable(event):
             groups.append(current)
             current, by_hand = [], False
@@ -267,7 +270,12 @@ def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
         if event.beam is BeamMark.START:
             groups.append(current)
             current, by_hand = [], True
-        elif current and not by_hand and _beat_of(current[-1], score) != _beat_of(event, score):
+        elif (
+            current
+            and not by_hand
+            and _beat_of(current[-1], score) != _beat_of(event, score)
+            and not _quavers_run_on(current, events[index:], score)
+        ):
             groups.append(current)
             current = []
         current.append(event)
@@ -276,6 +284,26 @@ def beam_groups(events: Sequence[Event], score: Score) -> list[list[Event]]:
             current, by_hand = [], False
     groups.append(current)
     return [group for group in groups if len(group) > 1]
+
+
+_QUAVER_BEATS = {(3, 4): 3, (4, 4): 2}
+"""The metres in which plain quavers are beamed over several beats, and over how many."""
+
+
+def _quavers_run_on(group: Sequence[Event], rest: Sequence[Event], score: Score) -> bool:
+    """Whether a beam of plain quavers goes on into the beat that ``rest`` begins."""
+    bar, beat = _beat_of(rest[0], score)
+    before = _beat_of(group[-1], score)
+    if bar < 0 or before[0] != bar:
+        return False
+    time = score.time_at(score.bars[bar].start)
+    beats = _QUAVER_BEATS.get((time.numerator, time.denominator), 1)
+    if before[1] // beats != beat // beats:
+        return False
+    following = itertools.takewhile(
+        lambda event: beamable(event) and _beat_of(event, score) == (bar, beat), rest
+    )
+    return all(event.duration.log2 == 3 and not event.tuplets for event in (*group, *following))
 
 
 def _beat_of(event: Event, score: Score) -> tuple[int, int]:

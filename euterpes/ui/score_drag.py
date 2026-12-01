@@ -35,15 +35,27 @@ class NoteDrag:
     start_x: float = 0.0
     """Where the press was across, in pixels: a drag mostly sideways moves the note in time."""
 
-    def goes_sideways(self, end: QPointF, zoom: float) -> bool:
-        """Whether let go at ``end`` it was dragged mostly sideways, by more than a note's width.
+    shift: float = 0.0
+    """How far across the ghost has gone, in staff spaces, once the note moves in time."""
 
-        A drag that already changed the pitch on the ghost is a pitch drag, whatever its drift.
+    def goes_sideways(self, end: QPointF, zoom: float) -> bool:
+        """Whether let go at ``end`` the note moves in time: well across, by over a note's width.
+
+        A drag that is mostly up or down changes only the pitch, and so does one that takes the
+        note to another staff.
         """
-        if self.steps or self.cross is not None:
+        if self.cross is not None:
             return False
         across = (end.x() - self.start_x) / zoom
         return writing.goes_sideways(across, (end.y() - self.start_y) / zoom)
+
+    def pitch_steps(self, end: QPointF, zoom: float) -> int:
+        """The steps of pitch a drag let go at ``end`` asks for.
+
+        A move in time that strays up or down by less than a staff space keeps the pitch.
+        """
+        down = (end.y() - self.start_y) / zoom
+        return writing.pitch_steps(self.goes_sideways(end, zoom), down, self.steps)
 
 
 def drag_target(

@@ -276,6 +276,20 @@ def _renders_in_the_background(score) -> bool:  # type: ignore[no-untyped-def]
     return done
 
 
+def _loads_the_sound_library() -> bool:
+    """Whether PortAudio is there. Where it finds no sound server, that is only noted."""
+    from euterpes.adapters.audio import SoundStartError, _sounddevice
+
+    try:
+        _sounddevice()
+    except SoundStartError as error:
+        print(f"self-test note: {error}", file=sys.stderr)
+    except RuntimeError as error:
+        print(f"self-test failed: {error}", file=sys.stderr)
+        return False
+    return True
+
+
 def self_test() -> int:
     """Check every layer without a window on screen or a sound card. 0 means all is well."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -314,6 +328,8 @@ def self_test() -> int:
     del app
     if not _renders_in_the_background(session.document.score):
         print("self-test failed: the background renderer made no sound", file=sys.stderr)
+        return 1
+    if not _loads_the_sound_library():
         return 1
     print(f"{APP_NAME} {__version__} self-test OK")
     return 0

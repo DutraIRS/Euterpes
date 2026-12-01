@@ -42,7 +42,7 @@ passes into Edit and arms there instead.</p>
 <ul>
 <li>Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.</li>
 <li><strong>Up</strong> and <strong>Down</strong> move the selection a step. <strong>Ctrl+Up</strong> and <strong>Ctrl+Down</strong> move it an octave.</li>
-<li>Drag a note <strong>sideways</strong> to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.</li>
+<li>Drag a note <strong>across</strong> to another beat of its voice, and up or down in the same movement to change its pitch. When it is one of several selected notes that follow each other, they move together: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A move in time needs a drag of more than a note's width across; one that goes mostly up or down changes only the pitch.</li>
 </ul>
 <h3 id="the-palette">The palette</h3>
 <p>The palette sits above the staff, in the tabs of the ribbon:</p>
@@ -114,6 +114,14 @@ passes into Edit and arms there instead.</p>
 <tr>
 <td>Pedal</td>
 <td>press the sustain pedal (<em>Ped.</em>), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The <strong>sostenuto</strong> pedal (<em>Sost. Ped.</em>, and its lift) holds only the notes already sounding when it goes down. <strong>Una corda</strong> and <strong>tre corde</strong> put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others.</td>
+</tr>
+<tr>
+<td>Two-note tremolo</td>
+<td><strong>a~b</strong> takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, <code>\repeat tremolo</code>; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn.</td>
+</tr>
+<tr>
+<td>Second voice</td>
+<td><strong>2nd</strong> puts the bar of the note you click into two voices: the bar stays as it was, and a second voice, with stems down, holds a rest that you click to write notes into it.</td>
 </tr>
 <tr>
 <td>Triplets and grace notes</td>

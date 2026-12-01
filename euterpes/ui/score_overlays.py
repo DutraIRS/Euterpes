@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_right
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -166,7 +166,8 @@ def paint_ghost(
     if drag.cross is not None:
         _paint_crossing_ghost(painter, layout, zoom, drag)
         return
-    if not drag.steps:
+    steps = 0 if drag.shift and abs(drag.ghost_y - drag.start_y) < zoom else drag.steps
+    if not steps and not drag.shift:
         return
     moving = (
         selected if drag.event_id in selected and len(selected) > 1 else frozenset({drag.event_id})
@@ -174,14 +175,16 @@ def paint_ghost(
     for box, event_id, note in layout.targets:
         if event_id not in moving or note is None:
             continue
-        if len(moving) == 1 and note != drag.note:
+        if len(moving) == 1 and note != drag.note and not drag.shift:
             continue
         top = _staff_top_of(layout, box)
         if top is None:
             continue
         middle = (box.top + box.bottom) / 2
-        position = round((top + 2.0 - middle) * 2) + drag.steps
-        _ghost_head(painter, zoom, box, top, position)
+        alone = len(moving) == 1 and note != drag.note  # a chord moves whole in time
+        position = round((top + 2.0 - middle) * 2) + (0 if alone else steps)
+        across = replace(box, left=box.left + drag.shift, right=box.right + drag.shift)
+        _ghost_head(painter, zoom, across, top, position)
 
 
 def _staff_top_of(layout: Layout, box: Box) -> float | None:

@@ -291,8 +291,11 @@ class ArmedTools:
         else:
             self._make(move, event_id, note, steps)
 
-    def shift(self, event_id: int, position: Fraction) -> None:
-        """A note dragged sideways: onto the note or rest of its voice at that beat."""
+    def shift(self, event_id: int, position: Fraction, note: int = -1, steps: int = 0) -> None:
+        """A note dragged sideways: onto the note or rest of its voice at that beat.
+
+        The selection goes with it when it is part of one, and ``steps`` moves the pitch too.
+        """
         score = self.score
         home = writing.home_voice(score, event_id)
         if home is None:
@@ -301,14 +304,27 @@ class ArmedTools:
         if target is None:
             self._message = OWN_VOICE
             return
-        if target.id == event_id or not self._make(move_in_time, event_id, target.id):
+        if target.id == event_id:
+            if steps and note >= 0:
+                self.drag(event_id, note, steps)  # still on its beat: the pitch alone
+            return
+        events = score.staves[home[0]].voices[home[1]].events
+        source = next(e for e in events if e.id == event_id)
+        block = tuple(self.chosen) if event_id in self.chosen and len(self.chosen) > 1 else ()
+        moved = [e for e in events if e.id in (block or (event_id,))]
+        landing = {e.onset + target.onset - source.onset for e in moved}
+        only = note if note >= 0 else None
+        if not self._make(move_in_time, event_id, target.id, steps, only, block):
             return
         after = self.score
         if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):
-            events = after.staves[home[0]].voices[home[1]].events
-            landed = [e.id for e in events if e.onset == target.onset and e.notes]
+            landed = [
+                e.id
+                for e in after.staves[home[0]].voices[home[1]].events
+                if e.onset in landing and e.notes
+            ]
             if landed:
-                self.chosen = landed[:1]  # the moved note stays selected, where it went
+                self.chosen = landed  # the moved notes stay selected, where they went
 
     # The Bar tools ----------------------------------------------------------------------
 

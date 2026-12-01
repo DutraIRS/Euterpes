@@ -25,7 +25,7 @@ from euterpes.core import carrier, naming, note_colours, quest
 from euterpes.core.conversion import losses
 from euterpes.core.editing.armed import BAR_TOOLS, ArmedTools
 from euterpes.core.editing.bar_tools import handle_at, handles
-from euterpes.core.editing.writing import drag_target, dragged_pitch, goes_sideways
+from euterpes.core.editing.writing import drag_target, dragged_pitch, goes_sideways, pitch_steps
 from euterpes.core.engraving import (
     Anchor,
     Curve,
@@ -960,13 +960,13 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
             steps,
             frozenset(_tools.chosen),
         )
-    sideways = (cross is None and not steps) or abs(across) >= 2 * abs(down)
-    if sideways and goes_sideways(across, down):
+    if cross is None and goes_sideways(across, down):
         place = layout.place_at(end[2], end[3])
         if drop:
             if place is None:
                 return _staff(lambda held: None)
-            return _staff(lambda held: held.shift(hit.event_id, place.position))
+            kept = pitch_steps(True, down, steps)
+            return _staff(lambda held: held.shift(hit.event_id, place.position, hit.note, kept))
         if place is None:
             return "{}"
         at = layout.cursor(place.position)

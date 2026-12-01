@@ -163,6 +163,7 @@ def build_parts(
     staff_editor.lyrics_requested.connect(lyrics.start)
     chords = ChordEntry(view, host.document, sing, host.flash)
     staff_editor.chord_requested.connect(chords.start)
+    view.chord_double_clicked.connect(staff_editor.edit_chord)
     tuner = TunerPage(outside.tone)
     metronome = MetronomePage(player)
     library_page = LibraryPage(outside.pdf_pages)

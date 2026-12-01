@@ -23,6 +23,7 @@ from euterpes.core.lilypond.note_edits import (
     set_pedal,
     set_tempo,
     span_hairpin,
+    span_line,
     span_ottava,
     span_slur,
     to_rest,
@@ -35,6 +36,8 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
+from euterpes.core.lilypond.twin_edits import span_twin
+from euterpes.core.lilypond.voice_edits import add_voice
 
 type Edit = tuple[Callable[..., TextEdit], tuple]
 """A function of :mod:`note_edits` and the arguments it takes after the document and the note."""
@@ -52,6 +55,7 @@ _PER_NOTE: dict[str, Callable[..., TextEdit]] = {
 _STAMP_SINGLE: dict[str, Edit] = {
     "dot": (toggle_dot, ()),
     "triplet": (make_triplet, ()),
+    "voice": (add_voice, ()),
     "rest": (to_rest, ()),
     "rehearsal": (toggle_rehearsal, ()),
     **{kind: (add_grace, (kind,)) for kind in GRACE_KINDS},
@@ -76,7 +80,7 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
 
 _ARMABLE = _ALTERS | frozenset(
-    {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal", "triplet"}
+    {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal", "triplet", "voice"}
     | set(GRACE_KINDS)
 )
 _ARMABLE_WORDS = frozenset(
@@ -92,6 +96,8 @@ _ARMABLE_WORDS = frozenset(
         "pedal",
         "tempo",
         "ottava",
+        "line",
+        "twin",
         "tremolo",
         "finger",
         "barline",
@@ -149,10 +155,14 @@ def marking_edit(command: str, note: int) -> Edit | None:
 
 
 def span_edit(command: str) -> Edit:
-    """The edit of a span tool over a run of notes: a hairpin, a slur or an octave sign."""
+    """The edit of a span tool over a run of notes: a hairpin, slur, octave sign or line."""
     word, _space, argument = command.partition(" ")
     if word == "hairpin":
         return span_hairpin, (argument,)
+    if word == "line":
+        return span_line, (argument,)
+    if word == "twin":
+        return span_twin, ()
     if word == "ottava":
         return span_ottava, (int(argument),)
     return span_slur, ()

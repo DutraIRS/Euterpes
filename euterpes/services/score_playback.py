@@ -85,6 +85,7 @@ class ScorePlayback:
         self._clicks: tuple[Click, ...] = ()
         self._pendulum = Pendulum(())
         self._muted: frozenset[int] = frozenset()
+        self._solo: int | None = None
         self._metronome = False
         self._count_in = 0
         self._pulse: Pulse | None = None
@@ -121,6 +122,15 @@ class ScorePlayback:
         """The tempo of playing was changed."""
 
     # The score ------------------------------------------------------------------------------
+
+    @property
+    def solo(self) -> int | None:
+        """The staff heard alone, or None while every staff is heard."""
+        return self._solo
+
+    def _silent(self, staff: int) -> bool:
+        """Whether a staff is left out of what is heard: muted, or another one is soloed."""
+        return staff in self._muted or (self._solo is not None and staff != self._solo)
 
     def load(self, score: Score) -> None:
         """Play this score from now on. Playback goes on from the same moment if it was playing."""

@@ -3,7 +3,14 @@
 import pytest
 
 from euterpes.core.general_midi import NAMES, program_of
-from euterpes.core.instruments import INSTRUMENTS, Instrument, by_name, out_of_range_notes
+from euterpes.core.instruments import (
+    INSTRUMENTS,
+    Instrument,
+    by_name,
+    out_of_range_notes,
+    unplayable_notes,
+)
+from euterpes.core.lilypond import parse
 from euterpes.core.model import Clef
 from euterpes.core.pitch import Interval, Pitch
 
@@ -62,6 +69,17 @@ def test_out_of_range_notes_finds_notes_above_and_below_the_range():
     found = out_of_range_notes(staff, instrument)
 
     assert {note.pitch.name() for _event, note in found} == {"B3", "D5"}
+
+
+def test_only_staves_that_name_an_instrument_have_unplayable_notes():
+    text = (
+        "<< \\new Staff \\with { instrumentName = \"Flute\" } { c''4 c2. }\n"
+        "   \\new Staff { c,4 c2. } >>"
+    )
+    score = parse(text).score
+    flute_low = score.staves[0].voices[0].events[1]
+
+    assert unplayable_notes(score) == {(flute_low.id, 0)}
 
 
 def test_out_of_range_notes_is_empty_when_everything_fits():

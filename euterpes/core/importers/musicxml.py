@@ -43,6 +43,7 @@ from euterpes.core.model import (
     Tuplet,
     Voice,
     Volta,
+    change_at,
 )
 from euterpes.core.pitch import C_MAJOR, Key, Pitch
 from euterpes.core.repeats import from_signs, play_order, volta_label
@@ -364,11 +365,14 @@ class _Reader:
         self._staff_counts: list[int] = []
         self._names: list[str] = []
         self._times: dict[Fraction, TimeSignature] = {}
+        self._numeric_time = False
         self._tempos: dict[Fraction, TempoMark] = {}
         self._barlines: dict[Fraction, Barline] = {}
         self._inner: dict[Fraction, Barline] = {}
         """Repeat signs inside a bar, by position."""
         self._pickup: Fraction | None = None
+        self._measures: list[tuple[Fraction, Fraction]] = []
+        """Where each measure of the first part begins and ends, as the file wrote them."""
         self._length = Fraction(0)
         self._next_id = 0
         self._next_tuplet = 0
@@ -391,6 +395,8 @@ class _Reader:
                 self._pickup = end - start
             if span is not None:
                 self._fit(index, before, end)
+            if index == 0:
+                self._measures.append((start, end))
             start = end
         for staff in list(state.pending_at):
             self._to_spacer(index, staff, state)
@@ -512,12 +518,16 @@ class _Reader:
             staves = [int(number)] if number else range(1, state.staves + 1)
             for staff in staves:
                 self._keys.setdefault((part, staff), {})[position] = Key(fifths, mode)
-        time = None if self._grid else element.find("time")
+        time = element.find("time")
         if time is not None and time.findtext("beats") and time.findtext("beat-type"):
             beats = sum(
                 int(part_beats) for part_beats in (time.findtext("beats") or "4").split("+")
             )
-            self._times[position] = TimeSignature(beats, int(time.findtext("beat-type") or 4))
+            written = TimeSignature(beats, int(time.findtext("beat-type") or 4))
+            if written.sign and time.get("symbol") not in ("common", "cut"):
+                self._numeric_time = True  # MusicXML shows numbers unless it names a sign
+            if not self._grid:  # a grid brings its own metres
+                self._times[position] = written
         for clef in element.findall("clef"):
             found = _clef(clef)
             if found is not None:
@@ -643,9 +653,10 @@ class _Reader:
         if metronome is not None and metronome.findtext("per-minute"):
             unit = _TYPES.get(metronome.findtext("beat-unit") or "quarter", 2)
             beat = Duration(unit, 1 if metronome.find("beat-unit-dot") is not None else 0).length
-            self._tempo(position, float(metronome.findtext("per-minute") or 0), beat, tempo_word)
+            self._tempo(position, _first_number(metronome.findtext("per-minute")), beat, tempo_word)
         elif sound is not None and sound.get("tempo") and position not in self._tempos:
-            self._tempo(position, float(sound.get("tempo", "0")), Fraction(1, 4), tempo_word)
+            speed = _first_number(sound.get("tempo"))
+            self._tempo(position, speed, Fraction(1, 4), tempo_word)
         elif tempo_word:
             self._tempos[position] = TempoMark(position, Fraction(1, 4), None, tempo_word)
         elif word:
@@ -656,6 +667,8 @@ class _Reader:
     def _tempo(self, position: Fraction, per_minute: float, beat: Fraction, word: str) -> None:
         if per_minute > 0:
             self._tempos[position] = TempoMark(position, beat, per_minute, word)
+        elif word:  # no number to be had: the word alone
+            self._tempos[position] = TempoMark(position, Fraction(1, 4), None, word)
 
     def _barline(self, element: ElementTree.Element, start: Fraction) -> None:
         repeat = element.find("repeat")
@@ -692,12 +705,28 @@ class _Reader:
                 return {end: style}
         return {}
 
+    def _overlong(self, changes: tuple[TimeChange, ...]) -> list[tuple[Fraction, Fraction]]:
+        """The measures with notes that start after their time signature's length is used up.
+
+        Such a measure is a cadenza, with no bar lines of its own; one that only has a note
+        crossing its end is a measure stretched by it, and is cut by the time signature.
+        """
+        onsets = sorted(
+            event.onset for lane in self._events.values() for event in lane if self._grid is None
+        )
+        found = []
+        for start, end in self._measures:
+            full = start + change_at(changes, start).time.bar_length
+            if end > full and any(full <= onset < end for onset in onsets):
+                found.append((start, end))
+        return found
+
     def score(self, header: tuple[tuple[str, str], ...]) -> Score:
         times = dict(self._grid.meters if self._grid else self._times)
         times.setdefault(Fraction(0), DEFAULT_TIME)
         changes = tuple(TimeChange(at, time) for at, time in sorted(times.items()))
         length = self._length
-        bars = build_bars(changes, length, self._pickup, self._barlines)
+        bars = build_bars(changes, length, self._pickup, self._barlines, self._overlong(changes))
         voltas = tuple(volta for _, volta in sorted(self._voltas.items()))
         inner = tuple(sorted(self._inner.items()))
         self._place_spacers([bar.end for bar in bars])
@@ -720,6 +749,7 @@ class _Reader:
             voltas=voltas,
             inner_signs=inner,
             header=header,
+            numeric_time=self._numeric_time,
         )
 
     def _place_spacers(self, bar_lines: list[Fraction]) -> None:
@@ -803,6 +833,12 @@ def _gap_end(lane: list[Event], at: Fraction) -> Fraction | None:
     if not lane or any(event.onset <= at < event.end for event in lane):
         return None
     return min((event.onset for event in lane if event.onset > at), default=None)
+
+
+def _first_number(written: str | None) -> float:
+    """The first number of a tempo as printed, such as ``63-76`` or ``c. 120``; 0 without one."""
+    found = re.search(r"\d+(?:\.\d+)?", written or "")
+    return float(found.group()) if found else 0.0
 
 
 def _clef(element: ElementTree.Element) -> Clef | None:

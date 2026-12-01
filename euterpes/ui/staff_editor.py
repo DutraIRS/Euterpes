@@ -390,8 +390,11 @@ class StaffEditor(QObject):
         """A bar was dragged onto another with a Bar tool."""
         self.bars.dropped(source, target, staff if self.armed == "bar one" else None)
 
-    def _shifted(self, event_id: int, position: Fraction) -> None:
-        """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""
+    def _shifted(self, event_id: int, position: Fraction, note: int = -1, steps: int = 0) -> None:
+        """A note dragged across: onto the note or rest of its voice at that beat (A19).
+
+        The selection goes with it when it is part of one, and ``steps`` moves the pitch too.
+        """
         score = self._document().score
         home = home_voice(score, event_id)
         if home is None:
@@ -401,17 +404,28 @@ class StaffEditor(QObject):
             self._flash(_("Drop the note on a note or rest of its own voice to move it in time"))
             return
         if target.id == event_id:
-            return  # let go where it began
-        self._edit(move_in_time, event_id, target.id)
+            if steps and note >= 0:
+                self._dragged(event_id, note, steps)  # still on its beat: the pitch alone
+            return
+        events = score.staves[home[0]].voices[home[1]].events
+        source = next(e for e in events if e.id == event_id)
+        block = tuple(self.chosen) if event_id in self.chosen and len(self.chosen) > 1 else ()
+        moved = [e for e in events if e.id in (block or (event_id,))]
+        landing = {e.onset + target.onset - source.onset for e in moved}
+        before = self._document().text
+        only = note if note >= 0 else None
+        self._edit(move_in_time, event_id, target.id, steps, only, block)
+        if self._document().text == before:
+            return  # refused: the selection stays as it was
         after = self._document().score
         if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):
             landed = [
                 e.id
                 for e in after.staves[home[0]].voices[home[1]].events
-                if e.onset == target.onset and e.notes
+                if e.onset in landing and e.notes
             ]
             if landed:
-                self._choose(landed[:1])  # the moved note stays selected, where it went
+                self._choose(landed)  # the moved notes stay selected, where they went
 
     def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
         """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""
@@ -460,6 +474,15 @@ class StaffEditor(QObject):
             self._editor.select_span(chosen.span.start, chosen.span.end)
 
     # Commands ----------------------------------------------------------------------------
+
+    def edit_chord(self, event_id: int) -> None:
+        """A chord name was double-clicked: open its box. An armed tool keeps its own clicks."""
+        if self.armed is not None:
+            return
+        if self.state is ScoreState.READ:
+            self._flash(_("Press E to change the score"))
+            return
+        self.chord_requested.emit(event_id)
 
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a menu, or a drop on the selection."""

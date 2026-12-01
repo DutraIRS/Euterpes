@@ -3,66 +3,57 @@
 What is planned for Euterpes. An item is ticked in the change that finishes it; the
 [changelog](CHANGELOG.md) records what each release contains.
 
-## 0.9.0: first beta, Windows and Linux
-
-Goal: a student can open or import a piece, read it, play it, practice it, mark it up and save it,
-on Windows and Linux, without losing work. Other new features wait for 1.0.
-
-- [x] **Playback is stable.** Scores are rendered ahead of playing
-  ([ADR 8](docs/adr/008-render-first-playback.md)) and long editing sessions use steady memory. With
-  a 216 MB soundfont, sound returns within 5 s on a desktop limited to two cores.
-- [x] **Files are safe.** LilyPond, MusicXML and MIDI survive export and import. PDF, PNG, WAV and
-  MP3 export are checked, and exports say what a format cannot hold.
-- [x] **Tuner and practice.** Pitch within 6 cents from 40 to 4300 Hz on generated tones, and a
-  choice of microphone. Not yet measured with a real microphone.
-- [x] **The bundled library pieces:** the faults found against their reference PDFs are fixed:
-  fermatas, slurs across staves, reminder accidentals, overlapping and crossing voices, dynamics
-  between staves, octave signs, hairpins, clef changes and bar numbers.
-- [x] **PDF import** (experimental). Runs in the background, reads titles, parts and opus numbers,
-  and needs nothing installed. On the test scores: 1 page in 24 s, 3 pages in 72 s, 7 pages in
-  194 s.
-- [x] **Linux.** Automated checks on GNOME, KDE and XFCE; the build tests the program, installs the
-  `.deb` and makes the `.deb`, `.tar.gz` and AppImage.
-- [x] **Quality checks:** 150 % scaling, idle processor use, memory, open handles, repaints.
-- [ ] **Release**
-  - [x] On-disk formats frozen, bug report form, translations and documentation.
-  - [ ] Published downloads: Windows installer and portable zip, `.deb`, `.tar.gz`, Flatpak bundle.
-  - [ ] Snap Store, beta channel. The snap installs, starts and reads printed scores; its sound is
-    still being fixed.
-  - [ ] Microsoft Store.
-
 ## 1.0.0
 
-- Fixes for what beta testers report.
-- **Large scores.** Twenty staves use about 730 MB while rendering (target: 600 MB), and each edit
-  stalls the interface for up to 4 s on two cores.
-- **Engraving, compared with LilyPond.**
-  - Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
+- [ ] Fixes for what beta testers report.
+- [ ] **Microsoft Store.**
+- [ ] **Large scores.**
+  - [x] An edit to a seventeen-staff score (the Rachmaninoff concerto) takes 1 s to appear, not 2 s
+    or more: laying it out takes 0.5 s, not 5 s.
+  - [ ] Twenty staves use about 730 MB while rendering with a large soundfont (target: 600 MB).
+    The program alone, without a soundfont, holds 146 MB for the concerto.
+- [ ] **Engraving, compared with LilyPond.**
+  - [ ] Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
     2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins cross notes in about 15 places, most of them in
     the Beethoven, and two flags touch notes in the Rachmaninoff.
-  - Beam eighth notes in 3/4 as LilyPond does.
-  - Space staves from the shapes drawn, in place of the present estimate.
-  - Text spanners such as "poco ritard."; `check` should report whatever is left out.
-  - Turns with their accidentals.
-  - Copyright line, footer and instrument name.
-  - Cadenzas (`\cadenzaOn`) kept on one line.
-  - Dynamics inside words.
-  - Remaining collisions of words with slurs and notes, and tighter line spacing.
-- **Notation.**
-  - Common time and cut time shown as C and ¢ or as numbers.
-  - Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or the
-    end of the passage, followed by practice.
-  - Two-note tremolos drawn as one, with a tool.
-- **Writing.** Move notes in time and pitch in one drag, and move blocks; pedal and trill lines as
-  span tools; a second voice on a staff; solo a part; edit a chord symbol by double-clicking it;
-  mark notes outside an instrument's range.
-- **MusicXML.** The slur in bar 37 of the Chopin nocturne.
-- **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a verified
-  LilyPond source (target: 95 %). Fix split part names, spurious tenutos, lost fermatas and trills,
-  and grace notes.
-- **Practice.** Better suggestions for what to practice next.
-- **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano Concerto
-  No. 2, and Beethoven, Symphony No. 5 (first movements).
+  - [x] Beam eighth notes in 3/4 as LilyPond does.
+  - [ ] Space staves from the shapes drawn, in place of the present estimate.
+  - [x] Text spanners such as "poco ritard."; `check --left-out` reports whatever is left out.
+  - [ ] Turns with their accidentals.
+  - [ ] Copyright line, footer and instrument name.
+  - [x] Cadenzas (`\cadenzaOn`) kept on one line.
+  - [x] Dynamics inside words.
+  - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
+- [x] **Notation.**
+  - [x] Common time and cut time shown as C and ¢ or as numbers.
+  - [x] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
+    the end of the passage, followed by practice.
+  - [x] Two-note tremolos drawn as one, with a tool.
+- [x] **Writing.**
+  - [x] Move notes in time and pitch in one drag, and move blocks.
+  - [x] Pedal and trill lines as span tools.
+  - [x] A second voice on a staff.
+  - [x] Solo a part.
+  - [x] Edit a chord symbol by double-clicking it.
+  - [x] Mark notes outside an instrument's range.
+- [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
+- [ ] **PDF import accuracy** (target: 95 % of notes right in pitch and length).
+  - [x] Measure it against scores that have both a PDF and a LilyPond source
+    (`tools/omr_accuracy.py`): 80 % on eight Mutopia pieces. Two keyboard minuets, a waltz
+    and a song reach 98–100 %.
+  - [ ] Dense piano writing in several voices and unmarked tuplets, where the weakest piece
+    reaches 31 %: Audiveris itself misses a third of its notes.
+  - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
+  - [x] Part names split over two lines (`3 Tromboni` and `e Tuba`) are joined.
+  - [x] Grace notes: all eight of the Schumann Op. 15 No. 7 are read, in the right bar and at the
+    right pitch; how long a grace note is written is not counted.
+  - [ ] Staccato dots read where the page has slur ends (14 to 31 in the Schumann pieces), and
+    fermatas and tenutos Audiveris reads wrongly.
+  - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
+- [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
+- [x] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
+  Concerto No. 2, and Beethoven, Symphony No. 5 (their openings, from the scans provided), in
+  the library.
 
 ## Later
 

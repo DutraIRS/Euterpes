@@ -60,7 +60,7 @@ passes into Edit and arms there instead.
 
 - Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
 - **Up** and **Down** move the selection a step. **Ctrl+Up** and **Ctrl+Down** move it an octave.
-- Drag a note **sideways** to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.
+- Drag a note **across** to another beat of its voice, and up or down in the same movement to change its pitch. When it is one of several selected notes that follow each other, they move together: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A move in time needs a drag of more than a note's width across; one that goes mostly up or down changes only the pitch.
 
 ### The palette
 
@@ -91,6 +91,8 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
 | Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. |
+| Two-note tremolo | **a~b** takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, `\repeat tremolo`; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn. |
+| Second voice | **2nd** puts the bar of the note you click into two voices: the bar stays as it was, and a second voice, with stems down, holds a rest that you click to write notes into it. |
 | Triplets and grace notes | **Triplet** splits a note into a triplet of the same length. The two grace note tools write one before a note, a step above it. |
 | Fingering | numbers 0 to 5 above a note, set from the Marks tab's Fingering group on the clicked note; exchanged through MusicXML |
 | Glissando | a line from a note to the next, played as a slide through the semitones between; set from the Marks tab |
