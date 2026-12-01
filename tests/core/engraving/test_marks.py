@@ -425,3 +425,9 @@ def test_staves_move_apart_where_their_notes_would_meet():
     assert max(g.y for g in first) - min(g.y for g in first) > 1.0
     upper_head, lower_head = heads[0], heads[4]
     assert lower_head.y - upper_head.y > 1.0  # the low note stays above the high one
+
+
+def test_a_number_written_apart_from_its_hash_is_not_printed_as_words():
+    markup = r"\markup { \hspace # -1.0 \raise # 0.5 dolce \hspace # -1.0 }"
+    event = next(iter(parse(rf"{{ c''4_{markup} }}").score.events()))
+    assert [mark.text for mark in event.texts] == ["dolce"]

@@ -267,13 +267,35 @@ class MarkupReader(TokenReader):
 
     def _markup_arguments(self, name: str) -> list[str]:
         """Take the arguments a markup command needs; a metronome note becomes its sign."""
-        taken = [self._take().text for _ in range(MARKUP_ARGUMENTS.get(name, 0)) if self._peek()]
+        taken = []
+        for _ in range(MARKUP_ARGUMENTS.get(name, 0)):
+            if self._peek():
+                argument = self._take().text
+                taken.append(argument + (self._spaced_number() if argument == "#" else ""))
         if name == "image" and self._at(TokenKind.STRING):
             self._take()  # the file: a picture has no words
         if name in ("note-by-number", "note") and taken:
             log = taken[0].lstrip("#").strip('"').split(".")[0]
             return [NOTE_SIGNS.get(log, "♩")]
         return []
+
+    def _spaced_number(self) -> str:
+        r"""The number of ``\hspace # -1.0``, written apart from its ``#``."""
+        number = ""
+        token = self._peek()
+        if token is not None and token.text == "-":
+            number = self._take().text
+            token = self._peek()
+        if token is None or token.kind is not TokenKind.NUMBER:
+            return number
+        number += self._take().text
+        while (part := self._peek()) is not None and part.start == self._tokens[
+            self._index - 1
+        ].end:
+            if part.kind is not TokenKind.NUMBER and part.text != ".":
+                break
+            number += self._take().text
+        return number
 
     # Settings that only shape the print -------------------------------------------------------
 

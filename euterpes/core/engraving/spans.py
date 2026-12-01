@@ -138,11 +138,13 @@ class SpanDrawer:
         left = canvas.plan.centres.get(first.event.onset, canvas.plan.prefix) - 0.8
         right = canvas.plan.centres.get(run[-1].event.onset, left) + 1.0
         words = OTTAVA_SIGNS[shift]
+        end = max(right, left + text_width(words) + 0.3 + DASH)
+        if above:  # over the words and notes already there, not through them
+            y = canvas.clear_upwards(left, end, 1.0, 0.8, y)
         canvas.add(
             Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
         )
         start = left + text_width(words) + 0.3
-        end = max(right, start + DASH)
         self._dashes(start, end, y, first.event.id)
         canvas.add(Line(end, y, end, y + (0.8 if above else -0.8), THIN_LINE, first.event.id))
 

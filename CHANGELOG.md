@@ -12,6 +12,8 @@ All notable changes to Euterpes are documented here. The format follows
   the staves move apart for them, where they dropped under the lower staff.
 - **Notes of two staves no longer print into each other**: low notes of one and high notes of
   the next move the staves apart.
+- Bar numbers no longer touch the clef, octave signs clear tempo words and notes, and numbers
+  written apart from their `#` in markup are no longer printed as words.
 
 ## [0.9.0] - 2026-12-01
 

@@ -119,6 +119,11 @@ _STRETCH = 4.0
 """The width of the stretches heads are sorted into, wider than any head."""
 
 
+def _written_under(event: Event) -> bool:
+    """Whether an event has a dynamic or words that stand under its staff."""
+    return bool(event.dynamic) or any(mark.below for mark in event.texts)
+
+
 def _head_key(item: Placed, index: int) -> _HeadKey:
     event = item.event
     height = positions(event, item.staff)[index]  # an 8va line moves where it stands
@@ -181,7 +186,7 @@ class SystemDrawer:
         """Where each shown staff's top line is: a stride apart, more where something needs it.
 
         Verses of lyrics need more, and so do two staves whose notes reach into each other,
-        or leave a dynamic no room between them.
+        or leave a dynamic or words no room between them.
         """
         verses: dict[int, int] = {}
         for item in self._analysis.placed:
@@ -213,23 +218,27 @@ class SystemDrawer:
             for item in self._analysis.placed
             if self._start <= item.event.onset < self._end
             and item.staff in (upper, lower)
-            and (item.event.kind is EventKind.NOTE or item.event.dynamic)
+            and (item.event.kind is EventKind.NOTE or _written_under(item.event))
         ]
         room = 0.0
         for item in here:
             if item.staff is not upper:
                 continue
             onset = item.event.onset
+            words = any(mark.below for mark in item.event.texts)
+            reach = _NEAR * (4 if words else 1)  # words run on past the notes after theirs
             near = [
                 other
                 for other in here
                 if other.event.kind is EventKind.NOTE
-                and onset <= other.event.onset <= onset + _NEAR
+                and onset <= other.event.onset <= onset + reach
             ]
             depth = max((self._reach(o)[1] - 4 for o in near if o.staff is upper), default=0.0)
             rise = max((-self._reach(o)[0] for o in near if o.staff is lower), default=0.0)
-            if depth > 0 and rise > 0:
-                air = _DYNAMIC_ROOM if item.event.dynamic else _STAFF_AIR
+            written = _written_under(item.event)
+            if rise > 0 and (depth > 0 or written):
+                depth = max(depth, 0.0)
+                air = _DYNAMIC_ROOM if written else _STAFF_AIR
                 room = max(room, 4 + min(depth + rise + air, _MOST_ROOM))
         return room
 
@@ -433,7 +442,7 @@ class SystemDrawer:
     def _bar_number(self) -> None:
         if not self._first:
             number = str(self._bars[0].number)
-            self._add(Text(PREFIX_START, -1.3, number, 1.3, Anchor.LEFT, TextStyle.ITALIC))
+            self._add(Text(PREFIX_START, -2.0, number, 1.3, Anchor.LEFT, TextStyle.ITALIC))
 
     # Events -------------------------------------------------------------------------------------
 

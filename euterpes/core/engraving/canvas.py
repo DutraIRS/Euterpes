@@ -154,7 +154,7 @@ class Canvas:
     ) -> float:
         """The nearest baseline at or over ``baseline`` where words or signs meet no ink."""
         y = baseline
-        for _ in range(16):  # bounded: past eight spaces it stays where it was meant
+        for _ in range(28):  # bounded: past fourteen spaces it stays where it was meant
             if not self.ink_between(left, right, y - rise, y + drop):
                 return y
             y -= 0.5
