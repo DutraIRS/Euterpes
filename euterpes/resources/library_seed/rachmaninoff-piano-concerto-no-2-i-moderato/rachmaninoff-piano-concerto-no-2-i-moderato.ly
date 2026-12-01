@@ -412,14 +412,14 @@
         R |
         \grace d1 r |
         bes2( a |
-        bes) bes,4( r |
+        bes) bes,4 r |
         r4. r2 r8 |
         \key f \major r1 |
         r |
         r |
         f2 e |
         e-- es |
-        e(-- d |
+        e-- d |
         r1 |
         r |
         \key f \major d4 r2 r4 |
@@ -518,7 +518,7 @@
         bes,4\> c\! r2 |
         d\< bes\f |
         bes a\caesura |
-        g4( f r2 |
+        g4 f r2 |
         \key f \major d2. e4 |
         cis8\p r r2 r4 |
         R1 |
@@ -532,7 +532,7 @@
         R |
         R |
         R |
-        \key es \major f,2( g,4 as, |
+        \key es \major f,2 g,4 as, |
         \grace bes,\breve) s1 |
         as,2( as,,) |
         \grace as,,1 r |
@@ -629,7 +629,7 @@
         R |
         R |
         R |
-        bes,4)^\markup { \bold "1 Clar." } c a,2 |
+        bes,4^\markup { \bold "1 Clar." } c a,2 |
         d4(\< e)( des2(\f |
         f2.)-. bes,4~)\> |
         bes,2( a,) |
@@ -639,7 +639,7 @@
         d2. c4 |
         \clef bass \key es \major R1 |
         r2 fes,\f |
-        c)( bes, |
+        c( bes, |
         <f, as,> s |
         \key es \major <c, es, es,>( a,,4 d, |
         R1 |
@@ -666,13 +666,13 @@
         <f a> r |
         r1 |
         f-. |
-        g2 fis4)( f |
+        g2 fis4) f |
         e2 e |
         e1 |
         d4 r2 r4 |
         r2 \grace g1 r2 |
         r1 |
-        d( |
+        d |
         d2 d4 r |
       }
       \new Voice { \voiceTwo
@@ -702,7 +702,7 @@
         es, e,\> |
         f, g,, |
         s2. d,8) r |
-        g,,) r r2 s4 |
+        g,, r r2 s4 |
         s1 |
         s |
         s |
@@ -750,7 +750,7 @@
         \clef treble \key f \major R |
         d2.(--\ff e4) |
         d4.( e4) r4. |
-        d( c4 r4. |
+        d c4 r4. |
         \clef bass \key es \major R1 |
         r2 <as,, f,>(\f |
         <g,, es, g,> <f,, b,,>) |
@@ -835,7 +835,7 @@
         s |
         s |
         s |
-        f,,2) s |
+        f,,2 s |
         s1 |
         s |
         s |
@@ -853,7 +853,7 @@
         s |
         s |
         c,4 r2 s4 |
-        r8 g,4( as, s4. |
+        r8 g,4 as, s4. |
         R1 |
         s |
       }
@@ -958,7 +958,7 @@
           \key es \major r8 s2.. |
           <b f'>4 f) s2 |
           r8 s2.. |
-          <c' g'>4 g) s2 |
+          <c' g'>4 g s2 |
           r8 r2.. |
           r8 s2.. |
           s1 |
@@ -975,7 +975,7 @@
           s |
           <c es>4 r2 d4 |
           <g, b,> r2. |
-          <e, bes, c>4\p s2 as4)( |
+          <e, bes, c>4\p s2 as4 |
           as s2. |
           bes2 s |
           as2. f8 des |
@@ -1015,10 +1015,10 @@
           s |
           s |
           s |
-          s4.. <b, f>4 <b, f>8 f( <b f'>16 |
+          s4.. <b, f>4 <b, f>8 f <b f'>16 |
           s4 <b, f> <b, g>8 <d' es'>( g) s |
           s4. <des g>4 g, s8 |
-          s4. <c g>4 <g c'>8( c) <g' as'>( |
+          s4. <c g>4 <g c'>8( c) <g' as'> |
           s1 |
           s4.. <des as>4 r8 s8. |
           s1 |
@@ -1113,28 +1113,28 @@
           s4 s16 g,4 c es8. |
           s2 s16 \grace d4 es s8. |
           s1 |
-          s2 es4) s |
+          s2 es4 s |
           s1 |
           s |
           s2 bes,4 f |
           s2 d4 c |
           s2 \grace <bes, d>4 f s |
           s1 |
-          s4 s16 g,4 \grace bes,8( es4) b,8. |
+          s4 s16 g,4 \grace bes,8( es4 b,8. |
           s2 \tuplet 3/2 { g,4 c es } |
           s2. d4 |
           s1 |
           s |
-          s4. des8 c f \grace g4( as8) s |
+          s4. des8 c f \grace g4( as8 s |
           s2 c'4 f' |
           s1 |
           s |
           s4. d'8 as' g'8. g' |
           s4. g,8 c bes, g4 |
-          s4. g,8 des g) s4 |
+          s4. g,8 des g s4 |
           s1 |
-          s4. d8 c d \grace <g as>4 as8) s |
-          s4. es8 d f g) s |
+          s4. d8 c d \grace <g as>4 as8 s |
+          s4. es8 d f g s |
           s1 |
           s |
           s |
@@ -1398,7 +1398,7 @@
           s |
           s |
           s2. \grace es,4( s |
-          s4. as,8 f,-. c,) f,,4 |
+          s4. as,8 f,-. c, f,,4 |
           s1 |
           s |
         }
@@ -1469,12 +1469,12 @@
           \grace f,,1 s |
           a, |
           \grace f,,1\breathe s |
-          as,( |
+          as, |
           as,-> |
           s |
           g,16-> g,4 s2 s8. |
-          g,16( <g,, as, as,>4\arpeggio <c, bes,> s as,8.-> |
-          f,4-> g, <c, as,> bes,( |
+          g,16 <g,, as, as,>4\arpeggio <c, bes,> s as,8.-> |
+          f,4-> g, <c, as,> bes, |
           g,,-. <c, bes, bes,> \grace c8 \grace <c d>8 s4 g,16 g,,8. |
           f,,4-. d, s2 |
           g,,4 s2. |
@@ -1484,24 +1484,24 @@
           g,, c, g,, <d, bes,> |
           g,16 g,4 s \grace <bes, c>8 s4.. |
           g,,4-. <c, bes,> s2 |
-          bes,4( c, d, s |
+          bes,4 c, d, s |
           g,,-. c, s2 |
-          es,,4( c, es, as, |
-          f,,8 c,-. f, s2 g,,8( |
+          es,,4 c, es, as, |
+          f,,8 c,-. f, s2 g,,8 |
           g,,4 c, s2 |
           s1 |
           r2 s |
           d,,8 bes,, as, s2 s8 |
           es,, bes,, g, s2 s8 |
-          es,,( es, g, s4. as,,4 |
+          es,, es, g, s4. as,,4 |
           s1 |
-          f,,8 c, as, s2 d,8( |
-          g,,( d, g, s2 g,8( |
+          f,,8 c, as, s2 d,8 |
+          g,, d, g, s2 g,8 |
           des,,8.\ff as,,8( des, as, as,, des,)-. f,,8. |
-          bes,,8 f,, g,( d, g,, s4. |
+          bes,,8 f,, g, d, g,, s4. |
           es,,8 bes,,( es, bes, bes,, es, bes,) d,,( |
           d, g,, d,,) bes, e, bes,, s4 |
-          f,,8.\caesura c,8( f, c, f, es,,4( as,,16 |
+          f,,8.\caesura c,8 f, c, f, es,,4 as,,16 |
           fes,,8. bes,,8( des, bes, des, bes,,) s8. |
           as,,4 s2. |
           d,,4 a,, fis, s |
@@ -1511,13 +1511,13 @@
           g,, f, bes, s |
           es,, b,, g, s |
           as,, es, bes,2 |
-          des,,4( <as,, c d> f, s |
+          des,,4 <as,, c d> f, s |
           c16 d,4 f, s4.. |
           g,,4 c, g, s |
           f,, c, f, s |
           s1 |
           s |
-          s4 <f, g,> c, d,,8( c, |
+          s4 <f, g,> c, d,,8 c, |
           s1 |
           s |
           f,,8 c, f, s2 s8 |
@@ -1529,7 +1529,7 @@
           s |
           \grace c,1 s |
           s |
-          d,) |
+          d, |
           s |
           s |
           s16 <g,, as, as,>4\mf c, s4.. |
@@ -1562,19 +1562,19 @@
           s1 |
           s2 s8 c bes, \grace <d, es,>4 c,8) |
           s1 |
-          s2 s8. es,,8-. bes,,( es,16 |
+          s2 s8. es,,8-. bes,, es,16 |
           r8 es,4 as, s4. |
           s1 |
           r8 f,4 s2 s8 |
           s1 |
-          bes,32(\p s2.. s16. |
+          bes,32\p s2.. s16. |
           s1 |
           s |
           s |
           s |
           s |
           s |
-          bes,4.( s2 s8 |
+          bes,4. s2 s8 |
           s1 |
           s |
           s |
@@ -1784,7 +1784,7 @@
       c2 bes, |
       \key es \major bes,4 r8 r4 r4. |
       d4 r2. |
-      \grace <bes, d>4(-- d) r2. |
+      \grace <bes, d>4(-- d r2. |
       bes,4 r2. |
       bes,4 r2. |
       as2~\< r |
@@ -1870,7 +1870,7 @@
         d2\ff c4 r |
         \key es \major bes,2 as,4(\> bes,)\! |
         c2 bes,4 r |
-        <f, as, bes,>2\p\< g,4)\! r |
+        <f, as, bes,>2\p g,4) r |
         f,(\f g,) as,( bes,) |
         g,2.( ges,4) |
         ges,(\p f,) ges,( as,) |
@@ -1976,7 +1976,7 @@
         \key es \major r2 r |
         r8. g,4( as,2~ r16 |
         as,4 f,) g,( as,) |
-        <bes, c>2 as,4) r |
+        <bes, c>2 as,4 r |
         g,( as,) bes,2 |
         bes,4 b, c2~( |
         c4 as,) bes,( c) |
@@ -1991,9 +1991,9 @@
         r1 |
         d2.(\sf c4) |
         \key es \major bes,2 as,4(\> bes,)\! |
-        \grace c4.( bes,4) r2. |
+        \grace c4.( bes,4 r2. |
         as,(\p g,4) |
-        <f,, f,> g,) as,( bes,) |
+        <f,, f,> g, as,( bes,) |
         g,2.( ges,4) |
         ges,(-. f,) ges,( as,) |
         f,1\< |
@@ -2169,7 +2169,7 @@
         \grace es,\breve r1 |
         \grace e,1 r |
         r |
-        <es, fes,>2\caesura es,) |
+        <es, fes,>2\caesura es, |
         r1 |
         d,\ff |
         \key es \major \grace g,1 r |

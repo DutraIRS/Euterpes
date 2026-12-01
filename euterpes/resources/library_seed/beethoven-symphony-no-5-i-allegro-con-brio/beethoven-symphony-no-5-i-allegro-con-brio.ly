@@ -53,7 +53,7 @@
         \clef bass r8 e4-- e8 |
         e4 s |
         <d f>\sf r |
-        e2((->\f |
+        e2(->\f |
         r |
         r |
         \grace e4))( <e g>2 |
@@ -280,7 +280,7 @@
         <c' fis'>4 r |
         c'2 |
         r8 g'4-. as'8\p |
-        f'2( |
+        f'2 |
         f'-. |
         R |
         R |
@@ -307,7 +307,7 @@
         \clef treble \key bes \major <f' g'>4 <es' g'> |
         <es' ges'~>2 |
         r |
-        es'( |
+        es' |
         <es' g'> |
         <es' ges'>4 r |
         R2 |
@@ -427,8 +427,8 @@
         <f~ a> |
         <f a e' e'> |
         <f a> |
-        \grace <d f>4( g2~) |
-        \key f \major <e g>4) <d f> |
+        \grace <d f>4( g2~ |
+        \key f \major <e g>4 <d f> |
         <d a a f'~>2\ff |
         <f a f'~> |
         <f a f'~> |
@@ -466,7 +466,7 @@
         s |
         s4 b |
         s2 |
-        g)-. |
+        g-. |
         s |
         s |
         s |
@@ -575,9 +575,9 @@
         R |
         c~\p |
         c |
-        c)( |
         c |
-        b,( |
+        c |
+        b, |
         bes, |
         bes, |
         \key bes \major r |
@@ -610,7 +610,7 @@
         <c, c>8-.\sf r4. |
         <c, e,~>2-.\f |
         <c,~ e,> |
-        <c, e, g,>( |
+        <c, e, g,> |
         <b,,~ d,> |
         <b,, d,>( |
         \clef bass <b,, d,>4) <c, e,> |
@@ -737,7 +737,7 @@
         <c' e'~> |
         <c' e'> |
         <d' e'~> |
-        <d' e'>4) <c' e'> |
+        <d' e'>4 <c' e'> |
         <d c' es'~> r |
         <c' es'>2~ |
         <c' es'~> |
@@ -1465,7 +1465,7 @@
         R2 |
         r8 a,\p a, a,-. |
         r2 |
-        \grace f,4( g,8) e e c |
+        \grace f,4( g,8 e e c |
         d2~ |
         d8 f f d |
         e2~ |
@@ -1716,7 +1716,7 @@
         c,4 r |
         r8 c,-. c, c,-. |
         c,4 r |
-        \grace bes,,4( c,8)-. c, c,-. r |
+        \grace bes,,4( c,8-. c, c,-. r |
         c,4-. r |
         c,\sf r |
         c,-.\sf c,-.\sf |
