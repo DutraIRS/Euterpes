@@ -1,41 +1,41 @@
-# Documentación de Euterpes
+# Documentación Euterpes
 
-Euterpes es un programa gratuito para Windows para escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond. Puedes editar ese texto o hacer clic y arrastrar sobre el pentagrama; ambas cosas cambian el mismo texto.
+Euterpes es un programa gratuito para que Windows escriba, escuche y practique música. Una partitura es un archivo de texto simple LilyPond. Puedes editar ese texto o hacer clic y arrastrar el pentagrama; ambos cambian el mismo texto.
 
-Euterpes está en fase pre-alfa. Funciona, pero tiene asperezas: conserva una copia de las partituras que te importen.
+Euterpes es un software pre-alfa. Funciona, pero tenga en cuenta las asperezas y guarde una copia de las partituras que le interesen.
 
-Por ahora los menús y botones del programa están en inglés; estas páginas los nombran tal como los ves (por ejemplo **Practice** para «Practicar»).
-
-![La página Write: el texto de la partitura junto al pentagrama](../../../website/assets/screenshots/write-light.png)
+![La página de escritura: el texto de la partitura al lado del pentagrama](../website/assets/screenshots/write-light.png)
 
 ## Empieza aquí
 
-- [Tutorial: tus primeros 30 minutos](tutorial.md): instalar, tocar una pieza, editarla, practicarla, afinar un instrumento.
-- [Primeros pasos](getting-started.md): instalación, el primer arranque, actualizaciones, desinstalar.
-- [Atajos de teclado](keyboard-shortcuts.md): cada tecla, comprobada con el programa.
+- [Tutorial: tus primeros 30 minutos](tutorial.md): instala, toca una pieza, edítala, practícala, afina un instrumento.
+- [Primeros pasos](getting-started.md): instalación, primer inicio, actualizaciones, desinstalación.
+- [Atajos de teclado](keyboard-shortcuts.md): cada tecla, comparada con el programa.
 
-## Usar Euterpes
+## Usando Euterpes
 
-- [Escribir música](writing.md): el texto y la edición sobre el pentagrama.
-- [Texto de la partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
-- [Reproducción y metrónomo](playback.md)
-- [Grabado con LilyPond](lilypond.md)
-- [Practicar](practice.md)
-- [El afinador](tuner.md)
-- [La biblioteca](library.md)
-- [Composición](composition.md)
-- [Importar y exportar](import-export.md)
-- [Grabar en notación](recording.md)
-- [Línea de comandos](command-line.md)
+- [Escribir música](writing.md): el texto y la edición del pentagrama.
+- [Texto de partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
+- [Reproducción y metrónomo](playback.md): escucha la partitura, el tempo, la cuenta atrás, tu propio soundfont.
+- [Tu propio soundfonts](soundfonts.md): añade un archivo SF2 para la música y el tono del sintonizador.
+- [Grabado LilyPond](lilypond.md): calidad de impresión PDF opcional y vista previa, cuando LilyPond está instalado.
+- [Practicando] (practice.md): desempeña tu papel, haz que te juzguen, repite compases difíciles y descubre qué practicar a continuación.
+- [El sintonizador](tuner.md): sintoniza de oído o de aguja.
+- [La biblioteca](library.md): mantén tus piezas juntas.
+- [Composición](composition.md): agrega pentagramas de instrumentos, verifica su rango y extrae partes, desde la pestaña Instrumentos.
+- [Importar y exportar](import-export.md): MusicXML, MIDI, escaneos, PDF, audio.
+- [Grabar en notación](recording.md): tocar una pieza y obtener la partitura.
+- [Línea de comando](command-line.md): haz todo esto desde scripts.
 
-## Conviene saber
+## Es bueno saberlo
 
-- [Privacidad](privacy.md): qué se queda en tu ordenador y qué se guarda dónde.
+- [Opciones](options.md): todas las preferencias, página por página.
+- [Privacidad](privacy.md): qué permanece en su computadora y qué se almacena y dónde.
 - [Preguntas frecuentes](faq.md)
 
-## Para colaboradores
+## Para contribuyentes
 
-- [Arquitectura](architecture.md)
-- [Desarrollo](development.md)
-- [Registros de decisiones](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
-- [Hoja de ruta](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)
+- [Arquitectura](architecture.md): las capas y las reglas entre ellas.
+- [Desarrollo](development.md): configurar, comprobar, construir y probar el instalador.
+- [Registros de decisiones](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): por qué las cosas son como son.
+- [Hoja de ruta](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).
