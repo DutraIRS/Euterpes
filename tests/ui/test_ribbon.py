@@ -1,7 +1,7 @@
 """The Write page's ribbon: tabs of captioned groups, as a word processor has them."""
 
 import pytest
-from PySide6.QtWidgets import QToolButton
+from PySide6.QtWidgets import QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
 
@@ -166,7 +166,9 @@ def _history(window):
         if b.accessibleName() in ("Undo (Ctrl+Z)", "Redo (Ctrl+Y)")
     }
     buttons = {name.split(" ")[0]: button for name, button in buttons.items()}
-    edit = next(a.menu() for a in window.menuBar().actions() if a.text() == "&Edit")
+    # On Windows the menus stand in the window's own title bar, and menuBar() would replace it.
+    bars = window.findChildren(QMenuBar)
+    edit = next(a.menu() for bar in bars for a in bar.actions() if a.text() == "&Edit")
     menu = {a.text(): a for a in edit.actions() if a.text() in ("&Undo", "&Redo")}
     return buttons, menu
 

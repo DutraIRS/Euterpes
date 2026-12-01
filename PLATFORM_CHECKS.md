@@ -19,6 +19,11 @@ Last updated: 24 November 2026 (small roadmap items, section 1.6).
 - A bug found: fix it with a test and a CHANGELOG line under *Unreleased*, or describe it under the
   item. Commit to `main` when done.
 
+**The script first:** `python tools/platform_checks.py` (with the `.venv` python) runs the tests
+behind 1.2 and 1.6 on the real desktop and takes the same pictures on every system, into
+`platform-check/<system>/` with a `report.md`. Compare the folders side by side; the report lists
+what still needs a person. The folders are not in git.
+
 ## 1. On all three desktops
 
 ### 1.1 Tests, lint and the built program
@@ -34,6 +39,11 @@ its icons and passes `--self-test`.
   every build: fixed). `build.ps1` built, its packaged self-test and CLI check passed;
   `test_installer.ps1` passed all 16 checks (install, installed self-test, shortcut, uninstall,
   data kept, the real install untouched); the built program starts with its icons.
+  *2026-11-30, after the engines were bundled:* `build.ps1` ran the whole suite and built; the
+  packaged self-test and CLI check passed; `test_installer.ps1` passed 18 checks keeping data and
+  18 deleting it; ruff, format, mypy and `extract` clean. The built program imported the three PDF
+  extracts with its own Audiveris (25 s, 117 s, 406 s). `build_site.py` runs, but the committed
+  `website/` is older than `docs/` and changes when built.
 - [ ] GNOME
 - [ ] KDE
 
@@ -150,7 +160,12 @@ folder shown in the box (Documents), not an unrelated one. On KDE it is KDE's ow
   undoes one move. A drag of different lengths says why it is refused. With a touchpad and a
   mouse; a slightly slanted drag should still count as sideways.
 
-- [ ] Windows
+- [x] Windows — *2026-11-30, by `tools/platform_checks.py` (Windows 11, screen at 125 %, and
+  150 % on top):* the tests behind every item pass on the real desktop (the three Undo and Redo
+  tests first failed: the tests looked for the menus outside the title bar; corrected), and the
+  pictures show the trill, espressivo, staccato dots, loop shading, own accent and ribbon whole.
+  Not seen or heard by a person: the sound, a touchpad, pointer shapes, the colour picker, a file
+  double-clicked in Explorer, two accounts at once.
 - [ ] GNOME
 - [ ] KDE
 

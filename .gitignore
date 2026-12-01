@@ -16,6 +16,9 @@ dist/
 *.msix
 *.part
 
+# What tools/platform_checks.py writes on each system
+/platform-check/
+
 # Tests, coverage and caches
 .pytest_cache/
 .hypothesis/
