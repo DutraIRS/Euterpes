@@ -7,7 +7,8 @@ on:
 
 jobs:
   appimage:
-    runs-on: ubuntu-latest
+    # As in the release: packages run only on a glibc as new as the one they are built on.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

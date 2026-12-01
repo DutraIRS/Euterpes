@@ -6,6 +6,7 @@ name: Release
 #   linux     the portable .tar.gz and the .deb (packaging/build-linux.sh)
 #   flatpak   the Flatpak bundle, from the .tar.gz's app folder; attached to the release,
 #             not sent to Flathub
+#   flatpak-check  installs that bundle: self-test, and its way to the sound server
 #   release   the Windows installer and portable zip, then publishes them and the Linux files
 #             with the checksums. The Microsoft Store package (.msix, unsigned: the Store signs
 #             it) is kept as the artifact `microsoft-store-package`, for Partner Center
@@ -25,7 +26,8 @@ permissions:
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    # The oldest Linux the packages must run on is the one they are built on (glibc 2.39).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -49,6 +51,12 @@ jobs:
       - run: python -m pytest -m "not lilypond and not hardware"
       - name: Build the tar.gz and the .deb (with the packaged self-test)
         run: bash packaging/build-linux.sh
+      - name: It asks for no newer glibc than the README promises
+        run: |
+          depends="$(dpkg-deb -f dist/Euterpes-Linux-amd64.deb Depends)"
+          need="$(echo "$depends" | grep -oP 'libc6 \(>= \K[0-9.]+')"
+          echo "needs glibc $need"
+          dpkg --compare-versions "$need" le 2.39
       - name: The .deb installs and its program starts
         run: |
           sudo apt-get install -y ./dist/Euterpes-Linux-amd64.deb
@@ -91,9 +99,42 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  flatpak-check:
+    runs-on: ubuntu-24.04
+    needs: [flatpak]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatpak-bundle
+      - name: It installs and passes its self-test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak pulseaudio pulseaudio-utils
+          flatpak remote-add --user --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y ./Euterpes-Linux-x86_64.flatpak
+          flatpak run io.github.dutrairs.euterpes --self-test
+      - name: Its sound library reaches PulseAudio (a silent sink, as there is no sound card)
+        run: |
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          sudo mkdir -p "$XDG_RUNTIME_DIR" && sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          # The runtime's Python loads the program's PortAudio, as the program does.
+          flatpak run --env=LD_LIBRARY_PATH=/app/lib/euterpes/_internal --command=python3 \
+            io.github.dutrairs.euterpes -c '
+          import ctypes
+          library = ctypes.CDLL("/app/lib/euterpes/_internal/libportaudio.so.2")
+          assert library.Pa_Initialize() == 0
+          device = library.Pa_GetDefaultOutputDevice()
+          print("devices:", library.Pa_GetDeviceCount(), "default output:", device)
+          assert device >= 0, "no way to the sound server"
+          '
+
   release:
     runs-on: windows-latest
-    needs: [linux, flatpak]
+    needs: [linux, flatpak, flatpak-check]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes.util
 import os
+import sys
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -25,10 +26,10 @@ def _sounddevice() -> Any:
     """The sounddevice module, or a RuntimeError saying PortAudio is missing.
 
     The Windows wheels carry PortAudio; on Linux it is the system's (the libportaudio2 package),
-    and in a snap the one inside it.
+    or else the one a snap or the packaged program carries.
     """
     try:
-        with _snap_library("portaudio", "libportaudio.so.2"):
+        with _carried_library("portaudio", "libportaudio.so.2"):
             import sounddevice
     except (OSError, ImportError) as error:  # OSError: sounddevice found no PortAudio
         raise RuntimeError(
@@ -38,23 +39,39 @@ def _sounddevice() -> Any:
 
 
 @contextmanager
-def _snap_library(name: str, file: str) -> Iterator[None]:
-    """While this lasts, let ``find_library`` find a library carried inside the snap.
+def _carried_library(name: str, file: str) -> Iterator[None]:
+    """While this lasts, let ``find_library`` also find a library carried with the program.
 
-    It asks the system's tools, which in a snap know nothing of the snap's own libraries.
-    Outside a snap, or without that file, nothing changes.
+    It asks the system's tools, which know nothing of a snap's own libraries, nor of those in
+    the packaged program's folder: inside a Flatpak that folder holds the only PortAudio. The
+    system's library, where one is found, comes first.
     """
-    snap = os.environ.get("SNAP")
-    found = next(Path(snap).glob(f"usr/lib/*/{file}"), None) if snap else None
-    if found is None:
+    carried = _carried(file)
+    if carried is None:
         yield
         return
     search = ctypes.util.find_library
-    ctypes.util.find_library = lambda wanted: str(found) if wanted == name else search(wanted)
+
+    def find(wanted: str) -> str | None:
+        found = search(wanted)
+        return str(carried) if found is None and wanted == name else found
+
+    ctypes.util.find_library = find
     try:
         yield
     finally:
         ctypes.util.find_library = search
+
+
+def _carried(file: str) -> Path | None:
+    """The library file inside the snap or the packaged program, if either has it."""
+    snap = os.environ.get("SNAP")
+    if snap and (found := next(Path(snap).glob(f"usr/lib/*/{file}"), None)):
+        return found
+    packaged = getattr(sys, "_MEIPASS", None)  # set by PyInstaller
+    if packaged and (Path(packaged) / file).is_file():
+        return Path(packaged) / file
+    return None
 
 
 class PortAudioOutput:
