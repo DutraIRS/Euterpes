@@ -414,3 +414,14 @@ def test_a_dynamic_stays_between_staves_whose_notes_crowd_the_gap():
         }
     )
     assert staves[4] < sign.y < staves[5]  # under the upper staff, above the lower one
+
+
+def test_staves_move_apart_where_their_notes_would_meet():
+    upper = r"{ c4 c4 c4 c4 }"
+    lower = r"{ \clef bass g'4 g'4 g'4 g'4 }"
+    items = _items(rf"<< \new Staff {upper} \new Staff {lower} >>")
+    heads = [g for g in items if isinstance(g, Glyph) and g.name.startswith("notehead")]
+    first = sorted(heads, key=lambda g: g.x)[:2]
+    assert max(g.y for g in first) - min(g.y for g in first) > 1.0
+    upper_head, lower_head = heads[0], heads[4]
+    assert lower_head.y - upper_head.y > 1.0  # the low note stays above the high one

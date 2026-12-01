@@ -110,7 +110,8 @@ _LEDGER_EXTENSION = metrics.default("legerLineExtension")
 _HeadKey = tuple[int, Fraction, str, int, Fraction]
 """A place where a head can stand once: staff, time, shape, height and alteration."""
 
-_DYNAMIC_SPAN = Fraction(1, 8)  # how long after its note a dynamic's width reaches
+_NEAR = Fraction(1, 8)  # how long after a note another is close enough to meet it
+_STAFF_AIR = 1.0  # between the lowest ink of a staff and the highest of the next
 _DYNAMIC_ROOM = 6.0  # a dynamic's height, the marks on the notes and the air around it
 _MOST_ROOM = 14.0  # the staves are never pushed further apart than this for a dynamic
 _STEM_ROOM = 3.0
@@ -179,8 +180,8 @@ class SystemDrawer:
     def _staff_tops(self, stride: float) -> dict[int, float]:
         """Where each shown staff's top line is: a stride apart, more where something needs it.
 
-        Verses of lyrics need more, and so does a dynamic that notes of either staff would
-        otherwise push past the staff below.
+        Verses of lyrics need more, and so do two staves whose notes reach into each other,
+        or leave a dynamic no room between them.
         """
         verses: dict[int, int] = {}
         for item in self._analysis.placed:
@@ -201,30 +202,35 @@ class SystemDrawer:
             if words and staff.number in pedalled:
                 under += PEDAL_ROOM
             if following is not None:
-                under = max(under, self._room_for_dynamics(staff, following))
+                under = max(under, self._room_between(staff, following))
             y += max(stride, under)
         return tops
 
-    def _room_for_dynamics(self, upper: Staff, lower: Staff) -> float:
-        """The stride that lets each dynamic of a staff stand clear above the next one."""
+    def _room_between(self, upper: Staff, lower: Staff) -> float:
+        """The stride that keeps two staves' notes apart, and their dynamics between them."""
         here = [
-            item for item in self._analysis.placed if self._start <= item.event.onset < self._end
+            item
+            for item in self._analysis.placed
+            if self._start <= item.event.onset < self._end
+            and item.staff in (upper, lower)
+            and (item.event.kind is EventKind.NOTE or item.event.dynamic)
         ]
         room = 0.0
         for item in here:
-            if item.staff is not upper or not item.event.dynamic:
+            if item.staff is not upper:
                 continue
             onset = item.event.onset
             near = [
                 other
                 for other in here
                 if other.event.kind is EventKind.NOTE
-                and onset <= other.event.onset <= onset + _DYNAMIC_SPAN
+                and onset <= other.event.onset <= onset + _NEAR
             ]
             depth = max((self._reach(o)[1] - 4 for o in near if o.staff is upper), default=0.0)
             rise = max((-self._reach(o)[0] for o in near if o.staff is lower), default=0.0)
             if depth > 0 and rise > 0:
-                room = max(room, 4 + min(depth + rise + _DYNAMIC_ROOM, _MOST_ROOM))
+                air = _DYNAMIC_ROOM if item.event.dynamic else _STAFF_AIR
+                room = max(room, 4 + min(depth + rise + air, _MOST_ROOM))
         return room
 
     def _reach(self, item: Placed) -> tuple[float, float]:

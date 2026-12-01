@@ -49,7 +49,7 @@ features wait for 1.0.
    - ~~Debussy: slurs that cross to the other staff are lost; a reminder accidental in bar 3
      may be missing.~~ ~~Voices a step apart print on top of each other (bars 5 and 7).~~
    - Rachmaninoff: ~~dynamics sit under the lower staff instead of between the staves, where
-     notes fill the gap;~~ voices that cross staves collide (bars 7 and 11);
+     notes fill the gap;~~ ~~voices that cross staves collide (bars 7 and 11);~~
      ~~on page 5, triplet numbers are drawn twice and run into stems; "sfff" prints as plain
      letters.~~
    - All pieces: 3/4 bars of eighths are beamed differently from LilyPond (no collision).
