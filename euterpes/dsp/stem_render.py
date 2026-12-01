@@ -23,7 +23,7 @@ import numpy as np
 
 from euterpes.core.metronome import Click
 from euterpes.core.playback import PlayedNote
-from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy, StemJob
+from euterpes.core.render_plan import CACHE_LIMIT_BYTES, CachePolicy, StemJob, discard
 from euterpes.core.scheduler import sounds_of
 from euterpes.dsp.sf2 import SoundFont
 from euterpes.dsp.soundfont import SoundfontSynth
@@ -358,7 +358,7 @@ class SegmentStore:
             return
         for entry in self.directory.iterdir():
             if entry.name == f"{key}.meta.json" or entry.name.startswith(f"{key}."):
-                entry.unlink(missing_ok=True)
+                discard(entry)
 
     def clear(self) -> None:
         """Delete every stem's files, the meta files and any part-written segment."""
@@ -366,7 +366,7 @@ class SegmentStore:
             return
         for entry in self.directory.iterdir():
             if entry.suffix in {".wav", ".json", ".part"}:
-                entry.unlink(missing_ok=True)
+                discard(entry)
 
     def _path(self, key: str, index: int) -> Path:
         return self.directory / f"{key}.{index:04d}.wav"
@@ -502,7 +502,7 @@ class StemRenderer:
             worker.terminate()
             worker.join(2.0)
             for part in self._store.directory.glob("*.part"):
-                part.unlink(missing_ok=True)
+                discard(part)
 
     def ready(self, key: str, frame: int) -> bool:
         """Whether the stem can be heard at a frame: written there, or over before it."""

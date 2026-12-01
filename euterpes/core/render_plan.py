@@ -9,6 +9,7 @@ nothing about sound, only about notes and names.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -191,6 +192,16 @@ def make_plan(
     return RenderPlan(stems=stems, metronome=metronome_key(clicks, settings))
 
 
+def discard(path: Path) -> None:
+    """Delete a file of the cache if that can be done now.
+
+    Windows refuses while somebody has it open, as the mixer may; the cache's bound
+    deletes it another time.
+    """
+    with contextlib.suppress(OSError):
+        path.unlink(missing_ok=True)
+
+
 class CachePolicy:
     """The byte bound and the age order of the stem cache folder (ADR 8, item 4).
 
@@ -232,7 +243,7 @@ class CachePolicy:
         if self._directory.is_dir():
             for entry in self._directory.iterdir():
                 if self._key_of(entry.name) == key:
-                    entry.unlink(missing_ok=True)
+                    discard(entry)
         self._uses.pop(key, None)
         self._save()
 
@@ -242,7 +253,7 @@ class CachePolicy:
         self._counter = 0
         if self._directory.is_dir():
             for entry in self._directory.iterdir():
-                entry.unlink(missing_ok=True)
+                discard(entry)
 
     def size(self, key: str) -> int:
         """The bytes a stem's files take on disk."""

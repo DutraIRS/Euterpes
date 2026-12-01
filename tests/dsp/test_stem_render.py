@@ -336,3 +336,17 @@ def test_stretches_are_joined_and_one_without_a_start_is_silent(cache: Path):
     assert np.array_equal(block[:200], mixer.mix(["s0"], [1.0], 4000, 200)[0])
     assert np.array_equal(block[200:400], mixer.mix(["s0"], [1.0], 0, 200)[0])
     assert not np.any(block[400:])
+
+
+def test_a_file_that_cannot_be_deleted_now_is_left_for_later(cache: Path, monkeypatch):
+    """Windows refuses to delete a file that is open; an edit must not fail for that."""
+    renderer = StemRenderer(cache)
+    renderer.render("s0", stem_notes(simple_score(TUNE, tempo=120), 0), RATE)
+
+    def refuse(self, missing_ok=False):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+    renderer.forget("s0")
+    renderer.clear()
+    assert list(cache.glob("s0.*"))
