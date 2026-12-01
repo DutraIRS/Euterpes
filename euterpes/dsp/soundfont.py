@@ -64,7 +64,7 @@ def _taps(wave: np.ndarray, index: np.ndarray, region: Region) -> np.ndarray:
     if region.loops:
         low, high = region.loop
         index = np.where(index >= high, low + (index - low) % (high - low), index)
-    return wave[np.clip(index, 0, len(wave) - 1)]
+    return wave.take(index, mode="clip")  # much faster than np.clip, and this is the hot path
 
 
 class SoundfontSynth:
