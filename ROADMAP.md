@@ -22,17 +22,19 @@ The line: a student opens or imports a piece, reads it, plays it, practices it, 
 saves it, on Windows and Linux, without losing work. Everything here serves that path; other new
 features wait for 1.0.
 
-1. **Playback holds.** Editing for a long time, re-parsing and playing many staves stay stable; no
-   dropouts, crackling or drift under load. Measure what ADR 8 still owes: the 216 MB soundfont, a
-   weak laptop, memory use.
-   - ~~Playback rendered ahead, as ADR 8 decides (it was built but never connected).~~ With the
-     216 MB soundfont, the Beethoven at 140 % on this PC loses under 0.1 s in 20 s; sound starts
-     0.1 s after pressing play on a freshly opened piece, 1.8 s after jumping to a part not
-     rendered yet (ADR 8 asks for 1 s), at once on a replay.
-   - Twenty staves with the same soundfont: several processes render faster than it plays,
-     sound returns 2.4 s after an edit, the interface takes up to 3 s to read each edit (100
-     bars of eighths on every staff), memory is 130 MB plus 600 MB while rendering.
-   - Left: the waits after a jump and an edit; a long editing session; a weak laptop.
+1. ~~**Playback holds.** Editing for a long time, re-parsing and playing many staves stay stable;
+   no dropouts, crackling or drift under load. Measure what ADR 8 still owes: the 216 MB
+   soundfont, a weak laptop, memory use.~~ Playback is now rendered ahead, as ADR 8 decides.
+   Measured with the 216 MB soundfont on this PC (4 cores), without a sound card; the weak
+   laptop is this PC held to 2 cores, not a real one.
+   - 150 edits of a 4-staff score: memory (about 62 MB), cache (about 20 MB) and processes stay
+     flat; 0.03 s of silence in all.
+   - Beethoven at 140 %: under 0.1 s lost in 20 s; sound 0.1 s after play on a freshly opened
+     piece, 1.8 s after jumping to a part not rendered yet, at once on a replay. ADR 8 asks for
+     1 s: the longer waits are accepted for the beta.
+   - Twenty staves: sound returns 2.4 s after an edit (3.5 s on 2 cores, 4.3 s at worst); on 2
+     cores it starts 1.2 s after play and then does not pause.
+   - On 2 cores a nocturne starts after 0.6 s, 1.4 s after a jump.
 2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
    PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
    is lost.~~
@@ -84,6 +86,8 @@ features wait for 1.0.
 ## v1.0.0
 
 - What the beta testers report.
+- **Playback with many staves:** twenty take about 730 MB while rendering (ADR 8 allows 600),
+  and the interface stalls for up to 4 s reading each edit (11 s on a single core).
 - **Notation.** The common marks are in. Left:
   - 4/4 and 2/2 shown as C and ¢ or as numbers, both offered.
   - Hearing rit./rall. (slows to about 75 %) and accel. (speeds up to about 125 %). Proposed, not

@@ -225,6 +225,10 @@ class RenderPlayer(Player):
         """After a play, pause, stop, seek or rate change: resync, and cancel what sounded."""
         self._cursor = None
         self._render_from_here()
+        if self._waiting:  # that hold was for the place just left
+            self._waiting = False
+            self._transport.hold_at(None)
+        self._wait_for_the_sound()  # at once, or the first notes would pass unheard
         self._reset_report_at(self._transport.position())
         if self._synth.listener is not None:
             self._synth.listener(SILENCE, self._clock.now(), 0, 0, 0)

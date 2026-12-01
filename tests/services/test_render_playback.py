@@ -731,6 +731,22 @@ def test_playing_waits_for_the_sound_at_the_playhead():
     assert player.position() == pytest.approx(held + 1.0, abs=0.01)
 
 
+def test_the_playhead_is_held_from_the_moment_play_is_pressed():
+    """No time passes before the first tick, nor after a jump made while waiting."""
+    clock, renderer = MovingClock(100.0), FakeRenderer()
+    player = render_player(
+        clock, RecordingSynth(), renderer=renderer, mixer=SpanMixer(), in_process=False
+    )
+    player.load(simple_score(TUNE, tempo=120))
+    player.play()
+    clock.time += 0.5
+    assert player.position() < 0.01
+    player.seek(1.0)
+    jumped = player.position()
+    clock.time += 0.5
+    assert player.position() == jumped > 0.5
+
+
 def test_a_loop_that_speeds_up_is_scheduled_live():
     """Each pass has its own tempo, so the synthesiser plays it, and the stems are silent."""
     clock, synth, mixer = FakeClock(100.0), RecordingSynth(), SpanMixer()

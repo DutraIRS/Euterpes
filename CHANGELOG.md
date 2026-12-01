@@ -58,7 +58,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 - **Playback with a large soundfont no longer drops out.** The score's sound is now rendered
   ahead in a second process, from where you press play, and kept for replays. After opening or
-  editing a piece, playing waits a moment for it. While a loop speeds up, notes are still
+  editing a piece, playing waits a moment for it, without skipping the first notes. While a loop speeds up, notes are still
   synthesised as they sound.
 - A large score renders in several processes, so that it keeps up while playing, and loading
   it is quicker.
