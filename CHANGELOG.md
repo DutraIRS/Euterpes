@@ -9,6 +9,7 @@ All notable changes to Euterpes are documented here. The format follows
 ### Added
 
 - **Playback ▸ Solo** plays one staff alone.
+- Double-click a chord name above a note to change it.
 
 ### Changed
 

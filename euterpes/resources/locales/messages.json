@@ -1146,19 +1146,19 @@
   "plural": null,
   "where": [
    "euterpes/core/lilypond/commands.py:198",
-   "euterpes/ui/staff_editor.py:514"
+   "euterpes/ui/staff_editor.py:523"
   ]
  },
  "Click a note first: pasted notes go after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:628"
+   "euterpes/ui/staff_editor.py:637"
   ]
  },
  "Click a note first; new notes are written after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:666"
+   "euterpes/ui/staff_editor.py:675"
   ]
  },
  "Click a note in the score: its text lights up in the editor.": {
@@ -1182,7 +1182,7 @@
  "Click a note: there is no music there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:704"
+   "euterpes/ui/staff_editor.py:713"
   ]
  },
  "Click any notehead in the score on the right.": {
@@ -1308,7 +1308,7 @@
  "Copied {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:624"
+   "euterpes/ui/staff_editor.py:633"
   ]
  },
  "Copies the report and opens an empty issue form to paste it into": {
@@ -1818,7 +1818,7 @@
  "Drop it on a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:725"
+   "euterpes/ui/staff_editor.py:734"
   ]
  },
  "Drop the note on a note or a rest": {
@@ -1909,7 +1909,7 @@
  "Edit: a click selects; E returns to Read": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:525"
+   "euterpes/ui/staff_editor.py:534"
   ]
  },
  "Effect colours": {
@@ -3585,7 +3585,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/staff_editor.py:202",
-   "euterpes/ui/staff_editor.py:487"
+   "euterpes/ui/staff_editor.py:496"
   ]
  },
  "Nothing was played. Press Start to try again.": {
@@ -3732,7 +3732,7 @@
  "Only the rest's own length fits there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:741"
+   "euterpes/ui/staff_editor.py:750"
   ]
  },
  "Open a score": {
@@ -4139,8 +4139,9 @@
  "Press E to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:478",
-   "euterpes/ui/staff_editor.py:749"
+   "euterpes/ui/staff_editor.py:480",
+   "euterpes/ui/staff_editor.py:487",
+   "euterpes/ui/staff_editor.py:758"
   ]
  },
  "Press Play and let the old song sound, just to hear the strings again.": {
@@ -4242,7 +4243,7 @@
  "Read: a click sets where Play starts; E edits": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:523"
+   "euterpes/ui/staff_editor.py:532"
   ]
  },
  "Reading printed music and recordings is experimental: check the result.": {
@@ -4710,7 +4711,7 @@
  "Select some notes first, or transpose the whole score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:635"
+   "euterpes/ui/staff_editor.py:644"
   ]
  },
  "Select the notes to repeat first": {
@@ -5178,7 +5179,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/staff_editor.py:215",
-   "euterpes/ui/staff_editor.py:752"
+   "euterpes/ui/staff_editor.py:761"
   ]
  },
  "Stop the import": {
@@ -6707,7 +6708,7 @@
  "Write the first note of a staff in the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:737"
+   "euterpes/ui/staff_editor.py:746"
   ]
  },
  "Write this instrument's name, sound, clef and transposition on the staff": {

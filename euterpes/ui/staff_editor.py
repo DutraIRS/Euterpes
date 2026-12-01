@@ -472,6 +472,15 @@ class StaffEditor(QObject):
 
     # Commands ----------------------------------------------------------------------------
 
+    def edit_chord(self, event_id: int) -> None:
+        """A chord name was double-clicked: open its box. An armed tool keeps its own clicks."""
+        if self.armed is not None:
+            return
+        if self.state is ScoreState.READ:
+            self._flash(_("Press E to change the score"))
+            return
+        self.chord_requested.emit(event_id)
+
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a menu, or a drop on the selection."""
         if self.state is ScoreState.READ and command not in _READ_SAFE:

@@ -58,7 +58,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] Pedal and trill lines as span tools.
   - [ ] A second voice on a staff.
   - [x] Solo a part.
-  - [ ] Edit a chord symbol by double-clicking it.
+  - [x] Edit a chord symbol by double-clicking it.
   - [ ] Mark notes outside an instrument's range.
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
 - [ ] **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a

@@ -105,6 +105,14 @@ def load_music_font() -> str:
     return families[0] if families else "Bravura"
 
 
+def _holds(words: Text, x: float, y: float) -> bool:
+    """Whether a point of the layout is on a line of words, whose width is estimated."""
+    width = len(words.text) * 0.52 * words.size
+    shift = {Anchor.CENTRE: width / 2, Anchor.RIGHT: width}.get(words.anchor, 0.0)
+    left = words.x - shift
+    return left <= x <= left + width and words.y - words.size <= y <= words.y + 0.4
+
+
 class ScoreView(QWidget):
     """Shows a score as the engraver lays it out, at a zoom, with the cursor and marks."""
 
@@ -140,6 +148,7 @@ class ScoreView(QWidget):
     """A bar was dragged with a Bar tool: its index, where it was let go, and the staff."""
     page_changed = Signal()
     titles_requested = Signal()
+    chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
     """Page mode turned to another page, or the pages were laid out again."""
 
@@ -965,17 +974,27 @@ class ScoreView(QWidget):
         if last is None or not last.staff_tops or y < max(last.staff_tops) + 8.0:
             return None
         for item in last.items:
-            if isinstance(item, Text) and item.event_id is None and item.size >= 1.0:
-                width = len(item.text) * 0.52 * item.size
-                left = item.x - (
-                    width / 2
-                    if item.anchor is Anchor.CENTRE
-                    else width
-                    if item.anchor is Anchor.RIGHT
-                    else 0.0
-                )
-                if left <= x <= left + width and item.y - item.size <= y <= item.y + 0.4:
-                    return item
+            under = isinstance(item, Text) and item.event_id is None and item.size >= 1.0
+            if under and _holds(item, x, y):
+                return item
+        return None
+
+    def _chord_name_at(self, x: float, y: float) -> int | None:
+        """The note whose chord name, the words above it, is at a point of the layout."""
+        assert self._layout is not None and self._score is not None
+        found = [
+            item
+            for system in self._layout.systems
+            for item in system.items
+            if isinstance(item, Text) and item.event_id is not None and _holds(item, x, y)
+        ]
+        if not found:
+            return None
+        events = {event.id: event for event in self._score.events()}
+        for item in found:
+            event = events.get(item.event_id or 0)
+            if event and any(m.text == item.text and not m.below for m in event.texts):
+                return event.id
         return None
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
@@ -1046,13 +1065,17 @@ class ScoreView(QWidget):
             self._band = (event.position(), event.position(), extend, False)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
-        """A double-click on the titles at the head of the score asks to change them."""
+        """A double-click asks to change the titles at the head of the score, or a chord name."""
         super().mouseDoubleClickEvent(event)
-        if self._layout is None or not self._layout.header or not self._layout.systems:
+        if self._layout is None or self._score is None or not self._layout.systems:
             return
         found = self._to_layout(event.position())
-        if found is not None and found[1] < self._layout.systems[0].top:
+        if found is None:
+            return
+        if self._layout.header and found[1] < self._layout.systems[0].top:
             self.titles_requested.emit()
+        elif (chord := self._chord_name_at(*found)) is not None:
+            self.chord_double_clicked.emit(chord)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """While a note is held, move its ghost up or down the staff, a step at a time."""
