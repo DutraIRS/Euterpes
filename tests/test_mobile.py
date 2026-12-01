@@ -400,3 +400,60 @@ def test_instrument_names_stay_on_a_narrow_sheet():
     name = next(item for item in items if item[0] == "t" and "Bass" in item[3])
     assert name[5] == "r"  # set right: its words end at x and begin their width before it
     assert name[1] - len("Double Bass") * 0.45 * 1.7 > 0
+
+
+def test_the_library_is_searched_as_the_desktop_searches_it(home):
+    tree = json.loads(mobile.library_tree("petzold minuet"))
+    pieces, pending = [], [tree]
+    while pending:
+        node = pending.pop()
+        pieces += node["pieces"]
+        pending += node["folders"]
+    assert [piece["slug"] for piece in pieces] == ["petzold-minuet-in-g"]
+    assert pieces[0]["path"].endswith("/petzold-minuet-in-g") and pieces[0]["pdf"]
+
+
+def test_categories_and_pieces_are_made_renamed_moved_and_removed(home):
+    mobile.library_tree()
+
+    def done(*change):
+        return json.loads(mobile.library_change(*change))["error"]
+
+    assert done("new category", "", "My Songs") == ""
+    assert done("new category", "", "My Songs") == "A folder of that name is already there."
+    saved = json.loads(mobile.save_new("{ c'1 }", "Tune"))
+    assert done("move", saved["slug"], "my-songs") == ""
+    assert done("rename category", "my-songs", "Songs") == ""
+    mobile.save_score("{ d'1 }")  # the open piece followed both moves
+    assert (mobile.library().root / "songs" / "tune" / "tune.ly").read_text() == "{ d'1 }"
+    assert done("rename piece", "songs/tune", "Air") == ""
+    mobile.save_score("{ e'1 }")
+    assert done("remove category", "songs").startswith("The library could not be changed")
+    air = next((mobile.library().root / "songs").iterdir()).name
+    assert done("remove piece", f"songs/{air}") == ""
+    with pytest.raises(RuntimeError):
+        mobile.save_score("{ f'1 }")
+    assert done("remove category", "songs") == ""
+
+
+def test_a_file_is_read_and_added_to_the_library(home, tmp_path):
+    source = tmp_path / "waltz.ly"
+    source.write_text('\\header { composer = "Anna" } { c\'1 }', encoding="utf-8")
+    read = json.loads(mobile.read_import(str(source)))
+    assert (read["title"], read["composer"]) == ("waltz", "Anna")
+    details = {"title": "Waltz", "composer": "Anna", "character": "calm, slow"}
+    added = json.loads(mobile.add_piece(read["text"], json.dumps(details), "My Songs"))
+    assert added["path"] == "my-songs/anna-waltz"
+    shown = json.loads(mobile.preview_piece(added["path"]))
+    assert shown["pages"]
+    assert "calm, slow" in json.dumps(json.loads(mobile.library_tree("calm")))
+    assert json.loads(mobile.read_import(str(tmp_path / "scan.pdf")))["error"]
+
+
+def test_saving_over_a_piece_drops_the_pdf_that_showed_it_as_it_was(home):
+    opened = json.loads(mobile.open_piece("petzold-minuet-in-g"))
+    folder = mobile.library().find("petzold-minuet-in-g")
+    mobile.save_score(opened["text"])
+    assert (folder / "petzold-minuet-in-g.pdf").is_file()
+    mobile.save_score(opened["text"] + "% changed\n")
+    assert not (folder / "petzold-minuet-in-g.pdf").is_file()

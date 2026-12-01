@@ -44,8 +44,13 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MusicXML and a copy
   of the LilyPond text. MP3 is listed but says why it cannot be written: Android has no MP3
   encoder.
-- **Library:** the bundled pieces, copied into the app's storage on first start, as the
-  desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.
+- **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
+  tree, the chosen piece's details with *Open to practice*, and its pages (up to twelve, from its
+  PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
+  place of dragging) or removes categories and pieces; removing a piece deletes its files, since
+  Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MIDI or LaTeX file and asks for
+  its details. The library lives in the app's storage: there is no choosing its folder. A phone
+  shows the details under the tree and the pages over the whole screen (*Preview*).
 - **Tools:** the Metronome and the Tuner on one page of the rail. Swipe left from the Metronome
   to reach the Tuner, right to come back, or tap their names in the title, which marks the one
   shown. The pendulum's stick and the tuner's wheel take drags that start on them.
@@ -85,8 +90,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 Not yet on Android: lyrics, chord symbols and titles from the ribbon, extracting parts, naming,
 ordering and removing staves, range checks, transposing, the bar tools, dragging notes, choosing
 several notes at once, Practice, the desktop's soundfonts (playback uses Android's General MIDI
-synthesiser, and the tuner's tone is the plain one), note naming systems, MP3, import, library
-search, scroll and follow modes, translations, and a phone on its side laid out for landscape.
+synthesiser, and the tuner's tone is the plain one), note naming systems, MP3, import on the
+Write page and of scans and recordings, scroll and follow modes, translations, and a phone on
+its side laid out for landscape.
 
 ## Building
 
@@ -113,6 +119,7 @@ The Gradle project lives in `android/`.
 | The window: rail, bottom bar, Options; which layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | A phone's window: top bar, pages along the bottom, controls | `Phone.kt` |
 | Pages | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
+| Library | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |

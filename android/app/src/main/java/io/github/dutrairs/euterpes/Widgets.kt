@@ -75,6 +75,7 @@ fun iconOf(name: String): Int = when (name) {
     "piano" -> R.drawable.ic_piano
     "composition" -> R.drawable.ic_composition
     "tools" -> R.drawable.ic_tools
+    "clear" -> R.drawable.ic_clear
     "pages" -> R.drawable.ic_pages
     "scroll" -> R.drawable.ic_scroll
     "follow" -> R.drawable.ic_follow

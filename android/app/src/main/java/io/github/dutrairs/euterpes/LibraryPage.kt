@@ -7,8 +7,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,74 +60,104 @@ private class FolderRow(val folder: LibraryFolder, override val depth: Int) : Tr
 private class PieceRow(val piece: LibraryPiece, override val depth: Int) : TreeRow
 
 /**
- * The Library page, as on the desktop: the library's folders (categories, authors) and pieces
- * as a tree, and what is known of the chosen piece beside it. Tap a piece to choose it; tap it
- * again, or Open, to open it on the Write page.
+ * The Library page, as on the desktop: a search box, the library's folders and pieces as a tree
+ * with a way to add one, the details of the chosen piece, and its pages. Tap a piece to choose
+ * it, again (or Open to practice) to open it; a long press makes, renames, moves or removes.
  */
 @Composable
 fun LibraryPage(state: AppState) {
-    val palette = colours
     val root = state.library
-    val open = remember { mutableStateListOf<List<String>>() }
-    if (root != null && open.isEmpty()) {
-        fun openAll(folder: LibraryFolder) { // every folder open, so the pieces show at once
-            open.add(folder.path)
-            folder.folders.forEach(::openAll)
-        }
-        openAll(root)
-    }
+    val shut = remember { mutableStateListOf<List<String>>() } // every folder open until shut
     val compact = LocalCompact.current
     Column(Modifier.fillMaxSize().pagePadding()) {
         PageTitle(stringResource(R.string.page_library))
-        Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.library_hint), color = palette.textSecondary, fontSize = 14.sp)
-        Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
-        // A tablet sets the details beside the tree, a phone under it once a piece is chosen.
+        Spacer(Modifier.height(if (compact) 0.dp else 12.dp))
+        // A tablet sets three columns, as the desktop; a phone the details under the tree.
         if (compact) {
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tree(state, open, Modifier.weight(1f).fillMaxWidth())
-                if (state.chosenPiece != null) Details(state, Modifier.fillMaxWidth())
+            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Search(state)
+                Tree(state, root, shut, Modifier.weight(1f).fillMaxWidth())
+                if (state.chosenPiece != null) Details(state, Modifier.fillMaxWidth()) else AddButtons(state)
             }
         } else {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Tree(state, open, Modifier.weight(1f).fillMaxHeight())
-                Details(state, Modifier.width(360.dp).fillMaxHeight())
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Search(state)
+                    Tree(state, root, shut, Modifier.weight(1f).fillMaxWidth())
+                    AddButtons(state)
+                }
+                Details(state, Modifier.weight(0.8f).fillMaxHeight())
+                val piece = state.chosenPiece
+                if (piece == null) {
+                    Spacer(Modifier.weight(1.4f))
+                } else {
+                    PiecePreview(state, piece, Modifier.weight(1.4f).fillMaxHeight())
+                }
             }
         }
     }
 }
 
-/** The library's folders and pieces; a tap on a piece chooses it, a second opens it. */
 @Composable
-private fun Tree(state: AppState, open: MutableList<List<String>>, modifier: Modifier) {
+private fun Search(state: AppState) {
     val palette = colours
-    val root = state.library
+    OutlinedTextField(
+        value = state.librarySearch,
+        onValueChange = state::searchLibrary,
+        placeholder = { Text(stringResource(R.string.library_search), color = palette.textMuted, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = {
+            if (state.librarySearch.isNotEmpty()) {
+                ToolButton("clear", stringResource(R.string.clear_search), { state.searchLibrary("") })
+            }
+        },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddButtons(state: AppState) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PushButton(stringResource(R.string.add_a_piece), state::addFromFile)
+        PushButton(stringResource(R.string.new_category), { state.libraryAsk = LibraryAsk.NewCategory("") })
+    }
+}
+
+/** The library's folders and pieces; while searching, those found, every folder open. */
+@Composable
+private fun Tree(state: AppState, root: LibraryFolder?, shut: MutableList<List<String>>, modifier: Modifier) {
+    val palette = colours
+    val found = state.foundPieces
+    val shown = found ?: root
     Box(
         modifier
             .clip(RoundedCornerShape(6.dp))
             .background(palette.surface)
             .border(1.dp, palette.border, RoundedCornerShape(6.dp)),
     ) {
-        if (root == null || (root.folders.isEmpty() && root.pieces.isEmpty())) {
-            Text(stringResource(R.string.library_empty), Modifier.padding(16.dp), color = palette.textMuted)
+        if (shown == null || (shown.folders.isEmpty() && shown.pieces.isEmpty())) {
+            val none = if (found != null) R.string.library_nothing_found else R.string.library_empty
+            Text(stringResource(none), Modifier.padding(16.dp), color = palette.textMuted)
             return@Box
         }
-        val rows = flatten(root, open, 0).drop(1) // the library itself is not a row
+        val closed = if (found != null) emptyList<List<String>>() else shut
+        val rows = flatten(shown, closed, 0).drop(1) // the library itself is not a row
         val list = rememberLazyListState()
         val chosen = state.chosenPiece
         LaunchedEffect(chosen) { // the details under the tree must not hide the piece chosen
-            val index = rows.indexOfFirst { it is PieceRow && it.piece.slug == chosen?.slug }
+            val index = rows.indexOfFirst { it is PieceRow && it.piece.path == chosen?.path }
             if (index >= 0) list.animateScrollToItem((index - 1).coerceAtLeast(0))
         }
         LazyColumn(Modifier.fillMaxSize().padding(vertical = 6.dp), state = list) {
             items(rows) { row ->
                 when (row) {
-                    is FolderRow -> FolderLine(row, row.folder.path in open) {
-                        if (!open.remove(row.folder.path)) open.add(row.folder.path)
+                    is FolderRow -> FolderLine(state, row, row.folder.path !in closed) {
+                        if (!shut.remove(row.folder.path)) shut.add(row.folder.path)
                     }
-                    is PieceRow -> PieceLine(row, state.chosenPiece?.slug == row.piece.slug) {
-                        if (state.chosenPiece?.slug == row.piece.slug) {
-                            state.openPiece(row.piece.slug)
+                    is PieceRow -> PieceLine(state, row, state.chosenPiece?.path == row.piece.path) {
+                        if (state.chosenPiece?.path == row.piece.path) {
+                            state.openPiece(row.piece.path)
                         } else {
                             state.chosenPiece = row.piece
                         }
@@ -127,10 +168,10 @@ private fun Tree(state: AppState, open: MutableList<List<String>>, modifier: Mod
     }
 }
 
-private fun flatten(folder: LibraryFolder, open: List<List<String>>, depth: Int): List<TreeRow> {
+private fun flatten(folder: LibraryFolder, shut: List<List<String>>, depth: Int): List<TreeRow> {
     val rows = mutableListOf<TreeRow>(FolderRow(folder, depth - 1))
-    if (folder.path in open) {
-        folder.folders.forEach { rows += flatten(it, open, depth + 1) }
+    if (folder.path !in shut) {
+        folder.folders.forEach { rows += flatten(it, shut, depth + 1) }
         folder.pieces.forEach { rows += PieceRow(it, depth) }
     }
     return rows
@@ -141,8 +182,15 @@ private val INDENT = 20.dp
 private val CHEVRON = 20.dp
 
 /** One line of the tree: as tall as a finger needs, its contents on one middle line. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TreeLine(depth: Int, chosen: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+private fun TreeLine(
+    depth: Int,
+    chosen: Boolean,
+    onClick: () -> Unit,
+    onHold: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
     val palette = colours
     Row(
         Modifier
@@ -150,20 +198,50 @@ private fun TreeLine(depth: Int, chosen: Boolean, onClick: () -> Unit, content: 
             .padding(horizontal = 6.dp)
             .clip(RoundedCornerShape(4.dp))
             .background(if (chosen) palette.accentSubtle else Color.Transparent)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onHold)
             .heightIn(min = 44.dp)
             .padding(start = 6.dp + INDENT * depth.coerceAtLeast(0), end = 10.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
 
+/** A line of the menu a long press opens. */
 @Composable
-private fun FolderLine(row: FolderRow, expanded: Boolean, onClick: () -> Unit) {
+private fun HeldChoice(label: Int, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = colours
-    TreeLine(row.depth, false, onClick) {
-        Chevron(expanded, palette.textSecondary)
-        ToolIcon("library", 18.dp, palette.textSecondary)
-        Text(row.folder.name, Modifier.padding(start = 10.dp), color = palette.text, fontSize = 15.sp)
+    DropdownMenuItem(
+        text = { Text(stringResource(label), color = if (enabled) palette.text else palette.textMuted) },
+        enabled = enabled,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun FolderLine(state: AppState, row: FolderRow, expanded: Boolean, onClick: () -> Unit) {
+    val palette = colours
+    var held by remember { mutableStateOf(false) }
+    val path = row.folder.path.joinToString("/")
+    fun ask(question: LibraryAsk) {
+        held = false
+        state.libraryAsk = question
+    }
+    Box {
+        TreeLine(row.depth, false, onClick, { held = true }) {
+            Chevron(expanded, palette.textSecondary)
+            ToolIcon("library", 18.dp, palette.textSecondary)
+            Text(row.folder.name, Modifier.padding(start = 10.dp), color = palette.text, fontSize = 15.sp)
+        }
+        DropdownMenu(held, onDismissRequest = { held = false }, containerColor = palette.surface) {
+            HeldChoice(R.string.new_category) { ask(LibraryAsk.NewCategory(path)) }
+            HeldChoice(R.string.rename_category) { ask(LibraryAsk.RenameCategory(path, row.folder.name)) }
+            HeldChoice(R.string.move_to) { ask(LibraryAsk.Move(path, row.folder.name)) }
+            val empty = row.folder.folders.isEmpty() && row.folder.pieces.isEmpty()
+            // While searching, a folder shows only what was found: it may hold more.
+            HeldChoice(R.string.remove_category, enabled = empty && state.foundPieces == null) {
+                held = false
+                state.changeLibrary("remove category", path)
+            }
+        }
     }
 }
 
@@ -182,32 +260,34 @@ private fun Chevron(open: Boolean, colour: Color) {
 }
 
 /**
- * A piece, its pencil under the names of the folders beside it. A tablet sets the composer at
- * the right; a phone leaves it to the folder the piece is in, so a long title has the room.
+ * A piece, with the desktop's page sign. A tablet's tree sets only its title; the composer is
+ * the folder it is in, and in its details.
  */
 @Composable
-private fun PieceLine(row: PieceRow, chosen: Boolean, onClick: () -> Unit) {
+private fun PieceLine(state: AppState, row: PieceRow, chosen: Boolean, onClick: () -> Unit) {
     val palette = colours
-    val compact = LocalCompact.current
-    TreeLine(row.depth, chosen, onClick) {
-        Spacer(Modifier.width(CHEVRON))
-        ToolIcon("write", 18.dp, if (chosen) palette.accent else palette.textSecondary)
-        Text(
-            row.piece.title,
-            Modifier.padding(start = 10.dp).weight(1f),
-            color = palette.text,
-            fontSize = 15.sp,
-            maxLines = if (compact) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!compact && row.piece.composer.isNotEmpty()) {
+    var held by remember { mutableStateOf(false) }
+    fun ask(question: LibraryAsk) {
+        held = false
+        state.libraryAsk = question
+    }
+    Box {
+        TreeLine(row.depth, chosen, onClick, { held = true }) {
+            Spacer(Modifier.width(CHEVRON))
+            Text("\uD83D\uDCC3", fontSize = 15.sp)
             Text(
-                row.piece.composer,
-                Modifier.padding(start = 12.dp),
-                color = palette.textMuted,
-                fontSize = 13.sp,
-                maxLines = 1,
+                row.piece.title,
+                Modifier.padding(start = 8.dp).weight(1f),
+                color = palette.text,
+                fontSize = 15.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+        }
+        DropdownMenu(held, onDismissRequest = { held = false }, containerColor = palette.surface) {
+            HeldChoice(R.string.rename_piece) { ask(LibraryAsk.RenamePiece(row.piece)) }
+            HeldChoice(R.string.move_to) { ask(LibraryAsk.Move(row.piece.path, row.piece.title)) }
+            HeldChoice(R.string.remove_piece) { ask(LibraryAsk.RemovePiece(row.piece)) }
         }
     }
 }
@@ -217,52 +297,43 @@ private fun PieceLine(row: PieceRow, chosen: Boolean, onClick: () -> Unit) {
 private fun Details(state: AppState, modifier: Modifier) {
     val palette = colours
     val piece = state.chosenPiece
-    Column(
-        modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(palette.surface)
-            .border(1.dp, palette.border, RoundedCornerShape(6.dp))
-            .padding(18.dp),
-    ) {
-        if (piece == null) {
-            Text(stringResource(R.string.library_hint), color = palette.textMuted, fontSize = 14.sp)
-            return@Column
+    if (piece != null && LocalCompact.current) {
+        Column(modifier) { BriefDetails(state, piece) }
+        return
+    }
+    Column(modifier) {
+        if (piece != null) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Text(piece.title, color = palette.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                for (line in piece.details) {
+                    Text(line, color = palette.text, fontSize = 14.sp)
+                    Spacer(Modifier.height(4.dp))
+                }
+                Spacer(Modifier.height(10.dp))
+                PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path) })
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
         }
-        if (LocalCompact.current) {
-            BriefDetails(state, piece)
-            return@Column
-        }
-        Text(piece.title, color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(10.dp))
-        for (line in piece.details) {
-            Text(line, color = palette.textSecondary, fontSize = 14.sp)
-            Spacer(Modifier.height(4.dp))
-        }
-        Spacer(Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PushButton(stringResource(R.string.open_score), { state.openPiece(piece.slug) }, tone = Tone.ACCENT)
-        }
+        Text(stringResource(R.string.library_hint), color = palette.textSecondary, fontSize = 13.sp)
     }
 }
 
-/** A phone's details: the title beside Open, and the facts in a few lines, so the tree keeps room. */
+/** A phone's details: the title and the facts in a few lines, then what to do with the piece. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BriefDetails(state: AppState, piece: LibraryPiece) {
     val palette = colours
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            piece.title,
-            Modifier.weight(1f),
-            color = palette.text,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(Modifier.width(10.dp))
-        PushButton(stringResource(R.string.open_score), { state.openPiece(piece.slug) }, tone = Tone.ACCENT)
-    }
-    Spacer(Modifier.height(6.dp))
+    Text(
+        piece.title,
+        color = palette.text,
+        fontSize = 17.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Spacer(Modifier.height(4.dp))
     Text(
         piece.details.joinToString(" · "),
         color = palette.textSecondary,
@@ -270,4 +341,10 @@ private fun BriefDetails(state: AppState, piece: LibraryPiece) {
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
     )
+    Spacer(Modifier.height(8.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PushButton(stringResource(R.string.open_to_practice), { state.openPiece(piece.path) }, tone = Tone.ACCENT)
+        PushButton(stringResource(R.string.preview), { state.libraryAsk = LibraryAsk.Preview(piece) })
+        PushButton(stringResource(R.string.close), { state.chosenPiece = null })
+    }
 }

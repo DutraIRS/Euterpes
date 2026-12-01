@@ -30,8 +30,18 @@ class LibraryFolder(
     val pieces: List<LibraryPiece>,
 )
 
-/** A piece of the library, with what is known of it, one fact to a line. */
-class LibraryPiece(val slug: String, val title: String, val composer: String, val details: List<String>)
+/**
+ * A piece of the library, with what is known of it, one fact to a line; its folder's path from
+ * the library's root, and its PDF if it has one.
+ */
+class LibraryPiece(
+    val slug: String,
+    val path: String,
+    val title: String,
+    val composer: String,
+    val details: List<String>,
+    val pdf: String,
+)
 
 /**
  * Everything the screen shows and the actions on it: the open score and its engraving, playback,
@@ -146,6 +156,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var library by mutableStateOf<LibraryFolder?>(null)
         private set
     var chosenPiece by mutableStateOf<LibraryPiece?>(null)
+
+    /** What the search finds, while something is searched for; else null. */
+    var foundPieces by mutableStateOf<LibraryFolder?>(null)
+        private set
+    var librarySearch by mutableStateOf("")
+        private set
+    var libraryAsk by mutableStateOf<LibraryAsk?>(null)
+
+    /** Set by the window: asks Android for a file to read, then calls back with it. */
+    var chooseFile: ((then: (android.net.Uri?) -> Unit) -> Unit)? = null
 
     // The metronome -------------------------------------------------------------------------
 
@@ -302,9 +322,99 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // The library ---------------------------------------------------------------------------
 
+    private suspend fun readLibrary(query: String): LibraryFolder? {
+        val json = guarded { Core.call("library_tree", query) } ?: return null
+        return withContext(Dispatchers.Default) { folder(JSONObject(json)) }
+    }
+
+    /** Read the library again; the piece chosen stays chosen while it is still there. */
     private suspend fun loadLibrary() {
-        val json = guarded { Core.call("library_tree") } ?: return
-        library = withContext(Dispatchers.Default) { folder(JSONObject(json)) }
+        library = readLibrary("") ?: return
+        foundPieces = if (librarySearch.isBlank()) null else readLibrary(librarySearch)
+        val chosen = chosenPiece?.path ?: return
+        fun find(folder: LibraryFolder): LibraryPiece? =
+            folder.pieces.firstOrNull { it.path == chosen }
+                ?: folder.folders.firstNotNullOfOrNull(::find)
+        chosenPiece = library?.let(::find)
+    }
+
+    /** Show the pieces a search finds, as it is typed. */
+    fun searchLibrary(query: String) {
+        librarySearch = query
+        if (query.isBlank()) {
+            foundPieces = null
+            return
+        }
+        scope.launch {
+            val found = readLibrary(query)
+            if (query == librarySearch) foundPieces = found // an older search answers too late
+        }
+    }
+
+    /** Make, rename, move or remove a category or a piece, as the core does it. */
+    fun changeLibrary(action: String, path: String, argument: String = "") {
+        scope.launch {
+            val json = guarded { Core.call("library_change", action, path, argument) } ?: return@launch
+            val error = JSONObject(json).getString("error")
+            if (error.isNotEmpty()) flash(error)
+            if (action != "new category") chosenPiece = null // its path may have changed
+            loadLibrary()
+        }
+    }
+
+    /** Choose a file of music to add to the library; the open score is never touched. */
+    fun addFromFile() {
+        chooseFile?.invoke { uri ->
+            if (uri == null) return@invoke
+            scope.launch {
+                val read = guarded {
+                    val copy = copyIn(uri)
+                    try {
+                        JSONObject(Core.call("read_import", copy.absolutePath))
+                    } finally {
+                        withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
+                    }
+                } ?: return@launch
+                val error = read.getString("error")
+                if (error.isNotEmpty()) {
+                    flash(error)
+                    return@launch
+                }
+                libraryAsk = LibraryAsk.Add(
+                    read.getString("text"), read.getString("title"), read.getString("composer"),
+                )
+            }
+        }
+    }
+
+    /** A copy of a chosen file, under its own name, which says what kind of file it is. */
+    private suspend fun copyIn(uri: android.net.Uri): File = withContext(Dispatchers.IO) {
+        val name = displayName(uri).substringAfterLast('/').ifBlank { "score" }
+        val folder = File(context.cacheDir, "import").apply { mkdirs() }
+        val copy = File(folder, name)
+        val source = context.contentResolver.openInputStream(uri)
+            ?: error(context.getString(R.string.not_read))
+        source.use { input -> copy.outputStream().use(input::copyTo) }
+        copy
+    }
+
+    /** Add a piece read from a file, with the details the player gave. */
+    fun addPiece(text: String, details: Map<String, String>) {
+        scope.launch {
+            val json = guarded {
+                Core.call("add_piece", text, JSONObject(details).toString(), details["folder"].orEmpty())
+            } ?: return@launch
+            loadLibrary()
+            flash(context.getString(R.string.added_piece, JSONObject(json).getString("title")))
+        }
+    }
+
+    /** A piece without a PDF, engraved by the core and drawn as pictures [width] pixels wide. */
+    suspend fun engravedPages(piece: LibraryPiece, width: Int): List<android.graphics.Bitmap> {
+        val json = guarded { Core.call("preview_piece", piece.path, measurer) } ?: return emptyList()
+        return withContext(Dispatchers.Default) {
+            SheetWriter(music).pictures(Sheets.parse(json), width, PREVIEW_PAGES)
+        }
     }
 
     private fun folder(json: JSONObject): LibraryFolder {
@@ -317,8 +427,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             (0 until pieces.length()).map {
                 val piece = pieces.getJSONObject(it)
                 LibraryPiece(
-                    piece.getString("slug"), piece.getString("title"),
+                    piece.getString("slug"), piece.getString("path"), piece.getString("title"),
                     piece.getString("composer"), piece.getJSONArray("details").strings(),
+                    piece.getString("pdf"),
                 )
             },
         )
@@ -341,9 +452,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
-    fun openPiece(slug: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
+    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
         scope.launch {
-            val opened = guarded { JSONObject(Core.call("open_piece", slug)) } ?: return@launch
+            val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
             begin(opened, opened.optBoolean("own"), showWrite)
             if (announce) flash(context.getString(R.string.opened, title))
         }
@@ -419,6 +530,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scope.launch {
             guarded { Core.call("save_score", text) } ?: return@launch
             savedText = text
+            loadLibrary() // its PDF is gone if the music changed: the preview follows
             flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
             then?.invoke()
         }

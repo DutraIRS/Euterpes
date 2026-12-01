@@ -15,6 +15,8 @@ All notable changes to Euterpes are documented here. The format follows
   changes them.
 - **Android:** the Tuner is the desktop's, with its note wheel, goal note, and the chart and summary
   of the session. The Metronome clicks with the score while it plays, and has a count-in.
+- **Android:** the Library is the desktop's, with search, a preview of each piece, categories to
+  make, rename, move and remove, and *Add a piece…* for LilyPond, MusicXML, MIDI and LaTeX files.
 
 ### Fixed
 

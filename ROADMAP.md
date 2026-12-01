@@ -72,8 +72,9 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [x] Adding and changing instruments, on an Instruments tab in place of the Composition page.
   - [ ] Editing by touch: lyrics, chords, titles, bar tools, choosing and dragging notes.
   - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
-  - [ ] Library search and adding files; scroll and follow views.
-  - [ ] File import.
+  - [x] The Library as the desktop's: search, preview, categories and adding files.
+  - [ ] Scroll and follow views.
+  - [ ] Import on the Write page, and of scans and recordings.
   - [ ] The desktop's sound engine and soundfonts.
   - [ ] Practice.
   - [ ] Translations.

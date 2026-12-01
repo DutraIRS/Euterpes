@@ -66,6 +66,7 @@ fun App(state: AppState) {
         }
     }
     AskDialog(state)
+    LibraryDialogs(state)
 }
 
 /** The page chosen in the rail, or why there is none yet. */

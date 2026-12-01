@@ -90,6 +90,20 @@ class SheetWriter(music: Typeface) {
 
     private val measure = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    /** The first [most] sheets as pictures [width] pixels wide, black on white. */
+    fun pictures(sheets: Sheets, width: Int, most: Int): List<Bitmap> {
+        val z = width / sheets.width
+        painter.ink(Color.BLACK)
+        return sheets.pages.take(most).map { items ->
+            val high = (sheets.height * z).toInt().coerceAtLeast(1)
+            Bitmap.createBitmap(width, high, Bitmap.Config.ARGB_8888).also { bitmap ->
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.drawColor(Color.WHITE)
+                for (item in items) painter.draw(canvas, item, 0f, 0f, z)
+            }
+        }
+    }
+
     /** The whole score as one tall PNG, 20 pixels to the staff space unless it grows too big. */
     fun png(sheets: Sheets): ByteArray {
         val area = sheets.width * sheets.height

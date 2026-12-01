@@ -94,7 +94,41 @@
 
     <!-- The library -->
     <string name="open_to_practice">Open to practice</string>
-    <string name="library_hint">Tap a piece to see what is known of it; tap it again, or Open, to open it.</string>
+    <string name="library_hint">Press and hold to make, rename, move or remove categories and pieces. Tap a piece twice to open it.</string>
+    <string name="library_search">Search by title, composer, number or folder</string>
+    <string name="clear_search">Clear the search</string>
+    <string name="library_nothing_found">Nothing found.</string>
+    <string name="add_a_piece">Add a piece…</string>
+    <string name="new_category">New category…</string>
+    <string name="rename_category">Rename category…</string>
+    <string name="remove_category">Remove category</string>
+    <string name="rename_piece">Rename piece…</string>
+    <string name="remove_piece">Remove piece…</string>
+    <string name="move_to">Move to…</string>
+    <string name="new_category_title">New category</string>
+    <string name="rename_category_title">Rename category</string>
+    <string name="rename_piece_title">Rename piece</string>
+    <string name="remove_piece_title">Remove piece</string>
+    <string name="remove_piece_sure">Delete %1$s, with its folder and every file in it? This cannot be undone.</string>
+    <string name="remove">Delete</string>
+    <string name="name">Name</string>
+    <string name="move_title">Move %1$s</string>
+    <string name="move_into">Into the category:</string>
+    <string name="move">Move</string>
+    <string name="add_to_library_title">Add to library</string>
+    <string name="add_to_library_intro">Scans and MIDI files rarely carry a title or composer. Check these before they join your library.</string>
+    <string name="field_title">Title</string>
+    <string name="field_composer">Composer</string>
+    <string name="field_catalogue">Catalogue number</string>
+    <string name="field_year">Year</string>
+    <string name="field_character">Character</string>
+    <string name="field_source">Source</string>
+    <string name="field_licence">Licence</string>
+    <string name="field_folder">Folder (optional, such as romantic/chopin)</string>
+    <string name="added_piece">Added %1$s to the library</string>
+    <string name="preview">Preview</string>
+    <string name="no_preview">There is nothing to show of this piece.</string>
+    <string name="not_read">The file could not be read</string>
     <string name="library_empty">The library is empty.</string>
 
     <!-- The metronome -->
