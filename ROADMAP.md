@@ -60,7 +60,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] Solo a part.
   - [ ] Edit a chord symbol by double-clicking it.
   - [ ] Mark notes outside an instrument's range.
-- [ ] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
+- [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
 - [ ] **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a
   verified LilyPond source (target: 95 %). Fix split part names, spurious tenutos, lost fermatas and
   trills, and grace notes.
