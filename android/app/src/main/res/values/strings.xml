@@ -64,6 +64,18 @@
     <string name="export_pdf">Export as PDF…</string>
     <string name="export_png">Export as a PNG picture…</string>
     <string name="export_jpeg">Export as a JPEG picture…</string>
+    <string name="group_annotations">Annotations</string>
+    <string name="annotation_freehand">Freehand</string>
+    <string name="annotation_text">Text block</string>
+    <string name="annotation_select">Move annotations</string>
+    <string name="annotation_pen">Pen</string>
+    <string name="annotation_width">Width: %1$.1f</string>
+    <string name="annotation_opacity">Opacity: %1$d%%</string>
+    <string name="annotation_colour">Pen colour</string>
+    <string name="annotation_changed">The score changed while drawing; please try again.</string>
+    <string name="annotation_export_visible">Annotations appear in the picture, but cannot be edited when it is reopened.</string>
+    <string name="annotation_export_omitted">Annotations are not included in this file.</string>
+    <string name="loses_but_kept_annotations">The embedded copy contains score text, not annotations. Keep the original score and its annotations sidecar to edit them.</string>
     <string name="export_svg">Export as an SVG picture…</string>
     <string name="export_midi">Export as MIDI…</string>
     <string name="export_wav">Export as WAV…</string>
@@ -389,7 +401,7 @@
     <string name="open_last_hint">Otherwise the app opens on the Epitaph of Seikilos, its opening score.</string>
     <string name="exporting_title">Exporting</string>
     <string name="export_keep_copy">Keep a copy of the score inside exported files</string>
-    <string name="export_keep_copy_hint">A picture, MIDI, MusicXML or audio file then opens again with nothing lost, as long as no other program has changed it. A PDF made here carries none.</string>
+    <string name="export_keep_copy_hint">A picture, MIDI, MusicXML or audio file carries the score text, but not annotations, unless another program changes it. A PDF made here carries no copy.</string>
     <string name="export_say_losses">Say what a format cannot hold before exporting to it</string>
     <string name="loses_title">%1$s cannot hold everything in this score. It loses:</string>
     <string name="loses_but_kept">Euterpes keeps a copy of your score inside the file, so opening it here again gives everything back, unless another program changes the file.</string>

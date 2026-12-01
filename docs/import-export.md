@@ -13,7 +13,7 @@
 | A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [Audiveris](https://audiveris.github.io/audiveris/). |
 | A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings-experimental). |
 
-A file Euterpes exported opens with **nothing lost**, whatever its format: see [A copy of the score in every file](#a-copy-of-the-score-in-every-file).
+An exported file can carry the score text for reopening: see [A copy of the score in every file](#a-copy-of-the-score-in-every-file). Separate annotations are not included in that copy.
 
 ### Scans and Audiveris (experimental)
 
@@ -51,6 +51,12 @@ Click **Export** in the toolbar, or open *File ▸ Export*. Euterpes writes the 
 
 When LilyPond is installed, there are also *Export as PDF/PNG/SVG with LilyPond* and a print preview. See [LilyPond engraving](lilypond.md).
 
+The regular PDF, PNG, JPEG and SVG exports include visible annotations. LilyPond exports and
+preview do not; Euterpes warns before leaving annotations out. Other formats and the embedded
+score copy do not preserve annotations. Keep the score's `.annotations.json` sidecar to edit
+them again. On Android, the warning also distinguishes visible annotations from editable ones;
+it can be disabled in export options.
+
 ### Audio
 
 WAV and MP3 are rendered in the background, with a progress note, using the built-in synthesiser or the [soundfont](playback.md#your-own-soundfont) you chose. MP3 is encoded by LAME through `lameenc`, which ships with the program (LGPL, listed in `THIRD_PARTY_NOTICES.md`); if it is missing, the menu entry says so.
@@ -68,6 +74,9 @@ Before writing a format that cannot hold all of your score, Euterpes lists what 
 ### A copy of the score in every file
 
 Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named `score.ly` in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).
+
+On Android, PDF exports do not carry the embedded score text. The embedded copy on either
+platform does not contain annotations.
 
 The copy carries a fingerprint of the rest of the file. If another program changes the file, the copy no longer matches and Euterpes reads the file the ordinary way, so an edit made elsewhere is never undone. Anyone you send the file to receives the copy too; turn it off in *Options ▸ General ▸ Keep a copy of the score inside exported files*, or with `--no-copy` on the command line.
 

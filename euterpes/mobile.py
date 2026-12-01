@@ -23,6 +23,15 @@ from typing import Any, Protocol
 
 from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
 from euterpes.core import carrier, naming, note_colours, quest
+from euterpes.core.annotations import (
+    Annotation,
+    anchored,
+    extent,
+    parse_annotations,
+    positioned,
+    read_annotations,
+    write_annotations,
+)
 from euterpes.core.conversion import losses
 from euterpes.core.editing.armed import BAR_TOOLS, ArmedTools
 from euterpes.core.editing.bar_tools import handle_at, handles
@@ -281,9 +290,10 @@ def open_piece(key: str) -> str:
     global _own
     shelf = library()
     path = _score_of(shelf, key)
+    annotations = read_annotations(path)
     shown = json.loads(open_text(path.read_text(encoding="utf-8"), str(path.parent)))
     _own = path.parent.relative_to(shelf.root).as_posix()
-    return json.dumps({**shown, "own": True})
+    return json.dumps({**shown, "own": True, "annotations": [item.json() for item in annotations]})
 
 
 def preview_piece(key: str, measurer: Measurer | None = None) -> str:
@@ -425,7 +435,7 @@ def new_score() -> str:
     return open_text(BLANK_SCORE)
 
 
-def save_score(text: str) -> str:
+def save_score(text: str, annotations_json: str | None = None) -> str:
     """Save the text over the library piece that is open. Returns JSON with its slug.
 
     A PDF of the piece shows it as it was, so it goes; the preview engraves the score instead.
@@ -438,13 +448,19 @@ def save_score(text: str) -> str:
     path = file_in(folder, SCORE_SUFFIX.lstrip(".")) if folder and folder.is_dir() else None
     if folder is None or path is None:
         raise RuntimeError("the score is not in the library yet")
-    if path.read_text(encoding="utf-8") != text:
+    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    annotations_changed = annotations is not None and annotations != read_annotations(path)
+    if path.read_text(encoding="utf-8") != text or annotations_changed:
         (folder / f"{folder.name}.pdf").unlink(missing_ok=True)
     path.write_text(text, encoding="utf-8")
+    if annotations is not None:
+        write_annotations(path, annotations)
     return json.dumps({"slug": folder.name})
 
 
-def save_new(text: str, title: str, folder: str = "") -> str:
+def save_new(
+    text: str, title: str, folder: str = "", annotations_json: str | None = None
+) -> str:
     """Save the text as a new piece of the library, in ``folder`` or at its top.
 
     ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
@@ -453,6 +469,7 @@ def save_new(text: str, title: str, folder: str = "") -> str:
     """
     global _own, _open
     shelf = library()
+    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
     name = title.strip() or "Score"
     piece = LibraryPiece(
         slug=shelf.unique_slug(slugify(name) or "score"),
@@ -466,6 +483,8 @@ def save_new(text: str, title: str, folder: str = "") -> str:
         written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
         written.write_text(text, encoding="utf-8")
         shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, under, pictures)
+    if annotations is not None:
+        write_annotations(shelf.root / under / piece.slug / written.name, annotations)
     _own = f"{under}/{piece.slug}" if under else piece.slug
     if _open is not None:  # its pictures are now looked for in the new piece's folder
         _open = replace(_open, folder=shelf.root / _own)
@@ -577,6 +596,7 @@ def engrave(
     line: float = 0.0,
     constant: bool = False,
     keep: bool = True,
+    annotations_json: str = "[]",
 ) -> str:
     """Engrave the score shown in one of the desktop's three views.
 
@@ -595,7 +615,9 @@ def engrave(
     """
     global _laid
     paper = Paper(width_mm, height_mm, margin_mm)
-    shown, laid = _engraved(_current(), paper, measurer, view, line, constant)
+    shown, laid = _engraved(
+        _current(), paper, measurer, view, line, constant, parse_annotations(annotations_json)
+    )
     if keep:
         _laid = laid
     return shown
@@ -608,6 +630,7 @@ def _engraved(
     view: str = PAGES,
     line: float = 0.0,
     constant: bool = False,
+    annotations: Sequence[Annotation] = (),
 ) -> tuple[str, tuple[Layout, Sheets]]:
     """A score engraved for a view, as JSON, with the layout and sheets it was made of."""
     if view not in VIEWS:
@@ -652,6 +675,7 @@ def _engraved(
             "line": _r(line),
             "space_mm": STAFF_SPACE_MM,
             "pages": placed,
+            "annotations": _annotation_sheets(annotations, layout, sheets),
             "signs": held_signs(opened.score, layout, sheets) if view == FOLLOW else [],
             "cursor": cursor_table(opened.score, opened.timeline, layout, sheets),
             "tints": _tints(opened.score),
@@ -660,6 +684,90 @@ def _engraved(
         separators=(",", ":"),
     )
     return shown, (layout, sheets)
+
+
+def _annotation_sheets(
+    annotations: Sequence[Annotation], layout: Layout, sheets: Sheets
+) -> list[dict[str, Any]]:
+    """Place each annotation on the page holding its current position."""
+    starts = [page_top(list(systems), page) for page, systems in enumerate(sheets.pages)]
+    placed = []
+    for original in annotations:
+        item = positioned(original, layout)
+        box = layout.boxes.get(item.anchor) if item.anchor is not None else None
+        if box is None and 0 <= item.pane < len(sheets.pages):
+            page = item.pane
+        else:
+            y = (box.top + box.bottom) / 2 if box else item.points[0][1]
+            page = max((index for index, top in enumerate(starts) if top <= y), default=0)
+        dy = sheets.dy(page)
+        shown = item.json()
+        shown["pane"] = page
+        shown["points"] = [[_r(x + sheets.dx), _r(y + dy)] for x, y in item.points]
+        placed.append(shown)
+    return placed
+
+
+def _anchor_on_page(item: Annotation, layout: Layout, sheets: Sheets, page: int) -> Annotation:
+    starts = [page_top(list(systems), number) for number, systems in enumerate(sheets.pages)]
+    top = starts[page]
+    bottom = starts[page + 1] if page + 1 < len(starts) else float("inf")
+    boxes = {
+        number: box for number, box in layout.boxes.items()
+        if top <= (box.top + box.bottom) / 2 < bottom
+    }
+    item = replace(item, pane=page, anchor=None, origin=(0.0, 0.0))
+    return anchored(item, replace(layout, boxes=boxes))
+
+
+def annotation_create(
+    number: int,
+    kind: str,
+    page: int,
+    points_json: str,
+    text: str = "",
+    colour: str = "",
+    width: float = 0.2,
+    opacity: float = 1.0,
+) -> str:
+    """Create an annotation from points on a currently displayed sheet."""
+    if _laid is None:
+        raise RuntimeError("the score has not been engraved")
+    layout, sheets = _laid
+    if page < 0 or page >= len(sheets.pages):
+        raise ValueError("the annotation's page is not displayed")
+    points = json.loads(points_json)
+    item = Annotation.from_json({
+        "number": number,
+        "kind": kind,
+        "points": [[float(x) - sheets.dx, float(y) - sheets.dy(page)] for x, y in points],
+        "text": text,
+        "pane": page,
+        "colour": colour,
+        "width": width,
+        "opacity": opacity,
+    })
+    return json.dumps(_anchor_on_page(item, layout, sheets, page).json())
+
+
+def annotation_move(
+    item_json: str, dx: float, dy: float, from_page: int = -1, to_page: int = -1
+) -> str:
+    """Move an annotation in the currently displayed layout and re-anchor it."""
+    if _laid is None:
+        raise RuntimeError("the score has not been engraved")
+    layout, sheets = _laid
+    if from_page != -1 or to_page != -1:
+        if not (0 <= from_page < len(sheets.pages) and 0 <= to_page < len(sheets.pages)):
+            raise ValueError("the annotation's page is not displayed")
+        dy += sheets.dy(from_page) - sheets.dy(to_page)
+    item = positioned(Annotation.from_json(json.loads(item_json)), layout)
+    moved = replace(item, points=tuple((x + dx, y + dy) for x, y in item.points))
+    result = (
+        _anchor_on_page(moved, layout, sheets, to_page)
+        if to_page >= 0 else anchored(moved, layout)
+    )
+    return json.dumps(result.json())
 
 
 def held_signs(score: Score, layout: Layout, sheets: Sheets) -> list[dict[str, Any]]:
@@ -1603,18 +1711,25 @@ def _picture_layout(opened: _Open, measurer: Measurer | None) -> Layout:
     return layout_score(opened.score, options)
 
 
-def engrave_picture(measurer: Measurer | None = None) -> str:
+def engrave_picture(measurer: Measurer | None = None, annotations_json: str = "[]") -> str:
     """The whole score as one tall picture, for a PNG: :func:`engrave`'s JSON with one sheet."""
     opened = _current()
     layout = _picture_layout(opened, measurer)
+    annotations = parse_annotations(annotations_json)
+    left, top, right, bottom = extent(
+        annotations, layout, None if measurer is None else _measure_with(measurer)
+    )
     items = [*layout.header, *(item for system in layout.systems for item in system.items)]
-    found = (primitive_json(item, opened.folder) for item in items)
+    found = (primitive_json(item.moved(-left, -top), opened.folder) for item in items)
     return json.dumps(
         {
-            "width": _r(layout.width),
-            "height": _r(layout.height),
+            "width": _r(right - left),
+            "height": _r(bottom - top),
             "space_mm": STAFF_SPACE_MM,
             "pages": [{"items": [item for item in found if item is not None]}],
+            "annotations": _annotation_sheets(
+                annotations, layout, Sheets([layout.systems], -left, -top)
+            ),
             "cursor": [],
             "tints": _tints(opened.score),
         },
@@ -1623,7 +1738,9 @@ def engrave_picture(measurer: Measurer | None = None) -> str:
     )
 
 
-def export_svg(outliner: Outliner, measurer: Measurer | None = None) -> str:
+def export_svg(
+    outliner: Outliner, measurer: Measurer | None = None, annotations_json: str = "[]"
+) -> str:
     """The whole score as the text of one SVG picture, with the glyphs as outlines."""
     opened = _current()
 
@@ -1636,6 +1753,8 @@ def export_svg(outliner: Outliner, measurer: Measurer | None = None) -> str:
         lambda point: str(outliner.outline(point)),
         picture,
         title=opened.score.title,
+        annotations=parse_annotations(annotations_json),
+        text_width=None if measurer is None else _measure_with(measurer),
     )
 
 

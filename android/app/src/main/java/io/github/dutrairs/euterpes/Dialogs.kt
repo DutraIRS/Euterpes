@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +28,56 @@ import androidx.compose.ui.unit.sp
 
 /** The metre a player may write: numbers over a number, such as 3/4 or 3+2/8. */
 private val METRE = Regex("""\d+(\+\d+)*/\d+""")
+
+@Composable
+fun AnnotationTextDialog(state: AppState) {
+    val entry = state.annotationEntry ?: return
+    var text by remember(entry) { mutableStateOf(entry.text) }
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = state::cancelAnnotationText,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.annotation_text), color = palette.text) },
+        text = {
+            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 3)
+        },
+        confirmButton = {
+            TextButton(onClick = { state.finishAnnotationText(text) }, enabled = text.isNotBlank()) {
+                Text(stringResource(R.string.ok), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = state::cancelAnnotationText) {
+                Text(stringResource(R.string.cancel), color = palette.textSecondary)
+            }
+        },
+    )
+}
+
+@Composable
+fun AnnotationPenDialog(state: AppState, close: () -> Unit) {
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.annotation_pen), color = palette.text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.annotation_colour), color = palette.text)
+                Swatching(android.graphics.Color.parseColor(state.penColour)) {
+                    state.penColour = String.format(java.util.Locale.ROOT, "#%06X", it and 0xffffff)
+                }
+                Text(stringResource(R.string.annotation_width, state.penWidth), color = palette.text)
+                Slider(state.penWidth, { state.penWidth = it }, valueRange = 0.1f..4f, steps = 38)
+                Text(stringResource(R.string.annotation_opacity, (state.penOpacity * 100).toInt()), color = palette.text)
+                Slider(state.penOpacity, { state.penOpacity = it }, valueRange = 0.1f..1f, steps = 8)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.ok), color = palette.accent) }
+        },
+    )
+}
 
 /**
  * What a command asks for before it can be done, as the desktop's palette asks: words above the
@@ -236,7 +287,8 @@ private fun LossDialog(state: AppState) {
     val palette = colours
     var quiet by remember(asked) { mutableStateOf(false) }
     val note = when {
-        !state.options.exportCopy || asked.kind == ExportKind.PDF -> R.string.loses_for_good
+        !state.options.exportCopy || asked.kind == ExportKind.PDF || asked.kind == ExportKind.LILYPOND -> R.string.loses_for_good
+        asked.hasAnnotations -> R.string.loses_but_kept_annotations
         else -> R.string.loses_but_kept
     }
     AlertDialog(

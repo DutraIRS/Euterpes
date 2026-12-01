@@ -77,6 +77,7 @@ fun App(state: AppState) {
         }
     }
     AskDialog(state)
+    AnnotationTextDialog(state)
     LibraryDialogs(state)
 }
 

@@ -21,7 +21,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Space staves from the shapes drawn, in place of the present estimate.
   - [x] Text spanners such as "poco ritard."; `check --left-out` reports whatever is left out.
   - [ ] Turns with their accidentals.
-  - [ ] Copyright line, footer and instrument name.
+  - [x] Copyright line, footer and instrument name.
   - [x] Cadenzas (`\cadenzaOn`) kept on one line.
   - [x] Dynamics inside words.
   - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
@@ -55,8 +55,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
   Concerto No. 2, and Beethoven, Symphony No. 5 (their openings, from the scans provided), in
   the library.
-
-## Later
+- [x] **Annotations:**
+  - [x] Freehand marks placed above, below or between staves.
+  - [x] Text blocks placed above, below or between staves.
+  - [x] LaTeX text blocks (requires a local `pdflatex` installation to create or edit).
+  - [x] Select, move, edit and delete annotations.
+  - [x] Save annotations beside the score.
+  - [x] Include annotations in the app's PDF, PNG, JPEG and SVG exports.
 
 - **Android**, catching up with 0.9.0:
   - [x] The program's version, the tuner's range, and every palette symbol working.
@@ -66,21 +71,30 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Moving notes by dragging them, with the Move tool.
   - [x] The Bar tools: adding, choosing, moving, duplicating, emptying and deleting bars.
   - [x] Typing lyrics and chord names on the staff.
-  - [ ] Editing titles on the staff.
-  - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
+  - [x] Editing titles on the staff.
+  - [x] The rest of the instrument tools: parts, staff order, range checks, transposing.
   - [x] The Library as the desktop's: search, preview, categories and adding files.
   - [x] Options as the desktop's, for what the app can do.
   - [x] *Orpheus' Journey*, the adventure that teaches the program.
   - [ ] Publishing on Google Play: a signed bundle, Android 16 as target and 16 KB pages.
   - [x] The scroll view and the follow view, with spacing by time for a steady speed.
-  - [ ] Import on the Write page, and of scans and recordings.
+  - [x] Import on the Write page.
+  - [ ] Import of scans and recordings.
   - [ ] The desktop's sound engine and soundfonts.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.
   - [x] Practice with the microphone and MIDI keyboards, and the delay calibration.
   - [x] Practice's shadow, pulse, bars, effects and cursor styles.
   - [x] Recording practice runs, replaying them and exporting their sound.
-  - [ ] Translations.
-- **Annotations:** freehand marks and text blocks, placed above, below or between staves.
+  - [x] Translations.
+  - [ ] LaTeX text-block annotations.
+  - [x] Freehand annotations, placed above, below or between staves.
+  - [x] Text-block annotations, placed above, below or between staves.
+  - [x] Select, move, edit and delete annotations.
+  - [x] Save annotations with scores and include them in rendered exports.
+  - [x] JPEG score export.
+
+## Later
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
-- A metronome game, and method-book exercises offered by the installer.
+- A metronome game
+- Common method-books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert, ...) offered by the installer.
 - Tutorial videos for the main workflows.

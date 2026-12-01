@@ -166,7 +166,8 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
     fun captions(name: String) = state.palette?.tab(name)?.map { it.caption }.orEmpty()
     return when (tab) {
         0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
-            captions("write") + stringResource(R.string.group_clipboard) +
+            captions("write") + stringResource(R.string.group_annotations) +
+            stringResource(R.string.group_clipboard) +
             stringResource(R.string.group_words)
         1 -> captions("marks")
         2 -> captions("score")
@@ -407,12 +408,33 @@ private fun WriteTab(state: AppState) {
         BarMenu(state)
     }
     state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
+    AnnotationGroup(state)
     ClipboardGroup(state)
     Group(stringResource(R.string.group_words)) {
         for ((tool, words) in listOf(LYRICS to R.string.lyrics_tool, CHORD to R.string.chord_tool)) {
             BigButton(tool, stringResource(words), { state.command(tool) }, checked = state.armed == tool)
         }
     }
+}
+
+@Composable
+private fun AnnotationGroup(state: AppState) {
+    var settings by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val section = LocalSection.current
+    Group(stringResource(R.string.group_annotations)) {
+        Row(if (section == null) Modifier else Modifier.horizontalScroll(scroll)) {
+            BigButton("write", stringResource(R.string.annotation_freehand), { state.armAnnotation("ink") }, checked = state.annotationMode == "ink")
+            BigButton("write", stringResource(R.string.annotation_text), { state.armAnnotation("text") }, checked = state.annotationMode == "text")
+            BigButton("hand", stringResource(R.string.annotation_select), { state.armAnnotation("select") }, checked = state.annotationMode == "select")
+            BigButton("settings", stringResource(R.string.annotation_pen), { settings = true })
+            if (state.selectedAnnotation != null) {
+                BigButton("write", stringResource(R.string.edit), { state.editSelectedAnnotation() }, enabled = state.selectedAnnotationIsText)
+                BigButton("clear", stringResource(R.string.delete), { state.deleteSelectedAnnotation() })
+            }
+        }
+    }
+    if (settings) AnnotationPenDialog(state) { settings = false }
 }
 
 /** What can be done to the bars chosen with a Bar tool, as the desktop's Bar menu. */

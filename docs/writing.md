@@ -6,7 +6,7 @@ A score in Euterpes is a LilyPond `.ly` text file. You write it in two ways, sid
 
 ## The text is the truth
 
-Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.
+Euterpes never keeps a separate copy of the music that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know. Freehand and text annotations are an exception: they are kept in a separate sidecar.
 
 This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action. The **Undo** and **Redo** arrows sit just after the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.
 
@@ -66,13 +66,35 @@ passes into Edit and arms there instead.
 
 The palette sits above the staff, in the tabs of the ribbon:
 
-- **Write**: the mouse mode (Write or Select), note values, rests, accidentals, the clipboard and words (lyrics).
+- **Write**: the mouse mode (Write or Select), note values, rests, accidentals, annotations, the clipboard and words (lyrics).
 - **Marks**: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.
 - **Score**: how the piece is set up: clef, key, time, bars and titles.
 - **Instruments**: add an instrument's staff, check ranges, extract a part, and transpose.
 - **View**: zoom, how the score is shown, the pages and the text.
 
 New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.
+
+### Annotations
+
+On the **Write** tab, choose **Freehand** in **Annotations** and drag to draw,
+or choose **Text block** and click to
+enter multiple lines. **LaTeX block** accepts a LaTeX text fragment, including math such as
+`$x^2$`; creating or editing one requires `pdflatex` installed locally. Select **Move annot.**
+to drag a mark, double-click a text or LaTeX block to edit it, or select and
+press Delete to remove it. Right-click or press Escape to stop the tool.
+
+Choose the pen colour, width (in staff spaces) and opacity in **Write ▸ Annotations** before
+drawing. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
+settings, including in rendered exports.
+
+On Android, use **Write ▸ Annotations** to draw or place a text block. Choose **Move annotations**
+to select and drag a mark; use the edit and delete controls for the selected mark. The **Pen**
+dialog sets the colour, width and opacity. Existing LaTeX blocks are displayed and exported,
+but creating and editing them is available only on desktop.
+
+Annotations are saved separately beside the score as `<score filename>.annotations.json`;
+keep both files together. They are not LilyPond text and do not participate in score-text
+Undo. See [exports](import-export.md#export) for which formats include them.
 
 Click a symbol to arm it, then click the notes it goes on, or drag it onto a note. The same mark, words, emoji or rehearsal letter a second time takes it away. An accidental changes the one note of a chord you click. **Lyrics** and **Chord** work the same way: click the button, then a note, and type. A key, clef or metre may be dropped anywhere in a bar.
 

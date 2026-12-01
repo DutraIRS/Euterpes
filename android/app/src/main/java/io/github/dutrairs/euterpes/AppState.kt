@@ -26,6 +26,8 @@ import java.io.File
 /** The pages of the navigation rail, in the desktop's order. */
 enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
 
+data class AnnotationEntry(val page: Int, val point: Offset, val number: Int? = null, val text: String = "")
+
 /** A folder of the library, as the facade gives it: Title Case name, folders, pieces. */
 class LibraryFolder(
     val name: String,
@@ -564,6 +566,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Show a score just opened: its text with a new history, engraved and ready to play. */
     private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean) {
         stop()
+        annotationMode = null
+        selectedAnnotation = null
+        annotationEntry = null
+        val marks = opened.optJSONArray("annotations")
+        annotationData = marks?.let { (0 until it.length()).map { i -> it.getJSONObject(i).toString() } }.orEmpty()
+        savedAnnotations = annotationData
+        annotationGeneration++
         title = opened.getString("title")
         scoreText = opened.getString("text")
         savedText = scoreText
@@ -585,10 +594,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The text as last opened or saved: the score has changes while its text differs. */
     private var savedText by mutableStateOf("")
+    private var savedAnnotations: List<String> = emptyList()
 
     /** Whether the open score is in the library, which Save writes back to; false for a new one. */
     private var ownPiece = false
-    val dirty: Boolean get() = scoreText != savedText
+    val dirty: Boolean get() = scoreText != savedText || annotationData != savedAnnotations
 
     /** What waits on the question "Save the changes?": New, or another piece to open. */
     var confirming by mutableStateOf<(() -> Unit)?>(null)
@@ -618,9 +628,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             return
         }
         val text = scoreText
+        val annotations = annotationData
         scope.launch {
-            guarded { Core.call("save_score", text) } ?: return@launch
+            guarded { Core.call("save_score", text, annotationJson(annotations)) } ?: return@launch
             savedText = text
+            savedAnnotations = annotations
             saves++
             loadLibrary() // its PDF is gone if the music changed: the preview follows
             flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
@@ -631,11 +643,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Save a new score into the library under a title, in a folder of it (a path) or at its top. */
     fun saveAs(name: String, folder: String = "") {
         val text = scoreText
+        val annotations = annotationData
         val then = afterSave
         afterSave = null
         scope.launch {
-            val saved = guarded { JSONObject(Core.call("save_new", text, name, folder)) } ?: return@launch
+            val saved = guarded {
+                JSONObject(Core.call("save_new", text, name, folder, annotationJson(annotations)))
+            } ?: return@launch
             savedText = text
+            savedAnnotations = annotations
             ownPiece = true
             saves++
             title = saved.getString("title")
@@ -670,16 +686,21 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             flash(context.getString(R.string.still_exporting))
             return
         }
-        if (!options.exportWarn || kind == ExportKind.LILYPOND) {
+        if (!options.exportWarn || kind == ExportKind.LILYPOND && annotationData.isEmpty()) {
             askWhere(kind)
             return
         }
         scope.launch {
             if (typing?.isActive == true) Core.call("set_text", scoreText)
             val format = if (kind == ExportKind.JPEG) "jpg" else kind.name.lowercase()
-            val lost = guarded { JSONArray(Core.call("export_losses", format)).strings() }
-                ?: return@launch
-            if (lost.isEmpty()) askWhere(kind) else losing = Losing(kind, lost)
+            val lost = if (kind == ExportKind.LILYPOND) emptyList() else
+                guarded { JSONArray(Core.call("export_losses", format)).strings() } ?: return@launch
+            val hasAnnotations = annotationData.isNotEmpty()
+            val visual = kind in setOf(ExportKind.PDF, ExportKind.PNG, ExportKind.JPEG, ExportKind.SVG)
+            val warnings = if (!hasAnnotations) lost else lost + context.getString(
+                if (visual) R.string.annotation_export_visible else R.string.annotation_export_omitted
+            )
+            if (warnings.isEmpty()) askWhere(kind) else losing = Losing(kind, warnings, hasAnnotations)
         }
     }
 
@@ -755,7 +776,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return when (kind) {
             ExportKind.LILYPOND -> scoreText.toByteArray()
             ExportKind.MUSICXML -> Core.call("export_musicxml").toByteArray()
-            ExportKind.SVG -> Core.call("export_svg", Outliner(music), measurer).toByteArray()
+            ExportKind.SVG -> Core.call("export_svg", Outliner(music), measurer, annotationJson(annotationData)).toByteArray()
             ExportKind.MIDI -> {
                 val file = File(context.cacheDir, "export.mid")
                 Core.call("write_midi_file", file.absolutePath, 100)
@@ -763,11 +784,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
             ExportKind.PDF -> {
                 val (width, height, margin) = options.sheet
-                val json = Core.call("engrave", width, height, margin, measurer, PAGES, 0.0, false, false)
+                val json = Core.call(
+                    "engrave", width, height, margin, measurer, PAGES, 0.0, false, false,
+                    annotationJson(annotationData),
+                )
                 withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
             }
             ExportKind.PNG, ExportKind.JPEG -> {
-                val json = Core.call("engrave_picture", measurer)
+                val json = Core.call("engrave_picture", measurer, annotationJson(annotationData))
                 withContext(Dispatchers.Default) {
                     val writer = SheetWriter(music)
                     val sheets = Sheets.parse(json)
@@ -822,7 +846,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val json = guarded {
                 Core.call(
                     "engrave", width, height, margin, measurer, options.view, lineFor(width),
-                    options.constantSpeed,
+                    options.constantSpeed, true, annotationJson(annotationData),
                 )
             }
             if (json != null) {
@@ -1020,10 +1044,128 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var editing by mutableStateOf(false)
         private set
 
+    private var annotationData by mutableStateOf<List<String>>(emptyList())
+    private var annotationGeneration = 0
+    var annotationMode by mutableStateOf<String?>(null)
+        private set
+    var selectedAnnotation by mutableStateOf<Int?>(null)
+        private set
+    var annotationEntry by mutableStateOf<AnnotationEntry?>(null)
+        private set
+    var penColour by mutableStateOf("#202020")
+    var penWidth by mutableFloatStateOf(0.2f)
+    var penOpacity by mutableFloatStateOf(1f)
+
+    private fun annotationJson(items: List<String>): String =
+        JSONArray(items.map { JSONObject(it) }).toString()
+
+    fun armAnnotation(mode: String) {
+        require(mode in listOf("ink", "text", "select"))
+        editing = true
+        annotationMode = if (annotationMode == mode) null else mode
+        selectedAnnotation = null
+        staff { Core.call("staff_stop") }
+    }
+
+    fun chooseAnnotation(number: Int?) {
+        selectedAnnotation = number
+    }
+
+    fun askAnnotationText(page: Int, point: Offset) {
+        annotationEntry = AnnotationEntry(page, point)
+    }
+
+    fun editSelectedAnnotation() {
+        val selected = selectedAnnotation ?: return
+        val raw = annotationData.firstOrNull { JSONObject(it).getInt("number") == selected } ?: return
+        val item = JSONObject(raw)
+        if (item.getString("kind") != "text") return
+        annotationEntry = AnnotationEntry(0, Offset.Zero, selected, item.getString("text"))
+    }
+
+    val selectedAnnotationIsText: Boolean
+        get() = annotationData.any {
+            val item = JSONObject(it)
+            item.getInt("number") == selectedAnnotation && item.getString("kind") == "text"
+        }
+
+    fun cancelAnnotationText() {
+        annotationEntry = null
+    }
+
+    fun finishAnnotationText(text: String) {
+        val entry = annotationEntry ?: return
+        annotationEntry = null
+        if (text.isBlank()) return
+        if (entry.number == null) {
+            createAnnotation("text", entry.page, listOf(entry.point), text)
+        } else {
+            annotationData = annotationData.map { raw ->
+                val item = JSONObject(raw)
+                if (item.getInt("number") == entry.number) item.put("text", text).toString() else raw
+            }
+            scope.launch { engrave(keepView = true) }
+        }
+    }
+
+    fun createAnnotation(kind: String, page: Int, points: List<Offset>, text: String = "") {
+        if (points.isEmpty()) return
+        val generation = annotationGeneration
+        val shown = sheets
+        val colour = penColour
+        val width = penWidth
+        val opacity = penOpacity
+        scope.launch {
+            gestures.withLock {
+                if (generation != annotationGeneration || shown !== sheets || engraving) {
+                    flash(context.getString(R.string.annotation_changed))
+                    return@withLock
+                }
+                val number = (annotationData.maxOfOrNull { JSONObject(it).getInt("number") } ?: 0) + 1
+                val pointJson = JSONArray(points.map { JSONArray(listOf(it.x, it.y)) }).toString()
+                val made = guarded {
+                    Core.call("annotation_create", number, kind, page, pointJson, text, colour, width.toDouble(), opacity.toDouble())
+                } ?: return@withLock
+                if (generation != annotationGeneration) return@withLock
+                annotationData = annotationData + made
+                engrave(keepView = true)
+            }
+        }
+    }
+
+    fun moveAnnotation(number: Int, fromPage: Int, toPage: Int, delta: Offset) {
+        val generation = annotationGeneration
+        val shown = sheets
+        scope.launch {
+            gestures.withLock {
+                if (generation != annotationGeneration || shown !== sheets || engraving) {
+                    flash(context.getString(R.string.annotation_changed))
+                    return@withLock
+                }
+                val raw = annotationData.firstOrNull { JSONObject(it).getInt("number") == number } ?: return@withLock
+                val moved = guarded {
+                    Core.call("annotation_move", raw, delta.x.toDouble(), delta.y.toDouble(), fromPage, toPage)
+                } ?: return@withLock
+                if (generation != annotationGeneration) return@withLock
+                annotationData = annotationData.map { if (it == raw) moved else it }
+                engrave(keepView = true)
+            }
+        }
+    }
+
+    fun deleteSelectedAnnotation() {
+        val number = selectedAnnotation ?: return
+        annotationData = annotationData.filterNot { JSONObject(it).getInt("number") == number }
+        selectedAnnotation = null
+        scope.launch { engrave(keepView = true) }
+    }
+
     fun toggleEditing() {
         editing = !editing
         if (!editing) {
             paletteTab = -1
+            annotationMode = null
+            selectedAnnotation = null
             staff { Core.call("staff_stop") }
         }
         flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off))
@@ -1034,6 +1176,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * again puts it down) and a selection command acts on the notes chosen.
      */
     fun command(command: String) {
+        annotationMode = null
+        selectedAnnotation = null
         if (command in ASKED) {
             asking = command
             return
@@ -1757,7 +1901,7 @@ class BarMarks(
 class WordEntry(val kind: String, val text: String)
 
 /** An export asked about: its format, and what of the score it cannot hold. */
-class Losing(val kind: ExportKind, val lost: List<String>)
+class Losing(val kind: ExportKind, val lost: List<String>, val hasAnnotations: Boolean)
 
 /** A staff of the score: its number, how it is called, and its instrument if it names one. */
 class StaffInfo(

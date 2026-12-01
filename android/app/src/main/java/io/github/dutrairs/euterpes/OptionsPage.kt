@@ -251,7 +251,7 @@ private fun OwnColour(label: Int, chosen: Int, choose: (Int) -> Unit) {
 /** The colours offered, as dots; the chosen one ringed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Swatching(chosen: Int, choose: (Int) -> Unit) {
+fun Swatching(chosen: Int, choose: (Int) -> Unit) {
     FlowRow(
         Modifier.padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

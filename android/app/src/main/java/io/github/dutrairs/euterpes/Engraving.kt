@@ -102,6 +102,7 @@ class Sheets(
     /** In scroll, how wide each line of music is, in staff spaces. */
     val line: Float = 0f,
     val signs: List<HeldSigns> = emptyList(),
+    val annotations: List<AnnotationMark> = emptyList(),
 ) {
     /** The signs held where the music is at [x] staff spaces along the sheet, or null. */
     fun signsAt(x: Float): HeldSigns? = signs.lastOrNull { it.from <= x } ?: signs.firstOrNull()
@@ -251,6 +252,7 @@ class Sheets(
                 width, root.getDouble("height").toFloat(), read, cursor, tints,
                 root.optString("view", PAGES), root.optDouble("paper", width.toDouble()).toFloat(),
                 root.optDouble("line", 0.0).toFloat(), held,
+                AnnotationMark.readAll(root.optJSONArray("annotations")),
             )
         }
 

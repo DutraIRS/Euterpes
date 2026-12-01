@@ -404,6 +404,8 @@ fun ScoreView(
     val painter = remember {
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
     }
+    val annotationPainter = remember { AnnotationPainter() }
+    var annotationPreview by remember { mutableStateOf<AnnotationMark?>(null) }
     val density = LocalDensity.current
     var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     view.gap = with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
@@ -452,7 +454,11 @@ fun ScoreView(
             }
             // The mode is a key: the same kind of handler under the same key would keep running.
             .then(
-                if (editing) {
+                if (editing && state.annotationMode != null) {
+                    Modifier.pointerInput(sheets, state.annotationMode) {
+                        annotationGestures(state, view, sheets, annotationPainter) { annotationPreview = it }
+                    }
+                } else if (editing) {
                     // Editing: a tap goes to the tools; a press held and let go adds to the
                     // selection, held and dragged draws a box; two fingers zoom, one scrolls.
                     Modifier
@@ -519,6 +525,32 @@ fun ScoreView(
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
                 drawSheets(painter, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
+                drawIntoCanvas { canvas ->
+                    val native = canvas.nativeCanvas
+                    for (mark in sheets.annotations) {
+                        val preview = annotationPreview
+                        val shownMark = if (preview?.number == mark.number) preview else mark
+                        if (shownMark.page !in sheets.pages.indices) continue
+                        val selected = state.selectedAnnotation == mark.number && editing
+                        val left = view.sheetLeft(sheets)
+                        val top = view.sheetTop(sheets, shownMark.page)
+                        native.save()
+                        native.clipRect(left, top, left + view.sheetWidth(sheets), top + view.sheetHeight(sheets))
+                        annotationPainter.draw(
+                            native, shownMark, left, top, view.zoom,
+                            if (selected) inks.chosen else inks.ink, selected,
+                        )
+                        native.restore()
+                    }
+                    annotationPreview?.takeIf { it.number < 0 }?.let { preview ->
+                        if (preview.page in sheets.pages.indices) {
+                            annotationPainter.draw(
+                                native, preview, view.sheetLeft(sheets), view.sheetTop(sheets, preview.page),
+                                view.zoom, inks.ink,
+                            )
+                        }
+                    }
+                }
                 overlay?.over?.invoke(this, view, sheets)
                 drawHeld(painter, view, sheets, inks)
                 if (editing) drawBarMarks(state.barMarks, view, sheets, Color(inks.chosen), Color(inks.paper))
@@ -558,6 +590,70 @@ fun ScoreView(
         } else if (sheets == null && state.ready) {
             Text(stringResource(R.string.engraving), Modifier.align(Alignment.Center), color = palette.textMuted)
         }
+    }
+}
+
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.annotationGestures(
+    state: AppState,
+    view: ScoreViewState,
+    sheets: Sheets?,
+    painter: AnnotationPainter,
+    preview: (AnnotationMark?) -> Unit,
+) {
+    if (sheets == null) return
+    try {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
+            val start = view.onSheet(sheets, page, down.position)
+            if (start.x !in 0f..sheets.width || start.y !in 0f..sheets.height) return@awaitEachGesture
+            val mode = state.annotationMode
+            val hit = if (mode == "select") {
+                sheets.annotations.lastOrNull {
+                    it.page == page && painter.contains(it, start, max(view.fingerPx / 2 / view.zoom, 0.8f))
+                }
+            } else null
+            if (mode == "select") state.chooseAnnotation(hit?.number)
+            down.consume()
+            val points = mutableListOf(start)
+            var last = start
+            var lastPage = page
+            var lastPosition = down.position
+            if (mode == "ink") {
+                preview(AnnotationMark(-1, "ink", page, points.toList(), "", "", state.penColour, state.penWidth, state.penOpacity))
+            }
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                val nextPage = view.pageAt(sheets, change.position.y)
+                if (nextPage != null) {
+                    lastPage = nextPage
+                    last = view.onSheet(sheets, lastPage, change.position)
+                    lastPosition = change.position
+                    if (mode == "ink" && lastPage == page) {
+                        if (last != points.last()) points += last
+                        preview(AnnotationMark(-1, "ink", page, points.toList(), "", "", state.penColour, state.penWidth, state.penOpacity))
+                    } else if (hit != null) {
+                        val delta = last - start
+                        preview(hit.copy(page = lastPage, points = hit.points.map { it + delta }))
+                    }
+                }
+                change.consume()
+                if (!change.pressed) break
+            }
+            preview(null)
+            when (mode) {
+                "ink" -> state.createAnnotation("ink", page, points)
+                "text" -> if ((lastPosition - down.position).getDistance() < viewConfiguration.touchSlop) {
+                    state.askAnnotationText(page, start)
+                }
+                "select" -> if (hit != null && (lastPosition - down.position).getDistance() >= viewConfiguration.touchSlop) {
+                    state.moveAnnotation(hit.number, page, lastPage, last - start)
+                }
+            }
+        }
+    } finally {
+        preview(null)
     }
 }
 

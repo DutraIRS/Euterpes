@@ -33,6 +33,7 @@ enum class ExportKind(val suffix: String, val mime: String, val label: Int) {
  */
 class SheetWriter(music: Typeface) {
     private val painter = Painter(music)
+    private val annotations = AnnotationPainter()
     private val numbers = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.SERIF
         textAlign = Paint.Align.CENTER
@@ -53,6 +54,9 @@ class SheetWriter(music: Typeface) {
             canvas.scale(1f / FINER, 1f / FINER)
             painter.ink(Color.BLACK)
             for (item in items) painter.draw(canvas, item, 0f, 0f, z)
+            for (mark in sheets.annotations.filter { it.page == index }) {
+                annotations.draw(canvas, mark, 0f, 0f, z, Color.BLACK)
+            }
             if (index > 0) {
                 numbers.textSize = NUMBER_POINTS * FINER
                 canvas.drawText((index + 1).toString(), sheets.width * z / 2, (sheets.height - NUMBER_FOOT) * z, numbers)
@@ -117,14 +121,20 @@ class SheetWriter(music: Typeface) {
             (sheets.width * z).toInt().coerceAtLeast(1), (sheets.height * z).toInt().coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
         )
-        val canvas = android.graphics.Canvas(bitmap)
-        canvas.drawColor(Color.WHITE)
-        painter.ink(Color.BLACK)
-        for (item in sheets.pages.firstOrNull().orEmpty()) painter.draw(canvas, item, 0f, 0f, z)
-        val bytes = ByteArrayOutputStream()
-        check(bitmap.compress(format, quality, bytes)) { "Could not encode the score picture" }
-        bitmap.recycle()
-        return bytes.toByteArray()
+        try {
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(Color.WHITE)
+            painter.ink(Color.BLACK)
+            for (item in sheets.pages.firstOrNull().orEmpty()) painter.draw(canvas, item, 0f, 0f, z)
+            for (mark in sheets.annotations.filter { it.page == 0 }) {
+                annotations.draw(canvas, mark, 0f, 0f, z, Color.BLACK)
+            }
+            val bytes = ByteArrayOutputStream()
+            check(bitmap.compress(format, quality, bytes)) { "Could not encode the score picture" }
+            return bytes.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private companion object {
