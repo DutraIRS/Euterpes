@@ -11,6 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -138,11 +139,18 @@ private fun RibbonTabContent(state: AppState, tab: Int) {
         0 -> WriteTab(state)
         1 -> state.palette?.tab("marks")?.forEach { SymbolGroupView(state, it) }
         2 -> state.palette?.tab("score")?.forEach { SymbolGroupView(state, it) }
+        3 -> InstrumentsTab(state)
         else -> ViewTab(state)
     }
 }
 
-private val Tabs = listOf(R.string.tab_write, R.string.tab_marks, R.string.tab_score, R.string.tab_view)
+private val Tabs = listOf(
+    R.string.tab_write,
+    R.string.tab_marks,
+    R.string.tab_score,
+    R.string.tab_instruments,
+    R.string.tab_view,
+)
 
 /** The ribbon: its tabs, the file buttons at the right, and the chosen tab's groups. */
 @Composable
@@ -402,6 +410,91 @@ private fun MusicGlyph(glyph: String, colour: Color) {
         val y = (size.height - ink.height()) / 2f - ink.top
         drawContext.canvas.nativeCanvas.drawText(glyph, x, y, paint)
     }
+}
+
+/**
+ * The Instruments tab, as the desktop's, which took over the Composition page: add a staff for an
+ * instrument or give a staff another. Extracting a part and transposing are still to come.
+ */
+@Composable
+private fun InstrumentsTab(state: AppState) {
+    Group(stringResource(R.string.group_instruments)) {
+        AddInstrument(state)
+        ChangeInstrument(state)
+        BigButton("export", stringResource(R.string.extract_part), {}, enabled = false)
+    }
+    Group(stringResource(R.string.group_transpose)) {
+        BigButton("transpose", stringResource(R.string.transpose), {}, enabled = false)
+    }
+}
+
+@Composable
+private fun AddInstrument(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BigButton("composition", stringResource(R.string.add_instrument), {
+            state.loadInstruments()
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            for (name in state.instruments?.names.orEmpty()) {
+                MenuChoice(name) {
+                    open = false
+                    state.addInstrument(name)
+                }
+            }
+        }
+    }
+}
+
+/** The staves, then the instruments to give the one chosen; a single staff needs no choosing. */
+@Composable
+private fun ChangeInstrument(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<StaffInfo?>(null) }
+    Box {
+        BigButton("composition", stringResource(R.string.change_instrument), {
+            state.loadInstruments()
+            picked = null
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            val choices = state.instruments ?: return@DropdownMenu
+            val staff = picked ?: choices.staves.singleOrNull()
+            if (choices.staves.isEmpty()) {
+                MenuChoice(stringResource(R.string.no_staff), enabled = false) {}
+            } else if (staff == null) {
+                for (each in choices.staves) MenuChoice("${each.label} ›") { picked = each }
+            } else {
+                for (name in choices.names) {
+                    MenuChoice(name, chosen = name == staff.instrument) {
+                        open = false
+                        state.changeInstrument(staff.number, name)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean = false, onClick: () -> Unit) {
+    val palette = colours
+    DropdownMenuItem(
+        text = {
+            Text(
+                text,
+                color = when {
+                    !enabled -> palette.textMuted
+                    chosen -> palette.accent
+                    else -> palette.text
+                },
+                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        },
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 /** The View tab: zoom, how the score is shown, turning pages, and the text panel. */

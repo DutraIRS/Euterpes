@@ -50,12 +50,6 @@ val COMPACT_WIDTH = 600.dp
 val COMPACT_HEIGHT = 480.dp
 
 /**
- * The pages along a phone's bottom bar. The Tuner and the Metronome open from the bar of
- * controls above it instead, where the metronome's tempo already is.
- */
-private val PhonePages = RailPages.filter { it.first != Page.TUNER && it.first != Page.METRONOME }
-
-/**
  * A phone's window, portrait first: a slim top bar (the page, its few tools, and a menu for the
  * rest), the page, a bar of playback controls, and the pages along the bottom. The top bar and the
  * bottom bar take the sidebar's colour, as the desktop's title row and rail frame its page.
@@ -92,7 +86,9 @@ private fun TopBar(state: AppState) {
         Modifier.fillMaxWidth().height(52.dp).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        if (state.page == Page.TOOLS && state.ready) {
+            ToolsTitle(state, Modifier.weight(1f).padding(end = 12.dp))
+        } else Text(
             // As the desktop's window title: a star while the score has unsaved changes.
             if (writing) {
                 (if (state.dirty) "*" else "") + state.title.ifEmpty { stringResource(R.string.untitled) }
@@ -244,16 +240,17 @@ private fun PhoneTransport(state: AppState) {
         ToolButton(
             "fork",
             stringResource(R.string.page_tuner),
-            { state.page = Page.TUNER },
-            checked = state.page == Page.TUNER,
+            { state.openTool(Tool.TUNER) },
+            checked = state.page == Page.TOOLS && state.tool == Tool.TUNER,
         )
         // The metronome's page and its tempo sit side by side; both lit, they join as one piece.
-        val both = state.page == Page.METRONOME && state.metronomeOn
+        val metronomeShown = state.page == Page.TOOLS && state.tool == Tool.METRONOME
+        val both = metronomeShown && state.metronomeOn
         ToolButton(
             "metronome",
             stringResource(R.string.page_metronome),
-            { state.page = Page.METRONOME },
-            checked = state.page == Page.METRONOME,
+            { state.openTool(Tool.METRONOME) },
+            checked = metronomeShown,
             drawn = { tint -> MetronomeIcon(state, tint) }, // its rod swings while it ticks
             shape = if (both) RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp) else RoundedCornerShape(4.dp),
         )
@@ -308,7 +305,7 @@ private fun BottomBar(state: AppState) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        for ((page, icon, label) in PhonePages) {
+        for ((page, icon, label) in RailPages) {
             BottomItem(icon, stringResource(label), state.page == page, Modifier.weight(1f)) { state.page = page }
         }
         BottomItem("menu", stringResource(R.string.options), state.page == Page.OPTIONS, Modifier.weight(1f)) {

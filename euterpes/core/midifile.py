@@ -26,6 +26,9 @@ TICKS_PER_BEAT = 480
 _PLAIN_TEMPO = 120.0  # crotchets a minute when the score is not given
 _PERCUSSION_CHANNEL = 9
 _MELODIC_CHANNELS = 15
+_ACCENT_BLOCK, _PLAIN_BLOCK = 76, 77  # General MIDI's high and low wood blocks
+CLICK_SECONDS = 0.05
+"""How long a metronome click is held in a file."""
 _END_OF_TRACK = b"\x00\xff\x2f\x00"
 Ticks = Callable[[float], int]
 """Turns a moment of the performance, in seconds, into ticks from its start."""
@@ -75,11 +78,13 @@ def write_midi(
     target: BinaryIO,
     ticks_per_beat: int = TICKS_PER_BEAT,
     score: Score | None = None,
+    clicks: Sequence[tuple[float, bool]] = (),
 ) -> None:
     """Write a performance to an open binary file as a format 1 Standard MIDI File.
 
     With the ``score`` the notes were played from, its tempo marks and time signatures are
-    written too, and the notes keep their written lengths in beats.
+    written too, and the notes keep their written lengths in beats. ``clicks`` are metronome
+    clicks as (seconds, accented), written as wood blocks on a percussion track of their own.
 
     Raises:
         ValueError: If ``ticks_per_beat`` is not between 1 and 32767.
@@ -113,6 +118,8 @@ def write_midi(
         if program is not None:  # the sound the staff asks for, set before its first note
             words.insert(0, (0, bytes((0xC0 | channel, program))))
         tracks.append(_note_track(staff_notes, channel, tick, words))
+    if clicks:
+        tracks.append(_click_track(clicks, tick))
     header = (1).to_bytes(2, "big") + len(tracks).to_bytes(2, "big")
     target.write(_chunk(b"MThd", header + ticks_per_beat.to_bytes(2, "big")))
     for track in tracks:
@@ -201,6 +208,23 @@ def _words(
             (tick(note.start), _text_event(0x05, syllable.text + ("-" if syllable.hyphen else "")))
         )
     return found
+
+
+def _click_track(clicks: Sequence[tuple[float, bool]], tick: Ticks) -> bytes:
+    """The metronome's clicks: a high wood block on a first beat, a low one on the others."""
+    knocks = [
+        PlayedNote(
+            start=at,
+            end=at + CLICK_SECONDS,
+            pitch=_ACCENT_BLOCK if accent else _PLAIN_BLOCK,
+            velocity=120 if accent else 90,
+            staff=0,
+            voice=0,
+            event_id=-1,
+        )
+        for at, accent in clicks
+    ]
+    return _note_track(knocks, _PERCUSSION_CHANNEL, tick)
 
 
 def _meta_track(events: list[tuple[int, bytes]]) -> bytes:

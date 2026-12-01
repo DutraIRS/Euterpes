@@ -95,6 +95,25 @@ abstract class SoundStream {
 /** Where the pendulum is: clicks gone by with a fraction, the beat in its bar, and its accent. */
 data class Swing(val beats: Double, val beat: Int, val accent: Boolean)
 
+/** A click of the score's metronome: when in the file, whether accented, its beat in the bar. */
+class ScoreClick(val seconds: Double, val accent: Boolean, val beat: Int)
+
+/**
+ * The pendulum over the score's clicks, whatever their spacing, as the desktop's
+ * (euterpes/core/metronome.py); null with fewer than two.
+ */
+fun swingAt(clicks: List<ScoreClick>, seconds: Double): Swing? {
+    if (clicks.size < 2) return null
+    val found = clicks.binarySearchBy(seconds) { it.seconds }
+    val last = if (found >= 0) found else -found - 2
+    val index = last.coerceIn(0, clicks.size - 2)
+    val start = clicks[index].seconds
+    val end = clicks[index + 1].seconds
+    val fraction = if (end > start) (seconds - start) / (end - start) else 0.0
+    val click = clicks[last.coerceAtLeast(0)]
+    return Swing(index + fraction, click.beat, click.accent)
+}
+
 /**
  * The metronome's clicks, as the desktop sounds them (euterpes/dsp/click.py): a sine burst that
  * dies away in a few milliseconds, higher and louder on an accented first beat.

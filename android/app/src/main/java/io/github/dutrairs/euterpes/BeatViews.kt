@@ -101,15 +101,42 @@ private fun DrawScope.bar(palette: Palette, box: Size, swing: Swing?, perBar: In
     }
 }
 
-/** A ball that swings between two posts, reaching one on each click, easing through the middle. */
+/** How much of a beat a wall stays lit after the ball touches it. */
+private const val WALL_FLASH = 0.22
+
+/**
+ * A ball that swings from wall to wall of a box, touching one wall on each click; the wall it
+ * touches lights up and fades. The left wall on even beats, the right one on odd ones.
+ */
 private fun DrawScope.ball(palette: Palette, box: Size, swing: Swing?, colour: (Int) -> Color) {
     val y = box.height / 2
     val radius = min(box.height * 0.12f, box.width * 0.06f)
-    val left = radius
-    val right = box.width - radius
-    drawLine(palette.borderStrong, Offset(0f, y + radius * 1.6f), Offset(box.width, y + radius * 1.6f), 2.dp.toPx())
+    val wall = 2.dp.toPx()
+    val left = radius + wall / 2
+    val right = box.width - radius - wall / 2
+    val top = y - radius - wall / 2
+    val frame = Size(box.width, 2 * radius + wall)
+    val corner = CornerRadius(3.dp.toPx())
+    drawRoundRect(palette.surfaceAlt, Offset(0f, top), frame, corner)
+    drawRoundRect(palette.borderStrong, Offset(0f, top), frame, corner, Stroke(wall))
     val middle = (left + right) / 2
-    val x = if (swing == null) middle else middle + (right - left) / 2 * cos(PI * swing.beats).toFloat()
+    val x = if (swing == null) middle else middle - (right - left) / 2 * cos(PI * swing.beats).toFloat()
+    if (swing != null) {
+        val whole = floor(swing.beats)
+        val strength = (1.0 - (swing.beats - whole) / WALL_FLASH).toFloat()
+        if (strength > 0f) {
+            val lit = if (swing.beat == 1) palette.accent else palette.text
+            val edge = if (whole.toLong() % 2 == 0L) 0f else box.width
+            val inset = 2.dp.toPx()
+            drawLine(
+                lit.copy(alpha = strength.coerceAtMost(1f)),
+                Offset(edge, top + inset),
+                Offset(edge, top + frame.height - inset),
+                wall * 3,
+                StrokeCap.Round,
+            )
+        }
+    }
     val fill = if (swing != null && swing.fresh()) colour(swing.beat) else palette.textSecondary
     drawCircle(fill, radius, Offset(x, y))
 }

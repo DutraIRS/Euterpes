@@ -171,11 +171,11 @@ class TuningChart(QWidget):
 
 def session_text(date: str, summary: SessionSummary) -> str:
     """A session in words: when, how long, how in tune, and which way it drifted."""
-    if summary.drift_per_minute <= -1:
+    if summary.trend < 0:
         drift = _("going flat by {cents} ¢ a minute").format(
             cents=f"{-summary.drift_per_minute:.0f}"
         )
-    elif summary.drift_per_minute >= 1:
+    elif summary.trend > 0:
         drift = _("going sharp by {cents} ¢ a minute").format(
             cents=f"{summary.drift_per_minute:.0f}"
         )

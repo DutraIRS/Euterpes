@@ -68,12 +68,14 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 
 - **Android**, catching up with 0.9.0:
   - [x] The program's version, the tuner's range, and every palette symbol working.
-  - [ ] Editing by touch: lyrics, chords, titles, instruments, bar tools, choosing and dragging
-    notes.
+  - [x] The Tuner and the Metronome as the desktop's, together on a Tools page.
+  - [x] Adding and changing instruments, on an Instruments tab in place of the Composition page.
+  - [ ] Editing by touch: lyrics, chords, titles, bar tools, choosing and dragging notes.
+  - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
   - [ ] Library search and adding files; scroll and follow views.
   - [ ] File import.
   - [ ] The desktop's sound engine and soundfonts.
-  - [ ] Practice and Composition.
+  - [ ] Practice.
   - [ ] Translations.
 - **Annotations:** freehand marks and text blocks, placed above, below or between staves.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.

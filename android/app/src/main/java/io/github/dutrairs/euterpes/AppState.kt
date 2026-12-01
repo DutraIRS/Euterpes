@@ -12,13 +12,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /** The pages of the navigation rail, in the desktop's order. */
-enum class Page { WRITE, PRACTICE, TUNER, METRONOME, COMPOSITION, LIBRARY, OPTIONS }
+enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
 
 /** A folder of the library, as the facade gives it: Title Case name, folders, pieces. */
 class LibraryFolder(
@@ -43,7 +45,34 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var failure by mutableStateOf<String?>(null)
         private set
-    var page by mutableStateOf(Page.WRITE)
+    private var shownPage by mutableStateOf(Page.WRITE)
+
+    /** The page shown; leaving Tools closes what the tuner opened, as on the desktop. */
+    var page: Page
+        get() = shownPage
+        set(value) {
+            if (value != Page.TOOLS) leaveTuner()
+            shownPage = value
+        }
+
+    private var shownTool by mutableStateOf(
+        Tool.entries.firstOrNull { it.name == preferences.getString("tool", null) } ?: Tool.METRONOME,
+    )
+
+    /** Which page of Tools is shown, remembered between runs. */
+    var tool: Tool
+        get() = shownTool
+        set(value) {
+            if (value != Tool.TUNER) leaveTuner()
+            shownTool = value
+            save { putString("tool", value.name) }
+        }
+
+    /** Show a page of Tools. */
+    fun openTool(chosen: Tool) {
+        tool = chosen
+        page = Page.TOOLS
+    }
     var themeName by mutableStateOf(preferences.getString("theme", "system") ?: "system")
         private set
     var version = ""
@@ -69,7 +98,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var showText by mutableStateOf(preferences.getBoolean("text panel", true))
         private set
-    var ribbonTab by mutableIntStateOf(3)
+    var ribbonTab by mutableIntStateOf(VIEW_TAB)
 
     /** True on a phone-sized screen: the phone's layout, and the score on narrow paper. */
     var compact by mutableStateOf(false)
@@ -103,6 +132,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     private var messageJob: Job? = null
 
+    /** The seconds of count-in at the start of the file being played, and its clicks. */
+    private var lead = 0f
+    private var scoreClicks: List<ScoreClick> = emptyList()
+    private val loading = Mutex()
+    private var reloading = 0
+
     /** Seconds of the performance at the written tempo, where the cursor is. */
     val writtenSeconds: Float get() = seconds / stretch
 
@@ -127,6 +162,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var swing by mutableStateOf<Swing?>(null)
         private set
+
+    /** Bars of clicks before the music when the score plays from the top. */
+    var countIn by mutableIntStateOf(preferences.getInt("count in", 0))
+        private set
+
+    fun changeCountIn(bars: Int) {
+        val chosen = bars.coerceIn(0, MAX_COUNT_IN)
+        if (chosen == countIn) return
+        reload {
+            countIn = chosen
+            save { putInt("count in", chosen) }
+        }
+    }
 
     /** Which way every pendulum swings first: the side its stick was let go on, right at first. */
     var swingSide by mutableFloatStateOf(1f)
@@ -167,6 +215,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var strings by mutableStateOf<Map<String, List<TunerNote>>>(emptyMap())
         private set
 
+    /** Every MIDI note's spellings with their octaves, the plain one first. */
+    var noteNames by mutableStateOf<List<List<String>>>(emptyList())
+        private set
+
+    /** The session's chart and summary, which the core works out from the readings sent it. */
+    var chart by mutableStateOf(TuningChartData())
+        private set
+    var session by mutableStateOf<Session?>(null)
+        private set
+    private val unsent = mutableListOf<Pair<Double, Double>>()
+
     // Listening -----------------------------------------------------------------------------
 
     private val microphone = Microphone()
@@ -206,6 +265,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadPalette()
             refreshTempoWord()
             loadStrings()
+            loadNoteNames()
             openPiece(OPENING_PIECE, showWrite = true, announce = false)
         } catch (error: Exception) {
             Log.e(TAG, "Python did not start", error)
@@ -525,6 +585,30 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private var typing: Job? = null
     private var typedFrom = ""
 
+    // Instruments ---------------------------------------------------------------------------
+
+    /** The instruments a staff can be given, and the open score's staves, once asked for. */
+    var instruments by mutableStateOf<InstrumentChoices?>(null)
+        private set
+
+    fun loadInstruments() {
+        instruments = null
+        scope.launch {
+            val json = guarded { Core.call("instruments") } ?: return@launch
+            instruments = InstrumentChoices.parse(json)
+        }
+    }
+
+    fun addInstrument(name: String) {
+        pending = null
+        change { Core.call("add_instrument", name) }
+    }
+
+    fun changeInstrument(staff: Int, name: String) {
+        pending = null
+        change { Core.call("change_instrument", staff, name) }
+    }
+
     private suspend fun loadPalette() {
         val json = guarded { Core.call("palette") } ?: return
         palette = withContext(Dispatchers.Default) { PaletteData.parse(json) }
@@ -669,22 +753,78 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // Playback ------------------------------------------------------------------------------
 
-    private suspend fun prepareMidi() {
+    /** Write the score as it is to be heard (tempo, metronome, count-in) and load it. */
+    private suspend fun prepareMidi() = loading.withLock {
         val file = File(context.cacheDir, "score.mid")
+        val percent = tempoPercent
         guarded {
-            Core.call("write_midi_file", file.absolutePath, tempoPercent)
+            val made = JSONObject(
+                Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn),
+            )
             withContext(Dispatchers.IO) { player.load(file) }
+            lead = made.getDouble("lead").toFloat()
+            val rows = made.getJSONArray("clicks")
+            scoreClicks = (0 until rows.length()).map {
+                val row = rows.getJSONArray(it)
+                ScoreClick(row.getDouble(0), row.getBoolean(1), row.getInt(2))
+            }
         }
-        stretch = 100f / tempoPercent
+        stretch = 100f / percent
+    }
+
+    /**
+     * Make a change to what is heard and write the sound again, keeping the place in the music:
+     * at the very start the count-in comes first again.
+     */
+    private fun reload(change: () -> Unit) {
+        if (!player.loaded) {
+            change()
+            return
+        }
+        val written = writtenSeconds
+        val atStart = !playing && seconds == 0f
+        player.pause()
+        change()
+        reloading++
+        scope.launch {
+            prepareMidi()
+            reloading--
+            if (reloading > 0) return@launch // a newer change finishes the job
+            val at = if (atStart) 0f else written * stretch
+            player.seek(if (atStart) 0f else at + lead)
+            seconds = at
+            if (playing) player.play()
+            playing = player.playing
+            followMetronome()
+        }
     }
 
     fun playPause() {
-        if (player.playing) {
+        if (playing) {
             player.pause()
+            playing = false
         } else {
             player.play()
+            playing = player.playing
         }
-        playing = player.playing
+        followMetronome()
+    }
+
+    /**
+     * The one metronome, as on the desktop: while the score plays it clicks with the score (the
+     * clicks are in the sound), and otherwise it ticks on its own.
+     */
+    private fun followMetronome() {
+        if (!metronomeOn || playing) {
+            metronome.close()
+        } else if (!metronome.playing) {
+            metronome.start(perMinute, beatsPerBar, accentFirst)
+        }
+    }
+
+    /** Start the metronome ticking on its own again, after a change to how it ticks. */
+    private fun restartPulse() {
+        if (metronomeOn && !playing) metronome.start(perMinute, beatsPerBar, accentFirst)
     }
 
     /** Stop and go back to the start. */
@@ -692,23 +832,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         player.stop()
         playing = false
         seconds = 0f
+        followMetronome()
     }
 
     /** Change the tempo, in per cent of the written tempo, keeping the place in the music. */
     fun changeTempo(percent: Int) {
         val chosen = percent.coerceIn(25, 200)
         if (chosen == tempoPercent) return
-        val written = writtenSeconds
-        val wasPlaying = player.playing
-        player.pause()
-        tempoPercent = chosen
-        scope.launch {
-            prepareMidi()
-            player.seek(written * stretch)
-            seconds = written * stretch
-            if (wasPlaying) player.play()
-            playing = player.playing
-        }
+        reload { tempoPercent = chosen }
     }
 
     fun toggleMute() {
@@ -720,13 +851,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Called on every frame: follow playback, the metronome and the tone. */
     fun tick() {
         val late = pictureDelay / 1000f // what is seen waits for what is heard
-        if (player.loaded) {
-            seconds = if (playing) (player.seconds - late).coerceAtLeast(0f) else player.seconds
+        if (player.loaded && reloading == 0) {
+            val heard = if (playing) player.seconds - late else player.seconds
+            seconds = (heard - lead).coerceAtLeast(0f) // the count-in shows the start
             if (player.finished && playing) {
                 playing = false
+                followMetronome()
             }
         }
-        swing = if (metronomeOn) metronome.swing(late) else null
+        swing = when {
+            !metronomeOn -> null
+            playing -> swingAt(scoreClicks, (player.seconds - late).toDouble())
+            else -> metronome.swing(late)
+        }
         if (toneOn && !tone.sounding) toneOn = false
         if (listening) follow()
     }
@@ -746,27 +883,28 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     // The metronome -------------------------------------------------------------------------
 
     fun setMetronome(on: Boolean) {
-        metronomeOn = on
-        if (on) metronome.start(perMinute, beatsPerBar, accentFirst) else metronome.close()
+        if (on == metronomeOn) return
+        reload { metronomeOn = on }
+        followMetronome()
     }
 
     fun changePerMinute(value: Int, restart: Boolean = true) {
         perMinute = value.coerceIn(SLOWEST, FASTEST)
         save { putInt("tempo", perMinute) }
         refreshTempoWord()
-        if (restart && metronomeOn) metronome.start(perMinute, beatsPerBar, accentFirst)
+        if (restart) restartPulse()
     }
 
     fun changeBeats(value: Int) {
         beatsPerBar = value.coerceIn(1, 12)
         save { putInt("beats", beatsPerBar) }
-        if (metronomeOn) metronome.start(perMinute, beatsPerBar, accentFirst)
+        restartPulse()
     }
 
     fun changeAccent(on: Boolean) {
         accentFirst = on
         save { putBoolean("accent", on) }
-        if (metronomeOn) metronome.start(perMinute, beatsPerBar, accentFirst)
+        restartPulse()
     }
 
     fun tapTempo() = scope.launch {
@@ -779,6 +917,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     // The tuner -----------------------------------------------------------------------------
+
+    private suspend fun loadNoteNames() {
+        val json = guarded { Core.call("note_names") } ?: return
+        val notes = JSONArray(json)
+        noteNames = (0 until notes.length()).map { notes.getJSONArray(it).strings() }
+    }
 
     private suspend fun loadStrings() {
         val json = guarded { Core.call("tuner_strings", reference.toDouble()) } ?: return
@@ -840,7 +984,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             startListening()
         } else {
             ask { granted ->
-                if (granted) startListening() else flash(context.getString(R.string.mic_refused))
+                if (!granted) {
+                    flash(context.getString(R.string.mic_refused))
+                } else if (page == Page.TOOLS && tool == Tool.TUNER) {
+                    startListening()
+                }
             }
         }
     }
@@ -855,6 +1003,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         quiet = 0
         heard = null
         needle = 0f
+        chart = TuningChartData()
+        unsent.clear()
     }
 
     private fun stopListening() {
@@ -862,6 +1012,50 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         listening = false
         heard = null
         needle = 0f
+        endSession()
+    }
+
+    /** Listening stopped: say how it went, then start afresh. Nothing is kept. */
+    private fun endSession() {
+        sendReadings()
+        chart = TuningChartData()
+        scope.launch {
+            val json = guarded { Core.call("tuning_end") } ?: return@launch
+            session = if (json == "null") {
+                session?.let { Session(true, it.summary) }
+            } else {
+                Session(true, SessionSummary.of(JSONObject(json)))
+            }
+        }
+    }
+
+    /** Hand the core the readings gathered, and show the session as it now stands. */
+    private fun sendReadings() {
+        if (unsent.isEmpty()) return
+        val rows = JSONArray(unsent.map { JSONArray(listOf(it.first, it.second)) }).toString()
+        unsent.clear()
+        val unfolded = compareChosen
+        scope.launch {
+            val json = guarded { Core.call("tuning_add", rows, unfolded) } ?: return@launch
+            if (!listening) return@launch
+            val root = JSONObject(json)
+            val points = root.getJSONArray("readings")
+            chart = TuningChartData(
+                (0 until points.length()).map {
+                    val point = points.getJSONArray(it)
+                    point.getDouble(0).toFloat() to point.getDouble(1).toFloat()
+                },
+                root.getDouble("slice").toFloat(),
+            )
+            session = root.optJSONObject("summary")?.let { Session(false, SessionSummary.of(it)) }
+        }
+    }
+
+    /** Leaving the tuner closes what it opened: the microphone and the tone. */
+    private fun leaveTuner() {
+        if (listening) stopListening()
+        if (toneOn) toggleTone()
+        tone.stop() // a struck note too
     }
 
     /** The microphone's global mute: muting stops anything listening. */
@@ -907,6 +1101,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             needle + (found.cents.toFloat() - needle) * EASING.toFloat()
         }
         heard = found
+        // With no goal note set the wheel turns to the note heard; a held tone keeps its note.
+        if (!compareChosen) toneMidi = found.midi.coerceIn(0, 127)
+        unsent += frames.toDouble() * Microphone.HOP / SAMPLE_RATE to found.cents
+        if (unsent.size >= READINGS_AT_ONCE) sendReadings()
     }
 
     /** Leaving the app silences it: the music pauses, the metronome, tone and listening stop. */
@@ -914,8 +1112,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         if (player.playing) player.pause()
         playing = false
         if (metronomeOn) setMetronome(false)
-        if (toneOn) toggleTone()
-        if (listening) stopListening()
+        leaveTuner()
     }
 
     fun release() {
@@ -933,6 +1130,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** The longest the picture may wait for the sound, in milliseconds, as on the desktop. */
         const val MAX_PICTURE_DELAY = 500
+
+        /** The most bars of count-in, as on the desktop. */
+        const val MAX_COUNT_IN = 4
+
+        /** The ribbon's View tab, shown first. */
+        const val VIEW_TAB = 4
+
+        /** Tuner readings gathered before the core is given them. */
+        const val READINGS_AT_ONCE = 4
 
         /** Commands that ask for something first: words, a tempo, a metre, a key. */
         val ASKED = setOf("text", "emoji", "tempo", "time other", "key other")
@@ -995,6 +1201,27 @@ class PaletteData(
                 },
                 (0 until keys.length()).map { keys.getJSONArray(it).let { k -> k.getString(0) to k.getString(1) } },
                 root.getJSONArray("spans").let { spans -> (0 until spans.length()).map(spans::getString).toSet() },
+            )
+        }
+    }
+}
+
+/** A staff of the score: its number, how it is called, and its instrument if it names one. */
+class StaffInfo(val number: Int, val label: String, val instrument: String)
+
+/** What the Instruments tab offers: every instrument's name, and the staves to give them to. */
+class InstrumentChoices(val names: List<String>, val staves: List<StaffInfo>) {
+    companion object {
+        fun parse(json: String): InstrumentChoices {
+            val root = JSONObject(json)
+            val names = root.getJSONArray("instruments")
+            val staves = root.getJSONArray("staves")
+            return InstrumentChoices(
+                (0 until names.length()).map(names::getString),
+                (0 until staves.length()).map {
+                    val staff = staves.getJSONObject(it)
+                    StaffInfo(staff.getInt("number"), staff.getString("label"), staff.getString("instrument"))
+                },
             )
         }
     }

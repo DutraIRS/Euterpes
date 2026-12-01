@@ -11,8 +11,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 - **The window** as the desktop's: the rail of pages (Donate and Options at its foot), the page,
   and the bottom bar (play, stop, tempo from 25 to 200 %, the metronome, the bar and time, sound).
-- **Write:** the ribbon (Write, Marks, Score and View tabs; New, Open, Save, Import, Record and
-  Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
+- **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
+  Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
   program's theme, as on the desktop.
@@ -26,6 +26,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Legato, hairpins, octave signs and repeats with two endings:** tap the symbol, then the note
   it starts on and the note it ends on (a note already chosen counts as the first). A tap on
   bare paper, or on the symbol again, calls it off.
+- **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for
+  one of the instruments, or give a staff another (name, sound, clef and transposition). Extract
+  part and Transpose are shown but not yet usable.
 - **Edit or read:** *Edit* (beside Undo) switches between choosing notes with a tap and reading
   the score: out of Edit, one finger moves the music any way and flings it on, two pinch, a
   double tap zooms in or back to the sheet's width, and nothing is chosen. A phone shows the
@@ -43,41 +46,47 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   encoder.
 - **Library:** the bundled pieces, copied into the app's storage on first start, as the
   desktop's folder tree (era, author, piece); tap a piece for its details, again to open it.
-- **Metronome:** the desktop's pendulum. Drag the stick to set the tempo (silent while held,
+- **Tools:** the Metronome and the Tuner on one page of the rail. Swipe left from the Metronome
+  to reach the Tuner, right to come back, or tap their names in the title, which marks the one
+  shown. The pendulum's stick and the tuner's wheel take drags that start on them.
+- **Metronome**, as on the desktop: drag the pendulum's stick to set the tempo (silent while held,
   beating from where it is let go), tap it to stop; 30 to 250 a minute, beats per bar, accent,
-  tap tempo. It is the same metronome as the bottom bar's, where a small pendulum swings while
-  it ticks, on whatever page.
-- **Tuner:** listening, as the desktop's: the YIN pitch tracker (euterpes/dsp/pitch.py, in
-  Kotlin in `Listening.kt`) finds the note played and the needle shows its cents, against the
-  nearest note or the chosen one, from 40 to 4300 Hz; and the reference tone, held or struck, for
-  each instrument's
-  strings or any note, with A4 from 400 to 480 Hz. Android asks for the microphone the first
-  time; nothing heard is kept.
+  tap tempo, and a count-in of up to four bars before the score. It is the one metronome of the
+  bottom bar: while the score plays it clicks with the score's beats (wood blocks written into the
+  MIDI file that is played), and otherwise it ticks on its own.
+- **Tuner**, as on the desktop: the wheel of notes, turned by dragging it, tapping beside the visor
+  or the step buttons, with the cents needle inside and *Listen* in its hub; *Set as goal note*;
+  A4 from 400 to 480 Hz; the reference tone, held or struck, for each instrument's strings or any
+  note; and the chart and summary of the session. The YIN pitch tracker
+  (euterpes/dsp/pitch.py, in Kotlin in `Listening.kt`) listens from 40 to 4300 Hz; the core keeps
+  the session. Leaving the tuner stops listening and the tone. Android asks for the microphone the
+  first time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
 - **Options**, a page as on the desktop: the six themes, the picture's delay behind the sound
   (0 to 500 ms: the cursor and every view of the beat wait for the sound, set by ear with the
   metronome ticking), Donate, and what the program is.
 - **Views of the beat**, as on the desktop: besides the pendulum, a bar of beats, a swinging
-  ball and a circle (Metronome page, *View*); a tap on them starts and stops the metronome.
+  ball and a circle (Metronome, *View*); a tap on them starts and stops the metronome.
 - **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by
   `tools/make_icon.py`: the launcher masks it to its own shape, and themed icons tint the lyre.
 - **Phones** (portrait first; one app, which takes the phone's layout on a screen narrower than
   600 dp or lower than 480 dp, and switches at once when a tablet turns or a phone unfolds):
-  Write, Practice, Composition, Library and Options (≡) along the bottom, the Tuner and the
-  Metronome opening from the bar of controls; a slim top bar with the page's name (the
-  score's title on Write), Edit, Undo, Redo, the text and the file commands;
+  Write, Practice, Tools, Library and Options (≡) along the bottom, with shortcuts to the Tuner
+  and the Metronome in the bar of controls; a slim top bar with the page's name (the score's title
+  on Write, with Edit, Undo, Redo, the text and the file commands; on Tools the two names to
+  switch between);
   the ribbon's tabs along the foot of Write, each opening its groups in a panel over the bar,
   the score still in sight to tap notes in; the text in place of the score; and the score
   engraved on paper 100 mm wide, so the staff keeps a readable size and the music reflows to
   the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo (its menu holds
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
-  under the tree; the Metronome's and Tuner's controls wrap.
+  under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
-Not yet on Android: lyrics, chord symbols, titles and instruments from the ribbon, the bar tools,
-dragging notes, choosing several notes at once, Practice, Composition, the desktop's
-soundfonts (playback uses Android's General MIDI synthesiser), MP3, the tuner's
-chart and session summary, import, library search, scroll and follow modes, translations, and a
-phone on its side laid out for landscape.
+Not yet on Android: lyrics, chord symbols and titles from the ribbon, extracting parts, naming,
+ordering and removing staves, range checks, transposing, the bar tools, dragging notes, choosing
+several notes at once, Practice, the desktop's soundfonts (playback uses Android's General MIDI
+synthesiser, and the tuner's tone is the plain one), note naming systems, MP3, import, library
+search, scroll and follow modes, translations, and a phone on its side laid out for landscape.
 
 ## Building
 
@@ -103,7 +112,8 @@ The Gradle project lives in `android/`.
 | Android paths (`IS_ANDROID`, the app's private folder) | `euterpes/paths.py` |
 | The window: rail, bottom bar, Options; which layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | A phone's window: top bar, pages along the bottom, controls | `Phone.kt` |
-| Pages | `WritePage.kt`, `LibraryPage.kt`, `MetronomePage.kt`, `TunerPage.kt` |
+| Pages | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
+| Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |
 | The score's drawing and the cursor | `ScoreView.kt`, `Engraving.kt` |
 | State and calls to Python | `AppState.kt`, `Python.kt` |
 | Sound: playback, clicks, the tone | `Player.kt`, `Sound.kt` |

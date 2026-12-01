@@ -26,7 +26,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
-from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, spellings
+from euterpes.core.tuning import IN_TUNE_CENTS, TunerReading, plain_first
 from euterpes.i18n import _
 from euterpes.ui import icons, names, theme
 
@@ -61,8 +61,7 @@ KEYS = {
 
 def spelled(midi: int) -> list[str]:
     """A note's names with their octaves, as chosen in Options, the plain name first."""
-    ordered = sorted(spellings(midi), key=lambda item: len(item[0]) > 1)
-    return [names.display(f"{name}{octave}") for name, octave in ordered]
+    return [names.display(f"{name}{octave}") for name, octave in plain_first(midi)]
 
 
 def label(midi: int) -> str:

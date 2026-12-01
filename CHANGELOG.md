@@ -10,11 +10,17 @@ All notable changes to Euterpes are documented here. The format follows
 
 - **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as
   the desktop's.
+- **Android:** the Metronome and the Tuner share a Tools page, switched by a swipe or its title.
+- **Android:** the Composition page is gone; an Instruments tab on Write adds instruments and
+  changes them.
+- **Android:** the Tuner is the desktop's, with its note wheel, goal note, and the chart and summary
+  of the session. The Metronome clicks with the score while it plays, and has a count-in.
 
 ### Fixed
 
 - **Android:** Legato and Emoji work; hairpins, octave signs and repeats with two endings take a
   first and a last note; the unfinished Scribble tile is gone.
+- **Android:** instrument names are no longer cut off at the edge of a phone's page.
 
 ## [0.9.0] - 2026-12-01
 

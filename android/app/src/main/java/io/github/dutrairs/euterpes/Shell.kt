@@ -47,9 +47,7 @@ import androidx.compose.ui.unit.sp
 val RailPages = listOf(
     Triple(Page.WRITE, "write", R.string.page_write),
     Triple(Page.PRACTICE, "piano", R.string.page_practice),
-    Triple(Page.TUNER, "fork", R.string.page_tuner),
-    Triple(Page.METRONOME, "metronome", R.string.page_metronome),
-    Triple(Page.COMPOSITION, "composition", R.string.page_composition),
+    Triple(Page.TOOLS, "tools", R.string.page_tools),
     Triple(Page.LIBRARY, "library", R.string.page_library),
 )
 
@@ -79,9 +77,7 @@ fun CurrentPage(state: AppState) {
         else -> when (state.page) {
             Page.WRITE -> WritePage(state)
             Page.PRACTICE -> LaterPage(R.string.page_practice, R.string.practice_later)
-            Page.TUNER -> TunerPage(state)
-            Page.METRONOME -> MetronomePage(state)
-            Page.COMPOSITION -> LaterPage(R.string.page_composition, R.string.composition_later)
+            Page.TOOLS -> ToolsPage(state)
             Page.LIBRARY -> LibraryPage(state)
             Page.OPTIONS -> OptionsPage(state)
         }

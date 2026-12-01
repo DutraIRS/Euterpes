@@ -1,32 +1,34 @@
 package io.github.dutrairs.euterpes
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** The instruments the tuner knows, as the desktop lists them: "Any note" first. */
 private val Instruments = listOf(
@@ -39,146 +41,181 @@ private val Instruments = listOf(
     "cello" to R.string.cello,
 )
 
+/** Wide enough for the step buttons to stand at the dial's sides, as on the desktop. */
+private val SIDES_FROM = 640.dp
+
 /**
- * The Tuner page, as on the desktop: the gauge, Listen and the tuning of A4, then the tone to tune
- * by (an instrument's strings or any note), held or struck. Listening, the note heard and its
- * cents show in large type under the gauge; otherwise the note the tone sounds.
+ * The Tuner, as on the desktop, in three cards: the dial with its step buttons, the goal note and
+ * A4; the reference tone and what is being tuned; and how the tuning went over the session.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TunerPage(state: AppState) {
-    val palette = colours
-    val chosen = state.strings[state.instrument]?.firstOrNull { it.midi == state.toneMidi }
-    val rows = Arrangement.spacedBy(8.dp)
-    Column(Modifier.fillMaxSize().pagePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PageTitle(stringResource(R.string.tuner), Modifier.fillMaxWidth())
-        Gauge(state, Modifier.weight(1f).fillMaxWidth())
-        val heard = state.heard
-        if (state.listening) {
-            Text(
-                heard?.let { "${it.name}${it.octave}" } ?: "–",
-                color = if (heard == null) palette.textMuted else palette.text,
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                heard?.let { stringResource(R.string.cents_hz, state.needle, it.frequency) } ?: " ",
-                color = if (inTune(state.needle.toDouble())) palette.success else palette.accent,
-                fontSize = 15.sp,
-            )
-        } else {
-            Text(
-                chosen?.let { "${it.name}${it.octave}" } ?: noteName(state.toneMidi),
-                color = palette.text,
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(stringResource(R.string.hz, state.frequency(state.toneMidi)), color = palette.textSecondary, fontSize = 15.sp)
-        }
-        Spacer(Modifier.height(18.dp))
-        // Each row of controls wraps on a phone.
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalArrangement = rows,
-        ) {
-            PushButton(
-                stringResource(if (state.listening) R.string.stop_listening else R.string.listen),
-                state::toggleListening,
-                tone = Tone.ACCENT,
-            )
-            Text(stringResource(R.string.a4), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
-            Stepper(
-                stringResource(R.string.hz, state.reference),
-                { state.changeReference(state.reference - 1f) },
-                { state.changeReference(state.reference + 1f) },
-                stringResource(R.string.slower),
-                stringResource(R.string.faster),
-                width = 90.dp,
-            )
-        }
-        CheckRow(stringResource(R.string.compare_chosen), state.compareChosen, state::changeCompareChosen)
-        Spacer(Modifier.height(4.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalArrangement = rows,
-        ) {
-            Text(stringResource(R.string.tone), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
-            Choice(
-                Instruments.map { stringResource(it.second) },
-                Instruments.indexOfFirst { it.first == state.instrument }.coerceAtLeast(0),
-                { state.chooseInstrument(Instruments[it].first) },
-            )
-            val strings = state.strings[state.instrument]
-            if (strings.isNullOrEmpty()) {
-                Stepper(
-                    noteName(state.toneMidi),
-                    { state.chooseTone(state.toneMidi - 1) },
-                    { state.chooseTone(state.toneMidi + 1) },
-                    stringResource(R.string.slower),
-                    stringResource(R.string.faster),
-                )
-            } else {
-                for (string in strings) {
-                    PushButton("${string.name}${string.octave}", { state.chooseTone(string.midi) }, checked = string.midi == state.toneMidi)
-                }
-            }
-            PushButton(
-                stringResource(if (state.toneOn) R.string.stop_tone else R.string.play_tone),
-                state::toggleTone,
-                tone = Tone.GO,
-            )
-            PushButton(stringResource(R.string.strike), state::strike)
-        }
-        Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.tuner_hint), color = palette.textMuted, fontSize = 13.sp)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).pagePadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        DialCard(state)
+        ToneCard(state)
+        ChartCard(state)
+        Text(
+            stringResource(R.string.tuner_private),
+            color = colours.textMuted,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-private val Names = listOf("C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")
-
-/** A MIDI note's name with its octave, such as A4. */
-private fun noteName(midi: Int) = "${Names[midi % 12]}${midi / 12 - 1}"
-
-/**
- * The gauge, as the desktop's: ticks from −50 to +50 cents, the in-tune mark at the top, and the
- * needle leaning as far as the note heard is off, green when in tune; upright and grey at rest.
- */
+/** A card of the page: a bordered surface, no wider than reads comfortably. */
 @Composable
-private fun Gauge(state: AppState, modifier: Modifier) {
+private fun Card(content: @Composable ColumnScope.() -> Unit) {
     val palette = colours
-    val labels = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = android.graphics.Paint.Align.CENTER
-        color = palette.textSecondary.toArgb()
+    val round = RoundedCornerShape(8.dp)
+    Column(
+        Modifier
+            .widthIn(max = 1040.dp)
+            .fillMaxWidth()
+            .clip(round)
+            .background(palette.surface)
+            .border(1.dp, palette.border, round)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DialCard(state: AppState) {
+    val palette = colours
+    val listen = stringResource(if (state.listening) R.string.stop_listening else R.string.listen)
+    val down = listOf(-12 to stringResource(R.string.octave_down_step), -1 to stringResource(R.string.semitone_down))
+    val up = listOf(1 to stringResource(R.string.semitone_up), 12 to stringResource(R.string.octave_up_step))
+
+    @Composable
+    fun steps(pair: List<Pair<Int, String>>) {
+        for ((semitones, name) in pair) {
+            StepButton(semitones, name) { state.chooseTone(state.toneMidi + semitones) }
+        }
     }
-    Canvas(modifier.padding(vertical = 12.dp)) {
-        // As the desktop draws it: an arc of ticks above a pivot, the in-tune band at the top.
-        val radius = min(size.width * 0.38f, size.height * 0.62f)
-        val centre = Offset(size.width / 2, size.height * 0.12f + radius)
-        fun at(degrees: Double, share: Float) = Offset(
-            centre.x + radius * share * sin(Math.toRadians(degrees)).toFloat(),
-            centre.y - radius * share * cos(Math.toRadians(degrees)).toFloat(),
+
+    Card {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (maxWidth >= SIDES_FROM) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    steps(down)
+                    TunerDial(state, listen, Modifier.weight(1f), 340.dp)
+                    steps(up)
+                }
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TunerDial(state, listen, Modifier.fillMaxWidth(), 300.dp)
+                    Row(
+                        Modifier.padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) { steps(down + up) }
+                }
+            }
+        }
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(Modifier.align(Alignment.CenterVertically)) {
+                CheckRow(stringResource(R.string.goal_note), state.compareChosen, state::changeCompareChosen)
+            }
+            Row(
+                Modifier.align(Alignment.CenterVertically),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.a4), color = palette.text, fontSize = 14.sp)
+                Stepper(
+                    stringResource(R.string.hz, state.reference),
+                    { state.changeReference(state.reference.roundToInt() - 1f) },
+                    { state.changeReference(state.reference.roundToInt() + 1f) },
+                    stringResource(R.string.a4_lower),
+                    stringResource(R.string.a4_higher),
+                    width = 80.dp,
+                )
+            }
+        }
+    }
+}
+
+/** The reference tone: what is being tuned, its strings, and the tone held or struck. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ToneCard(state: AppState) {
+    val palette = colours
+    Card {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.tuning_for), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
+            Choice(
+                Instruments.map { stringResource(it.second) },
+                max(Instruments.indexOfFirst { it.first == state.instrument }, 0),
+                { state.chooseInstrument(Instruments[it].first) },
+            )
+            for (string in state.strings[state.instrument].orEmpty()) {
+                PushButton(
+                    state.noteNames.getOrNull(string.midi)?.firstOrNull() ?: "${string.name}${string.octave}",
+                    { state.chooseTone(string.midi) },
+                    checked = string.midi == state.toneMidi,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PushButton(
+                stringResource(if (state.toneOn) R.string.stop_tone else R.string.long_tone),
+                state::toggleTone,
+                Modifier.widthIn(min = 130.dp),
+                tone = Tone.GO,
+            )
+            PushButton(stringResource(R.string.strike), state::strike, Modifier.widthIn(min = 130.dp))
+        }
+    }
+}
+
+/** How the tuning went over this session. Nothing of it is kept once the app closes. */
+@Composable
+private fun ChartCard(state: AppState) {
+    val palette = colours
+    Card {
+        Text(
+            stringResource(R.string.tuning_evolution),
+            color = palette.text,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
         )
-        for (step in -5..5) {
-            if (step == 0) continue
-            val degrees = step * 10.0
-            drawLine(palette.textSecondary, at(degrees, 0.78f), at(degrees, 1f), 1.5.dp.toPx())
+        TuningChart(state.chart, Modifier.fillMaxWidth().height(170.dp))
+        val session = state.session ?: return@Card
+        val summary = session.summary
+        val drift = when {
+            summary.trend < 0 -> stringResource(R.string.going_flat, -summary.drift)
+            summary.trend > 0 -> stringResource(R.string.going_sharp, summary.drift)
+            else -> stringResource(R.string.steady)
         }
-        val top = at(0.0, 1f)
-        drawRect(palette.success, Offset(top.x - radius * 0.11f, top.y - radius * 0.02f), Size(radius * 0.22f, radius * 0.08f))
-        // Read while drawing: the needle repaints with each reading and nothing else does.
-        val heard = state.heard
-        val lean = if (heard == null) 0.0 else state.needle.toDouble().coerceIn(-50.0, 50.0)
-        val needle = when {
-            heard == null -> palette.textMuted
-            inTune(state.needle.toDouble()) -> palette.success
-            else -> palette.accent
-        }
-        drawLine(needle, centre, at(lean, 0.92f), 3.dp.toPx(), StrokeCap.Round)
-        drawCircle(needle, 5.dp.toPx(), centre)
-        labels.textSize = 15.sp.toPx()
-        val left = at(-58.0, 1.08f)
-        val right = at(58.0, 1.08f)
-        drawContext.canvas.nativeCanvas.drawText("−50", left.x, left.y, labels)
-        drawContext.canvas.nativeCanvas.drawText("+50", right.x, right.y, labels)
+        Text(
+            stringResource(
+                R.string.session_text,
+                stringResource(if (session.last) R.string.last_session else R.string.this_session),
+                max(summary.minutes, 0.1),
+                (summary.share * 100).roundToInt(),
+                drift,
+            ),
+            color = palette.textSecondary,
+            fontSize = 14.sp,
+            textAlign = TextAlign.Center,
+        )
     }
 }

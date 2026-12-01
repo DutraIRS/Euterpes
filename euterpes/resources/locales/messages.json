@@ -3554,7 +3554,7 @@
  "Note wheel": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_dial.py:193"
+   "euterpes/ui/tuner_dial.py:192"
   ]
  },
  "Notes on ledger lines: {errors} of {notes} went wrong. Learn where they lie, one at a time.": {
@@ -6384,7 +6384,7 @@
  "Turn the wheel with the mouse, the arrow keys or the buttons": {
   "plural": null,
   "where": [
-   "euterpes/ui/tuner_dial.py:194"
+   "euterpes/ui/tuner_dial.py:193"
   ]
  },
  "Twinkling stars": {

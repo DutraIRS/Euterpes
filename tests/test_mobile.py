@@ -351,3 +351,52 @@ def test_svg_musicxml_and_the_notes_to_render(home):
     notes = json.loads(mobile.performance_notes())
     assert notes and all(row[0] < row[1] and 0 < row[3] <= 127 for row in notes)
     assert [row[0] for row in notes] == sorted(row[0] for row in notes)
+
+
+def test_the_metronome_and_count_in_are_written_into_the_midi(tmp_path):
+    mobile.open_text("{ \\time 3/4 \\tempo 4 = 60 c'2. d'2. }")
+    plain = json.loads(mobile.write_midi_file(str(tmp_path / "plain.mid")))
+    assert plain["lead"] == 0 and plain["clicks"] == []
+
+    ticking = json.loads(mobile.write_midi_file(str(tmp_path / "click.mid"), 100, True))
+    assert [row[0] for row in ticking["clicks"]] == [0, 1, 2, 3, 4, 5]
+    assert [row[2] for row in ticking["clicks"][:4]] == [1, 2, 3, 1]
+
+    counted = json.loads(mobile.write_midi_file(str(tmp_path / "in.mid"), 200, False, 1))
+    assert counted["lead"] == 1.5 and counted["seconds"] == 3
+    assert [row[0] for row in counted["clicks"]] == [0, 0.5, 1]
+    assert b"\x99\x4c" in (tmp_path / "in.mid").read_bytes()  # a wood block, channel 10
+
+
+def test_instruments_are_added_and_changed():
+    mobile.open_text("\\new Staff { c'1 }")
+    assert "Flute" in json.loads(mobile.instruments())["instruments"]
+
+    added = json.loads(mobile.add_instrument("Flute"))
+    assert added["changed"] and "Flute" in added["text"]
+    assert len(json.loads(mobile.instruments())["staves"]) == 2
+
+    assert json.loads(mobile.change_instrument(0, "Cello"))["changed"]
+    assert json.loads(mobile.instruments())["staves"][0]["instrument"] == "Cello"
+
+
+def test_a_tuning_session_is_charted_and_summed_up():
+    mobile.tuning_end()
+    shown = json.loads(mobile.tuning_add(json.dumps([[0, 2], [30, -2], [60, -20]])))
+    assert len(shown["readings"]) == 3
+    assert shown["summary"]["trend"] == -1
+    assert json.loads(mobile.tuning_end())["minutes"] == 1
+    assert json.loads(mobile.tuning_end()) is None
+
+
+def test_note_names_put_the_plain_spelling_first():
+    names = json.loads(mobile.note_names())
+    assert names[60] == ["C4", "B\u266f3"] and len(names) == 128
+
+
+def test_instrument_names_stay_on_a_narrow_sheet():
+    mobile.open_text(r'\new Staff \with { instrumentName = "Double Bass" } { c1 }')
+    items = json.loads(mobile.engrave(100.0, 170.0, 6.0))["pages"][0]["items"]
+    name = next(item for item in items if item[0] == "t" and "Bass" in item[3])
+    assert name[5] == "r"  # set right: its words end at x and begin their width before it
+    assert name[1] - len("Double Bass") * 0.45 * 1.7 > 0

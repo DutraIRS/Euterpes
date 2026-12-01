@@ -39,18 +39,28 @@ from euterpes.core.engraving import (
 from euterpes.core.engraving.pages import page_breaks, page_top
 from euterpes.core.engraving.svg import write_svg
 from euterpes.core.exporters import write_musicxml
+from euterpes.core.instruments import INSTRUMENTS, by_name
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, slugify
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.lilypond.commands import run, run_between, two_ended
+from euterpes.core.lilypond.editing import insert_staff, note_language, staff_text
+from euterpes.core.lilypond.instrument_edits import assign_instrument
 from euterpes.core.lilypond.note_edits import Clip, EditError
-from euterpes.core.metronome import TapTempo, marking
+from euterpes.core.metronome import TapTempo, clicks, marking
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score, Section
 from euterpes.core.playback import PlayedNote, performance
 from euterpes.core.symbols import GROUPS, KEYS
 from euterpes.core.timing import Timeline
-from euterpes.core.tuning import STRINGS, frequency_of, note_name
+from euterpes.core.tuning import (
+    STRINGS,
+    SessionSummary,
+    TuningLog,
+    frequency_of,
+    note_name,
+    plain_first,
+)
 from euterpes.paths import default_library_dir, resource_path, set_android_home
 from euterpes.services.library import Library
 
@@ -91,6 +101,7 @@ _own: str | None = None
 """The slug of the library piece that is open, which Save writes back to; None for a new score,
 which is saved as a new piece under a title."""
 _taps = TapTempo()
+_tuning = TuningLog()
 _clips: list[Clip] = []
 """What Copy last kept, to paste."""
 
@@ -301,7 +312,9 @@ def engrave(
     )
     layout = layout_score(opened.score, options)
     left = min((system.left for system in layout.systems), default=0.0)
-    sheets = Sheets(page_breaks(layout, height - 2 * margin), margin - left, margin)
+    # Instrument names hang into the margin; a phone's narrow one cannot hold them, and they
+    # keep to the sheet.
+    sheets = Sheets(page_breaks(layout, height - 2 * margin), max(margin - left, 0.5), margin)
     placed = [
         _page(layout, systems, number, sheets, opened.folder)
         for number, systems in enumerate(sheets.pages)
@@ -477,27 +490,95 @@ def edit_span(command: str, first: int, last: int) -> str:
     return edit(command, json.dumps(run_between(_current().score, first, last)))
 
 
+# Instruments --------------------------------------------------------------------------------
+
+
+def instruments() -> str:
+    """The instruments a staff can be given, and the staves of the score shown, as JSON."""
+    staves = [
+        {
+            "number": staff.number,
+            "label": staff.instrument or staff.name or f"Staff {staff.number + 1}",
+            "instrument": staff.instrument,
+        }
+        for staff in _current().score.staves
+    ]
+    return json.dumps(
+        {"instruments": [item.name for item in INSTRUMENTS], "staves": staves}, ensure_ascii=False
+    )
+
+
+def add_instrument(name: str) -> str:
+    """Add a staff for an instrument beside the score's staves, as :func:`edit` tells it."""
+    opened = _current()
+    staff = staff_text(by_name(name), opened.score, note_language(opened.text))
+    text = insert_staff(opened.text, staff).apply(opened.text)
+    return _edited(opened, text, f"Added a staff for {name}")
+
+
+def change_instrument(staff: int, name: str) -> str:
+    """Make a staff played by an instrument (name, sound, clef, transposition), as :func:`edit`."""
+    opened = _current()
+    change = assign_instrument(opened.text, staff, len(opened.score.staves), by_name(name))
+    if change is None:
+        refusal = "That staff's instrument cannot be changed safely in this text."
+        return _edited(opened, opened.text, refusal)
+    return _edited(opened, change.apply(opened.text), f"The staff now plays the {name}.")
+
+
+def _edited(opened: _Open, text: str, message: str) -> str:
+    """Show a changed text, with nothing chosen, and say what was done."""
+    shown = json.loads(set_text(text))
+    shown.update(chosen=[], message=message, changed=text != opened.text)
+    return json.dumps(shown, ensure_ascii=False)
+
+
 # Playback -----------------------------------------------------------------------------------
 
 
-def write_midi_file(path: str, percent: int = 100) -> str:
+def write_midi_file(
+    path: str, percent: int = 100, metronome: bool = False, count_in: int = 0
+) -> str:
     """Write the score shown as a MIDI file to play, at a tempo in per cent of the written one.
 
-    Returns JSON with the length of the performance at that tempo, in seconds.
+    ``metronome`` writes a click on every beat of the score; ``count_in`` bars of clicks come
+    before the music (with or without the metronome, as on the desktop).
+
+    Returns JSON with the length of the performance at that tempo, in seconds; ``lead``, the
+    seconds of count-in at the start of the file; and the ``clicks`` heard, each as
+    ``[seconds of the file, accented, beat of its bar]``.
     """
     opened = _current()
     stretch = 100.0 / percent
     notes = performance(opened.score, opened.timeline)
+    heard = [
+        click
+        for click in clicks(opened.score, opened.timeline, count_in)
+        if metronome or click.time < 0
+    ]
+    lead = max([0.0, *(-click.time for click in heard)])
+    knocks = [((click.time + lead) * stretch, click.accent, click.beat) for click in heard]
     with Path(path).open("wb") as target:
-        if percent == 100:
+        if percent == 100 and not heard:
             write_midi(notes, target, score=opened.score)
-        else:  # stretched in time, with no tempo marks of its own to contradict it
-            write_midi([_stretched(item, stretch) for item in notes], target)
-    return json.dumps({"seconds": round(opened.timeline.duration * stretch, _DIGITS)})
+        else:  # moved in time, with no tempo marks of its own to contradict it
+            write_midi(
+                [_moved(item, lead, stretch) for item in notes],
+                target,
+                clicks=[(at, accent) for at, accent, _beat in knocks],
+            )
+    return json.dumps(
+        {
+            "seconds": round(opened.timeline.duration * stretch, _DIGITS),
+            "lead": round(lead * stretch, _DIGITS),
+            "clicks": [[_r(at), accent, beat] for at, accent, beat in knocks],
+        }
+    )
 
 
-def _stretched(played: PlayedNote, factor: float) -> PlayedNote:
-    return replace(played, start=played.start * factor, end=played.end * factor)
+def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:
+    start, end = (played.start + lead) * factor, (played.end + lead) * factor
+    return replace(played, start=start, end=end)
 
 
 # Export -------------------------------------------------------------------------------------
@@ -679,6 +760,49 @@ def tuner_strings(reference: float = 440.0) -> str:
 def note(midi: int, reference: float = 440.0) -> str:
     """A note's name, octave and frequency at a tuning of A4, as JSON."""
     return json.dumps(_note(midi, reference), ensure_ascii=False)
+
+
+def note_names() -> str:
+    """Every MIDI note's names with their octaves, the one without an accidental first."""
+    return json.dumps(
+        [[f"{name}{octave}" for name, octave in plain_first(midi)] for midi in range(128)],
+        ensure_ascii=False,
+    )
+
+
+def tuning_add(readings: str, unfolded: bool = False) -> str:
+    """Add readings (JSON rows ``[seconds, cents]``) to the tuning session.
+
+    ``unfolded`` says the cents are the distance to a goal note. Returns the session's chart as
+    JSON: ``slice`` (seconds a point stands for), ``readings`` and the ``summary`` or null.
+    """
+    for seconds, cents in json.loads(readings):
+        _tuning.add(float(seconds), float(cents), unfolded=unfolded)
+    return json.dumps(
+        {
+            "slice": _tuning.slice_seconds,
+            "readings": [[_r(at), _r(cents)] for at, cents in _tuning.readings],
+            "summary": _summary(_tuning.summary()),
+        }
+    )
+
+
+def tuning_end() -> str:
+    """End the tuning session: its summary as JSON (or null), and start afresh."""
+    summary = _tuning.summary()
+    _tuning.clear()
+    return json.dumps(_summary(summary))
+
+
+def _summary(summary: SessionSummary | None) -> dict[str, Any] | None:
+    if summary is None:
+        return None
+    return {
+        "minutes": _r(summary.minutes),
+        "share": _r(summary.in_tune_share),
+        "drift": _r(summary.drift_per_minute),
+        "trend": summary.trend,
+    }
 
 
 def _note(midi: int, reference: float) -> dict[str, Any]:
