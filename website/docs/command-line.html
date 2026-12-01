@@ -18,7 +18,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <h2 id="commands">Commands</h2>
 <ul>
 <li>
-<p><strong>check</strong> reads each score and lists what it could not understand, with line and column.
+<p><strong>check</strong> reads each score and lists what it could not understand, with line and column. With <code>--left-out</code> it also lists, as notes that do not make the check fail, the settings and commands the text keeps but the score neither shows nor plays.
 Things the reader keeps but does not draw are not problems. A command it does not know is a
 warning, unless the file <code>\include</code>s another that could define it.</p>
 </li>

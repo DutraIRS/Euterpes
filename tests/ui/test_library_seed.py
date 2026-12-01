@@ -15,7 +15,7 @@ A_SHORT_LY = """\\version "2.24.0"
 
 def test_the_bundled_manifest_lists_the_pieces_euterpes_ships():
     pieces = library_seed.seed_pieces()
-    assert len(pieces) == 8
+    assert len(pieces) == 10
     composers = {piece.composer for piece in pieces}
     assert "Frédéric Chopin" in composers
     assert "Johann Sebastian Bach" in composers

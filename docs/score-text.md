@@ -20,7 +20,7 @@ The bundled `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.l
 
 ## What is understood
 
-Euterpes reads the common part of LilyPond, including the eight pieces of the library:
+Euterpes reads the common part of LilyPond, including the ten pieces of the library:
 
 - relative and absolute pitches, in any of LilyPond's note-name languages (also chosen with `\include "english.ly"`),
 - chords, ties, slurs, tuplets (also `\scaleDurations`), grace notes, and several voices and staves (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),

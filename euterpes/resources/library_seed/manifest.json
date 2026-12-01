@@ -126,5 +126,37 @@
     ],
     "source": "Mutopia Project, after Bosworth & Co., 1896",
     "licence": "Creative Commons Attribution-ShareAlike 4.0"
+  },
+  {
+    "slug": "beethoven-symphony-no-5-i-allegro-con-brio",
+    "title": "Symphony No. 5, I. Allegro con brio (opening)",
+    "composer": "Ludwig van Beethoven",
+    "catalogue": "Op. 67",
+    "year": "1808",
+    "era": "Classical",
+    "author": "beethoven",
+    "character": [
+      "Classical",
+      "dramatic",
+      "orchestral"
+    ],
+    "source": "A public-domain printed full score, three pages, read by Euterpes' PDF import",
+    "licence": "Public domain"
+  },
+  {
+    "slug": "rachmaninoff-piano-concerto-no-2-i-moderato",
+    "title": "Piano Concerto No. 2, I. Moderato (opening)",
+    "composer": "Sergei Rachmaninoff",
+    "catalogue": "Op. 18",
+    "year": "1901",
+    "era": "Romantic",
+    "author": "rachmaninoff",
+    "character": [
+      "Romantic",
+      "dramatic",
+      "orchestral"
+    ],
+    "source": "A public-domain printed full score, seven pages, read by Euterpes' PDF import",
+    "licence": "Public domain"
   }
 ]

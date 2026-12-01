@@ -8,7 +8,7 @@ The library is a folder where Euterpes keeps your pieces together, the way Calib
 
 The Windows installer asks on its *Library* page; the suggestion is *Documents\Euterpes\Library*, or the folder you used before. Choose any folder. Installing again keeps the library where it is and adds nothing to it. With the portable zip and on Linux, where no installer asks, Euterpes asks **Where should it live?** the first time instead. You can change it later with **Change library location…** on the Library page; **Choose a library…** appears when there is none yet.
 
-A fresh library is filled with eight pieces to try, sorted into folders by era, then by author (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
+A fresh library is filled with ten pieces to try, sorted into folders by era, then by author (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
 - Seikilos, *The Epitaph of Seikilos*, under *Antiquity* (the score Euterpes opens with, with its drawing of Seikilos)
 - Bach, *Polonaise in F major*
@@ -18,6 +18,7 @@ A fresh library is filled with eight pieces to try, sorted into folders by era, 
 - Chopin, *Nocturne op. 9 no. 2*
 - Debussy, *Clair de lune*
 - Rachmaninoff, *Prelude op. 3 no. 2*
+- Beethoven, *Symphony no. 5, I. Allegro con brio*, the opening, and Rachmaninoff, *Piano Concerto no. 2, I. Moderato*, the opening: full scores of twelve and seventeen staves, with transposing instruments, to try layout and playback on an orchestra. They were read from printed scores by the PDF import and tidied by hand, so a note here and there may differ from the page; the scan of each stands beside it.
 
 Setting up and rendering the audio happen in the background, and the page says so while they do.
 
