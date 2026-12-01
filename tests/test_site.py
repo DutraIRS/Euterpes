@@ -156,7 +156,7 @@ def test_titles_languages_and_skip_links(site):
         assert html_tag.get("lang"), page
         skip = [a for t, a in parsed.attrs if t == "a" and a.get("class") == "skip"]
         assert skip and skip[0]["href"].lstrip("#") in parsed.ids, page
-    portuguese = parse(site / "pt-br" / "index.html")  # the one translation shipped for now
+    portuguese = parse(site / "pt-br" / "index.html")
     assert next(a for t, a in portuguese.attrs if t == "html").get("lang") == "pt-BR"
     assert not (site / "ar").exists()
 

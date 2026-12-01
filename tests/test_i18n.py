@@ -59,7 +59,16 @@ def test_a_system_gets_its_language_when_there_is_a_catalogue_and_else_english()
 
 @pytest.mark.parametrize(
     ("language", "counts", "forms"),
-    [("en", (0, 1, 2), (1, 0, 1)), ("pt_BR", (0, 1, 2), (0, 0, 1)), ("fr", (0, 1, 2), (0, 0, 1))],
+    [
+        ("en", (0, 1, 2), (1, 0, 1)),
+        ("pt_BR", (0, 1, 2), (0, 0, 1)),
+        ("fr", (0, 1, 2), (0, 0, 1)),
+        ("ar", (0, 1, 2, 3, 11, 100), (0, 1, 2, 3, 4, 5)),
+        ("ru", (1, 2, 5, 11, 22), (0, 1, 2, 2, 1)),
+        ("ja", (0, 1, 8), (0, 0, 0)),
+        ("ko", (0, 1, 8), (0, 0, 0)),
+        ("zh_CN", (0, 1, 8), (0, 0, 0)),
+    ],
 )
 def test_plural_rules(language, counts, forms):
     assert tuple(i18n.plural_index(language, n) for n in counts) == forms

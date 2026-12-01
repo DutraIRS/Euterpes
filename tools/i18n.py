@@ -23,7 +23,7 @@ from euterpes.i18n import placeholders, samples  # noqa: E402 - needs the path s
 PACKAGE = ROOT / "euterpes"
 LOCALES = PACKAGE / "resources" / "locales"
 TEMPLATE = LOCALES / "messages.json"
-PLURAL_FORMS: dict[str, int] = {}
+PLURAL_FORMS: dict[str, int] = {"ar": 6, "ja": 1, "ko": 1, "ru": 3, "zh_CN": 1}
 """Languages whose number of plural forms is not two."""
 
 

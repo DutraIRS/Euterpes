@@ -30,11 +30,14 @@ log = logging.getLogger(__name__)
 
 LANGUAGES: dict[str, str] = {
     "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "it": "Italiano",
     "pt_BR": "Português (Brasil)",
 }
 """The languages the interface has a catalogue for, by their own names. English needs none."""
 
-RIGHT_TO_LEFT: frozenset[str] = frozenset()
+RIGHT_TO_LEFT: frozenset[str] = frozenset({"ar"})
 """The languages written from right to left."""
 
 SYSTEM = "system"
@@ -66,9 +69,35 @@ def n_(singular: str, plural: str, n: int) -> str:
 def plural_index(language: str, n: int) -> int:
     """Which plural form ``n`` takes in a language, by the CLDR rules."""
     n = abs(int(n))
+    if language in ("ja", "ko", "zh_CN"):
+        return 0
+    if language == "ar":
+        return _plural_ar(n)
+    if language == "ru":
+        return _plural_ru(n)
     if language in ("fr", "pt_BR"):
         return 0 if n in (0, 1) else 1
     return 0 if n == 1 else 1
+
+
+def _plural_ar(n: int) -> int:
+    """The six plural categories for Arabic."""
+    if n < 3:
+        return n
+    mod100 = n % 100
+    if 3 <= mod100 <= 10:
+        return 3
+    return 4 if 11 <= mod100 <= 99 else 5
+
+
+def _plural_ru(n: int) -> int:
+    """The three plural categories for Russian."""
+    mod10, mod100 = n % 10, n % 100
+    if mod10 == 1 and mod100 != 11:
+        return 0
+    if 2 <= mod10 <= 4 and not 12 <= mod100 <= 14:
+        return 1
+    return 2
 
 
 def language() -> str:

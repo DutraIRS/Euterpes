@@ -61,8 +61,7 @@ CSP = (
 
 # Every translation the site could have: folder -> (native name, HTML language, right-to-left,
 # browser language prefixes that redirect to it, locale code of docs/locales and
-# tools/site_locales). Only the ones in SHIPPED_LANGS are built: English and Portuguese, for
-# now (ROADMAP, Translations and docs). Add a folder back to SHIPPED_LANGS when its docs are done.
+# tools/site_locales).
 ALL_LANGS = {
     "ar": ("العربية", "ar", True, ["ar"], "ar"),
     "de": ("Deutsch", "de", False, ["de"], "de"),
@@ -75,7 +74,7 @@ ALL_LANGS = {
     "ru": ("Русский", "ru", False, ["ru"], "ru"),
     "zh-cn": ("简体中文", "zh-CN", False, ["zh"], "zh_CN"),
 }
-SHIPPED_LANGS = ("pt-br",)
+SHIPPED_LANGS = ("it", "pt-br")
 LANGS = {folder: ALL_LANGS[folder] for folder in SHIPPED_LANGS}
 GLOBE_ICON = (
     '<svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" '
