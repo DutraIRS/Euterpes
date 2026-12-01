@@ -1,6 +1,7 @@
 package io.github.dutrairs.euterpes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -73,6 +74,7 @@ fun WritePage(state: AppState) {
     }
     Column(Modifier.fillMaxSize()) {
         Ribbon(state)
+        HintLine(state)
         Row(Modifier.weight(1f).fillMaxWidth()) {
             if (state.showText) {
                 TextPanel(state, Modifier.fillMaxHeight().width(380.dp))
@@ -103,6 +105,7 @@ private fun PhoneWritePage(state: AppState) {
         }
         // Out of Edit the score is only read: the tabs go, and the music has the room.
         if (!state.editing) return@Column
+        HintLine(state)
         val open = state.paletteTab
         if (open >= 0) {
             FlowRow(
@@ -312,31 +315,76 @@ private fun WriteTab(state: AppState) {
             }
         }
     }
-    Group(stringResource(R.string.group_clipboard)) {
-        BigButton("paste", stringResource(R.string.paste), { state.command("paste") })
+    SelectionGroup(state)
+}
+
+/**
+ * The selection commands (ADR 9 §3): they act at once on the notes chosen, never arm, and stand
+ * apart from the tools, greyed while nothing is chosen.
+ */
+@Composable
+private fun SelectionGroup(state: AppState) {
+    val some = state.chosen.isNotEmpty()
+    Group(stringResource(R.string.group_selection)) {
         Column {
-            ToolButton("cut", stringResource(R.string.cut), { state.command("cut") }, label = stringResource(R.string.cut))
-            ToolButton("copy", stringResource(R.string.copy), { state.command("copy") }, label = stringResource(R.string.copy))
-            ToolButton("copy", stringResource(R.string.duplicate), { state.command("duplicate") }, label = stringResource(R.string.duplicate))
+            Row {
+                for ((command, label) in listOf("cut" to R.string.cut, "copy" to R.string.copy)) {
+                    SmallTool(stringResource(label), stringResource(label), some) { state.command(command) }
+                }
+                SmallTool(stringResource(R.string.paste), stringResource(R.string.paste), some) { state.command("paste") }
+            }
+            Row {
+                SmallTool(stringResource(R.string.delete), stringResource(R.string.delete), some) { state.command("delete") }
+                SmallTool(stringResource(R.string.duplicate), stringResource(R.string.duplicate), some) {
+                    state.command("duplicate")
+                }
+            }
         }
     }
 }
 
+/** The line that says what is in force: the armed tool and how to put it down (ADR 9 §3). */
+@Composable
+private fun HintLine(state: AppState) {
+    val armed = state.armed
+    if (!state.editing || armed == null) return
+    val palette = colours
+    val symbols = state.palette?.groups.orEmpty().flatMap { it.symbols }
+    // Words, a tempo or a key asked for are armed as "text dolce": named by what was written.
+    val name = symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (") ?: armed
+    val hint = when {
+        state.waiting -> stringResource(R.string.span_last)
+        armed.startsWith("value ") -> stringResource(R.string.armed_value, name)
+        armed.substringBefore(' ') in SPAN_WORDS -> stringResource(R.string.armed_span, name)
+        else -> stringResource(R.string.armed_tool, name)
+    }
+    Row(
+        Modifier.fillMaxWidth().background(palette.accentSubtle).padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(hint, Modifier.weight(1f).padding(vertical = 6.dp), color = palette.text, fontSize = 13.sp)
+        SmallTool(stringResource(R.string.stop_tool), stringResource(R.string.stop_tool)) { state.stopTool() }
+    }
+}
+
+/** The commands whose tools mark a run of notes (euterpes/core/lilypond/commands.py). */
+private val SPAN_WORDS = setOf("hairpin", "legato", "ottava")
+
 /** A small text button of the ribbon, for the tools a palette glyph cannot show. */
 @Composable
-private fun SmallTool(label: String, description: String, onClick: () -> Unit) {
+private fun SmallTool(label: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = colours
     Box(
         Modifier
             .padding(1.dp)
             .clip(RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = description }
             .widthIn(min = 34.dp)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = palette.text, fontSize = 14.sp)
+        Text(label, color = if (enabled) palette.text else palette.textMuted, fontSize = 14.sp)
     }
 }
 
@@ -361,11 +409,18 @@ private fun isMusic(glyph: String) = glyph.isNotEmpty() && glyph.all { it.code i
 @Composable
 private fun SymbolButton(state: AppState, symbol: Symbol) {
     val palette = colours
+    val armed = state.armed
+    // A symbol that asks first arms what was written: it is pressed while that is.
+    val pressed = armed == symbol.command ||
+        (symbol.command in AppState.ASKED && armed != null &&
+            armed.substringBefore(' ') == symbol.command.substringBefore(' '))
     Box(
         Modifier
             .padding(1.dp)
             .size(width = 40.dp, height = 36.dp)
             .clip(RoundedCornerShape(4.dp))
+            .background(if (pressed) palette.accentSubtle else Color.Transparent)
+            .then(if (pressed) Modifier.border(1.dp, palette.accent, RoundedCornerShape(4.dp)) else Modifier)
             .combinedClickable(
                 onClick = { state.command(symbol.command) },
                 onLongClick = { state.flash(symbol.tip) },

@@ -28,7 +28,6 @@
     <string name="change_instrument">Change instrument</string>
     <string name="extract_part">Extract part</string>
     <string name="no_staff">This score has no staff yet</string>
-    <string name="group_clipboard">Clipboard</string>
     <string name="group_words">Words</string>
     <string name="group_history">History</string>
     <string name="group_titles">Titles</string>
@@ -325,14 +324,10 @@
     <string name="something_wrong">Something went wrong: %1$s</string>
 
     <!-- Editing on the staff -->
-    <string name="span_first">Tap the note it starts on, then the one it ends on</string>
     <string name="span_last">Now tap the note it ends on</string>
-    <string name="span_cancelled">Cancelled</string>
     <string name="nothing_written">Nothing was written</string>
-    <string name="choose_first">Tap a note first, then choose what to do with it</string>
     <string name="edit">Edit</string>
-    <string name="edit_first">Turn on Edit, tap a note, then choose what to do with it</string>
-    <string name="editing_on">Editing: tap a note to choose it</string>
+    <string name="editing_on">Editing: pick a tool, then tap where it goes</string>
     <string name="editing_off">Reading: drag to move, pinch or double-tap to zoom</string>
     <string name="group_pitch">Pitch</string>
     <string name="up">Up a step</string>
@@ -352,4 +347,10 @@
     <string name="key_prompt">The key from the selected note on:</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="group_selection">Selection</string>
+    <string name="delete">Delete</string>
+    <string name="stop_tool">Stop</string>
+    <string name="armed_value">%1$s: tap a place to write, or a note to change its length</string>
+    <string name="armed_span">%1$s: tap the note it starts on, then the one it ends on</string>
+    <string name="armed_tool">%1$s: tap notes to apply</string>
 </resources>

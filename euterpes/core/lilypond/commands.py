@@ -241,11 +241,6 @@ def _at_note(text: str, word: str, argument: str, primary: int) -> Outcome | Non
     return None
 
 
-def two_ended(command: str) -> bool:
-    """Whether a command needs a first and a last note: a span, or a repeat with two endings."""
-    return command == "endings" or command.partition(" ")[0] in SPANS
-
-
 def run_between(score: Score, first: int, last: int) -> list[int]:
     """Two chosen notes and, when they share a voice, every note between them."""
     for staff in score.staves:
@@ -308,5 +303,4 @@ __all__ = [
     "per_note",
     "run",
     "run_between",
-    "two_ended",
 ]

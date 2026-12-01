@@ -693,7 +693,7 @@
  "Armed: {tool} — click notes to apply (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:195"
+   "euterpes/ui/staff_tools.py:35"
   ]
  },
  "Arpeggio: roll the chord": {
@@ -837,13 +837,13 @@
  "Bars, every staff armed: click a bar to select it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:187"
+   "euterpes/ui/staff_tools.py:27"
   ]
  },
  "Bars, this staff armed: click a bar to select it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:185"
+   "euterpes/ui/staff_tools.py:25"
   ]
  },
  "Bass clef": {
@@ -1206,7 +1206,7 @@
  "Click the note it starts on, then the one it ends on (Esc to cancel)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:194"
+   "euterpes/ui/staff_tools.py:34"
   ]
  },
  "Click, then click a note and type a chord name like Am7": {
@@ -1326,7 +1326,7 @@
  "Copy some notes first": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:269"
+   "euterpes/core/lilypond/commands.py:264"
   ]
  },
  "Copy the report": {
@@ -3299,7 +3299,7 @@
  "Move armed: grab a note and drag it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:183"
+   "euterpes/ui/staff_tools.py:23"
   ]
  },
  "Move down": {
@@ -4013,7 +4013,7 @@
  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:189"
+   "euterpes/ui/staff_tools.py:29"
   ]
  },
  "Plain tuning tone": {
@@ -6072,7 +6072,7 @@
  "This command is not available here yet": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:273"
+   "euterpes/core/lilypond/commands.py:268"
   ]
  },
  "This file holds {count} pieces of music. Which one?": {

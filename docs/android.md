@@ -16,23 +16,27 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
   scroll, Fit, page turning, and a cursor following playback. The score is light whatever the
   program's theme, as on the desktop.
-- **Editing, as on the desktop:** tap a note to choose it (it turns the accent colour), then a
-  symbol of the ribbon: the Write tab's note values, rests and accidentals, Pitch (up or down a
-  step or an octave), *Add a note* (C to B after the chosen one) and the clipboard; the Marks tab's
-  articulations, ornaments, dynamics, hairpins and words; the Score tab's tempo, repeats, pedal,
-  clefs, keys (*Another key…* lists all thirty) and metres. A long press names a symbol. The
-  commands are the desktop's own (`euterpes/core/lilypond/commands.py`). Undo and Redo stay at
-  the top whatever the tab. The text panel is editable too: the score follows once typing pauses.
-- **Legato, hairpins, octave signs and repeats with two endings:** tap the symbol, then the note
-  it starts on and the note it ends on (a note already chosen counts as the first). A tap on
-  bare paper, or on the symbol again, calls it off.
+- **Editing, arm then apply, as on the desktop** ([ADR 9](adr/009-read-and-edit.md)): a symbol
+  of the ribbon arms and stays pressed, a line under the ribbon says what is armed, and each tap
+  on a note applies it; the same symbol again, or *Stop*, puts it down. A note value writes
+  where you tap on the staff and changes the length of a note you tap. Legato, hairpins and
+  octave signs take two taps, the first note and the last. The Write tab has the note values,
+  rests and accidentals; the Marks tab the articulations, ornaments, dynamics, words, repeats
+  and pedal; the Score tab the clefs, keys (*Another key…* lists all thirty) and metres. A long
+  press on a symbol names it.
+- **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
+  the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
+  note inside). The commands for what is chosen never arm: Cut, Copy, Paste, Delete and
+  Duplicate, Pitch (up or down a step or an octave), *Add a note* (C to B) and the repeats.
+- The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
+  whatever the tab. The text panel is editable too: the score follows once typing pauses.
 - **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for
   one of the instruments, or give a staff another (name, sound, clef and transposition). Extract
   part and Transpose are shown but not yet usable.
-- **Edit or read:** *Edit* (beside Undo) switches between choosing notes with a tap and reading
-  the score: out of Edit, one finger moves the music any way and flings it on, two pinch, a
-  double tap zooms in or back to the sheet's width, and nothing is chosen. A phone shows the
-  ribbon's tabs only in Edit.
+- **Edit or read:** *Edit* (beside Undo) switches between editing and reading the score: out of
+  Edit, one finger moves the music any way and flings it on, two pinch, a double tap zooms in
+  or back to the sheet's width, and nothing is chosen or armed. A phone shows the ribbon's tabs
+  only in Edit.
 - **New and Save**, as on the desktop: New starts from the desktop's short melody; a bundled
   piece opens as a copy, so its first Save asks for a title and keeps it as the player's own
   under *My Scores* in the library (its pictures with it), and later saves write back there. A

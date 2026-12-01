@@ -21,10 +21,12 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
+from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
     Curve,
     Glyph,
+    Hit,
     Layout,
     LayoutOptions,
     Line,
@@ -53,10 +55,8 @@ from euterpes.core.library import (
 )
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
-from euterpes.core.lilypond.commands import run, run_between, two_ended
 from euterpes.core.lilypond.editing import insert_staff, note_language, staff_text
 from euterpes.core.lilypond.instrument_edits import assign_instrument
-from euterpes.core.lilypond.note_edits import Clip, EditError
 from euterpes.core.metronome import TapTempo, clicks, marking
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score, Section
@@ -137,8 +137,13 @@ _taps = TapTempo()
 _tuning = TuningLog()
 _practice: Session | None = None
 """The practice session, made when first asked for: it reads the history from the app's folder."""
-_clips: list[Clip] = []
-"""What Copy last kept, to paste."""
+_tools = ArmedTools()
+"""The tool in the hand and the notes selected on the staff."""
+
+FINGER_REACH = 1.8
+"""How far from a note a tap still means it, in staff spaces: a finger is no mouse pointer."""
+LEDGER_REACH = 14
+"""How far from a staff's middle line a tap writes a note, in half spaces: five ledger lines."""
 
 
 def bootstrap(files_dir: str) -> str:
@@ -638,7 +643,6 @@ def _picture_ratio(opened: _Open, written: str) -> float:
 def palette() -> str:
     """The desktop's palette: each ribbon tab's captioned groups of symbols, and every key.
 
-    ``spans`` lists the commands that need a first and a last note (see :func:`edit_span`).
     Symbols that do nothing yet are left out.
     """
     groups = [
@@ -649,11 +653,7 @@ def palette() -> str:
         }
         for group in GROUPS
     ]
-    spans = [s.command for group in GROUPS for s in group if two_ended(s.command)]
-    return json.dumps(
-        {"groups": groups, "keys": [list(key) for key in KEYS], "spans": spans},
-        ensure_ascii=False,
-    )
+    return json.dumps({"groups": groups, "keys": [list(key) for key in KEYS]}, ensure_ascii=False)
 
 
 def set_text(text: str) -> str:
@@ -662,37 +662,115 @@ def set_text(text: str) -> str:
     return open_text(text, str(folder) if folder is not None else "")
 
 
-def edit(command: str, chosen: str, note: int = 0) -> str:
-    """Do an editing command on the selected events (JSON list of ids, primary last).
+def staff_tool(command: str) -> str:
+    """A palette symbol or a button of the ribbon: arm it, stop it, or do it to the selection.
 
-    Returns JSON with the new ``text`` (the same text when refused), the ``chosen`` events
-    afterwards, a ``message`` to show (a refusal, or "Copied 2"), and what :func:`open_text`
-    tells of the score.
+    Returns JSON with whether the text ``changed``, the ``chosen`` events, the ``armed`` tool's
+    command (or null), whether a span tool is ``waiting`` for its last note, a ``message`` to
+    show, a ``sound`` (a MIDI pitch, or null) and, when the text changed, the new ``text`` and
+    what :func:`open_text` tells of the score.
     """
-    global _clips
+    return _staff(lambda held: held.tool(command))
+
+
+def staff_stop() -> str:
+    """Put the armed tool down and forget the selection, as :func:`staff_tool` tells it."""
+
+    def stop(held: ArmedTools) -> None:
+        held.stop()
+        held.sweep(())
+
+    return _staff(stop)
+
+
+def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
+    """A tap on a sheet, in its staff spaces; with ``hold`` it adds a note to the selection.
+
+    Answers as :func:`staff_tool` does. A tap is read against the sheets last engraved.
+    """
+
+    def tap(held: ArmedTools) -> None:
+        found = _on_layout(page, x, y)
+        if found is None:
+            return
+        layout, shown, at_x, at_y = found
+        hit = layout.event_at(at_x, at_y)
+        if hit is not None and hit.note is None and held.writes():
+            hit = None  # writing: a tap on a rest puts the note into it, at the tap's pitch
+        if hit is None and not held.writes():
+            hit = _near(layout, at_x, at_y)
+        if hit is not None:
+            held.press(hit.event_id, -1 if hit.note is None else hit.note, extend=hold)
+        elif not hold:
+            place = layout.place_at(at_x, at_y)
+            if place is not None and (place.system not in shown or abs(place.step) > LEDGER_REACH):
+                place = None
+            held.place(place)
+
+    return _staff(tap)
+
+
+def staff_box(page: int, x1: float, y1: float, x2: float, y2: float) -> str:
+    """A box drawn on a sheet from one corner to the other, as :func:`staff_tool` tells it.
+
+    An armed tool works on every note it touches; at rest they are added to the selection.
+    """
+
+    def box(held: ArmedTools) -> None:
+        first, second = _on_layout(page, x1, y1), _on_layout(page, x2, y2)
+        if first is None or second is None:
+            return
+        layout = first[0]
+        left, right = sorted((first[2], second[2]))
+        top, bottom = sorted((first[3], second[3]))
+        mine = {
+            event_id
+            for box, event_id, _note in layout.targets
+            if box.right >= left and box.left <= right and box.bottom >= top and box.top <= bottom
+        }
+        held.sweep(sorted(mine), extend=True)
+
+    return _staff(box)
+
+
+def _on_layout(page: int, x: float, y: float) -> tuple[Layout, set[int], float, float] | None:
+    """A point of a sheet in the layout: it, the lines on that sheet, and the point's x and y."""
+    if _laid is None:
+        return None
+    layout, sheets = _laid
+    if not 0 <= page < len(sheets.pages):
+        return None
+    shown = {system.index for system in sheets.pages[page]}
+    return layout, shown, x - sheets.dx, y - sheets.dy(page)
+
+
+def _near(layout: Layout, x: float, y: float) -> Hit | None:
+    """The note head or rest nearest a point, within a finger's reach."""
+    best: tuple[float, Hit] | None = None
+    for box, event_id, note in layout.targets:
+        distance = (x - (box.left + box.right) / 2) ** 2 + (y - (box.top + box.bottom) / 2) ** 2
+        if distance < FINGER_REACH**2 and (best is None or distance < best[0]):
+            best = (distance, Hit(event_id, note))
+    return None if best is None else best[1]
+
+
+def _staff(act: Callable[[ArmedTools], None]) -> str:
+    """Do something with the tools to the score shown, and tell what came of it."""
     opened = _current()
-    ids = [int(i) for i in json.loads(chosen)]
-    try:
-        outcome = run(opened.text, command, ids, note, _clips)
-    except EditError as error:
-        return json.dumps(
-            {"text": opened.text, "chosen": ids, "message": str(error), "changed": False}
-        )
-    if outcome.clips:
-        _clips = outcome.clips
-    shown = json.loads(set_text(outcome.text))
+    _tools.open(opened.text)
+    act(_tools)
+    done = _tools.done()
+    changed = done.text != opened.text
+    shown = json.loads(set_text(done.text)) if changed else {}
     shown.update(
-        chosen=outcome.chosen, message=outcome.message, changed=outcome.text != opened.text
+        changed=changed,
+        chosen=done.chosen,
+        armed=done.armed,
+        waiting=done.waiting,
+        message=done.message,
+        sound=done.sound,
     )
     return json.dumps(shown, ensure_ascii=False)
-
-
-def edit_span(command: str, first: int, last: int) -> str:
-    """Do a command over the run from one note to another, as :func:`edit` does.
-
-    Between two notes of one voice every note is taken, in either order of choosing.
-    """
-    return edit(command, json.dumps(run_between(_current().score, first, last)))
 
 
 # Instruments --------------------------------------------------------------------------------

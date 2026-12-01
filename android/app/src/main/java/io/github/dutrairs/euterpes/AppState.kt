@@ -487,7 +487,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         canUndo = false
         canRedo = false
         chosen = emptyList()
-        pending = null
         problems = opened.getInt("problems")
         if (showWrite) page = Page.WRITE
         engrave()
@@ -702,10 +701,22 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // Editing ------------------------------------------------------------------------------
 
-    /** The notes chosen on the staff, the primary one last, and which of its notes. */
+    /** The notes chosen on the staff, the primary one last. */
     var chosen by mutableStateOf<List<Int>>(emptyList())
         private set
-    private var chosenNote = 0
+
+    /** The armed tool's command, or null: each tap on the staff then applies it. */
+    var armed by mutableStateOf<String?>(null)
+        private set
+
+    /** Whether a span tool has its first note and waits for its last. */
+    var waiting by mutableStateOf(false)
+        private set
+
+    /** One gesture on the staff at a time: the next is read once the score is engraved again. */
+    private val gestures = Mutex()
+    private val preview = Voices()
+    private var hearing: Job? = null
     var palette by mutableStateOf<PaletteData?>(null)
         private set
 
@@ -735,12 +746,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     fun addInstrument(name: String) {
-        pending = null
         change { Core.call("add_instrument", name) }
     }
 
     fun changeInstrument(staff: Int, name: String) {
-        pending = null
         change { Core.call("change_instrument", staff, name) }
     }
 
@@ -759,63 +768,70 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun toggleEditing() {
         editing = !editing
         if (!editing) {
-            pending = null
-            chosen = emptyList()
             paletteTab = -1
+            staff { Core.call("staff_stop") }
         }
         flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off))
     }
 
-    /** A symbol over a run of notes that waits for them: its command and, once tapped, the first. */
-    private class Pending(val command: String, val first: Int?)
-
-    private var pending: Pending? = null
-
-    /** Choose the note tapped on the staff, or none (a tap on bare paper). */
-    fun choose(found: Pair<Int, Int>?) {
-        val waiting = pending
-        chosen = if (found == null) emptyList() else listOf(found.first)
-        chosenNote = found?.second?.coerceAtLeast(0) ?: 0
-        if (waiting == null) return
-        if (found == null) { // a tap on bare paper calls it off
-            pending = null
-            flash(context.getString(R.string.span_cancelled))
-        } else if (waiting.first == null) {
-            pending = Pending(waiting.command, found.first)
-            flash(context.getString(R.string.span_last))
-        } else {
-            pending = null
-            val first = waiting.first
-            change { Core.call("edit_span", waiting.command, first, found.first) }
-        }
-    }
-
-    /** Do a palette symbol or a tool on the chosen notes, as the desktop's staff editor does. */
+    /**
+     * A palette symbol or a ribbon button, as on the desktop: a changing tool arms (the same
+     * again puts it down) and a selection command acts on the notes chosen.
+     */
     fun command(command: String) {
-        val waiting = pending
-        pending = null
         if (command in ASKED) {
             asking = command
             return
         }
-        if (command in palette?.spans.orEmpty() && chosen.size < 2) {
-            if (!editing) {
-                flash(context.getString(R.string.edit_first))
-            } else if (waiting?.command == command) { // the same symbol again calls it off
-                flash(context.getString(R.string.span_cancelled))
-            } else {
-                val first = chosen.firstOrNull()
-                pending = Pending(command, first)
-                flash(context.getString(if (first == null) R.string.span_first else R.string.span_last))
+        editing = true // arming passes into Edit, as on the desktop
+        staff { Core.call("staff_tool", command) }
+    }
+
+    /** Put the armed tool down and choose nothing. */
+    fun stopTool() = staff { Core.call("staff_stop") }
+
+    /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
+    fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) =
+        staff { Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }
+
+    /** A box drawn on a sheet from one corner to the other. */
+    fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
+        staff { Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+
+    /** Do something with the staff's tools and show what came of it. */
+    private fun staff(call: suspend () -> String) {
+        scope.launch {
+            gestures.withLock {
+                val json = guarded { call() } ?: return@withLock
+                val done = JSONObject(json)
+                armed = if (done.isNull("armed")) null else done.getString("armed")
+                waiting = done.getBoolean("waiting")
+                val message = done.getString("message")
+                if (message.isNotEmpty()) flash(message)
+                val ids = done.getJSONArray("chosen")
+                val after = (0 until ids.length()).map { ids.getInt(it) }
+                if (done.getBoolean("changed")) {
+                    remember(scoreText)
+                    chosen = after
+                    show(done)
+                } else {
+                    chosen = after
+                }
+                if (!done.isNull("sound")) sound(done.getInt("sound"))
             }
-            return
         }
-        if (chosen.isEmpty()) {
-            flash(context.getString(if (editing) R.string.choose_first else R.string.edit_first))
-            return
+    }
+
+    /** Let a note tapped or written be heard for a moment. */
+    private fun sound(pitch: Int) {
+        hearing?.cancel()
+        preview.noteOn(pitch)
+        hearing = scope.launch {
+            delay(PREVIEW)
+            preview.noteOff(pitch)
+            delay(PREVIEW_TAIL)
+            preview.close()
         }
-        val ids = JSONArray(chosen).toString()
-        change { Core.call("edit", command, ids, chosenNote) }
     }
 
     /** Make an editing call to the core and show what it did. */
@@ -831,6 +847,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
             val ids = done.getJSONArray("chosen")
             chosen = (0 until ids.length()).map { ids.getInt(it) }
+            waiting = false
         }
     }
 
@@ -857,7 +874,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     private fun step(from: ArrayDeque<String>, to: ArrayDeque<String>) {
         val text = from.removeLastOrNull() ?: return
-        pending = null // its note may be gone
         to.addLast(scoreText)
         canUndo = undone.isNotEmpty()
         canRedo = redone.isNotEmpty()
@@ -871,7 +887,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Text typed in the text panel: shown at once, read again once typing pauses. */
     fun type(text: String) {
         if (text == scoreText) return
-        pending = null
         if (typing?.isActive != true) typedFrom = scoreText // one Undo takes back the whole burst
         scoreText = text
         typing?.cancel()
@@ -1309,6 +1324,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         /** Commands that ask for something first: words, a tempo, a metre, a key. */
         val ASKED = setOf("text", "emoji", "tempo", "time other", "key other")
 
+        /** How long a tapped or written note sounds, and its tail, in milliseconds. */
+        const val PREVIEW = 280L
+        const val PREVIEW_TAIL = 400L
+
         /** The question Save asks of a score that is not yet one of the player's own. */
         const val SAVE_AS = "save as"
 
@@ -1336,13 +1355,11 @@ class Symbol(val command: String, val glyph: String, val tip: String)
 class SymbolGroup(val caption: String, val tab: String, val symbols: List<Symbol>)
 
 /**
- * The desktop's palette, from the core: its groups, every key Another key… offers, and the
- * commands that need a first and a last note.
+ * The desktop's palette, from the core: its groups and every key Another key… offers.
  */
 class PaletteData(
     val groups: List<SymbolGroup>,
     val keys: List<Pair<String, String>>,
-    val spans: Set<String>,
 ) {
     /** The groups of a ribbon tab: "write", "marks" or "score". */
     fun tab(name: String) = groups.filter { it.tab == name }
@@ -1366,7 +1383,6 @@ class PaletteData(
                     )
                 },
                 (0 until keys.length()).map { keys.getJSONArray(it).let { k -> k.getString(0) to k.getString(1) } },
-                root.getJSONArray("spans").let { spans -> (0 until spans.length()).map(spans::getString).toSet() },
             )
         }
     }

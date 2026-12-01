@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from euterpes import mobile, paths
+from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
     Curve,
@@ -220,7 +221,65 @@ def test_the_palette_is_the_desktop_s():
     assert "value 2" in commands and "mark staccato" in commands and r"key d \major" in commands
     assert len(shown["keys"]) == 30
     assert "scribble" not in commands
-    assert {"legato", "endings", "ottava 1", "hairpin cresc"} <= set(shown["spans"])
+
+
+class _Words:
+    def width(self, text, size):
+        return len(text) * size * 0.45
+
+
+@pytest.fixture
+def staff(monkeypatch):
+    """A score of four notes and a rest, engraved, with nothing armed; and taps on it."""
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    return _Staff(r"\relative c' { c4 d e f | g2 r2 }")
+
+
+class _Staff:
+    def __init__(self, written):
+        mobile.open_text(written)
+        mobile.engrave(210.0, 297.0, 20.0, None)
+
+    def spot(self, index, line=None):
+        """Where on the sheet an event's head is; ``line`` half spaces up from its middle."""
+        layout, sheets = mobile._laid
+        event = list(mobile._current().score.events())[index]
+        box = next(box for box, event_id, _note in layout.targets if event_id == event.id)
+        x = (box.left + box.right) / 2 + sheets.dx
+        if line is None:
+            return x, (box.top + box.bottom) / 2 + sheets.dy(0)
+        return x, layout.systems[0].staff_tops[0] + 2 - line / 2 + sheets.dy(0)
+
+    def done(self, answer):
+        read = json.loads(answer)
+        if read["changed"]:
+            mobile.engrave(210.0, 297.0, 20.0, None)
+        return read
+
+    def tool(self, command):
+        return self.done(mobile.staff_tool(command))
+
+    def tap(self, index, line=None, hold=False):
+        return self.done(mobile.staff_tap(0, *self.spot(index, line), hold))
+
+
+def test_a_tool_arms_then_marks_each_note_tapped_and_the_same_tool_stops_it(staff):
+    armed = staff.tool("mark staccato")
+    assert armed["armed"] == "mark staccato" and not armed["changed"]
+    assert staff.tap(0)["text"].count("-.") == 1
+    done = staff.tap(2)
+    assert done["armed"] == "mark staccato" and done["text"].count("-.") == 2
+    assert staff.tool("mark staccato")["armed"] is None
+    chosen = staff.tap(1)
+    assert not chosen["changed"] and len(chosen["chosen"]) == 1 and chosen["sound"] == 62
+
+
+def test_the_selection_is_never_what_an_armed_tool_changes(staff):
+    staff.tap(3)
+    armed = staff.tool("sharp")
+    assert not armed["changed"] and armed["armed"] == "sharp"
+    done = staff.tap(0)
+    assert "cis4" in done["text"] and "fis" not in done["text"]
 
 
 @pytest.mark.parametrize(
@@ -231,41 +290,56 @@ def test_the_palette_is_the_desktop_s():
         ("ottava 1", r"\ottava #1 c4 d e f \ottava #0"),
     ],
 )
-def test_a_span_takes_the_notes_from_one_choice_to_the_other(command, written):
-    mobile.open_text(r"\relative c' { c4 d e f }")
-    ids = [e.id for e in mobile._current().score.events()]
-    done = json.loads(mobile.edit_span(command, ids[-1], ids[0]))  # chosen last note first
-    assert done["changed"] and written in done["text"]
-    assert len(done["chosen"]) == 4
+def test_a_span_tool_marks_from_the_first_note_tapped_to_the_second(staff, command, written):
+    staff.tool(command)
+    first = staff.tap(3)  # tapped last note first
+    assert first["waiting"] and not first["changed"] and first["message"]
+    done = staff.tap(0)
+    assert written in done["text"] and not done["waiting"] and done["armed"] == command
 
 
-def test_endings_repeat_the_bars_from_one_choice_to_the_other():
-    mobile.open_text(r"\relative c' { c1 | d | e | }")
-    ids = [e.id for e in mobile._current().score.events()]
-    done = json.loads(mobile.edit_span("endings", ids[0], ids[1]))
-    assert done["changed"] and r"\alternative" in done["text"]
+def test_an_armed_value_writes_into_a_rest_and_rewrites_a_note(staff):
+    staff.tool("value 2")
+    written = staff.tap(5, line=0)  # a tap on the rest, on the middle line: a B
+    assert "g2 b4 r4" in written["text"] and written["sound"] == 71
+    staff.tool("value 3")
+    assert "c8" in staff.tap(0)["text"]
 
 
-def _first_note():
-    return next(e.id for e in mobile._current().score.events() if e.notes)
+def test_the_rest_symbol_turns_the_note_tapped_into_a_rest(staff):
+    staff.tool("rest")
+    staff.tap(1)
+    assert [bool(e.notes) for e in mobile._current().score.events()][:3] == [True, False, True]
 
 
-def test_an_edit_changes_the_text_and_keeps_the_note_chosen():
-    mobile.open_text(r"\relative c' { c4 d e f }")
-    first = _first_note()
-    done = json.loads(mobile.edit("sharp", json.dumps([first])))
-    assert done["changed"] and "cis4" in done["text"]
-    assert done["chosen"] and mobile._current().text == done["text"]
-    refused = json.loads(mobile.edit("sharp", "[]"))
-    assert not refused["changed"] and refused["message"]
+def test_holding_adds_to_the_selection_and_commands_act_on_it(staff):
+    staff.tap(0)
+    both = staff.tap(1, hold=True)
+    assert len(both["chosen"]) == 2
+    assert staff.tool("copy")["message"] == "Copied 2"
+    staff.tap(4)
+    assert "g2 c,4 d4" in staff.tool("paste")["text"]  # the same two pitches, after the g
+    nothing = staff.done(mobile.staff_stop())
+    assert nothing["chosen"] == [] and staff.tool("delete")["message"]
 
 
-def test_copy_and_paste_through_the_facade():
-    mobile.open_text(r"\relative c' { c4 d e f }")
-    ids = [e.id for e in mobile._current().score.events()]
-    assert json.loads(mobile.edit("copy", json.dumps(ids[:2])))["message"] == "Copied 2"
-    pasted = json.loads(mobile.edit("paste", json.dumps([ids[-1]])))
-    assert "f c4 d4 }" in pasted["text"]  # the two notes again, after the last
+def test_a_box_gives_an_armed_tool_every_note_in_it(staff):
+    staff.tool("mark accent")
+    (left, top), (right, bottom) = staff.spot(0, line=8), staff.spot(2, line=-8)
+    done = staff.done(mobile.staff_box(0, left - 0.5, top, right + 0.5, bottom))
+    assert done["text"].count("->") == 3
+
+
+def test_a_tap_far_from_the_music_writes_nothing(staff):
+    staff.tool("value 2")
+    x, y = staff.spot(0, line=40)
+    assert not staff.done(mobile.staff_tap(0, x, y))["changed"]
+
+
+def test_text_changed_elsewhere_forgets_the_selection(staff):
+    staff.tap(0)
+    mobile.set_text(r"\relative c' { c4 d }")
+    assert json.loads(mobile.staff_tool("sharp"))["chosen"] == []
 
 
 def test_typed_text_is_read_again():
@@ -592,11 +666,6 @@ def test_a_recorded_run_is_kept_watched_and_deleted(practice, tmp_path):
     assert json.loads(mobile.recordings()) == []
     with pytest.raises(ValueError):
         mobile.recording_delete("../..")
-
-
-class _Words:
-    def width(self, text, size):
-        return len(text) * size * 0.45
 
 
 def test_the_notes_of_a_take_pair_their_beginnings_and_ends():

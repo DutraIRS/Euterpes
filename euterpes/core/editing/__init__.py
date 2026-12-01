@@ -7,6 +7,6 @@ Android (Compose) app draw the same decisions instead of each deciding its own.
 
 from __future__ import annotations
 
-from euterpes.core.editing import bars, placing, selection, states
+from euterpes.core.editing import armed, bars, placing, selection, states, tools, writing
 
-__all__ = ["bars", "placing", "selection", "states"]
+__all__ = ["armed", "bars", "placing", "selection", "states", "tools", "writing"]

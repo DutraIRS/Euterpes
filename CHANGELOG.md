@@ -13,9 +13,13 @@ All notable changes to Euterpes are documented here. The format follows
   MIDI keyboard or the microphone, measures the input delay, and has the desktop's shadow, pulse,
   length bars, effects and cursor styles. Runs can be recorded, watched and heard again, and
   exported as WAV.
+- **Android:** write notes by tapping the staff, choose several notes (press and hold, or hold
+  and drag a box), and delete them.
 
 ### Changed
 
+- **Android:** editing is the desktop's: a symbol arms and each tap applies it, instead of
+  choosing a note first.
 - **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as
   the desktop's.
 - **Android:** the Metronome and the Tuner share a Tools page, switched by a swipe or its title.
@@ -31,6 +35,7 @@ All notable changes to Euterpes are documented here. The format follows
 - **Android:** Legato and Emoji work; hairpins, octave signs and repeats with two endings take a
   first and a last note; the unfinished Scribble tile is gone.
 - **Android:** instrument names are no longer cut off at the edge of a phone's page.
+- *Rest of the same length*, clicked on a note, now makes it a rest instead of doing nothing.
 
 ## [0.9.0] - 2026-12-01
 

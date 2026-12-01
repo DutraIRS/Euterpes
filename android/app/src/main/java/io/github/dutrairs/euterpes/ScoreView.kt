@@ -11,6 +11,11 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.input.pointer.positionChanged
@@ -126,14 +131,13 @@ class ScoreViewState {
         }
     }
 
-    /** The note under a point of the view: its event and note, or null. */
-    fun noteAt(sheets: Sheets, x: Float, y: Float): Pair<Int, Int>? {
-        val page = ((y + scrollY - gap) / (sheetHeight(sheets) + gap)).toInt()
-        if (page !in sheets.pages.indices) return null
-        val sheetX = (x - sheetLeft(sheets)) / zoom
-        val sheetY = (y - sheetTop(sheets, page)) / zoom
-        return sheets.noteAt(page, sheetX, sheetY)
-    }
+    /** The sheet under a height of the view, or null off every sheet. */
+    fun pageAt(sheets: Sheets, y: Float): Int? =
+        ((y + scrollY - gap) / (sheetHeight(sheets) + gap)).toInt().takeIf { it in sheets.pages.indices }
+
+    /** A point of the view on a sheet, in its staff spaces. */
+    fun onSheet(sheets: Sheets, page: Int, at: Offset) =
+        Offset((at.x - sheetLeft(sheets)) / zoom, (at.y - sheetTop(sheets, page)) / zoom)
 
     /** The sheet in the middle of the view, from 0. */
     fun currentPage(sheets: Sheets): Int {
@@ -328,6 +332,7 @@ fun ScoreView(
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
     }
     val density = LocalDensity.current
+    var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     view.gap = with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
     // The score has its own theme, light by default whatever the program's, as on the desktop.
     val score = Light
@@ -362,17 +367,44 @@ fun ScoreView(
             // The mode is a key: the same kind of handler under the same key would keep running.
             .then(
                 if (editing) {
-                    // Editing: a tap chooses the note under it; two fingers zoom, one scrolls.
+                    // Editing: a tap goes to the tools; a press held and let go adds to the
+                    // selection, held and dragged draws a box; two fingers zoom, one scrolls.
                     Modifier
                         .pointerInput(sheets, editing) { pinch(view, sheets) }
                         .pointerInput(sheets, editing) {
-                            detectTapGestures { tapped ->
+                            detectTapGestures(onLongPress = {}) { at ->
                                 val shown = sheets ?: return@detectTapGestures
-                                state.choose(view.noteAt(shown, tapped.x, tapped.y))
+                                val page = view.pageAt(shown, at.y) ?: return@detectTapGestures
+                                val on = view.onSheet(shown, page, at)
+                                state.staffTap(page, on.x, on.y)
                             }
                         }
                         .scrollable(vertical, Orientation.Vertical)
                         .scrollable(horizontal, Orientation.Horizontal)
+                        // Last, so that once a press is held the drag is this one's, not a scroll.
+                        .pointerInput(sheets, editing) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { box = it to it },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    box = box?.let { it.first to change.position }
+                                },
+                                onDragCancel = { box = null },
+                                onDragEnd = {
+                                    val (from, to) = box ?: return@detectDragGesturesAfterLongPress
+                                    box = null
+                                    val shown = sheets ?: return@detectDragGesturesAfterLongPress
+                                    val page = view.pageAt(shown, from.y) ?: return@detectDragGesturesAfterLongPress
+                                    val first = view.onSheet(shown, page, from)
+                                    if ((to - from).getDistance() < viewConfiguration.touchSlop) {
+                                        state.staffTap(page, first.x, first.y, hold = true)
+                                    } else {
+                                        val last = view.onSheet(shown, page, to)
+                                        state.staffBox(page, first.x, first.y, last.x, last.y)
+                                    }
+                                },
+                            )
+                        }
                 } else {
                     // Reading: the music moves freely under the fingers and nothing is chosen.
                     Modifier
@@ -392,6 +424,12 @@ fun ScoreView(
                     ?: state.chosen.associateWith { inks.chosen }
                 drawSheets(painter, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
                 overlay?.over?.invoke(this, view, sheets)
+                box?.let { (from, to) ->
+                    val corner = Offset(min(from.x, to.x), min(from.y, to.y))
+                    val area = Size(abs(to.x - from.x), abs(to.y - from.y))
+                    drawRect(Color(inks.chosen).copy(alpha = 0.15f), corner, area)
+                    drawRect(Color(inks.chosen), corner, area, style = Stroke(1.dp.toPx()))
+                }
             }
         }
         if (sheets != null && (overlay != null || state.playing || state.seconds > 0f)) {
