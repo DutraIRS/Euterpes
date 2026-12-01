@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -284,7 +285,13 @@ private fun BigButton(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ToolIcon(icon, 28.dp, if (enabled) palette.text else palette.textMuted)
-        Text(label, color = if (enabled) palette.text else palette.textMuted, fontSize = 13.sp)
+        Text(
+            label,
+            color = if (enabled) palette.text else palette.textMuted,
+            fontSize = 13.sp,
+            lineHeight = 15.sp,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -476,18 +483,25 @@ private fun InstrumentsTab(state: AppState) {
     Group(stringResource(R.string.group_instruments)) {
         AddInstrument(state)
         ChangeInstrument(state)
-        BigButton("export", stringResource(R.string.extract_part), {}, enabled = false)
+        BigButton("export", twoLines(R.string.extract_part), {}, enabled = false)
     }
     Group(stringResource(R.string.group_transpose)) {
         BigButton("transpose", stringResource(R.string.transpose), {}, enabled = false)
     }
 }
 
+/** A button's name on a phone with its first word over the rest, so the tab fits one row. */
+@Composable
+private fun twoLines(name: Int): String {
+    val words = stringResource(name)
+    return if (LocalCompact.current) words.replaceFirst(' ', '\n') else words
+}
+
 @Composable
 private fun AddInstrument(state: AppState) {
     var open by remember { mutableStateOf(false) }
     Box {
-        BigButton("composition", stringResource(R.string.add_instrument), {
+        BigButton("composition", twoLines(R.string.add_instrument), {
             state.loadInstruments()
             open = true
         })
@@ -508,7 +522,7 @@ private fun ChangeInstrument(state: AppState) {
     var open by remember { mutableStateOf(false) }
     var picked by remember { mutableStateOf<StaffInfo?>(null) }
     Box {
-        BigButton("composition", stringResource(R.string.change_instrument), {
+        BigButton("composition", twoLines(R.string.change_instrument), {
             state.loadInstruments()
             picked = null
             open = true
