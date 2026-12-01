@@ -28,12 +28,14 @@ jobs:
           sudo apt-get install -y ./dist/Euterpes-Linux-amd64.deb
           xvfb-run -a euterpes --self-test
       - name: AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1  # appimagetool is itself an AppImage; no FUSE needed
         run: |
           mkdir -p ~/.local/bin
           curl -sL -o ~/.local/bin/appimagetool \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x ~/.local/bin/appimagetool
-          packaging/make_appimage.sh
+          bash packaging/make_appimage.sh
       - uses: actions/upload-artifact@v4
         with:
           name: linux-packages
