@@ -914,7 +914,9 @@ class ScoreView(QWidget):
                 continue
             selected = item.number == self._annotation_selected
             colour = QColor(theme.score_theme().accent if selected else theme.score_theme().ink)
-            annotation_painter.paint(painter, item, self._zoom, colour, selected=selected)
+            annotation_painter.paint(
+                painter, item, self._zoom, colour, selected=selected, right=self.annotation_right()
+            )
         if (
             self._annotation_mode == "ink"
             and self._annotation_points
@@ -941,9 +943,15 @@ class ScoreView(QWidget):
             if self._annotation_pane_for(item) != pane_number:
                 continue
             point = QPointF(x * self._zoom, y * self._zoom)
-            if annotation_painter.contains(item, point, self._zoom):
+            if annotation_painter.contains(item, point, self._zoom, self.annotation_right()):
                 return item.number
         return None
+
+    def annotation_right(self) -> float | None:
+        """The page's right edge in layout coordinates, for wrapping text annotations."""
+        if self._panes and (sheet := self._panes[0].sheet) is not None:
+            return (sheet.right() - self._panes[0].dx) / self._zoom
+        return self._layout.width if self._layout is not None else None
 
     def _annotation_pane_for(self, item: Annotation) -> int:
         if len(self._panes) <= 1:

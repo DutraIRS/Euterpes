@@ -104,6 +104,7 @@ class Exported:
     name: str
     annotations: tuple[Annotation, ...] = ()
     layout: Layout | None = None
+    annotation_right: float | None = None
 
 
 class ExportController(QObject):
@@ -128,13 +129,16 @@ class ExportController(QObject):
         self._writers: dict[str, Callable[[Path, Exported], None]] = {
             "pdf": self._pdf,
             "png": lambda path, it: export_png(
-                path, it.score, self._music_font, annotations=it.annotations, layout=it.layout
+                path, it.score, self._music_font, annotations=it.annotations, layout=it.layout,
+                annotation_right=it.annotation_right,
             ),
             "jpg": lambda path, it: export_jpg(
-                path, it.score, self._music_font, annotations=it.annotations, layout=it.layout
+                path, it.score, self._music_font, annotations=it.annotations, layout=it.layout,
+                annotation_right=it.annotation_right,
             ),
             "svg": lambda path, it: export_svg(
-                path, it.score, self._music_font, annotations=it.annotations, layout=it.layout
+                path, it.score, self._music_font, annotations=it.annotations, layout=it.layout,
+                annotation_right=it.annotation_right,
             ),
             "midi": _midi,
             "musicxml": _musicxml,
@@ -206,7 +210,7 @@ class ExportController(QObject):
         margin = settings.get(settings.SCORE_MARGIN)
         export_pdf(
             path, current.score, self._music_font, export_paper(), margin, look,
-            current.annotations, current.layout,
+            current.annotations, current.layout, current.annotation_right,
         )
 
     def _saved(self, path: Path) -> None:

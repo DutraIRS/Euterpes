@@ -15,6 +15,8 @@ from PySide6.QtGui import (
     QPainterPath,
     QPainterPathStroker,
     QPen,
+    QTextLayout,
+    QTextOption,
 )
 
 from euterpes.core.annotations import Annotation
@@ -38,7 +40,37 @@ def _tinted(encoded: str, rgba: int) -> QImage:
     return image
 
 
-def bounds(item: Annotation, zoom: float) -> QRectF:
+_TEXT_ZOOM = 20.0
+"""Lay text out at one scale so wrapping does not change with the view's zoom."""
+
+
+def _text_layout(item: Annotation, right: float | None) -> tuple[list[QTextLayout], float, float]:
+    font = QFont()
+    font.setPixelSize(round(_TEXT_ZOOM * 1.5))
+    spacing = QFontMetricsF(font).lineSpacing()
+    width = max((right - item.points[0][0]) * _TEXT_ZOOM, 1.0) if right is not None else 1e7
+    layouts = []
+    height = widest = 0.0
+    for paragraph in item.text.split("\n"):
+        if not paragraph:
+            height += spacing
+            continue
+        layout = QTextLayout(paragraph, font)
+        option = QTextOption()
+        option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        layout.setTextOption(option)
+        layout.beginLayout()
+        while (line := layout.createLine()).isValid():
+            line.setLineWidth(width)
+            line.setPosition(QPointF(0, height))
+            widest = max(widest, line.naturalTextWidth())
+            height += spacing
+        layout.endLayout()
+        layouts.append(layout)
+    return layouts, widest, height
+
+
+def bounds(item: Annotation, zoom: float, right: float | None = None) -> QRectF:
     """Return the painted bounds in layout pixels."""
     x, y = item.points[0]
     if item.kind == "latex":
@@ -47,16 +79,11 @@ def bounds(item: Annotation, zoom: float) -> QRectF:
             x * zoom, y * zoom, image.width() * zoom * 1.5 / 20, image.height() * zoom * 1.5 / 20
         )
     if item.kind == "text":
-        font = QFont()
-        font.setPixelSize(max(1, round(zoom * 1.5)))
-        metrics = QFontMetricsF(font)
-        lines = item.text.split("\n")
-        return QRectF(
-            x * zoom,
-            y * zoom,
-            max(metrics.horizontalAdvance(line) for line in lines),
-            metrics.lineSpacing() * len(lines),
-        )
+        _layouts, width, height = _text_layout(item, right)
+        scale = zoom / _TEXT_ZOOM
+        if right is not None:
+            width = min(width, max(0.0, (right - x) * _TEXT_ZOOM))
+        return QRectF(x * zoom, y * zoom, width * scale, height * scale)
     path = _path(item, zoom)
     padding = max(0.5, zoom * item.width / 2)
     return path.boundingRect().adjusted(-padding, -padding, padding, padding)
@@ -69,12 +96,16 @@ def _path(item: Annotation, zoom: float) -> QPainterPath:
     return path
 
 
-def contains(item: Annotation, point: QPointF, zoom: float) -> bool:
+def contains(
+    item: Annotation, point: QPointF, zoom: float, right: float | None = None
+) -> bool:
     """Whether a layout-pixel point hits the ink or block."""
     if not item.points:
         return False
+    if item.kind == "text" and right is not None and item.points[0][0] >= right:
+        return False
     if item.kind != "ink":
-        return bounds(item, zoom).adjusted(-4, -4, 4, 4).contains(point)
+        return bounds(item, zoom, right).adjusted(-4, -4, 4, 4).contains(point)
     if len(item.points) == 1:
         centre = QPointF(item.points[0][0] * zoom, item.points[0][1] * zoom)
         return (point - centre).manhattanLength() <= max(5.0, zoom * item.width / 2)
@@ -84,7 +115,13 @@ def contains(item: Annotation, point: QPointF, zoom: float) -> bool:
 
 
 def paint(
-    painter: QPainter, item: Annotation, zoom: float, colour: QColor, *, selected: bool = False
+    painter: QPainter,
+    item: Annotation,
+    zoom: float,
+    colour: QColor,
+    *,
+    selected: bool = False,
+    right: float | None = None,
 ) -> None:
     """Paint one annotation at the given scale and colour."""
     if not item.points:
@@ -112,15 +149,21 @@ def paint(
         else:
             painter.drawPath(_path(item, zoom))
     elif item.kind == "text":
-        font = QFont()
-        font.setPixelSize(max(1, round(zoom * 1.5)))
-        painter.setFont(font)
-        rect = bounds(item, zoom)
-        metrics = painter.fontMetrics()
-        for index, line in enumerate(item.text.split("\n")):
-            painter.drawText(
-                QPointF(rect.left(), rect.top() + metrics.ascent() + index * metrics.lineSpacing()),
-                line,
+        layouts, _width, _height = _text_layout(item, right)
+        painter.scale(zoom / _TEXT_ZOOM, zoom / _TEXT_ZOOM)
+        if right is not None:
+            painter.setClipRect(
+                QRectF(
+                    item.points[0][0] * _TEXT_ZOOM,
+                    item.points[0][1] * _TEXT_ZOOM,
+                    max(0.0, (right - item.points[0][0]) * _TEXT_ZOOM),
+                    _height,
+                ),
+                Qt.ClipOperation.IntersectClip,
+            )
+        for layout in layouts:
+            layout.draw(
+                painter, QPointF(item.points[0][0] * _TEXT_ZOOM, item.points[0][1] * _TEXT_ZOOM)
             )
     elif item.kind == "latex":
         painter.drawImage(bounds(item, zoom), _tinted(item.image, colour.rgba()))

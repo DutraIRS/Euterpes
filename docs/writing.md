@@ -78,8 +78,8 @@ New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and
 ### Annotations
 
 On the **Write** tab, choose **Freehand** in **Annotations** and drag to draw,
-or choose **Text block** and click to
-enter multiple lines. **LaTeX block** accepts a LaTeX text fragment, including math such as
+or choose **Text block** and click to enter multiple lines. Text blocks wrap at the page's right
+edge. **LaTeX block** accepts a LaTeX text fragment, including math such as
 `$x^2$`; creating or editing one requires `pdflatex` installed locally. Select **Move annot.**
 to drag a mark, double-click a text or LaTeX block to edit it, or select and
 press Delete to remove it. Right-click or press Escape to stop the tool.

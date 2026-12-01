@@ -8,7 +8,7 @@ from dataclasses import replace
 import numpy as np
 import pypdfium2 as pdfium
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QColorDialog, QInputDialog, QStyle, QStyleOptionSpinBox, QToolButton
@@ -17,7 +17,7 @@ from euterpes.core.annotations import Annotation, positioned
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.annotation_latex import render_latex
-from euterpes.ui.annotation_painter import paint
+from euterpes.ui.annotation_painter import bounds, contains, paint
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.score_view import load_music_font
 from tests.builders import minuet
@@ -242,6 +242,66 @@ def test_visual_exports_include_annotations(window, qt, tmp_path):
     assert np.mean(pixels) < 200
     colour = image.pixelColor(300, 80)
     assert colour.red() >= 250 and 120 <= colour.green() <= 135
+
+
+def test_text_wraps_long_words_and_preserves_blank_lines_at_any_zoom(qt):
+    item = Annotation(0, "text", ((2, 3),), "longword" * 8 + "\n\nlast line")
+    one_line = replace(item, text="last line")
+    small = bounds(item, 10, 12)
+    large = bounds(item, 20, 12)
+    assert small.right() <= 120
+    assert small.height() > bounds(one_line, 10, 12).height() * 3
+    assert large.width() == pytest.approx(small.width() * 2)
+    assert large.height() == pytest.approx(small.height() * 2)
+    without_blank = bounds(replace(item, text=item.text.replace("\n\n", "\n")), 10, 12)
+    assert small.height() - without_blank.height() == pytest.approx(
+        bounds(one_line, 10, 12).height()
+    )
+    assert contains(item, QPointF(25, small.bottom() - 3), 10, 12)
+    moved = replace(item, points=((6, 3),))
+    assert bounds(moved, 10, 12).height() > small.height()
+
+
+def test_text_near_page_edge_does_not_paint_past_it(qt):
+    item = Annotation(0, "text", ((9.9, 1),), "wide")
+    image = QImage(140, 200, QImage.Format.Format_RGB32)
+    image.fill(Qt.GlobalColor.white)
+    painter = QPainter(image)
+    paint(painter, item, 10, QColor("black"), right=10)
+    painter.end()
+    assert bounds(item, 10, 10).right() <= 100
+    assert all(image.pixelColor(x, y) == QColor("white") for x in range(100, 140)
+               for y in range(image.height()))
+    assert not contains(replace(item, points=((10, 1),)), QPointF(100, 10), 10, 10)
+
+
+def test_wrapped_text_exports_stay_within_the_page_edge(window, qt, tmp_path, monkeypatch):
+    view = window._view
+    right = view.annotation_right()
+    assert right is not None
+    item = Annotation(0, "text", ((right - 12, 4),), "Wrapping words " * 12)
+    view.set_annotations([item])
+    window._session.annotations = [item]
+    current = window.files.exported()
+    assert current.annotation_right == pytest.approx(right)
+    for kind in ("png", "jpg", "svg", "pdf"):
+        path = tmp_path / f"wrapped.{kind}"
+        plain = tmp_path / f"plain.{kind}"
+        window.files.exports.write(kind, path, current)
+        with monkeypatch.context() as patch:
+            patch.setattr("euterpes.ui.annotation_painter.paint", lambda *_args, **_kwargs: None)
+            window.files.exports.write(kind, plain, current)
+        assert path.stat().st_size > 0
+        if kind in ("png", "jpg"):
+            assert current.layout is not None
+            assert QImage(str(path)).width() <= round(max(current.layout.width, right) * 20) + 1
+        elif kind == "svg":
+            assert (tmp_path / "wrapped.svg").read_text(encoding="utf-8").count("Wrapping") >= 2
+        else:
+            with pdfium.PdfDocument(path) as document, pdfium.PdfDocument(plain) as baseline:
+                rendered = document[0].render(scale=0.5).to_numpy().copy()
+                unannotated = baseline[0].render(scale=0.5).to_numpy().copy()
+                assert np.count_nonzero(rendered != unannotated) > 50
 
 
 def test_annotation_follows_its_anchor_when_the_layout_changes(window, qt):
