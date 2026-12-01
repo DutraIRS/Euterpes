@@ -47,14 +47,20 @@ class SpanDrawer:
             event = item.event
             if not event.hairpin_start:
                 continue
-            end = next(
-                (
-                    other.event
-                    for other in canvas.placed()
-                    if other.event.onset > event.onset and other.event.hairpin_end
-                ),
-                None,
+            ends = [
+                other
+                for other in canvas.placed()
+                if other.staff is item.staff
+                and other.event.onset > event.onset
+                and other.event.hairpin_end
+            ]
+            # Its own voice's end, the first in time; another voice's only when it has none.
+            closing = min(
+                ends,
+                key=lambda other: (other.voice is not item.voice, other.event.onset),
+                default=None,
             )
+            end = closing.event if closing is not None else None
             left = canvas.plan.centres.get(event.onset)
             right = canvas.plan.centres.get(end.onset) if end is not None else None
             if left is None or right is None or right <= left:

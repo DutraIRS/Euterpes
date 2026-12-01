@@ -442,6 +442,17 @@ def test_a_new_clef_key_and_time_at_a_bar_line_stand_one_after_another():
     assert clef.x + 1.5 < sharp.x < digit.x - 1.0
 
 
+def test_a_hairpin_ends_in_its_own_voice_not_at_another_voices_end():
+    source = (
+        r"<< { \voiceOne c''4\< d''\! e'' f'' | g''4\< a''\! g'' f'' } "
+        r"\new Voice { \voiceTwo c'1\< | c'4 c'\! c' c' } >>"
+    )
+    lines = [item for item in _items(source) if isinstance(item, Line) and item.y1 != item.y2]
+    hairpins = [line for line in lines if abs(line.x2 - line.x1) > 1 and abs(line.y2 - line.y1) < 2]
+    shortest = sorted(line.x2 - line.x1 for line in hairpins)
+    assert len(hairpins) == 6 and shortest[3] < shortest[4] / 2  # two short ones above
+
+
 def test_an_octave_sign_displaces_every_voice_of_its_staff():
     source = (
         r"<< { \voiceOne \ottava #1 c'''4 d''' \ottava #0 e'' f'' } "
