@@ -130,9 +130,13 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item linux-downloads/Euterpes-Linux-x86_64.tar.gz, linux-downloads/Euterpes-Linux-amd64.deb, linux-downloads/Euterpes-Linux-x86_64.flatpak dist/
-          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
-          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          # build.ps1 left a list of the Windows files: not one of the files to sum, and all
+          # sums are taken before the list is written over it.
+          $sums = Get-ChildItem dist -File | Where-Object Name -ne 'SHA256SUMS.txt' |
+            Sort-Object Name | ForEach-Object {
+              "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+            }
+          $sums | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - name: Keep the downloads (dry run)
         if: github.event_name != 'push'
         uses: actions/upload-artifact@v4
