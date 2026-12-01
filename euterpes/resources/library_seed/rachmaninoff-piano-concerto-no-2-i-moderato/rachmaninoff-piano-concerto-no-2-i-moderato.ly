@@ -1870,7 +1870,7 @@
         d2\ff c4 r |
         \key es \major bes,2 as,4(\> bes,)\! |
         c2 bes,4 r |
-        <f, as, bes,>2\p g,4) r |
+        <f, as, bes,>2\p g,4 r |
         f,(\f g,) as,( bes,) |
         g,2.( ges,4) |
         ges,(\p f,) ges,( as,) |
