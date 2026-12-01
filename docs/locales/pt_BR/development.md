@@ -1,25 +1,35 @@
 # Desenvolvimento
 
-## Configuração
+## Configurar
 
 ```
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-(No Linux e macOS: `.venv/bin/pip`.)
+(No Linux e macOS: `.venv/bin/python`.) Python 3.12 ou posterior. Tudo é instalado dentro de
+`.venv`; nada entra no Python do sistema.
 
-Python 3.12 ou posterior. Tudo é instalado dentro de `.venv`; nada é instalado no Python do sistema.
+No Linux, dois pacotes de sistema vêm antes: cabeçalhos ALSA, porque `python-rtmidi` não tem wheel
+para Linux e é compilado na instalação, e PortAudio para o som (Debian e Ubuntu:
+`sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` constrói a pasta
+do aplicativo, o `.tar.gz` e o `.deb`; `packaging/make_appimage.sh` transforma a pasta em AppImage.
 
 ## Executar
 
 ```
-.venv\Scripts\python -m euterpes
+.venv\Scripts\python -m euterpes            # o aplicativo
+.venv\Scripts\python -m euterpes piece.ly   # abrir arquivo
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 ```
+
+`--self-test` verifica, sem janela, se todas as partes importam e funcionam. A compilação o executa
+no programa empacotado.
 
 ## Verificações
 
-Execute tudo isto antes de cada commit; a CI executa exatamente o mesmo conjunto.
+Execute tudo antes de cada commit; a CI executa o mesmo conjunto.
 
 ```
 .venv\Scripts\python -m pytest
@@ -28,27 +38,61 @@ Execute tudo isto antes de cada commit; a CI executa exatamente o mesmo conjunto
 .venv\Scripts\python -m mypy
 ```
 
-- pytest: testes unitários, de propriedades (Hypothesis), golden, de arquitetura e de contrato, com cobertura de ramificações (meta: 85% no total, 90% em `core`).
-- ruff: lint com regras de docstrings e limite de complexidade 10 por função.
-- mypy: modo estrito, em `euterpes/core` e `euterpes/services`.
+- **pytest**: testes unitários, de propriedade (Hypothesis), golden, arquitetura e contrato, com
+  cobertura de ramificações (limite: 85%). Os testes espelham o pacote:
+  `tests/core/test_model.py` para `core/model.py`. Construtores comuns ficam em
+  `tests/builders.py`; dublês das portas, em `tests/fakes.py`. Testes da UI rodam offscreen.
+- **ruff**: lint com regras de docstring (estilo Google) e limite de complexidade 10 por função.
+- **mypy**: estrito, sobre `euterpes/core` e `euterpes/services`.
 
-Marcadores: testes `lilypond` só são executados onde o LilyPond está instalado; testes `hardware` exigem um dispositivo real e só são executados quando selecionados com `-m hardware`.
+Marcadores: `-m "not lilypond"` ignora testes que precisam do LilyPond; `-m hardware` executa apenas
+os que precisam de dispositivo real.
 
-A fonte da documentação fica em `docs/`, e o site estático Rational Web é gerado a partir dessas páginas Markdown. Regenere-o com `.venv\Scripts\python -m tools.build_site`; inclua a árvore `website/` resultante no commit junto com alterações na documentação ou no site. Não edite HTML gerado manualmente. O fluxo de trabalho do Pages implanta `website/` após reconstruí-lo. As contribuições devem limitar as afirmações aos recursos verificados no código e nos testes; o plano do projeto não é uma lista de funcionalidades.
+`tests/test_architecture.py` impõe as camadas. Execute-o depois de acrescentar qualquer importação.
 
-## Estrutura
+### Verificar na janela real, não só em testes
 
-Consulte [architecture.md](architecture.md). A regra que mais pega novos colaboradores: `core/` usa somente a biblioteca padrão, e cada camada só pode importar aquilo que `tests/test_architecture.py` permite.
+Uma suíte verde prova pouco sobre o que a pessoa vê: muitos testes de UI verificam números, não a
+tela. Um recurso só está pronto quando usado na janela real e inspecionado.
 
-## Percurso por um módulo
+- **Capturas offscreen legíveis** precisam de `QT_QPA_PLATFORM=offscreen` e
+  `QT_QPA_FONTDIR=C:/Windows/Fonts`; sem o segundo, cada letra fica como caixa vazia.
+- **Nunca toque em suas preferências**: defina `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` e
+  `LOCALAPPDATA=<scratch>/local` antes de importar Qt. A suíte e `tools/screenshots.py` já fazem isso.
+- **Use como uma pessoa**: crie
+  `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`, exiba e
+  use cliques e teclas `QTest` nos componentes reais. Avance com `clock.advance(dt)` e
+  `window._tick()`. Leia o texto da sessão e o que `RecordingSynth` recebeu, salve
+  `window.grab()` e veja a imagem.
+- **Teste os limites**: duas pautas, acordes, pausas, ligaduras, quiálteras, primeira e última nota,
+  modos página, rolagem e seguir, zoom, outro tema, peça grande da biblioteca, Desfazer e Refazer.
 
-Em geral, adicionar um recurso envolve, nesta ordem:
+## O que fica no disco
 
-1. `core/` — lógica do domínio, com testes unitários e de propriedades.
-2. `services/` — caso de uso que a compõe, com dublês nos testes.
-3. `adapters/` — hardware real ou programa externo, com testes de contrato comparados ao dublê.
-4. `ui/` — widgets, testados em modo offscreen.
-5. `docs/` e `CHANGELOG.md`.
+Congelado em 0.9.0, a primeira beta: toda versão posterior lê esses dados, e mudanças exigem
+migração. `tests/test_formats.py` falha quando um formato quebra.
+
+| O quê | Onde | Versão |
+|---|---|---|
+| Uma partitura | arquivo `.ly` | A própria do LilyPond |
+| Uma peça da biblioteca | `metadata.json` ao lado da partitura, em pasta nomeada pela peça | `format`, 1 (arquivo sem ele é 1); campos novos são preservados |
+| Uma sessão gravada | `take.json` e `microphone.wav` | `format`, 1 |
+| Histórico de prática | `practice-progress.json` | `version`, 1; arquivo de versão posterior é deixado; ilegível vira `.unreadable` |
+| Preferências | QSettings: chaves de `euterpes/settings.py` | nenhuma chave removida ou com outro tipo |
+
+Partituras, metadados e histórico são gravados com `core.files.write_safely`: inteiro ou nada.
+
+## Ferramentas
+
+| Ferramenta | Função |
+|---|---|
+| `tools/screenshots.py <pasta>` | Renderiza cada página real, clara e escura, em PNG. |
+| `tools/build_site.py` (`python -m tools.build_site`) | Gera `docs/` e o site em `website/`. |
+| `tools/make_icon.py`, `make_smufl_subset.py` | O ícone e o subconjunto da fonte musical. |
+
+A documentação fica em `docs/`; traduções, em `docs/locales/<código>/`. O site é gerado: não edite
+HTML manualmente e inclua `website/` reconstruído em alterações de documentação. Limite afirmações
+ao que código e testes demonstram.
 
 ## Compilar os pacotes do Windows
 
@@ -56,4 +100,39 @@ Em geral, adicionar um recurso envolve, nesta ordem:
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-Produz a pasta do PyInstaller, o ZIP portátil, o instalador Inno Setup e o pacote MSIX, cada um verificado pelo `--self-test` do programa empacotado.
+Executa testes, cria pasta PyInstaller, ZIP portátil (`dist\Euterpes-Portable.zip`) e instalador
+Inno Setup (`dist\Euterpes-Setup.exe`, requer Inno Setup 6), além do `--self-test` empacotado. Também
+leva `euterpes-cli.exe` ao lado de `Euterpes.exe`.
+
+## Testar o instalador
+
+Depois de compilar:
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+```
+
+O script nunca toca no seu Euterpes. Cria um instalador de teste a partir de `dist\Euterpes` com
+outro nome (*EuterpesProbe*, com entrada, chave e pasta próprias), instala silenciosamente numa pasta
+temporária, executa o autoteste com os ajustes ali, verifica atalhos e desinstalação, remove e confere
+o que restou. Com `-DeleteData`, remove biblioteca descartável, configurações e dados do teste. Com
+`-Interactive`, a desinstalação passa pelas janelas: `packaging\test_data_form.py` responde “remover
+completamente?”, verifica a caixa limpa, marca-a com `-DeleteData`, confirma, salva a imagem e fecha
+a mensagem. Envia mensagens à janela, sem mover o mouse, embora elas apareçam por um instante. Ao
+fim, compara seus ajustes reais com uma cópia inicial e falha se mudaram. Registro e imagem ficam na
+pasta temporária. `-Soundfont light|standard|best` também testa o download.
+
+## Percurso por um módulo
+
+Acrescentar um recurso normalmente toca, nesta ordem:
+
+1. `core/`: lógica de domínio, com testes unitários e de propriedade.
+2. `services/`: caso de uso, com dublês nos testes.
+3. `adapters/`: hardware ou programa real, com testes de contrato.
+4. `ui/`: componentes, testados offscreen.
+5. `docs/` e `CHANGELOG.md`.
+
+Veja [Arquitetura](architecture.md).

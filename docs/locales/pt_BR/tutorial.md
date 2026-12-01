@@ -1,118 +1,144 @@
 # Tutorial: seus primeiros 30 minutos
 
-Um passeio prático. Cada passo diz o que fazer e o que você deve ver. Os passos *opcionais* precisam de um teclado MIDI, um microfone ou um instrumento; pule-os se não tiver.
+Um passeio prático. Cada etapa diz o que fazer e o que você deve ver. Etapas *opcionais* precisam de
+teclado MIDI, microfone ou instrumento; pule-as se não tiver.
 
-Prefere um jogo? *Help ▸ Orpheus' Journey* ensina as mesmas habilidades como uma breve aventura.
+Prefere um jogo? *Ajuda ▸ Jornada de Orfeu* ensina as mesmas habilidades numa breve aventura.
 
 ## 1. Instalar e abrir a primeira partitura
 
 1. Baixe o **Euterpes-Setup.exe** da [versão mais recente](https://github.com/DutraIRS/Euterpes/releases/latest) e execute-o.
 2. Inicie o Euterpes.
 
-**Você deve ver** a página Write com a *Song of Seikilos*, a canção completa mais antiga que se conhece: texto LilyPond à esquerda, pauta à direita. Se uma janela perguntar onde sua biblioteca deve ficar, aceite a sugestão por enquanto.
+**Você deve ver** a página Escrever com a *Canção de Seikilos*, a mais antiga canção completa
+conhecida: texto LilyPond à esquerda e pauta à direita. Se uma janela perguntar onde a biblioteca
+deve ficar, aceite a sugestão por enquanto.
 
-![A página Write](../../../website/assets/screenshots/write-light.png)
+![A página Escrever](../../../website/assets/screenshots/write-light.png)
 
-## 2. Ouvi-la
+## 2. Reproduzir
 
-Pressione **Ctrl+Espaço** ou o botão verde Play, embaixo à esquerda.
+Pressione **Ctrl+Espaço** ou o botão verde Reproduzir, embaixo à esquerda.
 
-**Você deve ver** um cursor percorrer a pauta enquanto a música toca. **Ctrl+Espaço** de novo pausa; **Ctrl+.** para e volta ao início.
+**Você deve ver** um cursor percorrer a pauta enquanto a música soa. Pressione de novo para pausar e
+**Ctrl+.** para parar e voltar ao início.
 
-Experimente a caixa **Tempo** ao lado de Play: 50 toca na metade da velocidade. A partitura não muda; só a reprodução fica mais lenta.
+Experimente a caixa **Andamento** ao lado de Reproduzir: 50 toca à metade da velocidade. A partitura
+não muda; só a reprodução fica mais lenta.
 
 ## 3. Marcar o tempo
 
-Clique no botão **Metronome** da barra inferior: o metrônomo começa a bater. Pressione Play: agora ele bate junto com a música. Outro clique o para. Sua setinha abre a página do metrônomo e a contagem inicial.
+Clique no botão **Metrônomo** da barra inferior: ele começa a marcar. Pressione Reproduzir: agora ele
+marca junto com a música. Clique de novo para parar. A pequena seta abre a página Metrônomo e define
+a contagem inicial.
 
-**Você deve ver** um pequeno pêndulo oscilar ao lado do botão Metronome enquanto ele bate, e ouvir um clique a cada tempo, acentuado no primeiro de cada compasso.
+**Você deve ver** um pêndulo pequeno oscilar ao lado do botão enquanto marca, e ouvir um clique em
+cada tempo, com acento no primeiro de cada compasso.
 
-## 4. Mudar uma nota no texto
+## 4. Alterar uma nota no texto
 
-1. No texto, ache uma nota como `d4` e mude para `e4`.
+1. No texto, encontre uma nota como `d4` e troque por `e4`.
 2. Pare de digitar por um instante.
 
-**Você deve ver** a nota se mover na pauta. A partitura acompanha o texto um momento após a sua pausa.
+**Você deve ver** a nota se mover na pauta. A partitura acompanha o texto logo depois da pausa.
 
 ## 5. Quebrar o texto e consertá-lo
 
-Digite `zz4` em algum lugar entre as notas.
+Digite `zz4` entre as notas.
 
-**Você deve ver** o disparate sublinhado no texto. Deixe o mouse sobre ele para ler o que está errado. A barra inferior conta os problemas; clique no seu sinal para ir ao próximo. Apague `zz4` e a linha some. Todo o resto continuou soando e sendo desenhado: o Euterpes guarda o que não sabe ler e avisa você.
+**Você deve ver** o trecho inválido sublinhado. Passe o mouse para ler o erro. A barra inferior conta
+os problemas; clique no sinal para ir ao próximo. Apague `zz4` e a linha desaparece. O restante
+continuou tocando e desenhando: o Euterpes preserva o que não consegue ler e informa.
 
 ## 6. Clicar numa nota
 
-Clique numa cabeça de nota da pauta.
+Clique numa cabeça de nota na pauta.
 
-**Você deve ver** a nota destacada e o texto dela selecionado no editor. Funciona também ao contrário: mova o cursor do texto e a nota correspondente se acende.
+**Você deve ver** a nota destacada e seu texto selecionado. Ao contrário também funciona: mova o
+cursor do texto e a nota correspondente se acende.
 
 ## 7. Arrastar uma nota
 
-Pressione uma cabeça de nota e arraste-a para cima ou para baixo.
+Pressione uma cabeça de nota e arraste para cima ou para baixo.
 
-**Você deve ver** um fantasma da nota andar pela pauta. Solte: o texto muda (outra letra ou outra oitava) e **Ctrl+Z** desfaz num só passo. Nenhuma outra nota do arquivo muda.
+**Você deve ver** uma sombra da nota avançar pela pauta. Solte: o texto muda (letra ou oitava
+diferente), e **Ctrl+Z** o restaura de uma vez. Nenhuma outra nota muda.
 
 ## 8. Usar a paleta
 
-Clique numa nota e depois num símbolo da paleta acima da pauta: outro valor, uma pausa, um ponto, um sustenido, um staccato, *mf*. Ou arraste um símbolo sobre uma nota.
+Clique numa nota e depois num símbolo da paleta sobre a pauta: outro valor, pausa, ponto, sustenido,
+staccato, *mf*. Ou arraste o símbolo sobre a nota.
 
-Com um valor escolhido, clique num lugar vazio da pauta para escrever uma nota ali.
+Com um valor escolhido, clique num espaço vazio da pauta para escrever uma nota.
 
-**Você deve ver** o texto mudar de acordo. Experimente também o teclado: com uma nota selecionada, **Cima** e **Baixo** a movem um grau, **Ctrl+Cima** uma oitava, **3** a torna semínima, **.** acrescenta um ponto, **+** um sustenido, **Delete** a transforma em pausa. As letras **A** a **G** acrescentam uma nota depois dela. Veja [Escrever música](writing.md).
+**Você deve ver** o texto acompanhar. Teste o teclado: com nota selecionada, **Cima** e **Baixo**
+movem um grau, **Ctrl+Cima** uma oitava, **3** define semínima, **.** acrescenta ponto, **+**
+sustenido e **Delete** vira pausa. As letras **A** a **G** acrescentam nota depois. Veja [Escrever
+música](writing.md).
 
 ## 9. Selecionar, copiar e transpor
 
-1. Arraste um retângulo sobre várias notas. (Shift ou Ctrl e clique adiciona ou tira uma; **Ctrl+A** seleciona tudo.)
-2. Pressione **Ctrl+C**, clique numa nota mais adiante e pressione **Ctrl+V**.
-3. Escolha *Edit ▸ Transpose…*, depois *By an interval*, *Up*, *Major second* e aplique a *The selected notes*.
+1. Arraste um retângulo sobre várias notas. (Shift ou Ctrl e clique acrescenta ou remove; **Ctrl+A**
+   seleciona todas.)
+2. Pressione **Ctrl+C**, clique numa nota adiante e pressione **Ctrl+V**.
+3. Escolha *Editar ▸ Transpor…*, *Por intervalo*, *Acima*, *Segunda maior*, aplicando às
+   *Notas selecionadas*.
 
-**Você deve ver** a cópia colada depois da nota clicada e as notas selecionadas um tom mais agudas. Cada ação é um passo para Desfazer.
+**Você deve ver** a cópia colada depois da nota e as selecionadas um tom acima. Cada ação é um passo
+para Desfazer.
 
 ## 10. Ocultar o texto
 
-Pressione **Ctrl+T** ou o primeiro botão da barra de ferramentas.
+Pressione **Ctrl+T** ou use o primeiro botão da barra de ferramentas.
 
-**Você deve ver** o texto deslizar para a esquerda e a partitura ocupar a página toda. **Ctrl+T** de novo o traz de volta como você o deixou.
+**Você deve ver** o texto deslizar à esquerda e a partitura ocupar a página. Pressione de novo para
+trazê-lo na largura anterior.
 
 ## 11. Salvar e exportar
 
-Pressione **Ctrl+S** e dê um nome à partitura. Depois clique em **Export** na barra de ferramentas.
+Pressione **Ctrl+S** e dê nome à partitura. Depois, clique em **Exportar** na barra.
 
-**Você deve ver** um menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML e uma cópia como LilyPond. Escolha *Export as PDF* e abra o arquivo.
+**Você deve ver** um menu: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML e cópia LilyPond. Escolha
+*Exportar como PDF* e abra o arquivo.
 
 ## 12. Praticar
 
-Abra **Practice** (**Ctrl+2**). Escolha sua parte, por exemplo *Right hand*, deixe a entrada em *On-screen and computer keys* e pressione **Start practicing**.
+Abra **Praticar** (**Ctrl+2**). Escolha sua parte, por exemplo *Mão direita*, mantenha a entrada em
+*Teclas na tela e do computador* e pressione **Começar a praticar**.
 
-![A página Practice](../../../website/assets/screenshots/practice-light.png)
+![A página Praticar](../../../website/assets/screenshots/practice-light.png)
 
-Toque a nota destacada no teclado da tela (ou na fileira A, S, D, F… do computador). Em *Wait for me*, a música espera até você tocar a nota certa.
+Toque a nota destacada nas teclas da tela (ou na fileira A, S, D, F… do computador). Em *Espere por
+mim*, a música espera a nota certa.
 
-**Você deve ver** a música parar em cada nota e seguir quando você a toca. Ao terminar, um resumo mostra quantas notas você acertou e quantas foram no tempo. Com um teclado MIDI, escolha-o em *You play on*.
+**Você deve ver** a música parar em cada nota e continuar quando você acertar. Ao terminar, um resumo
+mostra quantas notas encontrou e quantas no tempo. Com teclado MIDI, escolha-o em *Você toca com*.
 
 ## 13. Repetir um compasso difícil
 
-Segure **Alt** e arraste sobre dois ou três compassos da partitura, depois pressione o botão Loop da barra inferior. Marque *Start slower, then speed up* para começar a 60 por cento e ganhar 10 por cento a cada volta.
+Segure **Alt** e arraste por dois ou três compassos, depois pressione Repetir na barra inferior.
+Marque *Começar devagar e acelerar* para iniciar em 60% e ganhar 10% por volta.
 
-**Você deve ver** os compassos sombreados e a música voltar ao início deles a cada vez. Veja [Praticar](practice.md).
+**Você deve ver** os compassos sombreados e a música voltar ao início deles. Veja
+[Praticar](practice.md).
 
 ## 14. Afinar um instrumento (opcional)
 
-Abra **Tuner** (**Ctrl+3**). Escolha um instrumento, por exemplo *Violin*, e pressione **Play tone** para ouvir a nota de uma corda. Ou pressione **Listen** e toque uma corda.
+Abra **Afinador** (**Ctrl+3**). Escolha um instrumento, por exemplo *Violino*, e pressione **Tocar tom**
+para ouvir a nota de uma corda. Ou pressione **Ouvir** e toque a corda.
 
-![A página Tuner](../../../website/assets/screenshots/tuner-light.png)
+![A página Afinador](../../../website/assets/screenshots/tuner-light.png)
 
-**Você deve ver** um ponteiro que se centraliza quando a corda está afinada, com o nome da nota e os cents acima ou abaixo.
+**Você deve ver** um ponteiro centralizar quando a corda afinar, com o nome e os cents de diferença.
 
-## 15. Dar uma olhada
+## 15. Explorar
 
-- **Metronome** (**Ctrl+4**): um clique independente com tap tempo.
-- **Composition** (**Ctrl+5**): adicione uma pauta para flauta, violoncelo e mais.
-- **Library** (**Ctrl+6**): as peças que você guarda. *Open to practice* abre uma.
-- *View ▸ Theme*: experimente Dark ou Sepia.
+- **Metrônomo** (**Ctrl+4**): clique independente com tap tempo.
+- **Biblioteca** (**Ctrl+5**): as peças guardadas. *Abrir para praticar* abre uma.
+- *Exibir ▸ Tema*: experimente Escuro ou Sépia.
 
-## E agora?
+## E depois?
 
-- [Escrever música](writing.md), para tudo o que o editor de pauta faz.
-- [Importar e exportar](import-export.md), para trazer um arquivo MusicXML ou MIDI.
+- [Escrever música](writing.md) para tudo que o editor de pauta faz.
+- [Importar e exportar](import-export.md) para trazer MusicXML ou MIDI.
 - [Atalhos de teclado](keyboard-shortcuts.md).

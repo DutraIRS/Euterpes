@@ -1,0 +1,220 @@
+# Escrever música
+
+Uma partitura no Euterpes é um arquivo de texto LilyPond `.ly`. Você a escreve de duas formas, lado
+a lado na página **Escrever**: no texto e na pauta. As duas alteram o mesmo texto, então você pode
+trocar quando quiser.
+
+![A página Escrever](../../../website/assets/screenshots/write-light.png)
+
+## O texto é a verdade
+
+O Euterpes nunca mantém uma cópia separada da partitura para depois escrever no arquivo. Quando você
+clica ou arrasta na pauta, o programa calcula uma pequena alteração no texto e a aplica, como se você
+tivesse digitado. Todo o restante do arquivo fica exatamente como você escreveu: comentários,
+espaçamento e comandos que o Euterpes desconhece.
+
+Assim, **Ctrl+Z** desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
+**Desfazer** e **Refazer** ficam logo após as abas da faixa, ao lado de Novo, Abrir e Salvar, então
+estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer.
+
+## Escrever no texto
+
+Digite LilyPond. Uma partitura mínima:
+
+```lilypond
+\version "2.24.0"
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+```
+
+Pare de digitar por um instante e a pauta acompanha. A barra inferior toca a música exibida.
+
+**Problemas.** O que o Euterpes não consegue ler fica sublinhado no texto. Pare o mouse sobre a
+linha para saber por quê. Um sinal na barra inferior conta os problemas; clique nele para ir ao
+próximo. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
+desenha, não é problema. [Texto da partitura](score-text.md) lista o que é entendido.
+
+**Texto e pauta juntos.** Clique em uma nota na pauta e seu texto é selecionado. Mova o cursor do
+texto e a nota correspondente é destacada.
+
+**Ocultar o texto.** O botão à esquerda da barra de ferramentas, **Ctrl+T**, ou a aba sobre a
+divisão desloca o texto para a esquerda e o traz de volta, na largura deixada. *Exibir ▸ Mostrar o
+texto* faz o mesmo. O tamanho do texto é definido em Opções.
+
+## Escrever na pauta
+
+### Ler e Editar
+
+Uma peça abre em **Ler**: nada feito na pauta a altera — nem clique, arrasto ou tecla. Um clique na
+nota muda onde Reproduzir começa, para ouvir dali. Pressione **E** ou o botão de lápis ao lado de
+Desfazer para passar a **Editar**, onde cliques selecionam e a paleta, as teclas e os arrastos mudam a
+partitura; **E** de novo volta a Ler. Em Editar, o cursor de reprodução não se move, para não
+atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para alterar a partitura” na barra inferior;
+clicar em uma ferramenta que ativa — sinal, acidente, duração, Mover ou modo de Compasso — entra em
+Editar e a ativa ali.
+
+### Selecionar
+
+- Clique em uma nota ou pausa para selecioná-la. O clique em nota também a faz soar.
+- Arraste um retângulo sobre a pauta para selecionar tudo o que tocar.
+- **Shift** ou **Ctrl** e clique acrescenta uma nota à seleção ou a retira.
+- **Ctrl+A** seleciona todas as notas e pausas (*Editar ▸ Selecionar todas as notas*).
+- Clique na pauta vazia, sem valor de nota escolhido na paleta, para retirar a seleção.
+
+**Onde Reproduzir começa.** Em **Ler**, com a música parada ou pausada, clicar numa nota ou na pauta
+vazia move o cursor de reprodução para lá; Reproduzir começa dali. Em **Editar**, o cursor nunca se
+move: cliques selecionam. O ponteiro mostra o que um clique fará: uma cruz onde escreve nota, a seta
+comum em todo o resto (sobre nota seleciona; na pauta vazia move o cursor em Ler). O cursor de texto
+serve para o texto digitado, nunca para a pauta.
+
+### Mover
+
+- Pressione uma nota e arraste para cima ou para baixo. Ela avança pela pauta; ao soltar, a altura
+  muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
+- **Cima** e **Baixo** movem a seleção um grau. **Ctrl+Cima** e **Ctrl+Baixo** movem uma oitava.
+- Arraste uma nota **para o lado** até outro tempo de sua voz: ela ocupa o lugar da nota ou pausa de
+  mesmo comprimento ali, e sua posição anterior vira pausa, mantendo a soma do compasso. Um
+  Desfazer reverte. O arrasto precisa ser principalmente lateral, maior que a largura da nota;
+  mover para cima ou baixo altera a altura.
+
+### A paleta
+
+A paleta fica sobre a pauta, nas abas da faixa:
+
+- **Escrever**: modo do mouse (Escrever ou Selecionar), valores, pausas, acidentes, área de
+  transferência e palavras (letras).
+- **Sinais**: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, sinais,
+  expressão, andamento, repetições e pedais.
+- **Partitura**: configuração da peça: clave, tonalidade, compasso, barras e títulos.
+- **Instrumentos**: adicionar pauta de instrumento, verificar extensões, extrair uma parte e
+  transpor.
+- **Exibir**: zoom, apresentação da partitura, páginas e texto.
+
+Novo, Abrir, Salvar, Desfazer e Refazer ficam logo após as abas, e Importar, Gravar e Exportar à
+extrema direita, em todas as abas.
+
+Clique em um símbolo para ativá-lo e depois nas notas de destino, ou arraste-o sobre uma nota. O
+mesmo sinal, palavras, emoji ou letra de ensaio aplicado uma segunda vez o remove. Um acidente
+altera só a nota do acorde clicada. **Letras** e **Acorde** funcionam igual: clique no botão, depois
+numa nota e digite. Tonalidade, clave ou compasso podem ser soltos em qualquer parte do compasso.
+
+| Grupo | Símbolos |
+|---|---|
+| Valores | semibreve, mínima, semínima, colcheia, semicolcheia, fusa (teclas 1 a 6) |
+| Pontos e ligaduras | ponto (.), ligação à próxima nota |
+| Pausas | pausa do mesmo valor (Delete); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
+| Acidentes | sustenido (+), bemol (-), bequadro (=), dobrado sustenido, dobrado bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
+| Articulações | staccato, staccatissimo, acento, tenuto, marcato, portato; fermatas curta e longa |
+| Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo. A reprodução toca as notas. |
+| Cordas e sopros | arcada para baixo, arcada para cima, harmônico, pizzicato Bartók, tapada, aberta |
+| Oitava | 8va e 8vb: clique na primeira nota e depois na última. As notas soam como antes e são impressas uma oitava à parte; aplicar novamente às mesmas notas remove o sinal. |
+| Dinâmicas | de ppp a fff, sfz e fp; crescendo e decrescendo, como hairpins ou *cresc.* e *dim.* com linha tracejada. A reprodução os segue. Com várias notas selecionadas, um hairpin vai da primeira à última. Para *p* < *f*: selecione, escolha crescendo, clique na primeira e escolha *p*, na última e escolha *f*. |
+| Expressão | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, em itálico na nota selecionada; *T* em Sinais escreve outras palavras. Sua caixa, como a de Títulos, tem um botão **☺** que abre uma grade de símbolos e emoji (sinais musicais, setas, matemática e grego, letras acentuadas, emoji) para inserir no texto |
+| Andamento | indicação na nota selecionada: palavra (Allegro, Andante… ou a sua), semínimas por minuto, ou ambos, como `\tempo "Allegro" 4 = 132`; ao escolher uma palavra, sua velocidade habitual é oferecida. *rit.*, *accel.* e *a tempo* em itálico. |
+| Repetições | repetir os compassos selecionados; repetir com duas casas (o último compasso selecionado é a primeira, o seguinte à seleção é a segunda); segno; coda; *D.C. al Fine*, *D.S. al Coda* e *Fine* na nota selecionada |
+| Pedal | pressionar o pedal de sustentação (*Ped.*), soltar (✱), trocar (soltar e pressionar outra vez) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal **sostenuto** (*Sost. Ped.* e soltura) sustenta apenas as notas já soando quando abaixado. **Una corda** e **tre corde** aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros. |
+| Quiálteras e ornamentos | **Tercina** divide uma nota numa tercina do mesmo comprimento. As duas ferramentas de ornamento escrevem um antes da nota, um grau acima. |
+| Dedilhado | números 0 a 5 acima da nota, definidos no grupo Dedilhado da aba Sinais na nota clicada; trocados por MusicXML |
+| Glissando | linha de uma nota à próxima, tocada como deslizamento pelos semitons entre elas; definido na aba Sinais |
+| Tremolo | traços na haste, tocados como repetição; na aba Sinais, em colcheias, semicolcheias ou fusas. Tremolo entre duas notas continua grafado por extenso. |
+| Cesura e respiração | uma cesura é desenhada pela linha superior e ouvida como um tempo de silêncio; uma respiração é ouvida como breve interrupção antes da próxima nota. Ambas ficam na aba Sinais. |
+| Barras | barras dupla e final, escritas no fim do compasso da nota clicada |
+| Claves | sol, tenor, fá, dó |
+| Compassos | 2/4, 3/4, 4/4, 6/8 |
+
+Escolher um valor muda as notas selecionadas para ele, e **novas notas recebem esse valor**.
+
+### Escrever notas novas
+
+- Com um valor escolhido, clique num espaço vazio da pauta: uma nota é escrita ali, dentro de uma
+  pausa ou depois da última nota.
+- Pressione **A** a **G** para adicionar essa nota após a seleção, no valor escolhido.
+- Solte um valor da paleta na pauta para escrever uma nota onde ele cair.
+
+### Editar várias notas
+
+Selecione e depois:
+
+| Para | Faça |
+|---|---|
+| Copiar, recortar, colar | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. As notas são coladas após a selecionada. |
+| Duplicar | **Ctrl+D** cola uma cópia logo após a seleção. |
+| Excluir | **Delete** ou **Backspace** transforma as notas em pausas. |
+| Transpor | *Editar ▸ Transpor…* (**Ctrl+Shift+T**), por intervalo, acima ou abaixo, ou *Para uma tonalidade*, nas selecionadas ou na partitura inteira. |
+| Títulos | *Partitura ▸ Títulos*, ou duplo clique nos títulos no topo da página: dedicação, título, subtítulo, compositor e número de catálogo (*Op.*, *BWV*), escritos no `\header`. A imagem sobre o nome do compositor permanece. Um Desfazer reverte. |
+
+Cada operação é um passo para Desfazer, e nenhuma nota fora da seleção muda.
+
+Todas também estão no menu *Editar*.
+
+## Compassos inteiros
+
+Ative uma ferramenta de **Compasso** (*Escrever ▸ Compassos*): **Todas as pautas**, ou **Esta pauta**
+para mover só a música de uma pauta. Um **⊕** aparece sobre cada barra (sobre cada pauta em *Esta
+pauta*): clique para escrever um compasso vazio ali. **Arraste** um compasso sobre outro para movê-lo
+àquela posição. Clique num compasso para escolhê-lo; **Shift** e clique noutro escolhem todos entre
+eles, e arrastar um move todos. Depois use *Ações de compasso* sob as duas ferramentas, ou as teclas:
+
+| Para | Faça |
+|---|---|
+| Inserir compasso vazio antes | **Insert** |
+| Adicionar compasso vazio ao fim | *Ações de compasso ▸ Adicionar compasso vazio ao fim* |
+| Duplicar | **Ctrl+D** |
+| Excluir | **Delete** |
+| Esvaziar, deixando pausas | *Ações de compasso ▸ Esvaziar: pausas* |
+| Mover antes ou depois | **Alt+Esquerda**, **Alt+Direita** |
+
+Numa única pauta, inserir, duplicar ou excluir um compasso desloca a música posterior dessa pauta, e
+pausas completam o fim de qualquer pauta mais curta. Sinais entre compassos, como mudança de
+tonalidade ou repetição, ficam no lugar quando os compassos se movem. Cada ação permite um Desfazer.
+
+Toda mudança é conferida: se cada compasso de cada pauta não tiver exatamente as notas certas depois,
+nada muda e a barra inferior informa. Isso ocorre com música escrita de formas incomuns, como vozes
+atravessando barras ou `\parallelMusic`, e quando uma mudança colocaria um compasso numa posição de
+outro tamanho. Altere esses compassos no texto.
+
+## Tonalidades, compassos e claves
+
+Arraste uma clave ou fórmula da paleta para uma nota para inserir `\clef` ou `\time` antes dela. Para
+uma nova tonalidade, escolha uma no grupo **Tonalidade** da aba Partitura e clique numa nota (sete
+comuns ou *Outra tonalidade…* para todas as trinta); ela é escrita como `\key d \major` no início
+desse compasso. Mudança de tonalidade ou compasso vale em todas as pautas; uma pauta transpositora
+recebe a tonalidade lida (Ré maior real é Mi maior para clarinete em si bemol); uma clave muda apenas
+sua pauta. Adicione pautas completas de instrumentos pelo **Adicionar instrumento** da aba
+Instrumentos ([Composição](composition.md)).
+
+## Tocar enquanto escreve
+
+Reproduza (**Ctrl+Espaço**) a qualquer momento. Pautas sem nota em uma linha ficam omitidas nessa
+linha, como o prelúdio de Rachmaninoff pede, e os cliques ainda encontram a pauta correta.
+
+## As páginas da partitura
+
+A partitura pode mostrar uma página por vez (**Exibir ▸ Mostrar uma página por vez**, Ctrl+Shift+P),
+virando com **Ctrl+Esquerda** e **Ctrl+Direita** ao lado das setas acima da partitura, ou seguir o
+cursor numa única linha musical. Uma página é uma folha: Opções ▸ Geral escolhe o papel — A3, A4, A5,
+Carta, Ofício ou Tabloide; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
+barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
+escolha; *Ajustar à janela* dá às páginas o tamanho da janela.
+
+A página na tela é uma prévia da impressão: *Exportar como PDF* organiza as mesmas páginas no mesmo
+papel e tamanho em que seriam impressas.
+
+## Gravação com qualidade de impressão
+
+A pauta editada usa a gravação rápida própria do Euterpes. Com o [LilyPond](https://lilypond.org/)
+instalado, *Exportar* também oferece PDF, PNG e SVG gravados pelo LilyPond, além da prévia de
+impressão. O LilyPond é procurado nos locais habituais; se não for encontrado, indique onde está em
+Opções. Quando não puder gravar uma partitura, uma janela mostra a mensagem, com um botão **Ir para a
+linha**. Veja [Gravação com o LilyPond](lilypond.md).
+
+## Segurança
+
+Arquivos LilyPond podem conter programas (Scheme). O leitor do Euterpes não os executa, mas o
+LilyPond executa ao gravar. Não grave partitura de fonte não confiável sem ter lido seu conteúdo.

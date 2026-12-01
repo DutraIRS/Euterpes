@@ -1,17 +1,87 @@
 # Reprodução e metrônomo
 
-O Euterpes converte eventos compatíveis da partitura em notas temporizadas para reprodução. As posições musicais escritas usam valores racionais exatos internamente; a conversão para segundos ocorre na interface com o áudio. O transporte oferece controles básicos de reprodução e temporização, enquanto o metrônomo fornece sequências de cliques e ferramentas de andamento.
+![A barra inferior e a página do metrônomo](../../../website/assets/screenshots/metronome-light.png)
 
-## Reprodução
+## Reproduzir uma partitura
 
-Conecte um dispositivo de saída de áudio antes de iniciar a reprodução. O aplicativo agenda notas sintetizadas com base no relógio do fluxo de áudio, para que a saída audível e o cursor da partitura compartilhem a mesma referência temporal. Os sons de instrumentos disponíveis são sintetizados; não se trata de uma biblioteca orquestral de amostras.
+Pressione **Ctrl+Espaço** ou o botão verde Reproduzir. O cursor acompanha a música; pressione de
+novo para pausar. Você pode rolar durante a reprodução (roda, barras, botão do meio, setas de página):
+a visualização fica onde foi deixada e volta a seguir o cursor quando ele reaparece ou depois de
+quatro segundos sem interação. **Ctrl+.** para e volta ao início. O som vem de um sintetizador
+embutido, não de uma orquestra amostrada. Para outro som, adicione [sua própria
+soundfont](#sua-propria-soundfont).
 
-A implementação atual tem limitações herdadas do analisador de partituras e do modelo de reprodução. Sintaxe, articulações, dinâmicas ou detalhes de instrumentos não compatíveis talvez não soem como esperado. Quando a representação ao vivo divergir, use a partitura de origem e a saída do LilyPond como referências oficiais da notação.
+As posições escritas são frações exatas de semibreve no Euterpes; viram segundos apenas na placa de
+som, para repetições, quiálteras e mudanças de andamento permanecerem sincronizadas.
 
-## Metrônomo
+A partitura é tocada como um músico a lê: repetições e casas, e o primeiro *D.C.* (da capo) ou
+*D.S.* (dal segno) escrito numa nota. Ao fim desse compasso, a música volta ao início ou ao segno e
+segue sem repetições (cada uma uma vez, na última casa), parando no fim do compasso marcado *Fine*
+para *al Fine*, ou saindo no primeiro sinal de coda para a segunda volta em *al Coda*. Um *D.S.* sem
+segno na partitura é tocado como escrito.
 
-O metrônomo pode gerar cliques com base na temporização da partitura ou funcionar independentemente em um andamento escolhido. O mecanismo de temporização trata de batidas de acordo com o compasso, agrupamentos de batidas, anacruses e sequências de contagem inicial. Os controles expostos pelo aplicativo atual podem ser mais limitados que os recursos do mecanismo central de temporização.
+A barra inferior contém:
 
-## Ainda não é uma plataforma de prática
+| Controle | Função |
+|---|---|
+| Reproduzir, Parar | Iniciar, pausar e parar. |
+| Andamento | Velocidade como porcentagem do andamento escrito, de 25 a 400. A partitura não muda. |
+| Metrônomo | Inicia e para o metrônomo. A seta abre a página Metrônomo e define a contagem inicial. Um pêndulo pequeno oscila ao lado enquanto ele bate. |
+| Repetir | Repete compassos: os das notas selecionadas ou escolhidos com Alt e arrasto na partitura (ou no painel Prática). Ficam sombreados. Veja [Praticar](practice.md#repeticao). |
+| Velocidade constante | Espaça as notas pelo tempo, para o cursor se mover sempre na mesma velocidade em cada linha. O compasso mais cheio define a velocidade; música densa ocupa mais linhas em vez de se apertar, e somente um compasso longo demais é comprimido. |
+| Microfone | Mantém o microfone fechado, independentemente do que o solicite. |
+| Som | Silencia o programa inteiro. |
 
-A avaliação de entrada MIDI, o rastreamento de altura por microfone e um acompanhamento que aguarda o intérprete são recursos planejados. Não se deve presumir que estejam disponíveis no aplicativo atual. Consulte [ROADMAP.md](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md) para conhecer a direção do projeto e as notas de versão para ver as mudanças implementadas.
+Sintaxe, articulações ou dinâmicas não compatíveis podem soar diferente do esperado. O texto é
+sempre a autoridade.
+
+## O metrônomo
+
+Há um único metrônomo e uma única chave: o botão **Metrônomo** da barra inferior e **Iniciar** e
+**Parar** da página **Metrônomo** (**Ctrl+4**, ou a seta do botão) são a mesma chave. Desligá-lo num
+lugar desliga em todos. Ele começa desligado ao abrir o Euterpes.
+
+Enquanto ligado, marca junto com a partitura quando ela toca, em cada tempo e com acento no primeiro
+de cada compasso, seguindo fórmula, anacruse e mudanças de andamento. Ao chegar ao fim, continua no
+andamento da página Metrônomo. **Parar** encerra partitura e metrônomo juntos, assim como o fim de
+uma sessão de prática.
+
+**A página Metrônomo** tem um pêndulo grande, o andamento com nome italiano, **−** (mais lento) e
+**+** (mais rápido), tempos por compasso e **Bater** (toque o andamento desejado e o metrônomo o
+acompanha). Também dá para segurar a haste: a altura até onde arrastá-la define o andamento (quanto
+mais alto, mais lento, como o peso de um metrônomo mecânico); soltar inicia o metrônomo desse lado.
+Clique na haste em movimento para parar. O andamento vai de 30 a 250 por minuto. **Exibir** mostra o
+pulso de outro modo: uma **barra de tempos** (uma marca por tempo, preenchida durante o compasso),
+uma **bola oscilante** (chega a uma ponta em cada clique) ou um **círculo** (um setor cresce até
+completar o círculo no compasso, com uma marca por tempo). O primeiro tempo se acende na cor de
+destaque. A página lembra a exibição.
+
+**Contagem inicial antes da partitura** (na página, ou em *Contagem inicial antes de tocar* pela
+seta da barra) define até quatro compassos que o metrônomo marca depois de Reproduzir e antes da
+música começar do topo. É *Desativada* por padrão: a música começa de imediato.
+
+Enquanto o metrônomo bate, em qualquer página, um pêndulo pequeno oscila ao lado do botão na barra
+inferior. Desative-o em Opções.
+
+## Sua própria soundfont
+
+*Opções ▸ Som* permite adicionar um arquivo SoundFont 2 (`.sf2`).
+
+1. Escolha **Adicionar uma soundfont…** e selecione o arquivo.
+2. Escolha qual instrumento toca **a música** e qual soa no **tom do afinador** (ou mantenha
+   *Sintetizador embutido* e *Tom de afinação simples*).
+3. **Manter uma cópia na pasta própria deste programa** copia o arquivo para os dados do Euterpes.
+   Caso contrário, ele fica onde está e é lido dali.
+4. **Remover** volta ao sintetizador embutido.
+
+Uma pauta com som próprio (o `midiInstrument` do LilyPond, gravado ao [atribuir um instrumento a
+uma pauta](composition.md)) usa o som General MIDI da soundfont; todas as demais, e aquela cujo som
+falta no arquivo, usam o instrumento escolhido. O sintetizador embutido tem um som para tudo.
+
+WAV e MP3 exportados usam o som escolhido. Sem soundfont, tudo funciona com o sintetizador embutido.
+Um arquivo inutilizável é recusado com a explicação.
+
+## Exportar o som
+
+*Exportar como WAV* e *Exportar como MP3* renderizam a execução em segundo plano e gravam somente onde
+você escolheu. Veja [Importar e exportar](import-export.md#audio).
