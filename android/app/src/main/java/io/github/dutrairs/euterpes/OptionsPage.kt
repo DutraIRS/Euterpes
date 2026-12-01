@@ -1,6 +1,8 @@
 package io.github.dutrairs.euterpes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,11 +76,25 @@ fun OptionsPage(state: AppState) {
             PageTitle(stringResource(R.string.options), Modifier.pagePadding())
         }
         SectionRow(names, names[chosen]) { state.optionsPage = names.indexOf(it) }
+        // A swipe sideways turns to the next page or the one before; a slider takes its own drag.
+        var swiped by remember { mutableStateOf(0f) }
+        val reach = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
         key(chosen) { // each page keeps its own place when scrolled
             Column(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .pointerInput(chosen) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { swiped = 0f },
+                            onDragCancel = { swiped = 0f },
+                            onDragEnd = {
+                                val by = if (swiped <= -reach) 1 else if (swiped >= reach) -1 else 0
+                                swiped = 0f
+                                state.optionsPage = (chosen + by).coerceIn(names.indices)
+                            },
+                        ) { _, by -> swiped += by }
+                    }
                     .verticalScroll(rememberScrollState())
                     .pagePadding(),
             ) {
