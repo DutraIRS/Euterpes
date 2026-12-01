@@ -18,6 +18,7 @@ import kotlin.math.sqrt
 enum class ExportKind(val suffix: String, val mime: String, val label: Int) {
     PDF("pdf", "application/pdf", R.string.export_pdf),
     PNG("png", "image/png", R.string.export_png),
+    JPEG("jpg", "image/jpeg", R.string.export_jpeg),
     SVG("svg", "image/svg+xml", R.string.export_svg),
     MIDI("mid", "audio/midi", R.string.export_midi),
     WAV("wav", "audio/x-wav", R.string.export_wav),
@@ -104,8 +105,12 @@ class SheetWriter(music: Typeface) {
         }
     }
 
-    /** The whole score as one tall PNG, 20 pixels to the staff space unless it grows too big. */
-    fun png(sheets: Sheets): ByteArray {
+    /** The whole score as one tall picture, 20 pixels per staff space unless it grows too big. */
+    fun png(sheets: Sheets): ByteArray = picture(sheets, Bitmap.CompressFormat.PNG, 100)
+
+    fun jpeg(sheets: Sheets): ByteArray = picture(sheets, Bitmap.CompressFormat.JPEG, 92)
+
+    private fun picture(sheets: Sheets, format: Bitmap.CompressFormat, quality: Int): ByteArray {
         val area = sheets.width * sheets.height
         val z = min(PNG_ZOOM, sqrt(MAX_PIXELS / area))
         val bitmap = Bitmap.createBitmap(
@@ -117,7 +122,7 @@ class SheetWriter(music: Typeface) {
         painter.ink(Color.BLACK)
         for (item in sheets.pages.firstOrNull().orEmpty()) painter.draw(canvas, item, 0f, 0f, z)
         val bytes = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+        check(bitmap.compress(format, quality, bytes)) { "Could not encode the score picture" }
         bitmap.recycle()
         return bytes.toByteArray()
     }

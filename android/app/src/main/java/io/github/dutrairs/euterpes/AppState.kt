@@ -676,7 +676,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
         scope.launch {
             if (typing?.isActive == true) Core.call("set_text", scoreText)
-            val lost = guarded { JSONArray(Core.call("export_losses", kind.name.lowercase())).strings() }
+            val format = if (kind == ExportKind.JPEG) "jpg" else kind.name.lowercase()
+            val lost = guarded { JSONArray(Core.call("export_losses", format)).strings() }
                 ?: return@launch
             if (lost.isEmpty()) askWhere(kind) else losing = Losing(kind, lost)
         }
@@ -765,9 +766,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 val json = Core.call("engrave", width, height, margin, measurer, PAGES, 0.0, false, false)
                 withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
             }
-            ExportKind.PNG -> {
+            ExportKind.PNG, ExportKind.JPEG -> {
                 val json = Core.call("engrave_picture", measurer)
-                withContext(Dispatchers.Default) { SheetWriter(music).png(Sheets.parse(json)) }
+                withContext(Dispatchers.Default) {
+                    val writer = SheetWriter(music)
+                    val sheets = Sheets.parse(json)
+                    if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
+                }
             }
             ExportKind.WAV, ExportKind.MP3 -> {
                 val rows = JSONArray(Core.call("performance_notes"))

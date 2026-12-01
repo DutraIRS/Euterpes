@@ -63,6 +63,7 @@
     <string name="not_yet">Not on Android yet</string>
     <string name="export_pdf">Export as PDF…</string>
     <string name="export_png">Export as a PNG picture…</string>
+    <string name="export_jpeg">Export as a JPEG picture…</string>
     <string name="export_svg">Export as an SVG picture…</string>
     <string name="export_midi">Export as MIDI…</string>
     <string name="export_wav">Export as WAV…</string>
