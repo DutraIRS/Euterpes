@@ -1,8 +1,10 @@
 package io.github.dutrairs.euterpes
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,39 +69,34 @@ private val Pages = listOf(
  * General also holds supporting the project (Donate, which a phone keeps here and the tablet's
  * rail also has at its foot) and what the program is. Changes take effect at once and are kept.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun OptionsPage(state: AppState) {
     val names = Pages.map { stringResource(it) }
     val chosen = state.optionsPage.coerceIn(names.indices)
+    // As Tools: the pages side by side, a swipe from one to the next, under a title that marks
+    // the one shown and switches by a tap.
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = chosen) { names.size }
+    androidx.compose.runtime.LaunchedEffect(chosen) {
+        if (pager.targetPage != chosen) pager.animateScrollToPage(chosen)
+    }
+    androidx.compose.runtime.LaunchedEffect(pager) {
+        androidx.compose.runtime.snapshotFlow { pager.settledPage }.collect { state.optionsPage = it }
+    }
     Column(Modifier.fillMaxSize()) {
         if (!LocalCompact.current) { // a phone names the page in its top bar
             PageTitle(stringResource(R.string.options), Modifier.pagePadding())
         }
-        SectionRow(names, names[chosen]) { state.optionsPage = names.indexOf(it) }
-        // A swipe sideways turns to the next page or the one before; a slider takes its own drag.
-        var swiped by remember { mutableStateOf(0f) }
-        val reach = with(androidx.compose.ui.platform.LocalDensity.current) { 72.dp.toPx() }
-        key(chosen) { // each page keeps its own place when scrolled
+        OptionsTitle(names, chosen) { state.optionsPage = it }
+        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { index ->
             Column(
                 Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .pointerInput(chosen) {
-                        detectHorizontalDragGestures(
-                            onDragStart = { swiped = 0f },
-                            onDragCancel = { swiped = 0f },
-                            onDragEnd = {
-                                val by = if (swiped <= -reach) 1 else if (swiped >= reach) -1 else 0
-                                swiped = 0f
-                                state.optionsPage = (chosen + by).coerceIn(names.indices)
-                            },
-                        ) { _, by -> swiped += by }
-                    }
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()) // each page keeps its own place
                     .pagePadding(),
             ) {
                 Column(Modifier.widthIn(max = 560.dp)) {
-                    when (chosen) {
+                    when (index) {
                         0 -> GeneralOptions(state)
                         1 -> AppearanceOptions(state)
                         2 -> ViewOptions(state)
@@ -611,5 +608,48 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         Text(title, color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         content()
+    }
+}
+
+/** The title of Options, as Tools' is: the pages' names in a pill, the one shown lit. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun OptionsTitle(names: List<String>, chosen: Int, choose: (Int) -> Unit) {
+    val palette = colours
+    val round = RoundedCornerShape(20.dp)
+    val scroll = rememberScrollState()
+    Row(
+        Modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(round)
+            .background(palette.surfaceAlt)
+            .border(1.dp, palette.border, round)
+            .horizontalScroll(scroll)
+            .padding(3.dp),
+    ) {
+        names.forEachIndexed { index, name ->
+            val shown = index == chosen
+            val sight = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+            androidx.compose.runtime.LaunchedEffect(shown) { if (shown) sight.bringIntoView() }
+            Box(
+                Modifier
+                    .bringIntoViewRequester(sight)
+                    .clip(round)
+                    .background(if (shown) palette.accent else Color.Transparent)
+                    .selectable(selected = shown, role = androidx.compose.ui.semantics.Role.Tab) { choose(index) }
+                    .heightIn(min = 34.dp)
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    name,
+                    color = if (shown) palette.onAccent else palette.textSecondary,
+                    fontSize = 16.sp,
+                    fontWeight = if (shown) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }

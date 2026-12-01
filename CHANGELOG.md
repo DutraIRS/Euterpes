@@ -26,7 +26,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **Android:** the piano's C labels follow the note names chosen in Options (Do5, not C5).
 - **Android:** the screen stays on while music plays or practice listens.
 - **Android:** the View tab's page turning sits with the three views, greyed out outside Pages.
-- **Android:** Options turns from one page to the next (General, Appearance, …) by a swipe sideways.
+- **Android:** Options is laid out as Tools is: its pages side by side, a swipe from one to the
+  next, under a pill title that marks the page shown and switches by a tap.
 - **Android:** linked words in a score (as the Seikilos epitaph's Wikipedia line) open in the
   browser when tapped; the adventure's card can be dragged by its title; the Move tool takes a
   note grabbed within a finger's width, so that a drag near it no longer scrolls the page.
