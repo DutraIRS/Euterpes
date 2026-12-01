@@ -58,6 +58,7 @@ from euterpes.core.engraving import (
     layout_score,
     pinned_signs,
 )
+from euterpes.core.instruments import unplayable_notes
 from euterpes.core.model import Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
@@ -210,6 +211,8 @@ class ScoreView(QWidget):
         """Whether sharps and flats, and whether note names, are coloured."""
         self._note_colours: dict[tuple[int, int], QColor] = {}
         self._note_event_colours: dict[int, QColor] = {}
+        self._unplayable: frozenset[tuple[int, int]] = frozenset()
+        """The notes their staff's instrument cannot play, drawn in the colour of a mistake."""
         self._hover: frozenset[int] = frozenset()
         self._loop: tuple[Fraction, Fraction] | None = None
 
@@ -253,6 +256,7 @@ class ScoreView(QWidget):
         self._seconds_at = seconds_at
         self.practice.set_score(score, seconds_at)
         self._pinned_bar = None
+        self._unplayable = unplayable_notes(score)
         self._colour_notes()
         self._relayout()
 
@@ -748,7 +752,7 @@ class ScoreView(QWidget):
             current.q("ink"),
             events,
             scales,
-            self._note_colours,
+            {**self._note_colours, **dict.fromkeys(self._unplayable, current.q("danger"))},
             self._note_event_colours,
             self._shakes(),
         )

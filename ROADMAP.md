@@ -59,7 +59,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] A second voice on a staff.
   - [x] Solo a part.
   - [x] Edit a chord symbol by double-clicking it.
-  - [ ] Mark notes outside an instrument's range.
+  - [x] Mark notes outside an instrument's range.
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
 - [ ] **PDF import accuracy.** Measure correct notes against scores that have both a PDF and a
   verified LilyPond source (target: 95 %). Fix split part names, spurious tenutos, lost fermatas and

@@ -10,6 +10,7 @@ All notable changes to Euterpes are documented here. The format follows
 
 - **Playback ▸ Solo** plays one staff alone.
 - Double-click a chord name above a note to change it.
+- Notes a staff's instrument cannot play are drawn in red on the screen.
 
 ### Changed
 
