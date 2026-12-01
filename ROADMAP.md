@@ -23,7 +23,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
 - [ ] **Notation.**
   - [x] Common time and cut time shown as C and ¢ or as numbers.
-  - [ ] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
+  - [x] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
     the end of the passage, followed by practice.
   - [ ] Two-note tremolos drawn as one, with a tool.
 - [ ] **Writing.**

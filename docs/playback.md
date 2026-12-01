@@ -23,6 +23,8 @@ The bar along the bottom has:
 | Microphone | Keep the microphone closed, whatever asks for it. |
 | Sound | Silence the whole program. |
 
+Words that change the tempo are played: *rit.*, *rall.* and *ritardando* slow down, *accel.* and *stringendo* speed up, gradually from their note to *a tempo*, the next tempo mark or such word, a double, final or repeat bar line, or the end. *poco* makes the change smaller and *molto* larger. The metronome and practice follow.
+
 **Playback ▸ Solo** plays one staff alone, such as one hand of a piano piece; **All parts** brings the others back, and so does opening another piece. Exported sound always has every staff.
 
 Unsupported score syntax, articulations or dynamics may not sound as you expect. The text is always the authority.

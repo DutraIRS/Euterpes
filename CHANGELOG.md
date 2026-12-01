@@ -11,6 +11,8 @@ All notable changes to Euterpes are documented here. The format follows
 - **Playback ▸ Solo** plays one staff alone.
 - Double-click a chord name above a note to change it.
 - Notes a staff's instrument cannot play are drawn in red on the screen.
+- *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome
+  and practice follow.
 
 ### Fixed
 
