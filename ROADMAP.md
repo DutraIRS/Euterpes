@@ -29,7 +29,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [ ] **Writing.**
   - [x] Move notes in time and pitch in one drag, and move blocks.
   - [x] Pedal and trill lines as span tools.
-  - [ ] A second voice on a staff.
+  - [x] A second voice on a staff.
   - [x] Solo a part.
   - [x] Edit a chord symbol by double-clicking it.
   - [x] Mark notes outside an instrument's range.

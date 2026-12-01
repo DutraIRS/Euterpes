@@ -60,6 +60,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
             Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("triplet", "", N_("Triplet: split the note in three")),  # tuplet3
+            Symbol("voice", "2nd", N_("Second voice: give the note's bar two voices")),
             # graceNoteAcciaccaturaStemUp, graceNoteAppoggiaturaStemUp
             Symbol("acciaccatura", "", N_("Grace note with a slash, before the note")),
             Symbol("appoggiatura", "", N_("Grace note, before the note")),

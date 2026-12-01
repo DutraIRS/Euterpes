@@ -31,6 +31,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
+from euterpes.core.lilypond.voice_edits import add_voice
 from euterpes.i18n import _
 
 type Edit = tuple[Callable[..., TextEdit], tuple]
@@ -52,6 +53,7 @@ _PER_NOTE: dict[str, Callable[..., TextEdit]] = {
 _STAMP_SINGLE: dict[str, Edit] = {
     "dot": (toggle_dot, ()),
     "triplet": (make_triplet, ()),
+    "voice": (add_voice, ()),
     **{kind: (add_grace, (kind,)) for kind in GRACE_KINDS},
 }
 """The armed tools of one word: the edit they make on a clicked note."""
@@ -84,7 +86,7 @@ SPANS = ("hairpin", "legato", "ottava", "line")
 """The tools that mark a run of notes: armed, they take its first and last note."""
 
 _ARMABLE = _ALTERS | frozenset(
-    {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal", "triplet"}
+    {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal", "triplet", "voice"}
     | set(GRACE_KINDS)
 )
 _ARMABLE_WORDS = frozenset(

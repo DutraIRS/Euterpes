@@ -13,6 +13,7 @@ All notable changes to Euterpes are documented here. The format follows
 - Notes a staff's instrument cannot play are drawn in red on the screen.
 - Drag a note across and up or down at once to move it in time and pitch; selected notes that
   follow each other move as a block.
+- **2nd** gives a bar a second voice, with a rest to click and write notes into.
 - Tools that draw a pedal line or a trill line from one note to another.
 - *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome
   and practice follow.

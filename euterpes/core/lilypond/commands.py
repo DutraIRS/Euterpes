@@ -50,6 +50,7 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
+from euterpes.core.lilypond.voice_edits import add_voice
 from euterpes.core.model import EventKind
 from euterpes.core.pitch import Pitch
 from euterpes.core.text import N_
@@ -95,6 +96,7 @@ def per_note(command: str) -> tuple[Make, tuple[object, ...]] | None:
         return toggle_reminder, (REMINDERS[command],)
     found: dict[str, tuple[Make, tuple[object, ...]]] = {
         "triplet": (make_triplet, ()),
+        "voice": (add_voice, ()),
         **{kind: (add_grace, (kind,)) for kind in GRACE_KINDS},
         "barline": (set_bar_line, (argument,)),
         "dot": (toggle_dot, ()),
