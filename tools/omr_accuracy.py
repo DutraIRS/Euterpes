@@ -6,7 +6,7 @@ The pieces are not part of the repository.
 
 A note is correct when its bar, as read, holds a note of the same pitch and written length,
 whatever the staff, voice or place in the bar. The bars of the two are first lined up so that a
-bar missed or read twice costs only itself. Grace notes are counted apart.
+bar missed or read twice costs only itself. Grace notes are counted apart, by pitch and bar only: how long a grace note is written is cosmetic.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def main(folder: Path) -> int:
         read = parse(text).score
         pitched, count = matched(notes(truth, False), notes(read, False))
         full, _count = matched(notes(truth, True), notes(read, True))
-        graced, graces = matched(notes(truth, True, True), notes(read, True, True))
+        graced, graces = matched(notes(truth, False, True), notes(read, False, True))
         totals = [totals[0] + pitched, totals[1] + full, totals[2] + count]
         staves = f"{len(truth.staves)}/{len(read.staves)}"
         shares = f"{pitched / max(count, 1):>7.1%} {full / max(count, 1):>8.1%}"

@@ -45,7 +45,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     reaches 31 %: Audiveris itself misses a third of its notes.
   - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
   - [x] Part names split over two lines (`3 Tromboni` and `e Tuba`) are joined.
-  - [ ] Spurious tenutos, lost fermatas and trills, and grace notes.
+  - [x] Grace notes: all eight of the Schumann Op. 15 No. 7 are read, in the right bar and at the
+    right pitch; how long a grace note is written is not counted.
+  - [ ] Staccato dots read where the page has slur ends (14 to 31 in the Schumann pieces), and
+    fermatas and tenutos Audiveris reads wrongly.
   - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
 - [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
 - [x] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
