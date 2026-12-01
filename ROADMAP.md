@@ -3,32 +3,6 @@
 What is planned for Euterpes. An item is ticked in the change that finishes it; the
 [changelog](CHANGELOG.md) records what each release contains.
 
-## 0.9.0: first beta, Windows and Linux
-
-Goal: a student can open or import a piece, read it, play it, practice it, mark it up and save it,
-on Windows and Linux, without losing work. Other new features wait for 1.0.
-
-- [x] **Playback is stable.** Scores are rendered ahead of playing
-  ([ADR 8](docs/adr/008-render-first-playback.md)) and long editing sessions use steady memory. With
-  a 216 MB soundfont, sound returns within 5 s on a desktop limited to two cores.
-- [x] **Files are safe.** LilyPond, MusicXML and MIDI survive export and import. PDF, PNG, WAV and
-  MP3 export are checked, and exports say what a format cannot hold.
-- [x] **Tuner and practice.** Pitch within 6 cents from 40 to 4300 Hz on generated tones, and a
-  choice of microphone. Not yet measured with a real microphone.
-- [x] **The bundled library pieces:** the faults found against their reference PDFs are fixed:
-  fermatas, slurs across staves, reminder accidentals, overlapping and crossing voices, dynamics
-  between staves, octave signs, hairpins, clef changes and bar numbers.
-- [x] **PDF import** (experimental). Runs in the background, reads titles, parts and opus numbers,
-  and needs nothing installed. On the test scores: 1 page in 24 s, 3 pages in 72 s, 7 pages in
-  194 s.
-- [x] **Linux.** Automated checks on GNOME, KDE and XFCE; the build tests the program, installs the
-  `.deb` and makes the `.deb`, `.tar.gz` and AppImage.
-- [x] **Quality checks:** 150 % scaling, idle processor use, memory, open handles, repaints.
-- [x] **Release**
-  - [x] On-disk formats frozen, bug report form, translations and documentation.
-  - [x] Published downloads: Windows installer and portable zip, `.deb`, `.tar.gz`, Flatpak bundle.
-  - [x] Snap Store, beta channel.
-
 ## 1.0.0
 
 - [ ] Fixes for what beta testers report.
