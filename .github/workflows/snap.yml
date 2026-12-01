@@ -1,0 +1,64 @@
+name: Snap
+
+# Builds the snap, installs it and runs it. The release workflow calls it to attach the snap to
+# the release and publish it; run it by hand with "publish" ticked to publish one again.
+
+on:
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to the Snap Store's beta channel
+        type: boolean
+        default: false
+  push:
+    branches: [snap-fix]
+
+jobs:
+  snap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the snapcraft project where snapcraft looks for it
+        run: |
+          mkdir -p snap
+          cp packaging/snap/snapcraft.yaml snap/snapcraft.yaml
+      - name: Build the snap
+        uses: snapcore/action-build@v1
+        id: snapcraft
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snap-package
+          path: ${{ steps.snapcraft.outputs.snap }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: It installs, starts and reads a printed score
+        run: |
+          sudo snap install --dangerous "${{ steps.snapcraft.outputs.snap }}"
+          snap connections euterpes
+          euterpes-cli --version
+          euterpes --self-test
+          cp euterpes/resources/library_seed/petzold-minuet-in-g/petzold-minuet-in-g.pdf "$HOME/minuet.pdf"
+          euterpes-cli convert "$HOME/minuet.pdf" -o "$HOME/minuet.ly"
+          euterpes-cli check "$HOME/minuet.ly"
+      - name: It finds its sound library
+        run: |
+          snap run --shell euterpes -c \
+            '"$SNAP/bin/python3" -c "import sounddevice, rtmidi; print(sounddevice.get_portaudio_version())"'
+      - name: Attach the snap to the GitHub release
+        if: inputs.publish && startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" "${{ steps.snapcraft.outputs.snap }}" --clobber
+      - name: Publish to the Snap Store's beta channel
+        if: inputs.publish
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          release: beta # a snap of grade devel cannot go to stable
