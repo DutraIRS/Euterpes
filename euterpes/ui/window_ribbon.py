@@ -326,7 +326,7 @@ class WindowRibbon:
                 ),
             ),
         ]
-        symbol_height = max(button.sizeHint().height() for button in palette.annotation_buttons)
+        symbol_height = size.height()
         for button, label in zip(
             palette.annotation_buttons, (_("Text on note"), _("Emoji on note")), strict=True
         ):

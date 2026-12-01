@@ -172,6 +172,8 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     assert colour.width() == window.ribbon.pen_width.width() == window.ribbon.pen_opacity.width()
     controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
     assert colour.width() == max(control.sizeHint().width() for control in controls)
+    bar = window._palette.tool_buttons["bar one"]
+    assert all(button.height() == bar.height() for button in (*buttons, *controls))
     needed = colour.width()
     group.setMinimumWidth(group.width() + 120)
     qt.processEvents()
