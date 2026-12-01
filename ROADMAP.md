@@ -57,7 +57,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] Move notes in time and pitch in one drag, and move blocks.
   - [ ] Pedal and trill lines as span tools.
   - [ ] A second voice on a staff.
-  - [ ] Solo a part.
+  - [x] Solo a part.
   - [ ] Edit a chord symbol by double-clicking it.
   - [ ] Mark notes outside an instrument's range.
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.

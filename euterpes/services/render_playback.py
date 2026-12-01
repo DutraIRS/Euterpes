@@ -483,7 +483,7 @@ class RenderPlayer(Player):
         if self._plan is None:
             return [], []
         keys = list(self._plan.stems.values())
-        gains = [0.0 if number in self._muted else 1.0 for number in self._plan.stems]
+        gains = [0.0 if self._silent(number) else 1.0 for number in self._plan.stems]
         keys.append(self._plan.metronome)
         gains.append(self._metronome_gain())
         return keys, gains

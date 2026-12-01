@@ -23,6 +23,8 @@ The bar along the bottom has:
 | Microphone | Keep the microphone closed, whatever asks for it. |
 | Sound | Silence the whole program. |
 
+**Playback ▸ Solo** plays one staff alone, such as one hand of a piano piece; **All parts** brings the others back, and so does opening another piece. Exported sound always has every staff.
+
 Unsupported score syntax, articulations or dynamics may not sound as you expect. The text is always the authority.
 
 ## The metronome

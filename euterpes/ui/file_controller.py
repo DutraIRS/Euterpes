@@ -156,6 +156,7 @@ class Files(QObject):
     def show_text(self, text: str) -> None:
         """Put another score in the editor, read it and show the Write page."""
         self._player.stop()
+        self._player.set_solo(None)  # a part chosen in the last piece means nothing in this one
         self._parts.practice.stop()  # a run of the last piece ends; the reread clears its marks
         self._parts.editor.setPlainText(text)
         self._host.reread()

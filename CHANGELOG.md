@@ -6,6 +6,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Playback ▸ Solo** plays one staff alone.
+
 ### Changed
 
 - 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
