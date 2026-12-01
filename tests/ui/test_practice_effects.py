@@ -109,12 +109,15 @@ def test_the_particles_shine_in_many_colours(qt, view, effect):
 
 
 def test_fireworks_rise_then_fall_below_the_note(qt, view):
+    still = _burst(view, {"fireworks"}, moment=5.0)  # over: what is bright without them
+
     def lowest_and_highest(image: QImage) -> tuple[int, int]:
         rows = [
             y
             for y in range(image.height())
             for x in range(0, image.width(), 3)
             if image.pixelColor(x, y).saturation() > 60
+            and image.pixelColor(x, y) != still.pixelColor(x, y)
         ]
         return min(rows), max(rows)
 
