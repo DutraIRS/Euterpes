@@ -27,6 +27,13 @@ jobs:
         run: |
           sudo apt-get install -y ./dist/Euterpes-Linux-amd64.deb
           xvfb-run -a euterpes --self-test
+      - name: The installed program reads a printed score
+        run: |
+          xvfb-run -a euterpes-cli convert \
+            euterpes/resources/library_seed/petzold-minuet-in-g/petzold-minuet-in-g.pdf \
+            -o "$RUNNER_TEMP/read.ly"
+          grep -c . "$RUNNER_TEMP/read.ly"
+          euterpes-cli check "$RUNNER_TEMP/read.ly"
       - name: AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1  # appimagetool is itself an AppImage; no FUSE needed
