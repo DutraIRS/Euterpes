@@ -163,10 +163,25 @@ class ScoreViewState {
     }
 
     /** Whether a point of the view is on a note, within a finger's reach. */
-    fun onNote(sheets: Sheets, at: Offset): Boolean {
-        val page = pageAt(sheets, at.y) ?: return false
+    fun onNote(sheets: Sheets, at: Offset): Boolean = grabbed(sheets, at) != null
+
+    /** A finger's width on the glass, in pixels: a note this near is taken, whatever the zoom. */
+    var fingerPx = 0f
+
+    /** The middle of the note head under a finger's reach, in staff spaces of its sheet. */
+    fun grabbed(sheets: Sheets, at: Offset): Offset? {
+        val page = pageAt(sheets, at.y) ?: return null
         val point = onSheet(sheets, page, at)
-        return sheets.noteAt(page, point.x, point.y) != null
+        val reach = max(Sheets.REACH, fingerPx / zoom)
+        return sheets.headNear(page, point.x, point.y, reach)?.second
+    }
+
+    /** The address of words linked under a point of the view, or null. */
+    fun linkAt(sheets: Sheets, at: Offset): String? {
+        if (at.x < heldEdge(sheets)) return null
+        val page = pageAt(sheets, at.y) ?: return null
+        val point = onSheet(sheets, page, at)
+        return sheets.linkAt(page, point.x, point.y)
     }
 
     /** A point of the view on a sheet, in its staff spaces. */
@@ -430,6 +445,7 @@ fun ScoreView(
         modifier
             .clipToBounds()
             .onSizeChanged {
+                view.fingerPx = 28 * density.density
                 view.width = it.width
                 view.height = it.height
                 sheets?.let(view::clamp)
@@ -445,6 +461,7 @@ fun ScoreView(
                             detectTapGestures(onLongPress = {}) { at ->
                                 val shown = sheets ?: return@detectTapGestures
                                 if (at.x < view.heldEdge(shown)) return@detectTapGestures // the held signs
+                                view.linkAt(shown, at)?.let { return@detectTapGestures openLink(context, it) }
                                 val page = view.pageAt(shown, at.y) ?: return@detectTapGestures
                                 val on = view.onSheet(shown, page, at)
                                 state.staffTap(page, on.x, on.y)
@@ -488,9 +505,10 @@ fun ScoreView(
                     Modifier
                         .pointerInput(sheets, editing) { roam(view, sheets) }
                         .pointerInput(sheets, editing) {
-                            detectTapGestures(onDoubleTap = { at ->
-                                sheets?.let { view.zoomAt(it, at.x, at.y) }
-                            })
+                            detectTapGestures(
+                                onDoubleTap = { at -> sheets?.let { view.zoomAt(it, at.x, at.y) } },
+                                onTap = { at -> sheets?.let { view.linkAt(it, at) }?.let { openLink(context, it) } },
+                            )
                         }
                 },
             ),
@@ -679,7 +697,10 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveNote
         val down = awaitFirstDown(requireUnconsumed = false)
         if (state.armed != MOVE || !view.onNote(sheets, down.position)) return@awaitEachGesture
         val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
-        val from = view.onSheet(sheets, page, down.position)
+        val touched = view.onSheet(sheets, page, down.position)
+        // Taken by the head's middle, so that a grab from a finger's width away still moves it.
+        val from = view.grabbed(sheets, down.position) ?: touched
+        val shift = from - touched
         var moved = false
         while (true) {
             val event = awaitPointerEvent()
@@ -689,7 +710,7 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveNote
             }
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             moved = moved || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
-            val to = view.onSheet(sheets, page, change.position)
+            val to = view.onSheet(sheets, page, change.position) + shift
             if (!change.pressed) {
                 if (moved) {
                     change.consume()

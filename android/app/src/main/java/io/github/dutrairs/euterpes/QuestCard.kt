@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -41,7 +42,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -109,8 +113,18 @@ fun QuestLayer(state: AppState) {
             compact -> Modifier.padding(start = 12.dp, end = 12.dp, top = 56.dp, bottom = 128.dp + ribbon)
             else -> Modifier.padding(start = 112.dp, end = 16.dp, top = 16.dp, bottom = 72.dp)
         }
-        Box(Modifier.align(place).then(if (keyboardShown()) Modifier.padding(8.dp) else clear)) {
-            Card(state, card, most)
+        // Taken by its title bar and put anywhere: the reader's place is kept for the next chapter.
+        var moved by remember { mutableStateOf(Offset.Zero) }
+        val room = Offset(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        Box(
+            Modifier
+                .align(place)
+                .then(if (keyboardShown()) Modifier.padding(8.dp) else clear)
+                .offset { androidx.compose.ui.unit.IntOffset(moved.x.toInt(), moved.y.toInt()) },
+        ) {
+            Card(state, card, most) { by ->
+                moved = Offset((moved.x + by.x).coerceIn(-room.x, room.x), (moved.y + by.y).coerceIn(-room.y, room.y))
+            }
         }
     }
 }
@@ -148,7 +162,7 @@ private fun Spotlight(target: androidx.compose.ui.geometry.Rect?, chapter: Strin
 }
 
 @Composable
-private fun Card(state: AppState, card: QuestCardData, most: androidx.compose.ui.unit.Dp) {
+private fun Card(state: AppState, card: QuestCardData, most: androidx.compose.ui.unit.Dp, drag: (Offset) -> Unit) {
     val palette = colours
     val quest = state.quest
     val compact = LocalCompact.current
@@ -174,7 +188,15 @@ private fun Card(state: AppState, card: QuestCardData, most: androidx.compose.ui
             .border(1.dp, palette.border, shape),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(card.kicker, Modifier.weight(1f), color = palette.textMuted, fontSize = 12.sp)
+            Text(
+                card.kicker,
+                Modifier
+                    .weight(1f)
+                    .padding(vertical = 12.dp)
+                    .pointerInput(Unit) { detectDragGestures { change, by -> change.consume(); drag(by) } },
+                color = palette.textMuted,
+                fontSize = 12.sp,
+            )
             if (card.chapter.isNotEmpty()) {
                 val fold = stringResource(if (open) R.string.quest_fold else R.string.quest_unfold)
                 ToolButton("", fold, { open = !open }, drawn = {

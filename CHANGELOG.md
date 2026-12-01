@@ -23,6 +23,9 @@ All notable changes to Euterpes are documented here. The format follows
   the warning before an export that loses something, and a copy of the score in exported files.
   A Black theme.
 - **Android:** MP3 export, of a score and of a practice recording.
+- **Android:** linked words in a score (as the Seikilos epitaph's Wikipedia line) open in the
+  browser when tapped; the adventure's card can be dragged by its title; the Move tool takes a
+  note grabbed within a finger's width, so that a drag near it no longer scrolls the page.
 - **Android:** the score shows as pages, as one long scroll or as one line that slides past
   the cursor, and notes can be spaced by time (*Constant speed*).
 - **Android:** *Orpheus' Journey*, the desktop's adventure, with its story and pictures and its

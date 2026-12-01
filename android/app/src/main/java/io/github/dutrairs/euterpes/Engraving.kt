@@ -1,5 +1,6 @@
 package io.github.dutrairs.euterpes
 
+import androidx.compose.ui.geometry.Offset
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -151,25 +152,60 @@ class Sheets(
      * The note nearest a point of a sheet (in staff spaces), within reach of a finger: its event
      * and note, or null over bare paper.
      */
-    fun noteAt(page: Int, x: Float, y: Float): Pair<Int, Int>? {
-        var best: Pair<Int, Int>? = null
-        var nearest = REACH * REACH
+    fun noteAt(page: Int, x: Float, y: Float): Pair<Int, Int>? = headNear(page, x, y, REACH)?.first
+
+    /**
+     * The note nearest a point within [reach] staff spaces: its event and note, and the middle of
+     * its head, for a drag that takes hold from further than the core's own reach.
+     */
+    fun headNear(page: Int, x: Float, y: Float, reach: Float): Pair<Pair<Int, Int>, Offset>? {
+        var best: Pair<Pair<Int, Int>, Offset>? = null
+        var nearest = reach * reach
         for (item in pages.getOrNull(page) ?: return null) {
             if (item !is GlyphItem || item.event < 0) continue
-            val dx = item.x + HEAD_HALF * item.scale - x
+            val cx = item.x + HEAD_HALF * item.scale
+            val dx = cx - x
             val dy = item.y - y
             val distance = dx * dx + dy * dy
             if (distance < nearest) {
                 nearest = distance
-                best = item.event to item.note
+                best = (item.event to item.note) to Offset(cx, item.y)
             }
         }
         return best
     }
 
+    /** The address of linked words under a point of a sheet (in staff spaces), or null. */
+    fun linkAt(page: Int, x: Float, y: Float): String? {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        for (item in pages.getOrNull(page).orEmpty()) {
+            if (item !is TextItem || item.url.isEmpty()) continue
+            paint.typeface = when (item.style) {
+                'b' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
+                'i' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.ITALIC)
+                else -> android.graphics.Typeface.SERIF
+            }
+            paint.textSize = item.size * LINK_SCALE
+            val width = if (item.justify > 0) item.justify else paint.measureText(item.text) / LINK_SCALE
+            val left = item.x - if (item.justify > 0) 0f else when (item.anchor) {
+                'c' -> width / 2
+                'r' -> width
+                else -> 0f
+            }
+            // A little room round the words, for a finger.
+            if (x in (left - 0.5f)..(left + width + 0.5f) && y in (item.y - item.size - 0.5f)..(item.y + 0.5f * item.size + 0.5f)) {
+                return item.url
+            }
+        }
+        return null
+    }
+
     companion object {
         /** A note of an event, or with note -1 the event's own parts, as one number. */
         fun tintKey(event: Int, note: Int): Long = event.toLong() * 1000 + note + 1
+
+        /** Words are measured at this many pixels to the staff space, then scaled back. */
+        private const val LINK_SCALE = 10f
 
         /** How far from a note a tap still chooses it, in staff spaces. */
         const val REACH = 1.8f
