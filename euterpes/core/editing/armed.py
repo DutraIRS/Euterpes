@@ -14,9 +14,11 @@ from fractions import Fraction
 
 from euterpes.core.duration import Duration
 from euterpes.core.editing import tools, writing
+from euterpes.core.editing.bar_tools import ONE_BAR, SOME_BARS, BarHost, BarTools
 from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document, parse
 from euterpes.core.lilypond.commands import Outcome, each, once, run, run_between
+from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
     Clip,
     EditError,
@@ -44,11 +46,19 @@ REPEATS = ("repeat", "endings")
 """The repeat tools: over the bars from the first note tapped to the last."""
 
 
+BAR_TOOLS = ("bar one", "bar all")
+"""The Bar tools: bars of the staff tapped, or of every staff."""
+
+_BY_TOUCH = {ONE_BAR: "Bar {number} of {count}", SOME_BARS: "Bars {first} to {last}"}
+"""What a chosen bar is called without the desktop's keys."""
+
+
 def arms(command: str) -> bool:
     """Whether a command is a tool of the app: all that change the score at a place tapped."""
     word = command.partition(" ")[0]
     return (
         command == MOVE
+        or command in BAR_TOOLS
         or command in tools.STEPS
         or command in REPEATS
         or word in ("value", "add")
@@ -99,6 +109,18 @@ class ArmedTools:
         self._document: Document | None = None
         self._message = ""
         self._sound: int | None = None
+        self.bars = BarTools(
+            BarHost(
+                lambda: self._read,
+                self._say,
+                lambda: self.chosen,
+                self._choose_bars,
+                self._edit_bars,
+                lambda: None,
+                lambda words: _BY_TOUCH.get(words, words),
+            )
+        )
+        """The bars chosen with a Bar tool, and what is done to them."""
 
     def open(self, text: str) -> None:
         """Take the score's text; a text changed elsewhere forgets the notes chosen."""
@@ -106,6 +128,7 @@ class ArmedTools:
         if text != self._text or self._document is None:
             self._change(text)
             self.chosen, self._anchor = [], None
+            self.bars.forget()
 
     def done(self) -> Done:
         """What the gestures since :meth:`open` did."""
@@ -127,12 +150,14 @@ class ArmedTools:
             self._message = NOTHING_ARMED
         elif arms(command):
             self.armed, self._anchor = command, None
+            self.bars.forget()
         else:
             self.command(command)
 
     def stop(self) -> None:
         """Put the armed tool down."""
         self.armed, self._anchor = None, None
+        self.bars.forget()
 
     # Taps and sweeps --------------------------------------------------------------------
 
@@ -144,6 +169,9 @@ class ArmedTools:
         """A tap on a note or a rest (``note`` -1); ``extend`` adds it to the selection."""
         event = self._event(event_id)
         if event is None:
+            return
+        if self.armed in BAR_TOOLS:
+            self.bars.select_of(event_id, self.armed == "bar one", reach=extend)
             return
         if extend:
             if event_id in self.chosen:
@@ -157,9 +185,12 @@ class ArmedTools:
         else:
             self._stamp(self.armed, event_id, note)
 
-    def place(self, place: Place | None) -> None:
-        """A tap on the bare staff, or off the music (None)."""
-        if self.armed is None:
+    def place(self, place: Place | None, extend: bool = False) -> None:
+        """A tap on the bare staff, or off the music (None); ``extend`` reaches a bar out."""
+        if self.armed in BAR_TOOLS:
+            if place is not None:
+                self.bars.select_at(place, self.armed == "bar one", reach=extend)
+        elif self.armed is None:
             self.chosen = []
         elif place is None or self.armed == MOVE:
             return
@@ -177,6 +208,11 @@ class ArmedTools:
         order = {e.id: (e.onset, e.id) for e in self.score.events()}
         found = sorted((i for i in ids if i in order), key=lambda i: order[i])
         armed = self.armed
+        if armed in BAR_TOOLS:
+            if found:  # the bars of the first to the last note swept, in the tool's scope
+                self.bars.select_of(found[0], armed == "bar one")
+                self.bars.select_of(found[-1], armed == "bar one", reach=True)
+            return
         if armed is not None and found:
             if _spans(armed):
                 self._span(armed, found)
@@ -199,8 +235,12 @@ class ArmedTools:
     @property
     def score(self) -> Score:
         """The score of the text opened, to find where a drag lands."""
+        return self._read.score
+
+    @property
+    def _read(self) -> Document:
         assert self._document is not None, "open() comes first"
-        return self._document.score
+        return self._document
 
     def drag(self, event_id: int, note: int, steps: int, staff: int | None = None) -> None:
         """A note let go after a drag up or down, or onto ``staff``.
@@ -240,10 +280,45 @@ class ArmedTools:
             if landed:
                 self.chosen = landed[:1]  # the moved note stays selected, where it went
 
+    # The Bar tools ----------------------------------------------------------------------
+
+    def insert_bar(self, index: int, staff: int | None) -> None:
+        """A ⊕ was tapped: an empty bar there."""
+        self.bars.insert_at(index, staff)
+
+    def drop_bar(self, source: int, target: int, staff: int) -> None:
+        """A bar was dragged onto another: it, or the bars chosen with it, moves there."""
+        if self.armed in BAR_TOOLS:
+            self.bars.dropped(source, target, staff if self.armed == "bar one" else None)
+
+    def _choose_bars(self, ids: list[int]) -> None:
+        self.chosen = list(ids)
+
+    def _say(self, words: str) -> None:
+        self._message = words
+
+    def _edit_bars(self, make: Callable[..., TextEdit], *arguments: object) -> TextEdit | None:
+        """Make an edit of whole bars; None, saying why, when it is refused."""
+        try:
+            edit = make(self._read, *arguments)
+        except EditError as error:
+            self._message = str(error)
+            return None
+        self._change(edit.apply(self._text))
+        self.chosen = []
+        return edit
+
     # The selection commands -------------------------------------------------------------
 
     def command(self, command: str) -> None:
-        """Do a command that needs a selection (the clipboard and Delete): it never arms."""
+        """Do a command that needs a selection (the clipboard, Delete, the Bar menu)."""
+        word, _space, argument = command.partition(" ")
+        if word == "bar":
+            self.bars.act(argument)
+            return
+        if command in ("delete", "duplicate") and self.bars.scope is not None:
+            self.bars.act(command)  # on bars chosen, whole bars go or are copied
+            return
         try:
             asked = "rest" if command == "delete" else command
             outcome = run(self._text, asked, self.chosen, max(self._note, 0), self._clips)

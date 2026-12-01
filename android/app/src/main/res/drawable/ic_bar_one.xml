@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A bar of one staff. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="20" android:viewportHeight="20">
+    <path android:strokeColor="#FF000000" android:strokeWidth="1" android:pathData="M2,5.5 H18 M2,7.75 H18 M2,10 H18 M2,12.25 H18 M2,14.5 H18" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.8" android:pathData="M3,5 V15 M17,5 V15" />
+</vector>

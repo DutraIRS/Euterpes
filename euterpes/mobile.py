@@ -21,7 +21,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
-from euterpes.core.editing.armed import ArmedTools
+from euterpes.core.editing.armed import BAR_TOOLS, ArmedTools
+from euterpes.core.editing.bar_tools import handle_at, handles
 from euterpes.core.editing.writing import drag_target, dragged_pitch, goes_sideways
 from euterpes.core.engraving import (
     Anchor,
@@ -32,6 +33,7 @@ from euterpes.core.engraving import (
     LayoutOptions,
     Line,
     Picture,
+    Place,
     Polygon,
     Primitive,
     System,
@@ -695,6 +697,8 @@ def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
         if found is None:
             return
         layout, shown, at_x, at_y = found
+        if held.armed in BAR_TOOLS and not hold and _tap_sign(held, layout, at_x, at_y):
+            return
         hit = layout.event_at(at_x, at_y)
         if hit is not None and hit.note is None and held.writes():
             hit = None  # writing: a tap on a rest puts the note into it, at the tap's pitch
@@ -702,13 +706,32 @@ def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
             hit = _near(layout, at_x, at_y)
         if hit is not None:
             held.press(hit.event_id, -1 if hit.note is None else hit.note, extend=hold)
-        elif not hold:
-            place = layout.place_at(at_x, at_y)
-            if place is not None and (place.system not in shown or abs(place.step) > LEDGER_REACH):
-                place = None
-            held.place(place)
+        elif not hold or held.armed in BAR_TOOLS:
+            held.place(_place(held, layout, shown, at_x, at_y), extend=hold)
 
     return _staff(tap)
+
+
+def _tap_sign(held: ArmedTools, layout: Layout, x: float, y: float) -> bool:
+    """Whether a tap fell on a ⊕ of the Bar tool armed, which then adds its bar."""
+    signs = handles(layout, held.score.bars, held.armed == "bar one")
+    sign = handle_at(signs, x, y, FINGER_REACH)
+    if sign is not None:
+        held.insert_bar(sign.index, sign.staff)
+    return sign is not None
+
+
+def _place(held: ArmedTools, layout: Layout, shown: set[int], x: float, y: float) -> Place | None:
+    """The place on the staff under a tap on a sheet showing those lines, or None off the music.
+
+    With a Bar tool it is in the bar under the finger: near a bar's end the nearest moment is
+    the next bar's.
+    """
+    place = layout.place_at(x, y)
+    if place is None or place.system not in shown or abs(place.step) > LEDGER_REACH:
+        return None
+    position = layout.position_at(x, y) if held.armed in BAR_TOOLS else None
+    return place if position is None else replace(place, position=position)
 
 
 def staff_box(page: int, x1: float, y1: float, x2: float, y2: float) -> str:
@@ -807,6 +830,79 @@ def _ghost(system: int, x: float, y: float, name: str, sound: int | None) -> str
     )
     shown = [page, _r(x + sheets.dx), _r(y + sheets.dy(page))]
     return json.dumps({"ghost": shown, "name": name, "sound": sound}, ensure_ascii=False)
+
+
+def staff_bar_drag(page: int, x1: float, y1: float, x2: float, y2: float) -> str:
+    """A bar dragged onto another with a Bar tool, as :func:`staff_tool` tells it."""
+
+    def drop(held: ArmedTools) -> None:
+        start, end = _on_layout(page, x1, y1), _on_layout(page, x2, y2)
+        if start is None or end is None:
+            return
+        layout = start[0]
+        place = layout.place_at(start[2], start[3])
+        source = _bar_under(held.score, layout, start[2], start[3])
+        target = _bar_under(held.score, layout, end[2], end[3])
+        if place is not None and source is not None and target is not None and source != target:
+            held.drop_bar(source, target, place.staff)
+
+    return _staff(drop)
+
+
+def _bar_under(score: Score, layout: Layout, x: float, y: float) -> int | None:
+    """The index of the bar under a point of the layout, or None off the music."""
+    position = layout.position_at(x, y)
+    if position is None:
+        place = layout.place_at(x, y)
+        if place is None:
+            return None
+        position = place.position
+    return next((i for i, bar in enumerate(score.bars) if bar.start <= position < bar.end), None)
+
+
+def staff_marks() -> str:
+    """What a Bar tool shows on the sheets last engraved, as JSON.
+
+    ``handles`` are the ⊕ signs ``[page, x, y]``, and ``tint`` the bars chosen as rectangles
+    ``[page, left, top, right, bottom]``, in staff spaces. Both are empty without a Bar tool.
+    """
+    _tools.open(_current().text)
+    signs: list[list[float]] = []
+    tint: list[list[float]] = []
+    if _laid is not None and _tools.armed in BAR_TOOLS:
+        layout, sheets = _laid
+        pages = {s.index: number for number, systems in enumerate(sheets.pages) for s in systems}
+        for sign in handles(layout, _tools.score.bars, _tools.armed == "bar one"):
+            page = pages[sign.system]
+            signs.append([page, _r(sign.x + sheets.dx), _r(sign.y + sheets.dy(page))])
+        for system, left, top, right, bottom in _chosen_bands(layout, _tools):
+            page = pages[system]
+            dy = sheets.dy(page)
+            tint.append(
+                [page, _r(left + sheets.dx), _r(top + dy), _r(right + sheets.dx), _r(bottom + dy)]
+            )
+    return json.dumps({"handles": signs, "tint": tint})
+
+
+def _chosen_bands(
+    layout: Layout, held: ArmedTools
+) -> Iterator[tuple[int, float, float, float, float]]:
+    """The chosen bars as (line, left, top, right, bottom), on their one staff if they have one."""
+    scope = held.bars.scope
+    chosen = None if scope is None else held.bars.chosen()
+    if scope is None or chosen is None:
+        return
+    start, end = held.score.bars[chosen[0]].start, held.score.bars[chosen[1]].end
+    lines = [s for s in layout.systems if s.end > start and s.start < end and s.staff_tops]
+    for system, band in zip(lines, layout.bands(start, end), strict=True):
+        left, top, right, bottom = band
+        if scope >= 0:
+            numbers = system.staff_numbers or tuple(range(len(system.staff_tops)))
+            if scope not in numbers:
+                continue
+            line = system.staff_tops[numbers.index(scope)]
+            top, bottom = line - 1.5, line + 5.5
+        yield system.index, left, top, right, bottom
 
 
 def _on_layout(page: int, x: float, y: float) -> tuple[Layout, set[int], float, float] | None:

@@ -348,6 +348,9 @@ fun ScoreView(
         score.textMuted.copy(alpha = 70 / 255f).toArgb(), score.cursor.copy(alpha = 210 / 255f).toArgb(),
         score.accent.toArgb(),
     )
+    LaunchedEffect(sheets, state.armed, state.chosen) {
+        if (editing) state.loadBarMarks()
+    }
     LaunchedEffect(sheets, view.width, view.fitting) {
         if (sheets != null && view.fitting) view.fit(sheets)
     }
@@ -390,6 +393,8 @@ fun ScoreView(
                         .scrollable(horizontal, Orientation.Horizontal)
                         // With the Move tool, a drag that begins on a note moves it, not the page.
                         .pointerInput(sheets, editing) { moveNotes(state, view, sheets) }
+                        // With a Bar tool, a drag sideways on the music moves the bar.
+                        .pointerInput(sheets, editing) { moveBars(state, view, sheets) }
                         // Last, so that once a press is held the drag is this one's, not a scroll.
                         .pointerInput(sheets, editing) {
                             detectDragGesturesAfterLongPress(
@@ -436,6 +441,7 @@ fun ScoreView(
                     ?: state.chosen.associateWith { inks.chosen }
                 drawSheets(painter, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
                 overlay?.over?.invoke(this, view, sheets)
+                if (editing) drawBarMarks(state.barMarks, view, sheets, Color(inks.chosen), Color(inks.paper))
                 state.ghost?.let { (page, at) ->
                     if (page in sheets.pages.indices) {
                         val z = view.zoom
@@ -519,8 +525,80 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.roam(
     }
 }
 
-/** The Move tool's command, as the core arms it. */
+/** The Move tool's command, as the core arms it, and the Bar tools'. */
 const val MOVE = "move"
+val BAR_TOOLS = setOf("bar one", "bar all")
+
+/** The radius of a ⊕, in staff spaces, as the desktop draws it. */
+private const val SIGN = 0.8f
+
+/** The chosen bars tinted, and the ⊕ signs on the bar lines while a Bar tool is armed. */
+private fun DrawScope.drawBarMarks(
+    marks: BarMarks,
+    view: ScoreViewState,
+    sheets: Sheets,
+    accent: Color,
+    paper: Color,
+) {
+    val z = view.zoom
+    val left = view.sheetLeft(sheets)
+    for ((page, band) in marks.tint) {
+        if (page !in sheets.pages.indices) continue
+        val top = view.sheetTop(sheets, page)
+        drawRect(
+            accent.copy(alpha = 0.16f),
+            Offset(left + band.left * z, top + band.top * z),
+            Size(band.width * z, band.height * z),
+        )
+    }
+    val line = max(z * 0.18f, 1f)
+    for ((page, at) in marks.handles) {
+        if (page !in sheets.pages.indices) continue
+        val middle = Offset(left + at.x * z, view.sheetTop(sheets, page) + at.y * z)
+        val arm = SIGN * z * 0.55f
+        drawCircle(paper, SIGN * z, middle)
+        drawCircle(accent, SIGN * z, middle, style = Stroke(line))
+        drawLine(accent, middle - Offset(arm, 0f), middle + Offset(arm, 0f), line)
+        drawLine(accent, middle - Offset(0f, arm), middle + Offset(0f, arm), line)
+    }
+}
+
+/**
+ * With a Bar tool armed, a finger dragged sideways along the music takes the bar it began on to
+ * the bar it is let go on; a drag up or down, and a tap, behave as without the tool.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.moveBars(
+    state: AppState,
+    view: ScoreViewState,
+    sheets: Sheets?,
+) {
+    if (sheets == null) return
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        if (state.armed !in BAR_TOOLS) return@awaitEachGesture
+        val page = view.pageAt(sheets, down.position.y) ?: return@awaitEachGesture
+        var taken = false
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
+            val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            val by = change.position - down.position
+            if (!taken && by.getDistance() > viewConfiguration.touchSlop) {
+                if (abs(by.x) < abs(by.y)) return@awaitEachGesture // a scroll, not a bar
+                taken = true
+            }
+            if (taken) change.consume()
+            if (!change.pressed) {
+                if (taken) {
+                    val from = view.onSheet(sheets, page, down.position)
+                    val to = view.onSheet(sheets, page, change.position)
+                    state.staffBarDropped(page, from.x, from.y, to.x, to.y)
+                }
+                return@awaitEachGesture
+            }
+        }
+    }
+}
 
 /**
  * With the Move tool armed, a finger put on a note and dragged takes the note along; anywhere

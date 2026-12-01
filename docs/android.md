@@ -34,6 +34,10 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   its pitch (named as it goes), sideways for its beat in its own voice, or onto the other staff
   of a piano. A note of the selection carries the whole selection. Dragging elsewhere still
   moves the page.
+- **Bars:** *This staff* or *All staves* arms and the bar lines show ⊕ signs: tap one to add a
+  bar there, tap a bar to choose it (it is tinted; press and hold to reach to another), and drag
+  a bar sideways onto another to move it. The *Bar* menu inserts, duplicates, deletes, empties
+  or moves the bars chosen.
 - The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
   whatever the tab. The text panel is editable too: the score follows once typing pauses.
 - **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for

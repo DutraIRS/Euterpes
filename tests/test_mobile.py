@@ -358,6 +358,50 @@ def test_a_repeat_tool_takes_the_bars_from_the_first_note_tapped_to_the_last(
     assert word in held.tap(1)["text"]
 
 
+def _bars(monkeypatch):
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    held = _Staff(r"\relative c' { c1 | d | e | }")
+    held.tool("bar all")
+    return held
+
+
+def _notes():
+    return [e.notes[0].pitch.midi for e in mobile._current().score.events() if e.notes]
+
+
+def test_a_bar_tool_shows_its_signs_and_a_tapped_sign_adds_a_bar(monkeypatch):
+    held = _bars(monkeypatch)
+    marks = json.loads(mobile.staff_marks())
+    assert len(marks["handles"]) == 4 and not marks["tint"]
+    page, x, y = marks["handles"][1]
+    done = held.done(mobile.staff_tap(int(page), x, y))
+    assert done["changed"] and len(mobile._current().score.bars) == 4
+    assert held.tool("bar all")["armed"] is None
+    assert json.loads(mobile.staff_marks()) == {"handles": [], "tint": []}
+
+
+def test_a_bar_tapped_is_chosen_tinted_and_deleted_or_duplicated(monkeypatch):
+    held = _bars(monkeypatch)
+    chosen = held.tap(1)
+    assert not chosen["changed"] and chosen["message"] == "Bar 2 of 3"
+    assert len(json.loads(mobile.staff_marks())["tint"]) == 1
+    held.tool("delete")
+    assert _notes() == [60, 64]
+    held.tap(0)
+    held.tool("duplicate")
+    assert _notes() == [60, 60, 64]
+    held.tap(0)
+    held.tool("bar right")
+    assert _notes() == [60, 60, 64] and held.tool("bar insert")["changed"]
+
+
+def test_a_bar_dragged_onto_another_changes_places_with_it(monkeypatch):
+    held = _bars(monkeypatch)
+    (x, y), (to, _y) = held.spot(0), held.spot(2)
+    done = held.done(mobile.staff_bar_drag(0, x, y, to + 0.5, y))
+    assert done["changed"] and _notes() == [62, 64, 60]
+
+
 def test_the_move_tool_drags_a_note_up_and_along(staff):
     assert staff.tool("move")["armed"] == "move"
     (x, y), (_x, _y) = staff.spot(0), staff.spot(1)

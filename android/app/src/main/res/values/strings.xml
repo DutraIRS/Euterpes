@@ -357,4 +357,17 @@
     <string name="move_tool">Move</string>
     <string name="armed_move">Move: drag a note up or down for its pitch, sideways for its beat</string>
     <string name="armed_add">%1$s: tap the note to write it after</string>
+    <string name="group_bars">Bars</string>
+    <string name="bar_one">This staff</string>
+    <string name="bar_all">All staves</string>
+    <string name="bar_menu">Bar</string>
+    <string name="bar_insert">Insert a bar before</string>
+    <string name="bar_append">Add a bar at the end</string>
+    <string name="bar_duplicate">Duplicate</string>
+    <string name="bar_delete">Delete</string>
+    <string name="bar_clear">Empty</string>
+    <string name="bar_left">Move it earlier</string>
+    <string name="bar_right">Move it later</string>
+    <string name="armed_bar_one">Bars, this staff: tap one to choose it, drag it sideways to move it, tap ⊕ to add one</string>
+    <string name="armed_bar_all">Bars, all staves: tap one to choose it, drag it sideways to move it, tap ⊕ to add one</string>
 </resources>

@@ -158,6 +158,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
     return when (tab) {
         0 -> captions("write") + listOf(
             stringResource(R.string.group_mouse),
+            stringResource(R.string.group_bars),
             stringResource(R.string.group_pitch),
             stringResource(R.string.group_add),
             stringResource(R.string.group_selection),
@@ -386,6 +387,15 @@ private fun WriteTab(state: AppState) {
     Group(stringResource(R.string.group_mouse)) {
         BigButton("hand", stringResource(R.string.move_tool), { state.command(MOVE) }, checked = state.armed == MOVE)
     }
+    Group(stringResource(R.string.group_bars)) {
+        for ((tool, words) in listOf("bar one" to R.string.bar_one, "bar all" to R.string.bar_all)) {
+            BigButton(
+                tool.replace(' ', '_'), stringResource(words), { state.command(tool) },
+                checked = state.armed == tool,
+            )
+        }
+        BarMenu(state)
+    }
     state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
     Group(stringResource(R.string.group_pitch)) {
         Column {
@@ -412,6 +422,33 @@ private fun WriteTab(state: AppState) {
         }
     }
     SelectionGroup(state)
+}
+
+/** What can be done to the bars chosen with a Bar tool, as the desktop's Bar menu. */
+@Composable
+private fun BarMenu(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    val chosen = state.armed in BAR_TOOLS && state.chosen.isNotEmpty()
+    Box {
+        BigButton("more", stringResource(R.string.bar_menu), { open = true }, enabled = chosen)
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            val actions = listOf(
+                "insert" to R.string.bar_insert,
+                "append" to R.string.bar_append,
+                "duplicate" to R.string.bar_duplicate,
+                "delete" to R.string.bar_delete,
+                "clear" to R.string.bar_clear,
+                "left" to R.string.bar_left,
+                "right" to R.string.bar_right,
+            )
+            for ((action, words) in actions) {
+                MenuChoice(stringResource(words)) {
+                    open = false
+                    state.command("bar $action")
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -457,6 +494,8 @@ private fun HintLine(state: AppState) {
     }
     val hint = when {
         armed == MOVE -> stringResource(R.string.armed_move)
+        armed == "bar one" -> stringResource(R.string.armed_bar_one)
+        armed == "bar all" -> stringResource(R.string.armed_bar_all)
         state.waiting -> stringResource(R.string.span_last)
         armed.startsWith("value ") -> stringResource(R.string.armed_value, name)
         armed.substringBefore(' ') in SPAN_WORDS -> stringResource(R.string.armed_span, name)

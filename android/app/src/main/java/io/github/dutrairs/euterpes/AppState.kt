@@ -3,6 +3,7 @@ package io.github.dutrairs.euterpes
 import android.content.Context
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -803,6 +804,28 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
         staff { Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
 
+    /** The signs and the chosen bars a Bar tool shows on the score. */
+    var barMarks by mutableStateOf(BarMarks())
+        private set
+
+    /** Ask what a Bar tool shows, after the tool, the choice or the engraving changed. */
+    fun loadBarMarks() {
+        if (armed !in BAR_TOOLS) {
+            barMarks = BarMarks()
+            return
+        }
+        scope.launch {
+            gestures.withLock {
+                val json = guarded { Core.call("staff_marks") } ?: return@withLock
+                barMarks = BarMarks.parse(json)
+            }
+        }
+    }
+
+    /** A bar is dragged onto another with a Bar tool. */
+    fun staffBarDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
+        staff { Core.call("staff_bar_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+
     /** Where a note held by the Move tool would land: its sheet and the place on it. */
     var ghost by mutableStateOf<Pair<Int, Offset>?>(null)
         private set
@@ -1432,6 +1455,33 @@ class PaletteData(
                     )
                 },
                 (0 until keys.length()).map { keys.getJSONArray(it).let { k -> k.getString(0) to k.getString(1) } },
+            )
+        }
+    }
+}
+
+/** A Bar tool's ⊕ signs, each on a sheet, and the chosen bars as rectangles on sheets. */
+class BarMarks(
+    val handles: List<Pair<Int, Offset>> = emptyList(),
+    val tint: List<Pair<Int, Rect>> = emptyList(),
+) {
+    companion object {
+        fun parse(json: String): BarMarks {
+            val root = JSONObject(json)
+            val signs = root.getJSONArray("handles")
+            val bands = root.getJSONArray("tint")
+            return BarMarks(
+                (0 until signs.length()).map {
+                    val s = signs.getJSONArray(it)
+                    s.getInt(0) to Offset(s.getDouble(1).toFloat(), s.getDouble(2).toFloat())
+                },
+                (0 until bands.length()).map {
+                    val b = bands.getJSONArray(it)
+                    b.getInt(0) to Rect(
+                        b.getDouble(1).toFloat(), b.getDouble(2).toFloat(),
+                        b.getDouble(3).toFloat(), b.getDouble(4).toFloat(),
+                    )
+                },
             )
         }
     }

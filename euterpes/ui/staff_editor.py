@@ -8,7 +8,7 @@ the same icon again, Esc, a right-click, another tool, or switching to Read. A c
 cannot be made on the staff says why in the bottom bar.
 
 What each tool does is in :mod:`.staff_tools`, which note a gesture means in
-:mod:`.staff_writing`, and the Bar tools in :mod:`.staff_bars`.
+:mod:`.staff_writing`, and the Bar tools in :mod:`euterpes.core.editing.bar_tools`.
 """
 
 from __future__ import annotations
@@ -17,11 +17,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from fractions import Fraction
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
 from euterpes.core.duration import Duration
+from euterpes.core.editing.bar_tools import BarHost, BarTools
 from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.commands import run_between
@@ -56,7 +57,6 @@ from euterpes.ui import staff_tools
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import BAR_AND_MOVE, Palette
 from euterpes.ui.score_view import ScoreView
-from euterpes.ui.staff_bars import BarHost, BarTools
 from euterpes.ui.staff_writing import (
     beat_target,
     dragged_pitch,
@@ -137,6 +137,7 @@ class StaffEditor(QObject):
                 self._choose,
                 self._make_and_apply,
                 self.edited.emit,
+                _,
             )
         )
         """The Bar tools, and the bars chosen with them."""
@@ -680,7 +681,8 @@ class StaffEditor(QObject):
             if self.armed in ("move",):
                 return  # the hand only grabs notes; empty space does nothing
             if self.armed in ("bar one", "bar all"):
-                self.bars.select_at(place, this_staff=self.armed == "bar one")
+                shift = QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier
+                self.bars.select_at(place, self.armed == "bar one", bool(shift))
                 return
             if self.armed.startswith("value "):
                 self._write_at(place, Duration(int(self.armed.split()[1])))
