@@ -45,6 +45,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,8 +92,9 @@ fun WritePage(state: AppState) {
 
 /**
  * The Write page on a phone: the score, or the text in its place, and the ribbon's tabs along the
- * foot. A tab opens its groups in a panel above the tabs, the score still in sight above it, so a
- * note can be tapped and then a symbol, as on the tablet; a second tap on the tab closes it.
+ * foot. A tab opens a second row, the names of its sections, and above it the symbols of the one
+ * chosen, the score still in sight, so a symbol can be tapped and then a note, as on the tablet;
+ * a second tap on the tab closes both.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -109,16 +114,20 @@ private fun PhoneWritePage(state: AppState) {
         HintLine(state)
         val open = state.paletteTab
         if (open >= 0) {
+            val sections = sectionsOf(state, open)
+            val section = state.paletteSections[open]?.takeIf { it in sections } ?: sections.firstOrNull()
             FlowRow(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 236.dp)
+                    .heightIn(max = 200.dp)
                     .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
             ) {
-                RibbonTabContent(state, open)
+                CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, open) }
             }
+            if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it }
         }
         Row(
             Modifier
@@ -132,6 +141,61 @@ private fun PhoneWritePage(state: AppState) {
                     state.paletteTab = if (open == index) -1 else index
                 }
             }
+        }
+    }
+}
+
+/** The one section of a tab to show, by its caption, or null for every group of it. */
+private val LocalSection = compositionLocalOf<String?> { null }
+
+/**
+ * The names of a phone's sections of a ribbon tab, in the order offered; none for a tab small
+ * enough to show whole (Instruments).
+ */
+@Composable
+private fun sectionsOf(state: AppState, tab: Int): List<String> {
+    fun captions(name: String) = state.palette?.tab(name)?.map { it.caption }.orEmpty()
+    return when (tab) {
+        0 -> captions("write") + listOf(
+            stringResource(R.string.group_mouse),
+            stringResource(R.string.group_pitch),
+            stringResource(R.string.group_add),
+            stringResource(R.string.group_selection),
+        )
+        1 -> captions("marks")
+        2 -> captions("score")
+        3 -> emptyList()
+        else -> listOf(R.string.group_zoom, R.string.group_show, R.string.group_pages, R.string.group_text)
+            .map { stringResource(it) }
+    }
+}
+
+/** The second level of a phone's ribbon: a tab's sections, the one shown lit. */
+@Composable
+private fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
+    val palette = colours
+    val border = palette.border
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (name in sections) {
+            val shown = name == chosen
+            Text(
+                name,
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (shown) palette.accentSubtle else Color.Transparent)
+                    .border(1.dp, if (shown) palette.accent else palette.border, RoundedCornerShape(16.dp))
+                    .selectable(selected = shown, role = Role.Tab) { choose(name) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                color = if (shown) palette.text else palette.textSecondary,
+                fontSize = 14.sp,
+            )
         }
     }
 }
@@ -244,13 +308,24 @@ private fun RibbonTab(label: String, chosen: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** The most symbols a phone sets in one row. */
+private const val ACROSS = 9
+
 /** How tall a ribbon group is: two rows of symbols and the caption. */
 private val GROUP_HEIGHT = 96.dp
 
 /** A captioned group of the ribbon, as the desktop's: its tools, then its name under them. */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun Group(caption: String, content: @Composable () -> Unit) {
     val palette = colours
+    val section = LocalSection.current
+    if (section != null) { // its name is lit in the row below: only what it holds is shown
+        if (section == caption) {
+            FlowRow(horizontalArrangement = Arrangement.Center) { content() }
+        }
+        return
+    }
     Row(Modifier.height(GROUP_HEIGHT)) {
         Column(
             Modifier.fillMaxHeight().padding(horizontal = 6.dp),
@@ -403,8 +478,18 @@ private fun SmallTool(label: String, description: String, enabled: Boolean = tru
 @Composable
 private fun SymbolGroupView(state: AppState, group: SymbolGroup) {
     val perRow = (group.symbols.size + 1) / 2
+    val alone = LocalSection.current != null
     Group(group.caption) {
-        Column {
+        // A section by itself wraps to the screen; in the ribbon the symbols make two rows.
+        if (alone) {
+            // One row if the screen holds it, else two of even length.
+            val across = if (group.symbols.size > ACROSS) perRow else group.symbols.size
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                for (row in group.symbols.chunked(across.coerceAtLeast(1))) {
+                    Row { for (symbol in row) SymbolButton(state, symbol) }
+                }
+            }
+        } else Column {
             for (row in group.symbols.chunked(perRow.coerceAtLeast(1))) {
                 Row { for (symbol in row) SymbolButton(state, symbol) }
             }

@@ -20,6 +20,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - **Android:** editing is the desktop's: a symbol arms and each tap applies it, instead of
   choosing a note first.
+- **Android:** on a phone each ribbon tab has a row of sections (Marks: Articulations,
+  Ornaments…) and shows the symbols of one at a time.
 - **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as
   the desktop's.
 - **Android:** the Metronome and the Tuner share a Tools page, switched by a swipe or its title.

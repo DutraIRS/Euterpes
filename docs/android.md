@@ -75,8 +75,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   run* keeps the run on the device, with the microphone's sound when that is the input;
   *Recordings…* replays it on the score, lists its mistakes, renames, deletes and exports its
   sound as WAV. There is no MP3 or video export.
-- **Tools:** the Metronome and the Tuner on one page of the rail. Swipe left from the Metronome
-  to reach the Tuner, right to come back, or tap their names in the title, which marks the one
+- **Tools:** the Tuner and the Metronome on one page of the rail. Swipe left from the Tuner
+  to reach the Metronome, right to come back, or tap their names in the title, which marks the one
   shown. The pendulum's stick and the tuner's wheel take drags that start on them.
 - **Metronome**, as on the desktop: drag the pendulum's stick to set the tempo (silent while held,
   beating from where it is let go), tap it to stop; 30 to 250 a minute, beats per bar, accent,
@@ -104,7 +104,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   and the Metronome in the bar of controls; a slim top bar with the page's name (the score's title
   on Write, with Edit, Undo, Redo, the text and the file commands; on Tools the two names to
   switch between);
-  the ribbon's tabs along the foot of Write, each opening its groups in a panel over the bar,
+  the ribbon's tabs along the foot of Write, each opening a row of its sections (Marks:
+  Articulations, Ornaments, Dynamics and so on) and above it the symbols of the one chosen,
   the score still in sight to tap notes in; the text in place of the score; and the score
   engraved on paper 100 mm wide, so the staff keeps a readable size and the music reflows to
   the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo (its menu holds

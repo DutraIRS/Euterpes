@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -126,6 +127,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** On a phone, the palette tab open above the bottom bar, or -1 for none. */
     var paletteTab by mutableIntStateOf(-1)
+
+    /** The section shown of each of the phone's ribbon tabs, by its name; the first if none. */
+    val paletteSections = mutableStateMapOf<Int, String>()
 
     /** Whether the text is in sight: its panel on a tablet, its view on a phone. */
     val textShown: Boolean get() = if (compact) textView else showText

@@ -31,14 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.drop
 
-/** The pages of Tools, from left to right: swiping left leads from the Metronome to the Tuner. */
+/** The pages of Tools, from left to right: swiping left leads from the Tuner to the Metronome. */
 enum class Tool(val icon: String, val label: Int) {
-    METRONOME("metronome", R.string.page_metronome),
     TUNER("fork", R.string.page_tuner),
+    METRONOME("metronome", R.string.page_metronome),
 }
 
 /**
- * Tools: the Metronome and the Tuner side by side, a swipe from one to the other, under a title
+ * Tools: the Tuner and the Metronome side by side, a swipe from one to the other, under a title
  * that switches between them and marks the one shown. A phone has the title in its top bar.
  */
 @OptIn(ExperimentalFoundationApi::class)
