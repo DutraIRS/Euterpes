@@ -1,0 +1,234 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Написание музыки – документация Euterpes</title><meta name="description" content="партитура в Euterpes представляет собой текстовый файл LilyPond .ly. Вы пишете его двумя способами, бок о бок на страницеWrite: в тексте и на персонале. Они меняют один и тот же те"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ru/docs/writing.html"></head><body><div><a class="skip" href="#content">К содержимому</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Главное меню"><ul class="nav"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Поддержать</a></li><li><a class="nav-cta" href="../#download">Скачать</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Языки</span></summary><ul class="lang-switch-panel" aria-label="Языки"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="writing.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Тема" title="Тема" data-label="Тема" data-system="Как в системе" data-light="Светлая" data-dark="Тёмная"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Тема</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Поддержать"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Поддержать</span></a><a class="hbtn cta" href="../#download">Скачать</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Меню</span></summary><ul class="menu-panel"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Документация"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Документация</span><span class="docs-menu-current">Написание музыки</span></span></summary><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Учебник: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html" aria-current="page">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Состав: инструменты, диапазоны и детали</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная линия</a></li><li><a href="options.html">Варианты</a></li><li><a href="privacy.html">конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html">Euterpes для Android</a></li><li><a href="lilypond.html">Гравировка LilyPond</a></li><li><a href="recording.html">Запись в нотную запись</a></li><li><a href="soundfonts.html">Ваши собственные саундфонты</a></li></ul></details><div class="docs-list"><h2>Документация</h2><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Учебник: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html" aria-current="page">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Состав: инструменты, диапазоны и детали</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная линия</a></li><li><a href="options.html">Варианты</a></li><li><a href="privacy.html">конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html">Euterpes для Android</a></li><li><a href="lilypond.html">Гравировка LilyPond</a></li><li><a href="recording.html">Запись в нотную запись</a></li><li><a href="soundfonts.html">Ваши собственные саундфонты</a></li></ul></div></nav><main class="doc" id="content"><h1 id="написание-музыки">Написание музыки</h1>
+<p>партитура в Euterpes представляет собой текстовый файл LilyPond <code>.ly</code>. Вы пишете его двумя способами, бок о бок на странице<strong>Write</strong>: в тексте и на персонале. Они меняют один и тот же текст, поэтому вы можете переключаться, когда захотите.</p>
+<p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="Письменная страница" /></p>
+<h2 id="текст---это-правда">Текст - это правда</h2>
+<p>Euterpes никогда не сохраняет отдельную копию партитуры, которую он записывает в файл. Когда вы нажимаете или перетаскиваете нотный стан, программа вырабатывает небольшое изменение текста и применяет его, как если бы вы набрали его. Все остальное в файле остается именно таким, каким вы его написали: комментарии, интервалы, команды Euterpes не знают.</p>
+<p>Это также означает, что<strong>Ctrl+Z</strong>отменяет редактирование персонала, как и любую типизацию, по одному шагу для каждого действия. Стрелки<strong>Undo</strong>и<strong>Redo</strong>сидят сразу после вкладок ленты, рядом с Новой, Открытой и Сохранить, так что они там, какая вкладка открыта; они серые, пока нет ничего, чтобы отменить или переделать.</p>
+<h2 id="написание-в-тексте">Написание в тексте</h2>
+<p>Тип LilyPond. Минимальный балл:</p>
+<pre><code class="language-lilypond">\version &quot;2.24.0&quot;
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+</code></pre>
+<p>Перестаньте печатать на мгновение, и нотный стан последует за вами. Нижняя панель воспроизводит музыку, которую вы видите.</p>
+<p>**Проблемы.**То, что Euterpes не может прочитать, подчеркивается в тексте. Нажмите на мышь, чтобы прочитать, почему. Знак в нижней строке подсчитывает проблемы; нажмите его, чтобы перейти к следующему. Проблема не останавливает остальную часть счета от показа и игры. Вещи, которые читатель хранит, но не рисует, не являются проблемами. <a href="score-text.html">Score text</a> перечисляет то, что понимается.</p>
+<p>**Текст и нотный стан вместе.**Нажмите на нота о персонале и выберите ее текст. Переместите текстовый курсор, и его нота будет выделена.</p>
+<p><strong>Сокрытие текста.<strong>Кнопка слева от панели инструментов</strong>Ctrl+T</strong>или лента на сплиттере перемещает текст влево и назад, по ширине, которую вы оставили. <em>Показать, что текст</em> делает то же самое. Размер текста устанавливается в опциях.</p>
+<h2 id="письмо-на-нотныи-стан">Письмо на нотный стан</h2>
+<h3 id="читать-и-редактировать">Читать и редактировать</h3>
+<p>Открывается статья в<strong>Читайте</strong>: ничего из того, что вы делаете в персонале, не меняет его — ни щелчка, ни перетаскивания, ни ключа. Нажмите на нота, где начинается игра, чтобы вы могли слушать оттуда. Нажмите<strong>E</strong>или кнопку карандаша рядом с Undo, чтобы переключиться на<strong>Edit</strong>, где щелчки выберите и палитра, клавиши и перетаскивания изменят партитура, и<strong>E</strong>снова вернуться к Read. Курсор воспроизведения никогда не движется в Edit, поэтому он никогда не мешает. В Read a change вы пытаетесь сказать «Press E, чтобы изменить партитура» в нижней строке; нажав на инструмент, который руки — знак, случайный, продолжительность, перемещение или режим бара — переходит в Редактировать и руки там.</p>
+<h3 id="выбрать">Выбрать</h3>
+<ul>
+<li>Нажмите на нота или отдохнуть, чтобы выбрать его. Нажатие на записку также звучит.</li>
+<li>Перетащите прямоугольник по персоналу, чтобы выбрать все, к чему он прикасается.
+-<strong>Shift</strong>или<strong>Ctrl</strong>и щелчком мыши добавляет нота к выбору или выводит ее.
+-<strong>Ctrl+A</strong>выбирает каждую ноту и отдых (<em>Edit 😉 Выберите все ноты</em>).</li>
+<li>Нажмите на голый нотный стан, без значения ноты, выбранной в палитре, чтобы отобрать.</li>
+</ul>
+<p>Где начинается игра В<strong>Read</strong>, в то время как музыка остановлена или остановлена, щелчок по записке или по голому персоналу перемещает курсор воспроизведения туда, и Play начинается с него. В<strong>Edit</strong>курсор никогда не перемещается: щелчки выберите. Указатель показывает, что будет делать клик: крест, где он пишет нота, простая стрелка везде (над запиской он выбирает; на голом штабе он перемещает курсор воспроизведения в Read). Текстовый курсор предназначен для текста, который вы вводите, а не для персонала.</p>
+<h3 id="двигаться">Двигаться</h3>
+<ul>
+<li>Нажмите на записку и перетащите ее вверх или вниз. Он шагает вдоль персонала; отпуская меняет шаг в тексте. Выбрав несколько заметок, нажмите на одну из них, чтобы переместить их все.
+-<strong>Вверх</strong>и<strong>Вниз</strong>переместить выбор на шаг.<strong>Ctrl+Up</strong>и<strong>Ctrl+Down</strong>перемещают его в октаву.</li>
+<li>Перетащите ноту<strong>боком</strong>в другой ритм ее голоса: она занимает там место ноты или покоя той же длины, а ее старое место становится отдыхом, так что такт все равно складывается. Один Ундо забирает его обратно. Перетаскивание должно идти в основном поперек, больше, чем ширина ноты; перетаскивание, которое идет вверх или вниз, изменяет шаг.</li>
+</ul>
+<h3 id="палитра">палитра</h3>
+<p>Палитра сидит над посохом, в вкладках ленты:</p>
+<p>-<strong>Write</strong>: мышиный режим (Write or Select), нота значения, отдыха, случайностей, буфер обмена и слова (лирика).
+-<strong>Марки</strong>: все, что написано на ноты для воспроизведения и чтения: артикуляции, украшения, динамика, знаки, выражение, темп, повторы и педали.
+-<strong>Score</strong>: как настроена пьеса: ключ, ключ, время, такты и названия.
+-<strong>Инструменты</strong>: добавьте нотный стан инструмента, проверьте диапазоны, извлеките часть и перенесите.
+-<strong>Просмотр</strong>: масштабирование, отображение балла, страниц и текста.</p>
+<p>New, Open, Save, Undo и Redo стоят сразу после вкладок, а импорт, запись и экспорт - справа, на каждой вкладке.</p>
+<p>Нажмите на символ, чтобы вооружить его, затем нажмите на нота, которые он продолжает, или перетащите его на нота. Тот же знак, слова, смайлик или репетиционное письмо во второй раз забирает его. Случайное изменение одной ноты аккорда, которую вы нажимаете.<strong>Лирики</strong>и<strong>Chord</strong>работают одинаково: нажмите кнопку, затем нота и введите. Ключ, ключ или метр можно уронить в любом месте бара.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Группа</th>
+<th>Символы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Значения</td>
+<td>целое, половина, четверть, восьмое, шестнадцатое, тридцать второе (ключи от 1 до 6)</td>
+</tr>
+<tr>
+<td>Точки и галстуки</td>
+<td>точка (.), привязать к следующей ноте</td>
+</tr>
+<tr>
+<td>Отдых</td>
+<td>a остаток той же длины (Delete); весь, половина, четверть, восьмой, шестнадцатый и тридцать второй покои, которые превращают отбор в покой этого значения</td>
+</tr>
+<tr>
+<td>Случайности</td>
+<td>острый (+), плоский (-), естественный (=), двойной острый, двойной плоский; случайно напечатанный в любом случае (!) или в скобках в качестве вежливости (?). Натуральный на записке, которая не имеет никаких отпечатков напоминания естественного.</td>
+</tr>
+<tr>
+<td>артикуляции</td>
+<td>staccato, staccatissimo, акцент, tenuto, marcato, portato; fermata, короткий и длинный</td>
+</tr>
+<tr>
+<td>Орнаменты</td>
+<td>Трилл, Мордент, Пралл трилл, поворот, арпеджио. Playback воспроизводит их ноты.</td>
+</tr>
+<tr>
+<td>Струны и ветры</td>
+<td>лук вниз, лук вверх, гармоника, пикникато, остановка, открытие</td>
+</tr>
+<tr>
+<td>Октав</td>
+<td>8va и 8vb: нажмите первую ноту, затем последнюю. Ноты звучат так же, как и раньше, и печатаются в октаве; те же самые ноты снимают знак.</td>
+</tr>
+<tr>
+<td>динамика</td>
+<td>ppp для fff, sfz и fp; crescendo и decrescendo, как шпильки или как <em>cresc.</em> и <em>dim.</em> с пунктирной линией. Воспроизведение следует за ними. С несколькими выбранными нотами одна шпилька бежит от первой до последней. Для <em>p</em> &lt;<em>f</em>: выберите нота, выберите crescendo, затем нажмите первую нота и выберите <em>p</em>, а последнюю и выберите <em>f</em>.</td>
+</tr>
+<tr>
+<td>выражение</td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, курсивом на выбранной ноте; <em>T</em> в Signs пишет любые другие слова; в его коробке, как в поле Titles, есть кнопка**☺**, которая открывает сетку символов и смайликов (музыкальные знаки, стрелки, математика и греческий, акцентированные буквы, смайлики) для нажатия на текст.</td>
+</tr>
+<tr>
+<td>Темпо</td>
+<td>Отметка темпа на выбранной ноте: слово (Allegro, Andante... или ваше собственное), вычеркнутое в минуту, или оба, написанные <code>\tempo &quot;Allegro&quot; 4 = 132</code>; выбор слова предлагает свою обычную скорость. <em>rit.</em>, <em>accel.</em> и <em>a tempo</em> курсивом.</td>
+</tr>
+<tr>
+<td>повторять</td>
+<td>повторять выбранные строки; повторять с двумя окончаниями (последняя выбранная строка - первая концовка, строка после выбора - вторая); сегно; кода; <em>D.C. al Fine</em>, <em>D.S. al Coda</em> и <em>Fine</em> на выбранной ноте</td>
+</tr>
+<tr>
+<td>Педаль</td>
+<td>Нажмите на педаль опоры (<em>Ped.</em>), поднимите ее (.), измените ее (поднимите и нажмите снова) на выбранной ноте; то же самое снова забирает ее. нота звучат до тех пор, пока педаль не поднимется, а педаль пианино держит обе руки. Педаль<strong>sostenuto</strong>(<em>Sost. Ped.</em>, и ее подъем) содержит только ноты, уже звучащие при спуске.<strong>Una corda</strong>и<strong>tre corde</strong>надевают и поднимают мягкую педаль: пробитые под ней ноты играют тише. Каждая педаль отделена: установка одной оставляет другие.</td>
+</tr>
+<tr>
+<td>Триплеты и благодатные ноты</td>
+<td>Триплет делит ноту на тройню одинаковой длины. Два инструмента Grace Note пишут один перед запиской, шаг над ней.</td>
+</tr>
+<tr>
+<td>Пальцы</td>
+<td>числа от 0 до 5 выше нота, установленной из группы пальцев вкладки Marks на щелкнутой нота; обмен через MusicXML</td>
+</tr>
+<tr>
+<td>Глиссандо</td>
+<td>строка от нота к следующей, сыгранная как слайд через полутоны между; набор из вкладки Marks</td>
+</tr>
+<tr>
+<td>Тремоло</td>
+<td>штрихи через стебель, воспроизводимые как повторенная нота; набор из вкладки Маркса в восьмых, шестнадцатых или тридцати секундах. Тремоло между двумя нотами все еще показано в письменной форме.</td>
+</tr>
+<tr>
+<td>Цезура и дыхание</td>
+<td>Цезура проходит через верхнюю линию и слышится как удар тишины; знак дыхания слышится как короткий подъем перед следующей нотой. Оба находятся на вкладке Marks.</td>
+</tr>
+<tr>
+<td>Барные линии</td>
+<td>двойные и заключительные строки, написанные в конце строки нажатой ноты</td>
+</tr>
+<tr>
+<td>Клефс</td>
+<td>Требл, тенор, бас, альт</td>
+</tr>
+<tr>
+<td>Метры</td>
+<td>2/4, 3/4, 4/4, 6/8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Выбор значения нота изменяет выбранные нота к нему, и<strong>новые нота получают это значение</strong>.</p>
+<h3 id="написать-новые-ноты">Написать новые ноты</h3>
+<ul>
+<li>С выбранным значением нота нажмите на пустое место на персонале: нота написана там, в отдых или после последней нота.</li>
+<li>Нажмите<strong>A</strong>на<strong>G</strong>, чтобы добавить эту ноту после выбора, по выбранной стоимости.</li>
+<li>Бросьте значение нота из палитры на нотный стан, чтобы написать его там, где вы его уроните.</li>
+</ul>
+<h3 id="редактировать-несколько-заметок">Редактировать несколько заметок</h3>
+<p>Выберите, затем:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>To</th>
+<th>Делай</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Копировать, резать, вставлять</td>
+<td><strong>Ctrl+C</strong>,<strong>Ctrl+X</strong>,<strong>Ctrl+V</strong>. нота вставляются после выбранной вами нота.</td>
+</tr>
+<tr>
+<td>дублировать</td>
+<td><strong>Ctrl+D</strong>вставляет копию сразу после выбора.</td>
+</tr>
+<tr>
+<td>Delete</td>
+<td><strong>Delete</strong>или<strong>Backspace</strong>превращает ноты в покои.</td>
+</tr>
+<tr>
+<td>Переносить</td>
+<td><em>Редактировать 😉 Транспонировать ...</em> (<strong>Ctrl+Shift+T</strong>), с интервалом, вверх или вниз, или <em>Ключом</em>, для выбранных нот или всей партитура.</td>
+</tr>
+<tr>
+<td>Название</td>
+<td><em>Score 😉 Titles</em>, или дважды щелкните заголовки во главе страницы: посвящение, заголовок, подзаголовок, композитор и номер каталога (<em>Op.</em>, <em>BWV</em>), написанный в <code>\header</code>. Картина над именем композитора остается. Один Ундо возвращает изменения.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Каждый из них является одним шагом для Undo, и никакие нота за пределами выбора не меняются.</p>
+<p>Все это есть в меню <em>Edit</em>.</p>
+<h2 id="целые-такты">Целые такты</h2>
+<p>Вооружите инструмент<strong>Bar</strong>(<em>Write 😉 Bars</em>):<strong>Все staves</strong>, или<strong>Этот нотный стан</strong>, чтобы перемещать музыку одного персонала в одиночку.**.**показывает над каждой строкой бара (выше каждого сотрудника с * Этот нотный стан *): нажмите его, чтобы написать пустую строку там. Перетащите такт на другой, чтобы переместить его в это место. Нажмите на такт, чтобы выбрать его;<strong>Shift</strong>и щелкните на другой такт, который выбирает каждый такт между ними. Затем используйте действия Бара под двумя инструментами или ключами:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>To</th>
+<th>Делай</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Insert - пустой такт перед ним</td>
+<td><strong>Insert</strong></td>
+</tr>
+<tr>
+<td>Добавить пустой такт в конце</td>
+<td>*Действия бара 😉 Добавить пустой такт в конце *</td>
+</tr>
+<tr>
+<td>дублировать</td>
+<td><strong>Ctrl+D</strong></td>
+</tr>
+<tr>
+<td>Delete это</td>
+<td><strong>Delete</strong></td>
+</tr>
+<tr>
+<td>Пустая, оставляя покой</td>
+<td><em>Действия Бара 😉 Пустота: отдых</em></td>
+</tr>
+<tr>
+<td>Переместите его раньше или позже</td>
+<td><strong>Alt+Left****Alt+Right</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>На одном из сотрудников вставленная, продублированная или удаленная строка перемещает более позднюю музыку сотрудников и покоится, заполняя конец любого персонала. Знаки, написанные между строками, такие как изменение ключа или повторный знак, остаются там, где они находятся, когда строки перемещаются. Каждый из них – один.</p>
+<p>Каждое изменение проверяется: если каждый такт каждого сотрудника не держит точно свои ноты, ничего не меняется, и нижний такт говорит об этом. Это происходит с музыкой, написанной необычными способами, такими как голоса, бегущие по линиям бара или <code>\parallelMusic</code>, и когда движение помещает такт в одну из другой длины. Измените эти строки в тексте.</p>
+<h2 id="ключи-метры-и-ключи">Ключи, метры и ключи</h2>
+<p>Перетащите ключ или метр от палитры на записку, чтобы поставить <code>\clef</code> или <code>\time</code> перед ней. Для нового ключа выберите один в группе<strong>Key</strong>на вкладке Score и нажмите на нота (семь общих ключей или <em>Другой ключ...</em> для всех тридцати); он написан как <code>\key d \major</code> в начале этой строки. Ключ или изменение времени идет каждому сотруднику счета, и нотный стан транспонирующего инструмента получает ключ, который он читает (концерт D major - E major для кларнета в квартире B); ключ изменяет только свой собственный нотный стан. Добавьте целые блоки инструментов с вкладкой «Добавить инструмент» (<a href="composition.html">Composition</a>).</p>
+<h2 id="играть-так-как-пишешь">Играть так, как пишешь</h2>
+<p>Играйте (<strong>Ctrl+Space</strong>) в любое время. Стейвы без нота в строке остаются вне этой строки, как просит прелюдия Рахманинова, и щелчки все равно находят нужный нотный стан.</p>
+<h2 id="страницы-с-причастием">Страницы с причастием</h2>
+<p>Партитура может показывать одну страницу за раз (<strong>View 😉 Show one page at a time</strong>, Ctrl+Shift+P), переворачивая страницы с<strong>Ctrl+Left</strong>и<strong>Ctrl+Right</strong>рядом со стрелками страницы над партитурой, или следовать курсору по одной линии музыки. Страница — это лист бумаги: опции General выбирает свою бумагу — A3, A4, A5, Letter, Legal или Tabloid, лист измеряется в миллиметрах, укладывается вертикально или вбок — и страницы разбиваются на линии бара, поэтому линия музыки никогда не разрезается на две части. Бумага A4 с полями 2 см до тех пор, пока вы не выберете другую; *Fit окно * дает страницам размер окна.</p>
+<p>Экранная страница представляет собой предварительный просмотр печати: <em>Экспорт как PDF</em> размещает свои страницы на той же бумаге, при том же размере, что и принтер.</p>
+<h2 id="гравировка-печатного-качества">Гравировка печатного качества</h2>
+<p>нотный стан, который вы редактируете, - это собственная быстрая гравировка Euterpes. Если <a href="https://lilypond.org/">LilyPond</a> установлен, <em>Export</em> также предлагает PDF, PNG и SVG с гравировкой LilyPond и предварительный просмотр печати. LilyPond находится в обычных местах; если нет, то скажите, где он находится в опциях. Когда LilyPond не может выгравировать партитура, окно показывает, что он сказал, с кнопкой «Перейти к строке». См. <a href="lilypond.html">LilyPond гравировка </a>.</p>
+<h2 id="безопасность">Безопасность</h2>
+<p>Файлы LilyPond могут содержать программы (Scheme). Собственный считыватель Euterpes не запускает их, но LilyPond запускает, когда выгравирует. Не привязывайте балл от кого-то, кому вы не доверяете, если вы не читали его.</p>
+<p class="doc-footer">Нашли ошибку? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ru/writing.md">Править страницу на GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · общественное достояние (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Проблемы</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Поддержать</a></li></ul></div><ul class="nav lang-row" aria-label="Языки"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="writing.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

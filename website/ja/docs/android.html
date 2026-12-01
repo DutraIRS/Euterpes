@@ -1,0 +1,96 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Android 版 Euterpes – Euterpes ドキュメント</title><meta name="description" content="Euterpes は Chaquopy を通じて Android タブレットやスマートフォンで動作します。Chaquopy は通常の Android アプリに Python を組み込み、デスクトップ版と同じ Python コアを、デスクトップ版と同じ配置のネイティブ Kotlin／Jetpack Compose 画面から、Qt を使用しないファサード eut"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ja/docs/android.html"></head><body><div><a class="skip" href="#content">本文へスキップ</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="メイン"><ul class="nav"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 寄付</a></li><li><a class="nav-cta" href="../#download">ダウンロード</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">言語</span></summary><ul class="lang-switch-panel" aria-label="言語"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/android.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/android.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="android.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/android.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="テーマ" title="テーマ" data-label="テーマ" data-system="システム" data-light="ライト" data-dark="ダーク"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">テーマ</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="寄付"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">寄付</span></a><a class="hbtn cta" href="../#download">ダウンロード</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">メニュー</span></summary><ul class="menu-panel"><li><a href="../#features">機能</a></li><li><a href="tutorial.html">チュートリアル</a></li><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="ドキュメント"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">ドキュメント</span><span class="docs-menu-current">Android 版 Euterpes</span></span></summary><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキストと編集</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html" aria-current="page">Android 版 Euterpes</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></details><div class="docs-list"><h2>ドキュメント</h2><ul><li><a href="index.html">Euterpes ドキュメント</a></li><li><a href="tutorial.html">チュートリアル: 最初の 30 分</a></li><li><a href="getting-started.html">はじめに</a></li><li><a href="writing.html">音楽を書く</a></li><li><a href="score-text.html">楽譜テキストと編集</a></li><li><a href="playback.html">再生とメトロノーム</a></li><li><a href="practice.html">練習</a></li><li><a href="tuner.html">チューナー</a></li><li><a href="library.html">ライブラリ</a></li><li><a href="composition.html">作曲：楽器、音域、パート</a></li><li><a href="import-export.html">インポートとエクスポート</a></li><li><a href="command-line.html">コマンドライン</a></li><li><a href="options.html">オプション</a></li><li><a href="privacy.html">プライバシー</a></li><li><a href="keyboard-shortcuts.html">キーボードショートカット</a></li><li><a href="faq.html">よくある質問</a></li><li><a href="architecture.html">アーキテクチャ</a></li><li><a href="development.html">開発</a></li><li><a href="android.html" aria-current="page">Android 版 Euterpes</a></li><li><a href="lilypond.html">LilyPond による組版</a></li><li><a href="recording.html">演奏を記譜する</a></li><li><a href="soundfonts.html">独自のサウンドフォント</a></li></ul></div></nav><main class="doc" id="content"><h1 id="android-版-euterpes">Android 版 Euterpes</h1>
+<p>Euterpes は <strong>Chaquopy</strong> を通じて Android タブレットやスマートフォンで動作します。Chaquopy は通常の Android アプリに Python を組み込み、デスクトップ版と同じ Python コアを、デスクトップ版と同じ配置のネイティブ Kotlin／Jetpack Compose 画面から、Qt を使用しないファサード <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/euterpes/mobile.py"><code>euterpes.mobile</code></a> を介して操作します。理由については <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/adr/007-android-with-chaquopy.md">ADR 7</a> を参照してください。</p>
+<h2 id="状況アルファ版タフレット優先スマートフォン対応開始">状況（アルファ版、タブレット優先・スマートフォン対応開始）</h2>
+<p>2026 年 11 月 23 日、タブレットサイズのエミュレーター（1280 × 800 dp、横向き）、ライト／ダークで確認済み：</p>
+<ul>
+<li><strong>ウィンドウ</strong>はデスクトップ版と同様で、ページ用レール（最下部に「寄付」と「オプション」）、ページ、下部バー（再生、停止、25～200% のテンポ、メトロノーム、小節と時間、サウンド）があります。</li>
+<li><strong>書く</strong>：リボン（「書く」「記号」「楽譜」「表示」タブ、右側に「新規」「開く」「保存」「インポート」「録音」「エクスポート」）、デスクトップ版と同様に色分けされ、スライド式タブ付きの LilyPond テキスト、Euterpes 独自の組版エンジンが余白 2 cm の A4 用紙に描く楽譜があります。ピンチで拡大縮小、ドラッグでスクロール、用紙に合わせる、ページ送り、再生に追従するカーソルが使えます。楽譜はデスクトップ版と同じく、プログラムのテーマにかかわらず明るい用紙で表示されます。</li>
+<li><strong>デスクトップ版と同じ編集</strong>：音符をタップして選択（アクセントカラーに変化）し、リボンの記号を使います。「書く」タブでは音価、休符、臨時記号、音高（1 段階または 1 オクターブ上下）、<em>音符を追加</em>（選択音符の後に C～B）、クリップボードが使えます。「記号」タブではアーティキュレーション、装飾音、強弱、クレッシェンド／デクレッシェンド、発想記号、「楽譜」タブではテンポ、リピート、ペダル、音部記号、調（<em>別の調…</em> に全 30 種類）、拍子が使えます。長押しすると記号名が表示されます。コマンドはデスクトップ版の <code>euterpes/core/lilypond/commands.py</code> と同じです。「元に戻す」「やり直し」はどのタブでも上部に残ります。テキストパネルも編集でき、入力が止まると楽譜が追従します。</li>
+<li><strong>編集または閲覧</strong>：「元に戻す」の隣の <em>編集</em> で、音符をタップして選ぶ編集モードと、楽譜を読むモードを切り替えます。編集モード以外では、1 本指で楽曲を自由に動かしたり慣性スクロールし、2 本指でピンチ、ダブルタップで拡大または用紙幅に戻し、何も選択されません。スマートフォンでは、編集モード時のみリボンのタブを表示します。</li>
+<li><strong>新規と保存</strong>もデスクトップ版と同様です。「新規」はデスクトップ版の短いメロディーから始まります。同梱曲はコピーとして開くため、最初の保存時にタイトルを尋ね、プレイヤー自身の楽譜としてライブラリの <em>My Scores</em> に保存します（画像も一緒）。以後の保存はそこへ書き戻します。タイトル前の星は未保存の変更を示し、「新規」または曲を開く際に、先に保存するか確認します。</li>
+<li><strong>エクスポート</strong>はデスクトップ版と同じ一覧を備え、Android のファイル選択画面で保存先を確認します。2 cm 余白とページ番号付きの A4 PDF、縦長の PNG／SVG 画像（SVG は音楽記号をアウトライン、画像も内部に含むためフォント不要）、MIDI、WAV（デスクトップ版の加算シンセサイザーを <code>Rendering.kt</code> に移植）、MusicXML、LilyPond テキストのコピーに対応します。MP3 は一覧にありますが、Android に MP3 エンコーダーがないため書き出せない理由を表示します。</li>
+<li><strong>ライブラリ</strong>：初回起動時にアプリのストレージへコピーされる同梱曲を、デスクトップ版と同じフォルダー木（時代、作曲者、曲）で表示します。曲をタップすると詳細、もう一度タップすると開きます。</li>
+<li><strong>メトロノーム</strong>：デスクトップ版と同じ振り子です。棒をドラッグしてテンポを設定し（つかんでいる間は無音、離した位置から打拍）、タップで停止します。毎分 30～250、1 小節の拍数、アクセント、タップテンポに対応します。下部バーのメトロノームと同じで、どのページでも打拍中は小さな振り子が揺れます。</li>
+<li><strong>チューナー</strong>：デスクトップ版と同じ聴取機能です。YIN 音高トラッカー（euterpes/dsp/pitch.py、Kotlin では <code>Listening.kt</code>）が演奏音を検出し、針が直近または選択した音からのセント差を示します。また、各楽器の弦または任意の音について、持続音／単音を基準音として鳴らせ、A4 は 400～480 Hz です。Android は初回にマイク許可を求め、聴いた内容は保存しません。</li>
+<li><strong>マイクの全体ミュート</strong>はデスクトップ版と同じく下部バーにあり、ミュート中は何も聴取しません。</li>
+<li><strong>オプション</strong>はデスクトップ版と同じページ構成で、6 種類のテーマ、画像の音声に対する遅延（0～500 ms：カーソルと各拍子表示を音に遅らせ、メトロノームを聴きながら耳で調整）、寄付、プログラム情報があります。</li>
+<li><strong>拍の表示</strong>もデスクトップ版と同様です。振り子に加え、拍子バー、揺れるボール、円（メトロノームページの「表示」）があり、タップでメトロノームを開始／停止できます。</li>
+<li><strong>アイコン</strong>はアダプティブで、<code>tools/make_icon.py</code> がデスクトップ版の図版 <code>tools/lyre.svg</code> から生成します。ランチャーが独自形状でマスクし、テーマ付きアイコンは竪琴を着色します。</li>
+<li><strong>スマートフォン</strong>（縦向きを優先。画面幅 600 dp 未満または高さ 480 dp 未満なら同じアプリがスマートフォン用レイアウトになり、タブレットの回転や折りたたみ式スマートフォンの展開時に即座に切り替え）：下部に「書く」「練習」「作曲」「ライブラリ」「オプション」（≡）を配置し、チューナーとメトロノームは操作バーから開きます。上部の細いバーにはページ名（「書く」では楽譜タイトル）、「編集」「元に戻す」「やり直し」、テキストとファイル操作があります。「書く」のリボンは下部にタブが並び、それぞれのグループをバー上のパネルとして開いても、楽譜は音符をタップできる状態で見えたままです。テキストを楽譜の代わりに表示し、楽譜は幅 100 mm の紙に組版するため譜表を読みやすい大きさに保ち、音楽を画面へリフローします。再生、停止、楽曲位置、チューナー、メトロノーム、テンポ（メニューにメトロノーム切替）、マイク、サウンドは常に表示されます。ライブラリでは詳細をツリー下に表示し、メトロノームとチューナーの操作は折り返します。</li>
+</ul>
+<p>Android で未対応：リボンからの歌詞やタイトル、音符のドラッグ、複数音符の同時選択、練習、作曲、デスクトップ版のサウンドフォント（再生は Android の General MIDI シンセサイザーを使用）、MP3、チューナーのグラフとセッション要約、インポート、スクロール／追従モード、翻訳、および横向き用スマートフォンレイアウト（<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/android/PHONES.md">phones</a> を参照）。</p>
+<h2 id="ヒルト">ビルド</h2>
+<p>Gradle プロジェクトは <code>android/</code> にあります。</p>
+<ul>
+<li>Android Studio で <code>android/</code> を開くか、そこから JDK 17 以降と Android SDK（API 35）を使って <code>gradlew assembleDebug</code> を実行します。Windows の例：<code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> の後に <code>gradlew assembleDebug</code>。</li>
+<li>ビルドはリポジトリの <code>euterpes</code> パッケージをアプリへコピーしますが、<code>ui/</code>、デスクトップアダプター、コマンドラインは除外し、Bravura フォントとアイコンは Android リソースとしてコピーします。</li>
+<li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> で端末またはエミュレーターにインストールします。スマートフォンエミュレーターでタブレットレイアウトを試すには <code>adb shell wm size 2560x1600</code> と <code>adb shell wm density 320</code> を実行します（アプリ実行中に <code>wm size reset</code> と <code>wm density reset</code> で元に戻せます）。</li>
+</ul>
+<h2 id="コートの場所">コードの場所</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>場所</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kotlin が呼び出すファサード（ライブラリ、組版、MIDI、メトロノーム、チューナー）</td>
+<td><code>euterpes/mobile.py</code></td>
+</tr>
+<tr>
+<td>デスクトップ版のページ表示と共有するページレイアウト</td>
+<td><code>euterpes/core/engraving/pages.py</code></td>
+</tr>
+<tr>
+<td>Android のパス（<code>IS_ANDROID</code>、アプリのプライベートフォルダー）</td>
+<td><code>euterpes/paths.py</code></td>
+</tr>
+<tr>
+<td>ウィンドウ：レール、下部バー、オプション、レイアウト選択</td>
+<td><code>android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt</code></td>
+</tr>
+<tr>
+<td>スマートフォンのウィンドウ：上部バー、下部ページ、コントロール</td>
+<td><code>Phone.kt</code></td>
+</tr>
+<tr>
+<td>ページ</td>
+<td><code>WritePage.kt</code>, <code>LibraryPage.kt</code>, <code>MetronomePage.kt</code>, <code>TunerPage.kt</code></td>
+</tr>
+<tr>
+<td>楽譜描画とカーソル</td>
+<td><code>ScoreView.kt</code>, <code>Engraving.kt</code></td>
+</tr>
+<tr>
+<td>状態と Python 呼び出し</td>
+<td><code>AppState.kt</code>, <code>Python.kt</code></td>
+</tr>
+<tr>
+<td>サウンド：再生、クリック、基準音</td>
+<td><code>Player.kt</code>, <code>Sound.kt</code></td>
+</tr>
+<tr>
+<td>聴取：マイクと YIN 音高トラッカー</td>
+<td><code>Listening.kt</code>（<code>app/src/test/</code> にテスト）</td>
+</tr>
+<tr>
+<td>エクスポート：PDF／PNG 描画、SVG グリフのアウトライン、WAV レンダリング</td>
+<td><code>Exports.kt</code>, <code>Rendering.kt</code></td>
+</tr>
+<tr>
+<td>SVG ライター（共有コア）</td>
+<td><code>euterpes/core/engraving/svg.py</code></td>
+</tr>
+<tr>
+<td>デスクトップ版から移植した色とウィジェット</td>
+<td><code>Theme.kt</code>, <code>Widgets.kt</code></td>
+</tr>
+<tr>
+<td>ファサードのテスト</td>
+<td><code>tests/test_mobile.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/android.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/android.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/android.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="android.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/android.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -1,0 +1,178 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scrivere musica – documentazione di Euterpes</title><meta name="description" content="In Euterpes una partitura è un file di testo LilyPond .ly. Puoi scriverla in due modi affiancati nella pagina Scrivi: nel testo e sul rigo. Entrambi modificano lo stesso testo."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/it/docs/writing.html"></head><body><div><a class="skip" href="#content">Vai al contenuto</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principale"><ul class="nav"><li><a href="../#features">Funzionalità</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentazione</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Dona</a></li><li><a class="nav-cta" href="../#download">Scarica</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Lingue</span></summary><ul class="lang-switch-panel" aria-label="Lingue"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="writing.html" lang="it" hreflang="it" aria-current="true">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Chiaro" data-dark="Scuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Dona"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Dona</span></a><a class="hbtn cta" href="../#download">Scarica</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Funzionalità</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentazione</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentazione"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentazione</span><span class="docs-menu-current">Scrivere musica</span></span></summary><ul><li><a href="index.html">Documentazione di Euterpes</a></li><li><a href="tutorial.html">Tutorial: i tuoi primi 30 minuti</a></li><li><a href="getting-started.html">Per iniziare</a></li><li><a href="writing.html" aria-current="page">Scrivere musica</a></li><li><a href="score-text.html">Testo dello spartito e modifica</a></li><li><a href="playback.html">Riproduzione e metronomo</a></li><li><a href="practice.html">Esercitarsi</a></li><li><a href="tuner.html">L'accordatore</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composizione: strumenti, estensioni e parti</a></li><li><a href="import-export.html">Importare ed esportare</a></li><li><a href="command-line.html">Riga di comando</a></li><li><a href="options.html">Opzioni</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Scorciatoie da tastiera</a></li><li><a href="faq.html">Domande frequenti</a></li><li><a href="architecture.html">Architettura</a></li><li><a href="development.html">Sviluppo</a></li><li><a href="android.html">Euterpes su Android</a></li><li><a href="lilypond.html">Incisione con LilyPond</a></li><li><a href="recording.html">Registrazione in notazione</a></li><li><a href="soundfonts.html">I tuoi soundfont</a></li></ul></details><div class="docs-list"><h2>Documentazione</h2><ul><li><a href="index.html">Documentazione di Euterpes</a></li><li><a href="tutorial.html">Tutorial: i tuoi primi 30 minuti</a></li><li><a href="getting-started.html">Per iniziare</a></li><li><a href="writing.html" aria-current="page">Scrivere musica</a></li><li><a href="score-text.html">Testo dello spartito e modifica</a></li><li><a href="playback.html">Riproduzione e metronomo</a></li><li><a href="practice.html">Esercitarsi</a></li><li><a href="tuner.html">L'accordatore</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composizione: strumenti, estensioni e parti</a></li><li><a href="import-export.html">Importare ed esportare</a></li><li><a href="command-line.html">Riga di comando</a></li><li><a href="options.html">Opzioni</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Scorciatoie da tastiera</a></li><li><a href="faq.html">Domande frequenti</a></li><li><a href="architecture.html">Architettura</a></li><li><a href="development.html">Sviluppo</a></li><li><a href="android.html">Euterpes su Android</a></li><li><a href="lilypond.html">Incisione con LilyPond</a></li><li><a href="recording.html">Registrazione in notazione</a></li><li><a href="soundfonts.html">I tuoi soundfont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="scrivere-musica">Scrivere musica</h1>
+<p>In Euterpes una partitura è un file di testo LilyPond <code>.ly</code>. Puoi scriverla in due modi affiancati nella pagina <strong>Scrivi</strong>: nel testo e sul rigo. Entrambi modificano lo stesso testo.</p>
+<p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="La pagina Scrivi" /></p>
+<h2 id="il-testo-fa-fede">Il testo fa fede</h2>
+<p>Euterpes non conserva una seconda versione. Quando fai clic o trascini sul rigo, applica una piccola modifica al testo, come se l'avessi digitata. Commenti, spazi e comandi ignoti restano invariati. <strong>Ctrl+Z</strong> annulla quindi una modifica grafica come una digitazione; <strong>Ripeti</strong> è accanto.</p>
+<h2 id="scrivere-nel-testo">Scrivere nel testo</h2>
+<p>Digita LilyPond, per esempio:</p>
+<pre><code class="language-lilypond">\version &quot;2.24.0&quot;
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+</code></pre>
+<p>Dopo una breve pausa nella digitazione, il rigo segue. La barra inferiore riproduce ciò che vedi.</p>
+<p>Le parti non leggibili sono sottolineate: passa il mouse per il motivo, oppure fai clic sul contatore dei problemi. Un problema non blocca il resto. Vedi <a href="score-text.html">Il testo della partitura</a>. Un clic su una nota seleziona il suo testo; spostando il cursore del testo si evidenzia la nota.</p>
+<p>Il pannello si nasconde con <strong>Ctrl+T</strong>, con la scheda sul divisore o da <em>Vista ▸ Mostra il testo</em>.</p>
+<h2 id="scrivere-sul-rigo">Scrivere sul rigo</h2>
+<h3 id="leggi-e-modifica">Leggi e Modifica</h3>
+<p>Un brano si apre in <strong>Lettura</strong>: clic, trascinamenti e tasti non lo cambiano; un clic sposta il punto iniziale della riproduzione. Premi <strong>E</strong> o la matita per passare a <strong>Modifica</strong>, dove puoi selezionare e cambiare note. Il cursore di riproduzione resta fermo in Modifica.</p>
+<h3 id="selezione">Selezione</h3>
+<ul>
+<li>Clic su nota o pausa per selezionare; una nota viene anche suonata.</li>
+<li>Trascina un rettangolo per selezionare più elementi.</li>
+<li><strong>Shift</strong> o <strong>Ctrl</strong> + clic aggiunge o toglie alla selezione.</li>
+<li><strong>Ctrl+A</strong> seleziona tutte le note e pause.</li>
+<li>Clic sul rigo vuoto deseleziona.</li>
+</ul>
+<p>In Lettura, con musica ferma o in pausa, il clic sul rigo posiziona la riproduzione. In Modifica seleziona. Il puntatore distingue scrittura da selezione.</p>
+<h3 id="spostare">Spostare</h3>
+<p>Trascina verticalmente per cambiare altezza; con più note selezionate si spostano insieme. <strong>Su/Giù</strong> cambiano di un grado, <strong>Ctrl+Su/Giù</strong> di un'ottava. Trascinare lateralmente porta una nota al posto di un elemento della stessa durata nella propria voce; il posto precedente diventa pausa. Un solo Annulla ripristina tutto.</p>
+<h3 id="tavolozza">Tavolozza</h3>
+<p>La barra contiene le schede:</p>
+<ul>
+<li><strong>Scrivi</strong>: modalità, valori, pause, alterazioni, appunti e testo.</li>
+<li><strong>Segni</strong>: articolazioni, abbellimenti, dinamiche, espressione, tempo, ritornelli e pedali.</li>
+<li><strong>Partitura</strong>: chiavi, armature, metro, misure e titoli.</li>
+<li><strong>Strumenti</strong>: aggiunta righi, estensioni, parti e trasposizione.</li>
+<li><strong>Vista</strong>: zoom, modalità pagina e pannello testo.</li>
+</ul>
+<p>Nuovo, Apri, Salva, Annulla e Ripeti precedono Importa, Registra ed Esporta. Scegli un simbolo, poi fai clic o trascinalo sulle note; lo stesso segno ripetuto lo rimuove. Le alterazioni valgono per la singola nota dell'accordo cliccata. <strong>Testo vocale</strong> e <strong>Accordo</strong> aprono un campo dopo il clic.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Gruppo</th>
+<th>Simboli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Valori</td>
+<td>intera, mezza, quarto, ottavo, sedicesimo, trentaduesimo</td>
+</tr>
+<tr>
+<td>Punti e legature</td>
+<td>punto e legatura alla nota seguente</td>
+</tr>
+<tr>
+<td>Pause</td>
+<td>stessa durata o valore scelto</td>
+</tr>
+<tr>
+<td>Alterazioni</td>
+<td>diesis, bemolle, bequadro, doppi segni, forzate o di cortesia</td>
+</tr>
+<tr>
+<td>Articolazioni</td>
+<td>staccato, staccatissimo, accento, tenuto, marcato, portato, fermate</td>
+</tr>
+<tr>
+<td>Abbellimenti</td>
+<td>trillo, mordente, pralltriller, gruppetto, arpeggio</td>
+</tr>
+<tr>
+<td>Archi/fiati</td>
+<td>arcata su/giù, armonico, pizzicato secco, stoppato, aperto</td>
+</tr>
+<tr>
+<td>Ottava</td>
+<td>8va e 8vb tra prima e ultima nota</td>
+</tr>
+<tr>
+<td>Dinamiche</td>
+<td>ppp–fff, sfz, fp e forcelle o indicazioni tratteggiate</td>
+</tr>
+<tr>
+<td>Espressione</td>
+<td>termini italiani, indicazioni libere, simboli ed emoji</td>
+</tr>
+<tr>
+<td>Tempo</td>
+<td>parole, pulsazioni al minuto o entrambi; <em>rit.</em>, <em>accel.</em>, <em>a tempo</em></td>
+</tr>
+<tr>
+<td>Ritornelli</td>
+<td>ripetizioni, seconde volte, segno, coda, D.C., D.S. e Fine</td>
+</tr>
+<tr>
+<td>Pedali</td>
+<td>risonanza, cambio, sollevamento, sostenuto e una/tre corde</td>
+</tr>
+<tr>
+<td>Gruppi/abbellimenti</td>
+<td>terzina e note d'ornamento</td>
+</tr>
+<tr>
+<td>Diteggiatura</td>
+<td>numeri 0–5</td>
+</tr>
+<tr>
+<td>Glissando/tremolo</td>
+<td>scivolo o ripetizioni rapide</td>
+</tr>
+<tr>
+<td>Cesura/respiro</td>
+<td>silenzio e breve sollevamento</td>
+</tr>
+<tr>
+<td>Stanghette</td>
+<td>doppie e finali</td>
+</tr>
+<tr>
+<td>Chiavi/metri</td>
+<td>violino, tenore, basso, contralto; 2/4, 3/4, 4/4, 6/8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Scegliendo un valore lo assegni alla selezione e alle nuove note.</p>
+<h3 id="nuove-e-piu-note">Nuove e più note</h3>
+<p>Con un valore scelto, fai clic in un punto vuoto, premi <strong>A–G</strong> oppure trascina il valore dalla tavolozza.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operazione</th>
+<th>Comando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copia/taglia/incolla</td>
+<td>Ctrl+C, Ctrl+X, Ctrl+V</td>
+</tr>
+<tr>
+<td>Duplica</td>
+<td>Ctrl+D</td>
+</tr>
+<tr>
+<td>Elimina</td>
+<td>Canc o Backspace</td>
+</tr>
+<tr>
+<td>Trasponi</td>
+<td>Ctrl+Shift+T</td>
+</tr>
+<tr>
+<td>Titoli</td>
+<td><em>Partitura ▸ Titoli</em> o doppio clic sull'intestazione</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le azioni sono singoli passaggi annullabili e non toccano note fuori selezione.</p>
+<h2 id="intere-misure">Intere misure</h2>
+<p>Attiva lo strumento <strong>Misura</strong>, per <strong>Tutti i righi</strong> o <strong>Questo rigo</strong>. Il simbolo <strong>⊕</strong> aggiunge una misura vuota; trascinarne una la sposta, il clic la seleziona e <strong>Shift</strong> seleziona intervalli. Le azioni permettono inserimento, aggiunta finale, duplicazione, eliminazione, svuotamento e spostamento con <strong>Alt+Sinistra/Destra</strong>.</p>
+<p>Le modifiche vengono convalidate: ogni misura deve contenere esattamente il proprio tempo, altrimenti nulla cambia. Le strutture insolite, come voci che attraversano le stanghette o <code>\parallelMusic</code>, vanno corrette nel testo.</p>
+<h2 id="chiavi-metri-e-armature">Chiavi, metri e armature</h2>
+<p>Trascina chiave o metro su una nota. Le armature si scelgono nella scheda Partitura e si applicano all'inizio della misura e a tutti i righi, con trasposizione automatica per gli strumenti; le chiavi valgono invece sul solo rigo.</p>
+<h2 id="riprodurre-durante-la-scrittura">Riprodurre durante la scrittura</h2>
+<p>Premi <strong>Ctrl+Spazio</strong> in qualunque momento. I righi privi di note su una linea non vengono mostrati su quella linea.</p>
+<h2 id="pagine-della-partitura">Pagine della partitura</h2>
+<p>La partitura può essere mostrata una pagina alla volta (<strong>Ctrl+Shift+P</strong>, paginazione con Ctrl+frecce) oppure seguire il cursore su una linea. In Opzioni scegli formato, orientamento, dimensioni e margini; le interruzioni rispettano le stanghette. La pagina a schermo anticipa l'esportazione PDF.</p>
+<h2 id="incisione-di-qualita-tipografica">Incisione di qualità tipografica</h2>
+<p>Se <a href="https://lilypond.org/">LilyPond</a> è installato, Esporta offre anche PDF, PNG, SVG e anteprima incisi da LilyPond. Gli errori mostrano <strong>Vai alla riga</strong>. Vedi <a href="lilypond.html">Incisione con LilyPond</a>.</p>
+<h2 id="sicurezza">Sicurezza</h2>
+<p>I file LilyPond possono contenere programmi Scheme. Il lettore interno non li esegue; LilyPond sì, durante l'incisione. Non incidere file di origine non attendibile senza averli esaminati.</p>
+<p class="doc-footer">Hai trovato un errore? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/it/writing.md">Modifica questa pagina su GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · pubblico dominio (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentazione</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Segnalazioni</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Dona</a></li></ul></div><ul class="nav lang-row" aria-label="Lingue"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="writing.html" lang="it" hreflang="it" aria-current="true">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

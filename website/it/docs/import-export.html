@@ -1,0 +1,105 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Importare ed esportare – documentazione di Euterpes</title><meta name="description" content="Usa File ▸ Importa… (Ctrl+I) oppure Importa. Il risultato è una nuova partitura non salvata, come testo LilyPond. In presenza di modifiche non salvate viene chiesta prima conferma."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/it/docs/import-export.html"></head><body><div><a class="skip" href="#content">Vai al contenuto</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principale"><ul class="nav"><li><a href="../#features">Funzionalità</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentazione</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Dona</a></li><li><a class="nav-cta" href="../#download">Scarica</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Lingue</span></summary><ul class="lang-switch-panel" aria-label="Lingue"><li><a href="../../docs/import-export.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/import-export.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/import-export.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/import-export.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/import-export.html" lang="fr" hreflang="fr">Français</a></li><li><a href="import-export.html" lang="it" hreflang="it" aria-current="true">Italiano</a></li><li><a href="../../ja/docs/import-export.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/import-export.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/import-export.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/import-export.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/import-export.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Chiaro" data-dark="Scuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Dona"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Dona</span></a><a class="hbtn cta" href="../#download">Scarica</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Funzionalità</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentazione</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentazione"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentazione</span><span class="docs-menu-current">Importare ed esportare</span></span></summary><ul><li><a href="index.html">Documentazione di Euterpes</a></li><li><a href="tutorial.html">Tutorial: i tuoi primi 30 minuti</a></li><li><a href="getting-started.html">Per iniziare</a></li><li><a href="writing.html">Scrivere musica</a></li><li><a href="score-text.html">Testo dello spartito e modifica</a></li><li><a href="playback.html">Riproduzione e metronomo</a></li><li><a href="practice.html">Esercitarsi</a></li><li><a href="tuner.html">L'accordatore</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composizione: strumenti, estensioni e parti</a></li><li><a href="import-export.html" aria-current="page">Importare ed esportare</a></li><li><a href="command-line.html">Riga di comando</a></li><li><a href="options.html">Opzioni</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Scorciatoie da tastiera</a></li><li><a href="faq.html">Domande frequenti</a></li><li><a href="architecture.html">Architettura</a></li><li><a href="development.html">Sviluppo</a></li><li><a href="android.html">Euterpes su Android</a></li><li><a href="lilypond.html">Incisione con LilyPond</a></li><li><a href="recording.html">Registrazione in notazione</a></li><li><a href="soundfonts.html">I tuoi soundfont</a></li></ul></details><div class="docs-list"><h2>Documentazione</h2><ul><li><a href="index.html">Documentazione di Euterpes</a></li><li><a href="tutorial.html">Tutorial: i tuoi primi 30 minuti</a></li><li><a href="getting-started.html">Per iniziare</a></li><li><a href="writing.html">Scrivere musica</a></li><li><a href="score-text.html">Testo dello spartito e modifica</a></li><li><a href="playback.html">Riproduzione e metronomo</a></li><li><a href="practice.html">Esercitarsi</a></li><li><a href="tuner.html">L'accordatore</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composizione: strumenti, estensioni e parti</a></li><li><a href="import-export.html" aria-current="page">Importare ed esportare</a></li><li><a href="command-line.html">Riga di comando</a></li><li><a href="options.html">Opzioni</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="keyboard-shortcuts.html">Scorciatoie da tastiera</a></li><li><a href="faq.html">Domande frequenti</a></li><li><a href="architecture.html">Architettura</a></li><li><a href="development.html">Sviluppo</a></li><li><a href="android.html">Euterpes su Android</a></li><li><a href="lilypond.html">Incisione con LilyPond</a></li><li><a href="recording.html">Registrazione in notazione</a></li><li><a href="soundfonts.html">I tuoi soundfont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="importare-ed-esportare">Importare ed esportare</h1>
+<h2 id="importare">Importare</h2>
+<p>Usa <em>File ▸ Importa…</em> (<strong>Ctrl+I</strong>) oppure <strong>Importa</strong>. Il risultato è una <strong>nuova partitura non salvata</strong>, come testo LilyPond. In presenza di modifiche non salvate viene chiesta prima conferma.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Contenuto</th>
+<th>Tipi</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MusicXML</td>
+<td><code>.musicxml</code>, <code>.xml</code>, <code>.mxl</code></td>
+<td>Lettura diretta</td>
+</tr>
+<tr>
+<td>MIDI</td>
+<td><code>.mid</code>, <code>.midi</code></td>
+<td>Quantizzato in accordi, pause e legature sulle stanghette</td>
+</tr>
+<tr>
+<td>LilyPond</td>
+<td><code>.ly</code>, <code>.ily</code></td>
+<td>Testo invariato, UTF-8</td>
+</tr>
+<tr>
+<td>LaTeX</td>
+<td><code>.tex</code>, <code>.lytex</code></td>
+<td>Estrae il LilyPond; chiede quale brano se ce ne sono diversi</td>
+</tr>
+<tr>
+<td>Scansione o immagine</td>
+<td>PDF, PNG, JPG, JPEG, TIF, TIFF, SVG</td>
+<td>Tramite <a href="https://audiveris.github.io/audiveris/">Audiveris</a></td>
+</tr>
+<tr>
+<td>Registrazione</td>
+<td>WAV, MP3, FLAC, Ogg</td>
+<td>Una sola voce; vedi sotto</td>
+</tr>
+</tbody>
+</table></div>
+<p>Un file esportato da Euterpes si riapre <strong>senza perdita</strong>, in qualsiasi formato, grazie alla copia incorporata.</p>
+<h3 id="scansioni-e-audiveris-sperimentale">Scansioni e Audiveris (sperimentale)</h3>
+<p>Audiveris, software libero AGPL, legge la musica stampata insieme ai dati linguistici necessari. È incluso; nulla viene caricato. Dal sorgente, <code>python tools/fetch_engines.py</code> lo recupera; altrimenti viene usata un'installazione locale.</p>
+<p>La finestra mostra l'avanzamento. <strong>Continua in background</strong> la sposta sulla barra inferiore; al termine <strong>Apri</strong> attende una tua scelta e non sostituisce la partitura aperta. Le pagine vengono lette in parallelo. Da PDF con testo si recuperano titolo, sottotitolo, compositore e numero di catalogo.</p>
+<p>Il riconoscimento non è perfetto. Ogni misura è vincolata al metro, limitando gli errori alla misura: le eccedenze vengono omesse, le carenze diventano pause. Confronta il risultato con l'immagine, correggi il testo e ascoltalo.</p>
+<h3 id="registrazioni-sperimentale">Registrazioni (sperimentale)</h3>
+<p>Euterpes rileva altezza, inizio e durata delle note di una voce. Deduce tempo, tonalità e metro da note e accentazioni; distingue attacchi ripetuti da suoni tenuti. Funziona meglio con un solo strumento o cantante: accordi e più strumenti diventano una linea. L'elaborazione resta sul computer; miniaudio decodifica MP3, FLAC e Ogg.</p>
+<p>Puoi anche suonare direttamente la notazione: vedi <a href="recording.html">Registrare in notazione</a>.</p>
+<h2 id="esportare">Esportare</h2>
+<p>Premi <strong>Esporta</strong> o <em>File ▸ Esporta</em>. I file vengono creati solo dove scegli.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Voce</th>
+<th>Risultato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PDF</td>
+<td>Partitura incisa dall'incisore interno sulla carta scelta</td>
+</tr>
+<tr>
+<td>PNG/JPEG/SVG</td>
+<td>Immagine equivalente</td>
+</tr>
+<tr>
+<td>MIDI</td>
+<td>Esecuzione Standard MIDI con tempo e metro</td>
+</tr>
+<tr>
+<td>WAV</td>
+<td>Audio a 16 bit</td>
+</tr>
+<tr>
+<td>MP3</td>
+<td>MP3 mono 192 kbit/s, 44,1 kHz</td>
+</tr>
+<tr>
+<td>MusicXML</td>
+<td>Partitura per altri programmi</td>
+</tr>
+<tr>
+<td>Copia LilyPond</td>
+<td>Testo invariato</td>
+</tr>
+</tbody>
+</table></div>
+<p>Con LilyPond installato sono disponibili anche esportazioni PDF, PNG, SVG e anteprima tramite <a href="lilypond.html">LilyPond</a>.</p>
+<h3 id="audio">Audio</h3>
+<p>WAV e MP3 sono renderizzati in background con il sintetizzatore o il <a href="soundfonts.html">soundfont</a> scelto. MP3 usa LAME tramite <code>lameenc</code>.</p>
+<h3 id="musicxml-e-midi">MusicXML e MIDI</h3>
+<p>MusicXML conserva note, legature, accordi, gruppi irregolari, abbellimenti, voci, righi di pianoforte, armature, chiavi, metri, tempo, dinamiche, forcelle, articolazioni, legature espressive, testo, pedali, stanghette, ritornelli, nomi e intestazioni. Non contiene paragrafi <code>\markup</code> o immagini.</p>
+<p>MIDI conserva note, tempo, metro, tonalità, titolo, strumenti, timbri e testo; non legature espressive, chiavi, gruppi irregolari, abbellimenti o grafie delle note.</p>
+<h3 id="cosa-contiene-ogni-formato">Cosa contiene ogni formato</h3>
+<p>Prima di scrivere un formato limitato, Euterpes elenca ciò che andrebbe perso. Scegli <strong>Esporta</strong> o <strong>Annulla</strong>; <strong>Non dirmelo più</strong> può essere annullata da <em>Opzioni ▸ Generali</em>.</p>
+<h3 id="una-copia-della-partitura-in-ogni-file">Una copia della partitura in ogni file</h3>
+<p>Ogni file esportato incorpora il testo LilyPond dove il formato ammette dati privati: allegato <code>score.ly</code> nel PDF, blocco di testo in PNG, commenti in JPEG/MusicXML/SVG, traccia aggiuntiva MIDI, blocco WAV o etichetta MP3. All'importazione la partitura torna esattamente, anche dopo più conversioni.</p>
+<p>La copia contiene un'impronta del resto del file. Se un altro programma lo modifica senza aggiornare la copia, Euterpes legge normalmente il file modificato. Il destinatario riceve anche la copia; disattivala in <em>Opzioni ▸ Generali</em> o con <code>--no-copy</code>.</p>
+<p>Le stesse operazioni sono disponibili da <a href="command-line.html">riga di comando</a>.</p>
+<p class="doc-footer">Hai trovato un errore? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/it/import-export.md">Modifica questa pagina su GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · pubblico dominio (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentazione</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Segnalazioni</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Dona</a></li></ul></div><ul class="nav lang-row" aria-label="Lingue"><li><a href="../../docs/import-export.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/import-export.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/import-export.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/import-export.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/import-export.html" lang="fr" hreflang="fr">Français</a></li><li><a href="import-export.html" lang="it" hreflang="it" aria-current="true">Italiano</a></li><li><a href="../../ja/docs/import-export.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/import-export.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/import-export.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/import-export.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/import-export.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

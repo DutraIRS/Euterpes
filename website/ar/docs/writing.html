@@ -1,0 +1,273 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>كتابة الموسيقى – توثيق Euterpes</title><meta name="description" content="المقطوعة في Euterpes ملف نصي .ly بصيغة LilyPond. تكتبها بطريقتين متجاورتين في صفحة Write: في النص وعلى المدرّج. تغير الطريقتان النص نفسه، فانتقل بينهما كما شئت."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ar/docs/writing.html"></head><body><div><a class="skip" href="#content">انتقل إلى المحتوى</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="القائمة الرئيسية"><ul class="nav"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> تبرّع</a></li><li><a class="nav-cta" href="../#download">تنزيل</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">اللغات</span></summary><ul class="lang-switch-panel" aria-label="اللغات"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="writing.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="المظهر" title="المظهر" data-label="المظهر" data-system="النظام" data-light="فاتح" data-dark="داكن"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">المظهر</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="تبرّع"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">تبرّع</span></a><a class="hbtn cta" href="../#download">تنزيل</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">القائمة</span></summary><ul class="menu-panel"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="التوثيق"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">التوثيق</span><span class="docs-menu-current">كتابة الموسيقى</span></span></summary><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html" aria-current="page">كتابة الموسيقى</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الضابط</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html">Euterpes على Android</a></li><li><a href="lilypond.html">صفّ LilyPond</a></li><li><a href="recording.html">التسجيل إلى تدوين</a></li><li><a href="soundfonts.html">خطوط الصوت الخاصة بك</a></li></ul></details><div class="docs-list"><h2>التوثيق</h2><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html" aria-current="page">كتابة الموسيقى</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الضابط</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html">Euterpes على Android</a></li><li><a href="lilypond.html">صفّ LilyPond</a></li><li><a href="recording.html">التسجيل إلى تدوين</a></li><li><a href="soundfonts.html">خطوط الصوت الخاصة بك</a></li></ul></div></nav><main class="doc" id="content"><h1 id="كتابة-الموسيقى">كتابة الموسيقى</h1>
+<p>المقطوعة في Euterpes ملف نصي <code>.ly</code> بصيغة LilyPond. تكتبها بطريقتين متجاورتين في صفحة <strong>Write</strong>: في النص وعلى المدرّج. تغير الطريقتان النص نفسه، فانتقل بينهما كما شئت.</p>
+<p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="صفحة Write" /></p>
+<h2 id="النص-هو-الاصل">النص هو الأصل</h2>
+<p>لا يحتفظ Euterpes بنسخة مستقلة من المقطوعة يعيد كتابتها إلى الملف. عندما تنقر أو تسحب على المدرّج، يستنتج البرنامج تغييرًا صغيرًا للنص ويطبقه كأنك كتبته. يبقى كل ما عدا ذلك في الملف كما كتبته: التعليقات والمسافات والأوامر التي لا يعرفها Euterpes.</p>
+<p>لذلك يتراجع <strong>Ctrl+Z</strong> عن تحرير المدرّج كأي كتابة، بخطوة لكل إجراء. يقع سهمَا <strong>Undo</strong> و<strong>Redo</strong> بعد تبويبات الشريط، بجوار New وOpen وSave، فهما متاحان أياً كان التبويب المفتوح؛ ويُعتمان إن لم يوجد تراجع أو إعادة.</p>
+<h2 id="الكتابة-في-النص">الكتابة في النص</h2>
+<p>اكتب LilyPond. هذه مقطوعة دنيا:</p>
+<pre><code class="language-lilypond">\version &quot;2.24.0&quot;
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+</code></pre>
+<p>توقف عن الكتابة للحظة فيتبع المدرّج. يشغّل الشريط السفلي الموسيقى التي تراها.</p>
+<p><strong>المشكلات.</strong> ما يتعذر على Euterpes قراءته يُسطّر في النص. مرّر الفأرة فوق الخط لقراءة السبب. تعد إشارة في الشريط السفلي المشكلات؛ انقرها للانتقال إلى التالية. لا تمنع المشكلة بقية المقطوعة من الظهور والتشغيل. وما يحتفظ به القارئ ولا يرسمه ليس مشكلة. تورد <a href="score-text.html">نص المقطوعة</a> ما يفهمه.</p>
+<p><strong>النص والمدرّج معًا.</strong> انقر نوتة على المدرّج فيُحدد نصها. وحرك مؤشر النص فتُبرز نوتته.</p>
+<p><strong>إخفاء النص.</strong> يزيح الزر يسار شريط الأدوات، أو <strong>Ctrl+T</strong>، أو الشريط على الفاصل، النص يسارًا ويعيده بالعرض نفسه الذي تركته. يفعل <em>View ▸ Show the text</em> الأمر نفسه. يُضبط حجم النص في Options.</p>
+<h2 id="الكتابة-على-المدرج">الكتابة على المدرّج</h2>
+<h3 id="القراءة-والتحرير">القراءة والتحرير</h3>
+<p>تُفتح المقطوعة في <strong>Read</strong>: لا يغيرها شيء تفعله على المدرّج، لا نقرة ولا سحب ولا
+مفتاح. تنقل النقرة على نوتة موضع بدء التشغيل لتسمع منه. اضغط <strong>E</strong> أو زر القلم
+بجوار Undo للتبديل إلى <strong>Edit</strong>، حيث تحدد النقرات وتغيّر اللوحة والمفاتيح والسحب
+المقطوعة، ثم <strong>E</strong> ثانية للعودة إلى Read. لا يتحرك مؤشر التشغيل في Edit، فلا يعترض
+الطريق. في Read تقول محاولة تغيير &quot;Press E to change the score&quot; في الشريط السفلي؛
+والنقر أداة مسلّحة — علامة أو alteration أو مدة أو Move أو وضع Bar — ينتقل إلى Edit
+ويسلّحها هناك.</p>
+<h3 id="التحديد">التحديد</h3>
+<ul>
+<li>انقر نوتة أو سكتة لتحديدها. تعزف النقرة على النوتة صوتها أيضًا.</li>
+<li>اسحب مستطيلًا فوق المدرّج لتحديد كل ما يلمسه.</li>
+<li>تضيف <strong>Shift</strong> أو <strong>Ctrl</strong> مع النقر نوتة إلى التحديد أو تزيلها.</li>
+<li>يحدد <strong>Ctrl+A</strong> كل النوتات والسكتات (<em>Edit ▸ Select all notes</em>).</li>
+<li>انقر على المدرّج الفارغ، من دون قيمة نوتة مختارة في اللوحة، لإلغاء التحديد.</li>
+</ul>
+<p><strong>موضع بدء التشغيل.</strong> في <strong>Read</strong>، والموسيقى متوقفة أو معلقة، تنقل النقرة على نوتة أو
+المدرّج الفارغ مؤشر التشغيل إلى هناك، ويبدأ Play منه. في <strong>Edit</strong> لا يتحرك المؤشر:
+النقرات تحدد. يوضح المؤشر فعل النقرة: صليب حيث تكتب نوتة، وسهم عادي في غير ذلك
+(يحدد فوق النوتة؛ وينقل مؤشر التشغيل على المدرّج الفارغ في Read). مؤشر النص للنص
+المكتوب، لا للمدرّج.</p>
+<h3 id="النقل">النقل</h3>
+<ul>
+<li>اضغط نوتة واسحبها لأعلى أو لأسفل. تنتقل درجة على المدرّج، وعند الإفلات تتغير الطبقة
+في النص. مع نوتات عدة محددة، اضغط إحداها لتحريكها كلها.</li>
+<li>ينقل <strong>Up</strong> و<strong>Down</strong> التحديد درجة. وينقله <strong>Ctrl+Up</strong> و<strong>Ctrl+Down</strong> أوكتافًا.</li>
+<li>اسحب نوتة <strong>جانبيًا</strong> إلى نبضة أخرى من صوتها: تأخذ موضع النوتة أو السكتة ذات
+الطول نفسه هناك، ويصبح موضعها القديم سكتة فيظل المقياس صحيحًا. يعيده تراجع واحد.
+يجب أن يكون السحب غالبًا أفقيًا، أكثر من عرض نوتة؛ والعلوي/السفلي يغير الطبقة.</li>
+</ul>
+<h3 id="اللوحة">اللوحة</h3>
+<p>تجلس اللوحة فوق المدرّج في تبويبات الشريط:</p>
+<ul>
+<li><strong>Write</strong>: وضع الفأرة (Write أو Select)، وقيم النوتات والسكتات والعلامات العرضية والحافظة والكلمات (lyrics).</li>
+<li><strong>Marks</strong>: كل ما يُكتب على النوتات لعزفها وقراءتها: اصطلاحات وزخارف وديناميكيات وعلامات وتعبير وسرعة وتكرارات ودواسات.</li>
+<li><strong>Score</strong>: إعداد المقطوعة: المفتاح والمقام والموازين والعناوين.</li>
+<li><strong>Instruments</strong>: إضافة مدرّج آلة، وفحص المدى، واستخراج جزء، ونقل المقام.</li>
+<li><strong>View</strong>: التقريب، وطريقة عرض المقطوعة والصفحات والنص.</li>
+</ul>
+<p>يقف New وOpen وSave وUndo وRedo بعد التبويبات، ثم Import وRecord وExport أقصى اليمين،
+في كل تبويب.</p>
+<p>انقر رمزًا لتسليحه، ثم انقر النوتات التي ينطبق عليها، أو اسحبه إلى نوتة. تزيل المرة
+الثانية العلامة نفسها أو الكلمات أو emoji أو حرف التدريب. تغير العلامة العرضية
+النوتة التي تنقرها فقط من وتر. يعمل <strong>Lyrics</strong> و<strong>Chord</strong> بطريقة مماثلة: انقر الزر ثم
+النوتة واكتب. يمكن إسقاط مفتاح أو clef أو ميزان في أي موضع في المقياس.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>المجموعة</th>
+<th>الرموز</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>قيم النوتات</td>
+<td>كاملة ونصف وربع وثمن وسدس عشر واثنان وثلاثون (المفاتيح 1 إلى 6)</td>
+</tr>
+<tr>
+<td>النقاط والروابط</td>
+<td>نقطة (.)، وربط بالنوتة التالية</td>
+</tr>
+<tr>
+<td>السكتات</td>
+<td>سكتة بالطول نفسه (Delete)؛ وسكتات كاملة ونصف وربع وثمن وسدس عشر واثنين وثلاثين تحول التحديد إلى سكتة بقيمتها</td>
+</tr>
+<tr>
+<td>العلامات العرضية</td>
+<td>شارب (+)، فلات (-)، بيكار (=)، شارب مزدوج وفلات مزدوج؛ علامة تُطبع رغم ذلك (!) أو بين أقواس تذكيرًا (?)؛ والبيكار على نوتة بلا علامة يطبع تذكيرًا</td>
+</tr>
+<tr>
+<td>الاصطلاحات</td>
+<td>staccato وstaccatissimo وaccent وtenuto وmarcato وportato؛ fermata قصيرة وطويلة</td>
+</tr>
+<tr>
+<td>الزخارف</td>
+<td>trill وmordent وprall trill وturn وarpeggio. يعزف التشغيل نوتاتها</td>
+</tr>
+<tr>
+<td>الأوتار والهوائيات</td>
+<td>down bow وup bow وharmonic وsnap pizzicato وstopped وopen</td>
+</tr>
+<tr>
+<td>الأوكتاف</td>
+<td>8va و8vb: انقر النوتة الأولى ثم الأخيرة. تُعزف النوتات كالسابق وتُطبع بعيدًا أوكتافًا؛ وتكررها يزيل العلامة</td>
+</tr>
+<tr>
+<td>الديناميكيات</td>
+<td>من ppp إلى fff وsfz وfp؛ crescendo وdecrescendo كشعرتين أو <em>cresc.</em> و<em>dim.</em> بخط متقطع. يتبعهما التشغيل. مع نوتات محددة تمتد شعرة من الأولى للأخيرة</td>
+</tr>
+<tr>
+<td>التعبير</td>
+<td><em>dolce</em> و<em>espressivo</em> و<em>cantabile</em> و<em>con fuoco</em> و<em>maestoso</em> و<em>agitato</em>، مائلة عند النوتة؛ زر <em>T</em> في Signs يكتب كلمات أخرى، وصندوقه مثل Titles يحوي <strong>☺</strong> لشبكة رموز وموسيقى وأسهم ورياضيات ويونانية وأحرف مشكولة وemoji</td>
+</tr>
+<tr>
+<td>السرعة</td>
+<td>علامة عند النوتة: كلمة (Allegro، Andante… أو كلمتك) أو نقرات/دقيقة أو كلاهما، مكتوبة <code>\tempo &quot;Allegro&quot; 4 = 132</code>؛ وتعرض الكلمة سرعتها المعتادة. <em>rit.</em> و<em>accel.</em> و<em>a tempo</em> مائلة</td>
+</tr>
+<tr>
+<td>التكرارات</td>
+<td>تكرار الموازير المحددة؛ تكرار بنهايتين (آخر ميزان محدد هو الأولى وما بعد التحديد الثانية)؛ segno وcoda و<em>D.C. al Fine</em> و<em>D.S. al Coda</em> و<em>Fine</em></td>
+</tr>
+<tr>
+<td>الدواسات</td>
+<td>الضغط (<em>Ped.</em>), والرفع (✱), والتغيير عند النوتة؛ وتكراره يزيله. تستمر النوتات حتى رفعها. ودواسة <strong>sostenuto</strong> تثبت فقط النوتات الصوتية عند الضغط؛ و<strong>Una corda</strong> و<strong>tre corde</strong> تضبطان دواسة العزف الهادئ. كل دواسة مستقلة</td>
+</tr>
+<tr>
+<td>الثلاثيات ونوتات الزينة</td>
+<td><strong>Triplet</strong> يقسم نوتة إلى ثلاثية بالطول نفسه. تكتب أداتان نوتة زينة قبل نوتة، بدرجة أعلى</td>
+</tr>
+<tr>
+<td>الأصابع</td>
+<td>الأرقام 0 إلى 5 فوق نوتة، من مجموعة Fingering؛ تُتبادل عبر MusicXML</td>
+</tr>
+<tr>
+<td>Glissando</td>
+<td>خط إلى النوتة التالية، يُعزف انزلاقًا عبر أنصاف النغمات؛ من تبويب Marks</td>
+</tr>
+<tr>
+<td>Tremolo</td>
+<td>ضربات على الساق، تُعزف نوتةً مكررة، بأثمان أو أسداس عشر أو اثنين وثلاثين</td>
+</tr>
+<tr>
+<td>Caesura والتنفس</td>
+<td>خط عبر السطر العلوي ويُسمع كنبضة صمت؛ وعلامة تنفس تُسمع كرفع قصير</td>
+</tr>
+<tr>
+<td>خطوط الموازير</td>
+<td>مزدوج ونهائي، في نهاية ميزان النوتة المنقورة</td>
+</tr>
+<tr>
+<td>المفاتيح</td>
+<td>صول وتينور وباص وألتو</td>
+</tr>
+<tr>
+<td>الموازين</td>
+<td>2/4 و3/4 و4/4 و6/8</td>
+</tr>
+</tbody>
+</table></div>
+<p>يحوّل اختيار قيمة النوتة المحددة إليها، و<strong>تأخذ النوتات الجديدة تلك القيمة</strong>.</p>
+<h3 id="كتابة-نوتات-جديدة">كتابة نوتات جديدة</h3>
+<ul>
+<li>بقيمة نوتة مختارة، انقر موضعًا فارغًا من المدرّج: تُكتب نوتة فيه، داخل سكتة أو بعد آخر نوتة.</li>
+<li>اضغط <strong>A</strong> إلى <strong>G</strong> لإضافة تلك النوتة بعد التحديد بالقيمة المختارة.</li>
+<li>اسحب قيمة نوتة من اللوحة إلى المدرّج لكتابتها حيث تسقط.</li>
+</ul>
+<h3 id="تحرير-عدة-نوتات">تحرير عدة نوتات</h3>
+<p>حدد، ثم:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>للقيام بـ</th>
+<th>افعل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>نسخ وقص ولصق</td>
+<td><strong>Ctrl+C</strong>، <strong>Ctrl+X</strong>، <strong>Ctrl+V</strong>. تُلصق النوتات بعد النوتة المحددة.</td>
+</tr>
+<tr>
+<td>تكرار</td>
+<td><strong>Ctrl+D</strong> يلصق نسخة بعد التحديد مباشرة.</td>
+</tr>
+<tr>
+<td>حذف</td>
+<td><strong>Delete</strong> أو <strong>Backspace</strong> يحوّل النوتات إلى سكتات.</td>
+</tr>
+<tr>
+<td>نقل إلى مقام</td>
+<td><em>Edit ▸ Transpose…</em> (<strong>Ctrl+Shift+T</strong>)، بفاصلة لأعلى أو لأسفل، أو <em>To a key</em>، للنوتات المحددة أو المقطوعة كلها.</td>
+</tr>
+<tr>
+<td>العناوين</td>
+<td><em>Score ▸ Titles</em>، أو انقر العنوانين مزدوجًا في رأس الصفحة: الإهداء والعنوان والعنوان الفرعي والمؤلف والرقم الفهرسي (<em>Op.</em>، <em>BWV</em>)، في <code>\header</code>. تبقى الصورة فوق اسم المؤلف. يعيده Undo بخطوة.</td>
+</tr>
+</tbody>
+</table></div>
+<p>كل منها خطوة واحدة لـ Undo، ولا تتغير نوتة خارج التحديد. كلها أيضًا في قائمة <em>Edit</em>.</p>
+<h2 id="الموازير-كاملة">الموازير كاملة</h2>
+<p>سلّح أداة <strong>Bar</strong> (<em>Write ▸ Bars</em>): <strong>All staves</strong>، أو <strong>This staff</strong> لتحريك موسيقى
+مدرج واحد فقط. يظهر <strong>⊕</strong> فوق كل خط ميزان (فوق كل مدرّج مع <em>This staff</em>): انقره
+لكتابة ميزان فارغ هناك. <strong>اسحب</strong> ميزانًا إلى آخر لنقله. انقر ميزانًا لتحديده؛ ومع
+<strong>Shift</strong> وانقر آخرًا تُحدد الموازير بينهما، وسحب أحدها ينقلها كلها. ثم استخدم <em>Bar
+actions</em> أو المفاتيح:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>للقيام بـ</th>
+<th>افعل</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>إدراج ميزان فارغ قبله</td>
+<td><strong>Insert</strong></td>
+</tr>
+<tr>
+<td>إضافة ميزان فارغ في النهاية</td>
+<td><em>Bar actions ▸ Add an empty bar at the end</em></td>
+</tr>
+<tr>
+<td>تكراره</td>
+<td><strong>Ctrl+D</strong></td>
+</tr>
+<tr>
+<td>حذفه</td>
+<td><strong>Delete</strong></td>
+</tr>
+<tr>
+<td>إفراغه وترك سكتات</td>
+<td><em>Bar actions ▸ Empty it: rests</em></td>
+</tr>
+<tr>
+<td>نقله أقدم أو أحدث</td>
+<td><strong>Alt+Left</strong>, <strong>Alt+Right</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>على مدرّج واحد، ينقل إدراج ميزان أو تكراره أو حذفه موسيقى ذلك المدرّج اللاحقة، وتملأ
+السكتات نهاية أي مدرّج أقصر. تبقى العلامات بين الموازير، كتغيير المفتاح أو التكرار،
+حيث كانت. وكلها خطوة Undo.</p>
+<p>يُفحص كل تغيير: إن لم يحتوِ كل ميزان في كل مدرّج قيمه الدقيقة، لا يتغير شيء ويقول
+الشريط ذلك. يحدث ذلك في بعض الكتابة غير المعتادة، كأصوات تعبر خطوط الموازير أو
+<code>\parallelMusic</code>، أو نقل ميزان إلى آخر بطول مختلف. غيّر مثل هذه في النص.</p>
+<h2 id="المفاتيح-والموازين-والـ-clefs">المفاتيح والموازين والـ clefs</h2>
+<p>اسحب clef أو ميزانًا من اللوحة إلى نوتة لوضع <code>\clef</code> أو <code>\time</code> قبلها. للمقام الجديد،
+اختر واحدًا في مجموعة <strong>Key</strong> في Score وانقر نوتة (سبعة شائعة، أو <em>Another key…</em> لكل
+الثلاثين)؛ يُكتب <code>\key d \major</code> في بداية المِزان. يذهب تغيير المفتاح أو الميزان إلى كل
+مدرج، ويحصل مدرّج الآلة الناقلة على المفتاح الذي يقرأه؛ ولا يغير clef سوى مدرّجه.
+أضف مدرّجات آلات كاملة من <strong>Add instrument</strong> (<a href="composition.html">التأليف</a>).</p>
+<h2 id="العزف-اثناء-الكتابة">العزف أثناء الكتابة</h2>
+<p>شغّل (<strong>Ctrl+Space</strong>) في أي وقت. تُترك المدرجات الخالية من نوتة في السطر خارج ذلك
+السطر، حسب ما يطلبه Prelude لرخمانينوف، ولا تزال النقرات تجد المدرّج الصحيح.</p>
+<h2 id="صفحات-المقطوعة">صفحات المقطوعة</h2>
+<p>يمكن عرض صفحة واحدة في المرة (<strong>View ▸ Show one page at a time</strong>, Ctrl+Shift+P)،
+والتنقل بـ <strong>Ctrl+Left</strong> و<strong>Ctrl+Right</strong> بجوار أسهم الصفحة فوق المقطوعة، أو تتبع
+المؤشر في سطر واحد. الصفحة ورقة: يختار <em>Options ▸ General</em> A3 أو A4 أو A5 أو Letter أو
+Legal أو Tabloid، أو مقاسًا بالمليمتر، بالطول أو العرض، وتُكسر الصفحات عند خطوط
+الموازير فلا يُقطع سطر. الورق A4 بهوامش 2 سم حتى تختار غيره؛ ويعطي <em>Fit the window</em>
+الصفحات حجم النافذة.</p>
+<p>صفحة الشاشة معاينة الطباعة: يضع <em>Export as PDF</em> صفحاتها على الورقة نفسها وبالحجم الذي تطبعه الطابعة.</p>
+<h2 id="صف-بجودة-الطباعة">صفّ بجودة الطباعة</h2>
+<p>المدرج الذي تحرره صفّ سريع من Euterpes. إن ثُبّت <a href="https://lilypond.org/">LilyPond</a>،
+يعرض <em>Export</em> PDF وPNG وSVG مصفّفة به ومعاينة طباعة. يُعثر على LilyPond في المواضع
+المعتادة؛ وإلا عيّن مكانه في Options. إذا تعذر الصف، تعرض نافذة ما قاله وزر <strong>Go to
+line</strong>. انظر <a href="lilypond.html">صفّ LilyPond</a>.</p>
+<h2 id="الامان">الأمان</h2>
+<p>قد تحوي ملفات LilyPond برامج (Scheme). لا يشغّلها قارئ Euterpes، لكن LilyPond يشغّلها عند الصف. لا تصفّ مقطوعة من شخص لا تثق به ما لم تقرأها.</p>
+<p class="doc-footer">وجدت خطأً؟ <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ar/writing.md">حرّر هذه الصفحة على GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · ملكية عامة (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">المشكلات</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">تبرّع</a></li></ul></div><ul class="nav lang-row" aria-label="اللغات"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="writing.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

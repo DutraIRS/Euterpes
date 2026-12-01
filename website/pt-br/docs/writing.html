@@ -1,0 +1,298 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Escrever música – documentação do Euterpes</title><meta name="description" content="Uma partitura no Euterpes é um arquivo de texto LilyPond .ly. Você a escreve de duas formas, lado a lado na página Escrever: no texto e na pauta. As duas alteram o mesmo texto, ent"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/pt-br/docs/writing.html"></head><body><div><a class="skip" href="#content">Ir para o conteúdo</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Doar</a></li><li><a class="nav-cta" href="../#download">Baixar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="writing.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Escuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Doar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Doar</span></a><a class="hbtn cta" href="../#download">Baixar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentação"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentação</span><span class="docs-menu-current">Escrever música</span></span></summary><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="writing.html" aria-current="page">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentação</h2><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="writing.html" aria-current="page">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="escrever-musica">Escrever música</h1>
+<p>Uma partitura no Euterpes é um arquivo de texto LilyPond <code>.ly</code>. Você a escreve de duas formas, lado
+a lado na página <strong>Escrever</strong>: no texto e na pauta. As duas alteram o mesmo texto, então você pode
+trocar quando quiser.</p>
+<p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="A página Escrever" /></p>
+<h2 id="o-texto-e-a-verdade">O texto é a verdade</h2>
+<p>O Euterpes nunca mantém uma cópia separada da partitura para depois escrever no arquivo. Quando você
+clica ou arrasta na pauta, o programa calcula uma pequena alteração no texto e a aplica, como se você
+tivesse digitado. Todo o restante do arquivo fica exatamente como você escreveu: comentários,
+espaçamento e comandos que o Euterpes desconhece.</p>
+<p>Assim, <strong>Ctrl+Z</strong> desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
+<strong>Desfazer</strong> e <strong>Refazer</strong> ficam logo após as abas da faixa, ao lado de Novo, Abrir e Salvar, então
+estão disponíveis em qualquer aba; ficam cinza quando não há ação para desfazer ou refazer.</p>
+<h2 id="escrever-no-texto">Escrever no texto</h2>
+<p>Digite LilyPond. Uma partitura mínima:</p>
+<pre><code class="language-lilypond">\version &quot;2.24.0&quot;
+\score {
+  \new Staff {
+    \time 4/4
+    \tempo 4 = 80
+    c'4 d' e' f'
+  }
+  \layout { }
+}
+</code></pre>
+<p>Pare de digitar por um instante e a pauta acompanha. A barra inferior toca a música exibida.</p>
+<p><strong>Problemas.</strong> O que o Euterpes não consegue ler fica sublinhado no texto. Pare o mouse sobre a
+linha para saber por quê. Um sinal na barra inferior conta os problemas; clique nele para ir ao
+próximo. Um problema não impede que o restante apareça e toque. O que o leitor preserva, mas não
+desenha, não é problema. <a href="score-text.html">Texto da partitura</a> lista o que é entendido.</p>
+<p><strong>Texto e pauta juntos.</strong> Clique em uma nota na pauta e seu texto é selecionado. Mova o cursor do
+texto e a nota correspondente é destacada.</p>
+<p><strong>Ocultar o texto.</strong> O botão à esquerda da barra de ferramentas, <strong>Ctrl+T</strong>, ou a aba sobre a
+divisão desloca o texto para a esquerda e o traz de volta, na largura deixada. <em>Exibir ▸ Mostrar o
+texto</em> faz o mesmo. O tamanho do texto é definido em Opções.</p>
+<h2 id="escrever-na-pauta">Escrever na pauta</h2>
+<h3 id="ler-e-editar">Ler e Editar</h3>
+<p>Uma peça abre em <strong>Ler</strong>: nada feito na pauta a altera — nem clique, arrasto ou tecla. Um clique na
+nota muda onde Reproduzir começa, para ouvir dali. Pressione <strong>E</strong> ou o botão de lápis ao lado de
+Desfazer para passar a <strong>Editar</strong>, onde cliques selecionam e a paleta, as teclas e os arrastos mudam a
+partitura; <strong>E</strong> de novo volta a Ler. Em Editar, o cursor de reprodução não se move, para não
+atrapalhar. Em Ler, uma alteração tentada diz “Pressione E para alterar a partitura” na barra inferior;
+clicar em uma ferramenta que ativa — sinal, acidente, duração, Mover ou modo de Compasso — entra em
+Editar e a ativa ali.</p>
+<h3 id="selecionar">Selecionar</h3>
+<ul>
+<li>Clique em uma nota ou pausa para selecioná-la. O clique em nota também a faz soar.</li>
+<li>Arraste um retângulo sobre a pauta para selecionar tudo o que tocar.</li>
+<li><strong>Shift</strong> ou <strong>Ctrl</strong> e clique acrescenta uma nota à seleção ou a retira.</li>
+<li><strong>Ctrl+A</strong> seleciona todas as notas e pausas (<em>Editar ▸ Selecionar todas as notas</em>).</li>
+<li>Clique na pauta vazia, sem valor de nota escolhido na paleta, para retirar a seleção.</li>
+</ul>
+<p><strong>Onde Reproduzir começa.</strong> Em <strong>Ler</strong>, com a música parada ou pausada, clicar numa nota ou na pauta
+vazia move o cursor de reprodução para lá; Reproduzir começa dali. Em <strong>Editar</strong>, o cursor nunca se
+move: cliques selecionam. O ponteiro mostra o que um clique fará: uma cruz onde escreve nota, a seta
+comum em todo o resto (sobre nota seleciona; na pauta vazia move o cursor em Ler). O cursor de texto
+serve para o texto digitado, nunca para a pauta.</p>
+<h3 id="mover">Mover</h3>
+<ul>
+<li>Pressione uma nota e arraste para cima ou para baixo. Ela avança pela pauta; ao soltar, a altura
+muda no texto. Com várias notas selecionadas, pressione uma para mover todas.</li>
+<li><strong>Cima</strong> e <strong>Baixo</strong> movem a seleção um grau. <strong>Ctrl+Cima</strong> e <strong>Ctrl+Baixo</strong> movem uma oitava.</li>
+<li>Arraste uma nota <strong>para o lado</strong> até outro tempo de sua voz: ela ocupa o lugar da nota ou pausa de
+mesmo comprimento ali, e sua posição anterior vira pausa, mantendo a soma do compasso. Um
+Desfazer reverte. O arrasto precisa ser principalmente lateral, maior que a largura da nota;
+mover para cima ou baixo altera a altura.</li>
+</ul>
+<h3 id="a-paleta">A paleta</h3>
+<p>A paleta fica sobre a pauta, nas abas da faixa:</p>
+<ul>
+<li><strong>Escrever</strong>: modo do mouse (Escrever ou Selecionar), valores, pausas, acidentes, área de
+transferência e palavras (letras).</li>
+<li><strong>Sinais</strong>: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, sinais,
+expressão, andamento, repetições e pedais.</li>
+<li><strong>Partitura</strong>: configuração da peça: clave, tonalidade, compasso, barras e títulos.</li>
+<li><strong>Instrumentos</strong>: adicionar pauta de instrumento, verificar extensões, extrair uma parte e
+transpor.</li>
+<li><strong>Exibir</strong>: zoom, apresentação da partitura, páginas e texto.</li>
+</ul>
+<p>Novo, Abrir, Salvar, Desfazer e Refazer ficam logo após as abas, e Importar, Gravar e Exportar à
+extrema direita, em todas as abas.</p>
+<p>Clique em um símbolo para ativá-lo e depois nas notas de destino, ou arraste-o sobre uma nota. O
+mesmo sinal, palavras, emoji ou letra de ensaio aplicado uma segunda vez o remove. Um acidente
+altera só a nota do acorde clicada. <strong>Letras</strong> e <strong>Acorde</strong> funcionam igual: clique no botão, depois
+numa nota e digite. Tonalidade, clave ou compasso podem ser soltos em qualquer parte do compasso.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Grupo</th>
+<th>Símbolos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Valores</td>
+<td>semibreve, mínima, semínima, colcheia, semicolcheia, fusa (teclas 1 a 6)</td>
+</tr>
+<tr>
+<td>Pontos e ligaduras</td>
+<td>ponto (.), ligação à próxima nota</td>
+</tr>
+<tr>
+<td>Pausas</td>
+<td>pausa do mesmo valor (Delete); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente</td>
+</tr>
+<tr>
+<td>Acidentes</td>
+<td>sustenido (+), bemol (-), bequadro (=), dobrado sustenido, dobrado bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança.</td>
+</tr>
+<tr>
+<td>Articulações</td>
+<td>staccato, staccatissimo, acento, tenuto, marcato, portato; fermatas curta e longa</td>
+</tr>
+<tr>
+<td>Ornamentos</td>
+<td>trinado, mordente, pralltriller, grupeto, arpejo. A reprodução toca as notas.</td>
+</tr>
+<tr>
+<td>Cordas e sopros</td>
+<td>arcada para baixo, arcada para cima, harmônico, pizzicato Bartók, tapada, aberta</td>
+</tr>
+<tr>
+<td>Oitava</td>
+<td>8va e 8vb: clique na primeira nota e depois na última. As notas soam como antes e são impressas uma oitava à parte; aplicar novamente às mesmas notas remove o sinal.</td>
+</tr>
+<tr>
+<td>Dinâmicas</td>
+<td>de ppp a fff, sfz e fp; crescendo e decrescendo, como hairpins ou <em>cresc.</em> e <em>dim.</em> com linha tracejada. A reprodução os segue. Com várias notas selecionadas, um hairpin vai da primeira à última. Para <em>p</em> &lt; <em>f</em>: selecione, escolha crescendo, clique na primeira e escolha <em>p</em>, na última e escolha <em>f</em>.</td>
+</tr>
+<tr>
+<td>Expressão</td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, em itálico na nota selecionada; <em>T</em> em Sinais escreve outras palavras. Sua caixa, como a de Títulos, tem um botão <strong>☺</strong> que abre uma grade de símbolos e emoji (sinais musicais, setas, matemática e grego, letras acentuadas, emoji) para inserir no texto</td>
+</tr>
+<tr>
+<td>Andamento</td>
+<td>indicação na nota selecionada: palavra (Allegro, Andante… ou a sua), semínimas por minuto, ou ambos, como <code>\tempo &quot;Allegro&quot; 4 = 132</code>; ao escolher uma palavra, sua velocidade habitual é oferecida. <em>rit.</em>, <em>accel.</em> e <em>a tempo</em> em itálico.</td>
+</tr>
+<tr>
+<td>Repetições</td>
+<td>repetir os compassos selecionados; repetir com duas casas (o último compasso selecionado é a primeira, o seguinte à seleção é a segunda); segno; coda; <em>D.C. al Fine</em>, <em>D.S. al Coda</em> e <em>Fine</em> na nota selecionada</td>
+</tr>
+<tr>
+<td>Pedal</td>
+<td>pressionar o pedal de sustentação (<em>Ped.</em>), soltar (✱), trocar (soltar e pressionar outra vez) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal <strong>sostenuto</strong> (<em>Sost. Ped.</em> e soltura) sustenta apenas as notas já soando quando abaixado. <strong>Una corda</strong> e <strong>tre corde</strong> aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros.</td>
+</tr>
+<tr>
+<td>Quiálteras e ornamentos</td>
+<td><strong>Tercina</strong> divide uma nota numa tercina do mesmo comprimento. As duas ferramentas de ornamento escrevem um antes da nota, um grau acima.</td>
+</tr>
+<tr>
+<td>Dedilhado</td>
+<td>números 0 a 5 acima da nota, definidos no grupo Dedilhado da aba Sinais na nota clicada; trocados por MusicXML</td>
+</tr>
+<tr>
+<td>Glissando</td>
+<td>linha de uma nota à próxima, tocada como deslizamento pelos semitons entre elas; definido na aba Sinais</td>
+</tr>
+<tr>
+<td>Tremolo</td>
+<td>traços na haste, tocados como repetição; na aba Sinais, em colcheias, semicolcheias ou fusas. Tremolo entre duas notas continua grafado por extenso.</td>
+</tr>
+<tr>
+<td>Cesura e respiração</td>
+<td>uma cesura é desenhada pela linha superior e ouvida como um tempo de silêncio; uma respiração é ouvida como breve interrupção antes da próxima nota. Ambas ficam na aba Sinais.</td>
+</tr>
+<tr>
+<td>Barras</td>
+<td>barras dupla e final, escritas no fim do compasso da nota clicada</td>
+</tr>
+<tr>
+<td>Claves</td>
+<td>sol, tenor, fá, dó</td>
+</tr>
+<tr>
+<td>Compassos</td>
+<td>2/4, 3/4, 4/4, 6/8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Escolher um valor muda as notas selecionadas para ele, e <strong>novas notas recebem esse valor</strong>.</p>
+<h3 id="escrever-notas-novas">Escrever notas novas</h3>
+<ul>
+<li>Com um valor escolhido, clique num espaço vazio da pauta: uma nota é escrita ali, dentro de uma
+pausa ou depois da última nota.</li>
+<li>Pressione <strong>A</strong> a <strong>G</strong> para adicionar essa nota após a seleção, no valor escolhido.</li>
+<li>Solte um valor da paleta na pauta para escrever uma nota onde ele cair.</li>
+</ul>
+<h3 id="editar-varias-notas">Editar várias notas</h3>
+<p>Selecione e depois:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Para</th>
+<th>Faça</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copiar, recortar, colar</td>
+<td><strong>Ctrl+C</strong>, <strong>Ctrl+X</strong>, <strong>Ctrl+V</strong>. As notas são coladas após a selecionada.</td>
+</tr>
+<tr>
+<td>Duplicar</td>
+<td><strong>Ctrl+D</strong> cola uma cópia logo após a seleção.</td>
+</tr>
+<tr>
+<td>Excluir</td>
+<td><strong>Delete</strong> ou <strong>Backspace</strong> transforma as notas em pausas.</td>
+</tr>
+<tr>
+<td>Transpor</td>
+<td><em>Editar ▸ Transpor…</em> (<strong>Ctrl+Shift+T</strong>), por intervalo, acima ou abaixo, ou <em>Para uma tonalidade</em>, nas selecionadas ou na partitura inteira.</td>
+</tr>
+<tr>
+<td>Títulos</td>
+<td><em>Partitura ▸ Títulos</em>, ou duplo clique nos títulos no topo da página: dedicação, título, subtítulo, compositor e número de catálogo (<em>Op.</em>, <em>BWV</em>), escritos no <code>\header</code>. A imagem sobre o nome do compositor permanece. Um Desfazer reverte.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cada operação é um passo para Desfazer, e nenhuma nota fora da seleção muda.</p>
+<p>Todas também estão no menu <em>Editar</em>.</p>
+<h2 id="compassos-inteiros">Compassos inteiros</h2>
+<p>Ative uma ferramenta de <strong>Compasso</strong> (<em>Escrever ▸ Compassos</em>): <strong>Todas as pautas</strong>, ou <strong>Esta pauta</strong>
+para mover só a música de uma pauta. Um <strong>⊕</strong> aparece sobre cada barra (sobre cada pauta em <em>Esta
+pauta</em>): clique para escrever um compasso vazio ali. <strong>Arraste</strong> um compasso sobre outro para movê-lo
+àquela posição. Clique num compasso para escolhê-lo; <strong>Shift</strong> e clique noutro escolhem todos entre
+eles, e arrastar um move todos. Depois use <em>Ações de compasso</em> sob as duas ferramentas, ou as teclas:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Para</th>
+<th>Faça</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inserir compasso vazio antes</td>
+<td><strong>Insert</strong></td>
+</tr>
+<tr>
+<td>Adicionar compasso vazio ao fim</td>
+<td><em>Ações de compasso ▸ Adicionar compasso vazio ao fim</em></td>
+</tr>
+<tr>
+<td>Duplicar</td>
+<td><strong>Ctrl+D</strong></td>
+</tr>
+<tr>
+<td>Excluir</td>
+<td><strong>Delete</strong></td>
+</tr>
+<tr>
+<td>Esvaziar, deixando pausas</td>
+<td><em>Ações de compasso ▸ Esvaziar: pausas</em></td>
+</tr>
+<tr>
+<td>Mover antes ou depois</td>
+<td><strong>Alt+Esquerda</strong>, <strong>Alt+Direita</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Numa única pauta, inserir, duplicar ou excluir um compasso desloca a música posterior dessa pauta, e
+pausas completam o fim de qualquer pauta mais curta. Sinais entre compassos, como mudança de
+tonalidade ou repetição, ficam no lugar quando os compassos se movem. Cada ação permite um Desfazer.</p>
+<p>Toda mudança é conferida: se cada compasso de cada pauta não tiver exatamente as notas certas depois,
+nada muda e a barra inferior informa. Isso ocorre com música escrita de formas incomuns, como vozes
+atravessando barras ou <code>\parallelMusic</code>, e quando uma mudança colocaria um compasso numa posição de
+outro tamanho. Altere esses compassos no texto.</p>
+<h2 id="tonalidades-compassos-e-claves">Tonalidades, compassos e claves</h2>
+<p>Arraste uma clave ou fórmula da paleta para uma nota para inserir <code>\clef</code> ou <code>\time</code> antes dela. Para
+uma nova tonalidade, escolha uma no grupo <strong>Tonalidade</strong> da aba Partitura e clique numa nota (sete
+comuns ou <em>Outra tonalidade…</em> para todas as trinta); ela é escrita como <code>\key d \major</code> no início
+desse compasso. Mudança de tonalidade ou compasso vale em todas as pautas; uma pauta transpositora
+recebe a tonalidade lida (Ré maior real é Mi maior para clarinete em si bemol); uma clave muda apenas
+sua pauta. Adicione pautas completas de instrumentos pelo <strong>Adicionar instrumento</strong> da aba
+Instrumentos (<a href="composition.html">Composição</a>).</p>
+<h2 id="tocar-enquanto-escreve">Tocar enquanto escreve</h2>
+<p>Reproduza (<strong>Ctrl+Espaço</strong>) a qualquer momento. Pautas sem nota em uma linha ficam omitidas nessa
+linha, como o prelúdio de Rachmaninoff pede, e os cliques ainda encontram a pauta correta.</p>
+<h2 id="as-paginas-da-partitura">As páginas da partitura</h2>
+<p>A partitura pode mostrar uma página por vez (<strong>Exibir ▸ Mostrar uma página por vez</strong>, Ctrl+Shift+P),
+virando com <strong>Ctrl+Esquerda</strong> e <strong>Ctrl+Direita</strong> ao lado das setas acima da partitura, ou seguir o
+cursor numa única linha musical. Uma página é uma folha: Opções ▸ Geral escolhe o papel — A3, A4, A5,
+Carta, Ofício ou Tabloide; tamanho próprio em milímetros; em pé ou deitado — e as quebras ficam em
+barras para nenhuma linha musical ser cortada ao meio. O papel é A4 com margens de 2 cm até outra
+escolha; <em>Ajustar à janela</em> dá às páginas o tamanho da janela.</p>
+<p>A página na tela é uma prévia da impressão: <em>Exportar como PDF</em> organiza as mesmas páginas no mesmo
+papel e tamanho em que seriam impressas.</p>
+<h2 id="gravacao-com-qualidade-de-impressao">Gravação com qualidade de impressão</h2>
+<p>A pauta editada usa a gravação rápida própria do Euterpes. Com o <a href="https://lilypond.org/">LilyPond</a>
+instalado, <em>Exportar</em> também oferece PDF, PNG e SVG gravados pelo LilyPond, além da prévia de
+impressão. O LilyPond é procurado nos locais habituais; se não for encontrado, indique onde está em
+Opções. Quando não puder gravar uma partitura, uma janela mostra a mensagem, com um botão <strong>Ir para a
+linha</strong>. Veja <a href="lilypond.html">Gravação com o LilyPond</a>.</p>
+<h2 id="seguranca">Segurança</h2>
+<p>Arquivos LilyPond podem conter programas (Scheme). O leitor do Euterpes não os executa, mas o
+LilyPond executa ao gravar. Não grave partitura de fonte não confiável sem ter lido seu conteúdo.</p>
+<p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/writing.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/writing.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="writing.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -1,0 +1,110 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Euterpes для Android – документация Euterpes</title><meta name="description" content="Euterpes работает на планшетах и телефонах Android черезChaquopy, который встраивает Python в обычное приложение Android: нативные экраны Kotlin и Jetpack Compose, выложенные как н"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ru/docs/android.html"></head><body><div><a class="skip" href="#content">К содержимому</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Главное меню"><ul class="nav"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Поддержать</a></li><li><a class="nav-cta" href="../#download">Скачать</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Языки</span></summary><ul class="lang-switch-panel" aria-label="Языки"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/android.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/android.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/android.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="android.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Тема" title="Тема" data-label="Тема" data-system="Как в системе" data-light="Светлая" data-dark="Тёмная"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Тема</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Поддержать"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Поддержать</span></a><a class="hbtn cta" href="../#download">Скачать</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Меню</span></summary><ul class="menu-panel"><li><a href="../#features">Возможности</a></li><li><a href="tutorial.html">Руководство</a></li><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Документация"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Документация</span><span class="docs-menu-current">Euterpes для Android</span></span></summary><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Учебник: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Состав: инструменты, диапазоны и детали</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная линия</a></li><li><a href="options.html">Варианты</a></li><li><a href="privacy.html">конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html" aria-current="page">Euterpes для Android</a></li><li><a href="lilypond.html">Гравировка LilyPond</a></li><li><a href="recording.html">Запись в нотную запись</a></li><li><a href="soundfonts.html">Ваши собственные саундфонты</a></li></ul></details><div class="docs-list"><h2>Документация</h2><ul><li><a href="index.html">Документация Euterpes</a></li><li><a href="tutorial.html">Учебник: ваши первые 30 минут</a></li><li><a href="getting-started.html">Начало работы</a></li><li><a href="writing.html">Написание музыки</a></li><li><a href="score-text.html">Текст партитуры и редактирование</a></li><li><a href="playback.html">Воспроизведение и метроном</a></li><li><a href="practice.html">Практика</a></li><li><a href="tuner.html">тюнер</a></li><li><a href="library.html">Библиотека</a></li><li><a href="composition.html">Состав: инструменты, диапазоны и детали</a></li><li><a href="import-export.html">Импорт и экспорт</a></li><li><a href="command-line.html">Командная линия</a></li><li><a href="options.html">Варианты</a></li><li><a href="privacy.html">конфиденциальность</a></li><li><a href="keyboard-shortcuts.html">Сочетания клавиш</a></li><li><a href="faq.html">Вопросы и ответы</a></li><li><a href="architecture.html">Архитектура</a></li><li><a href="development.html">Разработка</a></li><li><a href="android.html" aria-current="page">Euterpes для Android</a></li><li><a href="lilypond.html">Гравировка LilyPond</a></li><li><a href="recording.html">Запись в нотную запись</a></li><li><a href="soundfonts.html">Ваши собственные саундфонты</a></li></ul></div></nav><main class="doc" id="content"><h1 id="euterpes-для-android">Euterpes для Android</h1>
+<p>Euterpes работает на планшетах и телефонах Android через<strong>Chaquopy</strong>, который встраивает Python в обычное приложение Android: нативные экраны Kotlin и Jetpack Compose, выложенные как настольные, приводят в движение то же ядро Python, которое рабочий стол использует через фасад без Qt <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/euterpes/mobile.py"><code>euterpes.mobile</code></a>. Почему: <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ru/adr/007-android-with-chaquopy.md">ДОПОГ 7</a>.</p>
+<h2 id="статус-альфа-планшеты-телефоны">Статус (альфа, планшеты, телефоны)</h2>
+<p>Проверено на эмуляторе размером с планшет (1280 × 800 dp, ландшафт), светлый и темный, 23 ноября 2026 года:</p>
+<p>-<strong>Окно</strong>в виде рабочего стола: рельс страниц (Пожертвование и опции у его подножия), страница,
+и нижняя планка (игра, стоп, темп от 25 до 200 %, метроном, планка и время, звук).
+-**Напишите:**Лента (Закладки «Написать, Марки, партитура и Просмотр»; Новые, Открытые, Сохранить, Импортировать, Записать и
+Экспорт справа), текст LilyPond, окрашенный как на рабочем столе с помощью вкладки слайда, и партитура, выгравированная собственным гравером Euterpes на листах A4 с краями 2 см: щипнуть для увеличения, перетащить для прокрутки, Fit, поворот страницы и курсор после воспроизведения. партитура легка независимо от темы программы, как на рабочем столе.
+-*<em>Редактирование, как на рабочем столе:<em><em>нажмите на нота, чтобы выбрать ее (она поворачивает цвет акцента), затем
+символ ленты: значения примечаний на вкладке Write, покои и случайности, Pitch (вверх или вниз по ступеньке или октаве), * Добавить нота * (C к B после выбранного) и буфер обмена; артикуляции вкладки Marks, украшения, динамика, шпильки и слова; темп вкладки Score, повторы, педаль, ключи (</em> Другой ключ ...</em> перечисляет все тридцать) и метры. Длинная пресса называет символ. Команды являются собственными (<code>euterpes/core/lilypond/commands.py</code>). Ундо и Редо остаются на вершине независимо от вкладки. Текстовая панель также редактируется: партитура следует после пауз ввода.
+-<strong>Редактировать или читать:</strong></em>(помимо Undo) переключается между выбором заметок с нажатием и чтением
+партитура: из Edit один палец перемещает музыку любым способом и бросает ее, два щипца, двойной касание зум в или обратно к ширине листа, и ничего не выбрано. Телефон показывает вкладки ленты только в Редактировать.
+-<strong>Новый и Save</strong>, как на рабочем столе: новый начинается с короткой мелодии рабочего стола;
+произведение открывается как копия, поэтому его первое Сохранение запрашивает название и сохраняет его как собственное имя игрока в библиотеке (его фотографии с ним), а затем сохраняет запись там. Звезда перед титулом отмечает неспасенные изменения, а Новый или открывающий произведение сначала спрашивает, спасать ли их.
+-<strong>Экспорт</strong>, список рабочего стола, каждый из которых спрашивает, где с файлом Android: PDF на A4
+листы с краями 2 см и номерами страниц, одна высокая картинка PNG или SVG (SVG несет музыкальные глифы в виде контуров и изображений внутри него, поэтому ему не нужен шрифт), MIDI, WAV (аддитивный синтезатор рабочего стола, перенесенный в Kotlin в <code>Rendering.kt</code>), MusicXML и копия текста LilyPond. MP3 указан, но почему он не может быть написан: Android не имеет кодера MP3.
+-**Библиотека:**скопированные части, скопированные в хранилище приложения при первом запуске, как
+Дерево папок рабочего стола (эра, автор, произведение); нажмите на произведение для его деталей, чтобы снова открыть его.
+-**Метроном:**маятник рабочего стола. Для того, чтобы установить темп (молчаливо, пока держится),
+биться там, где его отпускают, нажать на него, чтобы остановить; от 30 до 250 в минуту, удары за такт, акцент, темп нажатия. Это тот же метроном, что и нижний такт, где маленький маятник качается, пока он тикает, на любой странице.
+-**Tuner:**Listening, as the desktop's: the YIN pitch tracker (euterpes/dsp/pitch.py, in)
+Kotlin в <code>Listening.kt</code>) находит проигрываемую ноту, и игла показывает свои центы, против ближайшей ноты или выбранной; и эталонный тон, удерживаемый или ударный, для струн каждого инструмента или любой ноты, с A4 от 400 до 480 Гц. Android запрашивает микрофон в первый раз; ничего не слышно.
+-<strong>Глобальный немой микрофон</strong>в нижней панели, как на рабочем столе: приглушенный, ничего не слушает.
+-<strong>Варианты</strong>, страница как на рабочем столе: шесть тем, задержка изображения за звуком
+(от 0 до 500 мс: курсор и каждый вид бита ждут звука, задаваемого на ухо с тиканием метронома), Доната, и что такое программа.
+-<strong>Виды бита</strong>, как на рабочем столе: кроме маятника, штанга битов, качание
+шар и круг (страница метронома, <em>View</em>); нажатие на них начинает и останавливает метроном.
+-<strong>Иконка</strong>адаптивна, сделана из рисунка рабочего стола (<code>tools/lyre.svg</code>)
+<code>tools/make_icon.py</code>: пусковая установка маскирует его до собственной формы, а тематические значки оттеняют лиру.
+-<strong>Фоны</strong>(в первую очередь портрет; одно приложение, которое делает макет телефона на экране более узким, чем
+600 dp или ниже 480 dp и переключается сразу, когда планшет поворачивается или телефон разворачивается: Написать, Практика, Композиция, Библиотека и Варианты (≡) вдоль нижней панели управления; тонкая верхняя панель с названием страницы (заголовок партитуры на Write), Edit, Undo, Redo, текстом и командами файла; вкладки ленты вдоль подножия Write, каждая открывая свои группы в панели над баром, партитура все еще в поле зрения, чтобы нажать ноты; текст на месте партитуры; и партитура, выгравированный на бумаге шириной 100 мм, поэтому нотный стан сохраняет читаемый размер и музыка перетекает на экран. Играйте, останавливайтесь, где музыка, Тюнер, Метроном, темп (его меню держит выключатель метронома), микрофон и звук остаются в поле зрения. Библиотека устанавливает детали под деревом; элементы управления Метронома и Тюнера.</p>
+<p>Еще не на Android: тексты и названия из ленты, перетаскивание заметок, выбор нескольких заметок одновременно, Практика, Композиция, звуковые шрифты рабочего стола (воспроизведение использует синтезатор General MIDI Android), MP3, диаграмма тюнера и резюме сеанса, импорт, прокрутка и последующие режимы, переводы и телефон на его стороне, выложенные для ландшафта (см. <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/android/PHONES.md">phones</a>).</p>
+<h2 id="здание">Здание</h2>
+<p>Проект Gradle живет в <code>android/</code>.</p>
+<ul>
+<li>Откройте <code>android/</code> в Android Studio или запустите <code>gradlew assembleDebug</code> там с JDK 17 или новее
+Android SDK (API 35). На Windows, например: <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>, затем <code>gradlew assembleDebug</code>.</li>
+<li>Сборка копирует пакет репозитория <code>euterpes</code> в приложение без <code>ui/</code>, рабочего стола.
+Адаптеры и командная строка, а также шрифт Bravura и значок в качестве ресурсов Android.</li>
+<li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> использует устройство или
+Эмулятор. Чтобы попробовать макет планшета на эмуляторе телефона: <code>adb shell wm size 2560x1600</code> и <code>adb shell wm density 320</code> (undo с <code>wm size reset</code> и <code>wm density reset</code>, который возвращает макет телефона во время работы приложения).</li>
+</ul>
+<h2 id="где-живет-код">Где живет код</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>кусочек</th>
+<th>Расположение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Фасад Kotlin вызывает (библиотека, гравюра, MIDI, метроном, тюнер)</td>
+<td><code>euterpes/mobile.py</code></td>
+</tr>
+<tr>
+<td>Макет страницы поделился с видом страницы рабочего стола</td>
+<td><code>euterpes/core/engraving/pages.py</code></td>
+</tr>
+<tr>
+<td>Android Paths (<code>IS_ANDROID</code>, приватная папка приложения)</td>
+<td><code>euterpes/paths.py</code></td>
+</tr>
+<tr>
+<td>Окно: рельс, нижняя панель, опции; какая планировка</td>
+<td><code>android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt</code></td>
+</tr>
+<tr>
+<td>Окно телефона: верхняя панель, страницы внизу, элементы управления</td>
+<td><code>Phone.kt</code></td>
+</tr>
+<tr>
+<td>Страницы</td>
+<td><code>WritePage.kt</code>, <code>LibraryPage.kt</code>, <code>MetronomePage.kt</code>, <code>TunerPage.kt</code></td>
+</tr>
+<tr>
+<td>Рисунок партитуры и курсор</td>
+<td><code>ScoreView.kt</code>, <code>Engraving.kt</code></td>
+</tr>
+<tr>
+<td>Государство и звонки на Python</td>
+<td><code>AppState.kt</code>, <code>Python.kt</code></td>
+</tr>
+<tr>
+<td>Звук: воспроизведение, клики, тон</td>
+<td><code>Player.kt</code>, <code>Sound.kt</code></td>
+</tr>
+<tr>
+<td>Прослушивание: микрофон и трекер YIN</td>
+<td><code>Listening.kt</code> (тесты в <code>app/src/test/</code>)</td>
+</tr>
+<tr>
+<td>Экспорт: рисунки PDF и PNG, графические очертания для SVG; рендеринг WAV</td>
+<td><code>Exports.kt</code>, <code>Rendering.kt</code></td>
+</tr>
+<tr>
+<td>Автор SVG (общее ядро)</td>
+<td><code>euterpes/core/engraving/svg.py</code></td>
+</tr>
+<tr>
+<td>Цвета и виджеты, скопированные с рабочего стола</td>
+<td><code>Theme.kt</code>, <code>Widgets.kt</code></td>
+</tr>
+<tr>
+<td>Испытания фасада</td>
+<td><code>tests/test_mobile.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-footer">Нашли ошибку? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ru/android.md">Править страницу на GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · общественное достояние (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Документация</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Проблемы</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Поддержать</a></li></ul></div><ul class="nav lang-row" aria-label="Языки"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/android.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/android.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/android.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="android.html" lang="ru" hreflang="ru" aria-current="true">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

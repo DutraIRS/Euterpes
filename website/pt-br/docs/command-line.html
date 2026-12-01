@@ -1,0 +1,85 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Linha de comando – documentação do Euterpes</title><meta name="description" content="euterpes-cli faz sem janela o que o programa faz com uma. Ele é instalado ao lado de Euterpes.exe (e como euterpes-cli com pip install) e foi feito para scripts e trabalho em lote:"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/pt-br/docs/command-line.html"></head><body><div><a class="skip" href="#content">Ir para o conteúdo</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Doar</a></li><li><a class="nav-cta" href="../#download">Baixar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/command-line.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/command-line.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/command-line.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/command-line.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/command-line.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/command-line.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/command-line.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/command-line.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="command-line.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/command-line.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/command-line.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Escuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Doar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Doar</span></a><a class="hbtn cta" href="../#download">Baixar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentação"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentação</span><span class="docs-menu-current">Linha de comando</span></span></summary><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="writing.html">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html" aria-current="page">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentação</h2><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="writing.html">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html" aria-current="page">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="linha-de-comando">Linha de comando</h1>
+<p><code>euterpes-cli</code> faz sem janela o que o programa faz com uma. Ele é instalado ao lado de
+<code>Euterpes.exe</code> (e como <code>euterpes-cli</code> com <code>pip install</code>) e foi feito para scripts e trabalho em
+lote: verificar uma pasta de partituras, converter vários MusicXML ou renderizar o áudio de uma
+biblioteca.</p>
+<pre><code>euterpes-cli check piece.ly                      # problemas; código 1 se houver algum
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, digitalização ou gravação
+euterpes-cli convert take.mp3 -o take.musicxml   # qualquer formato em qualquer outro, via LilyPond
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # som (.wav ou .mp3); --soundfont your.sf2 para sua própria
+euterpes-cli --json check *.ly                   # respostas JSON, para scripts
+euterpes-cli info piece.ly                       # títulos, compasso, tonalidade, andamento, duração, pautas
+euterpes-cli transpose piece.ly --to Bb -o b.ly  # para uma tonalidade, ou --interval &quot;up M3&quot;
+euterpes-cli part piece.ly --staff cello -o c.ly # uma pauta própria; sem --staff, lista as pautas
+euterpes-cli library list                        # biblioteca, organizada nas pastas
+euterpes-cli library add song.musicxml --folder romantic/chopin
+</code></pre>
+<h2 id="comandos">Comandos</h2>
+<ul>
+<li><strong>check</strong> lê cada partitura e lista o que não conseguiu entender, com linha e coluna. Coisas que o
+leitor preserva, mas não desenha, não são problemas. Um comando desconhecido é aviso, a menos que o
+arquivo use <code>\include</code> em outro que possa defini-lo.</li>
+<li><strong>convert</strong> importa um arquivo de outro tipo e escreve texto LilyPond em <code>-o</code> ou na saída padrão;
+quando <code>-o</code> indica outro formato (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, tudo que <code>export</code> produz), a
+música segue para ele. <code>--piece N</code> escolhe um fragmento de um arquivo LaTeX com vários.
+Digitalizações (PDF, PNG, JPG, TIFF, SVG) precisam do <a href="https://audiveris.github.io/audiveris/">Audiveris</a>
+instalado; gravações (WAV, MP3, FLAC, Ogg) são escritas como uma voz. Um arquivo exportado pelo
+Euterpes devolve a partitura exatamente (<a href="import-export.html#uma-copia-da-partitura-em-cada-arquivo">a cópia dentro dele</a>).</li>
+<li><strong>export</strong> escreve uma imagem (<code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.svg</code>), MIDI, áudio, MusicXML
+(<code>.musicxml</code> ou <code>.xml</code>) ou uma cópia do texto, conforme o sufixo de <code>-o</code>. O arquivo carrega uma
+cópia da partitura, salvo com <code>--no-copy</code>, e o que o formato não pode guardar desta partitura é
+indicado no erro padrão (em <code>&quot;loses&quot;</code> com <code>--json</code>). Imagens são pintadas pelo gravador próprio;
+com <code>--engraver lilypond</code>, <code>.pdf</code>, <code>.png</code> ou <code>.svg</code> é gravado pelo <a href="lilypond.html">LilyPond</a>
+(forneça <code>--lilypond PATH</code> quando ele não estiver no PATH). Imagens de várias páginas viram
+<code>name-1</code>, <code>name-2</code> e assim por diante.</li>
+<li><strong>render</strong> escreve a execução como WAV de 16 bits, ou MP3 mono de 192 kbit/s a 44,1 kHz quando
+<code>-o</code> termina em <code>.mp3</code>. MP3 exige o codificador <code>lameenc</code>, distribuído com o programa; se faltar,
+o comando informa e sai com 1. <code>--soundfont FILE.sf2</code> usa sua própria
+<a href="soundfonts.html">soundfont</a> (<code>--preset BANK:PROGRAM</code>, por padrão o primeiro); arquivo inutilizável é
+informado e sai com 1.</li>
+<li><strong>info</strong> informa o conteúdo de uma partitura: título e compositor, número de compassos, fórmulas
+de compasso, tonalidade, indicações de andamento, duração em segundos, os problemas de <code>check</code> e,
+para cada pauta, nome, notas mais grave e mais aguda e, se tiver nome de instrumento, quantas notas
+saem da extensão.</li>
+<li><strong>transpose</strong> grava a partitura transposta com <code>--to</code> para uma tonalidade (<code>D</code>, <code>Bb</code>, <code>F#m</code>,
+<code>c minor</code>) ou por um <code>--interval</code>: qualidade e número, para cima ou para baixo, como <code>&quot;up M3&quot;</code>,
+<code>&quot;down P5&quot;</code>, <code>+m2</code> ou <code>--interval=-A4</code> (P justo, M maior, m menor, A aumentado, d diminuto). As
+armaduras também mudam; o restante do texto é preservado como estava.</li>
+<li><strong>part</strong> lista as pautas de uma partitura ou, com <code>--staff</code> e o número ou nome de uma pauta,
+grava-a como partitura própria: o texto sem as demais pautas, preservando ligaduras, letras e
+cabeçalho, como <em>Extrair parte</em> na aba Instrumentos.</li>
+<li><strong>library</strong> trabalha na <a href="library.html">biblioteca</a>, a própria do programa, a menos que <code>--root FOLDER</code> indique outra. <code>list</code> mostra cada peça em suas pastas; <code>add FILE</code> adiciona um <code>.ly</code> ou
+qualquer arquivo que <code>convert</code> leia, com PDF, MIDI e áudio; <code>--folder</code> escolhe a pasta
+(<code>romantic/chopin</code>, em kebab-case), e <code>--title</code> e <code>--composer</code> substituem o que o arquivo diz;
+<code>move PIECE-OR-FOLDER INTO</code> move uma peça (pelo slug) ou pasta, sendo <code>/</code> o nível superior;
+<code>render-audio</code> renderiza novamente o áudio de cada peça.</li>
+</ul>
+<p><code>--version</code> imprime a versão e sai. <code>--json</code> vem antes do comando. Cada comando responde com um
+objeto como <code>{&quot;ok&quot;: true, &quot;written&quot;: &quot;piece.pdf&quot;}</code> ou <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code>; <code>check</code>
+responde com os problemas de cada arquivo.</p>
+<h2 id="codigos-de-saida">Códigos de saída</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Tudo ocorreu bem.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Uma partitura tem problemas, falta um arquivo ou não foi possível criar um arquivo.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Os argumentos estavam incorretos.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nada é enviado: a linha de comando lê e grava somente os arquivos que você indicar.</p>
+<p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/command-line.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/command-line.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/command-line.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/command-line.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/command-line.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/command-line.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/command-line.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/command-line.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/command-line.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="command-line.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/command-line.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/command-line.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

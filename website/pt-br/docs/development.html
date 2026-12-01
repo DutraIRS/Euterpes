@@ -1,40 +1,152 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Desenvolvimento – documentação do Euterpes</title><meta name="description" content="(No Linux e macOS: .venv/bin/pip.)"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/pt-br/docs/development.html"></head><body><div><a class="skip" href="#content">Ir para o conteúdo</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Doar</a></li><li><a class="nav-cta" href="../#download">Baixar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="development.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Escuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Doar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Doar</span></a><a class="hbtn cta" href="../#download">Baixar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentação"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentação</span><span class="docs-menu-current">Desenvolvimento</span></span></summary><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="../../docs/writing.html" lang="en">Writing in text and on the staff</a></li><li><a href="score-text.html">Texto e edição de partituras</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="../../docs/practice.html" lang="en">Practice</a></li><li><a href="../../docs/tuner.html" lang="en">Tuner</a></li><li><a href="../../docs/library.html" lang="en">Library</a></li><li><a href="../../docs/composition.html" lang="en">Composition</a></li><li><a href="../../docs/import-export.html" lang="en">Import and export</a></li><li><a href="../../docs/command-line.html" lang="en">Command line</a></li><li><a href="../../docs/options.html" lang="en">Options</a></li><li><a href="../../docs/privacy.html" lang="en">Privacy</a></li><li><a href="../../docs/keyboard-shortcuts.html" lang="en">Keyboard shortcuts</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html" aria-current="page">Desenvolvimento</a></li><li><a href="../../docs/android.html" lang="en">Euterpes on Android</a></li><li><a href="../../docs/lilypond.html" lang="en">LilyPond engraving</a></li><li><a href="../../docs/recording.html" lang="en">Recording into notation</a></li><li><a href="../../docs/soundfonts.html" lang="en">Your own soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentação</h2><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="../../docs/writing.html" lang="en">Writing in text and on the staff</a></li><li><a href="score-text.html">Texto e edição de partituras</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="../../docs/practice.html" lang="en">Practice</a></li><li><a href="../../docs/tuner.html" lang="en">Tuner</a></li><li><a href="../../docs/library.html" lang="en">Library</a></li><li><a href="../../docs/composition.html" lang="en">Composition</a></li><li><a href="../../docs/import-export.html" lang="en">Import and export</a></li><li><a href="../../docs/command-line.html" lang="en">Command line</a></li><li><a href="../../docs/options.html" lang="en">Options</a></li><li><a href="../../docs/privacy.html" lang="en">Privacy</a></li><li><a href="../../docs/keyboard-shortcuts.html" lang="en">Keyboard shortcuts</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html" aria-current="page">Desenvolvimento</a></li><li><a href="../../docs/android.html" lang="en">Euterpes on Android</a></li><li><a href="../../docs/lilypond.html" lang="en">LilyPond engraving</a></li><li><a href="../../docs/recording.html" lang="en">Recording into notation</a></li><li><a href="../../docs/soundfonts.html" lang="en">Your own soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="desenvolvimento">Desenvolvimento</h1>
-<h2 id="configuracao">Configuração</h2>
-<pre><code>python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Desenvolvimento – documentação do Euterpes</title><meta name="description" content="(No Linux e macOS: .venv/bin/python.) Python 3.12 ou posterior. Tudo é instalado dentro de .venv; nada entra no Python do sistema."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/pt-br/docs/development.html"></head><body><div><a class="skip" href="#content">Ir para o conteúdo</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Doar</a></li><li><a class="nav-cta" href="../#download">Baixar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/development.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/development.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="development.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Escuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Doar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Doar</span></a><a class="hbtn cta" href="../#download">Baixar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentação"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentação</span><span class="docs-menu-current">Desenvolvimento</span></span></summary><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="writing.html">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html" aria-current="page">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentação</h2><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html">Primeiros passos</a></li><li><a href="writing.html">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html" aria-current="page">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="desenvolvimento">Desenvolvimento</h1>
+<h2 id="configurar">Configurar</h2>
+<pre><code>py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
-<p>(No Linux e macOS: <code>.venv/bin/pip</code>.)</p>
-<p>Python 3.12 ou posterior. Tudo é instalado dentro de <code>.venv</code>; nada é instalado no Python do sistema.</p>
+<p>(No Linux e macOS: <code>.venv/bin/python</code>.) Python 3.12 ou posterior. Tudo é instalado dentro de
+<code>.venv</code>; nada entra no Python do sistema.</p>
+<p>No Linux, dois pacotes de sistema vêm antes: cabeçalhos ALSA, porque <code>python-rtmidi</code> não tem wheel
+para Linux e é compilado na instalação, e PortAudio para o som (Debian e Ubuntu:
+<code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code> constrói a pasta
+do aplicativo, o <code>.tar.gz</code> e o <code>.deb</code>; <code>packaging/make_appimage.sh</code> transforma a pasta em AppImage.</p>
 <h2 id="executar">Executar</h2>
-<pre><code>.venv\Scripts\python -m euterpes
+<pre><code>.venv\Scripts\python -m euterpes            # o aplicativo
+.venv\Scripts\python -m euterpes piece.ly   # abrir arquivo
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 </code></pre>
+<p><code>--self-test</code> verifica, sem janela, se todas as partes importam e funcionam. A compilação o executa
+no programa empacotado.</p>
 <h2 id="verificacoes">Verificações</h2>
-<p>Execute tudo isto antes de cada commit; a CI executa exatamente o mesmo conjunto.</p>
+<p>Execute tudo antes de cada commit; a CI executa o mesmo conjunto.</p>
 <pre><code>.venv\Scripts\python -m pytest
 .venv\Scripts\python -m ruff check .
 .venv\Scripts\python -m ruff format --check .
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li>pytest: testes unitários, de propriedades (Hypothesis), golden, de arquitetura e de contrato, com cobertura de ramificações (meta: 85% no total, 90% em <code>core</code>).</li>
-<li>ruff: lint com regras de docstrings e limite de complexidade 10 por função.</li>
-<li>mypy: modo estrito, em <code>euterpes/core</code> e <code>euterpes/services</code>.</li>
+<li><strong>pytest</strong>: testes unitários, de propriedade (Hypothesis), golden, arquitetura e contrato, com
+cobertura de ramificações (limite: 85%). Os testes espelham o pacote:
+<code>tests/core/test_model.py</code> para <code>core/model.py</code>. Construtores comuns ficam em
+<code>tests/builders.py</code>; dublês das portas, em <code>tests/fakes.py</code>. Testes da UI rodam offscreen.</li>
+<li><strong>ruff</strong>: lint com regras de docstring (estilo Google) e limite de complexidade 10 por função.</li>
+<li><strong>mypy</strong>: estrito, sobre <code>euterpes/core</code> e <code>euterpes/services</code>.</li>
 </ul>
-<p>Marcadores: testes <code>lilypond</code> só são executados onde o LilyPond está instalado; testes <code>hardware</code> exigem um dispositivo real e só são executados quando selecionados com <code>-m hardware</code>.</p>
-<p>A fonte da documentação fica em <code>docs/</code>, e o site estático Rational Web é gerado a partir dessas páginas Markdown. Regenere-o com <code>.venv\Scripts\python -m tools.build_site</code>; inclua a árvore <code>website/</code> resultante no commit junto com alterações na documentação ou no site. Não edite HTML gerado manualmente. O fluxo de trabalho do Pages implanta <code>website/</code> após reconstruí-lo. As contribuições devem limitar as afirmações aos recursos verificados no código e nos testes; o plano do projeto não é uma lista de funcionalidades.</p>
-<h2 id="estrutura">Estrutura</h2>
-<p>Consulte <a href="architecture.html">architecture.md</a>. A regra que mais pega novos colaboradores: <code>core/</code> usa somente a biblioteca padrão, e cada camada só pode importar aquilo que <code>tests/test_architecture.py</code> permite.</p>
-<h2 id="percurso-por-um-modulo">Percurso por um módulo</h2>
-<p>Em geral, adicionar um recurso envolve, nesta ordem:</p>
-<ol>
-<li><code>core/</code> — lógica do domínio, com testes unitários e de propriedades.</li>
-<li><code>services/</code> — caso de uso que a compõe, com dublês nos testes.</li>
-<li><code>adapters/</code> — hardware real ou programa externo, com testes de contrato comparados ao dublê.</li>
-<li><code>ui/</code> — widgets, testados em modo offscreen.</li>
-<li><code>docs/</code> e <code>CHANGELOG.md</code>.</li>
-</ol>
+<p>Marcadores: <code>-m &quot;not lilypond&quot;</code> ignora testes que precisam do LilyPond; <code>-m hardware</code> executa apenas
+os que precisam de dispositivo real.</p>
+<p><code>tests/test_architecture.py</code> impõe as camadas. Execute-o depois de acrescentar qualquer importação.</p>
+<h3 id="verificar-na-janela-real-nao-so-em-testes">Verificar na janela real, não só em testes</h3>
+<p>Uma suíte verde prova pouco sobre o que a pessoa vê: muitos testes de UI verificam números, não a
+tela. Um recurso só está pronto quando usado na janela real e inspecionado.</p>
+<ul>
+<li><strong>Capturas offscreen legíveis</strong> precisam de <code>QT_QPA_PLATFORM=offscreen</code> e
+<code>QT_QPA_FONTDIR=C:/Windows/Fonts</code>; sem o segundo, cada letra fica como caixa vazia.</li>
+<li><strong>Nunca toque em suas preferências</strong>: defina <code>EUTERPES_SETTINGS_FILE=&lt;scratch&gt;/settings.ini</code> e
+<code>LOCALAPPDATA=&lt;scratch&gt;/local</code> antes de importar Qt. A suíte e <code>tools/screenshots.py</code> já fazem isso.</li>
+<li><strong>Use como uma pessoa</strong>: crie
+<code>MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())</code>, exiba e
+use cliques e teclas <code>QTest</code> nos componentes reais. Avance com <code>clock.advance(dt)</code> e
+<code>window._tick()</code>. Leia o texto da sessão e o que <code>RecordingSynth</code> recebeu, salve
+<code>window.grab()</code> e veja a imagem.</li>
+<li><strong>Teste os limites</strong>: duas pautas, acordes, pausas, ligaduras, quiálteras, primeira e última nota,
+modos página, rolagem e seguir, zoom, outro tema, peça grande da biblioteca, Desfazer e Refazer.</li>
+</ul>
+<h2 id="o-que-fica-no-disco">O que fica no disco</h2>
+<p>Congelado em 0.9.0, a primeira beta: toda versão posterior lê esses dados, e mudanças exigem
+migração. <code>tests/test_formats.py</code> falha quando um formato quebra.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>O quê</th>
+<th>Onde</th>
+<th>Versão</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uma partitura</td>
+<td>arquivo <code>.ly</code></td>
+<td>A própria do LilyPond</td>
+</tr>
+<tr>
+<td>Uma peça da biblioteca</td>
+<td><code>metadata.json</code> ao lado da partitura, em pasta nomeada pela peça</td>
+<td><code>format</code>, 1 (arquivo sem ele é 1); campos novos são preservados</td>
+</tr>
+<tr>
+<td>Uma sessão gravada</td>
+<td><code>take.json</code> e <code>microphone.wav</code></td>
+<td><code>format</code>, 1</td>
+</tr>
+<tr>
+<td>Histórico de prática</td>
+<td><code>practice-progress.json</code></td>
+<td><code>version</code>, 1; arquivo de versão posterior é deixado; ilegível vira <code>.unreadable</code></td>
+</tr>
+<tr>
+<td>Preferências</td>
+<td>QSettings: chaves de <code>euterpes/settings.py</code></td>
+<td>nenhuma chave removida ou com outro tipo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Partituras, metadados e histórico são gravados com <code>core.files.write_safely</code>: inteiro ou nada.</p>
+<h2 id="ferramentas">Ferramentas</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ferramenta</th>
+<th>Função</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/screenshots.py &lt;pasta&gt;</code></td>
+<td>Renderiza cada página real, clara e escura, em PNG.</td>
+</tr>
+<tr>
+<td><code>tools/build_site.py</code> (<code>python -m tools.build_site</code>)</td>
+<td>Gera <code>docs/</code> e o site em <code>website/</code>.</td>
+</tr>
+<tr>
+<td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
+<td>O ícone e o subconjunto da fonte musical.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A documentação fica em <code>docs/</code>; traduções, em <code>docs/locales/&lt;código&gt;/</code>. O site é gerado: não edite
+HTML manualmente e inclua <code>website/</code> reconstruído em alterações de documentação. Limite afirmações
+ao que código e testes demonstram.</p>
 <h2 id="compilar-os-pacotes-do-windows">Compilar os pacotes do Windows</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>
-<p>Produz a pasta do PyInstaller, o ZIP portátil, o instalador Inno Setup e o pacote MSIX, cada um verificado pelo <code>--self-test</code> do programa empacotado.</p>
-<p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/development.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="development.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<p>Executa testes, cria pasta PyInstaller, ZIP portátil (<code>dist\Euterpes-Portable.zip</code>) e instalador
+Inno Setup (<code>dist\Euterpes-Setup.exe</code>, requer Inno Setup 6), além do <code>--self-test</code> empacotado. Também
+leva <code>euterpes-cli.exe</code> ao lado de <code>Euterpes.exe</code>.</p>
+<h2 id="testar-o-instalador">Testar o instalador</h2>
+<p>Depois de compilar:</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+</code></pre>
+<p>O script nunca toca no seu Euterpes. Cria um instalador de teste a partir de <code>dist\Euterpes</code> com
+outro nome (<em>EuterpesProbe</em>, com entrada, chave e pasta próprias), instala silenciosamente numa pasta
+temporária, executa o autoteste com os ajustes ali, verifica atalhos e desinstalação, remove e confere
+o que restou. Com <code>-DeleteData</code>, remove biblioteca descartável, configurações e dados do teste. Com
+<code>-Interactive</code>, a desinstalação passa pelas janelas: <code>packaging\test_data_form.py</code> responde “remover
+completamente?”, verifica a caixa limpa, marca-a com <code>-DeleteData</code>, confirma, salva a imagem e fecha
+a mensagem. Envia mensagens à janela, sem mover o mouse, embora elas apareçam por um instante. Ao
+fim, compara seus ajustes reais com uma cópia inicial e falha se mudaram. Registro e imagem ficam na
+pasta temporária. <code>-Soundfont light|standard|best</code> também testa o download.</p>
+<h2 id="percurso-por-um-modulo">Percurso por um módulo</h2>
+<p>Acrescentar um recurso normalmente toca, nesta ordem:</p>
+<ol>
+<li><code>core/</code>: lógica de domínio, com testes unitários e de propriedade.</li>
+<li><code>services/</code>: caso de uso, com dublês nos testes.</li>
+<li><code>adapters/</code>: hardware ou programa real, com testes de contrato.</li>
+<li><code>ui/</code>: componentes, testados offscreen.</li>
+<li><code>docs/</code> e <code>CHANGELOG.md</code>.</li>
+</ol>
+<p>Veja <a href="architecture.html">Arquitetura</a>.</p>
+<p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/development.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/development.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/development.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="development.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

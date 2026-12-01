@@ -1,28 +1,92 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Primeiros passos – documentação do Euterpes</title><meta name="description" content="No Linux, instale o Euterpes-Linux-amd64.deb no Debian ou Ubuntu (sudo apt install ./Euterpes-Linux-amd64.deb), ou descompacte o Euterpes-Linux-x8664.tar.gz onde quiser e execute E"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/pt-br/docs/getting-started.html"></head><body><div><a class="skip" href="#content">Ir para o conteúdo</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Doar</a></li><li><a class="nav-cta" href="../#download">Baixar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/getting-started.html" lang="en" hreflang="en">English</a></li><li><a href="getting-started.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Escuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Doar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Doar</span></a><a class="hbtn cta" href="../#download">Baixar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentação"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentação</span><span class="docs-menu-current">Primeiros passos</span></span></summary><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html" aria-current="page">Primeiros passos</a></li><li><a href="../../docs/writing.html" lang="en">Writing in text and on the staff</a></li><li><a href="score-text.html">Texto e edição de partituras</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="../../docs/practice.html" lang="en">Practice</a></li><li><a href="../../docs/tuner.html" lang="en">Tuner</a></li><li><a href="../../docs/library.html" lang="en">Library</a></li><li><a href="../../docs/composition.html" lang="en">Composition</a></li><li><a href="../../docs/import-export.html" lang="en">Import and export</a></li><li><a href="../../docs/command-line.html" lang="en">Command line</a></li><li><a href="../../docs/options.html" lang="en">Options</a></li><li><a href="../../docs/privacy.html" lang="en">Privacy</a></li><li><a href="../../docs/keyboard-shortcuts.html" lang="en">Keyboard shortcuts</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="../../docs/android.html" lang="en">Euterpes on Android</a></li><li><a href="../../docs/lilypond.html" lang="en">LilyPond engraving</a></li><li><a href="../../docs/recording.html" lang="en">Recording into notation</a></li><li><a href="../../docs/soundfonts.html" lang="en">Your own soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentação</h2><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html" aria-current="page">Primeiros passos</a></li><li><a href="../../docs/writing.html" lang="en">Writing in text and on the staff</a></li><li><a href="score-text.html">Texto e edição de partituras</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="../../docs/practice.html" lang="en">Practice</a></li><li><a href="../../docs/tuner.html" lang="en">Tuner</a></li><li><a href="../../docs/library.html" lang="en">Library</a></li><li><a href="../../docs/composition.html" lang="en">Composition</a></li><li><a href="../../docs/import-export.html" lang="en">Import and export</a></li><li><a href="../../docs/command-line.html" lang="en">Command line</a></li><li><a href="../../docs/options.html" lang="en">Options</a></li><li><a href="../../docs/privacy.html" lang="en">Privacy</a></li><li><a href="../../docs/keyboard-shortcuts.html" lang="en">Keyboard shortcuts</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="../../docs/android.html" lang="en">Euterpes on Android</a></li><li><a href="../../docs/lilypond.html" lang="en">LilyPond engraving</a></li><li><a href="../../docs/recording.html" lang="en">Recording into notation</a></li><li><a href="../../docs/soundfonts.html" lang="en">Your own soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="primeiros-passos">Primeiros passos</h1>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Primeiros passos – documentação do Euterpes</title><meta name="description" content="Todos os pacotes estão na versão mais recente, cada um com checksum SHA-256 em SHA256SUMS.txt:"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/pt-br/docs/getting-started.html"></head><body><div><a class="skip" href="#content">Ir para o conteúdo</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Doar</a></li><li><a class="nav-cta" href="../#download">Baixar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/getting-started.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/getting-started.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/getting-started.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/getting-started.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/getting-started.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/getting-started.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/getting-started.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/getting-started.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="getting-started.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/getting-started.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/getting-started.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Escuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Doar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Doar</span></a><a class="hbtn cta" href="../#download">Baixar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menu</span></summary><ul class="menu-panel"><li><a href="../#features">Recursos</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentação"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentação</span><span class="docs-menu-current">Primeiros passos</span></span></summary><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html" aria-current="page">Primeiros passos</a></li><li><a href="writing.html">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentação</h2><ul><li><a href="index.html">Documentação do Euterpes</a></li><li><a href="tutorial.html">Tutorial: seus primeiros 30 minutos</a></li><li><a href="getting-started.html" aria-current="page">Primeiros passos</a></li><li><a href="writing.html">Escrever música</a></li><li><a href="score-text.html">Texto da partitura</a></li><li><a href="playback.html">Reprodução e metrônomo</a></li><li><a href="practice.html">Praticar</a></li><li><a href="tuner.html">O afinador</a></li><li><a href="library.html">A biblioteca</a></li><li><a href="composition.html">Composição: instrumentos, extensões e partes</a></li><li><a href="import-export.html">Importar e exportar</a></li><li><a href="command-line.html">Linha de comando</a></li><li><a href="options.html">Opções</a></li><li><a href="privacy.html">Privacidade</a></li><li><a href="keyboard-shortcuts.html">Atalhos de teclado</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="architecture.html">Arquitetura</a></li><li><a href="development.html">Desenvolvimento</a></li><li><a href="android.html">Euterpes no Android</a></li><li><a href="lilypond.html">Gravação com o LilyPond</a></li><li><a href="recording.html">Gravar em notação</a></li><li><a href="soundfonts.html">Suas próprias soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="primeiros-passos">Primeiros passos</h1>
 <h2 id="requisitos">Requisitos</h2>
 <ul>
-<li>Windows 10 ou posterior, de 64 bits, ou um desktop Linux de 64 bits: testado no Debian 13; o Ubuntu 24.04 ou posterior e outras distribuições com glibc 2.39 ou posterior devem funcionar.</li>
-<li>Um dispositivo de saída de som.</li>
-<li>Opcional: um teclado MIDI ou um microfone, para <a href="../../docs/practice.html">praticar</a> e <a href="../../docs/recording.html">gravar</a>.</li>
-<li>Opcional: <a href="https://lilypond.org/">LilyPond</a> 2.24 ou posterior, para gravação de qualidade gráfica.</li>
-<li>Opcional: <a href="https://audiveris.github.io/audiveris/">Audiveris</a>, para ler partituras digitalizadas.</li>
+<li>Windows 10 ou posterior, de 64 bits, ou desktop Linux de 64 bits: testado no Debian 13; Ubuntu
+24.04 ou posterior e outras distribuições com glibc 2.39 ou posterior devem funcionar.</li>
+<li>Um dispositivo de saída de áudio.</li>
+<li>Opcional: teclado MIDI ou microfone, para <a href="practice.html">praticar</a> e <a href="recording.html">gravar</a>.</li>
+<li>Opcional: <a href="https://lilypond.org/">LilyPond</a> 2.24 ou posterior, para gravação com qualidade de
+impressão.</li>
 </ul>
 <h2 id="instalar">Instalar</h2>
 <ol>
-<li>Baixe o <strong>Euterpes-Setup.exe</strong> da <a href="https://github.com/DutraIRS/Euterpes/releases/latest">versão mais recente</a> e execute-o. Ou descompacte o <strong>Euterpes-Portable.zip</strong> e execute <code>Euterpes.exe</code>.</li>
-<li>O instalador também pode criar um ícone na área de trabalho e associar arquivos <code>.ly</code> ao Euterpes, para abri-los com um duplo clique.</li>
+<li>Baixe o <strong>Euterpes-Setup.exe</strong> da <a href="https://github.com/DutraIRS/Euterpes/releases/latest">versão mais
+recente</a> e execute-o. Ou extraia o
+<strong>Euterpes-Portable.zip</strong> e execute <code>Euterpes.exe</code>.</li>
+<li>O instalador pergunta qual soundfont baixar, se alguma, e onde manter sua <strong>biblioteca</strong> de peças
+(<em>Documents\Euterpes\Library</em>, salvo outra escolha); veja <a href="library.html#escolher-onde-ela-fica">A
+biblioteca</a>. Uma instalação silenciosa aceita
+<code>/LIBRARY=&lt;pasta&gt;</code> e <code>/SOUNDFONT=light|standard|best|none</code>.</li>
+<li>O instalador também pode criar ícone na área de trabalho e associar arquivos <code>.ly</code> ao Euterpes,
+para um duplo clique abri-los. O Euterpes mantém uma janela: um arquivo aberto enquanto ele roda
+vai para essa janela, que pede para salvar alterações antes e é trazida à frente.</li>
 </ol>
-<p>No Linux, instale o <strong>Euterpes-Linux-amd64.deb</strong> no Debian ou Ubuntu (<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>), ou descompacte o <strong>Euterpes-Linux-x86_64.tar.gz</strong> onde quiser e execute <code>Euterpes/Euterpes</code>. O som precisa do PortAudio (<code>libportaudio2</code>), que o .deb instala; para gravação com qualidade de impressão, <code>sudo apt install lilypond</code>.</p>
+<p>Todos os pacotes estão na <a href="https://github.com/DutraIRS/Euterpes/releases/latest">versão mais
+recente</a>, cada um com checksum SHA-256 em
+<code>SHA256SUMS.txt</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Para</th>
+<th>Como</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Euterpes-Setup.exe</strong></td>
+<td>Windows 10 e 11, 64 bits</td>
+<td>Execute-o. Pergunta sobre soundfont e biblioteca, como acima.</td>
+</tr>
+<tr>
+<td><strong>Euterpes-Portable.zip</strong></td>
+<td>Windows, sem instalar</td>
+<td>Extraia em qualquer lugar e execute <code>Euterpes.exe</code>. Configurações e registros ficam em <code>%LOCALAPPDATA%\Euterpes</code>, como na instalação, e a localização da biblioteca é pedida na primeira vez.</td>
+</tr>
+<tr>
+<td><strong>Microsoft Store</strong></td>
+<td>Windows</td>
+<td>Obtenha na Store quando estiver listado; a Store mantém atualizado.</td>
+</tr>
+<tr>
+<td><strong>Euterpes-Linux-amd64.deb</strong></td>
+<td>Debian e Ubuntu</td>
+<td><code>sudo apt install ./Euterpes-Linux-amd64.deb</code></td>
+</tr>
+<tr>
+<td><strong>Euterpes-Linux-x86_64.tar.gz</strong></td>
+<td>Qualquer Linux de 64 bits</td>
+<td>Extraia em qualquer lugar e execute <code>Euterpes/Euterpes</code>.</td>
+</tr>
+<tr>
+<td><strong>Euterpes-Linux-x86_64.flatpak</strong></td>
+<td>Qualquer Linux com Flatpak</td>
+<td><code>flatpak install --user ./Euterpes-Linux-x86_64.flatpak</code>, depois <code>flatpak run io.github.dutrairs.euterpes</code></td>
+</tr>
+<tr>
+<td><strong>Snap Store</strong></td>
+<td>Qualquer Linux com snapd</td>
+<td><code>sudo snap install euterpes</code>, quando publicado.</td>
+</tr>
+</tbody>
+</table></div>
+<p>O som precisa do PortAudio (<code>libportaudio2</code>), instalado pelo .deb; para gravação com qualidade de
+impressão, use <code>sudo apt install lilypond</code>. O Flatpak pode ler sua pasta pessoal e usa os
+dispositivos de som; o snap solicita o mesmo pelas interfaces.</p>
 <p>O Euterpes não precisa de conta nem de internet.</p>
-<h2 id="a-primeira-abertura">A primeira abertura</h2>
-<p><strong>Você deve ver</strong> a página Write com a <em>Song of Seikilos</em> aberta: o texto LilyPond à esquerda, a pauta à direita e a barra de reprodução embaixo.</p>
-<p>Uma única vez, duas coisas podem ser oferecidas:</p>
+<h2 id="o-primeiro-inicio">O primeiro início</h2>
+<p><strong>Você deve ver</strong> a página Escrever com a <em>Canção de Seikilos</em> aberta: texto LilyPond à esquerda,
+pauta à direita e barra de reprodução na parte inferior.</p>
+<p>Duas coisas podem ser oferecidas uma vez:</p>
 <ul>
-<li><strong>Choose your library.</strong> Escolha uma pasta para sua <a href="../../docs/library.html">biblioteca</a>. O padrão é <em>Documents\Euterpes\Library</em>. Sete peças para experimentar são colocadas lá.</li>
-<li><strong>Orpheus' Journey.</strong> Uma breve aventura que ensina o programa, habilidade por habilidade. Escolha <em>Begin the adventure</em> ou <em>Not now</em>. Ela fica no menu <strong>Help</strong>.</li>
+<li><strong>Escolha sua biblioteca.</strong> Selecione uma pasta para a <a href="library.html">biblioteca</a>. O padrão é
+<em>Documents\Euterpes\Library</em>. Oito peças para experimentar são colocadas ali. Após a instalação do
+Windows, que já perguntou, esta etapa é pulada e a biblioteca é preenchida imediatamente.</li>
+<li><strong>Jornada de Orfeu.</strong> Uma breve aventura que ensina o programa, uma habilidade por vez. Escolha
+<em>Começar a aventura</em> ou <em>Agora não</em>. Ela fica em <strong>Ajuda</strong> quando você quiser.</li>
 </ul>
 <h2 id="a-janela">A janela</h2>
-<p>Uma barra à esquerda escolhe a página:</p>
+<p>A barra à esquerda escolhe a página:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -33,49 +97,55 @@
 </thead>
 <tbody>
 <tr>
-<td>Write</td>
+<td>Escrever</td>
 <td>Ctrl+1</td>
 <td>O texto e a pauta.</td>
 </tr>
 <tr>
-<td>Practice</td>
+<td>Praticar</td>
 <td>Ctrl+2</td>
 <td>Tocar sua parte.</td>
 </tr>
 <tr>
-<td>Tuner</td>
+<td>Afinador</td>
 <td>Ctrl+3</td>
 <td>Afinar um instrumento.</td>
 </tr>
 <tr>
-<td>Metronome</td>
+<td>Metrônomo</td>
 <td>Ctrl+4</td>
-<td>Um clique com pêndulo oscilante.</td>
+<td>Um clique com pêndulo.</td>
 </tr>
 <tr>
-<td>Composition</td>
+<td>Biblioteca</td>
 <td>Ctrl+5</td>
-<td>Adicionar pautas de instrumentos.</td>
-</tr>
-<tr>
-<td>Library</td>
-<td>Ctrl+6</td>
 <td>Suas peças.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Abaixo ficam <strong>Donate</strong> (o Euterpes é gratuito; Donate abre o Ko-fi) e <strong>Options</strong> (Ctrl+,).</p>
-<p>A barra inferior tem Play, Stop, o andamento, um botão para o metrônomo, as chaves de microfone e som e um contador de problemas do texto.</p>
+<p>No fim da barra ficam <strong>Doar</strong> (o Euterpes é gratuito; Doar abre o Ko-fi) e <strong>Opções</strong> (Ctrl+,).</p>
+<p>A barra inferior contém Reproduzir, Parar, andamento, botão do metrônomo, chaves de microfone e som
+e contador de problemas do texto.</p>
 <h2 id="abrir-uma-partitura">Abrir uma partitura</h2>
-<p>Pressione <strong>Ctrl+O</strong> e escolha um arquivo <code>.ly</code>. Você também pode iniciar o Euterpes com um arquivo: <code>Euterpes.exe piece.ly</code>. Para outros tipos de arquivo, veja <a href="../../docs/import-export.html">Importar e exportar</a>.</p>
-<p>Pressione <strong>Ctrl+S</strong> para salvar. O Euterpes salva exatamente o texto que você vê.</p>
-<h2 id="temas">Temas</h2>
-<p><em>View ▸ Theme</em> (ou Options) oferece Follow Windows (no Linux, Follow the system), Light, Dark, Sepia, Midnight e High contrast. A escolha é lembrada.</p>
+<p>Pressione <strong>Ctrl+O</strong> e escolha um arquivo <code>.ly</code>. Também é possível iniciar o Euterpes com um arquivo:
+<code>Euterpes.exe piece.ly</code>. Para outros tipos, veja <a href="import-export.html">Importar e exportar</a>.</p>
+<p>Pressione <strong>Ctrl+S</strong> para salvar. O Euterpes salva exatamente o texto exibido.</p>
+<h2 id="temas-e-idioma">Temas e idioma</h2>
+<p><em>Exibir ▸ Tema</em> (ou Opções) oferece Seguir o Windows (no Linux, Seguir o sistema), Claro, Escuro,
+Sépia, Meia-noite e Alto contraste. A escolha é lembrada. Opções também tem <em>Quebrar linhas longas
+do editor na borda da janela</em>: desativado por padrão, para um compasso longo permanecer numa linha
+do texto; marque para quebrar o texto na largura do painel.</p>
 <h2 id="atualizacoes">Atualizações</h2>
-<p>Cerca de quatro segundos após iniciar, o Euterpes faz uma única requisição HTTPS a <code>https://dutrairs.github.io/Euterpes/version.json</code>. Ela envia a versão do programa no agente de usuário e nada mais. Se houver versão mais nova, um pequeno aviso oferece <strong>Download</strong> (abre a página de versões); ele aparece uma vez por versão. Falhas são silenciosas.</p>
-<p>Para desligar a verificação, desmarque <em>Help ▸ Check for updates at startup</em> ou <em>Check for updates at startup</em> em Options.</p>
+<p>Cerca de quatro segundos após iniciar, o Euterpes faz uma requisição HTTPS para
+<code>https://dutrairs.github.io/Euterpes/version.json</code>. Envia a versão do programa no agente de usuário e
+nada mais. Se houver versão mais nova, um aviso oferece <strong>Baixar</strong> (abre a página de versões) uma vez
+por versão. Falhas são silenciosas.</p>
+<p>Para interromper, desmarque <em>Ajuda ▸ Verificar atualizações ao iniciar</em> ou a mesma opção em Opções.</p>
 <h2 id="desinstalar">Desinstalar</h2>
-<p>Use <em>Configurações ▸ Aplicativos</em> ou o desinstalador na pasta de instalação. Ele pergunta se deve apagar <strong>sua biblioteca e todos os dados do Euterpes</strong> (configurações, registros, caches, cópias de soundfonts). O padrão é manter tudo, para você reinstalar sem perder nada. Veja <a href="../../docs/privacy.html">Privacidade</a> para saber o que fica onde.</p>
+<p>Use <em>Configurações ▸ Aplicativos</em> ou o desinstalador na pasta de instalação. Ele pergunta se deve
+excluir <strong>sua biblioteca e todos os dados do Euterpes</strong> (configurações, registros, caches e cópias
+de soundfont). O padrão é manter tudo, para reinstalar sem perder. Veja
+<a href="privacy.html#onde-seus-dados-ficam">Privacidade</a> para saber o que fica onde.</p>
 <h2 id="executar-a-partir-do-codigo-fonte">Executar a partir do código-fonte</h2>
-<p>Desenvolvedores podem executar o Euterpes a partir de um ambiente Python 3.12; veja <a href="development.html">Desenvolvimento</a>.</p>
-<p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/getting-started.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/getting-started.html" lang="en" hreflang="en">English</a></li><li><a href="getting-started.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
+<p>Desenvolvedores podem executar o Euterpes em Python 3.12; veja <a href="development.html">Desenvolvimento</a>.</p>
+<p class="doc-footer">Encontrou um erro? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/pt_BR/getting-started.md">Edite esta página no GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · domínio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentação</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Problemas</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Doar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/getting-started.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/getting-started.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/getting-started.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/getting-started.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/getting-started.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/getting-started.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/getting-started.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/getting-started.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="getting-started.html" lang="pt-BR" hreflang="pt-BR" aria-current="true">Português (Brasil)</a></li><li><a href="../../ru/docs/getting-started.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/getting-started.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -1,0 +1,78 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>架构 – Euterpes 文档</title><meta name="description" content="Euterpes 分为五层；测试（tests/testarchitecture.py）会在导入违反规则时使构建失败。"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/zh-cn/docs/architecture.html"></head><body><div><a class="skip" href="#content">跳到内容</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="主导航"><ul class="nav"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 捐赠</a></li><li><a class="nav-cta" href="../#download">下载</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">语言</span></summary><ul class="lang-switch-panel" aria-label="语言"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="architecture.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="主题" title="主题" data-label="主题" data-system="跟随系统" data-light="浅色" data-dark="深色"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">主题</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="捐赠"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">捐赠</span></a><a class="hbtn cta" href="../#download">下载</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">菜单</span></summary><ul class="menu-panel"><li><a href="../#features">功能</a></li><li><a href="tutorial.html">教程</a></li><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="文档"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">文档</span><span class="docs-menu-current">架构</span></span></summary><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html">写谱</a></li><li><a href="score-text.html">乐谱文本与编辑</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html" aria-current="page">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="lilypond.html">LilyPond 制版</a></li><li><a href="recording.html">录入记谱</a></li><li><a href="soundfonts.html">使用自己的 SoundFont</a></li></ul></details><div class="docs-list"><h2>文档</h2><ul><li><a href="index.html">Euterpes 文档</a></li><li><a href="tutorial.html">教程：你的前 30 分钟</a></li><li><a href="getting-started.html">入门指南</a></li><li><a href="writing.html">写谱</a></li><li><a href="score-text.html">乐谱文本与编辑</a></li><li><a href="playback.html">播放与节拍器</a></li><li><a href="practice.html">练习</a></li><li><a href="tuner.html">调音器</a></li><li><a href="library.html">曲库</a></li><li><a href="composition.html">作曲：乐器、音域和分谱</a></li><li><a href="import-export.html">导入与导出</a></li><li><a href="command-line.html">命令行</a></li><li><a href="options.html">选项</a></li><li><a href="privacy.html">隐私</a></li><li><a href="keyboard-shortcuts.html">键盘快捷键</a></li><li><a href="faq.html">常见问题</a></li><li><a href="architecture.html" aria-current="page">架构</a></li><li><a href="development.html">开发</a></li><li><a href="android.html">Android 上的 Euterpes</a></li><li><a href="lilypond.html">LilyPond 制版</a></li><li><a href="recording.html">录入记谱</a></li><li><a href="soundfonts.html">使用自己的 SoundFont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="架构">架构</h1>
+<p>Euterpes 分为五层；测试（<code>tests/test_architecture.py</code>）会在导入违反规则时使构建失败。</p>
+<pre><code class="language-text">ui/         Qt 控件。唯一导入 PySide6 控件的软件包。
+services/   不依赖 Qt 的用例：打开的文档、播放、练习、导入。
+adapters/   硬件和外部程序：声卡、MIDI 端口、LilyPond、OMR 引擎。
+dsp/        使用 numpy 进行信号处理：合成器声部、节拍声、音高跟踪。
+core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模型、计时、排版布局、
+            练习逻辑和端口。
+</code></pre>
+<ul>
+<li><code>core</code> 只导入标准库。</li>
+<li><code>dsp</code> 导入 numpy 和 <code>core</code>。</li>
+<li><code>adapters</code> 导入各自的第三方库、<code>core</code> 和 <code>dsp</code>；绝不导入 Qt。</li>
+<li><code>services</code> 只导入 <code>core</code>。适配器作为构造函数参数传入。</li>
+<li><code>ui</code> 可以导入所有内容。除组合根 <code>app.py</code> 外，没有模块导入 <code>ui</code>。</li>
+</ul>
+<p>每项外部依赖——时钟、声卡、MIDI 端口、合成器、印刷排版器、识别引擎——都由 <code>core/ports.py</code> 中的小型 <code>Protocol</code> 表示，并在测试中提供伪实现。因此整个程序无需硬件即可测试；移植时只需重写 <code>adapters/</code> 和 <code>ui/</code>。</p>
+<p>这一结构背后的决定见<a href="https://github.com/DutraIRS/Euterpes/tree/main/docs/adr">决策记录</a>：技术栈（ADR 1）、分层（ADR 2）、文本作为唯一事实来源（ADR 3）、双排版器（ADR 4）和统一时钟（ADR 5）。</p>
+<h2 id="core-模块">core 模块</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>模块</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/pitch.py</code></td>
+<td>拼写音高、音程、调号、MIDI 音符编号</td>
+</tr>
+<tr>
+<td><code>core/duration.py</code></td>
+<td>以全音符精确分数表示记谱时值</td>
+</tr>
+<tr>
+<td><code>core/model.py</code></td>
+<td>乐谱模型：事件、声部、谱表、小节、反复</td>
+</tr>
+<tr>
+<td><code>core/bars.py</code></td>
+<td>将书写时值划分为小节</td>
+</tr>
+<tr>
+<td><code>core/timing.py</code></td>
+<td>速度映射、播放顺序、小节和拍点</td>
+</tr>
+<tr>
+<td><code>core/playback.py</code></td>
+<td>将乐谱转换为带时间信息的发声音符</td>
+</tr>
+<tr>
+<td><code>core/metronome.py</code></td>
+<td>节拍声安排、预备拍、跟拍定速</td>
+</tr>
+<tr>
+<td><code>core/transport.py</code></td>
+<td>播放、暂停、定位、循环、速度比例、保持</td>
+</tr>
+<tr>
+<td><code>core/midifile.py</code></td>
+<td>最简标准 MIDI 文件写入器</td>
+</tr>
+<tr>
+<td><code>core/lilypond/</code></td>
+<td>词法分析器、解析器、解释器、写入器、编辑、文档</td>
+</tr>
+<tr>
+<td><code>core/engraving/</code></td>
+<td>实时排版器的布局</td>
+</tr>
+<tr>
+<td><code>core/practice/</code></td>
+<td>预期音符、跟随器、评估、分段</td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/architecture.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/architecture.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/architecture.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/architecture.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/architecture.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/architecture.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/architecture.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/architecture.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/architecture.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/architecture.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/architecture.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="architecture.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

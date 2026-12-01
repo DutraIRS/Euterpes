@@ -1,0 +1,154 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Euterpes على Android – توثيق Euterpes</title><meta name="description" content="يعمل Euterpes على أجهزة Android اللوحية والهواتف عبر Chaquopy، الذي يضمّن Python في تطبيق Android عادي: تقود شاشات Kotlin وJetpack Compose الأصلية، ذات تخطيط سطح المكتب، النواة الب"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ar/docs/android.html"></head><body><div><a class="skip" href="#content">انتقل إلى المحتوى</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="القائمة الرئيسية"><ul class="nav"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> تبرّع</a></li><li><a class="nav-cta" href="../#download">تنزيل</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">اللغات</span></summary><ul class="lang-switch-panel" aria-label="اللغات"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="android.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/android.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/android.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/android.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="المظهر" title="المظهر" data-label="المظهر" data-system="النظام" data-light="فاتح" data-dark="داكن"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">المظهر</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="تبرّع"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">تبرّع</span></a><a class="hbtn cta" href="../#download">تنزيل</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">القائمة</span></summary><ul class="menu-panel"><li><a href="../#features">الميزات</a></li><li><a href="tutorial.html">الدرس</a></li><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="التوثيق"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">التوثيق</span><span class="docs-menu-current">Euterpes على Android</span></span></summary><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html">كتابة الموسيقى</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الضابط</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html" aria-current="page">Euterpes على Android</a></li><li><a href="lilypond.html">صفّ LilyPond</a></li><li><a href="recording.html">التسجيل إلى تدوين</a></li><li><a href="soundfonts.html">خطوط الصوت الخاصة بك</a></li></ul></details><div class="docs-list"><h2>التوثيق</h2><ul><li><a href="index.html">وثائق Euterpes</a></li><li><a href="tutorial.html">الشرح التوجيهي: أول ثلاثين دقيقة</a></li><li><a href="getting-started.html">البدء</a></li><li><a href="writing.html">كتابة الموسيقى</a></li><li><a href="score-text.html">نص النوتة وتحريرها</a></li><li><a href="playback.html">التشغيل والمترونوم</a></li><li><a href="practice.html">التدريب</a></li><li><a href="tuner.html">الضابط</a></li><li><a href="library.html">المكتبة</a></li><li><a href="composition.html">التأليف: الآلات والمديات والأجزاء</a></li><li><a href="import-export.html">الاستيراد والتصدير</a></li><li><a href="command-line.html">سطر الأوامر</a></li><li><a href="options.html">الخيارات</a></li><li><a href="privacy.html">الخصوصية</a></li><li><a href="keyboard-shortcuts.html">اختصارات لوحة المفاتيح</a></li><li><a href="faq.html">الأسئلة الشائعة</a></li><li><a href="architecture.html">البنية</a></li><li><a href="development.html">التطوير</a></li><li><a href="android.html" aria-current="page">Euterpes على Android</a></li><li><a href="lilypond.html">صفّ LilyPond</a></li><li><a href="recording.html">التسجيل إلى تدوين</a></li><li><a href="soundfonts.html">خطوط الصوت الخاصة بك</a></li></ul></div></nav><main class="doc" id="content"><h1 id="euterpes-على-android">Euterpes على Android</h1>
+<p>يعمل Euterpes على أجهزة Android اللوحية والهواتف عبر <strong>Chaquopy</strong>، الذي يضمّن
+Python في تطبيق Android عادي: تقود شاشات Kotlin وJetpack Compose الأصلية، ذات
+تخطيط سطح المكتب، النواة البرمجية نفسها عبر الواجهة الخالية من Qt
+<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/euterpes/mobile.py"><code>euterpes.mobile</code></a>. السبب موثق في
+<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ar/adr/007-android-with-chaquopy.md">ADR 7</a>.</p>
+<h2 id="الحالة-الفا-اللوحية-اولا-وبداية-الهواتف">الحالة (ألفا، اللوحية أولًا وبداية الهواتف)</h2>
+<p>اختُبر على محاكي بحجم جهاز لوحي (1280 × 800 dp، أفقي)، بالمظهرين الفاتح والداكن،
+في 23 نوفمبر 2026:</p>
+<ul>
+<li><strong>النافذة</strong> كسطح المكتب: شريط صفحات (Donate وOptions في أسفله)، والصفحة، والشريط
+السفلي (التشغيل والإيقاف والسرعة من 25 إلى 200% والمترونوم والميزان والوقت والصوت).</li>
+<li><strong>Write:</strong> الشريط (تبويبات Write وMarks وScore وView؛ وNew وOpen وSave وImport
+وRecord وExport في يمينه)، ونص LilyPond ملوّنًا كما في سطح المكتب مع تبويب انزلاق،
+والمقطوعة المصففة بمحرك Euterpes نفسه على ورق A4 بهوامش 2 سم: قرّب بالضغط الأصبعين،
+واسحب للتمرير، وFit، وتقليب الصفحات، ومؤشر يتبع التشغيل. المقطوعة فاتحة مهما كان
+مظهر البرنامج، كسطح المكتب.</li>
+<li><strong>التحرير كسطح المكتب:</strong> اضغط نوتة لتختارها (تصبح بلون التمييز)، ثم رمزًا في الشريط:
+قيم النوتات والسكتات والعلامات العرضية في Write، وPitch (صعودًا أو نزولًا درجة أو
+أوكتافًا)، و<em>Add a note</em> (من C إلى B بعد المختارة) والحافظة؛ اصطلاحات وزخارف
+وديناميكيات وشعرات وكلمات في Marks؛ والسرعة والتكرارات والدواسات والمفاتيح
+(يسرد <em>Another key…</em> الثلاثين كلها) والموازين في Score. تسمي ضغطة مطولة الرمز.
+الأوامر هي نفسها في سطح المكتب (<code>euterpes/core/lilypond/commands.py</code>). يبقى Undo
+وRedo في الأعلى مهما كان التبويب. ولوحة النص قابلة للتحرير أيضًا: تتبعها المقطوعة
+حين تتوقف الكتابة.</li>
+<li><strong>التحرير أو القراءة:</strong> <em>Edit</em> (بجانب Undo) يبدل بين اختيار النوتات باللمس وقراءة
+المقطوعة. خارج Edit، تحرك الموسيقى بإصبع، وتُرميها لتكمل، ويقرّب إصبعان، وتقرّب
+النقرة المزدوجة أو تعيدها إلى عرض الورقة، ولا يُحدد شيء. لا يعرض الهاتف تبويبات
+الشريط إلا في Edit.</li>
+<li><strong>New وSave</strong> كسطح المكتب: يبدأ New بلحن سطح المكتب القصير؛ وتُفتح مقطوعة مرفقة
+كنسخة، فيطلب أول Save عنوانًا ويحفظها ملكًا للعازف تحت <em>My Scores</em> في المكتبة (مع
+صورها)، وتعود الحفظات اللاحقة هناك. تميز النجمة قبل العنوان التغييرات غير المحفوظة،
+ويسأل New أو فتح مقطوعة أولًا إن كنت تريد حفظها.</li>
+<li><strong>Export</strong>، قائمة سطح المكتب نفسها، ويسأل كل عنصر عن المكان بمنتقي ملفات Android:
+PDF على A4 بهوامش 2 سم وأرقام صفحات، وصورة PNG أو SVG طويلة (يحمل SVG رموز الموسيقى
+كخطوط خارجية والصور داخله، فلا يحتاج خطًا)، وMIDI وWAV (مولّد سطح المكتب الجمعي،
+المنقول إلى Kotlin في <code>Rendering.kt</code>)، وMusicXML ونسخة من نص LilyPond. يدرج MP3 لكنه
+يشرح تعذر كتابته: لا يملك Android مشفّر MP3.</li>
+<li><strong>Library:</strong> المقاطع المرفقة، المنسوخة إلى تخزين التطبيق أول تشغيل، كشجرة مجلدات
+سطح المكتب (العصر، المؤلف، المقطوعة)؛ اضغط مقطوعة لتفاصيلها، وثانية لفتحها.</li>
+<li><strong>Metronome:</strong> بندول سطح المكتب. اسحب العصا لضبط السرعة (صامتًا أثناء الإمساك،
+وينقر من موضع الإفلات)، واضغطه للإيقاف؛ من 30 إلى 250 في الدقيقة، ونبضات في
+الميزان، وتشديد، ونقر السرعة. هو المترونوم نفسه للشريط السفلي، حيث يتمايل بندول
+صغير أثناء نقره في كل صفحة.</li>
+<li><strong>Tuner:</strong> الاستماع كسطح المكتب: يعثر متتبع طبقة YIN (<code>euterpes/dsp/pitch.py</code>، وفي
+Kotlin في <code>Listening.kt</code>) على النوتة المعزوفة وتعرض الإبرة سنتاتها، مقابل أقرب نوتة
+أو المختارة؛ والنغمة المرجعية، ممتدة أو منقورة، لأوتار كل آلة أو أي نوتة، مع A4 من
+400 إلى 480 هرتز. يطلب Android الميكروفون أول مرة؛ ولا يُحفظ شيء مسموع.</li>
+<li><strong>كتم الميكروفون العام</strong> في الشريط السفلي، كسطح المكتب: عند الكتم لا يستمع شيء.</li>
+<li><strong>Options</strong>، صفحة كسطح المكتب: المظاهر الستة، وتأخر الصورة عن الصوت (0 إلى 500
+مللي ثانية؛ ينتظر المؤشر وكل عرض للنبضة الصوت، ويُضبط بالأذن مع نقر المترونوم)،
+وDonate، وما البرنامج.</li>
+<li><strong>عروض النبضة</strong> كسطح المكتب: بجانب البندول، شريط نبضات وكرة متأرجحة ودائرة (صفحة
+Metronome، <em>View</em>)؛ تبدأ لمسة عليها المترونوم وتوقفه.</li>
+<li><strong>الأيقونة</strong> تكيفية، مصنوعة من رسم سطح المكتب (<code>tools/lyre.svg</code>) بواسطة
+<code>tools/make_icon.py</code>: يقصها المشغّل إلى شكله، وتلون الأيقونات ذات المظهر القيثارة.</li>
+<li><strong>الهواتف</strong> (الطول أولًا؛ تطبيق واحد يأخذ تخطيط الهاتف على شاشة أضيق من 600 dp أو
+أقل ارتفاعًا من 480 dp، ويتحول فور دوران اللوحي أو فتح الهاتف): Write وPractice
+وComposition وLibrary وOptions (≡) أسفل الشاشة، ويُفتح Tuner وMetronome من شريط
+التحكم؛ شريط علوي نحيف باسم الصفحة (عنوان المقطوعة في Write)، وEdit وUndo وRedo
+والنص وأوامر الملف؛ تبويبات الشريط أسفل Write، يفتح كل منها مجموعاته في لوحة فوق
+الشريط مع بقاء المقطوعة ظاهرة لاختيار النوتات؛ النص بدل المقطوعة؛ ومقطوعة مصففة
+على ورق بعرض 100 مم، ليبقى المدرّج مقروءًا وتعيد الموسيقى التدفق للشاشة. تبقى
+التشغيل والإيقاف وموضع الموسيقى وTuner وMetronome والسرعة (تحوي قائمتها مفتاح
+المترونوم) والميكروفون والصوت مرئية. تضع Library التفاصيل تحت الشجرة؛ وتتدفق
+أدوات Metronome وTuner.</li>
+</ul>
+<p>غير المتاح بعد على Android: الكلمات والعناوين من الشريط، وسحب النوتات، واختيار عدة
+نوتات معًا، وPractice وComposition، وخطوط صوت سطح المكتب (يستخدم التشغيل مولّد General
+MIDI في Android)، وMP3، ورسم الضابط وملخص الجلسة، والاستيراد، وأنماط التمرير
+والتتبّع، والترجمات، وتخطيط هاتف أفقي حين يوضع جانبًا (انظر
+<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/android/PHONES.md">الهواتف</a>).</p>
+<h2 id="البناء">البناء</h2>
+<p>يقع مشروع Gradle في <code>android/</code>.</p>
+<ul>
+<li>افتح <code>android/</code> في Android Studio، أو شغّل <code>gradlew assembleDebug</code> فيه مع JDK 17
+أو أحدث وAndroid SDK (API 35). على Windows مثلًا:
+<code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> ثم
+<code>gradlew assembleDebug</code>.</li>
+<li>ينسخ البناء حزمة <code>euterpes</code> في المستودع إلى التطبيق من دون <code>ui/</code> ومهايئات سطح المكتب
+وسطر الأوامر، ومع خط Bravura والأيقونة كموارد Android.</li>
+<li>يثبته <code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> على جهاز أو
+محاكي. لتجربة تخطيط لوحي على محاكي هاتف:
+<code>adb shell wm size 2560x1600</code> و<code>adb shell wm density 320</code> (تراجع بـ
+<code>wm size reset</code> و<code>wm density reset</code>، فيعود تخطيط الهاتف مع بقاء التطبيق يعمل).</li>
+</ul>
+<h2 id="موضع-الشيفرة">موضع الشيفرة</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>الجزء</th>
+<th>الموضع</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>واجهة Kotlin (المكتبة والصفّ وMIDI والمترونوم والضابط)</td>
+<td><code>euterpes/mobile.py</code></td>
+</tr>
+<tr>
+<td>تخطيط الصفحة المشترك مع عرض صفحة سطح المكتب</td>
+<td><code>euterpes/core/engraving/pages.py</code></td>
+</tr>
+<tr>
+<td>مسارات Android (<code>IS_ANDROID</code>، المجلد الخاص بالتطبيق)</td>
+<td><code>euterpes/paths.py</code></td>
+</tr>
+<tr>
+<td>النافذة: الشريط والشريط السفلي وOptions؛ التخطيط</td>
+<td><code>android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt</code></td>
+</tr>
+<tr>
+<td>نافذة الهاتف: الشريط العلوي والصفحات أسفلها والتحكم</td>
+<td><code>Phone.kt</code></td>
+</tr>
+<tr>
+<td>الصفحات</td>
+<td><code>WritePage.kt</code>, <code>LibraryPage.kt</code>, <code>MetronomePage.kt</code>, <code>TunerPage.kt</code></td>
+</tr>
+<tr>
+<td>رسم المقطوعة والمؤشر</td>
+<td><code>ScoreView.kt</code>, <code>Engraving.kt</code></td>
+</tr>
+<tr>
+<td>الحالة ونداءات Python</td>
+<td><code>AppState.kt</code>, <code>Python.kt</code></td>
+</tr>
+<tr>
+<td>الصوت: التشغيل والنقرات والنغمة</td>
+<td><code>Player.kt</code>, <code>Sound.kt</code></td>
+</tr>
+<tr>
+<td>الاستماع: الميكروفون ومتتبع طبقة YIN</td>
+<td><code>Listening.kt</code> (الاختبارات في <code>app/src/test/</code>)</td>
+</tr>
+<tr>
+<td>التصدير: رسم PDF وPNG وحدود رموز SVG؛ توليد WAV</td>
+<td><code>Exports.kt</code>, <code>Rendering.kt</code></td>
+</tr>
+<tr>
+<td>كاتب SVG (النواة المشتركة)</td>
+<td><code>euterpes/core/engraving/svg.py</code></td>
+</tr>
+<tr>
+<td>الألوان والمكونات المنسوخة من سطح المكتب</td>
+<td><code>Theme.kt</code>, <code>Widgets.kt</code></td>
+</tr>
+<tr>
+<td>اختبارات الواجهة</td>
+<td><code>tests/test_mobile.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p class="doc-footer">وجدت خطأً؟ <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ar/android.md">حرّر هذه الصفحة على GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · ملكية عامة (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">التوثيق</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">المشكلات</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">تبرّع</a></li></ul></div><ul class="nav lang-row" aria-label="اللغات"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="android.html" lang="ar" hreflang="ar" aria-current="true">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/android.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/android.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/android.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>
