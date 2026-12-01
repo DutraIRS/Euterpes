@@ -67,6 +67,21 @@ def test_every_line_carries_the_instrument_names():
     assert named == [1] * len(layout.systems)
 
 
+def test_copyright_and_footer_are_drawn_under_the_music():
+    score = parse(
+        r'\header { copyright = "Public domain" footer = "Euterpes" }'
+        r' \new Staff { c1 }'
+    ).score
+    layout = layout_score(score, LayoutOptions(width=45))
+    metadata = [
+        item.text
+        for item in layout.systems[-1].items
+        if isinstance(item, Text) and item.text in {"Public domain", "Euterpes"}
+    ]
+    assert metadata == ["Public domain", "Euterpes"]
+    assert layout.height > layout.systems[-1].bottom
+
+
 def test_a_higher_pitch_sits_higher_on_its_staff(laid_out):
     score, layout = laid_out
     for _box, event, _note in _heads(score, layout):

@@ -356,6 +356,12 @@ def layout_score(
         )
         systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
         y = foot + options.system_distance
+    if systems and options.title:
+        last = systems[-1]
+        metadata, foot = _footer(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
+        if metadata:
+            systems[-1] = replace(last, items=(*last.items, *metadata), bottom=foot)
+            y = foot + options.system_distance
     return Layout(
         width=options.width + 2 * margin,
         height=y,
@@ -626,6 +632,12 @@ PARAGRAPH_SIZE = 1.7
 PARAGRAPH_LINE = 2.4
 """From one line of those words to the next, in staff spaces."""
 
+FOOTER_SIZE = 1.2
+"""The size of copyright and footer lines under the music, in staff spaces."""
+
+FOOTER_LINE = 1.8
+"""The distance between copyright and footer lines, in staff spaces."""
+
 
 def _paragraphs(
     score: Score,
@@ -672,6 +684,32 @@ def _paragraphs(
                 Text(x, y, line, PARAGRAPH_SIZE, anchor, style, url=paragraph.url, justify=spread)
             )
     return items, y + PARAGRAPH_SIZE * DESCENT
+
+
+def _footer(
+    score: Score, left: float, width: float, top: float
+) -> tuple[list[Text], float]:
+    """The copyright and footer lines written under the last system."""
+    lines = [
+        (score.header_field("copyright"), TextStyle.REGULAR),
+        (score.header_field("footer"), TextStyle.REGULAR),
+    ]
+    written = [(text, style) for text, style in lines if text]
+    if not written:
+        return [], top
+    middle = left + width / 2
+    items = [
+        Text(
+            middle,
+            top + index * FOOTER_LINE + FOOTER_SIZE,
+            text,
+            FOOTER_SIZE,
+            Anchor.CENTRE,
+            style,
+        )
+        for index, (text, style) in enumerate(written)
+    ]
+    return items, items[-1].y + FOOTER_SIZE * DESCENT + PARAGRAPH_SIZE * DESCENT
 
 
 MARKUP_PADDING = 0.5
