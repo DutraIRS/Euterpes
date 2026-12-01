@@ -356,4 +356,5 @@
     <string name="group_mouse">Mouse</string>
     <string name="move_tool">Move</string>
     <string name="armed_move">Move: drag a note up or down for its pitch, sideways for its beat</string>
+    <string name="armed_add">%1$s: tap the note to write it after</string>
 </resources>

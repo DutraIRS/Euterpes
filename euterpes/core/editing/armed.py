@@ -1,9 +1,9 @@
 """Arm, then apply: the staff's tools as a touch screen uses them (ADR 9 §3-4).
 
-A changing tool arms first and stays armed; each tap then says where it applies, and the
-selection is never consulted. The selection commands (the clipboard, Delete, moving a pitch,
-repeats, writing a note by its letter) act on the notes chosen and never arm. The interface
-finds what was tapped; here the score's text is changed.
+Every changing tool arms first and stays armed; each tap then says where it applies, and the
+selection is never consulted. Only the selection commands (Cut, Copy, Paste, Delete and
+Duplicate) act on the notes chosen, and they never arm. The interface finds what was tapped;
+here the score's text is changed.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from euterpes.core.lilypond.note_edits import (
     EditError,
     fill_rest,
     insert_after,
+    make_repeat,
     move,
     move_in_time,
     move_many,
@@ -38,6 +39,26 @@ OWN_VOICE = "Drop the note on a note or rest of its own voice to move it in time
 
 MOVE = "move"
 """The Move tool's command: the only tool that drags a note."""
+
+REPEATS = ("repeat", "endings")
+"""The repeat tools: over the bars from the first note tapped to the last."""
+
+
+def arms(command: str) -> bool:
+    """Whether a command is a tool of the app: all that change the score at a place tapped."""
+    word = command.partition(" ")[0]
+    return (
+        command == MOVE
+        or command in tools.STEPS
+        or command in REPEATS
+        or word in ("value", "add")
+        or tools.armable(command)
+    )
+
+
+def _spans(command: str) -> bool:
+    """Whether a tool takes a first note and a last one."""
+    return command in REPEATS or command.partition(" ")[0] in tools.SPANS
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,7 +125,7 @@ class ArmedTools:
         if command == self.armed:
             self.stop()
             self._message = NOTHING_ARMED
-        elif command == MOVE or command.startswith("value ") or tools.armable(command):
+        elif arms(command):
             self.armed, self._anchor = command, None
         else:
             self.command(command)
@@ -157,8 +178,11 @@ class ArmedTools:
         found = sorted((i for i in ids if i in order), key=lambda i: order[i])
         armed = self.armed
         if armed is not None and found:
-            if armed.partition(" ")[0] in tools.SPANS:
+            if _spans(armed):
                 self._span(armed, found)
+                return
+            if armed in tools.STEPS:
+                self._make(move_many, found, tools.STEPS[armed])
                 return
             if tools.sweepable(armed):
                 stamp = tools.stamp_edit(armed)
@@ -219,12 +243,8 @@ class ArmedTools:
     # The selection commands -------------------------------------------------------------
 
     def command(self, command: str) -> None:
-        """Do a command that needs a selection: it never arms."""
-        word, _space, argument = command.partition(" ")
+        """Do a command that needs a selection (the clipboard and Delete): it never arms."""
         try:
-            if word == "add" and self.chosen:
-                self._add_letter(argument)
-                return
             asked = "rest" if command == "delete" else command
             outcome = run(self._text, asked, self.chosen, max(self._note, 0), self._clips)
         except EditError as error:
@@ -234,23 +254,17 @@ class ArmedTools:
             self._clips = outcome.clips
         self._take(outcome)
 
-    def _add_letter(self, letter: str) -> None:
-        """Write the note named by a letter after the selection, of the armed value if any."""
-        event = self._event(self.chosen[-1])
-        if event is None:
-            return
-        staff = next(s for s in self.score.staves for v in s.voices if event in v.events)
-        pitch = writing.letter_pitch(staff, event, letter)
-        duration = Duration(int(self.armed.split()[1])) if self.writes() else event.duration
-        make = insert_after if event.kind is EventKind.NOTE else fill_rest
-        self._take(once(self._text, make, event.id, pitch, duration))
-        self._sound = pitch.midi
-
     # Making the edit --------------------------------------------------------------------
 
     def _stamp(self, command: str, event_id: int, note: int) -> None:
         """Apply the armed tool to the tapped note; the tool stays armed."""
-        if command.partition(" ")[0] in tools.SPANS:
+        if command in tools.STEPS:
+            self._step(event_id, note, tools.STEPS[command])
+            return
+        if command.startswith("add "):
+            self._add_letter(event_id, command.removeprefix("add "))
+            return
+        if _spans(command):
             if self._anchor is None:
                 self._anchor, self.chosen = event_id, [event_id]
                 self._message = SPAN_LAST
@@ -264,9 +278,31 @@ class ArmedTools:
             self._note = note
 
     def _span(self, command: str, ids: list[int]) -> None:
-        make, arguments = tools.span_edit(command)
         self._anchor = None
+        if command in REPEATS:
+            self._make(make_repeat, ids, command == "endings")
+            return
+        make, arguments = tools.span_edit(command)
         self._make(make, ids, *arguments)
+
+    def _step(self, event_id: int, note: int, steps: int) -> None:
+        """Move the tapped note of an event along its staff."""
+        which = max(note, 0)
+        if self._make(move, event_id, which, steps):
+            moved = self._event(self.chosen[-1]) if self.chosen else None
+            if moved is not None:
+                self._hear(moved, which)
+
+    def _add_letter(self, event_id: int, letter: str) -> None:
+        """Write the note named by a letter after the tapped one, as long as it."""
+        event = self._event(event_id)
+        if event is None:
+            return
+        staff = next(s for s in self.score.staves for v in s.voices if event in v.events)
+        pitch = writing.letter_pitch(staff, event, letter)
+        make = insert_after if event.kind is EventKind.NOTE else fill_rest
+        if self._make(make, event.id, pitch, event.duration):
+            self._sound = pitch.midi
 
     def _write(self, place: Place, duration: Duration) -> None:
         staves = self.score.staves

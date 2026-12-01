@@ -24,10 +24,12 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   rests and accidentals; the Marks tab the articulations, ornaments, dynamics, words, repeats
   and pedal; the Score tab the clefs, keys (*Another key…* lists all thirty) and metres. A long
   press on a symbol names it.
+  Pitch (up or down a step or an octave) arms too and moves each note tapped, *Add a note*
+  (C to B) writes after it, and the repeats take the first and the last note of their bars.
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
-  note inside). The commands for what is chosen never arm: Cut, Copy, Paste, Delete and
-  Duplicate, Pitch (up or down a step or an octave), *Add a note* (C to B) and the repeats.
+  note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
+  desktop's selection commands: they never arm.
 - **Move:** the hand of the Write tab arms, and a finger put on a note drags it: up or down for
   its pitch (named as it goes), sideways for its beat in its own voice, or onto the other staff
   of a piano. A note of the selection carries the whole selection. Dragging elsewhere still

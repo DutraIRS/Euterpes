@@ -336,6 +336,28 @@ def test_a_tap_far_from_the_music_writes_nothing(staff):
     assert not staff.done(mobile.staff_tap(0, x, y))["changed"]
 
 
+def test_pitch_and_letter_tools_arm_and_change_the_note_tapped_not_the_one_chosen(staff):
+    staff.tap(3)  # chosen, and left alone
+    armed = staff.tool("up")
+    assert armed["armed"] == "up" and not armed["changed"]
+    assert "{ d4 d e f" in staff.tap(0)["text"]
+    letter = staff.tool("add g")
+    assert letter["armed"] == "add g" and not letter["changed"]
+    written = staff.tap(3)
+    assert "f g4" in written["text"] and written["sound"] == 67
+
+
+@pytest.mark.parametrize(("command", "word"), [("repeat", "volta"), ("endings", "alternative")])
+def test_a_repeat_tool_takes_the_bars_from_the_first_note_tapped_to_the_last(
+    monkeypatch, command, word
+):
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    held = _Staff(r"\relative c' { c1 | d | e | }")
+    assert held.tool(command)["armed"] == command
+    assert held.tap(0)["waiting"]
+    assert word in held.tap(1)["text"]
+
+
 def test_the_move_tool_drags_a_note_up_and_along(staff):
     assert staff.tool("move")["armed"] == "move"
     (x, y), (_x, _y) = staff.spot(0), staff.spot(1)

@@ -322,7 +322,11 @@ private fun Group(caption: String, content: @Composable () -> Unit) {
     val section = LocalSection.current
     if (section != null) { // its name is lit in the row below: only what it holds is shown
         if (section == caption) {
-            FlowRow(horizontalArrangement = Arrangement.Center) { content() }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) { content() }
         }
         return
     }
@@ -360,13 +364,15 @@ private fun BigButton(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ToolIcon(icon, 28.dp, if (enabled) palette.text else palette.textMuted)
-        Text(
-            label,
-            color = if (enabled) palette.text else palette.textMuted,
-            fontSize = 13.sp,
-            lineHeight = 15.sp,
-            textAlign = TextAlign.Center,
-        )
+        if (label.isNotEmpty()) {
+            Text(
+                label,
+                color = if (enabled) palette.text else palette.textMuted,
+                fontSize = 13.sp,
+                lineHeight = 15.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 
@@ -384,19 +390,24 @@ private fun WriteTab(state: AppState) {
     Group(stringResource(R.string.group_pitch)) {
         Column {
             Row {
-                SmallTool("▲", stringResource(R.string.up)) { state.command("up") }
-                SmallTool("8va ▲", stringResource(R.string.octave_up)) { state.command("octave up") }
+                ArmingTool(state, "▲", stringResource(R.string.up), "up")
+                ArmingTool(state, "8va ▲", stringResource(R.string.octave_up), "octave up")
             }
             Row {
-                SmallTool("▼", stringResource(R.string.down)) { state.command("down") }
-                SmallTool("8va ▼", stringResource(R.string.octave_down)) { state.command("octave down") }
+                ArmingTool(state, "▼", stringResource(R.string.down), "down")
+                ArmingTool(state, "8va ▼", stringResource(R.string.octave_down), "octave down")
             }
         }
     }
     Group(stringResource(R.string.group_add)) {
         Column {
             for (row in listOf("cdef", "gab")) {
-                Row { for (letter in row) SmallTool(letter.uppercase(), stringResource(R.string.add_note, letter.uppercase())) { state.command("add $letter") } }
+                Row {
+                    for (letter in row) {
+                        val name = letter.uppercase()
+                        ArmingTool(state, name, stringResource(R.string.add_note, name), "add $letter")
+                    }
+                }
             }
         }
     }
@@ -436,12 +447,20 @@ private fun HintLine(state: AppState) {
     val palette = colours
     val symbols = state.palette?.groups.orEmpty().flatMap { it.symbols }
     // Words, a tempo or a key asked for are armed as "text dolce": named by what was written.
-    val name = symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (") ?: armed
+    val name = when {
+        armed.startsWith("add ") -> stringResource(R.string.add_note, armed.removePrefix("add ").uppercase())
+        armed == "up" -> stringResource(R.string.up)
+        armed == "down" -> stringResource(R.string.down)
+        armed == "octave up" -> stringResource(R.string.octave_up)
+        armed == "octave down" -> stringResource(R.string.octave_down)
+        else -> symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (")?.substringBefore(": ") ?: armed
+    }
     val hint = when {
         armed == MOVE -> stringResource(R.string.armed_move)
         state.waiting -> stringResource(R.string.span_last)
         armed.startsWith("value ") -> stringResource(R.string.armed_value, name)
         armed.substringBefore(' ') in SPAN_WORDS -> stringResource(R.string.armed_span, name)
+        armed.startsWith("add ") -> stringResource(R.string.armed_add, name)
         else -> stringResource(R.string.armed_tool, name)
     }
     Row(
@@ -454,16 +473,30 @@ private fun HintLine(state: AppState) {
 }
 
 /** The commands whose tools mark a run of notes (euterpes/core/lilypond/commands.py). */
-private val SPAN_WORDS = setOf("hairpin", "legato", "ottava")
+private val SPAN_WORDS = setOf("hairpin", "legato", "ottava", "repeat", "endings")
+
+/** A ribbon button with words that arms a tool, pressed while it is armed. */
+@Composable
+private fun ArmingTool(state: AppState, label: String, description: String, command: String) {
+    SmallTool(label, description, pressed = state.armed == command) { state.command(command) }
+}
 
 /** A small text button of the ribbon, for the tools a palette glyph cannot show. */
 @Composable
-private fun SmallTool(label: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun SmallTool(
+    label: String,
+    description: String,
+    enabled: Boolean = true,
+    pressed: Boolean = false,
+    onClick: () -> Unit,
+) {
     val palette = colours
     Box(
         Modifier
             .padding(1.dp)
             .clip(RoundedCornerShape(4.dp))
+            .background(if (pressed) palette.accentSubtle else Color.Transparent)
+            .then(if (pressed) Modifier.border(1.dp, palette.accent, RoundedCornerShape(4.dp)) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { contentDescription = description }
             .widthIn(min = 34.dp)
@@ -678,7 +711,9 @@ private fun ViewTab(state: AppState) {
         BigButton("follow", stringResource(R.string.show_follow), {}, enabled = false)
     }
     Group(stringResource(R.string.group_pages)) {
-        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = sheets != null, width = 44.dp)
+        BigButton(
+            "back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = sheets != null, width = 44.dp,
+        )
         Text(
             if (sheets == null) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
             Modifier.padding(horizontal = 6.dp),
