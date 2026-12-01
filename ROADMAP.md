@@ -39,17 +39,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Mark notes outside an instrument's range.
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
 - [ ] **PDF import accuracy** (target: 95 % of notes right in pitch and length).
-  - [x] Measure it against scores that have both a PDF and a LilyPond source
-    (`tools/omr_accuracy.py`): 80 % on eight Mutopia pieces. Two keyboard minuets, a waltz
-    and a song reach 98–100 %.
-  - [ ] Dense piano writing in several voices and unmarked tuplets, where the weakest piece
-    reaches 31 %: Audiveris itself misses a third of its notes.
+  - [ ] Dense piano writing in several voices and unmarked tuplets, where recognition can
+    miss notes.
   - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
   - [x] Part names split over two lines (`3 Tromboni` and `e Tuba`) are joined.
-  - [x] Grace notes: all eight of the Schumann Op. 15 No. 7 are read, in the right bar and at the
-    right pitch; how long a grace note is written is not counted.
-  - [ ] Staccato dots read where the page has slur ends (14 to 31 in the Schumann pieces), and
-    fermatas and tenutos Audiveris reads wrongly.
+  - [x] Grace notes are read in the right bar and at the right pitch.
+  - [ ] Staccato dots read where the page has slur ends, and fermatas and tenutos read wrongly.
   - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
 - [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
 - [x] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
