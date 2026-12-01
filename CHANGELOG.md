@@ -56,6 +56,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- **Two voices a step apart no longer print on top of each other**: the higher note stands on
+  the left, the lower on the right, and their dots follow both.
 - **Reminder accidentals** are printed when a score asks for the piano or modern accidental
   style (`ccidentalStyle`).
 - **Playback with a large soundfont no longer drops out.** The score's sound is now rendered

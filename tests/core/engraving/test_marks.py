@@ -386,3 +386,16 @@ def test_a_style_with_reminders_prints_them(style, signs):
     source = rf"\new PianoStaff << \accidentalStyle Score.{style} {upper} {lower} >>"
     names = [name for name in _glyphs(_items(source)) if name.startswith("accidental")]
     assert len(names) == signs, names
+
+
+@pytest.mark.parametrize("first", ["upper", "lower"])
+def test_of_two_voices_a_step_apart_the_higher_stands_left_and_dots_follow_both(first):
+    voices = {"upper": r"{ \voiceOne b'2. }", "lower": r"{ \voiceTwo a'2. }"}
+    other = "lower" if first == "upper" else "upper"
+    items = _items(rf"<< \new Voice {voices[first]} \new Voice {voices[other]} >>")
+    glyphs = [item for item in items if isinstance(item, Glyph)]
+    high, low = sorted((g for g in glyphs if g.name.startswith("notehead")), key=lambda g: g.y)
+    dots = [g for g in glyphs if g.name == "augmentationDot"]
+    assert high.x < low.x
+    assert all(dot.x > low.x + 1.0 for dot in dots)
+    assert len({dot.y for dot in dots}) == 2  # one in the space above, one below

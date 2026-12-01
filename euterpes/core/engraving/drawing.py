@@ -145,6 +145,10 @@ class SystemDrawer:
         self._spanning = SpanDrawer(self._canvas)
         self._head_owners = self._shared_heads()
         self._head_boxes: dict[int, list[Box]] = {}
+        self._reached: dict[tuple[int, Fraction], float] = {}
+        """How far left each staff's heads and accidentals reach at a moment."""
+        self._dotted: list[tuple[Placed, list[int], float]] = []
+        """The dots still to be placed: the event, its positions, the right of its heads."""
         """The note heads drawn so far, by the stretch of the line they stand in."""
 
     def _shared_heads(self) -> dict[_HeadKey, int]:
@@ -222,6 +226,7 @@ class SystemDrawer:
             self._barline(self._plan.barlines[bar.index], bar.barline)
         for item in self._canvas.placed():
             self._event(item)
+        self._place_dots()
         # What hangs over or under the notes comes after all their ink, beams included, and
         # each kind clears what was placed before it.
         self._clef_changes()
@@ -438,10 +443,14 @@ class SystemDrawer:
             self._drawn.heads[(event.id, index)] = Head(x, x + width, y, below, stem)
             rights.append(x + width)
         edge = left - (width - STEM_THICKNESS) if any(far) and not up else left
+        moment = (item.staff.number, event.onset)
+        if left > centre - width / 2:  # moved right: its accidentals clear the other voice
+            edge = min(edge, self._reached.get(moment, edge))
         reached = self._accidentals(item, event, places, edge, top)
+        self._reached[moment] = min(reached, self._reached.get(moment, reached))
         if "arpeggio" in event.articulations:
             self._arpeggio(event, places, reached - ARPEGGIO_GAP, top)
-        self._dots(event, places, max(rights), top)
+        self._dotted.append((item, places, max(rights)))
         if has_stem(event.duration):
             self._beaming.stem(event, places, left, width, up, top)
         elif event.tremolo:
@@ -449,7 +458,10 @@ class SystemDrawer:
         self._markings.note(item, left + width / 2, up)
 
     def _clear_head_left(self, item: Placed, centre: float, places: list[int], up: bool) -> float:
-        """Where a note column starts: moved aside when a head would cover another."""
+        """Where a note column starts: moved aside when a head would cover another.
+
+        Of two heads a step apart, the higher stands on the left and the lower on the right.
+        """
         head = notehead(item.event.duration)
         width = metrics.box(head).width
         top = self._top(item.staff)
@@ -457,7 +469,8 @@ class SystemDrawer:
             y_of(position, top) for index, position in enumerate(places) if self._owns(item, index)
         ]
         side = 1.0 if up else -1.0
-        for offset in (0.0, side * (width + 0.1), -side * (width + 0.1)):
+        offsets = [0.0, side * (width + 0.1), -side * (width + 0.1)]
+        for number, offset in enumerate(offsets):
             left = centre - width / 2 + offset
             current = [metrics.box(head).moved(left, y) for y in visible]
             stretch = int(left // _STRETCH)
@@ -466,8 +479,14 @@ class SystemDrawer:
                 for number in (stretch - 1, stretch, stretch + 1)
                 for box in self._head_boxes.get(number, ())
             ]
-            if not any(_covers(a, b) for a in current for b in near):
+            covered = [(a, b) for a in current for b in near if _covers(a, b)]
+            if not covered:
                 return left
+            if number == 0:
+                mine, other = covered[0]
+                if mine.top != other.top:  # lower on the page: try the right first
+                    side = 1.0 if mine.top > other.top else -1.0
+                    offsets[1:] = [side * (width + 0.1), -side * (width + 0.1)]
         return centre - width / 2 + side * (width + 0.1)
 
     def _arpeggio(self, event: Event, places: list[int], x: float, top: float) -> None:
@@ -535,9 +554,24 @@ class SystemDrawer:
             reached = min(reached, left)
         return reached
 
-    def _dots(self, event: Event, places: list[int], right: float, top: float) -> None:
+    def _place_dots(self) -> None:
+        """The dots of the notes, after all heads: voices that sound together share a column."""
+        columns: dict[tuple[int, Fraction], float] = {}
+        for item, _places, right in self._dotted:
+            key = (item.staff.number, item.event.onset)
+            columns[key] = max(right, columns.get(key, right))
+        for item, places, _right in self._dotted:
+            event = item.event
+            lower = item.voice.number != 0 and not self._analysis.up[event.id]
+            right = columns[(item.staff.number, event.onset)]
+            self._dots(event, places, right, self._top(item.staff), -1 if lower else 1)
+
+    def _dots(
+        self, event: Event, places: list[int], right: float, top: float, off_line: int = 1
+    ) -> None:
+        """The dots after a head; one on a line moves ``off_line``, into a space."""
         for position in places:
-            y = y_of(position + 1 if position % 2 == 0 else position, top)
+            y = y_of(position + off_line if position % 2 == 0 else position, top)
             for dot in range(event.duration.dots):
                 self._add(Glyph(right + 0.3 + dot * 0.5, y, "augmentationDot", event_id=event.id))
 
