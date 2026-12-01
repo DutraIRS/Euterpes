@@ -217,6 +217,31 @@ def test_the_palette_is_the_desktop_s():
     commands = [s[0] for g in shown["groups"] for s in g["symbols"]]
     assert "value 2" in commands and "mark staccato" in commands and r"key d \major" in commands
     assert len(shown["keys"]) == 30
+    assert "scribble" not in commands
+    assert {"legato", "endings", "ottava 1", "hairpin cresc"} <= set(shown["spans"])
+
+
+@pytest.mark.parametrize(
+    ("command", "written"),
+    [
+        ("legato", "c4( d e f)"),
+        ("hairpin cresc", r"c4\< d e f\!"),
+        ("ottava 1", r"\ottava #1 c4 d e f \ottava #0"),
+    ],
+)
+def test_a_span_takes_the_notes_from_one_choice_to_the_other(command, written):
+    mobile.open_text(r"\relative c' { c4 d e f }")
+    ids = [e.id for e in mobile._current().score.events()]
+    done = json.loads(mobile.edit_span(command, ids[-1], ids[0]))  # chosen last note first
+    assert done["changed"] and written in done["text"]
+    assert len(done["chosen"]) == 4
+
+
+def test_endings_repeat_the_bars_from_one_choice_to_the_other():
+    mobile.open_text(r"\relative c' { c1 | d | e | }")
+    ids = [e.id for e in mobile._current().score.events()]
+    done = json.loads(mobile.edit_span("endings", ids[0], ids[1]))
+    assert done["changed"] and r"\alternative" in done["text"]
 
 
 def _first_note():

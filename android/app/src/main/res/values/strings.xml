@@ -167,6 +167,10 @@
     <string name="something_wrong">Something went wrong: %1$s</string>
 
     <!-- Editing on the staff -->
+    <string name="span_first">Tap the note it starts on, then the one it ends on</string>
+    <string name="span_last">Now tap the note it ends on</string>
+    <string name="span_cancelled">Cancelled</string>
+    <string name="nothing_written">Nothing was written</string>
     <string name="choose_first">Tap a note first, then choose what to do with it</string>
     <string name="edit">Edit</string>
     <string name="edit_first">Turn on Edit, tap a note, then choose what to do with it</string>

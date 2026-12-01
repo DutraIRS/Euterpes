@@ -693,7 +693,7 @@
  "Armed: {tool} — click notes to apply (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:198"
+   "euterpes/ui/staff_tools.py:195"
   ]
  },
  "Arpeggio: roll the chord": {
@@ -837,13 +837,13 @@
  "Bars, every staff armed: click a bar to select it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:190"
+   "euterpes/ui/staff_tools.py:187"
   ]
  },
  "Bars, this staff armed: click a bar to select it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:188"
+   "euterpes/ui/staff_tools.py:185"
   ]
  },
  "Bass clef": {
@@ -1139,20 +1139,20 @@
  "Click a note first, then choose what to do with it": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:198",
-   "euterpes/ui/staff_editor.py:514"
+   "euterpes/core/lilypond/commands.py:202",
+   "euterpes/ui/staff_editor.py:505"
   ]
  },
  "Click a note first: pasted notes go after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:628"
+   "euterpes/ui/staff_editor.py:619"
   ]
  },
  "Click a note first; new notes are written after it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:666"
+   "euterpes/ui/staff_editor.py:657"
   ]
  },
  "Click a note in the score: its text lights up in the editor.": {
@@ -1176,7 +1176,7 @@
  "Click a note: there is no music there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:704"
+   "euterpes/ui/staff_editor.py:695"
   ]
  },
  "Click any notehead in the score on the right.": {
@@ -1206,7 +1206,7 @@
  "Click the note it starts on, then the one it ends on (Esc to cancel)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:197"
+   "euterpes/ui/staff_tools.py:194"
   ]
  },
  "Click, then click a note and type a chord name like Am7": {
@@ -1302,7 +1302,7 @@
  "Copied {count}": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:624"
+   "euterpes/ui/staff_editor.py:615"
   ]
  },
  "Copies the report and opens an empty issue form to paste it into": {
@@ -1326,7 +1326,7 @@
  "Copy some notes first": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:247"
+   "euterpes/core/lilypond/commands.py:269"
   ]
  },
  "Copy the report": {
@@ -1812,7 +1812,7 @@
  "Drop it on a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:725"
+   "euterpes/ui/staff_editor.py:716"
   ]
  },
  "Drop the note on a note or a rest": {
@@ -1830,7 +1830,7 @@
  "Drop the note on a note or rest of its own voice to move it in time": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:412"
+   "euterpes/ui/staff_editor.py:403"
   ]
  },
  "Drop the note on another beat": {
@@ -1903,7 +1903,7 @@
  "Edit: a click selects; E returns to Read": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:525"
+   "euterpes/ui/staff_editor.py:516"
   ]
  },
  "Effect colours": {
@@ -3299,7 +3299,7 @@
  "Move armed: grab a note and drag it (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:186"
+   "euterpes/ui/staff_tools.py:183"
   ]
  },
  "Move down": {
@@ -3578,8 +3578,8 @@
  "Nothing armed: a click selects; click a tool to arm it": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:202",
-   "euterpes/ui/staff_editor.py:487"
+   "euterpes/ui/staff_editor.py:203",
+   "euterpes/ui/staff_editor.py:478"
   ]
  },
  "Nothing was played. Press Start to try again.": {
@@ -3591,7 +3591,7 @@
  "Now click the note it ends on (Esc to cancel)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:262"
+   "euterpes/ui/staff_editor.py:263"
   ]
  },
  "Octave": {
@@ -3680,7 +3680,7 @@
  "Only a note can have an accidental": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:76",
+   "euterpes/core/lilypond/commands.py:80",
    "euterpes/core/lilypond/note_edits.py:566"
   ]
  },
@@ -3726,7 +3726,7 @@
  "Only the rest's own length fits there": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:741"
+   "euterpes/ui/staff_editor.py:732"
   ]
  },
  "Open a score": {
@@ -4013,7 +4013,7 @@
  "Placing notes: click a place to write, or a note to rewrite its length (Esc or the icon to stop)": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_tools.py:192"
+   "euterpes/ui/staff_tools.py:189"
   ]
  },
  "Plain tuning tone": {
@@ -4133,8 +4133,8 @@
  "Press E to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:478",
-   "euterpes/ui/staff_editor.py:749"
+   "euterpes/ui/staff_editor.py:469",
+   "euterpes/ui/staff_editor.py:740"
   ]
  },
  "Press Play and let the old song sound, just to hear the strings again.": {
@@ -4236,7 +4236,7 @@
  "Read: a click sets where Play starts; E edits": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:523"
+   "euterpes/ui/staff_editor.py:514"
   ]
  },
  "Reading printed music and recordings is experimental: check the result.": {
@@ -4698,7 +4698,7 @@
  "Select some notes first, or transpose the whole score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:635"
+   "euterpes/ui/staff_editor.py:626"
   ]
  },
  "Select the notes to repeat first": {
@@ -5165,8 +5165,8 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:215",
-   "euterpes/ui/staff_editor.py:752"
+   "euterpes/ui/staff_editor.py:216",
+   "euterpes/ui/staff_editor.py:743"
   ]
  },
  "Stop the import": {
@@ -6072,7 +6072,7 @@
  "This command is not available here yet": {
   "plural": null,
   "where": [
-   "euterpes/core/lilypond/commands.py:251"
+   "euterpes/core/lilypond/commands.py:273"
   ]
  },
  "This file holds {count} pieces of music. Which one?": {
@@ -6695,7 +6695,7 @@
  "Write the first note of a staff in the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:737"
+   "euterpes/ui/staff_editor.py:728"
   ]
  },
  "Write this instrument's name, sound, clef and transposition on the staff": {
@@ -6828,7 +6828,7 @@
  "{count} selected": {
   "plural": null,
   "where": [
-   "euterpes/ui/staff_editor.py:380"
+   "euterpes/ui/staff_editor.py:371"
   ]
  },
  "{date}: {minutes} min, {share} in tune, {drift}": {

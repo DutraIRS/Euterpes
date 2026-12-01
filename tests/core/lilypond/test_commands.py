@@ -67,6 +67,14 @@ def test_a_tempo_mark_from_its_word_and_number():
     assert r'\tempo "Andante" 4 = 96' in outcome.text
 
 
+def test_legato_slurs_the_chosen_notes_and_needs_two():
+    ids = _ids(MELODY)
+    outcome = run(MELODY, "legato", ids[:3])
+    assert "c4( d e)" in outcome.text and len(outcome.chosen) == 3
+    with pytest.raises(EditError):
+        run(MELODY, "legato", ids[:1])
+
+
 def test_every_palette_symbol_is_understood_or_known_to_need_more():
     """Symbols needing a dialog (tempo, text, emoji, key/metre) or unwired are left to screen."""
     needs_more = {"tempo", "text", "key other", "time other", "emoji", "scribble"}

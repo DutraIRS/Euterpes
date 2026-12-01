@@ -14,8 +14,12 @@ android {
         applicationId = "io.github.dutrairs.euterpes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // The program's one version, from euterpes/__init__.py: 0.9.0 is code 900, 1.2.3 is 10203.
+        val version = Regex("""__version__ = "([^"]+)"""")
+            .find(rootDir.resolve("../euterpes/__init__.py").readText())!!.groupValues[1]
+        val (major, minor, patch) = version.split(".").map { part -> part.takeWhile(Char::isDigit).toInt() }
+        versionCode = major * 10000 + minor * 100 + patch
+        versionName = version
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")

@@ -23,6 +23,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   clefs, keys (*Another key…* lists all thirty) and metres. A long press names a symbol. The
   commands are the desktop's own (`euterpes/core/lilypond/commands.py`). Undo and Redo stay at
   the top whatever the tab. The text panel is editable too: the score follows once typing pauses.
+- **Legato, hairpins, octave signs and repeats with two endings:** tap the symbol, then the note
+  it starts on and the note it ends on (a note already chosen counts as the first). A tap on
+  bare paper, or on the symbol again, calls it off.
 - **Edit or read:** *Edit* (beside Undo) switches between choosing notes with a tap and reading
   the score: out of Edit, one finger moves the music any way and flings it on, two pinch, a
   double tap zooms in or back to the sheet's width, and nothing is chosen. A phone shows the
@@ -46,7 +49,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   it ticks, on whatever page.
 - **Tuner:** listening, as the desktop's: the YIN pitch tracker (euterpes/dsp/pitch.py, in
   Kotlin in `Listening.kt`) finds the note played and the needle shows its cents, against the
-  nearest note or the chosen one; and the reference tone, held or struck, for each instrument's
+  nearest note or the chosen one, from 40 to 4300 Hz; and the reference tone, held or struck, for
+  each instrument's
   strings or any note, with A4 from 400 to 480 Hz. Android asks for the microphone the first
   time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
@@ -69,11 +73,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's and Tuner's controls wrap.
 
-Not yet on Android: lyrics and titles from the ribbon, dragging notes, choosing several notes at
-once, Practice, Composition, the desktop's
+Not yet on Android: lyrics, chord symbols, titles and instruments from the ribbon, the bar tools,
+dragging notes, choosing several notes at once, Practice, Composition, the desktop's
 soundfonts (playback uses Android's General MIDI synthesiser), MP3, the tuner's
-chart and session summary, import, scroll and follow modes, translations, and a phone
-on its side laid out for landscape.
+chart and session summary, import, library search, scroll and follow modes, translations, and a
+phone on its side laid out for landscape.
 
 ## Building
 
@@ -82,6 +86,7 @@ The Gradle project lives in `android/`.
 - Open `android/` in Android Studio, or run `gradlew assembleDebug` there with a JDK 17 or newer
   and the Android SDK (API 35). On Windows, for example:
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` then `gradlew assembleDebug`.
+- The app's version is the program's, read from `euterpes/__init__.py`.
 - The build copies the repository's `euterpes` package into the app, without `ui/`, the desktop
   adapters and the command line, and the Bravura font and the icon as Android resources.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` puts it on a device or

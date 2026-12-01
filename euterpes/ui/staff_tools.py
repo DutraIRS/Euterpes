@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from euterpes.core.duration import Duration
-from euterpes.core.lilypond.commands import altered
+from euterpes.core.lilypond.commands import SPANS, altered
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
     GRACE_KINDS,
@@ -78,9 +78,6 @@ _STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tupl
     "barline": (set_bar_line, lambda _w, a: (a,)),
 }
 """The armed tools of a word and an argument: the edit, and its arguments from the command."""
-
-SPANS = ("hairpin", "legato", "ottava")
-"""The tools that mark a run of notes: armed, they take its first and last note."""
 
 _ARMABLE = _ALTERS | frozenset(
     {"reminder", "courtesy", "dot", "legato", "lyrics", "chord", "rehearsal", "triplet"}

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QApplication
 from euterpes.core.duration import Duration
 from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.commands import run_between
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
     Clip,
@@ -262,7 +263,7 @@ class StaffEditor(QObject):
                 self._flash(_("Now click the note it ends on (Esc to cancel)"))
                 return
             anchor, self.anchor = self.anchor, None
-            self._span(command, self._run_between(anchor, event_id))
+            self._span(command, run_between(self._document().score, anchor, event_id))
             return
         if command == "lyrics":
             self.lyrics_requested.emit(event_id)
@@ -276,16 +277,6 @@ class StaffEditor(QObject):
         if found is not None:
             make, arguments = found
             self._edit(make, event_id, *arguments)
-
-    def _run_between(self, first: int, last: int) -> list[int]:
-        """Two clicked notes and, when they share a voice, every note between them."""
-        for staff in self._document().score.staves:
-            for voice in staff.voices:
-                ids = [e.id for e in voice.events]
-                if first in ids and last in ids:
-                    low, high = sorted((ids.index(first), ids.index(last)))
-                    return ids[low : high + 1]
-        return [first, last]
 
     def _span(self, command: str, ids: list[int]) -> None:
         """One mark over a run of notes: a hairpin, a slur or an octave sign; one Undo."""

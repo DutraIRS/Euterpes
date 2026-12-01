@@ -44,13 +44,13 @@ fun AskDialog(state: AppState) {
         return
     }
     val (title, prompt) = when (asked) {
-        "text" -> R.string.text_title to R.string.text_prompt
+        "text", "emoji" -> R.string.text_title to R.string.text_prompt
         "tempo" -> R.string.tempo_title to R.string.tempo_prompt
         else -> R.string.metre_title to R.string.metre_prompt
     }
     var written by remember { mutableStateOf("") }
     val palette = colours
-    val wrong = stringResource(R.string.metre_wrong)
+    val wrong = stringResource(if (asked == "time other") R.string.metre_wrong else R.string.nothing_written)
     AlertDialog(
         onDismissRequest = close,
         containerColor = palette.surface,
@@ -86,7 +86,7 @@ fun AskDialog(state: AppState) {
 fun commandFor(asked: String, written: String): String? {
     val words = written.trim()
     return when (asked) {
-        "text" -> "text $words"
+        "text", "emoji" -> words.takeIf { it.isNotEmpty() }?.let { "text $it" }
         "tempo" -> {
             val number = Regex("""\d+""").find(words)?.value
             val word = words.replace(Regex("""\s*\d+\s*"""), " ").trim()

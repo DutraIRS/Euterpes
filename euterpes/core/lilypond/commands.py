@@ -39,6 +39,7 @@ from euterpes.core.lilypond.note_edits import (
     set_tempo,
     span_hairpin,
     span_ottava,
+    span_slur,
     to_rest,
     toggle_dot,
     toggle_finger,
@@ -49,9 +50,12 @@ from euterpes.core.lilypond.note_edits import (
     toggle_text_mark,
     toggle_tremolo,
 )
-from euterpes.core.model import EventKind
+from euterpes.core.model import EventKind, Score
 from euterpes.core.pitch import Pitch
 from euterpes.core.text import N_
+
+SPANS = ("hairpin", "legato", "ottava")
+"""The command words that mark a run of notes, from its first note to its last."""
 
 STEPS = {"up": 1, "down": -1, "octave up": 7, "octave down": -7}
 ALTERS = {"sharp": 1, "flat": -1}
@@ -202,6 +206,8 @@ def run(
         return once(text, span_hairpin, list(chosen), argument, keep=chosen)
     if word == "ottava":
         return once(text, span_ottava, list(chosen), int(argument), keep=chosen)
+    if command == "legato":
+        return once(text, span_slur, list(chosen), keep=chosen)
     found = per_note(command)
     if found is not None:
         return each(text, chosen, found[0], *found[1])
@@ -233,6 +239,22 @@ def _at_note(text: str, word: str, argument: str, primary: int) -> Outcome | Non
     if word == "tempo" and argument:
         return once(text, set_tempo, primary, *tempo_of(argument))
     return None
+
+
+def two_ended(command: str) -> bool:
+    """Whether a command needs a first and a last note: a span, or a repeat with two endings."""
+    return command == "endings" or command.partition(" ")[0] in SPANS
+
+
+def run_between(score: Score, first: int, last: int) -> list[int]:
+    """Two chosen notes and, when they share a voice, every note between them."""
+    for staff in score.staves:
+        for voice in staff.voices:
+            ids = [e.id for e in voice.events]
+            if first in ids and last in ids:
+                low, high = sorted((ids.index(first), ids.index(last)))
+                return ids[low : high + 1]
+    return [first, last]
 
 
 def tempo_of(argument: str) -> tuple[str, int | None]:
@@ -276,4 +298,15 @@ def _letter(document: Document, event_id: int, letter: str) -> tuple[Make, int, 
     return make, event.id, pitch, event.duration
 
 
-__all__ = ["Outcome", "altered", "clips_text", "each", "once", "per_note", "run"]
+__all__ = [
+    "SPANS",
+    "Outcome",
+    "altered",
+    "clips_text",
+    "each",
+    "once",
+    "per_note",
+    "run",
+    "run_between",
+    "two_ended",
+]

@@ -65,15 +65,15 @@ class YinTracker(
     }
 
     companion object {
-        /** Samples analysed at once: about 46 ms, enough for two periods of 55 Hz. */
-        const val FRAME = 2048
+        /** Samples analysed at once: about 58 ms, enough to find a period of 40 Hz. */
+        const val FRAME = 2560
 
         /** How unlike itself a sound may be at its period and still have a pitch. */
         const val THRESHOLD = 0.15
 
         /** The lowest and highest pitches looked for, in hertz. */
-        const val LOWEST = 55.0
-        const val HIGHEST = 1760.0
+        const val LOWEST = 40.0
+        const val HIGHEST = 4300.0
 
         /** Frames quieter than this root mean square level have no pitch. */
         const val SILENCE = 0.005

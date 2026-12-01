@@ -26,6 +26,15 @@ class YinTrackerTest {
     }
 
     @Test
+    fun theEndsOfTheRangeAreFoundWithinTheDesktopsSixCents() {
+        // A double bass's low E and a piano's top C, as the desktop's tuner reaches them.
+        for (hertz in listOf(41.2, 55.0, 2093.0, 4186.0)) {
+            val found = tracker.analyse(tone(hertz)).first!!
+            assertEquals(0.0, (midiOf(found, 440.0) - midiOf(hertz, 440.0)) * 100, 6.0)
+        }
+    }
+
+    @Test
     fun loudOvertonesDoNotFoolIt() {
         // A string's second and third harmonics louder than its fundamental.
         val found = tracker.analyse(tone(110.0, 0.5, 0.4)).first!!

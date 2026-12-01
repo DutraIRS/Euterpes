@@ -42,7 +42,7 @@ from euterpes.core.exporters import write_musicxml
 from euterpes.core.library import LibraryNode, LibraryPiece, display_name, group_tree, slugify
 from euterpes.core.lilypond import Severity, parse
 from euterpes.core.lilypond.blank import BLANK_SCORE
-from euterpes.core.lilypond.commands import run
+from euterpes.core.lilypond.commands import run, run_between, two_ended
 from euterpes.core.lilypond.note_edits import Clip, EditError
 from euterpes.core.metronome import TapTempo, marking
 from euterpes.core.midifile import write_midi
@@ -61,6 +61,9 @@ SEED_DIR = "library_seed"
 SEED_FORMATS = ("ly", "mid", "pdf")
 """What of each bundled piece goes into a new library. Audio is left out: the phone plays the
 MIDI with the system's own synthesiser instead of rendering a recording."""
+
+SOON = ("scribble",)
+"""Palette commands that do nothing yet; the desktop shows them greyed, the app leaves them out."""
 
 _DIGITS = 3
 
@@ -415,16 +418,24 @@ def _picture_ratio(opened: _Open, written: str) -> float:
 
 
 def palette() -> str:
-    """The desktop's palette: each ribbon tab's captioned groups of symbols, and every key."""
+    """The desktop's palette: each ribbon tab's captioned groups of symbols, and every key.
+
+    ``spans`` lists the commands that need a first and a last note (see :func:`edit_span`).
+    Symbols that do nothing yet are left out.
+    """
     groups = [
         {
             "caption": group.caption,
             "tab": group.tab,
-            "symbols": [[s.command, s.glyph, s.tip] for s in group.symbols],
+            "symbols": [[s.command, s.glyph, s.tip] for s in group if s.command not in SOON],
         }
         for group in GROUPS
     ]
-    return json.dumps({"groups": groups, "keys": [list(key) for key in KEYS]}, ensure_ascii=False)
+    spans = [s.command for group in GROUPS for s in group if two_ended(s.command)]
+    return json.dumps(
+        {"groups": groups, "keys": [list(key) for key in KEYS], "spans": spans},
+        ensure_ascii=False,
+    )
 
 
 def set_text(text: str) -> str:
@@ -456,6 +467,14 @@ def edit(command: str, chosen: str, note: int = 0) -> str:
         chosen=outcome.chosen, message=outcome.message, changed=outcome.text != opened.text
     )
     return json.dumps(shown, ensure_ascii=False)
+
+
+def edit_span(command: str, first: int, last: int) -> str:
+    """Do a command over the run from one note to another, as :func:`edit` does.
+
+    Between two notes of one voice every note is taken, in either order of choosing.
+    """
+    return edit(command, json.dumps(run_between(_current().score, first, last)))
 
 
 # Playback -----------------------------------------------------------------------------------

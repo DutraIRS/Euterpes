@@ -4,6 +4,18 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as
+  the desktop's.
+
+### Fixed
+
+- **Android:** Legato and Emoji work; hairpins, octave signs and repeats with two endings take a
+  first and a last note; the unfinished Scribble tile is gone.
+
 ## [0.9.0] - 2026-12-01
 
 The first public beta, for Windows and Linux.

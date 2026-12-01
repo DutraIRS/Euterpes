@@ -66,7 +66,15 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
 
 ## Later
 
-- **Android:** the desktop's sound engine, soundfonts, practice, file import, and editing by touch.
+- **Android**, catching up with 0.9.0:
+  - [x] The program's version, the tuner's range, and every palette symbol working.
+  - [ ] Editing by touch: lyrics, chords, titles, instruments, bar tools, choosing and dragging
+    notes.
+  - [ ] Library search and adding files; scroll and follow views.
+  - [ ] File import.
+  - [ ] The desktop's sound engine and soundfonts.
+  - [ ] Practice and Composition.
+  - [ ] Translations.
 - **Annotations:** freehand marks and text blocks, placed above, below or between staves.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
 - A metronome game, and method-book exercises offered by the installer.
