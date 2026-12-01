@@ -24,12 +24,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Cadenzas (`\cadenzaOn`) kept on one line.
   - [x] Dynamics inside words.
   - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
-- [ ] **Notation.**
+- [x] **Notation.**
   - [x] Common time and cut time shown as C and ¢ or as numbers.
   - [x] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
     the end of the passage, followed by practice.
   - [x] Two-note tremolos drawn as one, with a tool.
-- [ ] **Writing.**
+- [x] **Writing.**
   - [x] Move notes in time and pitch in one drag, and move blocks.
   - [x] Pedal and trill lines as span tools.
   - [x] A second voice on a staff.
