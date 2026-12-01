@@ -10,6 +10,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 - 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
   MusicXML keeps the choice both ways.
+- Plain eighth notes are beamed together across a whole bar of 3/4 and half a bar of 4/4, as
+  LilyPond beams them.
 
 ## [0.9.0] - 2026-12-01
 

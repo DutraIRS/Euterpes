@@ -40,7 +40,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
     2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins cross notes in about 15 places, most of them in
     the Beethoven, and two flags touch notes in the Rachmaninoff.
-  - [ ] Beam eighth notes in 3/4 as LilyPond does.
+  - [x] Beam eighth notes in 3/4 as LilyPond does.
   - [ ] Space staves from the shapes drawn, in place of the present estimate.
   - [ ] Text spanners such as "poco ritard."; `check` should report whatever is left out.
   - [ ] Turns with their accidentals.
