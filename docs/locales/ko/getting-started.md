@@ -9,7 +9,7 @@ Euterpes는 초기 단계의 데스크톱 소프트웨어입니다. 현재 Pytho
 - 재생을 위한 오디오 출력 장치.
 - LilyPond 2.24 이상은 선택 사항이며 LilyPond 기보 렌더링/미리보기에만 필요합니다. 신뢰할 수 없는 출처의 악보 파일은 주의해서 다루세요. LilyPond 파일에는 실행 가능한 Scheme 표현식이 포함될 수 있습니다.
 
-Linux에서는 Debian이나 Ubuntu에 **Euterpes-Linux-amd64.deb**를 설치하거나(`sudo apt install ./Euterpes-Linux-amd64.deb`), **Euterpes-Linux-x86_64.tar.gz**를 원하는 곳에 풀고 `Euterpes/Euterpes`를 실행합니다. 소리를 내려면 PortAudio(`libportaudio2`)가 필요하며 .deb가 함께 설치합니다. 인쇄 품질의 악보 조판에는 `sudo apt install lilypond`.
+Linux에서는 Debian이나 Ubuntu에 **Euterpes-Linux-amd64.deb**를 설치하거나(`sudo apt install ./Euterpes-Linux-amd64.deb`), **Euterpes-Linux-x86_64.tar.gz**를 원하는 곳에 풀고 `Euterpes/Euterpes`를 실행합니다. Flatpak을 지원하는 시스템에서는 릴리스에서 [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak)을 내려받아 `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`으로 이 로컬 파일을 설치한 뒤 `flatpak run io.github.dutrairs.euterpes`로 실행합니다. Flathub 패키지가 아닙니다. 소리를 내려면 PortAudio(`libportaudio2`)가 필요하며 .deb가 함께 설치합니다. 인쇄 품질의 악보 조판에는 `sudo apt install lilypond`. Flatpak은 홈 폴더를 읽고 오디오 장치를 사용할 수 있습니다.
 
 ## 소스에서 실행
 

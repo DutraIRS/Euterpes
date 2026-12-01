@@ -13,7 +13,7 @@
 1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie. Oder entpacke **Euterpes-Portable.zip** und starte `Euterpes.exe`.
 2. Das Installationsprogramm kann auch ein Desktopsymbol anlegen und `.ly`-Dateien mit Euterpes verknüpfen, sodass ein Doppelklick sie öffnet.
 
-Unter Linux installierst du **Euterpes-Linux-amd64.deb** unter Debian oder Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`) oder entpackst **Euterpes-Linux-x86_64.tar.gz** an einem beliebigen Ort und startest `Euterpes/Euterpes`. Für Ton wird PortAudio (`libportaudio2`) benötigt, das die .deb mitinstalliert; für druckreifen Notensatz `sudo apt install lilypond`.
+Unter Linux installierst du **Euterpes-Linux-amd64.deb** unter Debian oder Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`) oder entpackst **Euterpes-Linux-x86_64.tar.gz** an einem beliebigen Ort und startest `Euterpes/Euterpes`. Auf einem System mit Flatpak lädst du [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak) aus dem Release herunter, installierst die lokale Datei mit `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` und startest sie mit `flatpak run io.github.dutrairs.euterpes`; das ist kein Flathub-Paket. Für Ton wird PortAudio (`libportaudio2`) benötigt, das die .deb mitinstalliert; für druckreifen Notensatz `sudo apt install lilypond`. Das Flatpak kann den Home-Ordner lesen und die Audio-Geräte verwenden.
 
 Euterpes braucht kein Konto und kein Internet.
 

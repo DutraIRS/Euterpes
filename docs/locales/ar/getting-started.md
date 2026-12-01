@@ -9,7 +9,7 @@ Euterpes برنامج مكتبي في مرحلة مبكرة. يعمل حاليا
 - جهاز إخراج صوتي للتشغيل.
 - تثبيت LilyPond 2.24 أو أحدث اختياري، ولا يلزم إلا لتنضيد LilyPond أو معاينته. تعامل بحذر مع ملفات النوتات من مصادر غير موثوقة: فقد تحتوي ملفات LilyPond على تعبيرات Scheme قابلة للتنفيذ.
 
-على Linux، ثبّت **Euterpes-Linux-amd64.deb** على Debian أو Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`)، أو فكّ ضغط **Euterpes-Linux-x86_64.tar.gz** في أي مكان وشغّل `Euterpes/Euterpes`. يحتاج الصوت إلى PortAudio (`libportaudio2`) الذي تثبّته حزمة .deb؛ وللنقش بجودة الطباعة: `sudo apt install lilypond`.
+على Linux، ثبّت **Euterpes-Linux-amd64.deb** على Debian أو Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`)، أو فكّ ضغط **Euterpes-Linux-x86_64.tar.gz** في أي مكان وشغّل `Euterpes/Euterpes`. وعلى نظام يدعم Flatpak، نزّل [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak) من الإصدار، ثم ثبّت هذا الملف المحلي بالأمر `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` وشغّله بالأمر `flatpak run io.github.dutrairs.euterpes`. هذه ليست حزمة من Flathub. يحتاج الصوت إلى PortAudio (`libportaudio2`) الذي تثبّته حزمة .deb؛ وللنقش بجودة الطباعة: `sudo apt install lilypond`. يستطيع Flatpak قراءة المجلد المنزلي واستخدام أجهزة الصوت.
 
 ## التشغيل من المصدر
 

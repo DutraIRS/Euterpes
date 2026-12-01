@@ -7,7 +7,7 @@
 <li>재생을 위한 오디오 출력 장치.</li>
 <li>LilyPond 2.24 이상은 선택 사항이며 LilyPond 기보 렌더링/미리보기에만 필요합니다. 신뢰할 수 없는 출처의 악보 파일은 주의해서 다루세요. LilyPond 파일에는 실행 가능한 Scheme 표현식이 포함될 수 있습니다.</li>
 </ul>
-<p>Linux에서는 Debian이나 Ubuntu에 <strong>Euterpes-Linux-amd64.deb</strong>를 설치하거나(<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>), <strong>Euterpes-Linux-x86_64.tar.gz</strong>를 원하는 곳에 풀고 <code>Euterpes/Euterpes</code>를 실행합니다. 소리를 내려면 PortAudio(<code>libportaudio2</code>)가 필요하며 .deb가 함께 설치합니다. 인쇄 품질의 악보 조판에는 <code>sudo apt install lilypond</code>.</p>
+<p>Linux에서는 Debian이나 Ubuntu에 <strong>Euterpes-Linux-amd64.deb</strong>를 설치하거나(<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>), <strong>Euterpes-Linux-x86_64.tar.gz</strong>를 원하는 곳에 풀고 <code>Euterpes/Euterpes</code>를 실행합니다. Flatpak을 지원하는 시스템에서는 릴리스에서 <a href="https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak"><strong>Euterpes-Linux-x86_64.flatpak</strong></a>을 내려받아 <code>flatpak install --user ./Euterpes-Linux-x86_64.flatpak</code>으로 이 로컬 파일을 설치한 뒤 <code>flatpak run io.github.dutrairs.euterpes</code>로 실행합니다. Flathub 패키지가 아닙니다. 소리를 내려면 PortAudio(<code>libportaudio2</code>)가 필요하며 .deb가 함께 설치합니다. 인쇄 품질의 악보 조판에는 <code>sudo apt install lilypond</code>. Flatpak은 홈 폴더를 읽고 오디오 장치를 사용할 수 있습니다.</p>
 <h2 id="소스에서-실행">소스에서 실행</h2>
 <p>저장소를 체크아웃한 디렉터리에서 환경을 만들고 선언된 요구 사항을 설치합니다.</p>
 <pre><code class="language-powershell">py -3.12 -m venv .venv

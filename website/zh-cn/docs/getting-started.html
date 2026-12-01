@@ -7,7 +7,7 @@
 <li>用于播放的音频输出设备。</li>
 <li>LilyPond 2.24 或更高版本为可选项，仅在需要 LilyPond 排版/预览时使用。请谨慎处理来自不可信来源的乐谱文件：LilyPond 文件可能包含可执行的 Scheme 表达式。</li>
 </ul>
-<p>在 Linux 上,可在 Debian 或 Ubuntu 中安装 <strong>Euterpes-Linux-amd64.deb</strong>(<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>),或将 <strong>Euterpes-Linux-x86_64.tar.gz</strong> 解压到任意位置并运行 <code>Euterpes/Euterpes</code>。声音需要 PortAudio(<code>libportaudio2</code>),.deb 会一并安装;如需印刷品质的刻谱,请运行 <code>sudo apt install lilypond</code>。</p>
+<p>在 Linux 上，可在 Debian 或 Ubuntu 中安装 <strong>Euterpes-Linux-amd64.deb</strong>（<code>sudo apt install ./Euterpes-Linux-amd64.deb</code>），或将 <strong>Euterpes-Linux-x86_64.tar.gz</strong> 解压到任意位置并运行 <code>Euterpes/Euterpes</code>。在支持 Flatpak 的系统中，从发布页面下载 <a href="https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak"><strong>Euterpes-Linux-x86_64.flatpak</strong></a>，用 <code>flatpak install --user ./Euterpes-Linux-x86_64.flatpak</code> 安装这个本地文件，再用 <code>flatpak run io.github.dutrairs.euterpes</code> 启动。这不是 Flathub 软件包。声音需要 PortAudio（<code>libportaudio2</code>），<code>.deb</code> 会一并安装；如需印刷品质的刻谱，请运行 <code>sudo apt install lilypond</code>。Flatpak 可以读取主目录并使用音频设备。</p>
 <h2 id="从源代码运行">从源代码运行</h2>
 <p>在检出的仓库目录中创建环境并安装声明的依赖：</p>
 <pre><code class="language-powershell">py -3.12 -m venv .venv

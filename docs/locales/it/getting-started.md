@@ -13,7 +13,7 @@
 1. Scarica **Euterpes-Setup.exe** dall'[ultima versione](https://github.com/DutraIRS/Euterpes/releases/latest) ed eseguilo. Oppure decomprimi **Euterpes-Portable.zip** ed esegui `Euterpes.exe`.
 2. Il programma di installazione può anche creare un'icona sul desktop e associare i file `.ly` a Euterpes, così un doppio clic li apre.
 
-Su Linux, installa **Euterpes-Linux-amd64.deb** su Debian o Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), oppure decomprimi **Euterpes-Linux-x86_64.tar.gz** dove vuoi ed esegui `Euterpes/Euterpes`. Il suono richiede PortAudio (`libportaudio2`), che il .deb installa; per un'incisione di qualità tipografica, `sudo apt install lilypond`.
+Su Linux, installa **Euterpes-Linux-amd64.deb** su Debian o Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`), oppure decomprimi **Euterpes-Linux-x86_64.tar.gz** dove vuoi ed esegui `Euterpes/Euterpes`. Su un sistema con Flatpak, scarica [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak) dalla release, installa il file locale con `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` e avvialo con `flatpak run io.github.dutrairs.euterpes`; non è un pacchetto Flathub. Il suono richiede PortAudio (`libportaudio2`), che il .deb installa; per un'incisione di qualità tipografica, `sudo apt install lilypond`. Flatpak può leggere la cartella home e usare i dispositivi audio.
 
 Euterpes non richiede account né internet.
 

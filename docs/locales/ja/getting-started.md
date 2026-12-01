@@ -13,7 +13,7 @@
 1. [最新リリース](https://github.com/DutraIRS/Euterpes/releases/latest)から **Euterpes-Setup.exe** をダウンロードして実行します。または **Euterpes-Portable.zip** を展開して `Euterpes.exe` を実行します。
 2. インストーラーでは、デスクトップアイコンの作成や、`.ly` ファイルを Euterpes に関連付けてダブルクリックで開けるようにすることもできます。
 
-Linux では、Debian や Ubuntu に **Euterpes-Linux-amd64.deb** をインストールする (`sudo apt install ./Euterpes-Linux-amd64.deb`) か、**Euterpes-Linux-x86_64.tar.gz** を好きな場所に展開して `Euterpes/Euterpes` を実行します。音の再生には PortAudio (`libportaudio2`) が必要で、.deb が一緒にインストールします。印刷品質の浄書には `sudo apt install lilypond`。
+Linux では、Debian や Ubuntu に **Euterpes-Linux-amd64.deb** をインストールする (`sudo apt install ./Euterpes-Linux-amd64.deb`) か、**Euterpes-Linux-x86_64.tar.gz** を好きな場所に展開して `Euterpes/Euterpes` を実行します。Flatpak 対応システムでは、リリースから [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak) をダウンロードし、ローカルファイルを `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` でインストールして、`flatpak run io.github.dutrairs.euterpes` で起動します。これは Flathub のパッケージではありません。音の再生には PortAudio (`libportaudio2`) が必要で、.deb が一緒にインストールします。印刷品質の浄書には `sudo apt install lilypond`。Flatpak はホームフォルダーを読み取り、音声デバイスを使用できます。
 
 Euterpes にアカウントもインターネットも必要ありません。
 

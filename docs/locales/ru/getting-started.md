@@ -13,7 +13,7 @@
 1. Скачайте **Euterpes-Setup.exe** из [последнего релиза](https://github.com/DutraIRS/Euterpes/releases/latest) и запустите. Или распакуйте **Euterpes-Portable.zip** и запустите `Euterpes.exe`.
 2. Установщик может также создать значок на рабочем столе и связать файлы `.ly` с Euterpes, чтобы они открывались двойным щелчком.
 
-В Linux установите **Euterpes-Linux-amd64.deb** в Debian или Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`) либо распакуйте **Euterpes-Linux-x86_64.tar.gz** в любое место и запустите `Euterpes/Euterpes`. Для звука нужен PortAudio (`libportaudio2`), его устанавливает .deb; для нотной гравировки типографского качества — `sudo apt install lilypond`.
+В Linux установите **Euterpes-Linux-amd64.deb** в Debian или Ubuntu (`sudo apt install ./Euterpes-Linux-amd64.deb`) либо распакуйте **Euterpes-Linux-x86_64.tar.gz** в любое место и запустите `Euterpes/Euterpes`. В системе с Flatpak скачайте [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak) из выпуска, установите этот локальный файл командой `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, затем запускайте `flatpak run io.github.dutrairs.euterpes`. Это не пакет Flathub. Для звука нужен PortAudio (`libportaudio2`), его устанавливает .deb; для нотной гравировки типографского качества — `sudo apt install lilypond`. Flatpak может читать домашнюю папку и использовать звуковые устройства.
 
 Euterpes не требует ни учётной записи, ни интернета.
 
