@@ -950,3 +950,14 @@ def test_engraving_for_a_file_leaves_the_sheets_shown_alone():
     assert mobile._laid is shown
     with pytest.raises(ValueError, match="no such view"):
         mobile.engrave(view="spiral")
+
+
+def test_a_rendering_is_encoded_as_an_mp3(tmp_path):
+    pytest.importorskip("lameenc")
+    sound = tmp_path / "sound.pcm"
+    sound.write_bytes(b"\x00\x10\x00\xf0" * 22050)
+    target = tmp_path / "sound.mp3"
+    assert mobile.encode_mp3(str(sound), str(target), 44100) == ""
+    written = target.read_bytes()
+    assert written[0] == 0xFF and written[1] & 0xE0 == 0xE0, "an MPEG audio frame"
+    assert 0 < len(written) < 100_000

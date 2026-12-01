@@ -67,9 +67,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Export**, the desktop's list, each asking where with Android's file picker: PDF on A4
   sheets with 2 cm margins and page numbers, one tall PNG or SVG picture (the SVG carries the
   music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
-  desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MusicXML and a copy
-  of the LilyPond text. MP3 is listed but says why it cannot be written: Android has no MP3
-  encoder.
+  desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MP3 (the same sound,
+  at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
+  MusicXML and a copy of the LilyPond text.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
   tree, the chosen piece's details with *Open to practice*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
@@ -92,7 +92,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   palette, and the cursor's look (bar, dot, bouncing dot, emoji), as the desktop's. *Record this
   run* keeps the run on the device, with the microphone's sound when that is the input;
   *Recordings…* replays it on the score, lists its mistakes, renames, deletes and exports its
-  sound as WAV. There is no MP3 or video export.
+  sound as WAV or MP3. There is no video export.
 - **Tools:** the Tuner and the Metronome on one page of the rail. Swipe left from the Tuner
   to reach the Metronome, right to come back, or tap their names in the title, which marks the one
   shown. The pendulum's stick and the tuner's wheel take drags that start on them.
@@ -144,7 +144,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 
 Not yet on Android: editing titles on the staff, extracting parts, naming, ordering and
 removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
-exporting a recording as MP3 or video; the desktop's soundfonts (playback uses Android's General
+exporting a recording as video; the desktop's soundfonts (playback uses Android's General
 MIDI synthesiser, and the tuner's tone is the plain one), MP3, import on the Write page and of
 scans and recordings, translations, and a phone on its side laid out for landscape.
 
@@ -156,6 +156,9 @@ The Gradle project lives in `android/`.
   and the Android SDK (API 35). On Windows, for example:
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` then `gradlew assembleDebug`.
 - The app's version is the program's, read from `euterpes/__init__.py`.
+- Chaquopy's `pip` installs LAME (`lameenc`) while building, which downloads its small wheel
+  once, and runs on a Python of the computer's, 3.9 to 3.13. Where the default `python` is
+  another, set `euterpes.buildPython=<path to a python>` in `android/local.properties`.
 - The build copies the repository's `euterpes` package into the app, without `ui/`, the desktop
   adapters and the command line, and the Bravura font and the icon as Android resources.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` puts it on a device or

@@ -70,7 +70,6 @@
     <string name="export_mp3">Export as MP3…</string>
     <string name="export_musicxml">Export as MusicXML…</string>
     <string name="export_lilypond">Save a copy as LilyPond…</string>
-    <string name="mp3_missing">Exporting MP3 needs an encoder, and Android has none for MP3. Export as WAV instead.</string>
     <string name="still_exporting">Still writing the last export: please wait.</string>
     <string name="rendering">Rendering the sound: this can take a few seconds…</string>
     <string name="not_written">The file could not be written</string>
@@ -211,7 +210,6 @@
     <string name="all_right">Every note went right.</string>
     <string name="mistake_line">%1$s  %2$s  %3$s, bar %4$s</string>
     <string name="rename">Rename…</string>
-    <string name="export_audio">Export audio…</string>
     <string name="rename_recording">Rename the recording</string>
     <string name="delete_recording">Delete the recording</string>
     <string name="delete_recording_sure">Delete this recording from this device?</string>

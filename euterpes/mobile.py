@@ -109,6 +109,8 @@ STAFF_SPACE_MM = 1.75
 PAGES, SCROLL, FOLLOW = "pages", "scroll", "follow"
 VIEWS = (PAGES, SCROLL, FOLLOW)
 """The three ways to show a score, as the desktop's."""
+MP3_KBPS = 192
+"""Constant bitrate, as the desktop's: plenty for a synthesised piano."""
 STRIP_RIM = 2.0
 """The room around the music in scroll and follow, in staff spaces."""
 
@@ -1568,6 +1570,26 @@ def export_carry(path: str) -> bool:
     Opening it again then loses nothing. False for a format that cannot carry a copy.
     """
     return carrier.embed_file(Path(path), _current().text)
+
+
+def encode_mp3(source: str, target: str, rate: int) -> str:
+    """Encode raw 16-bit mono samples (the file ``source``) as an MP3 file, with LAME.
+
+    The sound is rendered in Kotlin and passed through files, so no array crosses the bridge.
+    Returns "" when it is written, else why it could not be.
+    """
+    try:
+        import lameenc  # LAME's own Android build, from Chaquopy's index (android/app)
+    except ImportError:
+        return "the MP3 encoder is not in this build"
+    encoder = lameenc.Encoder()
+    encoder.set_bit_rate(MP3_KBPS)
+    encoder.set_in_sample_rate(rate)
+    encoder.set_channels(1)
+    encoder.set_quality(2)
+    sound = Path(source).read_bytes()
+    Path(target).write_bytes(bytes(encoder.encode(sound) + encoder.flush()))
+    return ""
 
 
 def performance_notes() -> str:

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -89,9 +91,21 @@ val bundleResources by tasks.registering(Sync::class) {
 }
 tasks.named("preBuild") { dependsOn(bundleResources) }
 
+// Chaquopy's pip runs on a Python of the computer's, 3.9 to 3.13. Where the default `python`
+// is another, say which in android/local.properties (euterpes.buildPython=...) or with
+// -Peuterpes.buildPython=...
+val localProperties = Properties().apply {
+    rootDir.resolve("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
+}
+val buildPythonPath = (findProperty("euterpes.buildPython") as String?)
+    ?: localProperties.getProperty("euterpes.buildPython")
+
 chaquopy {
     defaultConfig {
         version = "3.12"
+        buildPythonPath?.let { buildPython(it) }
+        // LAME, for MP3 export: Chaquopy's index has it built for Android.
+        pip { install("lameenc==1.7.0") }
         // The bundled resources (seed library, SMuFL metrics, pictures) are read as files.
         extractPackages("euterpes")
     }

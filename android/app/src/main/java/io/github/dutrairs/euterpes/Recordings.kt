@@ -187,13 +187,14 @@ class Recordings(
         }
     }
 
-    /** Ask where, then write the take's sound as WAV. */
-    fun export() {
+    /** Ask where, then write the take's sound as WAV or MP3. */
+    fun export(kind: ExportKind = ExportKind.WAV) {
         val take = chosen ?: return
         val name = take.name.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim()
-        state.writeFile("$name.wav", ExportKind.WAV.mime) {
+        state.writeFile("$name.${kind.suffix}", kind.mime) {
             val json = JSONObject(Core.call("recording_sound", take.folder))
-            withContext(Dispatchers.Default) { Renderer.wav(takeSound(json)) }
+            val samples = withContext(Dispatchers.Default) { takeSound(json) }
+            if (kind == ExportKind.MP3) state.mp3(samples) else withContext(Dispatchers.Default) { Renderer.wav(samples) }
         }
     }
 

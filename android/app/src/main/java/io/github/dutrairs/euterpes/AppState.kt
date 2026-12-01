@@ -643,10 +643,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Ask where, then write the score as PDF, a picture, MIDI, audio, MusicXML or its text. */
     fun export(kind: ExportKind) {
-        if (kind == ExportKind.MP3) {
-            flash(context.getString(R.string.mp3_missing))
-            return
-        }
         if (exporting != null) {
             flash(context.getString(R.string.still_exporting))
             return
@@ -716,7 +712,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
-        if (kind == ExportKind.WAV) flash(context.getString(R.string.rendering))
+        if (kind == ExportKind.WAV || kind == ExportKind.MP3) flash(context.getString(R.string.rendering))
         val written = guarded {
             val bytes = carrying(kind, exportBytes(kind))
             withContext(Dispatchers.IO) {
@@ -757,9 +753,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                         val row = rows.getJSONArray(it)
                         RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
                     }
-                    Renderer.wav(Renderer.render(notes))
-                }
+                    Renderer.render(notes)
+                }.let { if (kind == ExportKind.MP3) mp3(it) else withContext(Dispatchers.Default) { Renderer.wav(it) } }
             }
+        }
+    }
+
+    /** Samples as an MP3 file's bytes: LAME, in the core, through files in the cache. */
+    suspend fun mp3(samples: FloatArray): ByteArray {
+        val raw = File(context.cacheDir, "sound.pcm")
+        val coded = File(context.cacheDir, "sound.mp3")
+        return try {
+            withContext(Dispatchers.IO) { raw.writeBytes(Renderer.pcm(samples)) }
+            val failure = Core.call("encode_mp3", raw.absolutePath, coded.absolutePath, Renderer.RATE)
+            if (failure.isNotEmpty()) error(failure)
+            withContext(Dispatchers.IO) { coded.readBytes() }
+        } finally {
+            raw.delete()
+            coded.delete()
         }
     }
 

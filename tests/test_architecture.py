@@ -38,7 +38,8 @@ MAY_IMPORT_UI = {"app", "__main__", "cli", "cli_tools"}
 # module at the root of the package -> the same kind of rule as a layer's
 MODULE_RULES: dict[str, tuple[set[str], set[str]]] = {
     # The Android app's facade: what Chaquopy can load, never Qt nor the desktop interface.
-    "mobile": ({"core", "dsp", "services", "paths"}, {"numpy"}),
+    # (lameenc is imported where the MP3 is written: Chaquopy has it built for Android.)
+    "mobile": ({"core", "dsp", "services", "paths"}, {"numpy", "lameenc"}),
 }
 
 

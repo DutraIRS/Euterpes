@@ -196,7 +196,8 @@ private fun Replay(state: AppState, recordings: Recordings, modifier: Modifier) 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             PushButton(stringResource(R.string.rename), { renaming = true })
             PushButton(stringResource(R.string.remove), { deleting = true })
-            PushButton(stringResource(R.string.export_audio), recordings::export)
+            PushButton(stringResource(R.string.export_wav), { recordings.export(ExportKind.WAV) })
+            PushButton(stringResource(R.string.export_mp3), { recordings.export(ExportKind.MP3) })
         }
     }
     if (renaming) {
