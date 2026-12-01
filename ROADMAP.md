@@ -19,7 +19,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Turns with their accidentals.
   - [ ] Copyright line, footer and instrument name.
   - [x] Cadenzas (`\cadenzaOn`) kept on one line.
-  - [ ] Dynamics inside words.
+  - [x] Dynamics inside words.
   - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
 - [ ] **Notation.**
   - [x] Common time and cut time shown as C and ¢ or as numbers.

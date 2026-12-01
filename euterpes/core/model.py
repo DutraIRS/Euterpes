@@ -193,6 +193,10 @@ class TextMark:
     italic: bool = False
     bold: bool = False
     boxed: bool = False
+    dynamic: str = ""
+    """A dynamic set in the words, on their line: ``sempre pp``; the event also has it."""
+    dynamic_first: bool = False
+    """Whether that dynamic stands before the words."""
 
 
 @dataclass(frozen=True, slots=True)

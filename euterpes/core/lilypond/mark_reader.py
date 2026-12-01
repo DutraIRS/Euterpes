@@ -142,14 +142,19 @@ class MarkCollector:
     def markup(self, read: _Markup, below: bool) -> None:
         """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
         dynamic, words, italic, bold, boxed = read
+        inline = ""
+        first = False
         if dynamic in DYNAMICS:
             self.louder(dynamic)
+            found = re.search(rf"\b{dynamic}\b", words)
+            first = found is not None and not words[: found.start()].strip()
             rest = re.sub(rf"\b{dynamic}\b", " ", words, count=1)
             words = " ".join(rest.split()).replace("( ", "(").replace(" )", ")")
             if words == "()":
                 words = ""
         if words:
-            self.texts.append(TextMark(words, below, italic, bold, boxed))
+            inline = dynamic if dynamic in DYNAMICS else ""
+            self.texts.append(TextMark(words, below, italic, bold, boxed, inline, first))
 
     def louder(self, name: str) -> None:
         """Read a dynamic, which ends a hairpin begun on the same note."""
