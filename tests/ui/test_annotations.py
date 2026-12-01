@@ -1,0 +1,269 @@
+"""Annotation tools and their rendered exports."""
+
+from __future__ import annotations
+
+import shutil
+from dataclasses import replace
+
+import numpy as np
+import pypdfium2 as pdfium
+import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QColorDialog, QInputDialog, QStyle, QStyleOptionSpinBox, QToolButton
+
+from euterpes.core.annotations import Annotation, positioned
+from euterpes.services.player import Player
+from euterpes.services.session import Session
+from euterpes.ui.annotation_latex import render_latex
+from euterpes.ui.annotation_painter import paint
+from euterpes.ui.main_window import MainWindow
+from euterpes.ui.score_view import load_music_font
+from tests.builders import minuet
+from tests.fakes import FakeClock, RecordingSynth
+
+
+@pytest.fixture
+def window(qt):
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1200, 800)
+    shown.show()
+    qt.processEvents()
+    yield shown
+    shown.close()
+
+
+def _button(window, label):
+    return next(button for button, _glyph in window.ribbon.buttons if button.text() == label)
+
+
+def test_pen_arrows_step_by_a_tenth_and_ten_percent(window, qt):
+    window._toolbar.tabs.setCurrentIndex(0)
+    qt.processEvents()
+    width, opacity = window.ribbon.pen_width, window.ribbon.pen_opacity
+    assert width.value() == pytest.approx(0.2)
+    assert width.decimals() == 1
+    assert window._view._pen_width == pytest.approx(0.2)
+    width.setValue(0.5)
+    opacity.setValue(50)
+    for control, expected in ((width, 0.6), (opacity, 60)):
+        option = QStyleOptionSpinBox()
+        control.initStyleOption(option)
+        up = control.style().subControlRect(
+            QStyle.ComplexControl.CC_SpinBox, option, QStyle.SubControl.SC_SpinBoxUp, control
+        )
+        QTest.mouseClick(control, Qt.MouseButton.LeftButton, pos=up.center())
+        assert control.value() == pytest.approx(expected)
+        down = control.style().subControlRect(
+            QStyle.ComplexControl.CC_SpinBox, option, QStyle.SubControl.SC_SpinBoxDown, control
+        )
+        QTest.mouseClick(control, Qt.MouseButton.LeftButton, pos=down.center())
+        assert control.value() == pytest.approx(expected - (0.1 if control is width else 10))
+
+
+@pytest.mark.parametrize(("chosen", "border"), [("#ffffff", "#000000"), ("#000000", "#ffffff")])
+def test_pen_colour_swatch_has_a_contrasting_border(window, qt, monkeypatch, chosen, border):
+    monkeypatch.setattr(QColorDialog, "getColor", lambda *_args: QColor(chosen))
+    group = next(g for g in window._toolbar.page(0).groups if g.caption.text() == "Annotations")
+    colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
+    QTest.mouseClick(colour, Qt.MouseButton.LeftButton)
+    image = colour.icon().pixmap(16, 16).toImage()
+    assert image.pixelColor(0, 8) == QColor(border)
+    assert image.pixelColor(8, 8) == QColor(chosen)
+
+
+def test_scribble_does_not_fill_the_area_inside_a_stroke(qt):
+    image = QImage(220, 220, QImage.Format.Format_RGB32)
+    image.fill(Qt.GlobalColor.white)
+    painter = QPainter(image)
+    painter.setBrush(QColor("black"))
+    paint(
+        painter,
+        Annotation(0, "ink", ((2, 2), (18, 2), (18, 18), (2, 18), (2, 2))),
+        10,
+        QColor("black"),
+    )
+    painter.end()
+    assert image.pixelColor(100, 100) == QColor("white")
+    assert image.pixelColor(100, 20).value() < 100
+
+
+def test_freehand_button_arms_the_working_annotation_tool(window, qt, monkeypatch, tmp_path):
+    window._toolbar.tabs.setCurrentIndex(0)
+    qt.processEvents()
+    monkeypatch.setattr(QColorDialog, "getColor", lambda *_args: QColor("#e02040"))
+    group = next(g for g in window._toolbar.page(0).groups if g.caption.text() == "Annotations")
+    colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
+    QTest.mouseClick(colour, Qt.MouseButton.LeftButton)
+    window.ribbon.pen_width.setValue(0.8)
+    window.ribbon.pen_opacity.setValue(40)
+    button = _button(window, "Freehand")
+    assert button.isEnabled()
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert window._view._annotation_mode == "ink"
+    assert button.isChecked()
+    QTest.mousePress(window._view, Qt.MouseButton.LeftButton, pos=QPoint(150, 100))
+    QTest.mouseMove(window._view, QPoint(190, 110))
+    QTest.mouseRelease(window._view, Qt.MouseButton.LeftButton, pos=QPoint(190, 110))
+    item = window._session.annotations[0]
+    assert (item.kind, item.colour, item.width, item.opacity) == ("ink", "#e02040", 0.8, 0.4)
+    score = tmp_path / "score.ly"
+    window._session.save(score)
+    loaded = Session()
+    loaded.open(score)
+    assert loaded.annotations == [item]
+    QTest.mouseClick(window._view, Qt.MouseButton.RightButton, pos=QPoint(150, 100))
+    assert not button.isChecked()
+
+
+def test_pen_colour_width_and_opacity_are_rendered(qt):
+    image = QImage(220, 220, QImage.Format.Format_RGB32)
+    image.fill(Qt.GlobalColor.white)
+    painter = QPainter(image)
+    item = Annotation(
+        0, "ink", ((2, 10), (18, 10)), colour="#ff0000", width=1.0, opacity=0.5
+    )
+    paint(painter, item, 10, QColor("black"))
+    painter.end()
+    centre = image.pixelColor(100, 100)
+    assert centre.red() == 255 and 120 <= centre.green() <= 135
+    assert image.pixelColor(100, 96).green() < 150
+    assert image.pixelColor(100, 92) == QColor("white")
+
+
+def test_a_pen_click_makes_a_selectable_dot(window):
+    view = window._view
+    window.arm_annotation("ink")
+    point = QPoint(200, 150)
+    QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=point)
+    assert len(window._session.annotations[0].points) == 1
+    window.arm_annotation("select")
+    assert view._annotation_at(point) == 0
+
+
+def test_scribble_and_multiline_text_can_be_placed_moved_and_deleted(window, qt, monkeypatch):
+    view = window._view
+    window._toolbar.tabs.setCurrentIndex(0)
+    qt.processEvents()
+    QTest.mouseClick(_button(window, "Freehand"), Qt.MouseButton.LeftButton)
+    start = QPoint(150, 100)
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=start)
+    QTest.mouseMove(view, start + QPoint(40, 10))
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=start + QPoint(40, 10))
+    assert len(window._session.annotations) == 1
+    assert window._session.annotations[0].kind == "ink"
+
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", lambda *_args: ("first\nsecond", True))
+    QTest.mouseClick(_button(window, "Text block"), Qt.MouseButton.LeftButton)
+    QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=QPoint(240, 100))
+    assert window._session.annotations[1].text == "first\nsecond"
+    assert window._session.dirty
+
+    QTest.mouseClick(_button(window, "Move annot."), Qt.MouseButton.LeftButton)
+    original = window._session.annotations[0].points[0]
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=QPoint(170, 105))
+    QTest.mouseMove(view, QPoint(190, 125))
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=QPoint(190, 125))
+    assert window._session.annotations[0].points[0][0] > original[0]
+    QTest.keyClick(view, Qt.Key.Key_Delete)
+    assert [item.kind for item in window._session.annotations] == ["text"]
+    QTest.mouseClick(view, Qt.MouseButton.RightButton, pos=QPoint(100, 100))
+    assert view._annotation_mode is None
+
+
+@pytest.mark.skipif(shutil.which("pdflatex") is None, reason="pdflatex not installed")
+def test_latex_block_renders_and_is_saved(window, monkeypatch, tmp_path):
+    text = r"Hello \textbf{bold} and $x^2$"
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", lambda *_args: (text, True))
+    window.arm_annotation("latex")
+    QTest.mouseClick(window._view, Qt.MouseButton.LeftButton, pos=QPoint(200, 100))
+    item = window._session.annotations[0]
+    assert item.kind == "latex" and item.text == text and item.image
+    path = tmp_path / "score.ly"
+    window._session.save(path)
+    loaded = Session()
+    loaded.open(path)
+    assert loaded.annotations == [item]
+    original_which = shutil.which
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    window.files.exports.write("svg", tmp_path / "latex.svg")
+    assert "<image" in (tmp_path / "latex.svg").read_text(encoding="utf-8")
+    monkeypatch.setattr(shutil, "which", original_which)
+    with pytest.raises(ValueError, match="LaTeX could not render"):
+        render_latex(r"\unknowncommand")
+    window.arm_annotation("ink")
+    QTest.mousePress(window._view, Qt.MouseButton.LeftButton, pos=QPoint(200, 160))
+    QTest.mouseMove(window._view, QPoint(240, 150))
+    QTest.mouseMove(window._view, QPoint(280, 160))
+    QTest.mouseRelease(window._view, Qt.MouseButton.LeftButton, pos=QPoint(280, 160))
+    monkeypatch.setattr(QInputDialog, "getMultiLineText", lambda *_args: ("Practice slowly", True))
+    window.arm_annotation("text")
+    QTest.mouseClick(window._view, Qt.MouseButton.LeftButton, pos=QPoint(200, 200))
+    window.files.exports.write("png", tmp_path / "annotation-demo.png")
+    assert len(window._session.annotations) == 3
+
+
+def test_visual_exports_include_annotations(window, qt, tmp_path):
+    view = window._view
+    view.set_annotations(
+        [
+            Annotation(0, "ink", ((10, 4), (20, 4)), colour="#ff0000", width=0.6, opacity=0.5),
+            Annotation(1, "text", ((10, 6),), "annotated"),
+        ]
+    )
+    window._session.annotations = list(view._annotations)
+    qt.processEvents()
+    current = window.files.exported()
+    for kind in ("png", "jpg", "svg", "pdf"):
+        path = tmp_path / f"annotated.{kind}"
+        plain = tmp_path / f"plain.{kind}"
+        window.files.exports.write(kind, path, current)
+        window.files.exports.write(kind, plain, replace(current, annotations=()))
+        assert path.stat().st_size > 0
+        if kind in ("png", "jpg"):
+            annotated = QImage(str(path)).convertToFormat(QImage.Format.Format_RGB32)
+            unannotated = QImage(str(plain)).convertToFormat(QImage.Format.Format_RGB32)
+            assert annotated.size() == unannotated.size()
+            assert bytes(annotated.bits()) != bytes(unannotated.bits())
+        if kind == "pdf":
+            with pdfium.PdfDocument(path) as annotated, pdfium.PdfDocument(plain) as unannotated:
+                first = annotated[0].render(scale=0.5).to_numpy().copy()
+                second = unannotated[0].render(scale=0.5).to_numpy().copy()
+                assert np.count_nonzero(first != second) > 50
+                assert np.count_nonzero(first.max(axis=2) - first.min(axis=2) > 40) > 10
+    svg = (tmp_path / "annotated.svg").read_text(encoding="utf-8")
+    assert "annotated" in svg
+    image = QImage(str(tmp_path / "annotated.png"))
+    assert not image.isNull()
+    pixels = [image.pixelColor(x, 80).green() for x in range(220, 380)]
+    assert np.mean(pixels) < 200
+    colour = image.pixelColor(300, 80)
+    assert colour.red() >= 250 and 120 <= colour.green() <= 135
+
+
+def test_annotation_follows_its_anchor_when_the_layout_changes(window, qt):
+    view = window._view
+    view.add_text_annotation((15, 15), "here")
+    item = window._session.annotations[0]
+    assert item.anchor is not None
+    old_box = view.layout.boxes[item.anchor]
+    old = positioned(item, view.layout).points[0]
+    window.resize(800, 700)
+    qt.processEvents()
+    new_box = view.layout.boxes[item.anchor]
+    new = positioned(item, view.layout).points[0]
+    assert new[0] - old[0] == pytest.approx(
+        (new_box.left + new_box.right - old_box.left - old_box.right) / 2
+    )
+    assert new[1] - old[1] == pytest.approx(
+        (new_box.top + new_box.bottom - old_box.top - old_box.bottom) / 2
+    )
+
+
+def test_missing_latex_is_reported(monkeypatch):
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    with pytest.raises(ValueError, match="pdflatex"):
+        render_latex("text")

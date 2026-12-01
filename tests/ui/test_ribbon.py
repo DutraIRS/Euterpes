@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from euterpes import settings
+from euterpes import i18n, settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
 from euterpes.ui.main_window import MainWindow
@@ -49,6 +49,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Note",
         "Rests",
         "Accidentals",
+        "Annotations",
         "Clipboard",
         "Words",
     ]
@@ -60,7 +61,6 @@ def test_the_tabs_hold_their_captioned_groups(window):
         "Strings and winds",
         "Fingering",
         "Octave",
-        "Annotations",
         "Expression",
         "Tempo",
         "Repeats",
@@ -91,11 +91,71 @@ def test_every_symbol_sits_in_its_group_on_its_tab(window):
     ribbon = window._toolbar
     tabs = {"write": 0, "marks": 1, "score": 2}
     for group, buttons in window._palette.groups:
-        page = ribbon.page(tabs[group.tab])
-        assert len(buttons) == len(group.symbols)
+        tab = "write" if any(symbol.command == "scribble" for symbol in group) else group.tab
+        page = ribbon.page(tabs[tab])
+        assert len(buttons) == sum(symbol.command != "scribble" for symbol in group)
         for button in buttons:
             assert page.isAncestorOf(button), f"{button.symbol.command} is not on its tab"
-    assert sum(len(group.symbols) for group in GROUPS) == len(window._palette._buttons)
+    assert sum(
+        symbol.command != "scribble" for group in GROUPS for symbol in group
+    ) == len(window._palette._buttons)
+
+
+def _assert_mouse_and_bar_tools_fit(window):
+    groups = window._toolbar.page(0).groups[:2]
+    buttons = [button for group in groups for button in group.findChildren(QToolButton)]
+    assert len(buttons) == 6
+    assert len({(button.width(), button.height()) for button in buttons}) == 1
+    assert all(button.width() >= button.sizeHint().width() for button in buttons)
+    assert all(button.height() >= button.sizeHint().height() for button in buttons)
+
+
+def test_mouse_and_bar_tools_have_the_same_size(window):
+    _assert_mouse_and_bar_tools_fit(window)
+
+
+def test_mouse_and_bar_tools_fit_in_portuguese(qt, monkeypatch):
+    monkeypatch.setattr(i18n, "_catalogue", i18n._catalogue.copy())
+    monkeypatch.setattr(i18n, "_language", i18n.language())
+    i18n.load("pt_BR")
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1280, 800)
+    shown.show()
+    qt.processEvents()
+    _assert_mouse_and_bar_tools_fit(shown)
+    shown.close()
+
+
+def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
+    group = window._toolbar.page(0).groups[5]
+    assert group.caption.text() == "Annotations"
+    symbols = [button for button in window._palette._buttons if group.isAncestorOf(button)]
+    assert all(button.symbol.command != "scribble" for button in symbols)
+    qt.processEvents()
+    buttons = []
+    for label in ("Freehand", "Text block", "LaTeX block", "Move annot."):
+        button = next(button for button, _glyph in window.ribbon.buttons if button.text() == label)
+        buttons.append(button)
+        assert group.isAncestorOf(button)
+        assert button.height() == symbols[0].height()
+    assert len({button.width() for button in buttons}) == 1
+    assert all(button.width() >= button.sizeHint().width() for button in buttons)
+    assert group.isAncestorOf(window.ribbon.pen_width)
+    assert group.isAncestorOf(window.ribbon.pen_opacity)
+    colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
+    assert colour.x() == window.ribbon.pen_width.x() == window.ribbon.pen_opacity.x()
+    assert colour.y() < window.ribbon.pen_width.y() < window.ribbon.pen_opacity.y()
+    assert colour.width() == window.ribbon.pen_width.width() == window.ribbon.pen_opacity.width()
+    controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
+    assert colour.width() == max(control.sizeHint().width() for control in controls)
+    needed = colour.width()
+    group.setMinimumWidth(group.width() + 120)
+    qt.processEvents()
+    assert all(control.width() == needed for control in controls)
+    assert window.ribbon.pen_width.height() == symbols[0].height()
+    assert window.ribbon.pen_opacity.height() == symbols[0].height()
 
 
 def test_export_is_in_reach_on_every_tab(window, monkeypatch):

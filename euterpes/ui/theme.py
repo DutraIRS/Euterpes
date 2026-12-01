@@ -478,13 +478,13 @@ def customised(theme: Theme, colours: Mapping[str, str]) -> Theme:
             accent=accent,
             accent_hover=_mix(accent, theme.window, 0.85),
             accent_subtle=_mix(accent, theme.window, 0.2),
-            on_accent=_readable_on(accent),
+            on_accent=readable_on(accent),
         )
     if "link" in chosen:
         theme = replace(theme, link=chosen["link"])
     if "highlight" in chosen:
         theme = replace(
-            theme, highlight=chosen["highlight"], on_highlight=_readable_on(chosen["highlight"])
+            theme, highlight=chosen["highlight"], on_highlight=readable_on(chosen["highlight"])
         )
     if "text" in chosen:
         text = chosen["text"]
@@ -518,7 +518,7 @@ def luminance(colour: str) -> float:
     return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
 
 
-def _readable_on(colour: str) -> str:
+def readable_on(colour: str) -> str:
     """Black or white, whichever stands out more on ``colour``."""
     light = luminance(colour)
     return "#000000" if (light + 0.05) / 0.05 >= 1.05 / (light + 0.05) else "#ffffff"

@@ -187,7 +187,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura
             Symbol("text", "T", N_("Text or emoji above the note")),
             Symbol("emoji", "☺", N_("Emoji above the note…")),
-            Symbol("scribble", "✏", N_("Scribble freehand on the score (coming soon)")),
+            Symbol("scribble", "✏", N_("Scribble freehand on the score")),
         ),
     ),
     SymbolGroup(

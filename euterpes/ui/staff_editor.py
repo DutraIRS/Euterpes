@@ -195,6 +195,7 @@ class StaffEditor(QObject):
         tool ever looks at the selection (ADR 9 §3 amended). Selection commands and one-shot
         actions (repeats, clipboard) go on acting on the selection.
         """
+        self._view.set_annotation_mode(None)
         if command == "view":
             if self.state is not ScoreState.READ:
                 self.toggle_edit_state()  # to Read, which stops the armed tool (ADR 9 §3)

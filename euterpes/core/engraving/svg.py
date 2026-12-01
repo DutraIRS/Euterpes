@@ -9,9 +9,11 @@ put inside the file. Black on white, as printed pages are.
 from __future__ import annotations
 
 import base64
-from collections.abc import Callable, Iterable
+import struct
+from collections.abc import Callable, Iterable, Sequence
 from xml.sax.saxutils import escape, quoteattr
 
+from euterpes.core.annotations import Annotation, extent, positioned
 from euterpes.core.engraving.layout import Layout
 from euterpes.core.engraving.metrics import codepoint
 from euterpes.core.engraving.primitives import (
@@ -46,24 +48,68 @@ def write_svg(
     picture: PictureFile | None = None,
     title: str = "",
     zoom: float = ZOOM,
+    annotations: Sequence[Annotation] = (),
+    text_width: Callable[[str, float], float] | None = None,
 ) -> str:
     """The whole layout, its header and every line, as the text of one SVG file."""
     items = [*layout.header, *(item for system in layout.systems for item in system.items)]
-    width, height = _n(layout.width * zoom), _n(layout.height * zoom)
+    left, top, right, bottom = extent(annotations, layout, text_width)
+    width, height = _n((right - left) * zoom), _n((bottom - top) * zoom)
     found = _picture_files(items, picture)
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
-        f'width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        f'width="{width}" height="{height}" '
+        f'viewBox="{_n(left * zoom)} {_n(top * zoom)} {width} {height}">',
     ]
     if title:
         parts.append(f"<title>{escape(title)}</title>")
     parts.append(_definitions(items, outline))
-    parts.append(f'<rect width="{width}" height="{height}" fill="#fff"/>')
+    parts.append(
+        f'<rect x="{_n(left * zoom)}" y="{_n(top * zoom)}" '
+        f'width="{width}" height="{height}" fill="#fff"/>'
+    )
     parts.append('<g fill="#000">')
     parts.extend(filter(None, (_element(item, zoom, found) for item in items)))
+    parts.extend(_annotation(positioned(item, layout), zoom) for item in annotations)
     parts.append("</g>\n</svg>\n")
     return "\n".join(parts)
+
+
+def _annotation(item: Annotation, zoom: float) -> str:
+    x, y = item.points[0]
+    if item.kind == "ink":
+        colour = item.colour or "#000000"
+        attributes = (
+            f'stroke="{colour}" stroke-opacity="{_n(item.opacity)}" '
+            f'stroke-width="{_n(item.width * zoom)}" stroke-linecap="round" stroke-linejoin="round"'
+        )
+        if len(item.points) == 1:
+            return (
+                f'<circle cx="{_n(x * zoom)}" cy="{_n(y * zoom)}" '
+                f'r="{_n(item.width * zoom / 2)}" fill="{colour}" '
+                f'fill-opacity="{_n(item.opacity)}"/>'
+            )
+        points = " ".join(f"{_n(px * zoom)},{_n(py * zoom)}" for px, py in item.points)
+        return f'<polyline points="{points}" fill="none" {attributes}/>'
+    if item.kind == "text":
+        lines = [
+            f'<tspan x="{_n(x * zoom)}" '
+            f'dy="{_n(zoom * (1.5 if i == 0 else 2.0))}">{escape(line)}</tspan>'
+            for i, line in enumerate(item.text.split("\n"))
+        ]
+        return (
+            f'<text x="{_n(x * zoom)}" y="{_n(y * zoom)}" font-family="serif" '
+            f'font-size="{_n(1.5 * zoom)}" xml:space="preserve">{"".join(lines)}</text>'
+        )
+    data = base64.b64decode(item.image, validate=True)
+    width, height = struct.unpack(">II", data[16:24])
+    address = f"data:image/png;base64,{item.image}"
+    return (
+        f'<image x="{_n(x * zoom)}" y="{_n(y * zoom)}" '
+        f'width="{_n(width * zoom * 1.5 / 20)}" height="{_n(height * zoom * 1.5 / 20)}" '
+        f'href="{address}" xlink:href="{address}"/>'
+    )
 
 
 def _picture_files(

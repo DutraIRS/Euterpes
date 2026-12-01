@@ -6,14 +6,34 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QByteArray, QMimeData, QPoint, QSize, Qt
-from PySide6.QtGui import QAction, QDrag, QKeySequence, QMouseEvent
-from PySide6.QtWidgets import QApplication, QButtonGroup, QLabel, QMenu, QToolButton, QWidget
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QDrag,
+    QIcon,
+    QKeySequence,
+    QMouseEvent,
+    QPainter,
+    QPixmap,
+)
+from PySide6.QtWidgets import (
+    QApplication,
+    QButtonGroup,
+    QColorDialog,
+    QDoubleSpinBox,
+    QLabel,
+    QMenu,
+    QSpinBox,
+    QToolButton,
+    QWidget,
+)
 
 from euterpes.i18n import _
 from euterpes.ui import icons
 from euterpes.ui.editor import LilyPondEditor
-from euterpes.ui.ribbon import FINE_ICON, Ribbon, RibbonPage
+from euterpes.ui.ribbon import FINE_ICON, Ribbon, RibbonGroup, RibbonPage
 from euterpes.ui.score_view import SYMBOL_MIME
+from euterpes.ui.theme import readable_on
 from euterpes.ui.window_parts import Parts
 
 if TYPE_CHECKING:
@@ -213,6 +233,14 @@ class WindowRibbon:
         )
         bar_tools = [palette.tool_buttons[tool_id] for tool_id in ("bar one", "bar all")]
         palette.bar_group.add_stack([*bar_tools, actions], icon=FINE_ICON)
+        mouse_tools = [palette.tool_buttons[tool_id] for tool_id in ("view", "edit", "move")]
+        tools = [*mouse_tools, *bar_tools, actions]
+        size = QSize(
+            max(button.sizeHint().width() for button in tools),
+            max(button.sizeHint().height() for button in tools),
+        )
+        for button in tools:
+            button.setFixedSize(size)
         clipboard = pages["write"].add_group(_("Clipboard"))
         (paste,) = self._commands(
             ("paste", _("Paste"), "paste", _("Paste after the selected note (Ctrl+V)"))
@@ -258,6 +286,114 @@ class WindowRibbon:
                 _("Change the title, the subtitle and the composer (or double-click them)"),
             )
         )
+        annotations = palette.annotation_group
+        annotation_buttons = [
+            (
+                "ink",
+                self._tool(
+                    "pencil",
+                    _("Freehand"),
+                    lambda: window.arm_annotation("ink"),
+                    _("Draw a freehand annotation above, below or between staves"),
+                ),
+            ),
+            (
+                "text",
+                self._tool(
+                    "write",
+                    _("Text block"),
+                    lambda: window.arm_annotation("text"),
+                    _("Place a text annotation above, below or between staves"),
+                ),
+            ),
+            (
+                "latex",
+                self._tool(
+                    "write",
+                    _("LaTeX block"),
+                    lambda: window.arm_annotation("latex"),
+                    _("Place a LaTeX text block; requires pdflatex"),
+                ),
+            ),
+            (
+                "select",
+                self._tool(
+                    "hand",
+                    _("Move annot."),
+                    lambda: window.arm_annotation("select"),
+                    _("Select, move or delete annotations"),
+                ),
+            ),
+        ]
+        symbol_height = max(button.sizeHint().height() for button in palette.annotation_buttons)
+        for _mode, button in annotation_buttons:
+            button.setCheckable(True)
+            button.setFixedHeight(symbol_height)
+
+        def show_annotation_mode(mode: str | None) -> None:
+            for key, button in annotation_buttons:
+                button.setChecked(mode == key)
+
+        self._parts.view.annotation_mode_changed.connect(show_annotation_mode)
+        annotations.add_rows([button for _mode, button in annotation_buttons])
+        width = max(button.sizeHint().width() for _mode, button in annotation_buttons)
+        for _mode, button in annotation_buttons:
+            button.setFixedWidth(width)
+            if _mode == "select":
+                button.setAccessibleName(_("Select, move or delete annotations"))
+        self._pen_controls(annotations, symbol_height)
+
+    def _pen_controls(self, group: RibbonGroup, height: int) -> None:
+        """Add the freehand pen's colour, thickness and opacity controls."""
+        self.pen_colour = QColor("#202020")
+        colour_button = QToolButton()
+        colour_button.setText(_("Pen colour"))
+        colour_button.setAccessibleName(_("Pen colour"))
+        colour_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.pen_width = QDoubleSpinBox()
+        self.pen_width.setDecimals(1)
+        self.pen_width.setRange(0.1, 4.0)
+        self.pen_width.setSingleStep(0.10)
+        self.pen_width.setValue(0.2)
+        self.pen_width.setPrefix(_("Width "))
+        self.pen_width.setToolTip(_("Pen width in staff spaces"))
+        self.pen_opacity = QSpinBox()
+        self.pen_opacity.setRange(1, 100)
+        self.pen_opacity.setSingleStep(10)
+        self.pen_opacity.setValue(100)
+        self.pen_opacity.setPrefix(_("Opacity "))
+        self.pen_opacity.setSuffix("%")
+        self.pen_opacity.setToolTip(_("Pen opacity"))
+        controls = (colour_button, self.pen_width, self.pen_opacity)
+        for control in controls:
+            control.setFixedHeight(height)
+
+        def update_pen() -> None:
+            swatch = QPixmap(16, 16)
+            swatch.fill(self.pen_colour)
+            painter = QPainter(swatch)
+            painter.setPen(QColor(readable_on(self.pen_colour.name())))
+            painter.drawRect(0, 0, swatch.width() - 1, swatch.height() - 1)
+            painter.end()
+            colour_button.setIcon(QIcon(swatch))
+            self._parts.view.set_annotation_pen(
+                self.pen_colour.name(), self.pen_width.value(), self.pen_opacity.value() / 100
+            )
+
+        def choose_colour() -> None:
+            chosen = QColorDialog.getColor(self.pen_colour, self._window, _("Pen colour"))
+            if chosen.isValid():
+                self.pen_colour = chosen
+                update_pen()
+
+        colour_button.clicked.connect(choose_colour)
+        self.pen_width.valueChanged.connect(update_pen)
+        self.pen_opacity.valueChanged.connect(update_pen)
+        group.add_rows(controls)
+        update_pen()
+        width = max(control.sizeHint().width() for control in controls)
+        for control in controls:
+            control.setFixedWidth(width)
 
     def _fill_bar_menu(self, menu: QMenu) -> None:
         """What can be done to the chosen bar, with the key for each."""

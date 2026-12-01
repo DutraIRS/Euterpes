@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from euterpes.core.annotations import Annotation, read_annotations, write_annotations
 from euterpes.core.files import write_safely
 from euterpes.core.lilypond import Document, parse
 
@@ -19,6 +20,8 @@ class Session:
         self.path = path
         self.title = ""
         """What an unsaved score is called, such as the library piece it was opened from."""
+        self.annotations: list[Annotation] = []
+        self._saved_annotations: list[Annotation] = []
 
     @property
     def document(self) -> Document:
@@ -33,7 +36,7 @@ class Session:
     @property
     def dirty(self) -> bool:
         """Whether the text differs from what was last opened or saved."""
-        return self.text != self._saved
+        return self.text != self._saved or self.annotations != self._saved_annotations
 
     @property
     def name(self) -> str:
@@ -54,6 +57,8 @@ class Session:
         self.title = title
         self._saved = text
         self._document = parse(text)
+        self.annotations = []
+        self._saved_annotations = []
         return self._document
 
     def open(self, path: Path) -> Document:
@@ -64,10 +69,13 @@ class Session:
             UnicodeDecodeError: If it is not UTF-8 text.
         """
         text = path.read_text(encoding="utf-8")
+        annotations = read_annotations(path)
         self.path = path
         self.title = ""
         self._saved = text
         self._document = parse(text)
+        self.annotations = annotations
+        self._saved_annotations = list(annotations)
         return self._document
 
     def save(self, path: Path | None = None) -> Path:
@@ -81,6 +89,8 @@ class Session:
         if target is None:
             raise ValueError("a new score needs a file name to be saved")
         write_safely(target, self.text)
+        write_annotations(target, self.annotations)
         self.path = target
         self._saved = self.text
+        self._saved_annotations = list(self.annotations)
         return target

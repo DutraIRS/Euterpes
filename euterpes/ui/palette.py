@@ -59,9 +59,6 @@ if TYPE_CHECKING:
 ICON_PIXELS = 26
 """The size of a symbol's button icon, in pixels at 100 % scaling."""
 
-COMING_SOON = ("scribble",)
-"""Commands whose buttons show, greyed, until what they promise are written."""
-
 BAR_AND_MOVE = ("move", "bar one", "bar all")
 """The mouse tools that arm from the Mouse group: Move, and Bars on one staff or every staff."""
 
@@ -298,7 +295,8 @@ class Palette(QObject):
             tools.addButton(button)
             self.tool_buttons[tool_id] = button
         self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
-            (group, [self._button(symbol) for symbol in group]) for group in GROUPS
+            (group, [self._button(symbol) for symbol in group if symbol.command != "scribble"])
+            for group in GROUPS
         ]
         """Each group of symbols with its buttons."""
         self._emoji_picker: SymbolPicker | None = None
@@ -312,13 +310,21 @@ class Palette(QObject):
             self.tool_buttons[tool_id].setIconSize(QSize(36, ICON_PIXELS))  # a wider drawing
         self.bar_group = pages["write"].add_group(_("Bars"))
         """The Bars group; the window fills it, adding what can be done to a chosen bar."""
+        annotations = next(
+            (group, buttons)
+            for group, buttons in self.groups
+            if any(symbol.command == "scribble" for symbol in group)
+        )
         for group, buttons in self.groups:
-            pages[group.tab].add_group(_(group.caption)).add_rows(buttons)
+            if group is not annotations[0]:
+                pages[group.tab].add_group(_(group.caption)).add_rows(buttons)
+        self.annotation_group = pages["write"].add_group(_(annotations[0].caption))
+        self.annotation_buttons = annotations[1]
+        self.annotation_group.add_rows(self.annotation_buttons)
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)
         button.music_font = self._music_font
-        button.setEnabled(symbol.command not in COMING_SOON)
         if symbol.command.startswith("value "):
             button.setCheckable(True)
             self._values.addButton(button, int(symbol.command.split()[1]))
