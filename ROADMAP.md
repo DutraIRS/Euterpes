@@ -68,11 +68,11 @@ features wait for 1.0.
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
      each in under a minute (the Rachmaninoff, 7 pages, may take longer), the right parts and
      titles, at least 95 % of the notes right.
-6. **Linux.** Ship the `.deb` and `.tar.gz` that CI already builds. No manual checks (decided
+6. ~~**Linux.** Ship the `.deb` and `.tar.gz` that CI already builds. No manual checks (decided
    2026-11-30): the scripted ones in PLATFORM_CHECKS.md are what is checked, and what only a
-   person can see or hear is left to the beta testers.
-   - ~~Scripted checks on GNOME and KDE.~~
-   - ~~XFCE: no scripted results yet.~~
+   person can see or hear is left to the beta testers.~~ Scripted checks done on GNOME, KDE and
+   XFCE. GitHub's build passes the tests and the packaged self-test, installs the `.deb`, and
+   makes the `.deb`, `.tar.gz` and AppImage (2026-12-01). Publishing them is part of item 8.
 7. ~~**Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
    needless repaints.~~
 8. **Release.**
