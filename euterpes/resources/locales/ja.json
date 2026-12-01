@@ -747,6 +747,7 @@
  "Pedal held from the first note to the last": "最初の音から最後の音までペダル",
  "Trill line from the first note to the last": "最初の音から最後の音までトリル線",
  "A line needs two notes": "線には音が2つ必要です",
+ "\\scaleDurations needs a fraction such as 2/3": "\\scaleDurationsには2/3のような分数が必要です",
  "Right hand": "右手",
  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "右クリックして、カテゴリと部分を変更したり、削除したり、それらをドラッグして移動します。 Euterpes 以外のフォルダーに作られた変更もここに表示されます。",
  "Ritardando: slowing down": "リターダンド:減速",

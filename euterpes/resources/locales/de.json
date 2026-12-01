@@ -745,6 +745,7 @@
  "Pedal held from the first note to the last": "Pedal von der ersten bis zur letzten Note",
  "Trill line from the first note to the last": "Trillerlinie von der ersten bis zur letzten Note",
  "A line needs two notes": "Eine Linie braucht zwei Noten",
+ "\\scaleDurations needs a fraction such as 2/3": "\\scaleDurations benötigt einen Bruch wie 2/3",
  "Right hand": "Rechte Hand",
  "Right-click to make, rename or remove categories and pieces; drag them to move them. Changes made to the folders outside Euterpes show here too.": "Mit Rechtsklick Kategorien und Stücke erstellen, umbenennen oder entfernen; zum Verschieben ziehen. Auch außerhalb von Euterpes vorgenommene Ordneränderungen werden hier angezeigt.",
  "Ritardando: slowing down": "Ritardando: langsamer werden",

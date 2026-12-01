@@ -515,8 +515,8 @@ class _Interpreter:
             self._next_tuplet,
             node.numerator,
             node.denominator,
-            once.get("number", home.tuplet_number),
-            once.get("bracket", home.tuplet_bracket),
+            not node.hidden and once.get("number", home.tuplet_number),
+            False if node.hidden else once.get("bracket", home.tuplet_bracket),
         )
         self._next_tuplet += 1
         scale = where.scale * tuplet.ratio

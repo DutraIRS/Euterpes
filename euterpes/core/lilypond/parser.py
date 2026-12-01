@@ -80,6 +80,9 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
+SCHEME_PAIR = re.compile(r"\(\s*(\d+)\s+\.\s+(\d+)\s*\)")
+"""A fraction written as a Scheme pair, ``#'(4 . 5)``."""
+
 IMAGE_FIELD = "image:"
 r"""The header key that holds a header field's picture: ``image:dedication`` for a dedication
 written ``\markup \image #Y #16 "file.png"``. Its value is ``axis size file``."""
@@ -876,6 +879,25 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             return body
         return TupletNode(self._end(start), fraction[1], fraction[0], body)
 
+    def _scale_durations(self) -> Node | None:
+        r"""``\scaleDurations #'(4 . 5)`` or ``4/5``: a tuplet that is not marked as one."""
+        start = self._take().start
+        token = self._accept(TokenKind.SCHEME)
+        if token is None:
+            fraction = self._fraction()
+        else:
+            pair = SCHEME_PAIR.search(token.text)
+            fraction = (int(pair[1]), int(pair[2])) if pair else None
+        body = self._body()
+        if fraction is None or 0 in fraction:
+            self._report(
+                Severity.ERROR,
+                N_("\\scaleDurations needs a fraction such as 2/3"),
+                self._end(start),
+            )
+            return body
+        return TupletNode(self._end(start), fraction[1], fraction[0], body, hidden=True)
+
     def _grace(self, slashed: bool = False, slurred: bool = False) -> Node | None:
         start = self._take().start
         body = self._body()
@@ -1012,6 +1034,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "alternative": _Parser._alternative,
     "tuplet": _Parser._tuplet,
     "times": _Parser._times,
+    "scaleDurations": _Parser._scale_durations,
     "afterGrace": _Parser._after_grace,
     "time": _Parser._time,
     "key": _Parser._key,

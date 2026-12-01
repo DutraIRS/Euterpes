@@ -286,17 +286,19 @@ class RepeatNode(Node):
 
 @dataclass(frozen=True, slots=True)
 class TupletNode(Node):
-    r"""``\tuplet 3/2 { ... }`` or ``\times 2/3 { ... }``.
+    r"""``\tuplet 3/2 { ... }``, ``\times 2/3 { ... }`` or ``\scaleDurations 2/3 { ... }``.
 
     Attributes:
         numerator: The number printed: 3 for a triplet.
         denominator: How many notes of the same value the group replaces: 2 for a triplet.
         body: The music inside.
+        hidden: Whether only the lengths change, with no number or bracket printed.
     """
 
     numerator: int
     denominator: int
     body: Node | None
+    hidden: bool = False
 
 
 @dataclass(frozen=True, slots=True)
