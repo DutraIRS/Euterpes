@@ -13,14 +13,19 @@ def tone(frequency, seconds=0.5, shape="sine", level=0.5):
     t = np.arange(int(RATE * seconds)) / RATE
     if shape == "sine":
         return level * np.sin(2 * np.pi * frequency * t)
-    return level * (2 * ((frequency * t) % 1.0) - 1)
+    harmonics = range(1, int(RATE / 2 / frequency) + 1)  # none above what the rate can hold
+    saw = sum(np.sin(2 * np.pi * frequency * k * t) / k for k in harmonics)
+    return level * saw / np.max(np.abs(saw))
 
 
 def cents(found, frequency):
     return 100 * abs(midi_of(found) - midi_of(frequency))
 
 
-@pytest.mark.parametrize("frequency", [65.41, 110.0, 261.63, 440.0, 987.77, 1567.98])
+@pytest.mark.parametrize(
+    "frequency",  # from a double bass's low E to a piano's top C
+    [41.2, 65.41, 110.0, 261.63, 440.0, 987.77, 1567.98, 2637.02, 4186.01],
+)
 @pytest.mark.parametrize("shape", ["sine", "saw"])
 def test_a_steady_tone_is_found_within_twenty_cents(frequency, shape):
     frames = YinTracker(RATE).feed(tone(frequency, shape=shape), 0.0)

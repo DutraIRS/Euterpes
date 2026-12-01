@@ -14,8 +14,8 @@ import numpy as np
 
 from euterpes.core.frames import PitchFrame
 
-FRAME = 2048
-"""Samples analysed at once: about 46 ms at 44.1 kHz, enough for two periods of 55 Hz."""
+FRAME = 2560
+"""Samples analysed at once: about 58 ms at 44.1 kHz, enough to find a period of 40 Hz."""
 
 HOP = 512
 """Samples between two analyses: a frame of pitch every 12 ms at 44.1 kHz."""
@@ -23,11 +23,11 @@ HOP = 512
 THRESHOLD = 0.15
 """How unlike itself a sound may be at its period and still have a pitch: lower is stricter."""
 
-LOWEST = 55.0
-"""The lowest pitch looked for, in hertz: the A an octave below the bass staff."""
+LOWEST = 40.0
+"""The lowest pitch looked for, in hertz: just under a double bass's low E (41 Hz)."""
 
-HIGHEST = 1760.0
-"""The highest pitch looked for, in hertz."""
+HIGHEST = 4300.0
+"""The highest pitch looked for, in hertz: just over a piano's top C."""
 
 SILENCE = 0.005
 """Frames quieter than this root mean square level have no pitch."""
