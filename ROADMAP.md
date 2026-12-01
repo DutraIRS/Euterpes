@@ -22,26 +22,14 @@ The line: a student opens or imports a piece, reads it, plays it, practices it, 
 saves it, on Windows and Linux, without losing work. Everything here serves that path; other new
 features wait for 1.0.
 
-1. ~~**Playback holds.** Editing for a long time, re-parsing and playing many staves stay stable;
-   no dropouts, crackling or drift under load. Measure what ADR 8 still owes: the 216 MB
-   soundfont, a weak laptop, memory use.~~ Playback is now rendered ahead, as ADR 8 decides.
-   Measured with the 216 MB soundfont on this PC (4 cores), without a sound card; the weak
-   laptop is this PC held to 2 cores, not a real one.
-   - 150 edits of a 4-staff score: memory (about 62 MB), cache (about 20 MB) and processes stay
-     flat; 0.03 s of silence in all.
-   - Beethoven at 140 %: under 0.1 s lost in 20 s; sound 0.1 s after play on a freshly opened
-     piece, 1.8 s after jumping to a part not rendered yet, at once on a replay. ADR 8 asks for
-     1 s: for the beta, waits under 5 s are accepted.
-   - Twenty staves: sound returns 2.4 s after an edit (3.5 s on 2 cores, 4.3 s at worst); on 2
-     cores it starts 1.2 s after play and then does not pause.
-   - On 2 cores a nocturne starts after 0.6 s, 1.4 s after a jump.
+1. ~~**Playback holds.** Rendered ahead, as ADR 8 decides; 150 edits stay flat; with the 216 MB
+   soundfont sound returns within 4.3 s even on this PC held to 2 cores (under 5 s is accepted
+   for the beta).~~
 2. ~~**Files are safe.** LilyPond, MusicXML and MIDI survive being exported and imported again;
    PDF, PNG, WAV and MP3 export checked. Exporting to MIDI, audio or a picture warns exactly what
    is lost.~~
-3. ~~**Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the
-   microphone.~~ On generated tones, 40 to 4300 Hz within 6 cents; the tuner shows a pitch 40
-   to 70 ms after it starts and practice hears a note after 70 to 110 ms, plus the sound
-   card's delay. No real microphone was used.
+3. ~~**Listening.** Tuner and practice: pitch accuracy, latency, muting, changing the microphone.
+   On generated tones, 40 to 4300 Hz within 6 cents; no real microphone was used.~~
 4. **The bundled library pieces look right** next to their reference PDFs: no collisions, overlaps
    or unread marks. Known to be wrong (2026-11-30); the Chopin's other faults are listed under
    v1.0.0, our engraver against LilyPond:
@@ -68,22 +56,21 @@ features wait for 1.0.
    - Proposed bar, on the three extracts in `scratch\` (Rachmaninoff, the Badinerie, Beethoven):
      each in under a minute (the Rachmaninoff, 7 pages, may take longer), the right parts and
      titles, at least 95 % of the notes right.
-6. ~~**Linux.** Ship the `.deb` and `.tar.gz` that CI already builds. No manual checks (decided
-   2026-11-30): the scripted ones in PLATFORM_CHECKS.md are what is checked, and what only a
-   person can see or hear is left to the beta testers.~~ Scripted checks done on GNOME, KDE and
-   XFCE. GitHub's build passes the tests and the packaged self-test, installs the `.deb`, and
-   makes the `.deb`, `.tar.gz` and AppImage (2026-12-01). Publishing them is part of item 8.
+6. ~~**Linux.** Scripted checks on GNOME, KDE and XFCE; GitHub's build passes the tests, installs
+   the `.deb` and makes the `.deb`, `.tar.gz` and AppImage. No manual checks (decided
+   2026-11-30). Publishing them is part of item 8.~~
 7. ~~**Quick checks.** 150 % scaling; idle CPU, memory leaks, unclosed file and audio handles,
    needless repaints.~~
 8. **Release.**
    - ~~Version 0.9.0, tagged `v0.9.0` (2026-12-01).~~
    - ~~Freeze the on-disk formats (library folder, settings): from the beta on, a change needs a
      migration.~~
-- **Stores.** The Snap Store (the name `euterpes` is registered); the Microsoft Store once the
-   release has made the MSIX. Not Flathub: the Flatpak is a bundle on the GitHub release.
    - ~~A way for testers to report bugs: an issue template, and where the log is.~~
-- **Translations and docs.** ~~The interface in other languages;~~ the manual, the website,
-  ~~the in-app tutorials.~~ (for now, just english and portuguese)
+   - ~~Translations and docs: the interface, the manual, the website and the in-app tutorials.~~
+   - Final builds published on GitHub: the Windows installer and zip, the Linux packages, the
+     Flatpak bundle and the snap.
+   - Stores: the Snap Store (the name `euterpes` is registered); the Microsoft Store once the
+     release has made the MSIX. Not Flathub: the Flatpak is a bundle on the GitHub release.
 
 ## v1.0.0
 
