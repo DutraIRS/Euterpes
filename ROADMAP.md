@@ -36,11 +36,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
 - [ ] **PDF import accuracy** (target: 95 % of notes right in pitch and length).
   - [x] Measure it against scores that have both a PDF and a LilyPond source
-    (`tools/omr_accuracy.py`): 78 % on eight Mutopia pieces. Two keyboard minuets and a waltz
+    (`tools/omr_accuracy.py`): 80 % on eight Mutopia pieces. Two keyboard minuets and a waltz
     reach 98–100 %.
   - [ ] Dense piano writing in several voices and unmarked tuplets, where the weakest piece
     reaches 31 %: Audiveris itself misses a third of its notes.
-  - [ ] The small 8 under a treble clef.
+  - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
   - [ ] Split part names, spurious tenutos, lost fermatas and trills, and grace notes.
   - [ ] Opening LilyPond files that put `\chordmode` and notes in one variable.
 - [ ] **Practice.** Better suggestions for what to practice next.

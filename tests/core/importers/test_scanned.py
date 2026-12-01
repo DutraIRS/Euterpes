@@ -78,3 +78,14 @@ def test_without_a_dashed_line_named_the_tenuto_marks_stay():
     scanned = parse("{ c'8-- d'-- e'-- f'-- }").score
     events = tidy(scanned, HEAD).staves[0].voices[0].events
     assert all(e.articulations == ("tenuto",) for e in events)
+
+
+def test_a_guitar_part_sounds_an_octave_below_its_treble_clef():
+    scanned = parse(r"""\new Staff \with { instrumentName = "Solo guitar" } { a'4 <e' b'> r2 }""")
+    staff = tidy(scanned.score, []).staves[0]
+    first, chord = staff.voices[0].events[:2]
+    assert staff.clefs[0].clef.value == "treble_8"
+    assert [note.pitch.midi for note in first.notes] == [57]
+    assert [note.pitch.midi for note in chord.notes] == [52, 59]
+    flute = parse(r'\new Staff \with { instrumentName = "Flute" } { a4 }').score
+    assert tidy(flute, []).staves[0] == flute.staves[0]
