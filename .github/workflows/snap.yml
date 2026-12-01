@@ -40,11 +40,11 @@ jobs:
         run: |
           sudo snap install --dangerous "${{ steps.snapcraft.outputs.snap }}"
           snap connections euterpes
-          euterpes-cli --version
+          euterpes.cli --version
           euterpes --self-test
           cp euterpes/resources/library_seed/petzold-minuet-in-g/petzold-minuet-in-g.pdf "$HOME/minuet.pdf"
-          euterpes-cli convert "$HOME/minuet.pdf" -o "$HOME/minuet.ly"
-          euterpes-cli check "$HOME/minuet.ly"
+          euterpes.cli convert "$HOME/minuet.pdf" -o "$HOME/minuet.ly"
+          euterpes.cli check "$HOME/minuet.ly"
       - name: It finds its sound library
         run: |
           snap run --shell euterpes -c \

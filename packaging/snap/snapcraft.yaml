@@ -25,7 +25,7 @@ apps:
       - audio-playback
       - audio-record # the tuner and practice listen through the microphone
       - alsa # MIDI keyboards (ALSA sequencer)
-  euterpes-cli:
+  cli: # typed as euterpes.cli
     command: bin/euterpes-cli
     plugs:
       - home
