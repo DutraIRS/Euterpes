@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
+from euterpes.core import carrier, naming, note_colours
+from euterpes.core.conversion import losses
 from euterpes.core.editing.armed import BAR_TOOLS, ArmedTools
 from euterpes.core.editing.bar_tools import handle_at, handles
 from euterpes.core.editing.writing import drag_target, dragged_pitch, goes_sideways
@@ -492,6 +494,55 @@ class Paper:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class ScoreLook:
+    """The choices of Options that change how the score is engraved and its notes named.
+
+    Spaces are free room in staff spaces, with the desktop's usual values; ``accidentals`` and
+    ``names`` are the reading aids that colour notes; ``spelling`` is how notes are named
+    (``letters`` or ``solfege``).
+    """
+
+    line_space: float = 8.0
+    staff_space: float = 7.0
+    title_gap: float = 1.2
+    subtitle_gap: float = 0.6
+    accidentals: bool = False
+    names: bool = False
+    spelling: str = naming.LETTERS
+
+
+_look = ScoreLook()
+
+
+def score_look(options: str = "{}") -> str:
+    """Take the choices of Options from the next engraving on.
+
+    ``options`` is :class:`ScoreLook`'s fields as JSON; a field left out has its usual value.
+    """
+    global _look
+    _look = ScoreLook(**json.loads(options))
+    return ""
+
+
+def _named(name: str) -> str:
+    return naming.named(name, _look.spelling)
+
+
+def _tints(score: Score) -> list[list[Any]]:
+    """The notes the reading aids colour, as ``[event, note, key]``.
+
+    Note -1 is the event's own parts (its stem and flag), coloured when all its notes take one
+    colour.
+    """
+    notes = note_colours.note_keys(score, _look.accidentals, _look.names)
+    events = note_colours.event_keys(score, _look.accidentals, _look.names)
+    return [
+        *([event, note, key] for (event, note), key in notes.items()),
+        *([event, -1, key] for event, key in events.items()),
+    ]
+
+
 def engrave(
     width_mm: float = 210.0,
     height_mm: float = 297.0,
@@ -517,8 +568,10 @@ def _engraved(
     text_width = None if measurer is None else _measure_with(measurer)
     options = LayoutOptions(
         width=max(width - 2 * margin, 20.0),
-        system_distance=8.0,
-        staff_distance=7.0,
+        system_distance=_look.line_space,
+        staff_distance=_look.staff_space,
+        title_gap=_look.title_gap,
+        subtitle_gap=_look.subtitle_gap,
         text_width=text_width,
         picture_ratio=lambda written: _picture_ratio(opened, written),
     )
@@ -538,6 +591,7 @@ def _engraved(
             "space_mm": STAFF_SPACE_MM,
             "pages": placed,
             "cursor": cursor_table(opened.score, opened.timeline, layout, sheets),
+            "tints": _tints(opened.score),
         },
         ensure_ascii=False,
         separators=(",", ":"),
@@ -816,7 +870,7 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
     box = layout.box_of(hit.event_id)
     x = found[2] if box is None else (box.left + box.right) / 2
     name, octave = note_name(pitch.midi)
-    return _ghost(start.system, x, top + 2 - landing / 2, f"{name}{octave}", pitch.midi)
+    return _ghost(start.system, x, top + 2 - landing / 2, f"{_named(name)}{octave}", pitch.midi)
 
 
 def _ghost(system: int, x: float, y: float, name: str, sound: int | None) -> str:
@@ -1217,7 +1271,7 @@ def recording_open(folder: str, width_mm: float, height_mm: float, measurer: Mea
         wrong.append(
             {
                 "time": _r(when),
-                "note": f"{name}{octave}",
+                "note": f"{_named(name)}{octave}",
                 "verdict": mark.verdict.value,
                 "bar": None if bar is None else bar.number,
             }
@@ -1333,8 +1387,10 @@ def _picture_layout(opened: _Open, measurer: Measurer | None) -> Layout:
     """The whole score laid out as one tall picture, as the desktop's SVG and PNG exports are."""
     options = LayoutOptions(
         width=PICTURE_WIDTH,
-        system_distance=8.0,
-        staff_distance=7.0,
+        system_distance=_look.line_space,
+        staff_distance=_look.staff_space,
+        title_gap=_look.title_gap,
+        subtitle_gap=_look.subtitle_gap,
         text_width=None if measurer is None else _measure_with(measurer),
         picture_ratio=lambda written: _picture_ratio(opened, written),
     )
@@ -1354,6 +1410,7 @@ def engrave_picture(measurer: Measurer | None = None) -> str:
             "space_mm": STAFF_SPACE_MM,
             "pages": [{"items": [item for item in found if item is not None]}],
             "cursor": [],
+            "tints": _tints(opened.score),
         },
         ensure_ascii=False,
         separators=(",", ":"),
@@ -1379,6 +1436,19 @@ def export_svg(outliner: Outliner, measurer: Measurer | None = None) -> str:
 def export_musicxml() -> str:
     """The score shown as MusicXML text, as the desktop exports it."""
     return write_musicxml(_current().score)
+
+
+def export_losses(kind: str) -> str:
+    """What exporting the score to a format (``midi``, ``png``…) would lose, as JSON words."""
+    return json.dumps(losses(_current().score, kind))
+
+
+def export_carry(path: str) -> bool:
+    """Keep a copy of the score's text inside a file just exported, as the desktop does.
+
+    Opening it again then loses nothing. False for a format that cannot carry a copy.
+    """
+    return carrier.embed_file(Path(path), _current().text)
 
 
 def performance_notes() -> str:
@@ -1498,7 +1568,7 @@ def note(midi: int, reference: float = 440.0) -> str:
 def note_names() -> str:
     """Every MIDI note's names with their octaves, the one without an accidental first."""
     return json.dumps(
-        [[f"{name}{octave}" for name, octave in plain_first(midi)] for midi in range(128)],
+        [[f"{_named(name)}{octave}" for name, octave in plain_first(m)] for m in range(128)],
         ensure_ascii=False,
     )
 
@@ -1540,4 +1610,5 @@ def _summary(summary: SessionSummary | None) -> dict[str, Any] | None:
 
 def _note(midi: int, reference: float) -> dict[str, Any]:
     name, octave = note_name(midi)
-    return {"midi": midi, "name": name, "octave": octave, "hz": _r(frequency_of(midi, reference))}
+    hertz = _r(frequency_of(midi, reference))
+    return {"midi": midi, "name": _named(name), "octave": octave, "hz": hertz}

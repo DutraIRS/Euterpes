@@ -303,7 +303,7 @@ private fun Section(title: Int, content: @Composable ColumnScope.() -> Unit) {
 
 /** The delay calibration: tap along with the clicks, and the input delay is measured. */
 @Composable
-private fun CalibrationDialog(practice: PracticeRun) {
+fun CalibrationDialog(practice: PracticeRun) {
     val now = practice.calibration ?: return
     val palette = colours
     AlertDialog(

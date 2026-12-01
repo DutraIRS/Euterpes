@@ -77,6 +77,8 @@ class Sheets(
     val height: Float,
     val pages: List<List<Primitive>>,
     val cursor: List<CursorRow>,
+    /** The colour key of each note the reading aids colour, by [tintKey]. */
+    val tints: Map<Long, String> = emptyMap(),
 ) {
     /** Where the cursor is after [seconds] of the performance at the written tempo. */
     fun cursorAt(seconds: Float): CursorRow? {
@@ -141,6 +143,9 @@ class Sheets(
     }
 
     companion object {
+        /** A note of an event, or with note -1 the event's own parts, as one number. */
+        fun tintKey(event: Int, note: Int): Long = event.toLong() * 1000 + note + 1
+
         /** How far from a note a tap still chooses it, in staff spaces. */
         const val REACH = 1.8f
 
@@ -163,8 +168,16 @@ class Sheets(
                     row.getInt(6),
                 )
             }
+            val tints = HashMap<Long, String>()
+            root.optJSONArray("tints")?.let { found ->
+                for (index in 0 until found.length()) {
+                    val row = found.getJSONArray(index)
+                    tints[tintKey(row.getInt(0), row.getInt(1))] = row.getString(2)
+                }
+            }
             return Sheets(
                 root.getDouble("width").toFloat(), root.getDouble("height").toFloat(), read, cursor,
+                tints,
             )
         }
 

@@ -246,6 +246,11 @@ class PracticeRun(
     var delayMs by number("practice delay", 0)
         private set
 
+    fun changeDelay(ms: Int) {
+        delayMs = ms.coerceIn(0, MAX_DELAY)
+        keep { putInt("practice delay", delayMs) }
+    }
+
     /** The calibration going on: the taps counted, or a result; null when closed. */
     var calibration by mutableStateOf<Calibrating?>(null)
         private set
@@ -617,6 +622,9 @@ class PracticeRun(
         const val KEYS_INPUT = "keys"
         const val MIC_INPUT = "mic"
         const val MIDI_INPUT = "midi:"
+
+        /** The longest input delay, in milliseconds, as the desktop's. */
+        const val MAX_DELAY = 400
 
         /** The calibration's clicks a minute, and how long they go on, in milliseconds. */
         private const val CALIBRATION_TEMPO = 100

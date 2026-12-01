@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from euterpes import mobile, paths
+from euterpes.core import carrier
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
@@ -778,3 +779,31 @@ def test_the_notes_of_a_take_pair_their_beginnings_and_ends():
         (5.0, 10.0, 64, 80),
     )
     assert len(sounded_notes(take, False)) == 2
+
+
+def test_the_options_of_the_score_change_how_it_is_engraved_and_named() -> None:
+    mobile.open_text("\\relative c' { cis4 d e f | g1 | }")
+    plain = json.loads(mobile.engrave())
+    mobile.score_look(
+        json.dumps({"line_space": 20.0, "accidentals": True, "names": True, "spelling": "solfege"})
+    )
+    try:
+        aided = json.loads(mobile.engrave())
+        keys = {key for _event, _note, key in aided["tints"]}
+        assert plain["tints"] == []
+        assert {"sharp", "name:D", "name:G"} <= keys
+        assert json.loads(mobile.note(62))["name"] == "Re"
+        assert json.loads(mobile.note_names())[60][0] == "Do4"
+    finally:
+        mobile.score_look()
+    assert json.loads(mobile.note(62))["name"] == "D"
+
+
+def test_an_exported_file_carries_the_score_and_says_what_it_loses(tmp_path: Path) -> None:
+    mobile.open_text("\\relative c' { c4( d) e f | }")
+    assert "slurs" in " ".join(json.loads(mobile.export_losses("midi")))
+    written = tmp_path / "piece.mid"
+    mobile.write_midi_file(str(written), 100)
+    assert mobile.export_carry(str(written))
+    assert carrier.extract_file(written) == "\\relative c' { c4( d) e f | }"
+    assert not mobile.export_carry(str(tmp_path / "piece.pdf"))

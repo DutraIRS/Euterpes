@@ -147,7 +147,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var tempoPercent by mutableIntStateOf(100)
         private set
     private var stretch = 1f
-    var muted by mutableStateOf(false)
+    var muted by mutableStateOf(preferences.getBoolean("muted", false))
         private set
     var message by mutableStateOf("")
         private set
@@ -295,12 +295,56 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadLibrary()
             loadPalette()
             refreshTempoWord()
+            applyLook()
             loadStrings()
             loadNoteNames()
-            openPiece(OPENING_PIECE, showWrite = true, announce = false)
+            openFirst()
         } catch (error: Exception) {
             Log.e(TAG, "Python did not start", error)
             failure = error.toString()
+        }
+    }
+
+    init {
+        SoundStream.muted = muted // silenced last time, silent still
+    }
+
+    /** The score's options, and those of names, colours, the editor and exporting. */
+    val options = ScoreOptions(context)
+
+    /**
+     * A choice that changes how the score is engraved or its notes named: tell the core, then
+     * engrave again. [refit] fits the sheets afresh, for a paper of another size.
+     */
+    fun lookChanged(refit: Boolean = false) {
+        relook?.cancel()
+        relook = scope.launch {
+            delay(LOOK_PAUSE) // several taps on − or + engrave once
+            applyLook()
+            loadNoteNames()
+            loadStrings()
+            if (sheets != null) engrave(keepView = !refit)
+        }
+    }
+
+    private var relook: Job? = null
+
+    private suspend fun applyLook() {
+        Solfege = options.solfege
+        guarded { Core.call("score_look", options.look()) }
+    }
+
+    /** The page of Options shown. */
+    var optionsPage by mutableIntStateOf(0)
+
+    /** Open the piece that was open last time, if Options asks and it is still there. */
+    private suspend fun openFirst() {
+        val last = options.lastPiece.takeIf { options.openLast && it.isNotEmpty() }
+        val found = last?.let { runCatching { JSONObject(Core.call("open_piece", it)) }.getOrNull() }
+        if (found == null) {
+            openPiece(OPENING_PIECE, showWrite = true, announce = false)
+        } else {
+            begin(found, found.optBoolean("own"), showWrite = true)
         }
     }
 
@@ -466,6 +510,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
         scope.launch {
             val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
+            options.lastPiece = path
             begin(opened, opened.optBoolean("own"), showWrite)
             if (announce) flash(context.getString(R.string.opened, title))
         }
@@ -556,6 +601,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             savedText = text
             ownPiece = true
             title = saved.getString("title")
+            val slug = saved.getString("slug")
+            options.lastPiece = if (folder.isEmpty()) slug else "$folder/$slug"
             loadLibrary()
             flash(context.getString(R.string.saved, title))
             then?.invoke()
@@ -589,9 +636,48 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             flash(context.getString(R.string.still_exporting))
             return
         }
+        if (!options.exportWarn || kind == ExportKind.LILYPOND) {
+            askWhere(kind)
+            return
+        }
+        scope.launch {
+            if (typing?.isActive == true) Core.call("set_text", scoreText)
+            val lost = guarded { JSONArray(Core.call("export_losses", kind.name.lowercase())).strings() }
+                ?: return@launch
+            if (lost.isEmpty()) askWhere(kind) else losing = Losing(kind, lost)
+        }
+    }
+
+    /** What the format chosen cannot hold, asked about before it is written; or null. */
+    var losing by mutableStateOf<Losing?>(null)
+        private set
+
+    /** The answer to the warning: export all the same, perhaps never to be told again. */
+    fun answerLosses(go: Boolean, quiet: Boolean = false) {
+        val asked = losing ?: return
+        losing = null
+        if (!go) return
+        if (quiet) options.exportWarn = false
+        askWhere(asked.kind)
+    }
+
+    private fun askWhere(kind: ExportKind) {
         val stem = title.ifBlank { context.getString(R.string.untitled) }.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim()
         createFile?.invoke("$stem.${kind.suffix}", kind.mime) { uri ->
             if (uri != null) writeExport(kind, uri)
+        }
+    }
+
+    /** The file with a copy of the score inside it, where its format can carry one. */
+    private suspend fun carrying(kind: ExportKind, bytes: ByteArray): ByteArray {
+        if (!options.exportCopy || kind == ExportKind.LILYPOND || kind == ExportKind.PDF) return bytes
+        val file = File(context.cacheDir, "carry.${kind.suffix}")
+        return try {
+            withContext(Dispatchers.IO) { file.writeBytes(bytes) }
+            Core.call("export_carry", file.absolutePath)
+            withContext(Dispatchers.IO) { file.readBytes() }
+        } finally {
+            file.delete()
         }
     }
 
@@ -617,7 +703,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         exporting = kind
         if (kind == ExportKind.WAV) flash(context.getString(R.string.rendering))
         val written = guarded {
-            val bytes = exportBytes(kind)
+            val bytes = carrying(kind, exportBytes(kind))
             withContext(Dispatchers.IO) {
                 context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                     ?: error(context.getString(R.string.not_written))
@@ -641,7 +727,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 withContext(Dispatchers.IO) { file.readBytes().also { file.delete() } }
             }
             ExportKind.PDF -> {
-                val (width, height, margin) = A4
+                val (width, height, margin) = options.sheet
                 val json = Core.call("engrave", width, height, margin, measurer)
                 withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
             }
@@ -678,7 +764,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         var paper: Boolean
         do {
             paper = compact
-            val (width, height, margin) = if (paper) PHONE_PAPER else A4
+            val (width, height, margin) = if (paper) PHONE_PAPER else options.sheet
             val json = guarded { Core.call("engrave", width, height, margin, measurer) }
             if (json != null) {
                 sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
@@ -1070,6 +1156,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     fun toggleMute() {
         muted = !muted
+        save { putBoolean("muted", muted) }
         SoundStream.muted = muted
         player.applyVolume()
     }
@@ -1377,6 +1464,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     companion object {
         const val TAG = "Euterpes"
+        /** How long a change of the score's look waits for the next, in milliseconds. */
+        const val LOOK_PAUSE = 300L
+
         const val OPENING_PIECE = "seikilos-epitaph"
         const val SLOWEST = 30
         const val FASTEST = 250
@@ -1486,6 +1576,9 @@ class BarMarks(
         }
     }
 }
+
+/** An export asked about: its format, and what of the score it cannot hold. */
+class Losing(val kind: ExportKind, val lost: List<String>)
 
 /** A staff of the score: its number, how it is called, and its instrument if it names one. */
 class StaffInfo(val number: Int, val label: String, val instrument: String)

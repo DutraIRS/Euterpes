@@ -97,9 +97,16 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the session. Leaving the tuner stops listening and the tone. Android asks for the microphone the
   first time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
-- **Options**, a page as on the desktop: the six themes, the picture's delay behind the sound
-  (0 to 500 ms: the cursor and every view of the beat wait for the sound, set by ear with the
-  metronome ticking), Donate, and what the program is.
+- **Options**, in the desktop's pages. *General*: note names (letters or solfège), starting on
+  the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
+  what a format cannot hold, Donate. *Appearance*: the themes, accent, text and selection
+  colours of one's own, the score's theme, the text editor's size and line breaks. *Score view*:
+  paper, orientation, margins and spacing (a tablet's sheets and the PDF; a phone lays the
+  music out to its width), and notes coloured to read them. *Practice*: the run's mode, input
+  and switches, the slow loop, the input delay, effects and cursor. *Sound*: silence, the
+  microphone's mute, count-in, the pitch of A4, and the picture's delay behind the sound (0 to
+  500 ms, set by ear with the metronome ticking). The desktop's language, library folder,
+  update check, microphone choice and soundfonts are not here.
 - **Views of the beat**, as on the desktop: besides the pendulum, a bar of beats, a swinging
   ball and a circle (Metronome, *View*); a tap on them starts and stops the metronome.
 - **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by

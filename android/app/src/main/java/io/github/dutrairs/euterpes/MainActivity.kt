@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity() {
         state.chooseFile = ::chooseFile
         state.start()
         setContent {
-            EuterpesTheme(state.themeName) {
+            EuterpesTheme(state.themeName, state.options.accent, state.options.textColour) {
                 LaunchedEffect(Unit) {
                     while (true) withFrameNanos { state.tick() } // follow playback every frame
                 }

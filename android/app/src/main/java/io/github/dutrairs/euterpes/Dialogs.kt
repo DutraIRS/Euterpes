@@ -1,5 +1,7 @@
 package io.github.dutrairs.euterpes
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -191,6 +193,7 @@ private fun SaveDialog(state: AppState, close: () -> Unit) {
 /** The desktop's question before the score is replaced: save the changes, drop them, or stay. */
 @Composable
 private fun ConfirmDialog(state: AppState) {
+    LossDialog(state)
     if (state.confirming == null) return
     val palette = colours
     val name = state.title.ifEmpty { stringResource(R.string.untitled) }
@@ -211,6 +214,40 @@ private fun ConfirmDialog(state: AppState) {
                 TextButton(onClick = { state.answerConfirm(false) }) {
                     Text(stringResource(R.string.discard), color = palette.textSecondary)
                 }
+            }
+        },
+    )
+}
+
+/** What a format cannot hold of the score, said before it is written, as the desktop says it. */
+@Composable
+private fun LossDialog(state: AppState) {
+    val asked = state.losing ?: return
+    val palette = colours
+    var quiet by remember(asked) { mutableStateOf(false) }
+    val note = when {
+        !state.options.exportCopy || asked.kind == ExportKind.PDF -> R.string.loses_for_good
+        else -> R.string.loses_but_kept
+    }
+    AlertDialog(
+        onDismissRequest = { state.answerLosses(false) },
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.loses_title, asked.kind.name), color = palette.text, fontSize = 18.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (each in asked.lost) Text("• $each", color = palette.text, fontSize = 14.sp)
+                Text(stringResource(note), Modifier.padding(vertical = 8.dp), color = palette.textSecondary, fontSize = 14.sp)
+                CheckRow(stringResource(R.string.not_again), quiet, { quiet = it })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { state.answerLosses(true, quiet) }) {
+                Text(stringResource(R.string.export), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { state.answerLosses(false) }) {
+                Text(stringResource(R.string.cancel), color = palette.accent)
             }
         },
     )

@@ -202,6 +202,8 @@ private class Inks(
     val shadow: Int,
     val cursor: Int,
     val chosen: Int,
+    /** The reading aids' colour of each key, as Options chose them. */
+    val aids: Map<String, Int> = emptyMap(),
 )
 
 /** Draws engraved primitives on an Android canvas, with the Bravura font and a serif for words. */
@@ -342,11 +344,13 @@ fun ScoreView(
     var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
     view.gap = with(density) { (if (LocalCompact.current) 6f else 18f) * this.density }
     // The score has its own theme, light by default whatever the program's, as on the desktop.
-    val score = Light
+    val options = state.options
+    val score = if (options.scoreTheme == "match") colours else paletteOf(options.scoreTheme, false)
     val inks = Inks(
         score.paper.toArgb(), score.ink.toArgb(), darker(score.paper).toArgb(),
         score.textMuted.copy(alpha = 70 / 255f).toArgb(), score.cursor.copy(alpha = 210 / 255f).toArgb(),
-        score.accent.toArgb(),
+        if (options.highlight != 0) options.highlight else score.accent.toArgb(),
+        NoteColourDefaults.associate { (key, _) -> key to options.noteColour(key) },
     )
     LaunchedEffect(sheets, state.armed, state.chosen) {
         if (editing) state.loadBarMarks()
@@ -690,7 +694,8 @@ private fun DrawScope.drawSheets(
             native.clipRect(left, max(top, 0f), left + width, min(top + height, size.height))
             for (item in items) {
                 // The chosen notes, or the judged ones, in their colours.
-                val mine = if (marked.isEmpty()) null else marked[eventOf(item)]
+                val mine = (if (marked.isEmpty()) null else marked[eventOf(item)])
+                    ?: aidOf(sheets, inks, item)
                 if (mine != null) painter.ink(mine)
                 val change = if (moved.isEmpty()) null else moved[eventOf(item)]
                 val head = if (change == null) null else sheets.heads[eventOf(item)]
@@ -712,6 +717,15 @@ private fun DrawScope.drawSheets(
             native.restore()
         }
     }
+}
+
+/** The colour the reading aids give a primitive: a note head its own, a stem its event's. */
+private fun aidOf(sheets: Sheets, inks: Inks, item: Primitive): Int? {
+    if (sheets.tints.isEmpty()) return null
+    val event = eventOf(item)
+    if (event < 0) return null
+    val note = (item as? GlyphItem)?.note ?: -1
+    return inks.aids[sheets.tints[Sheets.tintKey(event, note)]]
 }
 
 /** How high the bouncing cursor rises between two notes, in staff spaces. */

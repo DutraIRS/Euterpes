@@ -175,7 +175,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
 /** The second level of a phone's ribbon: a tab's sections, the one shown lit. */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
+fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
     val palette = colours
     val border = palette.border
     Row(
@@ -752,6 +752,10 @@ private fun SlideTab(state: AppState) {
 @Composable
 private fun TextPanel(state: AppState, modifier: Modifier) {
     val palette = colours
+    val size = state.options.editorSize
+    // Broken at the panel's edge, long lines need no scrolling sideways.
+    val sideways = rememberScrollState()
+    val along = if (state.options.editorWrap) Modifier else Modifier.horizontalScroll(sideways)
     // An edit, Undo or a new score makes a fresh field: the old one would report its stale
     // text back as if it had been typed.
     var field by remember(state.textVersion) { mutableStateOf(TextFieldValue(state.scoreText)) }
@@ -764,7 +768,7 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
         modifier
             .background(palette.surface)
             .verticalScroll(rememberScrollState())
-            .horizontalScroll(rememberScrollState())
+            .then(along)
             .padding(12.dp),
     ) {
         key(state.textVersion) { BasicTextField(
@@ -773,7 +777,7 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
                 field = it
                 state.type(it.text)
             },
-            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp, color = palette.text),
+            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, lineHeight = (size * 1.43f).sp, color = palette.text),
             cursorBrush = SolidColor(palette.accent),
             visualTransformation = colouring,
         ) }

@@ -76,7 +76,11 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] Editing by touch: lyrics, chords and titles.
   - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
   - [x] The Library as the desktop's: search, preview, categories and adding files.
-  - [ ] Scroll and follow views.
+  - [x] Options as the desktop's, for what the app can do.
+  - [ ] Publishing on Google Play: a signed bundle, Android 16 as target and 16 KB pages.
+  - [ ] The scroll view: the score as one long scroll, as the desktop's.
+  - [ ] The follow view: one line of music moving past the cursor, with spacing by time for a
+    steady speed, as the desktop's.
   - [ ] Import on the Write page, and of scans and recordings.
   - [ ] The desktop's sound engine and soundfonts.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.

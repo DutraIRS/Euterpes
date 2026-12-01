@@ -86,6 +86,19 @@ data class TunerReading(val frequency: Double, val midi: Int, val cents: Double,
 
 private val SharpNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 
+/** Whether notes are named Do Re Mi, as Options chose (euterpes/core/naming.py). */
+@Volatile var Solfege = false
+
+val Syllables = mapOf(
+    'C' to "Do", 'D' to "Re", 'E' to "Mi", 'F' to "Fa", 'G' to "Sol", 'A' to "La", 'B' to "Si",
+)
+
+/** The name of a MIDI note without its octave, in the system chosen. */
+private fun nameOf(midi: Int): String {
+    val name = SharpNames[midi.mod(12)]
+    return if (Solfege) Syllables.getValue(name[0]) + name.substring(1) else name
+}
+
 /** The MIDI number of a frequency, with a fraction, at a tuning of A4 (euterpes/core/tuning.py). */
 fun midiOf(frequency: Double, reference: Double): Double = 69 + 12 * log2(frequency / reference)
 
@@ -93,12 +106,12 @@ fun midiOf(frequency: Double, reference: Double): Double = 69 + 12 * log2(freque
 fun readingOf(frequency: Double, reference: Double): TunerReading {
     val exact = midiOf(frequency, reference)
     val nearest = exact.roundToInt()
-    return TunerReading(frequency, nearest, (exact - nearest) * 100, SharpNames[nearest.mod(12)], nearest / 12 - 1)
+    return TunerReading(frequency, nearest, (exact - nearest) * 100, nameOf(nearest), nearest / 12 - 1)
 }
 
 /** How far a frequency is from one chosen note: not folded, so a whole tone low reads -200. */
 fun readingAgainst(frequency: Double, target: Int, reference: Double): TunerReading =
-    TunerReading(frequency, target, (midiOf(frequency, reference) - target) * 100, SharpNames[target.mod(12)], target / 12 - 1)
+    TunerReading(frequency, target, (midiOf(frequency, reference) - target) * 100, nameOf(target), target / 12 - 1)
 
 /** A note within this many cents of its target counts as in tune. */
 const val IN_TUNE_CENTS = 5.0
