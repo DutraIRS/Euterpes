@@ -190,6 +190,7 @@ class _VoiceWriter:
         self._cursor = Fraction(0)
         self._pending = self._marks()
         self._tuplet_kind: Tuplet | None = None
+        self._ottava = 0
         """The tuplet last met or about to be: the bracket an irregular gap is written in."""
         self._gap = "r" if directives and not _spacers_only(voice) else "s"
         """What fills a gap: rests in the first voice, skips in the others and among spacers."""
@@ -222,6 +223,8 @@ class _VoiceWriter:
             index += 1
         self._emit_marks(self.score.length)  # those after the last note, each where it stands
         self._fill(self.score.length)
+        if self._ottava:
+            self._line.append(r"\ottava #0")
         if self._line:
             self._lines.append(" ".join(self._line))
         return self._lines
@@ -298,6 +301,9 @@ class _VoiceWriter:
         self._advance(position)
 
     def _write_event(self, event: Event, check: bool = True) -> None:
+        if event.ottava != self._ottava:
+            self._line.append(f"\\ottava #{event.ottava}")
+            self._ottava = event.ottava
         if event.kind is EventKind.NOTE:
             text = _chord_text(event.notes)
         elif event.kind is EventKind.MEASURE_REST:
@@ -466,6 +472,8 @@ def _after(event: Event) -> str:
         text += words if event.hairpin_text else sign
     for state in event.pedal:
         text += PEDAL_FORMS_OF[state]
+    for span in event.trill_span:
+        text += r"\startTrillSpan" if span == "start" else r"\stopTrillSpan"
     return text + "".join(_text_mark(mark) for mark in event.texts)
 
 

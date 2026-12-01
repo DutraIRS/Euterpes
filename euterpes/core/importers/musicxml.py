@@ -242,6 +242,19 @@ def _marks_of_direction(element: ElementTree.Element, staff: int, state: _PartSt
     for other in element.findall("direction-type/other-direction"):
         if (other.text or "") in OTHER_PEDALS:
             state.pending_pedal.setdefault(staff, []).append(other.text or "")
+    _notation_lines(element, staff, state)
+
+
+def _notation_lines(element: ElementTree.Element, staff: int, state: _PartState) -> None:
+    """Octave shifts and trill lines which take effect from this direction onward."""
+    for octave in element.findall("direction-type/octave-shift"):
+        size = int(octave.get("size", "8")) // 7
+        kind = octave.get("type")
+        state.ottava[staff] = (size if kind == "down" else -size) if kind != "stop" else 0
+    for wavy in element.findall("direction-type/wavy-line"):
+        kind = wavy.get("type")
+        if kind in ("start", "stop"):
+            state.pending_trill.setdefault(staff, []).append(kind)
 
 
 def _staves_used(part: ElementTree.Element) -> int:
@@ -286,6 +299,8 @@ class _PartState:
     """The staves whose waiting hairpin is dashed: ``cresc.`` and a line."""
     spacer_hairpins: set[int] = field(default_factory=set)
     """The staves whose running hairpin began on a spacer rest: it ends on one too."""
+    pending_trill: dict[int, list[str]] = field(default_factory=dict)
+    ottava: dict[int, int] = field(default_factory=dict)
 
     def waiting(self, staff: int) -> bool:
         """Whether marks wait for a note of the staff."""
@@ -295,6 +310,7 @@ class _PartState:
             or self.pending_hairpin.get(staff)
             or staff in self.pending_hairpin_end
             or self.pending_pedal.get(staff)
+            or self.pending_trill.get(staff)
         )
 
     def take(self, staff: int, spacer: bool = False) -> _Marks:
@@ -316,6 +332,7 @@ class _PartState:
             hairpin_start=self.pending_hairpin.pop(staff, ""),
             hairpin_end=ended,
             pedal=tuple(self.pending_pedal.pop(staff, ())),
+            trill_span=tuple(self.pending_trill.pop(staff, ())),
         )
 
 
@@ -329,6 +346,7 @@ class _Marks:
     hairpin_end: bool = False
     pedal: tuple[str, ...] = ()
     hairpin_text: bool = False
+    trill_span: tuple[str, ...] = ()
 
 
 class _Reader:
@@ -565,6 +583,8 @@ class _Reader:
                 hairpin_end=marks.hairpin_end,
                 hairpin_text=marks.hairpin_text,
                 pedal=marks.pedal,
+                trill_span=marks.trill_span,
+                ottava=state.ottava.get(int(element.findtext("staff") or 1), 0),
             )
         )
         self._next_id += 1

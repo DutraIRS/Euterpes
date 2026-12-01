@@ -102,6 +102,37 @@ def test_a_slur_from_one_voice_to_another_is_kept():
     assert sum(event.slur_ends for event in through.events()) == 1
 
 
+def test_octave_signs_and_trill_spans_come_back():
+    text = (
+        r"{ c''4\startTrillSpan\ottava #1 d'' e''\stopTrillSpan "
+        r"\ottava #0 f'' }"
+    )
+    original, through, back = _both_ways(text)
+    expected = [(e.ottava, e.trill_span) for e in original.events()]
+    assert [(e.ottava, e.trill_span) for e in through.events()] == expected
+    assert [(e.ottava, e.trill_span) for e in back.events()] == expected
+    xml = write_musicxml(original)
+    assert '<octave-shift type="down" size="8"' in xml
+    assert '<octave-shift type="stop" size="8"' in xml
+    assert '<wavy-line type="start"' in xml
+    assert '<wavy-line type="stop"' in xml
+
+
+def test_a_slur_keeps_its_cross_staff_logical_voice():
+    text = r"""
+    \new PianoStaff <<
+      \new Staff = "upper" {
+        \change Staff = "lower" c'4(
+        \change Staff = "upper" d'2.)
+      }
+      \new Staff = "lower" { s1 }
+    >>
+    """
+    _original, through, _back = _both_ways(text)
+    assert sum(event.slur_starts for event in through.events()) == 1
+    assert sum(event.slur_ends for event in through.events()) == 1
+
+
 def test_every_header_field_and_the_staff_names_come_back():
     text = (
         '\\header { title = "T" subtitle = "S" composer = "C" poet = "P" arranger = "A" '

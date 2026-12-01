@@ -307,6 +307,7 @@ class _Lane:
     hyphened: dict[int, bool] = field(default_factory=dict)
     """For each verse, whether the last syllable sung was joined to the next by a hyphen."""
     roles: dict[tuple[int, int], tuple[bool, bool]] = field(default_factory=dict)
+    ottava: int = 0
 
     def __post_init__(self) -> None:
         for index, event in enumerate(self.events):
@@ -543,7 +544,7 @@ class _Part:
 
     def _directions(self, lane: _Lane, event: Event) -> list[Element]:
         """The marks an event carries that MusicXML writes as directions before it."""
-        elements: list[Element] = []
+        elements = self._line_directions(lane, event)
         if event.hairpin_end:
             elements.append(self._direction(lane, "wedge", type="stop"))
         if event.hairpin_start:
@@ -565,6 +566,34 @@ class _Part:
             elements.append(self._dynamic(event.dynamic, lane))
         elements.extend(self._words(mark, lane) for mark in event.texts)
         return elements
+
+    def _line_directions(self, lane: _Lane, event: Event) -> list[Element]:
+        """Octave and trill lines which start or stop at an event."""
+        elements: list[Element] = []
+        if lane.ottava != event.ottava:
+            if lane.ottava:
+                elements.append(self._octave_shift(lane, "stop", abs(lane.ottava)))
+            if event.ottava:
+                shift = "down" if event.ottava > 0 else "up"
+                elements.append(self._octave_shift(lane, shift, abs(event.ottava)))
+            lane.ottava = event.ottava
+        for mark in event.trill_span:
+            kind = "start" if mark == "start" else "stop"
+            elements.append(self._direction(lane, "wavy-line", type=kind, number="1"))
+        return elements
+
+    def _octave_shift(self, lane: _Lane, kind: str, octaves: int) -> Element:
+        """An octave sign at a note: up, down, or stopped."""
+        direction = Element("direction", placement="above")
+        SubElement(
+            SubElement(direction, "direction-type"),
+            "octave-shift",
+            type=kind,
+            size=str(octaves + 7),
+        )
+        if self._multi:
+            _text(direction, "staff", lane.staff)
+        return direction
 
     def _words(self, mark: TextMark, lane: _Lane) -> Element:
         """Words at a note (dolce, rit.) as a direction, in italics or bold as written."""
@@ -681,27 +710,35 @@ def _pair_slurs(staves: Sequence[Staff]) -> dict[int, list[_Span]]:
     part's voices and staves, and numbered as MusicXML asks: each open slur its own number.
     """
     found: dict[int, list[_Span]] = {}
-    events = sorted(
-        (event for staff in staves for voice in staff.voices for event in voice.events),
-        key=lambda event: (event.onset, not event.grace),
-    )
+    logical: dict[int, list[Event]] = {}
+    for staff in staves:
+        for voice in staff.voices:
+            for event in voice.events:
+                logical.setdefault(event.slur_voice or id(voice), []).append(event)
     # The slurs of acciaccaturas and appoggiaturas are written out: MusicXML has no other way.
     pairs = [pair for staff in staves for v in staff.voices for pair in grace_slurs(v.events)]
     starts = Counter(start for start, _end in pairs)
     ends = Counter(end for _start, end in pairs)
-    open_slurs: list[int] = []
-    for event in events:
-        marks = found.setdefault(event.id, [])
-        for number in range(ends[event.id] + event.slur_ends):
-            if open_slurs:
-                element = _GRACE_SLUR if number < ends[event.id] else "slur"
-                marks.append((element, "stop", open_slurs.pop()))
-        for number in range(starts[event.id] + event.slur_starts):
-            free = next((n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None)
-            if free is not None:
-                open_slurs.append(free)
-                element = _GRACE_SLUR if number < starts[event.id] else "slur"
-                marks.append((element, "start", free))
+    open_slurs: set[int] = set()
+    for events in logical.values():
+        stack: list[int] = []
+        for event in sorted(events, key=lambda item: (item.onset, not item.grace)):
+            marks = found.setdefault(event.id, [])
+            for number in range(ends[event.id] + event.slur_ends):
+                if stack:
+                    slur_number = stack.pop()
+                    open_slurs.discard(slur_number)
+                    element = _GRACE_SLUR if number < ends[event.id] else "slur"
+                    marks.append((element, "stop", slur_number))
+            for number in range(starts[event.id] + event.slur_starts):
+                free = next(
+                    (n for n in range(1, _MOST_SLURS + 1) if n not in open_slurs), None
+                )
+                if free is not None:
+                    stack.append(free)
+                    open_slurs.add(free)
+                    element = _GRACE_SLUR if number < starts[event.id] else "slur"
+                    marks.append((element, "start", free))
     return found
 
 
