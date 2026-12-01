@@ -9,7 +9,7 @@
 <p>組版は数秒から 1 分ほどでバックグラウンド実行されます。ファイルは指定した場所にのみ書き出されます。複数ページ画像は <code>name-1.png</code>、<code>name-2.png</code> のように書き出されます。</p>
 <p>LilyPond が楽譜を拒否すると、指摘箇所の行を含むメッセージをウィンドウに表示します。<strong>行へ移動</strong>でテキスト内の位置を選択します。</p>
 <p>LilyPond がない場合、項目は非表示です。内蔵の PDF、PNG、SVG エクスポートは常に使えます。</p>
-<p>LilyPond で組版したファイルも、Euterpes 独自のエクスポートと同様に楽譜コピーを内部に保持するため、何も失わず再度開けます。<a href="import-export.html#%E3%81%99%E3%81%B8%E3%81%A6%E3%81%AE%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E5%86%85%E3%81%AE%E6%A5%BD%E8%AD%9C%E3%82%B3%E3%83%92%E3%83%BC">すべてのファイル内の楽譜コピー</a>を参照してください。</p>
+<p>LilyPond で組版したファイルも、Euterpes 独自のエクスポートと同様に楽譜コピーを内部に保持するため、何も失わず再度開けます。<a href="import-export.html#すへてのファイル内の楽譜コヒー">すべてのファイル内の楽譜コピー</a>を参照してください。</p>
 <h2 id="euterpes-に場所を伝える">Euterpes に場所を伝える</h2>
 <p>Euterpes は、<strong>オプション</strong>で選んだ場所、<code>PATH</code>、通常の Windows インストール先（<code>Program Files\LilyPond*</code>、ローカルアプリデータ配下の <code>Programs\LilyPond*</code>）、指定フォルダー内の <code>lilypond.exe</code> を順に探します。「オプション ▸ LilyPond」には検出結果と場所を表示し、ファイルまたはフォルダーを選択できます。インストール後に <strong>再検索</strong>も使えます。場所を指定したのに何もなければ、別のプログラムを黙って使うことはありません。</p>
 <p>コマンドラインでは <code>euterpes-cli export piece.ly -o piece.pdf --engraver lilypond</code> を使います。</p>

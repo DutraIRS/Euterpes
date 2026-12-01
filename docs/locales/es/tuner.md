@@ -1,43 +1,43 @@
-# El sintonizador
+# El afinador
 
-Abra **Sintonizador** (**Ctrl+3**).
+Abre **Afinador** (**Ctrl+3**).
 
-![La página del sintonizador](../website/assets/screenshots/tuner-light.png)
+![La página del afinador](../../../website/assets/screenshots/tuner-light.png)
 
-## Sintonizar por aguja
+## Afinar con la aguja
 
-El sintonizador es de un solo dial. Su anillo exterior es una rueda de notas: la nota en la visera en la parte superior es la que se debe afinar, y las notas de un semitono a cada lado se ubican a 45°, por lo que la siguiente está a la vista. Gírelo arrastrando el anillo, haciendo clic en una nota al lado de la visera, con las teclas de flecha (izquierda y derecha un semitono, arriba y abajo una octava), o con los botones redondos a los lados: *‹‹* bajar una octava, *‹* bajar un semitono, *›* subir un semitono, *››* subir una octava. Cada nota muestra su nombre y octava con su otra ortografía: *C4 / B♯3*, *C♯4 / D♭4*. En solfeo los nombres están en solfeo. Dentro de la rueda, la aguja muestra los centavos y el botón redondo **Escuchar** se encuentra en el medio.
+El afinador consiste en un solo dial. Su anillo exterior es una rueda de notas: la nota situada en el visor superior es la nota de referencia, y las notas a un semitono de distancia aparecen a 45°, de modo que la siguiente queda a la vista. Gira la rueda arrastrando el anillo, haciendo clic en una nota junto al visor, con las teclas de flecha (izquierda y derecha cambian un semitono; arriba y abajo, una octava) o con los botones redondos laterales: *‹‹* baja una octava, *‹* baja un semitono, *›* sube un semitono y *››* sube una octava. Cada nota muestra su nombre y octava junto con su enarmonía: *C4 / B♯3*, *C♯4 / D♭4*. Si eliges solfeo, se muestran los nombres Do, Re, Mi, etc. Dentro de la rueda, la aguja indica los cents y el botón redondo **Escuchar** aparece en el centro.
 
-Presiona **Escuchar** y toca una nota a la vez. El sintonizador muestra:
+Pulsa **Escuchar** y toca una nota cada vez. El afinador muestra:
 
 - el **nombre de la nota** en el medio,
-- una **aguja** en un arco de menos 50 a más 50 centavos: se inclina hacia la izquierda cuando está plana y hacia la derecha cuando está afilada,
-- los **céntimos** de descuento, como un número.
+- una **aguja** en un arco de −50 a +50 cents: se inclina a la izquierda cuando el sonido está bajo y a la derecha cuando está alto,
+- la desviación en **cents**, expresada como un número.
 
-A 5 centavos de la nota, la aguja está en la zona verde y estás afinado. Presione **Dejar de escuchar** cuando haya terminado.
+A menos de 5 cents de la nota, la aguja entra en la zona verde y el instrumento está afinado. Pulsa **Dejar de escuchar** cuando termines.
 
-El sintonizador escucha el micrófono. Lo abre sólo mientras Escuchar está activado; lo que escucha se analiza de inmediato y nunca se almacena. Si el micrófono está silenciado en la barra inferior, el botón lo dice; haga clic en él para permitir la escucha.
+El afinador usa el micrófono solo mientras **Escuchar** está activado; lo analiza de inmediato y nunca lo almacena. Si el micrófono está silenciado en la barra inferior, el botón lo indica; haz clic para permitir la escucha.
 
-## Sintonizar de oído: el tono
+## Afinar de oído: el tono de referencia
 
-**Tono largo** suena la nota en la rueda, mantenida en el A4 que configuraste; presione **Detener tono** para end. **Golpea** lo suena una vez y lo deja morir. Los dos botones tienen el mismo ancho.
+**Tono continuo** hace sonar la nota de la rueda con el La 4 que hayas configurado; pulsa **Detener tono** para finalizar. **Pulsar** la hace sonar una vez y deja que se extinga. Los dos botones tienen el mismo ancho.
 
-**Afinar para.** La lista elige lo que afinas: *Cualquier nota* afina lo que toques, con la rueda. *Guitarra*, *Bajo*, *Ukelele*, *Violín*, *Viola* y *Cello* enumeran sus cuerdas al aire en afinación estándar; Elige una cuerda y su nota se elige por ti, y la rueda gira hacia ella.
+**Afinar para.** La lista selecciona lo que vas a afinar: *Cualquier nota* sirve para la nota que toques. *Guitarra*, *Bajo*, *Ukelele*, *Violín*, *Viola* y *Violonchelo* muestran sus cuerdas al aire en afinación estándar; al elegir una cuerda, Euterpes selecciona su nota y gira la rueda hasta ella.
 
-**Golpe** hace sonar la nota una vez y la deja morir, como lo hace una cuerda pulsada o golpeada: en el sonido elegido en *Instrumento* cuando lo hay, de lo contrario, el sonido propio del instrumento cuando tu soundfont lo tiene, de lo contrario, como un tono simple.
+**Pulsar** hace sonar la nota una vez y deja que se extinga, como una cuerda pulsada o percutida: usa el sonido elegido en *Instrumento*, si existe; en su defecto, el sonido propio del instrumento presente en la fuente de sonido; o, si no está disponible, un tono sencillo.
 
-**Instrumento.** La lista después de **Instrumento** le da su sonido al tono retenido: el tono de afinación simple o un instrumento de su soundfont que retiene su sonido (órganos, cuerdas frotadas, instrumentos de viento, pads). Un piano, una guitarra o una campana se apagan, por lo que se ofrecen únicamente a través de **Strike**. Al elegir el violín, la viola o el violonchelo también se elige su sonido por el tono. Un tono sostenido continúa en el nuevo sonido. Sin un soundfont, la caja sólo ofrece el tono de afinación sencillo; agregue uno en *Opciones ▸ Sonido* ([Su propio soundfonts](soundfonts.md)), o elija uno en el instalador.
+**Instrumento.** La lista posterior permite elegir el sonido del tono continuo: el tono de afinación sencillo o un instrumento de la fuente de sonido que pueda mantenerse (órganos, cuerdas frotadas, instrumentos de viento o pads). Un piano, una guitarra o una campana se extinguen, por lo que solo se ofrecen con **Pulsar**. Al elegir violín, viola o violonchelo, también se selecciona su sonido para el tono. Un tono continuo continúa con el nuevo sonido. Sin una fuente de sonido, la lista solo ofrece el tono sencillo; añade una en *Opciones ▸ Sonido* ([Tus propias fuentes de sonido](soundfonts.md)) o selecciónala en el instalador.
 
-## Nota de objetivo
+## Nota objetivo
 
-Marque **Establecer como nota objetivo** y la rueda se bloquea en la nota que muestra: sus botones y diapositivas dejan de moverla, y la aguja mide qué tan lejos está de esa nota o cuerda, en lugar de la nota más cercana. La banda verde son 5 centavos a cada lado de la portería. Desmarque y la rueda gira hacia la nota que toca, y la aguja muestra los centavos de esa nota. Es la manera de afinar una cuerda que está muy alejada: ves cuánto girar la clavija, en lugar del nombre de una nota diferente.
+Marca **Establecer como nota objetivo** para bloquear la rueda en la nota mostrada: sus botones y deslizadores dejan de moverla, y la aguja mide la distancia respecto de esa nota o cuerda, en vez de la nota más cercana. La banda verde cubre 5 cents a cada lado de la referencia. Al desmarcarla, la rueda gira hacia la nota que tocas y la aguja muestra su desviación. Es útil para afinar una cuerda muy desafinada: ves cuánto falta para alcanzar la afinación, en lugar del nombre de otra nota.
 
 ## El tono de referencia
 
-**A4 =** establece la frecuencia de La por encima del Do medio, de 400 a 480 Hz. El valor predeterminado es 440 Hz. Utilice 415 Hz para muchos conjuntos barrocos. El tono y la aguja lo siguen.
+**A4 =** establece la frecuencia del La situado sobre el Do central, entre 400 y 480 Hz. El valor predeterminado es 440 Hz. Usa 415 Hz para muchos conjuntos barrocos. El tono y la aguja se adaptan a este valor.
 
-## Mientras sintonizas
+## Mientras afinas
 
-**Esta sesión** registra los centavos de descuento durante toda la sesión, desde su inicio a la izquierda hasta ahora a la derecha, con el tiempo debajo, por lo que una deriva lenta (una flauta que se vuelve plana a medida que se calienta, por ejemplo) se muestra como una pendiente sin importar cuánto tiempo toques. Debajo del gráfico, la sesión en palabras: cuánto tiempo, la acción en sintonía, si se está estancando o se está volviendo aguda, y a cuántos centavos por minuto. El resumen cuenta cada lectura de la sesión, no sólo sus últimos minutos. Las lecturas con más de 50 centavos de diferencia, como cuando una cuerda aún está lejos de su nota en modo fijo, no cuentan como afinación.
+**Esta sesión** representa la desviación en cents durante toda la sesión, desde el inicio a la izquierda hasta el momento actual a la derecha, con el tiempo debajo. Así, una deriva lenta, como la de una flauta que baja de afinación al calentarse, aparece como una pendiente sin importar cuánto dure la sesión. Bajo el gráfico, un resumen indica la duración, el porcentaje de tiempo afinado, si la nota tiende a bajar o subir y a cuántos cents por minuto. El resumen cuenta todas las lecturas, no solo los últimos minutos. Las desviaciones mayores de 50 cents, como cuando una cuerda aún está lejos de la nota en modo fijo, no cuentan como afinación.
 
-Cuando dejas de escuchar, el resumen permanece como *Última sesión* hasta que vuelvas a escuchar. No se guarda nada sobre tu tuning: ni el historial, ni siquiera los números.
+Cuando dejas de escuchar, el resumen permanece como *Última sesión* hasta que vuelves a escuchar. No se guarda nada sobre tu afinación: ni el historial ni siquiera los valores numéricos.

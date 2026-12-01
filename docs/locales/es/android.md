@@ -1,9 +1,9 @@
 # Euterpes en Android
 
-Euterpes se ejecuta en tabletas y teléfonos Android a través de **Chaquopy**, que integra Python en un Android normal.
-aplicación: las pantallas nativas Kotlin y Jetpack Compose, dispuestas como las del escritorio, manejan el mismo Python
-núcleo que utiliza el escritorio a través de la fachada libre de Qt [`euterpes.mobile`](../euterpes/mobile.py). Por qué:
-[ADR7](adr/007-android-with-chaquopy.md).
+Euterpes se ejecuta en tabletas y teléfonos Android mediante **Chaquopy**, que integra Python en una aplicación Android normal:
+las pantallas nativas en Kotlin y Jetpack Compose, dispuestas como en el escritorio, controlan el mismo núcleo Python
+sin depender de Qt a través de [`euterpes.mobile`](../../../euterpes/mobile.py). La decisión está documentada en
+[ADR 7](../../adr/007-android-with-chaquopy.md).
 
 ## Estado (alfa, tabletas primero, teléfonos iniciados)
 
@@ -14,11 +14,11 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
 - **Escribir:** la cinta (pestañas Escribir, Marcas, Puntuación y Ver; Nuevo, Abrir, Guardar, Importar, Grabar y
   Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante, y el
   partitura grabada por el propio grabador de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
-  desplazamiento, ajuste, cambio de página y un cursor después de la reproducción. La partitura es ligera sea cual sea el
+  desplazar, ajustar, cambiar de página y un cursor que sigue la reproducción. La partitura es clara sea cual sea el
   tema del programa, como en el escritorio.
 - **Edición, como en el escritorio:** toque una nota para elegirla (cambia el color de acento), luego una
-  símbolo de la cinta: los valores de nota, silencios y alteraciones de la pestaña Escritura, Tono (arriba o abajo
-  paso o una octava), *Agregar una nota* (C a B después de la elegida) y el portapapeles; la pestaña Marcas
+  símbolo de la cinta: los valores de nota, silencios y alteraciones de la pestaña Escritura, Altura (arriba o abajo
+  un tono o una octava), *Agregar una nota* (de C a B después de la elegida) y el portapapeles; la pestaña Marcas
   articulaciones, adornos, dinámicas, horquillas y palabras; el tempo, las repeticiones, el pedal,
   claves, claves (*Otra clave…* enumera las treinta) y metros. Una pulsación larga nombra un símbolo. el
   Los comandos son propios del escritorio (`euterpes/core/lilypond/commands.py`). Deshacer y Rehacer permanecen en
@@ -44,7 +44,7 @@ sintetizador aditivo del escritorio, llevado a Kotlin en `Rendering.kt`), MusicX
   latiendo desde donde se suelta), tóquelo para detenerlo; 30 a 250 por minuto, pulsaciones por compás, acento,
   toque el tempo. Es el mismo metrónomo que el del compás inferior, donde un pequeño péndulo oscila mientras
   marca, en cualquier página.
-- **Sintonizador:** escucha, como en el escritorio: el rastreador de tono YIN (euterpes/dsp/pitch.py, en
+- **Afinador:** escucha como en el escritorio: el detector de altura YIN (`euterpes/dsp/pitch.py`, implementado en
   Kotlin en `Listening.kt`) encuentra la nota tocada y la aguja muestra sus centavos, contra la
   nota más cercana o la elegida; y el tono de referencia, sostenido o golpeado, para cada instrumento.
   cuerdas o cualquier nota, con A4 de 400 a 480 Hz. Android pide el micrófono el primero
@@ -63,7 +63,7 @@ sintetizador aditivo del escritorio, llevado a Kotlin en `Rendering.kt`), MusicX
   Metrónomo que se abre desde la barra de controles; una delgada barra superior con el nombre de la página (el
   título de la partitura en Escribir), Editar, Deshacer, Rehacer, el texto y los comandos de archivo;
 las pestañas de la cinta a lo largo del pie de Write, cada una abriendo sus grupos en un panel sobre la barra,
-  la partitura aún a la vista para tocar notas; el texto en lugar de la partitura; y la puntuación
+  la partitura sigue visible para pulsar notas; el texto ocupa el lugar de la partitura; y la partitura
   grabado en papel de 100 mm de ancho, por lo que el pentagrama mantiene un tamaño legible y la música fluye hacia
   la pantalla. Reproducir, detener, dónde está la música, el afinador, el metrónomo, el tempo (su menú contiene
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca fija los detalles
@@ -71,10 +71,10 @@ las pestañas de la cinta a lo largo del pie de Write, cada una abriendo sus gru
 
 Todavía no en Android: letras y títulos de la cinta, arrastrar notas, elegir varias notas a la vez
 una vez, Práctica, Composición, el escritorio
-soundfonts (la reproducción utiliza el sintetizador General MIDI de Android), MP3, el sintonizador
+fuentes de sonido (la reproducción usa el sintetizador General MIDI de Android), MP3, el afinador
 resumen de gráficos y sesiones, modos de importación, desplazamiento y seguimiento, traducciones y un teléfono
 en su lado dispuesto para el paisaje
-(ver [teléfonos](../android/PHONES.md)).
+(ver [teléfonos](../../../android/PHONES.md)).
 
 ## Edificio
 
@@ -94,7 +94,7 @@ El proyecto Gradle vive en `android/`.
 
 | Pieza | Ubicación |
 |---|---|
-| La fachada llamadas Kotlin (biblioteca, grabado, MIDI, metrónomo, sintonizador) | `euterpes/mobile.py` |
+| La fachada que llama Kotlin (biblioteca, grabado, MIDI, metrónomo y afinador) | `euterpes/mobile.py` |
 | El diseño de página compartido con la vista de página del escritorio | `euterpes/core/engraving/pages.py` |
 | Rutas Android (`IS_ANDROID`, la carpeta privada de la aplicación) | `euterpes/paths.py` |
 | La ventana: barandilla, barra inferior, Opciones; qué diseño | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |

@@ -38,7 +38,7 @@
 <tr>
 <td>Un enregistrement</td>
 <td><code>.wav</code>, <code>.mp3</code>, <code>.flac</code>, <code>.ogg</code></td>
-<td>Une voix transcrite ; voir <a href="#enregistrements-exp%C3%A9rimental">Enregistrements</a>.</td>
+<td>Une voix transcrite ; voir <a href="#enregistrements-experimental">Enregistrements</a>.</td>
 </tr>
 </tbody>
 </table></div>
@@ -102,7 +102,7 @@
 </table></div>
 <p>Lorsque LilyPond est installé, <em>Exporter en PDF/PNG/SVG avec LilyPond</em> et l'aperçu avant impression sont aussi disponibles. Voir <a href="lilypond.html">Gravure avec LilyPond</a>.</p>
 <h3 id="audio">Audio</h3>
-<p>Les WAV et MP3 sont générés en arrière-plan, avec indication d'avancement, à l'aide du synthétiseur intégré ou de la <a href="playback.html#votre-propre-soundfont">soundfont</a> choisie. Le MP3 est encodé par LAME via <code>lameenc</code>, fourni avec le programme (LGPL, indiqué dans <code>THIRD_PARTY_NOTICES.md</code>) ; s'il manque, l'entrée du menu le signale.</p>
+<p>Les WAV et MP3 sont générés en arrière-plan, avec indication d'avancement, à l'aide du synthétiseur intégré ou de la <a href="soundfonts.html">soundfont</a> choisie. Le MP3 est encodé par LAME via <code>lameenc</code>, fourni avec le programme (LGPL, indiqué dans <code>THIRD_PARTY_NOTICES.md</code>) ; s'il manque, l'entrée du menu le signale.</p>
 <h3 id="musicxml">MusicXML</h3>
 <p>L'export contient les notes, liaisons, accords, tuplets, appoggiatures, voix, portées de piano, tonalités, clés, mesures, tempo, nuances, soufflets, articulations, liaisons, paroles, indications sur les notes, pédale forte, barres de mesure, répétitions et leurs crochets de reprise, noms des portées et tous les champs d'en-tête. Les mots placés sous la musique (paragraphes <code>\markup</code>) et les images n'ont pas d'équivalent en MusicXML. Relus par Euterpes, notes et signes reviennent tels qu'ils ont été écrits : une nuance ou un soufflet sur un silence fantôme (<code>s</code>, comme dans les partitions de piano entre les notes) reste sur un silence fantôme, et les appoggiatures conservent les leurs. Les répétitions reviennent en <code>\repeat volta</code> avec leurs fins <code>\alternative</code> et se jouent comme prévu. Depuis un autre programme, un signe placé là où aucune note ne commence est posé sur un silence fantôme.</p>
 <p>Le MIDI contient les notes, le tempo, la mesure, la tonalité, le titre, l'instrument et le son de chaque portée (<code>midiInstrument</code>) ainsi que les paroles ; pas les liaisons, clés, tuplets, appoggiatures ni l'orthographe des notes.</p>

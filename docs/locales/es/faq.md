@@ -2,11 +2,11 @@
 
 ### ¿Euterpes es gratuito?
 
-Sí. Es gratuito y de código abierto, liberado al dominio público bajo [la cancelación de licencia] (https://github.com/DutraIRS/Euterpes/blob/main/LICENSE). Puedes apoyarlo con **Donar** (Ko-fi) en el programa o en el [sitio web](https://dutrairs.github.io/Euterpes/).
+Sí. Es gratuito y de código abierto, publicado bajo [The Unlicense](https://github.com/DutraIRS/Euterpes/blob/main/LICENSE). Puedes apoyarlo con **Donar** (Ko-fi) en el programa o en el [sitio web](https://dutrairs.github.io/Euterpes/).
 
 ### ¿Está listo para el uso diario?
 
-Es un software pre-alfa. Funciona y sus pruebas son exhaustivas, pero aún no existe una versión estable. Guarde una copia de las puntuaciones que le interesen.
+Es un software prealfa. Funciona y tiene una suite de pruebas, pero aún no existe una versión estable. Guarda una copia de las partituras que te importen.
 
 ### ¿Necesita Internet?
 
@@ -14,7 +14,7 @@ No. Todo funciona sin conexión. La única solicitud que realiza es una pequeña
 
 ### ¿Es compatible con todos los archivos LilyPond?
 
-No. Euterpes lee la parte común de LilyPond. Todo lo demás se mantiene en el texto, nunca se elimina y se muestra como un problema. Consulte [Texto de la partitura] (score-text.md).
+No. Euterpes lee la parte común de LilyPond. Todo lo demás se mantiene en el texto, nunca se elimina y se muestra como un problema. Consulta [Texto de la partitura](score-text.md).
 
 ### ¿Necesito instalar LilyPond?
 
@@ -24,9 +24,9 @@ No. Euterpes dibuja, reproduce, exporta y edita partituras sin él. LilyPond es 
 
 Verifique que Windows tenga un dispositivo de salida activo, que Euterpes no esté silenciado en el mezclador de volumen y que el interruptor **altavoz** en la barra inferior no esté silenciado (**Ctrl+Shift+K** lo alterna).
 
-### La puntuación no sigue mi escritura
+### La partitura no sigue lo que escribo
 
-Sigue un momento después de que dejas de escribir. Si una línea está subrayada, hay un problema en el texto; Apoye el ratón sobre él.
+Se actualiza un momento después de que dejas de escribir. Si una línea está subrayada, hay un problema en el texto; pasa el ratón por encima para verlo.
 
 ### ¿Puedo importar un escaneo, un archivo MIDI o MusicXML?
 
@@ -38,27 +38,27 @@ Sí, con un teclado MIDI, las teclas en pantalla o un micrófono: *Archivo ▸ G
 
 ### ¿Puedo practicar con un micrófono o un teclado MIDI?
 
-Sí. En la página Práctica, elige *Tocas en* un teclado MIDI o el micrófono (una voz a la vez). Si las notas que toca a tiempo cuentan como retrasadas, mida el retraso de entrada. Ver [Practicando](practice.md).
+Sí. En la página Práctica, elige un teclado MIDI o el micrófono en *Tocas con* (una voz a la vez). Si las notas tocadas a tiempo cuentan como tardías, mide el retardo de entrada. Consulta [Practicar](practice.md).
 
 ### ¿Puedo usar mis propios sonidos de instrumentos?
 
-Sí: *Opciones ▸ Sonido* agrega un archivo SoundFont 2 (`.sf2`). Consulte [Reproducción y metrónomo](playback.md#your-own-soundfont).
+Sí: *Opciones ▸ Sonido* permite añadir un archivo SoundFont 2 (`.sf2`). Consulta [Reproducción y metrónomo](playback.md#tu-propia-fuente-de-sonido).
 
 ### ¿Mi micrófono está grabado?
 
-No. El micrófono se abre sólo mientras el afinador, la práctica o la grabación escuchan. El sonido se analiza tal como llega y nunca se almacena ni se envía. Consulte [Privacidad](privacy.md#the-microphone).
+No. El micrófono solo se abre mientras escuchan el afinador, Práctica o Grabar. El sonido se analiza al llegar y nunca se almacena ni se envía. Consulta [Privacidad](privacy.md#el-micrófono).
 
 ### ¿Euterpes busca actualizaciones?
 
-Sí, una vez al inicio: una solicitud de un pequeño archivo en el sitio web del proyecto, sin nada sobre ti ni tus puntuaciones. Una versión más nueva genera un aviso una vez. Desactive la marca con *Ayuda ▸ Buscar actualizaciones al inicio*.
+Sí, una vez al inicio: solicita un pequeño archivo al sitio web del proyecto, sin enviar datos sobre ti ni tus partituras. Si hay una versión más reciente, aparece un aviso una sola vez. Desactiva la opción en *Ayuda ▸ Buscar actualizaciones al inicio*.
 
 ### ¿Cómo lo desinstalo y qué sucede con mis archivos?
 
-Utilice *Configuración ▸ Aplicaciones*. El desinstalador pregunta si desea delete su biblioteca y todos los datos de Euterpes; el valor predeterminado es conservarlos. Las puntuaciones que hayas guardado en otro lugar siempre se conservan. Consulte [Primeros pasos] (getting-started.md#uninstalling).
+Usa *Configuración ▸ Aplicaciones*. El desinstalador pregunta si deseas eliminar la biblioteca y todos los datos de Euterpes; de forma predeterminada los conserva. Las partituras guardadas en otros lugares siempre se conservan. Consulta [Primeros pasos](getting-started.md#desinstalar).
 
 ### ¿Qué idiomas habla?
 
-La interfaz del programa está en inglés y portugués brasileño; sigue el idioma de su sistema y *Opciones* elige otro. Esta documentación también está disponible en árabe, alemán, español, francés, italiano, japonés, coreano, portugués brasileño, ruso y chino simplificado (algunas páginas vuelven al inglés).
+La interfaz y la documentación están disponibles en árabe, alemán, español, francés, italiano, japonés, coreano, portugués brasileño, ruso y chino simplificado, además del inglés. La aplicación sigue el idioma del sistema y permite elegir otro en *Opciones*.
 
 ### ¿Dónde puedo informar un defecto?
 

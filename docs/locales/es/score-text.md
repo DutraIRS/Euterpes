@@ -1,8 +1,8 @@
-# Texto de puntuación
+# Texto de la partitura
 
 Una partitura es un archivo de texto LilyPond `.ly`. Euterpes usa ese texto como única copia de la partitura y lo lee en un modelo para dibujar, tocar y editar en el pentagrama. Al guardar se escribe exactamente el texto que ves. Consulte [Escribir música](writing.md) para saber cómo editarla.
 
-Una puntuación mínima:
+Una partitura mínima:
 
 ```lilypond
 \version "2.24.0"
@@ -20,11 +20,11 @@ El paquete `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly
 
 ## Lo que se entiende
 
-Euterpes lee la parte común de LilyPond, incluidas las siete piezas de la biblioteca:
+Euterpes lee la parte común de LilyPond, incluidas las ocho piezas de la biblioteca:
 
 - tonos relativos y absolutos, en cualquiera de los idiomas de nombres de notas de LilyPond (también elegidos con `\include "english.ly"`),
-- acordes, ligaduras, ligaduras, grupos irregulares, notas de adorno y varias voces y pentagramas (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
-- claves, claves, metros, marcas de tempo y repeticiones,
+- acordes, ligaduras de prolongación y de expresión, grupos irregulares, notas de adorno y varias voces y pentagramas (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
+- claves, armaduras, compases, marcas de tempo y repeticiones,
 - dinámicas, articulaciones, fermatas, trinos y demás adornos y marcas comunes,
 - el pedal de sostenido (`\sustainOn`, `\sustainOff`), palabras en las notas (`^"dolce"`, `-\markup`),
 - una imagen sobre el nombre del compositor: `composer = \markup \center-column { \image #Y #16
@@ -39,9 +39,9 @@ Euterpes lee la parte común de LilyPond, incluidas las siete piezas de la bibli
 - pentagramas ocultos mientras están vacíos, también en la primera línea, con
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
-Sobre el pentagrama se dibujan insultos, lazos, articulaciones, fermatas, trinos y dinámicas.
+Sobre el pentagrama se dibujan ligaduras de expresión, articulaciones, fermatas, trinos y dinámicas.
 
-Lo que Euterpes no entiende se mantiene en el texto, nunca se elimina y se enumera como un problema: subrayado en el texto, explicado cuando el mouse se apoya sobre él y contado en la barra inferior. El resto de la partitura todavía se muestra y se reproduce. Las cosas que el lector guarda pero no dibuja no son problemas.
+Lo que Euterpes no entiende permanece en el texto, nunca se elimina y se indica como problema: subrayado en el texto, explicado al pasar el ratón y contabilizado en la barra inferior. El resto de la partitura sigue mostrándose y reproduciéndose. Los elementos que el lector conserva pero no dibuja no se consideran problemas.
 
 ## Adiciones propias de Euterpes
 
@@ -63,4 +63,4 @@ El pentagrama que editas es el grabador en vivo propio de Euterpes: rápido y lo
 
 ## Seguridad
 
-El lector Euterpes nunca ejecuta el código Scheme. LilyPond lo hace cuando graba, así que no grabe una partitura de una fuente que no sea de confianza a menos que la haya leído. Consulte [Privacidad](privacy.md#safety-of-score-files).
+El lector de Euterpes nunca ejecuta código Scheme. LilyPond sí lo ejecuta al grabar, así que no grabes una partitura de una fuente no fiable sin revisar su contenido. Consulta [Privacidad](privacy.md#seguridad-de-los-archivos-de-partituras).

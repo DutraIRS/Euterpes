@@ -2,7 +2,7 @@
 
 Una partitura en Euterpes es un archivo de texto LilyPond `.ly`. Lo escribes de dos maneras, una al lado de la otra en la página **Escribir**: en el texto y en el pentagrama. Ambos cambian el mismo texto, para que puedas cambiar cuando quieras.
 
-![La página de escritura](../website/assets/screenshots/write-light.png)
+![La página de escritura](../../../website/assets/screenshots/write-light.png)
 
 ## El texto es la verdad.
 
@@ -12,7 +12,7 @@ Esto también significa que **Ctrl+Z** deshace una edición de pentagrama como c
 
 ## Escribiendo en el texto
 
-Escriba LilyPond. Una puntuación mínima:
+Escribe LilyPond. Una partitura mínima:
 
 ```lilypond
 \version "2.24.0"
@@ -26,23 +26,23 @@ Escriba LilyPond. Una puntuación mínima:
 }
 ```
 
-Deja de escribir por un momento y el personal te sigue. La barra inferior reproduce la música que ves.
+Deja de escribir un momento y el pentagrama se actualiza. La barra inferior reproduce la música que ves.
 
-**Problemas.** Lo que Euterpes no puede leer está subrayado en el texto. Coloque el mouse sobre el subrayado para leer por qué. Un cartel en la barra inferior cuenta los problemas; haz clic en él para ir al siguiente. Un problema no impide que el resto de la partitura se muestre y se reproduzca. Las cosas que el lector guarda pero no dibuja no son problemas. [Texto de partitura](score-text.md) enumera lo que se entiende.
+**Problemas.** Lo que Euterpes no puede leer aparece subrayado. Pasa el ratón por encima para ver el motivo. Un indicador en la barra inferior cuenta los problemas; haz clic para ir al siguiente. Un problema no impide mostrar ni reproducir el resto. Los elementos que el lector conserva pero no dibuja no son problemas. [Texto de la partitura](score-text.md) enumera lo que se entiende.
 
 **Texto y pentagrama juntos.** Haga clic en una nota del pentagrama y se seleccionará su texto. Mueva el cursor de texto y su nota se resalta.
 
 **Ocultar el texto.** El botón a la izquierda de la barra de herramientas, **Ctrl+T**, o la cinta en el divisor desliza el texto hacia la izquierda y hacia atrás, en el ancho que lo dejaste. *Ver ▸ Mostrar el texto* hace lo mismo. El tamaño del texto se establece en Opciones.
 
-## Escribiendo en el personal
+## Escribir en el pentagrama
 
 ### Leer y editar
 
 Una pieza se abre en **Leer**: nada de lo que hagas en el pentagrama la cambia: ni un clic, ni un arrastre, ni un
 clave. Un clic en una nota se mueve donde comienza la reproducción, para que puedas escuchar desde allí. Presione **E** o el
 botón de lápiz al lado de Deshacer para cambiar a **Editar**, donde los clics seleccionan y la paleta, las teclas y
-Arrastra cambiar la puntuación y **E** nuevamente para volver a Leer. El cursor de reproducción nunca se mueve en Editar,
-por lo que nunca estorba. En Leer un cambio que intentas dice "Presiona E para cambiar la puntuación" en el
+arrastra para cambiar la partitura; pulsa **E** de nuevo para volver a Leer. El cursor de reproducción nunca se mueve en Editar,
+por lo que nunca estorba. En Leer, un intento de edición muestra «Pulsa E para editar la partitura» en la
 barra inferior; al hacer clic en una herramienta que se arma (una marca, una alteración, una duración, un modo Mover o un modo de barra)
 pasa a Editar y se arma allí.
 
@@ -58,47 +58,47 @@ pasa a Editar y se arma allí.
 
 ### Mover
 
-- Pulsa sobre una nota y arrástrala hacia arriba o hacia abajo. Avanza junto al bastón; soltar cambia el tono del texto. Con varias notas seleccionadas, presiona sobre una de ellas para moverlas todas.
+- Mantén pulsada una nota y arrástrala hacia arriba o abajo. Sigue la posición del pentagrama; al soltar cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.
 - **Arriba** y **Abajo** mueven la selección un paso. **Ctrl+Arriba** y **Ctrl+Abajo** lo mueven una octava.
-- Arrastra una nota **de lado** a otro tiempo de su voz: toma el lugar de la nota o silencio de la misma duración allí, y su antiguo lugar se convierte en un silencio, por lo que el compás aún suma. One Undo lo recupera. Un arrastre debe ser mayormente transversal, más que el ancho de una nota; un arrastre que sube o baja cambia el tono.
+- Arrastra una nota **horizontalmente** a otro instante de su voz: ocupa el lugar de la nota o silencio de igual duración, y su posición anterior se convierte en un silencio para que el compás siga completo. Un Deshacer revierte el cambio. El movimiento debe ser principalmente horizontal y superar el ancho de una nota; si sube o baja, cambia la altura.
 
 ### La paleta
 
 La paleta se encuentra encima del pentagrama, en las pestañas de la cinta:
 
-- **Escribir**: el modo del mouse (Escribir o Seleccionar), valores de notas, silencios, alteraciones, el portapapeles y palabras (letras).
+- **Escribir**: modo del ratón (Escribir o Seleccionar), valores de nota, silencios, alteraciones, portapapeles y palabras (letra).
 - **Marcas**: todo lo escrito en las notas para ser tocadas y leídas: articulaciones, ornamentos, dinámica, signos, expresión, tempo, repeticiones y pedales.
-- **Partitura**: cómo está configurada la pieza: clave, clave, tiempo, compases y títulos.
-- **Instrumentos**: agregue el pentagrama de un instrumento, verifique rangos, extraiga una parte y transponga.
+- **Partitura**: configuración de la pieza: clave, armadura, compás, líneas divisorias y títulos.
+- **Instrumentos**: añade pentagramas de instrumentos, comprueba registros, extrae partes y transpone.
 - **Ver**: zoom, cómo se muestra la partitura, las páginas y el texto.
 
 Nuevo, Abrir, Guardar, Deshacer y Rehacer se encuentran justo después de las pestañas, e Importar, Grabar y Exportar en el extremo derecho, en cada pestaña.
 
-Haga clic en un símbolo para armarlo, luego haga clic en las notas en las que continúa o arrástrelo a una nota. La misma marca, palabra, emoji o letra de ensayo por segunda vez se lo quita. Una alteración cambia la nota de un acorde en el que haces clic. **Letra** y **Acorde** funcionan de la misma manera: haz clic en el botón, luego en una nota y escribe. Se puede dejar caer una clave, clave o metro en cualquier lugar de un compás.
+Haz clic en un símbolo para activarlo y pulsa una nota o arrastra el símbolo hasta ella. Aplicar de nuevo la misma marca, palabra, emoji o letra de ensayo la elimina. Una alteración cambia la nota del acorde en la que haces clic. **Letra** y **Acorde** funcionan igual: pulsa el botón, después una nota, y escribe. Puedes soltar una clave, armadura o indicación de compás en cualquier punto del compás.
 
 | Grupo | Símbolos |
 |---|---|
-| Valores de nota | entero, mitad, cuarto, octavo, decimosexto, trigésimo segundo (teclas 1 a 6) |
-| Puntos y lazos | punto (.), vincular a la siguiente nota |
-| Descansos | un resto de la misma longitud (Delete); descansos enteros, medios, cuartos, octavos, decimosextos y treinta segundos, que convierten la selección en un silencio de ese valor |
-| Accidentes | sostenido (+), bemol (-), natural (=), doble sostenido, doble bemol; el accidental impreso de todos modos (!), o entre paréntesis como cortesía (?). Natural en una nota que no tiene ninguno imprime un recordatorio de natural. |
+| Valores de nota | redonda, blanca, negra, corchea, semicorchea y fusa (teclas 1 a 6) |
+| Puntillos y ligaduras | puntillo (.), ligadura con la siguiente nota |
+| Silencios | un silencio de la misma duración (Delete); silencios de redonda, blanca, negra, corchea, semicorchea y fusa, que convierten la selección en el valor elegido |
+| Alteraciones | sostenido (+), bemol (-), becuadro (=), doble sostenido y doble bemol; se imprime en todo caso (!), o entre paréntesis como cortesía (?). Un becuadro en una nota sin alteración imprime un recordatorio. |
 | Articulaciones | staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, corta y larga |
-| Adornos | trino, mordiente, prall trino, giro, arpegio. La reproducción reproduce sus notas. |
-| Cuerdas y vientos | arco abajo, arco arriba, armónico, chasquido pizzicato, detenido, abierto |
-| Octava | 8va y 8vb: haga clic en la primera nota y luego en la última. Las notas suenan como antes y se imprimen a una octava de distancia; Lo mismo otra vez sobre las mismas notas quita la firma. |
+| Adornos | trino, mordente, mordente con apoyo, grupeto y arpegio. La reproducción interpreta sus notas. |
+| Cuerdas y vientos | arco abajo, arco arriba, armónico, pizzicato Bartók, sordina y abierto |
+| Octava | 8va y 8vb: pulsa la primera nota y luego la última. Las notas suenan igual y se imprimen una octava desplazadas; repite la acción para retirar el signo. |
 | Dinámica | ppp a fff, sfz y fp; crescendo y decrescendo, como horquillas o como *cresc.* y *dim.* con una línea discontinua. La reproducción los sigue. Con varias notas seleccionadas, una horquilla va desde la primera hasta la última. Para *p* < *f*: seleccione las notas, elija crescendo, luego haga clic en la primera nota y elija *p*, y en la última y elija *f*. |
 | Expresión | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en cursiva en la nota seleccionada; *T* en Signos escribe cualquier otra palabra; su cuadro, al igual que el cuadro Títulos, tiene un botón **☺** que abre una cuadrícula de símbolos y emoji (signos musicales, flechas, matemáticas y griego, letras acentuadas, emoji) para hacer clic en el texto |
-| Tiempo | una marca de tempo en la nota seleccionada: una palabra (Allegro, Andante… o la tuya propia), entrepiernas de un minuto, o ambas, escritas `\tempo "Allegro" 4 = 132`; elegir una palabra ofrece su velocidad habitual. *rit.*, *acel.* y *a tempo* en cursiva. |
-| Se repite | repetir los compases seleccionados; repetir con dos finales (el último compás seleccionado es el primer final, el compás después de la selección el segundo); signo; coda; *CORRIENTE CONTINUA. al bien*, *D.S. al Coda* y *Fine* en la nota seleccionada |
+| Tempo | una marca en la nota seleccionada: palabra (Allegro, Andante… o una propia), pulsos por minuto o ambas, por ejemplo `\tempo "Allegro" 4 = 132`; al elegir una palabra se ofrece su velocidad habitual. También *rit.*, *acel.* y *a tempo*, en cursiva. |
+| Repeticiones | repetir los compases seleccionados; repetir con dos finales (el último compás seleccionado es el primer final y el siguiente, el segundo); segno, coda, *D.C. al Fine*, *D.S. al Coda* y *Fine* en la nota seleccionada |
 | Pedales | presione el pedal de sostenido (*Ped.*), levántelo (✱), cámbielo (levante y presione nuevamente) en la nota seleccionada; lo mismo otra vez se lo quita. Las notas suenan hasta que se levanta el pedal y el pedal de un piano sostiene ambas manos. El pedal **sostenuto** (*Sost. Ped.*, y su elevación) retiene sólo las notas que ya suenan cuando baja. **Una corda** y **tre corde** ponga y levante el pedal suave: las notas que se tocan debajo suenan más silenciosas. Cada pedal está separado: al configurar uno se abandonan los demás. |
-| Trillizos y notas de gracia | **Triplete** divide una nota en un triplete de la misma duración. Las dos herramientas de notas de adorno escriben una antes de una nota, un paso por encima de ella. |
+| Tresillos y notas de adorno | **Tresillo** divide una nota en un tresillo de la misma duración. Las dos herramientas de notas de adorno escriben una un semitono por encima de la nota. |
 | Digitación | números del 0 al 5 encima de una nota, configurados desde el grupo Digitación de la pestaña Marcas en la nota en la que se hizo clic; intercambiado a través de MusicXML |
-| Glisando | una línea de una nota a la siguiente, tocada como un deslizamiento a través de los semitonos intermedios; establecer desde la pestaña Marcas |
-| Trémolo | trazos a lo largo de la plica, ejecutados mientras se repetía la nota; establezca desde la pestaña Marcas en octavos, dieciseisavos o treinta segundos. Todavía se muestra escrito un trémolo entre dos notas. |
-| Cesura y respiración | se dibuja una cesura a lo largo de la línea superior y se escucha como un latido de silencio; Se escucha una marca de aliento como un breve levantamiento antes de la siguiente nota. Ambos están en la pestaña Marcas. |
-| Líneas de compás | líneas de compás doble y final, escritas en el end del compás de la nota en la que se hizo clic |
-| Claves | agudos, tenor, bajo, alto |
-| Metros | 2/4, 3/4, 4/4, 6/8 |
+| Glisando | una línea de una nota a la siguiente, interpretada deslizando entre los semitonos intermedios; se añade desde la pestaña Marcas |
+| Trémolo | trazos sobre la plica, interpretados repitiendo la nota; desde la pestaña Marcas puede ser de corchea, semicorchea o fusa. También se dibuja un trémolo escrito entre dos notas. |
+| Cesura y respiración | la cesura se dibuja sobre la línea superior y se oye como un pulso de silencio; la respiración produce una breve pausa antes de la siguiente nota. Ambas están en la pestaña Marcas. |
+| Líneas divisorias | doble barra y barra final, escritas al final del compás de la nota pulsada |
+| Claves | sol, tenor, fa y do (alto) |
+| Compases | 2/4, 3/4, 4/4, 6/8 |
 
 Al elegir un valor de nota, las notas seleccionadas cambian a ese valor y **las notas nuevas obtienen ese valor**.
 
@@ -116,9 +116,9 @@ Seleccione, entonces:
 |---|---|
 | Copiar, cortar, pegar | **Ctrl+C**, **Ctrl+X**, **Ctrl+V**. Las notas se pegan después de la nota que ha seleccionado. |
 | Duplicar | **Ctrl+D** pega una copia justo después de la selección. |
-| Delete | **Delete** o **Backspace** convierte las notas en silencios. |
+| Eliminar | **Delete** o **Backspace** convierte las notas en silencios. |
 | Transponer | *Editar ▸ Transponer…* (**Ctrl+Shift+T**), por un intervalo, hacia arriba o hacia abajo, o *A una tecla*, para las notas seleccionadas o la partitura completa. |
-| Títulos | *Partitura ▸ Títulos*, o haga doble clic en los títulos en el encabezado de la página: la dedicatoria, título, subtítulo, compositor y número de catálogo (*Op.*, *BWV*), escritos en la `\header`. Queda una imagen sobre el nombre del compositor. One Undo devuelve el cambio. |
+| Títulos | *Partitura ▸ Títulos*, o doble clic en el encabezado de la página: dedicatoria, título, subtítulo, compositor y número de catálogo (*Op.*, *BWV*), escritos en `\header`. Puede aparecer una imagen sobre el compositor. Un Deshacer revierte el cambio. |
 
 Cada uno es un paso para Deshacer y ninguna nota fuera de la selección cambia.
 
@@ -131,13 +131,13 @@ Arma una herramienta **Compás** (*Escribir ▸ Compases*): **Todos los pentagra
 | A | Hacer |
 |---|---|
 | Inserte una barra vacía antes | **Insertar** |
-| Agregue una barra vacía en end | *Acciones de barra ▸ Agregar una barra vacía en el end* |
+| Añadir un compás vacío al final | *Acciones de compás ▸ Añadir un compás vacío al final* |
 | Duplicarlo | **Ctrl+D** |
-| Delete eso | **Delete** |
-| Vaciarlo dejando restos | *Acciones de barra ▸ Vaciarla: descansa* |
+| Eliminarlo | **Delete** |
+| Vaciarlo dejando silencios | *Acciones de compás ▸ Vaciar: silencios* |
 | Muévelo antes o después | **Alt+Izquierda**, **Alt+Derecha** |
 
-En un pentagrama, una barra insertada, duplicada o eliminada mueve la música posterior de ese pentagrama, y ​​los silencios llenan el end de cualquier pentagrama que se quede corto. Los signos escritos entre compases, como un cambio de clave o un signo de repetición, permanecen donde están cuando se mueven los compases. Cada uno es un Deshacer.
+En un pentagrama, insertar, duplicar o eliminar un compás desplaza la música posterior de ese pentagrama, y los silencios completan el final de cualquier pentagrama que quede corto. Los signos escritos entre compases, como un cambio de clave o una repetición, permanecen en su sitio. Cada operación puede deshacerse.
 
 Se verifica cada cambio: a menos que cada compás de cada pentagrama contenga exactamente sus notas, no se cambia nada y la barra inferior lo dice. Esto sucede con algunas músicas escritas de maneras inusuales, como voces que atraviesan líneas de compás o `\parallelMusic`, y cuando un movimiento colocaría un compás en uno de otra longitud. Cambie dichas barras en el texto.
 
@@ -151,7 +151,7 @@ Juega (**Ctrl+Espacio**) en cualquier momento. Los pentagramas sin ninguna nota 
 
 ## Las páginas de la partitura
 
-La partición puede mostrar una página a la vez (**Ver ▸ Mostrar una página a la vez**, Ctrl+Shift+P), pasar páginas con **Ctrl+Izquierda** y **Ctrl+Derecha** al lado de las flechas de página encima de la partitura, o seguir el cursor a lo largo de una línea de música. Una página es una hoja de papel: Opciones ▸ General elige su papel (A3, A4, A5, Carta, Legal o Tabloide, una hoja medida usted mismo en milímetros, colocada en posición vertical o de lado) y las páginas se dividen en las líneas de compás, por lo que una línea de música nunca se corta en dos. El papel es A4 con márgenes de 2 cm hasta que elijas otro; *Ajustar a la ventana* da a las páginas el tamaño de la ventana.
+La partitura puede mostrar una página cada vez (**Ver ▸ Mostrar una página a la vez**, Ctrl+Shift+P), cambiar de página con **Ctrl+Izquierda** y **Ctrl+Derecha**, o seguir el cursor en una línea musical. Una página representa una hoja real: *Opciones ▸ General* permite elegir A3, A4, A5, Carta, Legal, Tabloide o un tamaño personalizado en milímetros, vertical u horizontal. Las páginas se dividen en líneas divisorias, por lo que una línea de música nunca se corta. El valor inicial es A4 con márgenes de 2 cm; *Ajustar a la ventana* adapta el tamaño a la ventana.
 
 La página de la pantalla es una vista previa de la impresión: *Exportar como PDF* coloca sus páginas en el mismo papel, en el mismo tamaño que las imprimiría una impresora.
 

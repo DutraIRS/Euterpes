@@ -1,6 +1,6 @@
 # Composición: instrumentos, rangos y partes.
 
-El grupo **Instrumentos** de la pestaña **Partitura** agrega instrumentos a una partitura, verifica si cada pentagrama se ajusta a lo que su instrumento puede tocar y guarda un pentagrama como parte del suyo. Cada cambio se realiza en el texto, por lo que **Ctrl+Z** lo retira. (Estas herramientas tenían una página propia antes; ahora se encuentran junto con las otras herramientas de escritura).
+El grupo **Instrumentos** de la pestaña **Partitura** añade instrumentos, comprueba si cada pentagrama se ajusta al registro de su instrumento y guarda un pentagrama como parte independiente. Cada cambio se realiza en el texto, por lo que **Ctrl+Z** puede deshacerlo. (Estas herramientas tenían una página propia; ahora están junto a las demás herramientas de escritura).
 
 ## Agregar un instrumento
 
@@ -14,14 +14,14 @@ Los instrumentos son flautín, flauta, oboe, clarinete en si bemol, fagot, tromp
 
 Presione **Cambiar instrumento**, elija el pentagrama y luego el instrumento (una partitura con un pentagrama enumera los instrumentos a la vez). Euterpes escribe en ese pentagrama el nombre del instrumento, su sonido (`midiInstrument`), su transposición y su clave; las notas permanecen tal como están escritas y el resto de la configuración del pentagrama también permanece. Un piano no cambia ninguna clave, ya que sus dos pentagramas tienen una cada uno. La música escrita fuera de cualquier `\new Staff` recibe uno. Si un pentagrama no se puede cambiar sin cambiar otro, como dos pentagramas que comparten la música que contiene su clave, Euterpes lo dice y deja el texto como está.
 
-Con un [soundfont](playback.md#your-own-soundfont), el pentagrama reproduce el sonido del instrumento.
+Con una [fuente de sonido](playback.md#tu-propia-fuente-de-sonido), el pentagrama reproduce el sonido del instrumento.
 
-## Verificar el alcance de un bastón
+## Comprobar el registro de un pentagrama
 
-Presione **Instrumentos…**. La ventana **Instrumentos** se abre junto a la partitura, sin bloquearla. En **Un pentagrama de la partitura**, elige un **Personal**. Euterpes adivina el instrumento por el nombre del pentagrama y comprueba su alcance de inmediato; cambie **Reproducido por** para compararlo con otro. El resultado es "Cada nota encaja" o las notas fuera del rango, enumeradas con sus compases. Haga clic en uno para verlo seleccionado en la partitura, mientras la ventana permanece abierta para el siguiente. **El uso para este bastón** le da al bastón ese instrumento. La ventana también puede agregar, nombrar, ordenar y eliminar pentagramas, y extraer una parte.
+Pulsa **Instrumentos…**. La ventana **Instrumentos** se abre junto a la partitura, sin bloquearla. En **Un pentagrama de la partitura**, elige un **Pentagrama**. Euterpes deduce el instrumento por su nombre y comprueba de inmediato el registro; cambia **Interpretado por** para probar otro. El resultado es «Cada nota encaja» o una lista de notas fuera del registro con sus compases. Haz clic en una para seleccionarla en la partitura; la ventana sigue abierta para continuar. **Usar para este pentagrama** asigna ese instrumento. La ventana también permite añadir, nombrar, ordenar y eliminar pentagramas, y extraer una parte.
 
 Los rangos son rangos escritos, desde la nota práctica más baja hasta la más alta.
 
 ## Extraer una parte
 
-Presione **Extraer parte** y elija el pentagrama de su menú (o presione **Extraer esta parte…** en la ventana Instrumentos). Euterpes guarda ese pentagrama como una partitura propia, en el archivo que elijas: el texto de la partitura con los otros pentagramas recortados, de modo que la parte mantenga sus insultos, dinámicas, palabras y letras. El original no se modifica.
+Pulsa **Extraer parte** y elige un pentagrama del menú (o pulsa **Extraer esta parte…** en la ventana Instrumentos). Euterpes guarda ese pentagrama como una partitura independiente en el archivo que elijas: conserva su texto, incluidas las ligaduras de expresión, dinámicas, indicaciones y letras, y elimina los demás pentagramas. El original no se modifica.

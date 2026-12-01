@@ -38,7 +38,7 @@ Click the **Metronome** button in the bottom bar: the metronome starts ticking. 
 
 Type `zz4` somewhere among the notes.
 
-**You should see** the nonsense underlined in the text. Rest the mouse on it to read what is wrong. The bottom bar counts the problems; click its sign to jump to the next. Delete `zz4` and the line disappears. Everything else kept playing and drawing: Euterpes keeps what it cannot read, and tells you.
+**You should see** the invalid text underlined. Rest the mouse on it to read what is wrong. The bottom bar counts the problems; click its sign to jump to the next. Delete `zz4` and the line disappears. Everything else keeps playing and drawing: Euterpes keeps what it cannot read, and tells you.
 
 ## 6. Click a note
 

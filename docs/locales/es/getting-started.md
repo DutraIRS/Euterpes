@@ -10,28 +10,28 @@
 ## Instalar
 
 1. Descargue **Euterpes-Setup.exe** de la [última versión](https://github.com/DutraIRS/Euterpes/releases/latest) y ejecútelo. O descomprima **Euterpes-Portable.zip** y ejecute `Euterpes.exe`.
-2. El instalador pregunta qué soundfont descargar, si corresponde, y dónde guardar su **biblioteca** de piezas (*Documentos\Euterpes\Biblioteca* a menos que elija otra carpeta); consulte [La biblioteca](library.md#choose-where-it-lives). Una instalación silenciosa requiere `/LIBRARY=<folder>` y `/SOUNDFONT=light|standard|best|none`.
+2. El instalador pregunta qué fuente de sonido descargar y dónde guardar la **biblioteca** de piezas (*Documentos\Euterpes\Biblioteca*, salvo que elijas otra carpeta); consulta [La biblioteca](library.md#elige-dónde-vive). Una instalación silenciosa requiere `/LIBRARY=<folder>` y `/SOUNDFONT=light|standard|best|none`.
 3. El instalador también puede crear un icono en el escritorio y asociar archivos `.ly` con Euterpes, de modo que al hacer doble clic se abren. Euterpes mantiene una ventana: un archivo abierto mientras se ejecuta va a esa ventana, que solicita guardar los cambios primero y pasa al frente.
 
 Cada paquete está en la [última versión](https://github.com/DutraIRS/Euterpes/releases/latest), cada uno con su suma de comprobación SHA-256 en `SHA256SUMS.txt`:
 
 | Paquete | Para | Cómo |
 |---|---|---|
-| **Euterpes-Setup.exe** | Windows 10 y 11, 64 bits | Ejecútelo. Pregunta sobre el soundfont y la biblioteca, como se indica arriba. |
+| **Euterpes-Setup.exe** | Windows 10 y 11, 64 bits | Ejecútalo. Pregunta por la fuente de sonido y la biblioteca, como se indica arriba. |
 | **Euterpes-Portable.zip** | Windows, sin instalar | Descomprímelo en cualquier lugar y ejecuta `Euterpes.exe`. La configuración y los registros van a `%LOCALAPPDATA%\Euterpes`, al igual que con el instalador, y pregunta dónde se guarda la biblioteca la primera vez. |
 | **Tienda Microsoft** | Windows | Consíguelo en la Tienda, una vez que aparezca allí; la Tienda lo mantiene actualizado. |
 | **Euterpes-Linux-amd64.deb** | Debian y Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
 | **Euterpes-Linux-x86_64.tar.gz** | Cualquier Linux de 64 bits | Descomprímelo en cualquier lugar y ejecuta `Euterpes/Euterpes`. |
 | **Euterpes-Linux-x86_64.flatpak** | Cualquier Linux con Flatpak | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`, luego `flatpak run io.github.dutrairs.euterpes` |
-| **Tienda instantánea** | Cualquier Linux con snapd | `sudo snap install euterpes`, una vez publicado. |
+| **Snap Store** | Cualquier Linux con snapd | `sudo snap install euterpes`, cuando se publique. |
 
-El sonido necesita PortAudio (`libportaudio2`), que instala el .deb; para grabado con calidad de impresión, `sudo apt install lilypond`. El Flatpak puede leer su carpeta home y utiliza los dispositivos de sonido; el complemento solicita lo mismo a través de sus enchufes de interfaz.
+El sonido necesita PortAudio (`libportaudio2`), que instala el paquete `.deb`; para grabado con calidad de impresión, ejecuta `sudo apt install lilypond`. El Flatpak puede leer tu carpeta personal y usar los dispositivos de sonido; el complemento solicita los permisos correspondientes mediante su interfaz.
 
 Euterpes no necesita cuenta ni Internet.
 
 ## El primer comienzo
 
-**Deberías ver** la página de escritura con la *Canción de Seikilos* abierta: el texto LilyPond a la izquierda, el pentagrama a la derecha y la barra de reproducción en la parte inferior.
+**Deberías ver** la página Escribir con la *Canción de Seikilos* abierta: el texto LilyPond a la izquierda, la partitura a la derecha y la barra de reproducción en la parte inferior.
 
 Se pueden ofrecer dos cosas una vez:
 
@@ -46,13 +46,13 @@ Un carril a la izquierda elige la página:
 |---|---|---|
 | Escribir | Ctrl+1 | El texto y el pentagrama. |
 | Práctica | Ctrl+2 | Haciendo tu parte. |
-| Sintonizador | Ctrl+3 | Afinar un instrumento. |
+| Afinador | Ctrl+3 | Afinar un instrumento. |
 | Metrónomo | Ctrl+4 | Un clic con un péndulo oscilante. |
 | Biblioteca | Ctrl+5 | Tus piezas. |
 
 Debajo del riel están **Donar** (Euterpes es gratis; Donar abre Ko-fi) y **Opciones** (Ctrl+).
 
-La barra en la parte inferior tiene Play, Stop, el tempo, un botón para el metrónomo, los interruptores de micrófono y sonido, y un recuento de problemas en el texto.
+La barra inferior contiene Reproducir, Detener, el tempo, un botón para el metrónomo, los interruptores de micrófono y sonido, y un contador de problemas del texto.
 
 ## Abrir una partitura
 
@@ -72,7 +72,7 @@ Para detener la verificación, desmarque *Ayuda ▸ Buscar actualizaciones al in
 
 ## Desinstalar
 
-Utilice *Configuración ▸ Aplicaciones* o el desinstalador en la carpeta de instalación. Pregunta si delete **su biblioteca y todos los datos de Euterpes** (configuraciones, registros, cachés, copias de soundfont). El valor predeterminado es conservar todo, para que puedas volver a instalarlo sin perder nada. Consulte [Privacidad](privacy.md#where-your-data-lives) para saber qué es y dónde.
+Usa *Configuración ▸ Aplicaciones* o el desinstalador de la carpeta de instalación. Pregunta si deseas eliminar **la biblioteca y todos los datos de Euterpes** (configuración, registros, cachés y copias de fuentes de sonido). De forma predeterminada conserva todo, para que puedas reinstalar sin perderlo. Consulta [Privacidad](privacy.md#donde-residen-tus-datos) para saber qué se guarda y dónde.
 
 ## Ejecutar desde la fuente
 

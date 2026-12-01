@@ -3,12 +3,12 @@
 Euterpes tiene cinco capas y una prueba (`tests/test_architecture.py`) falla la compilación cuando una importación infringe una regla.
 
 ```text
-ui/         Qt widgets. The only package that imports PySide6 widgets.
-services/   Use cases without Qt: the open document, playback, practice, recording, importing.
-adapters/   Hardware and external programs: sound card, MIDI ports, LilyPond, Audiveris, MP3.
-dsp/        Signal processing with numpy: synthesiser voices, soundfonts, clicks, pitch tracking.
-core/       The domain in pure Python, standard library only: the LilyPond subset, the
-            score model, timing, engraving layout, practice logic, and the ports.
+ui/         Widgets Qt. El único paquete que importa widgets de PySide6.
+services/   Casos de uso sin Qt: documento abierto, reproducción, práctica, grabación e importación.
+adapters/   Hardware y programas externos: tarjeta de sonido, puertos MIDI, LilyPond, Audiveris y MP3.
+dsp/        Procesamiento de señal con numpy: voces del sintetizador, fuentes de sonido, clics y detección de tono.
+core/       El dominio en Python puro, solo biblioteca estándar: subconjunto de LilyPond,
+            modelo de partitura, temporización, grabado, lógica de práctica y puertos.
 ```
 
 - `core` importa sólo la biblioteca estándar.
@@ -21,11 +21,11 @@ Cada dependencia externa (el reloj, la tarjeta de sonido, el puerto MIDI, el sin
 
 Tres reglas dan forma al código:
 
-1. **El texto es la verdad.** Una partitura es un archivo `.ly`. Las ediciones realizadas en el pentagrama son funciones puras que devuelven ediciones de texto (`core/lilypond/note_edits.py`, `editing.py`); el modelo de puntuación nunca se cambia ni se vuelve a escribir.
+1. **El texto es la verdad.** Una partitura es un archivo `.ly`. Las ediciones del pentagrama son funciones puras que devuelven cambios de texto (`core/lilypond/note_edits.py`, `editing.py`); el modelo de la partitura nunca se modifica ni se vuelve a escribir.
 2. **Tiempo exacto.** Las posiciones y duraciones escritas son `Fraction` de una nota completa. Se convierten en segundos flotantes sólo en el borde.
 3. **Puertos, no hardware.** Un puerto se agrega junto con su primer usuario.
 
-Las decisiones detrás de esto son los [registros de decisión] (https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): la pila (ADR 1), las capas (ADR 2), el texto como única fuente de verdad (ADR 3), los dos grabadores (ADR 4) y el único reloj (ADR 5).
+Las decisiones que lo sustentan están en los [registros de decisión](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): la pila (ADR 1), las capas (ADR 2), el texto como única fuente de verdad (ADR 3), los dos grabadores (ADR 4) y el reloj único (ADR 5).
 
 ## Los módulos principales
 
@@ -52,6 +52,6 @@ Las decisiones detrás de esto son los [registros de decisión] (https://github.
 | `dsp/` | `synth.py` (voces integradas), `sf2.py` y `soundfont.py` (archivos SoundFont 2), `switching.py`, `offline.py` (renderizado a muestras), `pitch.py` (YIN), `click.py` |
 | `adapters/` | `audio.py` (tarjeta de sonido), `midi.py`, `lilypond.py`, `omr.py` (Audiveris), `mp3.py` (LAME), `updates.py` |
 | `services/` | `session.py`, `player.py`, `practice.py`, `progress.py`, `recorder.py`, `library.py`, `importing.py`, `listening.py` |
-| `ui/` | `main_window.py` (el cableado; `window_parts.py` construye sus partes, los archivos `*_controller.py` mantienen sus características), las páginas, `staff_editor.py` (gestos del personal para editar texto), `score_view.py`, `theme.py`, `tutorial.py` |
+| `ui/` | `main_window.py` (conexión principal; `window_parts.py` construye sus partes, los archivos `*_controller.py` mantienen sus funciones), páginas, `staff_editor.py` (gestos del pentagrama para editar texto), `score_view.py`, `theme.py`, `tutorial.py` |
 
 El estado mutable vive en unos pocos servicios; el modelo en `core` está congelado (clases de datos `slots`).

@@ -11,7 +11,7 @@ Un recorrido práctico. Cada paso dice qué hacer y qué debe ver. Los pasos mar
 
 **Deberías ver** la página de escritura con la *Canción de Seikilos*, la canción completa más antigua conocida: el texto LilyPond a la izquierda, el pentagrama a la derecha. Si una ventana le pregunta dónde debería estar su biblioteca, acepte la sugerencia por ahora.
 
-![La página de escritura](../website/assets/screenshots/write-light.png)
+![La página de escritura](../../../website/assets/screenshots/write-light.png)
 
 ## 2. Juega
 
@@ -19,7 +19,7 @@ Presione **Ctrl+Espacio** o el botón verde Reproducir en la parte inferior izqu
 
 **Deberías ver** un cursor moverse por el pentagrama mientras suena la música. Presione **Ctrl+Espacio** nuevamente para pausar y **Ctrl+.** para detener y volver al inicio.
 
-Pruebe la casilla **Tempo** al lado de Reproducir: 50 reproducciones a media velocidad. La puntuación no cambia; Sólo la reproducción es más lenta.
+Prueba el control **Tempo** junto a Reproducir: con 50 % se reproduce a la mitad de la velocidad. La partitura no cambia; solo es más lenta la reproducción.
 
 ## 3. Mantén el tiempo
 
@@ -38,7 +38,7 @@ Haga clic en el botón **Metrónomo** en la barra inferior: el metrónomo comien
 
 Escribe `zz4` en algún lugar entre las notas.
 
-**Deberías ver** las tonterías subrayadas en el texto. Apoye el ratón sobre él para leer lo que está mal. La barra inferior cuenta los problemas; haga clic en su signo para pasar al siguiente. Delete `zz4` y la línea desaparece. Todo lo demás siguió jugando y dibujando: Euterpes guarda lo que no puede leer y te lo dice.
+**Deberías ver** `zz4` subrayado en el texto. Pasa el ratón por encima para leer el problema. La barra inferior cuenta los problemas; haz clic en su icono para ir al siguiente. Elimina `zz4` y el subrayado desaparece. El resto sigue reproduciéndose y mostrándose: Euterpes conserva lo que no puede leer y te lo indica.
 
 ## 6. Haga clic en una nota
 
@@ -50,7 +50,7 @@ Haga clic en una cabeza de nota en el pentagrama.
 
 Presiona una cabeza de nota y arrástrala hacia arriba o hacia abajo.
 
-**Deberías ver** un fantasma de la nota a lo largo del pentagrama. Suelta: el texto cambia (una letra u octava diferente) y **Ctrl+Z** lo devuelve en un solo paso. Ninguna otra nota en el archivo cambia.
+**Deberías ver** una vista previa de la nota mientras la arrastras por el pentagrama. Al soltar, cambia el texto (la nota o la octava) y **Ctrl+Z** lo revierte en un solo paso. Ninguna otra nota del archivo cambia.
 
 ## 8. Usa la paleta
 
@@ -58,7 +58,7 @@ Haga clic en una nota, luego en un símbolo en la paleta encima del pentagrama: 
 
 Con un valor de nota elegido, haga clic en un lugar vacío del pentagrama para escribir una nota allí.
 
-**Deberías ver** el cambio de texto para que coincida. Pruebe también el teclado: con una nota seleccionada, **Arriba** y **Abajo** la mueven un paso, **Ctrl+Arriba** una octava, **3** la convierte en una negra, **.** agrega un punto, **+** un sostenido, **Delete** la convierte en un silencio. Las letras **A** a **G** añaden una nota después. Consulte [Escribir música] (writing.md).
+**Deberías ver** el cambio de texto para que coincida. Pruebe también el teclado: con una nota seleccionada, **Arriba** y **Abajo** la mueven un paso, **Ctrl+Arriba** una octava, **3** la convierte en una negra, **.** agrega un punto, **+** un sostenido, **Delete** la convierte en un silencio. Las letras **A** a **G** añaden una nota después. Consulta [Escribir música](writing.md).
 
 ## 9. Seleccionar, copiar y transponer
 
@@ -82,9 +82,9 @@ Presiona **Ctrl+S** y dale un nombre a la partitura. Luego haga clic en **Export
 
 ## 12. Practica
 
-Abierto **Práctica** (**Ctrl+2**). Elige tu parte, por ejemplo *Mano derecha*, deja la entrada en *Teclas en pantalla y computadora* y presiona **Comenzar a practicar**.
+Abre **Práctica** (**Ctrl+2**). Elige tu parte, por ejemplo *Mano derecha*, deja la entrada en *Teclas en pantalla y del ordenador* y pulsa **Comenzar a practicar**.
 
-![La página de práctica](../website/assets/screenshots/practice-light.png)
+![La página de práctica](../../../website/assets/screenshots/practice-light.png)
 
 Toque la nota resaltada en las teclas en pantalla (o en la fila A, S, D, F... de la computadora). En *Espérame* la música se mantiene hasta que tocas la nota correcta.
 
@@ -98,9 +98,9 @@ Mantén presionado **Alt** y arrastra dos o tres compases de la partitura, luego
 
 ## 14. Afinar un instrumento (opcional)
 
-Abra **Sintonizador** (**Ctrl+3**). Elige un instrumento, por ejemplo *Violín*, y presiona **Reproducir tono** para afinar la nota de una cuerda. O presiona **Escuchar** y toca una cuerda.
+Abre **Afinador** (**Ctrl+3**). Elige un instrumento, por ejemplo *Violín*, y pulsa **Reproducir tono** para afinar una cuerda. También puedes pulsar **Escuchar** y tocar la cuerda.
 
-![La página del sintonizador](../website/assets/screenshots/tuner-light.png)
+![La página del afinador](../../../website/assets/screenshots/tuner-light.png)
 
 **Deberías ver** una aguja que se centra cuando la cuerda está afinada, con el nombre de la nota y las centésimas arriba o abajo.
 
@@ -112,6 +112,6 @@ Abra **Sintonizador** (**Ctrl+3**). Elige un instrumento, por ejemplo *Violín*,
 
 ## ¿Qué sigue?
 
-- [Escribir música] (writing.md) por todo lo que el editor del personal puede hacer.
+- [Escribir música](writing.md) para todo lo que puede hacer el editor de partituras.
 - [Importar y exportar](import-export.md) para traer un archivo MusicXML o MIDI.
-- [Atajos de teclado] (keyboard-shortcuts.md).
+- [Atajos de teclado](keyboard-shortcuts.md).

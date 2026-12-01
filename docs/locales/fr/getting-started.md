@@ -23,7 +23,7 @@ Euterpes n'exige ni compte ni internet.
 
 Deux choses peuvent être proposées une seule fois :
 
-- **Choose your library.** Choisissez un dossier pour votre [bibliothèque](library.md). Par défaut : *Documents\Euterpes\Library*. Sept morceaux à essayer y sont placés.
+- **Choisir votre bibliothèque.** Choisissez un dossier pour votre [bibliothèque](library.md). Par défaut : *Documents\Euterpes\Library*. Huit morceaux à essayer y sont placés.
 - **Orpheus' Journey.** Une courte aventure qui enseigne le programme, compétence par compétence. Choisissez *Begin the adventure* ou *Not now*. Elle reste dans le menu **Help**.
 
 ## La fenêtre

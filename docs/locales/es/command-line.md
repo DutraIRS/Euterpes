@@ -24,43 +24,42 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **check** lee cada partitura y enumera lo que no pudo entender, con línea y columna.
   Las cosas que el lector guarda pero no dibuja no son problemas. Un comando que no conoce es un
   Advertencia, a menos que el archivo `\include`s tenga otro que pueda definirlo.
-- **convertir** importa un archivo de otro tipo y escribe texto LilyPond, `-o` o estándar
+- **convert** importa un archivo de otro tipo y escribe texto LilyPond, con `-o` o en la salida
   salida; cuando `-o` nombra otro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, cualquier cosa
   `export` escribe), la música continúa. `--piece N` elige un fragmento de un archivo LaTeX
   que sostiene varios. Se necesitan escaneos (PDF, PNG, JPG, TIFF, SVG)
   [Audiveris](https://audiveris.github.io/audiveris/) instalado; grabaciones (WAV, MP3, FLAC,
-  Ogg) están escritos como una sola voz. Un archivo Euterpes exportado devuelve su puntuación exactamente
-  ([la copia que contiene](import-export.md#a-copy-of-the-score-in-every-file)).
-- **exportar** escribe una imagen (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio, MusicXML
+  Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes recupera su partitura exacta
+  ([la copia que contiene](import-export.md#una-copia-de-la-partitura-en-cada-archivo)).
+- **export** escribe una imagen (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio, MusicXML
   (`.musicxml` o `.xml`) o copia del texto, con el sufijo de `-o`. El expediente lleva una copia.
   de la partitura a menos que se proporcione `--no-copy`, y lo que el formato no puede contener de esta partitura es
   anotado en el error estándar (bajo `"loses"` con `--json`).
   Los cuadros están pintados por el propio grabador del programa; con `--engraver lilypond` y `.pdf`,
   `.png` o `.svg` se configura mediante [LilyPond](lilypond.md) en su lugar (entregue `--lilypond PATH` cuando
-  no está en la RUTA). Una imagen de varias páginas se escribe como `name-1`, `name-2`, etc.
+  no está en `PATH`). Una imagen de varias páginas se escribe como `name-1`, `name-2`, etc.
 - **render** escribe la interpretación como un archivo WAV de 16 bits, o como un MP3 mono de 192 kbit/s en
   44,1 kHz cuando `-o` termina en `.mp3`. MP3 necesita el codificador `lameenc`, que se envía con el
   programa; si falta el comando lo dice y sale con 1. `--soundfont FILE.sf2`
   lo reproduce con su propio [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por defecto
-  primero); Se informa un archivo inutilizable y sale con 1.
+  primero); si el archivo no es utilizable, se informa y el comando termina con 1.
 
-- **info** indica lo que contiene una partitura: su título y compositor, el número de compases, el tiempo
-  firmas, la clave, las marcas de tempo, su duración en segundos, los problemas que tendría `check`
-  lista, y para cada pentagrama su nombre, sus notas más baja y más alta y, cuando lleva el nombre
+- **info** indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la armadura, las marcas de tempo, su duración en segundos y los problemas que indicaría `check`
+  en una lista, y para cada pentagrama su nombre, sus notas más baja y más alta y, cuando tiene asignado
   un instrumento, cuántas notas quedan fuera del rango de ese instrumento.
 - **transpose** escribe la partitura transpuesta `--to` por tecla (`D`, `Bb`, `F#m`, `c minor`) o por
   un `--interval`: calidad y número, arriba o abajo, como `"up M3"`, `"down P5"`, `+m2` o
   `--interval=-A4` (P perfecto, M mayor, m menor, La aumentado, re disminuido). la clave
   las firmas también se mueven; todo lo demás en el texto se mantiene tal como está escrito.
-- **parte** enumera los pentagramas de una partitura o, con `--staff` y el número o nombre de un pentagrama,
+- **part** enumera los pentagramas de una partitura o, con `--staff` y el número o nombre de un pentagrama,
   escribe ese pentagrama como una partitura propia: el texto con los otros pentagramas eliminados, por lo que
-  los insultos, las letras y el encabezado se mantienen, como lo hace *Extraer parte* de la pestaña Instrumentos.
-- **biblioteca** funciona en la [biblioteca](library.md), la propia del programa a menos que `--root FOLDER`
+  se mantienen las ligaduras de expresión, la letra y el encabezado, como en *Extraer parte* de la pestaña Instrumentos.
+- **library** trabaja con la [biblioteca](library.md), la del programa salvo que `--root FOLDER`
   nombra a otro. `list` muestra cada pieza bajo sus carpetas; `add FILE` agrega un archivo `.ly`, o
-  cualquier cosa que lea el `convert`, con su PDF, MIDI y audio, `--folder` colocándolo
+  cualquier cosa que lea `convert`, con su PDF, MIDI y audio, `--folder` para colocarlo
   (`romantic/chopin`, escrito en kebab-case) y `--title` y `--composer` anulando lo que
-  el archivo dice; `move PIECE-OR-FOLDER INTO` mueve una pieza (por su taco) o una carpeta, `/`
-  siendo la cima; `render-audio` vuelve a reproducir el audio de cada pieza.
+  indique el archivo; `move PIECE-OR-FOLDER INTO` mueve una pieza (por su identificador) o una carpeta, con `/`
+  como nivel superior; `render-audio` vuelve a renderizar el audio de cada pieza.
 
 `--version` imprime la versión y sale. `--json` va antes del comando. Cada comando responde con un objeto como
 `{"ok": true, "written": "piece.pdf"}` o `{"ok": false, "error": "..."}`; `check` respuestas

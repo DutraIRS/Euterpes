@@ -831,8 +831,7 @@ The first beta.
 
 ### Removed
 
-- Internal working notes from the repository (the assistant's instructions and the first
-  plan); the reasoning stays in the decision records.
+- Internal planning notes from the repository; the settled decisions stay in the decision records.
 - Four library PDFs (Bach, Beethoven, Mozart, Rachmaninoff) carried LilyPond's
   point-and-click links, with a folder path of the computer they were made on. They are
   engraved again with LilyPond 2.26 and point-and-click off.

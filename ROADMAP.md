@@ -14,7 +14,8 @@
 
 python tools/i18n.py extract # updates messages.json
 
-we have drowned in slop documentation which is very startup ceo-sounding and useless. down to earth now. no more bullshit, no more slop, no more running after our tails.
+Keep the documentation practical: describe the user-visible result, the remaining work, and the
+checks that prove it. Avoid promotional prose and planning that does not affect the release.
 
 ## v0.9.0: first beta, Windows and Linux
 

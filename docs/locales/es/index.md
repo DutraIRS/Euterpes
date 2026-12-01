@@ -1,10 +1,10 @@
 # Documentación Euterpes
 
-Euterpes es un programa gratuito para que Windows escriba, escuche y practique música. Una partitura es un archivo de texto simple LilyPond. Puedes editar ese texto o hacer clic y arrastrar el pentagrama; ambos cambian el mismo texto.
+Euterpes es un programa gratuito para Windows que permite escribir, escuchar y practicar música. Una partitura es un archivo de texto LilyPond. Puedes editar ese texto o hacer clic y arrastrar en el pentagrama; ambas acciones modifican el mismo texto.
 
 Euterpes es un software pre-alfa. Funciona, pero tenga en cuenta las asperezas y guarde una copia de las partituras que le interesen.
 
-![La página de escritura: el texto de la partitura al lado del pentagrama](../website/assets/screenshots/write-light.png)
+![La página de escritura: el texto de la partitura al lado del pentagrama](../../../website/assets/screenshots/write-light.png)
 
 ## Empieza aquí
 
@@ -16,11 +16,11 @@ Euterpes es un software pre-alfa. Funciona, pero tenga en cuenta las asperezas y
 
 - [Escribir música](writing.md): el texto y la edición del pentagrama.
 - [Texto de partitura](score-text.md): qué partes de LilyPond entiende Euterpes.
-- [Reproducción y metrónomo](playback.md): escucha la partitura, el tempo, la cuenta atrás, tu propio soundfont.
-- [Tu propio soundfonts](soundfonts.md): añade un archivo SF2 para la música y el tono del sintonizador.
+- [Reproducción y metrónomo](playback.md): escucha la partitura, ajusta el tempo y la cuenta atrás, y usa tu propia fuente de sonido.
+- [Tus propias fuentes de sonido](soundfonts.md): añade un archivo SF2 para la música y el tono del afinador.
 - [Grabado LilyPond](lilypond.md): calidad de impresión PDF opcional y vista previa, cuando LilyPond está instalado.
-- [Practicando] (practice.md): desempeña tu papel, haz que te juzguen, repite compases difíciles y descubre qué practicar a continuación.
-- [El sintonizador](tuner.md): sintoniza de oído o de aguja.
+- [Practicar](practice.md): toca tu parte, recibe valoraciones, repite compases difíciles y descubre qué practicar a continuación.
+- [El afinador](tuner.md): afina de oído o con la aguja.
 - [La biblioteca](library.md): mantén tus piezas juntas.
 - [Composición](composition.md): agrega pentagramas de instrumentos, verifica su rango y extrae partes, desde la pestaña Instrumentos.
 - [Importar y exportar](import-export.md): MusicXML, MIDI, escaneos, PDF, audio.
@@ -30,7 +30,7 @@ Euterpes es un software pre-alfa. Funciona, pero tenga en cuenta las asperezas y
 ## Es bueno saberlo
 
 - [Opciones](options.md): todas las preferencias, página por página.
-- [Privacidad](privacy.md): qué permanece en su computadora y qué se almacena y dónde.
+- [Privacidad](privacy.md): qué permanece en tu equipo y qué se almacena y dónde.
 - [Preguntas frecuentes](faq.md)
 
 ## Para contribuyentes

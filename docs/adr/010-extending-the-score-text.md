@@ -6,8 +6,8 @@ file; this settles *how* anything LilyPond lacks is written.
 ## Context
 
 The idea on the table: hide Euterpes' own commands in LilyPond comments, or in no-op macros, so one `.ly`
-stays the truth while it also feeds LaTeX and images. A discussion with an AI assistant recommended
-no-op Scheme functions and **extracting them by running LilyPond itself** (a Guile hook). Comments detach
+stays the truth while it also feeds LaTeX and images. One proposal used no-op Scheme functions and
+**extracted them by running LilyPond itself** (a Guile hook). Comments detach
 from the syntax tree and collide with commented-out code; no-op functions are sound. But extraction through
 LilyPond fails Euterpes' own rule: it must read every construct **without LilyPond** (ADR 4, phones, the
 live engraver). ADR 6 also says library data stays outside the score; PLAN §3's "structured comment at the

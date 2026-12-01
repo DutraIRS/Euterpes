@@ -9,11 +9,11 @@
 | MusicXML | `.musicxml`, `.xml`, `.mxl` (comprimido) | Leer directamente. |
 | MIDI | `.mid`, `.midi` | Anotado cuantizando en una cuadrícula: acordes, silencios, ligaduras a través de líneas de compás. |
 | LilyPond | `.ly`, `.ily` | El texto propio del archivo, sin cambios. Debe ser UTF-8. |
-| Látex | `.tex`, `.lytex` | El LilyPond dentro del documento. Si contiene varias piezas, Euterpes pregunta *¿Cuál?* |
+| LaTeX | `.tex`, `.lytex` | El código LilyPond dentro del documento. Si contiene varias piezas, Euterpes pregunta cuál usar. |
 | Un escaneo o una imagen de música impresa | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Leído por [Audiveris](https://audiveris.github.io/audiveris/). |
-| Una grabación | `.wav`, `.mp3`, `.flac`, `.ogg` | Una voz escrita; consulte [Grabaciones](#recordings-experimental). |
+| Una grabación | `.wav`, `.mp3`, `.flac`, `.ogg` | Una voz transcrita; consulta [Grabaciones](#grabaciones-experimentales). |
 
-Un archivo Euterpes exportado se abre sin **nada perdido**, sea cual sea su formato: consulte [Una copia de la partitura en cada archivo](#a-copy-of-the-score-in-every-file).
+Un archivo exportado por Euterpes se abre sin **perder nada**, sea cual sea su formato: consulta [Una copia de la partitura en cada archivo](#una-copia-de-la-partitura-en-cada-archivo).
 
 ### Escaneos y Audiveris (experimental)
 
@@ -27,11 +27,11 @@ El reconocimiento nunca es perfecto, y menos aún en páginas orquestales comple
 
 ### Grabaciones (experimentales)
 
-Euterpes escucha la grabación, mientras el afinador escucha el micrófono, y escribe la única voz que escucha: el tono de cada nota, dónde comienza y cuánto dura. El tempo se encuentra desde donde caen las notas, y la clave desde las notas; los compases están en 3/4 cuando las notas largas y fuertes caen cada tercer tiempo, en caso contrario en 4/4, contado desde la primera nota (una pieza que comienza con un tiempo optimista necesita que se muevan los compases). Una nota que se toca de nuevo se distingue de otra que se mantiene por su ataque. Funciona mejor con un instrumento o un cantante a la vez; Los acordes y varios instrumentos a la vez salen como una sola línea. El trabajo ocurre en segundo plano, en esta computadora. MP3, FLAC y Ogg se decodifican mediante miniaudio, que se envía con el programa (MIT).
+Euterpes escucha la grabación de forma similar a como el afinador escucha el micrófono y escribe la voz única que detecta: altura de cada nota, inicio y duración. Deduce el tempo de las posiciones de las notas y la tonalidad de las alturas; usa 3/4 si las notas largas y acentuadas aparecen cada tercer pulso, o 4/4 en caso contrario, contando desde la primera nota (si una pieza empieza en anacrusa, habrá que desplazar los compases). Una nota repetida se distingue de una sostenida por su ataque. Funciona mejor con un solo instrumento o cantante a la vez; los acordes y varios instrumentos se convierten en una sola línea. El trabajo se realiza en segundo plano en este equipo. MP3, FLAC y Ogg se decodifican con miniaudio, incluido con el programa (MIT).
 
 ### Grabar en notación
 
-También puede tocar una pieza en. Consulte [Grabar en notación](recording.md).
+También puedes tocar una pieza tú mismo. Consulta [Grabar en notación](recording.md).
 
 ## Exportar
 
@@ -47,30 +47,30 @@ Haga clic en **Exportar** en la barra de herramientas o abra *Archivo ▸ Export
 | Exportar como WAV | La interpretación como audio de 16 bits. |
 | Exportar como MP3 | El rendimiento es mono 192 kbit/s, 44,1 kHz MP3. |
 | Exportar como MusicXML | La partitura de otros programas de notación. |
-| Guarde una copia como LilyPond | El texto tal como es. |
+| Guardar una copia como LilyPond | El texto tal como está. |
 
 Cuando LilyPond está instalado, también hay *Exportar como PDF/PNG/SVG con LilyPond* y una vista previa de impresión. Consulte [Grabado LilyPond](lilypond.md).
 
-###Audio
+### Audio
 
-WAV y MP3 se renderizan en segundo plano, con una nota de progreso, usando el sintetizador incorporado o el [soundfont](playback.md#your-own-soundfont) que elijas. MP3 está codificado por LAME a través de `lameenc`, que se envía con el programa (LGPL, incluido en `THIRD_PARTY_NOTICES.md`); si falta, la entrada del menú lo dice.
+WAV y MP3 se renderizan en segundo plano, con una indicación de progreso, usando el sintetizador incorporado o la [fuente de sonido](playback.md#tu-propia-fuente-de-sonido) que elijas. MP3 se codifica con LAME mediante `lameenc`, incluido con el programa (LGPL; consulta `THIRD_PARTY_NOTICES.md`); si falta, la entrada de menú lo indica.
 
 ### MusicXML
 
-La exportación contiene notas, ligaduras, acordes, grupos irregulares, notas de adorno, voces, pentagramas de piano, claves, claves, metros, tempo, dinámica, horquillas, articulaciones, ligaduras, letras, palabras en las notas, el pedal de sostenido, líneas de compás, repeticiones con sus corchetes volta, los nombres de los pentagramas y todos los campos de encabezado. Las palabras colocadas debajo de la música (párrafos `\markup`) y las imágenes no tienen cabida en MusicXML. Leídas nuevamente por Euterpes, las notas y marcas regresan tal como están escritas: una dinámica o horquilla en un silencio espaciador (`s`, como las escriben los pianistas entre las notas) regresa en un espaciador, y las notas de adorno conservan las suyas. Las repeticiones regresan como `\repeat volta` con sus terminaciones `\alternative` y se reproducen tal como están escritas. Desde otro programa, se establece una marca que se encuentra donde no comienza ninguna nota en un silencio espaciador.
+La exportación contiene notas, ligaduras, acordes, grupos irregulares, notas de adorno, voces, pentagramas de piano, claves, armaduras, tipos de compás, tempos, dinámicas, reguladores, articulaciones, letras, palabras sobre las notas, pedal de sustain, líneas divisorias, repeticiones con sus casillas de primera y segunda vez, nombres de pentagrama y todos los campos de cabecera. Las palabras bajo la música (párrafos `\markup`) y las imágenes no tienen cabida en MusicXML. Al volver a abrirlo con Euterpes, las notas y marcas recuperan su forma escrita: una dinámica o regulador en un silencio espaciador (`s`, como los que usan los pianistas entre notas) se mantiene en ese espaciador, y las notas de adorno conservan las suyas. Las repeticiones vuelven como `\repeat volta` con finales `\alternative` y se reproducen como estaban. Desde otro programa, una marca que no coincide con el inicio de una nota se coloca en un silencio espaciador.
 
-MIDI contiene las notas, el tempo, la métrica, la clave, el título, el instrumento y sonido de cada pentagrama (`midiInstrument`) y la letra; no ligaduras, claves, grupos irregulares, notas de adorno o cómo se escriben las notas.
+MIDI contiene las notas, el tempo, la métrica, la tonalidad, el título, el instrumento y sonido de cada pentagrama (`midiInstrument`) y la letra; no conserva ligaduras, claves, grupos irregulares, notas de adorno ni la forma exacta de escribir las notas.
 
 ### Qué contiene cada formato
 
 Antes de escribir un formato que no puede contener toda la partitura, Euterpes enumera lo que perdería para esta partitura: las palabras debajo de la música para MusicXML, las ligaduras y claves para MIDI, todo lo escrito para una grabación. Presione **Exportar** para continuar o **Cancelar**. Marque *No volver a decirme* para detener la lista; *Opciones ▸ General ▸ Di lo que un formato no puede contener antes de exportarlo* lo recupera.
 
-### Una copia de la partitura en cada archivo.
+### Una copia de la partitura en cada archivo
 
-Cada archivo que exporta Euterpes también lleva el texto LilyPond de su partitura, donde el formato mantiene datos privados y otros programas los ignoran: un archivo adjunto llamado `score.ly` en un PDF (los lectores de PDF pueden guardarlo), un fragmento de texto en PNG, comentarios en JPEG, MusicXML y SVG, una pista adicional en MIDI, un fragmento en WAV y una etiqueta en MP3. Importe dicho archivo y obtendrá su puntuación exactamente, con comentarios y todo, incluso a través de una cadena de formatos (un MIDI exportado, abierto, exportado como MP3 y abierto de nuevo).
+Cada archivo que exporta Euterpes incluye también el texto LilyPond de la partitura, en un espacio de datos privados que otros programas ignoran: un archivo adjunto llamado `score.ly` en PDF (los lectores de PDF pueden guardarlo), un bloque de texto en PNG, comentarios en JPEG, MusicXML y SVG, una pista adicional en MIDI, un bloque en WAV y una etiqueta en MP3. Al importar ese archivo recuperarás la partitura exacta, incluidos los comentarios, incluso a través de una cadena de formatos (por ejemplo, MIDI exportado, abierto, vuelto a exportar como MP3 y abierto de nuevo).
 
 La copia lleva huella del resto del expediente. Si otro programa cambia el archivo, la copia ya no coincide y Euterpes lee el archivo de forma normal, por lo que una edición realizada en otro lugar nunca se deshace. Cualquier persona a la que le envíe el archivo también recibirá la copia; desactívelo en *Opciones ▸ General ▸ Guardar una copia de la partitura dentro de los archivos exportados*, o con `--no-copy` en la línea de comando.
 
-### De guiones
+### Desde scripts
 
 Las mismas exportaciones e importaciones funcionan sin ventana: consulte [Línea de comando](command-line.md).

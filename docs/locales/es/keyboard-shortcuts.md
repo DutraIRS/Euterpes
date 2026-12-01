@@ -1,12 +1,12 @@
 # Atajos de teclado
 
-Cada menú también tiene teclas de acceso: presione **Alt**, luego la letra subrayada. Pase el cursor sobre un botón para ver su acceso directo en la sugerencia.
+Cada menú también tiene teclas de acceso: pulsa **Alt** y luego la letra subrayada. Pasa el cursor por un botón para ver su atajo.
 
-## Archivos
+## Archivo
 
 | Acción | Atajo |
 |---|---|
-| Nueva puntuación | Ctrl+N |
+| Nueva partitura | Ctrl+N |
 | Abrir | Ctrl+O |
 | Guardar | Ctrl+S |
 | Guardar como | Ctrl+Shift+S |
@@ -14,15 +14,15 @@ Cada menú también tiene teclas de acceso: presione **Alt**, luego la letra sub
 | Añadir a la biblioteca | Ctrl+Shift+I |
 | Opciones | Ctrl+, |
 | Documentación | F1 |
-| Dejar | Alt+F4 |
+| Salir | Alt+F4 |
 
-## páginas
+## Páginas
 
 | Página | Atajo |
 |---|---|
 | Escribir | Ctrl+1 |
 | Práctica | Ctrl+2 |
-| Sintonizador | Ctrl+3 |
+| Afinador | Ctrl+3 |
 | Metrónomo | Ctrl+4 |
 | Biblioteca | Ctrl+5 |
 | Mostrar u ocultar el texto de la partitura | Ctrl+T |
@@ -32,66 +32,66 @@ Cada menú también tiene teclas de acceso: presione **Alt**, luego la letra sub
 | Acción | Atajo |
 |---|---|
 | Reproducir o pausar | Ctrl+Espacio |
-| Parar y volver al inicio (y detener el metrónomo) | Ctrl+. |
+| Detener y volver al inicio (también detiene el metrónomo) | Ctrl+. |
 | Reiniciar la práctica | Ctrl+R |
-| Silenciar o reactivar el altavoz | Ctrl+Shift+K |
-| Silenciar o reactivar el micrófono | Ctrl+Shift+M |
+| Silenciar o activar el sonido | Ctrl+Shift+K |
+| Silenciar o activar el micrófono | Ctrl+Shift+M |
 
-## La puntuación
+## La partitura
 
 | Acción | Atajo |
 |---|---|
-| Ampliar | Ctrl++ o Ctrl y la rueda arriba |
-| Alejar | Ctrl+- o Ctrl y la rueda hacia abajo |
+| Acercar | Ctrl++ o Ctrl+rueda arriba |
+| Alejar | Ctrl+- o Ctrl+rueda abajo |
 | Deshacer | Ctrl+Z |
 | Rehacer | Ctrl+Y |
 | Transponer | Ctrl+Shift+T |
 
 ## Edición en el pentagrama
 
-Primero haga clic en una nota. Estas teclas funcionan mientras la partitura tiene el foco.
+Haz clic primero en una nota. Estas teclas funcionan mientras el pentagrama tiene el foco.
 
-| Acción | Clave |
+| Acción | Tecla |
 |---|---|
-| Cambiar entre Leer y Editar | mi |
-| Subir o bajar un escalón | Arriba, Abajo |
+| Alternar entre Leer y Editar | E |
+| Subir o bajar un semitono | Arriba, Abajo |
 | Mover una octava | Ctrl+Arriba, Ctrl+Abajo |
-| Seleccione la nota anterior o siguiente | Izquierda, Derecha |
-| Valor de nota: entera, mitad, cuarta, octava, decimosexta, trigésima segunda | 1, 2, 3, 4, 5, 6 |
-| Añadir una nota después de la selección | A a D, F, G (E cambia Leer y Editar) |
-| Punto | . |
-| Afilado, plano, natural | +, -, = |
-| Conviértete en un descanso | Delete o Backspace |
+| Seleccionar la nota anterior o siguiente | Izquierda, Derecha |
+| Valor de nota: redonda, blanca, negra, corchea, semicorchea, fusa | 1, 2, 3, 4, 5, 6 |
+| Añadir una nota después de la selección | A a D, F, G (E alterna entre Leer y Editar) |
+| Puntillo | . |
+| Sostenido, bemol, becuadro | +, -, = |
+| Convertir en silencio | Delete o Backspace |
 | Seleccionar todo | Ctrl+A |
 | Copiar, cortar, pegar | Ctrl+C, Ctrl+X, Ctrl+V |
 | Duplicar | Ctrl+D |
-| Insertar una barra vacía antes de la elegida | Insertar |
-| Mueve la barra elegida, con una herramienta Barra | Alt+Izquierda, Alt+Derecha |
+| Insertar un compás vacío antes del seleccionado | Insertar |
+| Mover el compás seleccionado, con una herramienta de compás | Alt+Izquierda, Alt+Derecha |
 
 ## El ratón sobre la partitura
 
-| Acción | Cómo |
+| Acción | Procedimiento |
 |---|---|
-| Seleccione una nota | Haga clic |
-| Seleccione varios | Arrastra un rectángulo |
-| Agregar o quitar de la selección | Shift+clic o Ctrl+clic |
-| Mover una nota | Arrástrelo hacia arriba o hacia abajo |
-| Elija compases para hacer un bucle | Alt y haga clic o arrastre sobre las barras |
-| Ampliar | Ctrl y la rueda |
+| Seleccionar una nota | Clic |
+| Seleccionar varias | Arrastrar un rectángulo |
+| Añadir o quitar de la selección | Shift+clic o Ctrl+clic |
+| Mover una nota | Arrastrarla hacia arriba o hacia abajo |
+| Elegir compases para un bucle | Alt y clic o arrastre sobre los compases |
+| Acercar o alejar | Ctrl+rueda |
 
 ## El teclado en pantalla
 
-Cuando practicas o grabas con *teclas en pantalla y de computadora*, la fila home reproduce las notas de una octava.
+Al practicar o grabar con *Teclas en pantalla y del ordenador*, la fila central reproduce las notas de una octava.
 
-| Claves | Notas |
+| Teclas | Notas |
 |---|---|
-| A W S E D F T G Y H U J | Do, do sostenido, re, mi bemol, mi, fa, fa sostenido, sol, sol sostenido, la, si bemol, si |
-| K O L P ; ' | Do, Do sostenido, Re, Mi bemol, Mi, Fa de la siguiente octava |
+| A W S E D F T G Y H U J | Do, Do♯, Re, Mi♭, Mi, Fa, Fa♯, Sol, Sol♯, La, Si♭, Si |
+| K O L P ; ' | Do, Do♯, Re, Mi♭, Mi, Fa de la siguiente octava |
 | Z, X | Una octava abajo, una octava arriba |
 
 ## Diálogos
 
-| Acción | Clave |
+| Acción | Tecla |
 |---|---|
-| Cerrar la medición del retraso | Escapar |
-| Toque durante la medición del retraso | Cualquier otra clave |
+| Cerrar la medición del retardo | Escape |
+| Tocar durante la medición del retardo | Cualquier otra tecla |

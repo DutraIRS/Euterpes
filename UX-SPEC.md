@@ -1,9 +1,8 @@
 # Euterpes behaviour spec (draft 1)
 
 **What this is.** The intended behaviour of each page, section and control: the reference that future changes must not break, and the script
-for manual checks. **What it is not (yet):** verified against the program. It is built from the docs, the roadmap and your own notes; **the app
-was not run and no screenshots were reviewed.** Each contract says *intended*; where your notes say it is currently wrong, a **Known** line says so.
-Open decisions are in `DECISIONS.md`; ADR references are in `docs/adr/`. Names were taken from `nav_rail.py`, `main_window.py` and `docs/options.md`; ribbon tab and
+for manual checks. Contracts marked *intended* must be checked against the program before they are treated as verified; a **Known** line records a discrepancy.
+ADR references are in `docs/adr/`. Names were taken from `nav_rail.py`, `main_window.py` and `docs/options.md`; ribbon tab and
 group names beyond Marks, View and Score were not enumerated and are marked `(enumerate)`.
 
 ## 0. The "old music teacher" test

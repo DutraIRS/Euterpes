@@ -1,38 +1,32 @@
 # Grabado LilyPond
 
-Euterpes extrae tu partitura, en vivo, mientras escribes. Para la página que imprima, también puede entregar
-la partitura a [LilyPond](https://lilypond.org), el grabador que partitura en este formato fue
-hecho para. LilyPond es **opcional**: Euterpes nunca lo descarga ni lo instala, y todo
-El resto funciona sin él.
+Euterpes compone la partitura en directo mientras escribes. Para la página impresa, también puede
+entregarla a [LilyPond](https://lilypond.org), el editor de notación para el que se creó este
+formato. LilyPond es **opcional**: Euterpes no lo descarga ni lo instala, y el resto del programa
+funciona sin él.
 
 ## Lo que obtienes
 
 Cuando Euterpes encuentra LilyPond, el menú **Exportar** obtiene cuatro entradas:
 
 - **Exportar como PDF con LilyPond**, y lo mismo que **PNG** y **SVG**.
-- **Vista previa de impresión con LilyPond**: las páginas en una ventana de desplazamiento. Acercar y alejar, o ajustar
-  el ancho. Haga clic cerca de una nota y el editor saltará al lugar donde está escrita. (LilyPond lazos
-  notas al texto; Euterpes encuentra el enlace más cercano a su clic, así que haga clic cerca del
+- **Vista previa de impresión con LilyPond**: las páginas en una ventana desplazable. Puedes acercar, alejar o ajustar
+  el ancho. Haz clic cerca de una nota y el editor saltará al lugar donde está escrita. (LilyPond enlaza
+  las notas con el texto; Euterpes busca el enlace más cercano al clic, así que pulsa junto a la
   cabeza de nota.)
 
 El grabado tarda de unos segundos a un minuto y se ejecuta en segundo plano. Un archivo se escribe sólo donde
 tu elegiste. Una imagen de varias páginas se escribe como `name-1.png`, `name-2.png`, etc.
 
-Si LilyPond rechaza la puntuación, una ventana muestra lo que dijo, con las líneas a las que apunta. ** Ir
-a línea** selecciona ese lugar en el texto.
+Si LilyPond rechaza la partitura, una ventana muestra el mensaje y las líneas indicadas. **Ir a la línea** selecciona ese punto en el texto.
 
 Sin LilyPond las entradas están ocultas. La exportación integrada PDF, PNG y SVG siempre está ahí.
 
-Un archivo que graba LilyPond guarda una copia de la partitura en su interior, como lo hacen las propias exportaciones de Euterpes, por lo que se abre aquí nuevamente sin perder nada; ver [Una copia de la partitura en cada archivo](import-export.md#a-copy-of-the-score-in-every-file).
+Un archivo grabado por LilyPond contiene también una copia de la partitura, como las exportaciones propias de Euterpes, por lo que vuelve a abrirse aquí sin perder nada; consulta [Una copia de la partitura en cada archivo](import-export.md#una-copia-de-la-partitura-en-cada-archivo).
 
 ## Decirle a Euterpes dónde está
 
-Euterpes mira, en orden, al lugar elegido en **Opciones**, tu `PATH`, el Windows de siempre
-Instale carpetas (`Program Files\LilyPond*` y `Programs\LilyPond*` en los datos de su aplicación local).
-carpeta) y `lilypond.exe` en una carpeta que elija. Opciones ▸ LilyPond muestra si fue
-encontrado y dónde, le permite elegir el archivo o carpeta y tiene **Buscar de nuevo** para después de
-instalarlo. Si elige un lugar y no hay nada allí, Euterpes no usa otro silenciosamente
-programa.
+Euterpes busca, por este orden, en la ubicación elegida en **Opciones**, en `PATH`, en las carpetas habituales de instalación de Windows (`Program Files\LilyPond*` y `Programs\LilyPond*` dentro de la carpeta local de aplicación) y en `lilypond.exe` dentro de la carpeta elegida. *Opciones ▸ LilyPond* indica si se encontró y dónde, permite seleccionar el archivo o la carpeta e incluye **Buscar de nuevo** para ejecutar después de instalarlo. Si seleccionas una ubicación que no contiene el programa, Euterpes no usa otro en silencio.
 
 En la línea de comando: `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`.
 
@@ -41,21 +35,19 @@ En la línea de comando: `euterpes-cli export piece.ly -o piece.pdf --engraver l
 LilyPond ejecuta una partitura como un programa: los archivos pueden `\include` otros archivos y contener código de esquema
 (`#( ... )`). Euterpes por lo tanto:
 
-- le pide que confirme antes de grabar una partitura que contenga `\include` o Scheme, por lo que una partitura
-  que descargaste no puedes ejecutar el código sin previo aviso. Sólo diga sí a las partituras que escribió o en las que confía: eso
-  el código se ejecuta con el mismo acceso a su computadora que usted tiene;
-- ejecuta LilyPond sin shell, con un límite de tiempo (el programa se detiene si tarda demasiado
-  de largo), en una carpeta temporal que siempre se elimina después, con la partitura pasada como
+- pide confirmación antes de grabar una partitura que contenga `\include` o Scheme, de modo que una partitura
+  descargada no pueda ejecutar código sin previo aviso. Di que sí solo para partituras propias o de confianza:
+  el código se ejecuta con el mismo acceso que tú tienes al equipo;
+- ejecuta LilyPond sin shell y con un límite de tiempo (lo detiene si tarda demasiado)
+  en una carpeta temporal que siempre elimina después, pasando la partitura como
   archivo en esa carpeta.
 
-LilyPond ya no tiene modo seguro: sus desarrolladores lo eliminaron en la versión 2.23.12 por imposible
-para hacerlo seguro, y las versiones posteriores se detiene con un error cuando se le solicita. Euterpes pide caja fuerte
-modo (`-dsafe`) solo desde un LilyPond más antiguo que todavía lo tiene.
+LilyPond ya no tiene modo seguro: sus desarrolladores lo eliminaron en la versión 2.23.12 porque no podía hacerse seguro, y las versiones posteriores se detienen con un error si se solicita. Euterpes pide el modo seguro (`-dsafe`) solo a versiones antiguas que aún lo ofrecen.
 
 No se envía nada a ninguna parte.
 
 ## Límites
 
-- Apuntar y hacer clic utiliza los enlaces que LilyPond escribe en sus páginas SVG. Puntuaciones con
-  `\pointAndClickOff` no proporciona enlaces y la vista previa solo muestra las páginas.
+- Apuntar y hacer clic usa los enlaces que LilyPond escribe en sus páginas SVG. Las partituras con
+  `\pointAndClickOff` no proporcionan enlaces, así que la vista previa solo muestra las páginas.
 - La vista previa es una instantánea: cambia el texto y ábrelo nuevamente.

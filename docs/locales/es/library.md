@@ -2,11 +2,11 @@
 
 La biblioteca es una carpeta donde Euterpes guarda sus piezas juntas, de la misma manera que Calibre guarda los libros.
 
-![La página de la biblioteca](../website/assets/screenshots/library-light.png)
+![La página de la biblioteca](../../../website/assets/screenshots/library-light.png)
 
 ## Elige dónde vive
 
-El instalador de Windows pregunta en su página *Biblioteca*; la sugerencia es *Documentos\Euterpes\Library*, o la carpeta que usaste antes. Elija cualquier carpeta. La instalación nuevamente mantiene la biblioteca donde está y no le agrega nada. Con el zip portátil y en Linux, donde ningún instalador pregunta, Euterpes pregunta **¿Dónde debería vivir?** la primera vez. Puedes cambiarlo más tarde con **Cambiar ubicación de la biblioteca...** en la página Biblioteca; **Elija una biblioteca...** aparece cuando todavía no hay ninguna.
+El instalador de Windows pregunta en su página *Biblioteca*; la ubicación sugerida es *Documentos\Euterpes\Library*, o la carpeta que usaste anteriormente. Puedes elegir cualquier carpeta. Reinstalar conserva la ubicación sin añadir nada. Con el ZIP portátil y en Linux, donde no hay instalador, Euterpes pregunta la primera vez **¿Dónde debe estar la biblioteca?** Puedes cambiarla después con **Cambiar ubicación de la biblioteca…** en la página Biblioteca; **Elegir una biblioteca…** aparece cuando aún no existe ninguna.
 
 Una biblioteca nueva está llena de ocho piezas para probar, ordenadas en carpetas por época y luego por autor (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
@@ -19,17 +19,17 @@ Una biblioteca nueva está llena de ocho piezas para probar, ordenadas en carpet
 - Debussy, *Claro de luna*
 - Rachmaninov, *Preludio op. 3 núm. 2*
 
-La configuración y la reproducción del audio se realizan en segundo plano, y la página lo dice mientras lo hacen.
+La preparación de la biblioteca y el renderizado de audio se realizan en segundo plano, y la página muestra su progreso.
 
 ## Navegar y abrir
 
-Abra **Biblioteca** (**Ctrl+5**). **Buscar** encima del árbol mantiene las piezas cuyo título, compositor, número de catálogo, año, carácter, fuente o carpeta contiene cada palabra que escribe; Las mayúsculas y los acentos no cuentan. El árbol es exactamente el árbol de carpetas de la biblioteca: cada carpeta es una categoría, cada pieza una hoja. Los nombres de las carpetas están en formato kebab en el disco y se muestran en mayúsculas y minúsculas (`late-romantic` se muestra como *Late Romantic*); una pieza muestra su título. Haga clic en uno para ver su compositor, número de catálogo, año, carácter, fuente y licencia. Cuando la carpeta de la pieza contiene un PDF, sus páginas muestran junto a los detalles, las primeras doce, para desplazarse.
+Abre **Biblioteca** (**Ctrl+5**). **Buscar**, sobre el árbol, conserva las piezas en cuyo título, compositor, número de catálogo, año, carácter, fuente o carpeta aparecen todas las palabras que escribes; no distingue mayúsculas ni acentos. El árbol refleja exactamente las carpetas de la biblioteca: cada carpeta es una categoría y cada pieza, una hoja. Los nombres se guardan en kebab-case (`late-romantic`) y se muestran con espacios y mayúsculas (*Late Romantic*); cada pieza muestra su título. Al hacer clic, aparecen compositor, número de catálogo, año, carácter, fuente y licencia. Si la carpeta contiene un PDF, se muestran sus primeras doce páginas junto a los detalles.
 
 ## Organízalo
 
-Haga clic derecho en el árbol para **Nueva categoría…**, **Cambiar nombre de categoría…** y **Eliminar categoría** (solo una vacía). En una pieza, **Renombrar pieza…** le da un nuevo título, y su carpeta y los archivos que llevan su nombre (`.ly`, `.pdf`, `.wav`, `.mid`) el nombre que va con el título; **Quitar pieza…** pregunta primero, luego mueve su carpeta a la papelera, donde se puede restaurar. **Mostrar en carpeta** abre la carpeta de una pieza o categoría en el administrador de archivos. Arrastre una pieza o una categoría a otra categoría para moverla allí, o al espacio vacío para moverla a la parte superior. Cada uno de ellos hace lo mismo con las carpetas del disco a la vez, por lo que la carpeta de la biblioteca y la página nunca difieren. También funciona al revés: crea, renombra, mueve carpetas delete en el administrador de archivos, o edita el `metadata.json` de una pieza, y la página muestra el cambio un momento después. Una biblioteca creada con una versión anterior, con las piezas justo debajo de la carpeta de una época, se reorganiza por época y autor la próxima vez que se abre; Las piezas que colocaste en otro lugar permanecen donde están.
+Haz clic derecho en el árbol para **Nueva categoría…**, **Cambiar nombre de categoría…** y **Eliminar categoría** (solo si está vacía). En una pieza, **Renombrar pieza…** cambia el título y, a la vez, el nombre de su carpeta y de los archivos correspondientes (`.ly`, `.pdf`, `.wav`, `.mid`); **Quitar pieza…** pide confirmación y mueve la carpeta a la papelera, desde donde puede restaurarse. **Mostrar en carpeta** abre una pieza o categoría en el explorador de archivos. Arrastra una pieza o categoría a otra categoría para moverla, o al espacio vacío para llevarla al nivel superior. Cada acción modifica también las carpetas del disco, de modo que la biblioteca y la página no divergen. También funciona al revés: crea, renombra, mueve o elimina carpetas en el explorador, o edita el `metadata.json` de una pieza; la página muestra el cambio poco después. Una biblioteca creada por una versión anterior, con las piezas directamente debajo de una época, se reorganiza por época y autor la próxima vez que se abra; las piezas colocadas en otro sitio permanecen allí.
 
-**Abierto para practicar** abre la pieza en la página Escribir como una partitura **nueva y no guardada**. Al hacer doble clic en una pieza del árbol, se abre de inmediato, sin pasar por el botón. La biblioteca en sí nunca cambia por lo que usted hace con la copia. Guárdelo para conservar sus ediciones (**Ctrl+S**).
+**Abrir para practicar** abre la pieza en la página Escribir como una partitura **nueva y sin guardar**. Un doble clic en el árbol hace lo mismo. La biblioteca no cambia por lo que hagas con la copia. Guarda para conservar tus ediciones (**Ctrl+S**).
 
 ## Agrega una pieza
 
@@ -41,9 +41,9 @@ Cada pieza tiene una carpeta, con el nombre de la pieza, que contiene:
 
 - la fuente LilyPond (`.ly`),
 - su archivo MIDI,
-- está grabado PDF,
+- su PDF grabado,
 - su audio (WAV, renderizado por el sintetizador incorporado),
--`metadata.json`.
+- `metadata.json`.
 
 Las carpetas encima de la propia pieza son tuyas para organizarlas por compositor, época o cualquier otra cosa, con la profundidad que desees, desde la página o en tu administrador de archivos. Una carpeta con una `metadata.json` es una pieza. Puede copiar, hacer una copia de seguridad o sincronizar la carpeta de la biblioteca como cualquier otra.
 

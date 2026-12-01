@@ -4,7 +4,7 @@ Euterpes ist ein kostenloses Programm für Windows zum Schreiben, Hören und Üb
 
 Euterpes ist Prä-Alpha-Software. Es funktioniert, hat aber noch Ecken und Kanten: Sichere Partituren, die dir wichtig sind.
 
-Die Namen von Menüs und Schaltflächen sind in der Programmoberfläche vorerst englisch; diese Seiten nennen sie so, wie du sie siehst (zum Beispiel **Practice** für „Üben“).
+Die Oberfläche ist auf Deutsch und in den anderen unterstützen Sprachen verfügbar. Diese Seiten verwenden die Namen, die du im Programm siehst.
 
 ![Die Seite Write: der Text der Partitur neben dem Notensystem](../../../website/assets/screenshots/write-light.png)
 

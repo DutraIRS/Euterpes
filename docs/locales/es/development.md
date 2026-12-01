@@ -7,14 +7,14 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-(En Linux y macOS: `.venv/bin/python`). Python 3.12 o posterior. Todo se instala dentro de `.venv`; No entra nada en el sistema Python.
+(En Linux y macOS: `.venv/bin/python`). Python 3.12 o posterior. Todo se instala dentro de `.venv`; no se añade nada al Python del sistema.
 
 En Linux, dos paquetes de sistema son lo primero: los encabezados ALSA, porque `python-rtmidi` no tiene Linux.
 wheel y se compila durante la instalación, y PortAudio para el sonido (Debian y Ubuntu:
 `sudo apt install libasound2-dev libportaudio2`). `bash packaging/build-linux.sh` construye la aplicación
 carpeta, la `.tar.gz` y la `.deb`; `packaging/make_appimage.sh` convierte la carpeta en una AppImage.
 
-## Correr
+## Ejecutar
 
 ```
 .venv\Scripts\python -m euterpes            # the app
@@ -25,9 +25,9 @@ carpeta, la `.tar.gz` y la `.deb`; `packaging/make_appimage.sh` convierte la car
 
 `--self-test` comprueba, sin ventana, que todo importa y funciona. La compilación lo ejecuta en el programa empaquetado.
 
-## Los cheques
+## Comprobaciones
 
-Ejecute todos estos antes de cada confirmación; CI ejecuta el mismo conjunto.
+Ejecuta todo esto antes de cada commit; CI ejecuta el mismo conjunto.
 
 ```
 .venv\Scripts\python -m pytest
@@ -36,7 +36,7 @@ Ejecute todos estos antes de cada confirmación; CI ejecuta el mismo conjunto.
 .venv\Scripts\python -m mypy
 ```
 
-- **pytest**: pruebas unitarias, de propiedad (hipótesis), de oro, de arquitectura y de contrato, con cobertura de sucursales (puerta: 85 por ciento). Las pruebas reflejan el paquete: `tests/core/test_model.py` para `core/model.py`. Los creadores de puntajes compartidos están en `tests/builders.py`; Las falsificaciones para los puertos están en `tests/fakes.py`. Las pruebas de UI se ejecutan fuera de la pantalla.
+- **pytest**: pruebas unitarias, de propiedades (Hypothesis), golden, de arquitectura y de contrato, con cobertura de ramas (umbral: 85 %). Las pruebas reflejan el paquete: `tests/core/test_model.py` para `core/model.py`. Los constructores compartidos están en `tests/builders.py`; los dobles de prueba de los puertos, en `tests/fakes.py`. Las pruebas de interfaz se ejecutan sin pantalla.
 - **ruff**: linting con reglas de cadena de documentos (estilo Google) y un límite de complejidad de 10 por función.
 - **mypy**: estricto, sobre `euterpes/core` y `euterpes/services`.
 
@@ -60,7 +60,7 @@ Congelada en 0.9.0, la primera versión beta: cada versión posterior los lee y 
 
 | Qué | Dónde | Versión |
 |---|---|---|
-| Una puntuación | un archivo `.ly` | Propio de LilyPond |
+| Una partitura | un archivo `.ly` | propio de LilyPond |
 | Una pieza de biblioteca | `metadata.json` al lado de la partitura, en una carpeta con el nombre de la pieza | `format`, 1 (un archivo sin él es 1); los campos que otros añaden se mantienen |
 | Una carrera grabada | `take.json` y `microphone.wav` | `format`, 1 |
 | Historia de la práctica | `practice-progress.json` | `version`, 1; el archivo de una versión posterior se deja solo, uno ilegible pasa a llamarse `.unreadable` |
@@ -98,7 +98,7 @@ powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interacti
 powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
 ```
 
-El guión nunca toca tu propio Euterpes. Crea un instalador de sonda desde `dist\Euterpes` con otro nombre (*EuterpesProbe*: su propia entrada de desinstalación, clave de configuración y carpeta de datos), lo instala silenciosamente en una carpeta temporal, ejecuta la autoprueba del programa instalado con su configuración en esa carpeta, verifica el acceso directo del menú Inicio y la entrada de desinstalación, desinstala y verifica que no quede nada más que lo que debía quedarse. Con `-DeleteData`, el desinstalador elimina una biblioteca desechable, la configuración de la sonda y su carpeta de datos. Con `-Interactive` la desinstalación pasa por el propio windows del desinstalador: `packaging\test_data_form.py` responde "¿eliminar completamente?", comprueba que el formulario de datos se abre con la casilla vacía, marca `-DeleteData`, pulsa OK, guarda la imagen del formulario y cierra el mensaje final. Envía mensajes de ventana y nunca mueve el mouse, aunque el windows se muestra por un momento. En el end, el script compara la configuración real con una copia tomada al principio y falla si cambian. El registro y la imagen del formulario permanecen en la carpeta temporal. `-Soundfont light|standard|best` también prueba una descarga de soundfont.
+El script nunca toca tu copia de Euterpes. Crea un instalador de prueba desde `dist\Euterpes` con otro nombre (*EuterpesProbe*, con su propia entrada de desinstalación, clave de configuración y carpeta de datos), lo instala silenciosamente en una carpeta temporal, ejecuta la autocomprobación con la configuración de esa carpeta, verifica el acceso directo del menú Inicio y la entrada de desinstalación, lo desinstala y comprueba que solo permanezca lo esperado. Con `-DeleteData`, el desinstalador elimina una biblioteca desechable, la configuración de prueba y su carpeta de datos. Con `-Interactive`, la desinstalación pasa por la interfaz del desinstalador: `packaging\test_data_form.py` responde a «¿eliminar por completo?», comprueba que el formulario aparezca con la casilla desmarcada, activa `-DeleteData`, pulsa OK, guarda una imagen del formulario y cierra el mensaje final. El script envía mensajes de ventana y nunca mueve el ratón, aunque la ventana aparece un momento. Al final compara la configuración actual con una copia inicial y falla si cambió. El registro y la imagen permanecen en la carpeta temporal. `-Soundfont light|standard|best` también prueba la descarga de una fuente de sonido.
 
 ## Un recorrido por el módulo
 

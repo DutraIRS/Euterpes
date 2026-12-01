@@ -58,7 +58,7 @@ Utilisez *Paramètres ▸ Applications*. Le désinstallateur demande s'il faut s
 
 ### Quelles langues parle-t-il ?
 
-L'interface du programme est pour l'instant en anglais. Cette documentation existe aussi en arabe, allemand, espagnol, français, italien, japonais, coréen, portugais du Brésil, russe et chinois simplifié (certaines pages retombent sur l'anglais).
+L'interface et la documentation sont disponibles en arabe, allemand, anglais, espagnol, français, italien, japonais, coréen, portugais du Brésil, russe et chinois simplifié. L'application suit la langue du système et permet d'en choisir une autre dans les *Options*.
 
 ### Où signaler un défaut ?
 

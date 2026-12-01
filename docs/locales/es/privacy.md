@@ -6,19 +6,19 @@
 
 | Cuando | contactos Euterpes | Qué se envía |
 |---|---|---|
-| Aproximadamente 4 segundos después de que comienza (se puede apagar) | `https://dutrairs.github.io/Euterpes/version.json` | Una solicitud HTTPS para ese archivo, con el encabezado `User-Agent: Euterpes/<version>`. Sin puntuaciones, configuraciones o identificadores. Los fracasos guardan silencio. |
+| Aproximadamente 4 segundos después del inicio (se puede desactivar) | `https://dutrairs.github.io/Euterpes/version.json` | Una solicitud HTTPS para ese archivo, con el encabezado `User-Agent: Euterpes/<version>`. No envía partituras, preferencias ni identificadores. Los errores no generan avisos. |
 | Haga clic en un enlace web, **Donar**, *Ayuda ▸ Documentación*, **Descargar** del aviso de actualización u **Obtener Audiveris** | Su navegador web abre la página | Nada de Euterpes. |
 | Elige **Informe sobre GitHub…** en la ventana de error | Su navegador web abre un formulario de problema nuevo y vacío con un título | Nada hasta que pegue el informe y lo envíe usted mismo. |
-| Durante la instalación, si elige un soundfont en la página Sonido del instalador | GitHub, o el espejo MuseScore en OSU Open Source Lab para obtener el mejor | Una descarga HTTPS de ese archivo. Nada sobre usted o su computadora. |
-| Presionas **Descargar** junto a un soundfont gratuito en *Opciones ▸ Sonido* | Las mismas direcciones que las del instalador | Una descarga HTTPS de ese archivo, con el encabezado `User-Agent: Euterpes/<version>`, se conserva solo si su suma de comprobación SHA-256 es correcta. Nada sobre usted o su computadora. |
+| Durante la instalación, si eliges una fuente de sonido en la página Sonido del instalador | GitHub, o el espejo de MuseScore en OSU Open Source Lab para la mejor | Una descarga HTTPS de ese archivo. No se envía información sobre ti ni tu equipo. |
+| Pulsas **Descargar** junto a una fuente gratuita en *Opciones ▸ Sonido* | Las mismas direcciones que usa el instalador | Una descarga HTTPS de ese archivo, con el encabezado `User-Agent: Euterpes/<version>`, que solo se conserva si su suma SHA-256 es correcta. No se envía información sobre ti ni tu equipo. |
 
 Para detener la verificación de actualizaciones, desmarque *Ayuda ▸ Buscar actualizaciones al inicio* (o la misma casilla en Opciones). Luego, Euterpes no realiza ninguna solicitud de red propia.
 
-LilyPond, Audiveris y su soundfont se ejecutan o se leen **en esta computadora**. Su trabajo nunca se sube.
+LilyPond, Audiveris y la fuente de sonido se ejecutan o leen **en este equipo**. Tu trabajo nunca se sube.
 
 ## El micrófono
 
-El micrófono se abre sólo mientras se escucha el afinador, la práctica o la grabación. El sonido se analiza a medida que llega para encontrar el tono y **nunca se envía** ni se escribe en los registros. Se almacena en un solo caso: marca **Grabar esta ejecución** en la página de Práctica y juega con el micrófono. La grabación luego permanece en `Documents\Euterpes\Recordings` hasta que la delete, en *Grabaciones...* o manualmente. La grabación en notación mantiene las notas que tocó solo en la memoria, hasta que guarde la partitura.
+El micrófono se abre solo mientras escuchan el afinador, Práctica o Grabar. El sonido se analiza al llegar para detectar la altura y **nunca se envía** ni se escribe en los registros. Se almacena en un único caso: si marcas **Grabar esta ejecución** en Práctica y tocas con micrófono. La grabación permanece en `Documents\Euterpes\Recordings` hasta que la eliminas en *Grabaciones…* o manualmente. La grabación para notación mantiene las notas que tocaste solo en memoria, hasta que guardas la partitura.
 
 Dos interruptores en la barra inferior anulan todo: el interruptor **micrófono** mantiene el micrófono cerrado cuando sea necesario, y el interruptor **sonido** silencia todo el programa. Son recordados.
 
@@ -26,20 +26,20 @@ Dos interruptores en la barra inferior anulan todo: el interruptor **micrófono*
 
 | Qué | Dónde |
 |---|---|
-| Tus puntuaciones | Dondequiera que los guardes. |
+| Tus partituras | En la ubicación donde las guardes. |
 | La biblioteca: LilyPond, MIDI, PDF, audio y `metadata.json` para cada pieza | La carpeta que elegiste, por defecto *Documentos\Euterpes\Library*. |
 | Preferencias y progreso de la aventura | El registro, bajo `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | Qué practicar a continuación | `practice-progress.json` en `%LOCALAPPDATA%\Euterpes`. Sólo cuenta, nunca tus notas ni el nombre de la pieza. Como máximo 200 piezas. **Olvidar mi historial** lo elimina. |
 | Registros | `%LOCALAPPDATA%\Euterpes\Logs`, rotado a aproximadamente 1 MB, cuatro archivos. Graban errores, no tu música. |
-| Copias de soundfonts que agregaste con *Conservar una copia* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
-| Una copia del texto de la partitura | Dentro de cada archivo que exportas (PDF, imágenes, MIDI, MusicXML, audio), se abre nuevamente sin perder nada. A quien le envíes el archivo también lo recibirá, incluidos los comentarios; desactívelo en *Opciones ▸ General* ([detalles](import-export.md#a-copy-of-the-score-in-every-file)). |
+| Copias de fuentes de sonido que añadiste con *Conservar una copia* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| Una copia del texto de la partitura | Dentro de cada archivo exportado (PDF, imágenes, MIDI, MusicXML o audio), para poder volver a abrirlo sin perder nada. Quien reciba el archivo también recibirá esa copia, incluidos los comentarios; puedes desactivarla en *Opciones ▸ General* ([detalles](import-export.md#una-copia-de-la-partitura-en-cada-archivo)). |
 
-La ventana de error muestra el rastreo completo. **Copiar el informe** lo escribe en el portapapeles con su carpeta home mostrada como `~`, por lo que su nombre de usuario no se comparte.
+La ventana de error muestra el seguimiento completo. **Copiar informe** lo coloca en el portapapeles y muestra tu carpeta personal como `~`, por lo que no comparte tu nombre de usuario.
 
 ## Seguridad de los archivos de partituras
 
-Un archivo `.ly` puede contener código de esquema. El propio lector Euterpes nunca lo ejecuta. LilyPond lo hace, cuando graba, con su acceso a la computadora (LilyPond no ha tenido modo seguro desde la versión 2.23.12), por lo que Euterpes pregunta antes de grabar una partitura que contenga `\include` o Scheme, y ejecuta LilyPond con un límite de tiempo en una carpeta temporal. Consulte [Grabado LilyPond](lilypond.md#safety).
+Un archivo `.ly` puede contener código Scheme. El lector de Euterpes nunca lo ejecuta. LilyPond sí lo hace al grabar, con el mismo acceso que tú al equipo (LilyPond no ofrece un modo seguro desde la versión 2.23.12), por lo que Euterpes pide confirmación antes de grabar una partitura que contenga `\include` o Scheme y ejecuta LilyPond con un límite de tiempo en una carpeta temporal. Consulta [Grabado con LilyPond](lilypond.md#seguridad).
 
 ## Quitando todo
 
-El desinstalador pregunta **¿También delete su biblioteca Euterpes y todos los datos de Euterpes?** Diga *No* (el valor predeterminado) y solo se ejecutará el programa. Diga *Sí* y la carpeta de la biblioteca, la configuración, los registros y los datos locales también se eliminarán. Una desinstalación silenciosa (`/VERYSILENT`) conserva sus datos a menos que agregue `/DELETEDATA`. Para delete manualmente, elimine la carpeta de la biblioteca, `%LOCALAPPDATA%\Euterpes` y la clave de registro anterior.
+El desinstalador pregunta **¿Eliminar también la biblioteca y todos los datos de Euterpes?** Responde *No* (valor predeterminado) para quitar solo el programa. *Sí* elimina también la biblioteca, la configuración, los registros y los datos locales. Una desinstalación silenciosa (`/VERYSILENT`) conserva los datos salvo que añadas `/DELETEDATA`. Para eliminar manualmente, borra la carpeta de la biblioteca, `%LOCALAPPDATA%\Euterpes` y la clave del Registro indicada arriba.

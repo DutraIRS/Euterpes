@@ -38,11 +38,11 @@
 <tr>
 <td>Aufnahme</td>
 <td><code>.wav</code>, <code>.mp3</code>, <code>.flac</code>, <code>.ogg</code></td>
-<td>Eine Stimme; siehe <a href="#recordings-experimental">Aufnahmen</a>.</td>
+<td>Eine Stimme; siehe <a href="#aufnahmen-experimentell">Aufnahmen</a>.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Eine von Euterpes exportierte Datei öffnet sich in jedem Format <strong>ohne Verlust</strong>; siehe <a href="#a-copy-of-the-score-in-every-file">Eine Kopie der Partitur in jeder Datei</a>.</p>
+<p>Eine von Euterpes exportierte Datei öffnet sich in jedem Format <strong>ohne Verlust</strong>; siehe <a href="#eine-kopie-der-partitur-in-jeder-datei">Eine Kopie der Partitur in jeder Datei</a>.</p>
 <h3 id="scans-und-audiveris-experimentell">Scans und Audiveris (experimentell)</h3>
 <p>Gedruckte Musik wird durch <strong>Audiveris</strong> gelesen, ein freies AGPL-Programm, das samt benötigter englischer Texterkennungsdaten mit Euterpes kommt. Nichts muss installiert oder hochgeladen werden. Aus dem Quellcode lädt <code>python tools/fetch_engines.py</code> beides; andernfalls wird lokal installiertes Audiveris verwendet.</p>
 <p>Ein Fenster zeigt den Fortschritt. <strong>Im Hintergrund fortsetzen</strong> verschiebt ihn in die untere Leiste, wo du abbrechen kannst und anschließend <strong>Öffnen</strong> auf dich wartet. Die offene Partitur wird nie ungefragt ersetzt. Mehrere Seiten werden parallel gelesen. Eine Seite dauert Sekunden; eine mehrseitige Orchesterpartitur etwa ein bis zwei Minuten.</p>
@@ -102,7 +102,7 @@
 </table></div>
 <p>Bei installiertem LilyPond gibt es zusätzlich <em>Mit LilyPond als PDF/PNG/SVG exportieren</em> und eine Druckvorschau; siehe <a href="lilypond.html">Notensatz mit LilyPond</a>.</p>
 <h3 id="audio">Audio</h3>
-<p>WAV und MP3 werden im Hintergrund mit Fortschritt und dem integrierten Synthesizer oder der gewählten <a href="playback.html#your-own-soundfont">Soundfont</a> berechnet. MP3 kodiert LAME über das mitgelieferte <code>lameenc</code> (LGPL, in <code>THIRD_PARTY_NOTICES.md</code>); fehlt es, meldet der Menüpunkt dies.</p>
+<p>WAV und MP3 werden im Hintergrund mit Fortschritt und dem integrierten Synthesizer oder der gewählten <a href="soundfonts.html">Soundfont</a> berechnet. MP3 kodiert LAME über das mitgelieferte <code>lameenc</code> (LGPL, in <code>THIRD_PARTY_NOTICES.md</code>); fehlt es, meldet der Menüpunkt dies.</p>
 <h3 id="musicxml">MusicXML</h3>
 <p>Der Export enthält Noten, Bindungen, Akkorde, Tuplets, Vorschlagsnoten, Stimmen, Klaviersysteme, Tonarten, Schlüssel, Taktarten, Tempo, Dynamik, Keile, Artikulationen, Legatobögen, Gesangstext, Textzeichen, Haltepedal, Taktstriche, Wiederholungen mit Volten, Systemnamen und alle Kopfzeilenfelder. Unter der Musik gesetzte Wörter (<code>\markup</code>) und Bilder haben in MusicXML keinen Platz. Beim Wiedereinlesen bleiben Noten und Zeichen wie geschrieben erhalten. Wiederholungen kehren als <code>\repeat volta</code> mit <code>\alternative</code> zurück und klingen wie notiert. Zeichen ohne Notenbeginn werden bei anderen Programmen auf unsichtbare Pausen gesetzt.</p>
 <p>MIDI enthält Noten, Tempo, Takt, Tonart, Titel, Instrument und Klang (<code>midiInstrument</code>) jedes Systems sowie Gesangstext, jedoch keine Bögen, Schlüssel, Tuplets, Vorschlagsnoten oder enharmonische Schreibweisen.</p>

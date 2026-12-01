@@ -24,7 +24,7 @@ e letras latinas) é um exemplo maior.
 
 ## O que é entendido
 
-O Euterpes lê a parte comum do LilyPond, inclusive as sete peças da biblioteca:
+O Euterpes lê a parte comum do LilyPond, inclusive as oito peças da biblioteca:
 
 - alturas relativas e absolutas em qualquer idioma de nomes de nota do LilyPond (também escolhido
   com `\include "english.ly"`);
