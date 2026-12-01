@@ -4,6 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,11 +62,18 @@ val RailPages = listOf(
  */
 @Composable
 fun App(state: AppState) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // The adventure learns of every touch, and takes none.
+    val watched = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            state.quest.touched(awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().then(watched)) {
         val compact = maxWidth < COMPACT_WIDTH || maxHeight < COMPACT_HEIGHT
         SideEffect { state.useCompact(compact) }
         CompositionLocalProvider(LocalCompact provides compact) {
             if (compact) PhoneApp(state) else TabletApp(state)
+            QuestLayer(state)
         }
     }
     AskDialog(state)
@@ -135,7 +146,10 @@ private fun NavRail(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for ((page, icon, label) in RailPages) {
-            RailButton(icon, stringResource(label), state.page == page) { state.page = page }
+            RailButton(
+                icon, stringResource(label), state.page == page,
+                Modifier.questTarget(state, "nav_" + page.name.lowercase()),
+            ) { state.page = page }
         }
         Spacer(Modifier.weight(1f))
         RailButton("heart", stringResource(R.string.donate), false, tint = palette.heart) {
@@ -152,12 +166,13 @@ private fun RailButton(
     icon: String,
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     tint: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
 ) {
     val palette = colours
     Column(
-        Modifier
+        modifier
             .width(84.dp)
             .height(62.dp)
             .clip(RoundedCornerShape(6.dp))
@@ -199,24 +214,28 @@ private fun TransportBar(state: AppState) {
             if (state.playing || state.practice.running) "pause" else "play",
             stringResource(R.string.play_pause),
             state::playPause,
+            Modifier.questTarget(state, "play"),
             enabled = state.ready && state.sheets != null,
             tint = palette.success,
         )
         ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
         ToolButton("loop", stringResource(R.string.loop), {}, enabled = false)
         Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
-        Stepper(
-            "${state.tempoPercent} %",
-            { state.changeTempo(state.tempoPercent - 10) },
-            { state.changeTempo(state.tempoPercent + 10) },
-            stringResource(R.string.slower),
-            stringResource(R.string.faster),
-        )
+        Box(Modifier.questTarget(state, "tempo")) {
+            Stepper(
+                "${state.tempoPercent} %",
+                { state.changeTempo(state.tempoPercent - 10) },
+                { state.changeTempo(state.tempoPercent + 10) },
+                stringResource(R.string.slower),
+                stringResource(R.string.faster),
+            )
+        }
         Spacer(Modifier.width(6.dp))
         ToolButton(
             "metronome",
             stringResource(R.string.metronome),
             { state.setMetronome(!state.metronomeOn) },
+            Modifier.questTarget(state, "metronome"),
             label = stringResource(R.string.metronome),
             checked = state.metronomeOn,
             drawn = { tint -> MetronomeIcon(state, tint) }, // its stick swings while it ticks

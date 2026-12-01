@@ -437,4 +437,14 @@
     <string name="word_next">The next note</string>
     <string name="word_done">Write it and close</string>
     <string name="word_cancel">Close without writing</string>
+    <!-- The adventure: its cards are worded by the core (euterpes/mobile.py). -->
+    <string name="quest_title">Orpheus\' Journey</string>
+    <string name="quest_hint_options">A short adventure through Euterpes\' features.</string>
+    <string name="quest_resume_hint">Resume the adventure where you left it.</string>
+    <string name="quest_play">Show the adventure</string>
+    <string name="quest_resume">Resume</string>
+    <string name="quest_restart">Restart the adventure</string>
+    <string name="quest_hint">Need a hint?</string>
+    <string name="quest_fold">Show only the task</string>
+    <string name="quest_unfold">Show the story</string>
 </resources>

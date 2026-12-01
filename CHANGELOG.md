@@ -22,6 +22,8 @@ All notable changes to Euterpes are documented here. The format follows
   notes, own colours, the score's theme, the text editor's choices, starting on the last piece,
   the warning before an export that loses something, and a copy of the score in exported files.
   A Black theme.
+- **Android:** *Orpheus' Journey*, the desktop's adventure, with its story and pictures and its
+  tasks worded for touch; offered at the first start and kept under *Options*.
 
 ### Changed
 
@@ -48,6 +50,7 @@ All notable changes to Euterpes are documented here. The format follows
   first and a last note; the unfinished Scribble tile is gone.
 - **Android:** instrument names are no longer cut off at the edge of a phone's page, nor wide
   symbols such as *D.S. al Coda* in the ribbon.
+- **Android:** letting go of a dragged note no longer says that something went wrong.
 - *Rest of the same length*, clicked on a note, now makes it a rest instead of doing nothing.
 
 ## [0.9.0] - 2026-12-01

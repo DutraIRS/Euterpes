@@ -119,6 +119,18 @@ private fun GeneralOptions(state: AppState) {
         CheckRow(stringResource(R.string.open_last), options.openLast, { options.openLast = it })
         Hint(R.string.open_last_hint)
     }
+    Section(stringResource(R.string.quest_title)) {
+        val quest = state.quest
+        Hint(if (quest.underWay) R.string.quest_resume_hint else R.string.quest_hint_options)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PushButton(
+                stringResource(if (quest.underWay) R.string.quest_resume else R.string.quest_play),
+                quest::open,
+            )
+            if (quest.underWay) PushButton(stringResource(R.string.quest_restart), quest::restart)
+        }
+    }
     Section(stringResource(R.string.exporting_title)) {
         CheckRow(stringResource(R.string.export_keep_copy), options.exportCopy, { options.exportCopy = it })
         Hint(R.string.export_keep_copy_hint)

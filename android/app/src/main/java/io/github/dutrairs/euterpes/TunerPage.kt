@@ -178,7 +178,7 @@ private fun ToneCard(state: AppState) {
             PushButton(
                 stringResource(if (state.toneOn) R.string.stop_tone else R.string.long_tone),
                 state::toggleTone,
-                Modifier.widthIn(min = 130.dp),
+                Modifier.widthIn(min = 130.dp).questTarget(state, "tone"),
                 tone = Tone.GO,
             )
             PushButton(stringResource(R.string.strike), state::strike, Modifier.widthIn(min = 130.dp))

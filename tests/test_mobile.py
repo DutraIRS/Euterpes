@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from euterpes import mobile, paths
-from euterpes.core import carrier
+from euterpes.core import carrier, quest
 from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
@@ -843,3 +843,55 @@ def test_a_chord_name_is_typed_on_the_note_tapped(monkeypatch):
     held.tool("chord")
     assert held.tap(1)["entry"]["text"] == "Am7"
     assert held.done(mobile.staff_stop())["entry"] is None
+
+
+def _quest(action, argument="", wide=False):
+    return json.loads(mobile.quest_do(action, argument, wide))
+
+
+def test_the_adventure_is_offered_once_and_keeps_its_progress():
+    first = _quest("load")
+    assert first["card"]["kind"] == "offer"
+    assert Path(first["card"]["image"]).is_file()
+    declined = _quest("decline")
+    assert declined["card"] is None and declined["saved"]["state"] == "declined"
+    assert "Options" in declined["message"]
+    assert _quest("load", json.dumps(declined["saved"]))["card"] is None
+    assert _quest("open")["card"]["kind"] == "offer"
+    begun = _quest("begin")
+    assert begun["card"]["chapter"] == "silence" and begun["under_way"]
+    again = _quest("load", json.dumps(begun["saved"]))
+    assert again["card"]["chapter"] == "silence", "one under way comes back by itself"
+
+
+def test_every_chapter_of_the_adventure_has_words_and_can_be_solved():
+    values = {"on": (False, True), "changed": (1, 2), "grew": (0, 1, 0)}
+    _quest("load")
+    shown = _quest("begin")
+    for stage in quest.STAGES:
+        card = shown["card"]
+        assert card["chapter"] == stage.key
+        assert card["task"] and card["hint"] and Path(card["image"]).is_file()
+        assert _quest("show", wide=True)["card"]["hint"]
+        for value in values[stage.rule]:
+            shown = _quest("check", json.dumps(value))
+        assert stage.key in shown["saved"]["clues"], stage.key
+        if shown["card"]["kind"] == "clue":
+            shown = _quest("proceed")
+    assert shown["card"]["kind"] == "end" and shown["saved"]["state"] == "finished"
+    assert shown["card"]["kicker"] == "You learned 11 skills of 11"
+    assert _quest("finish")["card"] is None
+
+
+def test_a_chapter_can_be_skipped_and_the_adventure_paused_and_restarted():
+    _quest("load")
+    _quest("begin")
+    skipped = _quest("skip")
+    assert skipped["card"]["chapter"] == "feather"
+    assert skipped["card"]["dots"][:2] == ["skipped", "current"]
+    paused = _quest("pause")
+    assert paused["card"] is None and paused["saved"]["state"] == "paused"
+    assert _quest("load", json.dumps(paused["saved"]))["card"] is None
+    assert _quest("open")["card"]["chapter"] == "feather"
+    restarted = _quest("restart")
+    assert restarted["card"]["kind"] == "offer" and restarted["saved"]["clues"] == []

@@ -78,6 +78,7 @@ on Windows and Linux, without losing work. Other new features wait for 1.0.
   - [ ] The rest of the instrument tools: parts, staff order, range checks, transposing.
   - [x] The Library as the desktop's: search, preview, categories and adding files.
   - [x] Options as the desktop's, for what the app can do.
+  - [x] *Orpheus' Journey*, the adventure that teaches the program.
   - [ ] Publishing on Google Play: a signed bundle, Android 16 as target and 16 KB pages.
   - [ ] The scroll view: the score as one long scroll, as the desktop's.
   - [ ] The follow view: one line of music moving past the cursor, with spacing by time for a

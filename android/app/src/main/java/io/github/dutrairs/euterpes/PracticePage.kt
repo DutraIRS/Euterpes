@@ -114,7 +114,7 @@ private fun TabletPractice(state: AppState, practice: PracticeRun) {
                 Text(stringResource(R.string.page_practice), color = palette.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Section(R.string.practice_loop) { LoopChoices(practice) }
                 Section(R.string.practice_record) { RecordChoices(state, practice) }
-                Buttons(practice)
+                Buttons(state, practice)
                 Results(practice)
                 Suggestions(practice)
             }
@@ -160,7 +160,7 @@ private fun PhonePractice(state: AppState, practice: PracticeRun) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Buttons(practice)
+            Buttons(state, practice)
             val summary = practice.summary
             Text(
                 listOfNotNull(
@@ -473,11 +473,12 @@ private fun LoopChoices(practice: PracticeRun) {
 }
 
 @Composable
-private fun Buttons(practice: PracticeRun) {
+private fun Buttons(state: AppState, practice: PracticeRun) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PushButton(
             stringResource(if (practice.running) R.string.stop_short else R.string.start_practicing),
             { if (practice.running) practice.stop() else practice.start() },
+            Modifier.questTarget(state, "practice_start"),
             tone = Tone.GO,
         )
         if (practice.running) PushButton(stringResource(R.string.restart), practice::start)

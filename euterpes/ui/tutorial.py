@@ -10,7 +10,8 @@ is open, so there is never an "I did it" button. Solving a chapter reveals the c
 to the next one. Progress lives in the settings: the adventure is offered once, at the first
 start, and can be resumed or restarted from the Help menu.
 
-The story is kept in short pieces for translators, and translated when shown.
+The story and its rules are in :mod:`euterpes.core.quest`, which the Android app tells too; here
+are the desktop's words for each task, what it watches, and its card.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMainWindow, QMenu
 
 from euterpes import settings
+from euterpes.core import quest
+from euterpes.core.quest import FINALE, PROLOGUE, QUEST_TITLE
 from euterpes.core.transport import TransportState
 from euterpes.i18n import N_, _, n_
 from euterpes.ui.nav_rail import METRONOME, PRACTICE, TUNER, WRITE
@@ -31,8 +34,6 @@ from euterpes.ui.quest_card import CardContent, QuestCard, Spotlight, Target
 
 OFFER_DELAY_MS = 900
 POLL_MS = 400
-
-QUEST_TITLE = N_("Orpheus' Journey")
 
 
 # --- what the window shows now ---------------------------------------------------------------
@@ -82,254 +83,110 @@ def _saves(window: Any) -> int:
     return window.save_count
 
 
-def _grew(before: Any, peak: Any, now: Any) -> bool:
-    """A value rose above its start and came back down: something was broken and mended."""
-    return (
-        now is not None
-        and before is not None
-        and peak is not None
-        and peak > before
-        and now <= before
-    )
-
-
-def _changed(before: Any, peak: Any, now: Any) -> bool:
-    return now != before
-
-
-def _on(before: Any, peak: Any, now: Any) -> bool:
-    return bool(now)
-
-
 Probe = Callable[[Any], Any]
 
-
-# --- the story -------------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Chapter:
-    """One step of the practice: a story, a task, and how to tell it was done."""
-
-    key: str
-    glyph: str
-    title: str
-    story: tuple[str, ...]
-    task: str
-    hint: str
-    clue: tuple[str, ...]
-    probe: Probe
-    solved: Callable[[Any, Any, Any], bool]
+PROBES: dict[str, Probe] = {
+    "silence": _playing,
+    "feather": _text,
+    "eye": _note_clicks,
+    "stones": _staff_edits,
+    "crack": _problems,
+    "pulse": _metronome,
+    "tempo": _tempo,
+    "chorus": _practicing,
+    "fork": _tuning,
+    "glass": _zoom,
+    "keep": _saves,
+}
 
 
-CHAPTERS: list[Chapter] = [
-    Chapter(
-        "silence",
-        "♪",
-        N_("The Silent Strings"),
-        (
-            N_("Past the gate the air is dead, and the strings of the lyre have gone quiet."),
-            N_("“Only a listener can wake them,” Euterpe whispers."),
-        ),
+# --- what each chapter asks, in the desktop's words -------------------------------------------
+
+WORDS: dict[str, tuple[str, str]] = {
+    "silence": (
         N_("Press Play and let the old song sound, just to hear the strings again."),
         N_("Play is at the left of the bar along the bottom of the window, or press Ctrl+Space."),
-        (N_("The strings wake one by one, like birds at dawn, and the dark steps back."),),
-        _playing,
-        _on,
     ),
-    Chapter(
-        "feather",
-        "✎",
-        N_("The Tuning of the Lyre"),
-        (
-            N_("The damp of the cave has loosened the pegs, and one note has slipped."),
-            N_("“A lyre holds its tune only if you dare to touch it,” says Euterpe."),
-        ),
+    "feather": (
         N_("Edit the music: change any note in the text, like d4 to e4."),
         N_("The music is the text on the left. Pause a moment after typing; the score follows."),
-        (N_("The note slides back into place, and the lyre hums in tune again."),),
-        _text,
-        _changed,
     ),
-    Chapter(
-        "eye",
-        "◉",
-        N_("The Eye of the Ferryman"),
-        (
-            N_("At the river Styx, Charon waits in his boat. He carries only music he can see."),
-            N_("“Point at a note with your eye,” Euterpe murmurs, “and the page will answer.”"),
-        ),
+    "eye": (
         N_("Click a note in the score: its text lights up in the editor."),
         N_("Click any notehead in the score on the right."),
-        (N_("Where you looked, the water sparks. Charon nods and pushes off."),),
-        _note_clicks,
-        _changed,
     ),
-    Chapter(
-        "stones",
-        "↕",
-        N_("The Stepping Stones of the Styx"),
-        (
-            N_("The boat cannot reach the far shore: the last of the river is crossed on stones."),
-            N_("Some lie out of place. “Lift one,” says Euterpe, “and set it where it sings.”"),
-        ),
+    "stones": (
         N_("With the Move hand, drag a note up or down on the staff to change it."),
         N_(
             "Move, the hand on the Write tab, is chosen for you; press it if it is not. Press on "
             "a notehead, move the mouse up or down and let go. Ctrl+Z puts it back."
         ),
-        (N_("The stone settles with a clear note, and the far shore is under your feet."),),
-        _staff_edits,
-        _changed,
     ),
-    Chapter(
-        "crack",
-        "!",
-        N_("The Cracked Lyre"),
-        (
-            N_("On the grey shore, the chill of the river has cracked the arm of the lyre."),
-            N_("“A cracked lyre goes false before the throne,” Euterpe warns. “Mend it now.”"),
-        ),
+    "crack": (
         N_("Break a note (type zz4 in the text), then mend the text again."),
         N_(
             "What cannot be read is underlined in the text; rest the mouse on it to read why. "
             "The warning sign in the bottom bar jumps to it."
         ),
-        (N_("The wood closes under the golden thread. The lyre is whole again."),),
-        _problems,
-        _grew,
     ),
-    Chapter(
-        "pulse",
-        "⏱",
-        N_("The Stair of Heartbeats"),
-        (
-            N_("A long stair winds into the mist. On every step a soft light beats, like a heart."),
-            N_("“Hers, as you remember it,” says Euterpe. “Keep in time, and you will not stray.”"),
-        ),
+    "pulse": (
         N_("Turn on the metronome."),
         N_(
             "The Metronome button beside the tempo, in the bottom bar, starts and stops it; "
             "its arrow opens the Metronome page."
         ),
-        (N_("Click by click, your feet find the beat, and the mist parts ahead."),),
-        _metronome,
-        _on,
     ),
-    Chapter(
-        "tempo",
-        "⏩",
-        N_("The Rivers of Time"),
-        (
-            N_(
-                "At the foot of the stair, under the pale sun of the underworld, a river runs "
-                "two ways: slow and wide, fast and white."
-            ),
-            N_("“Here time pools and rushes,” Euterpe says. “Slow it to hear inside it.”"),
-        ),
+    "tempo": (
         N_("Change the tempo to anything other than 100 per cent."),
         N_("The Tempo box sits beside Play. It changes the speed without changing the score."),
-        (N_("Time bends like water around you, and you cross where it runs smooth."),),
-        _tempo,
-        _changed,
     ),
-    Chapter(
-        "chorus",
-        "♫",
-        N_("The Chorus of Shades"),
-        (
-            N_("In the meadows of asphodel the shades sit in a ring and sing. One place is empty."),
-            N_("“Let them sing the rest,” Euterpe whispers, “and play your part.”"),
-        ),
+    "chorus": (
         N_("Open Practice, choose your part and press Start practicing."),
         N_(
             "Practice is in the rail on the left (Ctrl+2). Play on the keys on screen, the "
             "computer keys, a MIDI keyboard or into the microphone."
         ),
-        (N_("The shades answer your notes, and their song carries you on."),),
-        _practicing,
-        _on,
     ),
-    Chapter(
-        "fork",
-        "⑂",
-        N_("Apollo's Tuning Fork"),
-        (
-            N_("Beyond the meadows a golden fork stands in the sand, left there by Apollo."),
-            N_("“One true note,” says Euterpe. “Hear it, then match it.”"),
-        ),
+    "fork": (
         N_("Open the Tuner and play its tone, or let it listen to you."),
         N_("The Tuner is in the rail on the left (Ctrl+3). Play tone sounds the note you pick."),
-        (N_("The fork hums, and your string hums with it, true as sunlight."),),
-        _tuning,
-        _on,
     ),
-    Chapter(
-        "glass",
-        "🔍",
-        N_("The Lamp of Hermes"),
-        (
-            N_("The road narrows into a dim passage. Hermes, guide of souls, lends his lamp."),
-            N_("“Look closer,” Euterpe murmurs. “Small in the dark is plain in the light.”"),
-        ),
+    "glass": (
         N_("Zoom the score in or out (Ctrl+plus / Ctrl+minus)."),
         N_(
             "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel "
             "work too."
         ),
-        (N_("In the lamp's circle the music grows large and clear, and the passage leads on."),),
-        _zoom,
-        _changed,
     ),
-    Chapter(
-        "keep",
-        "💾",
-        N_("The Last Stair"),
-        (
-            N_("The last stair winds down to the throne of Hades, where the song will be played."),
-            N_("“Keep it safe,” says Euterpe. “Nothing must be lost now.”"),
-        ),
+    "keep": (
         N_("Save the score (Ctrl+S) so nothing is lost on the way down."),
         N_(
             "Save is the disk at the top right of the window, and in the File menu. Export "
             "packs the song for the road."
         ),
-        (
-            N_(
-                "The song is safe, rolled and tied. The lyre hums on Orpheus' back as he "
-                "steps onto the last stair."
-            ),
-        ),
-        _saves,
-        _changed,
     ),
-]
-CHAPTER_KEYS = [chapter.key for chapter in CHAPTERS]
+}
 
-PROLOGUE = (
-    N_(
-        "Eurydice is gone, taken into Hades. Orpheus stands at the cave that leads down, "
-        "and the Muse Euterpe answers him from the strings of his own lyre."
-    ),
-    N_(
-        "“I will walk down with you,” she says. “Each step will teach you a skill of this "
-        "program. Learn them all, and Hades himself will listen to you.”"
-    ),
-)
-FINALE = (
-    N_(
-        "Orpheus plays before the throne, and the hall rings like a bell. Hades listens, "
-        "and Eurydice may follow him back to the light."
-    ),
-    N_(
-        "“Sing, and she will follow,” says Euterpe. “But do not look back until you "
-        "are both in the light.”"
-    ),
-    N_(
-        "“One more thing, singer. Euterpes, the name of this program, means ‘of Euterpe.’ "
-        "Wherever music is written, heard and practiced, it is mine.”"
-    ),
-)
+
+@dataclass(frozen=True)
+class Chapter(quest.Stage):
+    """A stage of the story with what the desktop asks for it, and what it watches."""
+
+    task: str
+    hint: str
+    probe: Probe
+
+
+CHAPTERS: list[Chapter] = [
+    Chapter(
+        **vars(stage),
+        task=WORDS[stage.key][0],
+        hint=WORDS[stage.key][1],
+        probe=PROBES[stage.key],
+    )
+    for stage in quest.STAGES
+]
+CHAPTER_KEYS = quest.KEYS
 
 
 def _lines(pieces: tuple[str, ...]) -> str:
@@ -410,8 +267,7 @@ class Tutorial(QObject):
         self.spotlight = Spotlight(window)
         self.spotlight.moved = lambda rect: self.card.reposition(rect)
         self.chapter: Chapter | None = None
-        self.baseline: Any = None
-        self.peak: Any = None
+        self.watch = quest.Watch()
         self.menu_action: QAction | None = None
         self.restart_action: QAction | None = None
         self._poll = QTimer(self, interval=POLL_MS, timeout=self.check)
@@ -439,17 +295,7 @@ class Tutorial(QObject):
 
     def _dots(self, current: int) -> list[str]:
         """Each chapter's state: found, current, skipped (passed unsolved), or to come."""
-        found = set(self.clues())
-        return [
-            "found"
-            if key in found
-            else "current"
-            if i == current
-            else "skipped"
-            if i < current
-            else ""
-            for i, key in enumerate(CHAPTER_KEYS)
-        ]
+        return quest.dots(self.clues(), current)
 
     # --- entry points ------------------------------------------------------------------
 
@@ -532,7 +378,8 @@ class Tutorial(QObject):
     def _begin(self, index: int) -> None:
         chapter = CHAPTERS[index]
         self.chapter = chapter
-        self.baseline = self.peak = self._probe(chapter)
+        self.watch = quest.Watch()
+        self.watch.see(chapter.rule, self._probe(chapter))
         self._show_chapter(index)
         self._poll.start()
 
@@ -556,7 +403,7 @@ class Tutorial(QObject):
 
     def _leave_chapter(self) -> None:
         self.chapter = None
-        self.baseline = self.peak = None
+        self.watch = quest.Watch()
         self._poll.stop()
 
     def _probe(self, chapter: Chapter) -> Any:
@@ -570,16 +417,7 @@ class Tutorial(QObject):
         chapter = self.chapter
         if chapter is None or not self.is_visible():
             return
-        now = self._probe(chapter)
-        if self.baseline is None:
-            self.baseline = now
-        if isinstance(self.peak, int | float) and isinstance(now, int | float):
-            self.peak = max(self.peak, now)
-        try:
-            solved = chapter.solved(self.baseline, self.peak, now)
-        except Exception:
-            solved = False
-        if solved:
+        if self.watch.see(chapter.rule, self._probe(chapter)):
             self._advance(CHAPTER_KEYS.index(chapter.key), solved=True)
 
     def _advance(self, index: int, solved: bool) -> None:

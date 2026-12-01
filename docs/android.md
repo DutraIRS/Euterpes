@@ -112,6 +112,11 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   microphone's mute, count-in, the pitch of A4, and the picture's delay behind the sound (0 to
   500 ms, set by ear with the metronome ticking). The desktop's language, library folder,
   update check, microphone choice and soundfonts are not here.
+- **Orpheus' Journey**, the desktop's adventure, offered once at the first start and kept under
+  *Options ▸ General* (resume, restart). The story, the order of its eleven chapters and what
+  solves each are the core's (`euterpes/core/quest.py`), shared with the desktop; the app words
+  each task for touch, outlines the control to use and watches for the task to be done. A phone's
+  card folds to its task as soon as you reach past it.
 - **Views of the beat**, as on the desktop: besides the pendulum, a bar of beats, a swinging
   ball and a circle (Metronome, *View*); a tap on them starts and stops the metronome.
 - **The icon** is adaptive, made from the desktop's drawing (`tools/lyre.svg`) by
@@ -130,13 +135,12 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
-Not yet on Android: lyrics, chord symbols and titles from the ribbon, extracting parts, naming,
-ordering and removing staves, range checks, transposing, the bar tools, dragging notes, choosing
-several notes at once; in Practice, choosing loop bars on the score, and exporting a recording as MP3 or video; the
-colouring of notes by name or accidental; the desktop's soundfonts (playback uses Android's General MIDI
-synthesiser, and the tuner's tone is the plain one), note naming systems, MP3, import on the
-Write page and of scans and recordings, scroll and follow modes, translations, and a phone on
-its side laid out for landscape.
+Not yet on Android: editing titles on the staff, extracting parts, naming, ordering and
+removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
+exporting a recording as MP3 or video; the desktop's soundfonts (playback uses Android's General
+MIDI synthesiser, and the tuner's tone is the plain one), MP3, import on the Write page and of
+scans and recordings, scroll and follow modes, translations, and a phone on its side laid out
+for landscape.
 
 ## Building
 
@@ -172,5 +176,6 @@ The Gradle project lives in `android/`.
 | Listening: the microphone and the YIN pitch tracker | `Listening.kt` (tests in `app/src/test/`) |
 | Export: PDF and PNG drawing, glyph outlines for SVG; WAV rendering | `Exports.kt`, `Rendering.kt` |
 | The SVG writer (shared core) | `euterpes/core/engraving/svg.py` |
+| The adventure: story and rules; its words for touch; its card | `euterpes/core/quest.py`; `mobile.py`; `Quest.kt`, `QuestCard.kt` |
 | Colours and widgets copied from the desktop | `Theme.kt`, `Widgets.kt` |
 | Facade tests | `tests/test_mobile.py` |

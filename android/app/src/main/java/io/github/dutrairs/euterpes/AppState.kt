@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -62,6 +63,15 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     val practice by lazy { PracticeRun(this, context, scope) }
     val recordings by lazy { Recordings(this, context, scope) }
+    val quest by lazy { Quest(this, context, scope) }
+
+    /** Notes tapped in the score, edits made on it and scores saved: the adventure watches them. */
+    var noteTaps = 0
+        private set
+    var staffEdits = 0
+        private set
+    var saves = 0
+        private set
 
     /** The page shown; leaving Tools closes what the tuner opened, as on the desktop. */
     var page: Page
@@ -299,6 +309,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadStrings()
             loadNoteNames()
             openFirst()
+            quest.load()
         } catch (error: Exception) {
             Log.e(TAG, "Python did not start", error)
             failure = error.toString()
@@ -369,6 +380,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     suspend fun <T> guarded(block: suspend () -> T): T? = try {
         block()
+    } catch (stopped: CancellationException) {
+        throw stopped // called off, as a drag is when the note is let go: nothing went wrong
     } catch (error: Exception) {
         Log.e(TAG, "A call to the core failed", error)
         flash(context.getString(R.string.something_wrong, error.message ?: error.toString()))
@@ -585,6 +598,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scope.launch {
             guarded { Core.call("save_score", text) } ?: return@launch
             savedText = text
+            saves++
             loadLibrary() // its PDF is gone if the music changed: the preview follows
             flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
             then?.invoke()
@@ -600,6 +614,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val saved = guarded { JSONObject(Core.call("save_new", text, name, folder)) } ?: return@launch
             savedText = text
             ownPiece = true
+            saves++
             title = saved.getString("title")
             val slug = saved.getString("slug")
             options.lastPiece = if (folder.isEmpty()) slug else "$folder/$slug"
@@ -910,8 +925,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun stopTool() = staff { Core.call("staff_stop") }
 
     /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
-    fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) =
+    fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) {
+        if (sheets?.noteAt(page, x, y) != null) noteTaps++
         staff { Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }
+    }
 
     /** A box drawn on a sheet from one corner to the other. */
     fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
@@ -1002,6 +1019,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                 if (done.getBoolean("changed")) {
                     remember(scoreText)
                     chosen = after
+                    staffEdits++
                     show(done)
                 } else {
                     chosen = after

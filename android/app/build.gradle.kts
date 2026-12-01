@@ -72,7 +72,6 @@ val bundlePython by tasks.registering(Copy::class) {
         "euterpes/cli.py",
         "euterpes/cli_tools.py",
         "euterpes/settings.py",
-        "euterpes/resources/quest/**",
         "euterpes/resources/icon.ico",
     )
     into(pySrcDir)

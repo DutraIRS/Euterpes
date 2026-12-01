@@ -85,10 +85,10 @@ fun WritePage(state: AppState) {
         HintLine(state)
         Row(Modifier.weight(1f).fillMaxWidth()) {
             if (state.showText) {
-                TextPanel(state, Modifier.fillMaxHeight().width(380.dp))
+                TextPanel(state, Modifier.fillMaxHeight().width(380.dp).questTarget(state, "text"))
             }
             SlideTab(state)
-            ScoreView(state, Modifier.weight(1f).fillMaxHeight())
+            ScoreView(state, Modifier.weight(1f).fillMaxHeight().questTarget(state, "score"))
         }
     }
 }
@@ -107,45 +107,47 @@ private fun PhoneWritePage(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.textView) {
-                TextPanel(state, Modifier.fillMaxSize())
+                TextPanel(state, Modifier.fillMaxSize().questTarget(state, "text"))
             } else {
-                ScoreView(state, Modifier.fillMaxSize())
+                ScoreView(state, Modifier.fillMaxSize().questTarget(state, "score"))
             }
         }
         // Out of Edit the score is only read: the tabs go, and the music has the room.
         // While words are typed, the score has it too.
         if (!state.editing || state.entry != null) return@Column
-        HintLine(state)
-        val open = state.paletteTab
-        if (open >= 0) {
-            val sections = sectionsOf(state, open)
-            // At first the Write tab shows its note values, past Mouse and Bars in the row.
-            val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
-            val section = state.paletteSections[open]?.takeIf { it in sections }
-                ?: first ?: sections.firstOrNull()
-            FlowRow(
+        Column(Modifier.questTarget(state, "ribbon")) {
+            HintLine(state)
+            val open = state.paletteTab
+            if (open >= 0) {
+                val sections = sectionsOf(state, open)
+                // At first the Write tab shows its note values, past Mouse and Bars in the row.
+                val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
+                val section = state.paletteSections[open]?.takeIf { it in sections }
+                    ?: first ?: sections.firstOrNull()
+                FlowRow(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 200.dp)
+                        .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
+                ) {
+                    CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, open) }
+                }
+                if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it }
+            }
+            Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 200.dp)
                     .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp),
             ) {
-                CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, open) }
-            }
-            if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp),
-        ) {
-            Tabs.forEachIndexed { index, label ->
-                RibbonTab(stringResource(label), open == index) {
-                    state.paletteTab = if (open == index) -1 else index
+                Tabs.forEachIndexed { index, label ->
+                    RibbonTab(stringResource(label), open == index) {
+                        state.paletteTab = if (open == index) -1 else index
+                    }
                 }
             }
         }
@@ -254,6 +256,7 @@ private fun Ribbon(state: AppState) {
                 "write",
                 stringResource(R.string.edit),
                 state::toggleEditing,
+                Modifier.questTarget(state, "edit"),
                 label = stringResource(R.string.edit),
                 checked = state.editing,
             )
@@ -262,7 +265,10 @@ private fun Ribbon(state: AppState) {
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
             ToolButton("new", stringResource(R.string.new_score), state::newScore)
             ToolButton("open", stringResource(R.string.open_score), { state.page = Page.LIBRARY })
-            ToolButton("save", stringResource(R.string.save_score), { state.saveScore() }, checked = state.dirty)
+            ToolButton(
+                "save", stringResource(R.string.save_score), { state.saveScore() },
+                Modifier.questTarget(state, "save"), checked = state.dirty,
+            )
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
             ToolButton("import", stringResource(R.string.import_score), {}, label = stringResource(R.string.import_score), enabled = false)
             ToolButton("record", stringResource(R.string.record), {}, label = stringResource(R.string.record), enabled = false)
@@ -730,7 +736,9 @@ private fun ViewTab(state: AppState) {
         BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = sheets != null, width = 44.dp)
     }
     Group(stringResource(R.string.group_text)) {
-        BigButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textShown)
+        Box(Modifier.questTarget(state, "text_button")) {
+            BigButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textShown)
+        }
     }
 }
 
