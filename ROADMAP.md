@@ -106,8 +106,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [ ] **Microsoft Store.**
 - [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages
   (check Chaquopy's support first; upgrade the build and check the libraries' alignment).
-  Done: the build is on AGP 8.9.3, Chaquopy 17.2, Python 3.13 and SDK 36 (target 36) and builds.
-  Left: the release signing, the AAB and the 16 KB alignment check.
+  The current build uses AGP 8.7.3, Chaquopy 16.0 and SDK 35 (target 35).
+  Left: upgrade and verify the build, release signing, the AAB and the 16 KB alignment check.
 - [x] Fixes from the 1.0.0 test: half-screen snapping on Windows, the language change offering a
   restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
   MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
@@ -122,8 +122,16 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
   in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state. Also look for possible performance optimizations (important!).
   Done so far: strict mypy runs in CI and covers the parser (its errors fixed); a hit-test index
-  and bisected lookups made layout and the follow view several times faster. Left: the write-up,
-  `mobile.py`'s global state, the oversized modules.
+  and bisected lookups made layout and the follow view several times faster. The review found that
+  opening new text on mobile could leave a previous library piece's Save target and engraved layout
+  alive. Working changes clear both for new scores, keep the Save target for edits of an owned
+  piece, and put mobile session data under one owner. The module-boundary refactor and indexed
+  editing of large scores are in progress. Left: a durable review write-up and verification of
+  the remaining fixes.
+- [ ] **Mobile module boundaries.** Split the Qt-free JSON facade by domain and review
+  `note_edits.py` and `score_view.py` for cohesive extractions.
+- [ ] **Faster large-score edits.** Reuse document-level event and start-position indexes, and
+  measure the improvement on a large score.
 
 - [x] **Two-page and horizontal page views.** Under *Page x of y* in the View tab's Pages group,
   options to show two pages side by side (a book's spread) and to turn the pages sideways, to
