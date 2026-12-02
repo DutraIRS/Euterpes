@@ -32,6 +32,7 @@ from euterpes.core.lilypond.syntax import (
     ClefNode,
     ContextNode,
     GraceNode,
+    HiddenNotesNode,
     KeyNode,
     MarkNode,
     ModeNode,
@@ -46,6 +47,7 @@ from euterpes.core.lilypond.syntax import (
     RestNode,
     SequentialNode,
     Severity,
+    ShortInstrumentNameNode,
     SimultaneousNode,
     SlurSideNode,
     SpannerTextNode,
@@ -80,9 +82,19 @@ r"""Whether a Scheme value defines a no-op function: ``name = #(define-void-func
 INSTRUMENT_NAME = re.compile(r'instrumentName=#?"((?:[^"\\]|\\.)*)"')
 r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined together."""
 
+SHORT_INSTRUMENT_NAME = re.compile(r'shortInstrumentName=#?"((?:[^"\\]|\\.)*)"')
+r"""``shortInstrumentName = "Vln."`` in a ``\with``."""
+
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
 
+# Commands that switch a state on or off: the node each makes, and whether it is the "on".
+_SWITCHES: dict[str, tuple[type[CadenzaNode] | type[HiddenNotesNode], bool]] = {
+    "cadenzaOn": (CadenzaNode, True),
+    "cadenzaOff": (CadenzaNode, False),
+    "hideNotes": (HiddenNotesNode, True),
+    "unHideNotes": (HiddenNotesNode, False),
+}
 _SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
 r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
 
@@ -135,8 +147,8 @@ LAYOUT_ONLY = frozenset(
         "compressEmptyMeasures",
         "compressFullBarRests",
     }
-    | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
-    | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
+    | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn"}
+    | {"mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
     | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}
     | {"crescTextCresc", "dimTextDim", "crescHairpin", "dimHairpin", "newSpacingSection"}
     | {"teeny", "tiny", "small", "normalsize", "large", "huge", "voiceNeutralStyle"}
@@ -193,12 +205,14 @@ class _ContextOptions:
             VerticalAxisGroup.remove-first = ##t``: on the first line too).
         instrument: The ``instrumentName``, or empty.
         sound: The ``midiInstrument``, or empty.
+        short_instrument: The ``shortInstrumentName``, or empty.
     """
 
     name: str
     removal: str
     instrument: str
     sound: str
+    short_instrument: str
 
 
 def _removal(words: str) -> str:
@@ -655,8 +669,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
         once = getattr(next(before, None), "text", "") == "\\once"
         self._take_command()
-        if name in ("cadenzaOn", "cadenzaOff"):
-            return CadenzaNode(self._end(start), name == "cadenzaOn")
+        switch = _SWITCHES.get(name)
+        if switch is not None:
+            node, on = switch
+            return node(self._end(start), on)
         if name == "numericTimeSignature":  # for the whole piece, wherever it stands
             self.result.numeric_time = True
             return None
@@ -685,6 +701,17 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         else:
             message = N_("Unknown command \\{name}, read as taking no arguments")
             self._report(Severity.INFO, message, self._end(start), name=name)
+        return None
+
+    def _set(self) -> ShortInstrumentNameNode | None:
+        start = self._take().start
+        argument = self._index
+        self._skip_path_and_value(assigns=True, command="set")
+        written = "".join(token.text for token in self._tokens[argument : self._index])
+        short = SHORT_INSTRUMENT_NAME.fullmatch(written.removeprefix("Staff."))
+        if short:
+            return ShortInstrumentNameNode(self._end(start), unquoted(f'"{short.group(1)}"'))
+        self._kept("set", start)
         return None
 
     def _standalone_mark(self) -> MarkNode | None:
@@ -799,6 +826,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 options.removal,
                 options.instrument,
                 options.sound,
+                options.short_instrument,
             )
         if kind.text == "Lyrics":
             return self._lyrics_context(start)
@@ -839,7 +867,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _context_options(self) -> _ContextOptions:
         r"""The context's name, and what its ``\with`` asks of it."""
-        name = removal = instrument = sound = ""
+        name = removal = instrument = sound = short_instrument = ""
         for _ in range(2):
             if self._accept(TokenKind.PUNCTUATION, "="):
                 token = self._accept(TokenKind.STRING) or self._accept(TokenKind.WORD)
@@ -852,9 +880,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 removal = _removal(words) or removal
                 found = INSTRUMENT_NAME.search(words)
                 instrument = found.group(1) if found else instrument
+                short = SHORT_INSTRUMENT_NAME.search(words)
+                short_instrument = unquoted(f'"{short.group(1)}"') if short else short_instrument
                 played = MIDI_INSTRUMENT.search(words)
                 sound = played.group(1) if played else sound
-        return _ContextOptions(name, removal, instrument, sound)
+        return _ContextOptions(name, removal, instrument, sound, short_instrument)
 
     def _repeat(self) -> Node | None:
         start = self._take().start
@@ -1070,6 +1100,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "bar": _Parser._bar,
     "skip": _Parser._skip_command,
     "change": _Parser._change,
+    "set": _Parser._set,
     "octaveCheck": _Parser._octave_check,
     "include": lambda parser: parser._include(),
     "language": lambda parser: parser._language_command(),

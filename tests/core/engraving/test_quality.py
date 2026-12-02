@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from euterpes.core.engraving import LayoutOptions, Spacing, layout_score
+from euterpes.core.engraving.drawing import SystemDrawer
 from euterpes.core.engraving.primitives import Primitive
 from euterpes.core.lilypond import parse
 from euterpes.core.timing import Timeline
@@ -38,6 +39,20 @@ PIECES = (
     "rachmaninoff-prelude-op-3-no-2",
 )
 GOLDEN = Path(__file__).parent / "golden_display_lists.json"
+
+
+@pytest.mark.parametrize(
+    ("upper", "lower", "expected"),
+    [
+        ((2, 2, 4, 5), (2, 3, 5, 6), 0),
+        ((2, 2, 4, 5), (1, 2, 5, 6), 0),
+        ((2, 2, 4, 5), (1, 3, 5, 6), 0.4),
+        ((1, 3, 4, 5), (2, 2, 5, 6), 0.4),
+        ((2, 2, 4, 5), (2, 2, 5, 6), 0),
+    ],
+)
+def test_crowding_zero_width_ink(upper, lower, expected):
+    assert SystemDrawer._crowding_between([upper], [lower]) == pytest.approx(expected)
 
 
 def _score(name: str):

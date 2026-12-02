@@ -44,6 +44,16 @@ All notable changes to Euterpes are documented here. The format follows
   66 s to 9 s on the desktop; the concerto's pages 36 s to 8 s); Mutopia's two-line copyright
   block shows as two lines in the footer.
 - The strict type check now runs in CI and covers the LilyPond parser too.
+- **Large orchestral scores print on about as many pages as LilyPond's**, not twice as many: a
+  score of twelve staves or more is drawn with smaller staves, and a line of music too tall for
+  the sheet is made smaller to fit, in place of running off it. The library's Beethoven symphony
+  takes 52 A4 pages (LilyPond's 49) and the concerto 103 (LilyPond's 102).
+- Slurs and ties bend round the accidentals and turns under them, tempo words and their dashed
+  lines move clear of slurs, and lines of music stand a little closer together.
+- Notes hidden with `\hideNotes` are no longer drawn, nor the slurs and beams that reach them; a
+  slur around them is kept whole.
+- Brackets end in curved hooks, and a brace inside a bracket stands to its left without touching
+  it or the instrument names.
 
 - The window can be snapped to half of a small screen on Windows: its smallest width was 784
   pixels, wider than half of a 1280-pixel screen; now 588. The ribbon's tabs scroll under

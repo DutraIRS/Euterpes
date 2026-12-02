@@ -1,12 +1,14 @@
 """The live engraver's layout: where notes go, and finding them again from a point."""
 
+from dataclasses import replace
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
 from euterpes.core.engraving import Curve, LayoutOptions, layout_score
 from euterpes.core.engraving.notation import pitch_at, staff_position
-from euterpes.core.engraving.primitives import Text
+from euterpes.core.engraving.primitives import Line, Text
 from euterpes.core.lilypond import parse
 from euterpes.paths import resource_path
 from tests.builders import MINUET
@@ -32,6 +34,20 @@ def _heads(score, layout):
     for box, event_id, note in layout.targets:
         if note is not None:
             yield box, events[event_id], events[event_id].notes[note]
+
+
+def test_system_lookup_rejects_gaps_and_keeps_the_final_endpoint():
+    layout = layout_score(parse(r"\new Staff { c'1 }").score, LayoutOptions(width=90))
+    first = replace(layout.systems[0], index=0, start=Fraction(0), end=Fraction(1))
+    second = replace(first, index=1, start=Fraction(2), end=Fraction(3))
+    layout = replace(layout, systems=(first, second))
+
+    assert layout.system_of(Fraction(1, 2)) == 0
+    assert layout.system_of(Fraction(1)) is None
+    assert layout.system_of(Fraction(3, 2)) is None
+    assert layout.system_of(Fraction(2)) == 1
+    assert layout.system_of(Fraction(3)) == 1
+    assert layout.system_of(Fraction(4)) is None
 
 
 def test_every_note_head_is_found_again_with_its_pitch_and_moment(laid_out):
@@ -134,12 +150,13 @@ def test_every_name_is_drawn_inside_the_column_it_was_given():
             assert item.x - _measure(item.text, item.size) >= 0, "no name runs off the page"
 
 
-def test_copyright_and_footer_are_drawn_under_the_music():
+@pytest.mark.parametrize("title", [True, False])
+def test_copyright_and_footer_are_drawn_under_the_music(title):
     score = parse(
         r'\header { copyright = "Public domain" footer = "Euterpes" }'
         r" \new Staff { c1 }"
     ).score
-    layout = layout_score(score, LayoutOptions(width=45))
+    layout = layout_score(score, LayoutOptions(width=45, title=title))
     metadata = [
         item.text
         for item in layout.systems[-1].items
@@ -147,6 +164,17 @@ def test_copyright_and_footer_are_drawn_under_the_music():
     ]
     assert metadata == ["Public domain", "Euterpes"]
     assert layout.height > layout.systems[-1].bottom
+
+
+def test_a_titleless_layout_can_explicitly_omit_score_footer():
+    score = parse(r'\header { copyright = "Public domain" } \new Staff { c1 }').score
+    layout = layout_score(score, LayoutOptions(width=45, title=False, footer=False))
+
+    assert not any(
+        isinstance(item, Text) and item.text == "Public domain"
+        for system in layout.systems
+        for item in system.items
+    )
 
 
 def test_a_higher_pitch_sits_higher_on_its_staff(laid_out):
@@ -349,7 +377,124 @@ def test_instrument_names_stand_clear_of_a_brace_or_bracket(group):
     score = parse(rf"\new {group} << {staves} >>").score
     layout = layout_score(score, LayoutOptions(width=90, text_width=_measure))
     items = layout.systems[0].items
-    signs = [i.x for i in items if isinstance(i, Glyph) and i.name in ("brace", "bracketTop")]
+    signs = [i.x for i in items if isinstance(i, Glyph) and i.name == "brace"] + [
+        i.x1
+        for i in items
+        if isinstance(i, Line) and i.x1 == i.x2 and i.x1 < layout.systems[0].left
+    ]
     names = [i.x for i in items if isinstance(i, Text) and i.size == 1.7]
     assert signs and names
     assert min(signs) - max(names) >= 0.5, "a name ends before the brace or bracket begins"
+
+
+def test_bracket_has_curved_font_hooks_outside_the_staff():
+    from euterpes.core.engraving import Glyph, metrics
+
+    score = parse(r"\new StaffGroup << \new Staff { c'1 } \new Staff { c'1 } >>").score
+    system = layout_score(score, LayoutOptions(width=90)).systems[0]
+    hooks = {item.name: item for item in system.items if isinstance(item, Glyph)}
+    top, bottom = hooks["bracketTop"], hooks["bracketBottom"]
+    assert top.y + metrics.box(top.name).bottom < system.staff_tops[0]
+    assert bottom.y + metrics.box(bottom.name).top > system.staff_tops[-1] + 4
+
+
+def test_beethoven_concerto_has_two_separate_brackets_and_a_piano_brace():
+    from euterpes.core.engraving import Glyph
+    from euterpes.core.engraving.drawing import group_signs
+
+    score = _score("beethoven-piano-concerto-no-3-i-allegro-con-brio")
+    tops = {staff.number: index * 11.0 for index, staff in enumerate(score.staves)}
+    signs = group_signs(score, tops)
+    lines = sorted(
+        (item for item in signs if isinstance(item, Line) and item.x1 == item.x2),
+        key=lambda item: item.y1,
+    )
+    braces = [item for item in signs if isinstance(item, Glyph) and item.name == "brace"]
+    assert len(lines) == 2 and len(braces) == 1
+    assert lines[0].y2 < tops[7] < tops[8] + 4 < lines[1].y1
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_beethoven_braces_stand_left_of_the_enclosing_bracket(hidden):
+    from euterpes.core.engraving import Glyph, metrics
+    from euterpes.core.engraving.drawing import group_signs
+
+    score = _score("beethoven-symphony-no-5-i-allegro-con-brio")
+    tops = {staff.number: index * 11.0 for index, staff in enumerate(score.staves)}
+    if hidden:
+        del tops[3]
+    signs = group_signs(score, tops)
+    braces = [item for item in signs if isinstance(item, Glyph) and item.name == "brace"]
+    assert any(
+        isinstance(item, Line) and item.x1 == item.x2 and item.y2 - item.y1 > 40 for item in signs
+    )
+    assert len(braces) == 2
+    bracket = next(item for item in signs if isinstance(item, Line))
+    for brace in braces:
+        right = brace.x + metrics.box("brace").right * brace.scale
+        assert right <= bracket.x1 - bracket.width / 2 - 0.5 + 1e-9
+
+
+def test_beethoven_group_signs_and_names_do_not_overlap_on_any_line():
+    from euterpes.core.engraving import Glyph, metrics
+
+    score = _score("beethoven-symphony-no-5-i-allegro-con-brio")
+    layout = layout_score(score, LayoutOptions(width=90))
+    for system in layout.systems:
+        braces = [item for item in system.items if isinstance(item, Glyph) and item.name == "brace"]
+        brackets = [
+            item
+            for item in system.items
+            if isinstance(item, Line) and item.x1 == item.x2 and item.x1 < system.left
+        ]
+        if braces and brackets:
+            left = min(item.x1 - item.width / 2 for item in brackets)
+            assert all(
+                item.x + metrics.box("brace").right * item.scale <= left - 0.5 + 1e-9
+                for item in braces
+            )
+        signs = [item.x + metrics.box(item.name).left * item.scale for item in braces]
+        signs.extend(item.x1 - item.width / 2 for item in brackets)
+        names = [item.x for item in system.items if isinstance(item, Text) and item.size == 1.7]
+        if signs and names:
+            assert min(signs) - max(names) >= 0.59
+
+
+def test_disjoint_braces_share_a_lane_left_of_the_outer_bracket():
+    from euterpes.core.engraving import Glyph, metrics
+    from euterpes.core.engraving.drawing import group_signs
+
+    score = parse(
+        r"\new StaffGroup << "
+        r"\new PianoStaff << \new Staff { c'1 } \new Staff { c'1 } >> "
+        r"\new PianoStaff << \new Staff { c'1 } \new Staff { c'1 } >> >>"
+    ).score
+    signs = group_signs(score, {staff.number: i * 11.0 for i, staff in enumerate(score.staves)})
+    braces = [item for item in signs if isinstance(item, Glyph) and item.name == "brace"]
+    bracket = [item for item in signs if isinstance(item, Line)]
+    assert len(braces) == 2 and braces[0].x == pytest.approx(braces[1].x)
+    right = max(brace.x + metrics.box("brace").right * brace.scale for brace in braces)
+    assert right <= bracket[0].x1 - bracket[0].width / 2 - 0.5 + 1e-9
+
+
+def test_nested_group_signs_without_names_stay_inside_layout():
+    from euterpes.core.engraving import Glyph, metrics
+
+    score = parse(
+        r"\new StaffGroup << "
+        r"\new PianoStaff << \new Staff { c'1 } \new Staff { c'1 } >> "
+        r"\new Staff { c'1 } >>"
+    ).score
+    layout = layout_score(score, LayoutOptions(width=90))
+    for system in layout.systems:
+        signs = [
+            item.x + metrics.box("brace").left * item.scale
+            for item in system.items
+            if isinstance(item, Glyph) and item.name == "brace"
+        ]
+        signs.extend(
+            item.x1 - item.width / 2
+            for item in system.items
+            if isinstance(item, Line) and item.x1 == item.x2 and item.x1 < system.left
+        )
+        assert signs and min(signs) >= -1e-9

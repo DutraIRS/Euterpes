@@ -242,6 +242,7 @@ class ContextNode(Node):
             the second line on (``empty``), or on the first line too (``all``).
         instrument: The ``instrumentName`` its ``\with`` gives, or empty.
         sound: The ``midiInstrument`` its ``\with`` gives, or empty.
+        short_instrument: The ``shortInstrumentName`` its ``\with`` gives, or empty.
     """
 
     kind: str
@@ -250,6 +251,14 @@ class ContextNode(Node):
     removal: str = ""
     instrument: str = ""
     sound: str = ""
+    short_instrument: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ShortInstrumentNameNode(Node):
+    r"""A quoted ``\set Staff.shortInstrumentName`` within a staff."""
+
+    name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -415,6 +424,13 @@ class StemNode(Node):
     r"""``\stemUp`` (1), ``\stemDown`` (-1) or ``\stemNeutral`` (0)."""
 
     direction: int
+
+
+@dataclass(frozen=True, slots=True)
+class HiddenNotesNode(Node):
+    r"""``\hideNotes`` (True) or ``\unHideNotes`` (False)."""
+
+    hidden: bool
 
 
 @dataclass(frozen=True, slots=True)

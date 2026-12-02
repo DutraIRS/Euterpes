@@ -27,6 +27,8 @@ class LayoutOptions:
         staff_distance: The room between the bottom line of a staff and the top line of the next.
         system_distance: The free room between two lines of music.
         title: Whether to set the title and composer above the music.
+        footer: Whether to set copyright and footer text under the last system.  This is
+            independent of ``title`` so a title-less follow view does not discard score metadata.
         title_gap: The free room between the title and the subtitle, in staff spaces.
         subtitle_gap: The free room between the subtitle (or the title) and the composer.
         picture_ratio: How wide a picture the score names is per unit of its height, found by
@@ -38,6 +40,7 @@ class LayoutOptions:
             ``\RemoveAllEmptyStaves`` (on the first line too) ask.
         single_line: Set the whole piece on one endless line at its natural spacing, for a
             view that slides the music past a fixed cursor; ``width`` is then ignored.
+        abbreviate_instrument_names: Use supplied short names after the first physical page.
     """
 
     width: float = 120.0
@@ -48,12 +51,14 @@ class LayoutOptions:
     """Whether staves whose ink touched in a first drawing are moved apart and drawn again."""
     system_distance: float = 5.0
     title: bool = True
+    footer: bool = True
     title_gap: float = 1.2
     subtitle_gap: float = 0.6
     picture_ratio: Callable[[str], float] | None = None
     text_width: Callable[[str, float], float] | None = None
     hide_empty_staves: bool = True
     single_line: bool = False
+    abbreviate_instrument_names: bool = False
 
     def __post_init__(self) -> None:
         if not self.width > 0 or not self.speed > 0:

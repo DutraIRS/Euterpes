@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -11,7 +12,7 @@ from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
 from euterpes.core.engraving.primitives import Glyph, Line, Polygon, Primitive, Text
-from euterpes.core.model import Event, Staff
+from euterpes.core.model import Event, EventKind, Staff
 
 TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
@@ -64,6 +65,8 @@ class Drawn:
     stops: list[tuple[Fraction, float]] = field(default_factory=list)
     fingered: dict[int, float] = field(default_factory=dict)
     """The top of the fingerings over an event, which a slur above it must clear."""
+    word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
+    """Indices of the dashes and hooks attached to each text item's index."""
 
 
 INK_COLUMN = 8.0
@@ -142,6 +145,13 @@ class Canvas:
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
         self._placed: list[Placed] | None = None
         self._by_staff: dict[int, list[Placed]] | None = None
+        self._notes_by_staff: (
+            dict[
+                int,
+                list[tuple[object, tuple[Event, ...], tuple[Fraction, ...], tuple[Fraction, ...]]],
+            ]
+            | None
+        ) = None
         """Words placed so far in this line, by staff and side: (left, right, line)."""
 
     def add(self, item: Primitive) -> None:
@@ -157,8 +167,8 @@ class Canvas:
         if self._placed is None:
             self._placed = [
                 item
-                for item in self.analysis.placed
-                if self.start <= item.event.onset < self.end and item.staff.number in self.tops
+                for staff in self.drawn.staff_numbers
+                for item in self.analysis.events_between(staff, self.start, self.end)
             ]
         return self._placed
 
@@ -169,6 +179,38 @@ class Canvas:
             for item in self.placed():
                 self._by_staff.setdefault(item.staff.number, []).append(item)
         return self._by_staff.get(staff, [])
+
+    def notes_during(
+        self, staff: int, voice: object, start: Fraction, end: Fraction
+    ) -> list[Event]:
+        """Notes in other voices overlapping an interval, found with per-voice time ranges."""
+        if self._notes_by_staff is None:
+            grouped: dict[tuple[int, int], list[Placed]] = {}
+            voices: dict[int, object] = {}
+            for placed in self.placed():
+                if placed.event.kind is EventKind.NOTE and not placed.event.grace:
+                    key = (placed.staff.number, id(placed.voice))
+                    grouped.setdefault(key, []).append(placed)
+                    voices[id(placed.voice)] = placed.voice
+            self._notes_by_staff = {}
+            for (staff_number, voice_id), members in grouped.items():
+                events = tuple(item.event for item in members)
+                self._notes_by_staff.setdefault(staff_number, []).append(
+                    (
+                        voices[voice_id],
+                        events,
+                        tuple(event.onset for event in events),
+                        tuple(event.onset + event.length for event in events),
+                    )
+                )
+        found: list[Event] = []
+        for own, events, onsets, ends in self._notes_by_staff.get(staff, ()):
+            if own is voice:
+                continue
+            first = bisect_right(ends, start)
+            last = bisect_left(onsets, end)
+            found.extend(events[first:last])
+        return found
 
     def record(self, event: Event, box: Box, note: int | None) -> None:
         """Remember where an event is, for the mouse."""

@@ -7,10 +7,11 @@ and says in which order the marks, spans, stems and beams are drawn around them.
 
 from __future__ import annotations
 
+import heapq
 from bisect import bisect_left, bisect_right
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from fractions import Fraction
-from itertools import pairwise, zip_longest
+from itertools import groupby, pairwise, zip_longest
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
@@ -350,14 +351,47 @@ class SystemDrawer:
         needed: dict[int, float] = {}
         shown = [staff.number for staff in self._shown]
         for upper, lower in pairwise(shown):
-            worst = 0.0
-            for left, right, _top, bottom in boxes.get(upper, ()):
-                for left2, right2, top2, _bottom2 in boxes.get(lower, ()):
-                    if right2 > left and left2 < right:
-                        worst = max(worst, bottom - top2 + _CROWDED_AIR)
+            worst = self._crowding_between(boxes.get(upper, ()), boxes.get(lower, ()))
             if worst > 0:
                 needed[upper] = min(worst, _MOST_CROWDING)
         return needed
+
+    @staticmethod
+    def _crowding_between(
+        upper: Iterable[tuple[float, float, float, float]],
+        lower: Iterable[tuple[float, float, float, float]],
+    ) -> float:
+        """The greatest overlap while sweeping two staff's boxes from left to right."""
+        starts = sorted(
+            [(left, 0, right, bottom) for left, right, _top, bottom in upper]
+            + [(left, 1, right, top) for left, right, top, _bottom in lower]
+        )
+        high: list[tuple[float, float]] = []
+        low: list[tuple[float, float]] = []
+        worst = 0.0
+        for x, side in groupby(starts, key=lambda item: item[0]):
+            while high and high[0][1] <= x:
+                heapq.heappop(high)
+            while low and low[0][1] <= x:
+                heapq.heappop(low)
+            batch = list(side)
+            # Zero-width ink overlaps only boxes that strictly span its position.
+            for _at, which, right, reach in batch:
+                if right != x:
+                    continue
+                other = low if which == 0 else high
+                if other:
+                    gap = reach - other[0][0] if which == 0 else -other[0][0] - reach
+                    worst = max(worst, gap + _CROWDED_AIR)
+            for _at, which, right, reach in batch:
+                if right == x:
+                    continue
+                heapq.heappush(
+                    high if which == 0 else low, (-reach if which == 0 else reach, right)
+                )
+            if high and low:
+                worst = max(worst, -high[0][0] - low[0][0] + _CROWDED_AIR)
+        return worst
 
     def _add(self, item: Primitive) -> None:
         self._canvas.add(item)
@@ -504,6 +538,8 @@ class SystemDrawer:
 
     def _event(self, item: Placed) -> None:
         event = item.event
+        if event.hidden:
+            return
         centre = self._plan.centres.get(event.onset)
         if centre is None:
             return
@@ -810,15 +846,7 @@ class SystemDrawer:
         """
         event = item.event
         end = event.onset + event.length
-        sounding = [
-            other.event
-            for other in self._canvas.placed_on(item.staff.number)
-            if other.voice is not item.voice
-            and other.event.kind is EventKind.NOTE
-            and not other.event.grace
-            and other.event.onset < end
-            and other.event.onset + other.event.length > event.onset
-        ]
+        sounding = self._canvas.notes_during(item.staff.number, item.voice, event.onset, end)
         if not sounding:
             return shift
         heads = [place for other in sounding for place in positions(other, item.staff)]
@@ -881,7 +909,7 @@ def opening_signs(
 
 def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
     """The braces and brackets before a line, for the staves drawn in it (``tops`` by number)."""
-    items: list[Primitive] = []
+    groups: list[tuple[float, float, list[Primitive]]] = []
     for group in score.groups:
         members = [number for number in group.staves if number in tops]
         if not members or (group.kind is GroupKind.BRACE and len(members) < 2):
@@ -890,12 +918,40 @@ def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
         bottom = tops[members[-1]] + 4
         if group.kind is GroupKind.BRACE:
             scale = (bottom - top) / 4
-            width = metrics.box("brace").width * scale
-            items.append(Glyph(-0.35 - width, bottom, "brace", scale))
+            brace_box = metrics.box("brace")
+            x = -0.35 - brace_box.width * scale
+            signs: list[Primitive] = [Glyph(x, bottom, "brace", scale)]
         else:
-            items.append(Line(-0.7, top - 0.6, -0.7, bottom + 0.6, _THICK))
-            items.append(Glyph(-0.95, top - 0.6, "bracketTop"))
-            items.append(Glyph(-0.95, bottom + 0.6, "bracketBottom"))
+            signs = [
+                Line(-0.7, top - 0.6, -0.7, bottom + 0.6, _THICK),
+                Glyph(-0.95, top - 0.6, "bracketTop"),
+                Glyph(-0.95, bottom + 0.6, "bracketBottom"),
+            ]
+        groups.append((top, bottom, signs))
+
+    placed: list[tuple[float, float, float, float]] = []
+    items: list[Primitive] = []
+    for _top, _bottom, signs in sorted(groups, key=lambda group: group[1] - group[0], reverse=True):
+        boxes: list[tuple[float, float, float, float]] = []
+        for item in signs:
+            if isinstance(item, Glyph):
+                ink = ink_box(item)
+                if ink is not None:
+                    boxes.append(ink)
+            elif isinstance(item, Line):
+                boxes.append((item.x1 - item.width / 2, item.x1 + item.width / 2, item.y1, item.y2))
+        shift = min(
+            (
+                other_left - 0.5 - right
+                for _left, right, y1, y2 in boxes
+                for other_left, _other_right, a, b in placed
+                if y1 < b and a < y2
+            ),
+            default=0.0,
+        )
+        shift = min(shift, 0.0)
+        items.extend(item.moved(shift, 0.0) for item in signs)
+        placed.extend((left + shift, right + shift, y1, y2) for left, right, y1, y2 in boxes)
     return items
 
 

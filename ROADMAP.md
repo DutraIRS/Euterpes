@@ -154,6 +154,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   name of several words goes on two lines when that makes the column narrower.
 - [x] **Braced staff names:** separately named staves keep their own vertical alignment;
   a single shared piano name stays centred between the staves.
+- [x] **Engraving, from the page review.** The Beethoven pieces take about as many pages as
+  LilyPond's, not twice as many: a score of twelve staves or more gets smaller staves (the
+  symphony 52 A4 pages to the source's 49, the concerto 103 to 102), and a system too tall for
+  the sheet is reduced to fit. Slurs and ties bend round accidentals and turns; tempo words and
+  their dashed lines move clear of slurs (the four in the Debussy); lines of music stand closer
+  (6 staff spaces apart, not 8). Notes under `\hideNotes` are not drawn, nor slurs and beams to
+  them (the Debussy's thin slur to "a Tempo"). Brackets have hooks, and braces inside a bracket
+  stand left of it. No empty bar follows a final fermata.
 - [x] **LaTeX annotations on the desktop: optional, on request.** A block looks for its program in
   Options, then `pdflatex`/`xelatex` on the PATH, then a Tectonic kept in the program's data
   folder; with none, Windows offers to download Tectonic 0.17.0 (pinned address, SHA-256 checked),
@@ -180,11 +188,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - **Android, import of recordings** (the desktop's transcription, on the phone).
 - **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
-- **Engraving, found in the page review:** the Beethoven pieces take about twice the pages of
-  LilyPond's (smaller staves for a large score, and more bars to a line); the Debussy has a long thin
-  slur rising to "a Tempo" where LilyPond has none; and a trailing empty bar after a final fermata.
-- **Engraving:** the words a slur still crosses (four tempo words in the Debussy), the slur that
-  runs through a turn with accidentals, and tighter line spacing.
 - **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
   so it has to be typeset by hand from the public-domain score.
 - A tremolo over a run of notes, as against two.
