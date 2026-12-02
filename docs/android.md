@@ -82,8 +82,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   too, sound the notes you play, any octave; loop bars, starting slower and speeding up; Start,
   Stop and Restart (the bar's Play does the same); judged notes coloured on the score, the awaited
   ones in the accent colour; the result, the last note and *What to practice next*, kept on the
-  device. It is played on the on-screen piano (five octaves on a tablet, two with arrows on a
-  phone), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
+  device. It is played on the on-screen piano, the whole 88 keys from A0 to C8 (five octaves
+  showing on a tablet, two on a phone, with arrows to move along), with the bottom bar's tempo and the Metronome's count-in. The desktop's own practice
   service judges it (`euterpes/services/app_practice.py`) on a silent player; the app sounds the parts
   to be heard from a MIDI file kept in step with it. The input is the on-screen keys, a MIDI
   keyboard (USB or Bluetooth, through Android's MIDI service) or the microphone, one voice; and

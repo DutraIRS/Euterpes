@@ -26,9 +26,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 
-/** The keys of the desktop's keyboard: C2 to C7. */
-private const val LOWEST = 36
-private const val HIGHEST = 96
+/** The whole piano, A0 to C8: the keyboard moves along it with its arrows. */
+private const val LOWEST = 21
+private const val HIGHEST = 108
+
+/** How many semitones are shown at once: five octaves on a tablet, two on a phone. */
+private const val TABLET_SPAN = 60
+private const val PHONE_SPAN = 24
 
 private val Black = setOf(1, 3, 6, 8, 10)
 
@@ -48,22 +52,26 @@ private fun keys(from: Int, to: Int, width: Float, height: Float): List<Pair<Int
 
 /**
  * The on-screen piano of the Practice page, as the desktop's: it shows what is held and what to
- * play, and is played with the fingers, several at once, sliding from key to key. A tablet shows
- * five octaves; a phone two, with buttons to move along.
+ * play, and is played with the fingers, several at once, sliding from key to key. It reaches
+ * the whole piano: a tablet shows five octaves of it at a time (C2 to C7 at first), a phone two
+ * (from middle C), and the buttons at its ends move along it an octave at a time.
  */
 @Composable
 fun Piano(practice: PracticeRun, modifier: Modifier) {
-    if (!LocalCompact.current) {
-        Keys(practice, LOWEST, HIGHEST, modifier)
-        return
-    }
-    var first by remember { mutableIntStateOf(60) }
+    val span = if (LocalCompact.current) PHONE_SPAN else TABLET_SPAN
+    var first by remember(span) { mutableIntStateOf(if (span == PHONE_SPAN) 60 else 36) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        ToolButton("back", stringResource(R.string.octave_lower), { first = (first - 12).coerceAtLeast(LOWEST) })
-        Keys(practice, first, first + 24, Modifier.weight(1f).fillMaxHeight())
-        ToolButton("forward", stringResource(R.string.octave_higher), { first = (first + 12).coerceAtMost(HIGHEST - 24) })
+        ToolButton("back", stringResource(R.string.octave_lower), { first = lower(first) })
+        Keys(practice, first, first + span, Modifier.weight(1f).fillMaxHeight())
+        ToolButton("forward", stringResource(R.string.octave_higher), { first = higher(first, span) })
     }
 }
+
+/** The first key an octave down, or the piano's lowest, A0, where an octave would pass it. */
+internal fun lower(first: Int): Int = (first - 12).coerceAtLeast(LOWEST)
+
+/** The first key an octave up, as far as the piano's top C8 lets [span] keys still show. */
+internal fun higher(first: Int, span: Int): Int = (first + 12).coerceAtMost(HIGHEST - span)
 
 @Composable
 private fun Keys(practice: PracticeRun, from: Int, to: Int, modifier: Modifier) {

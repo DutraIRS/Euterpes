@@ -6,6 +6,11 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
+  C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
+
 ### Fixed
 
 - Windows: renaming, moving or deleting a piece or category in the Library could fail with

@@ -185,7 +185,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   the same control on both, and translate the 130 to 180 Android strings per language still in
   English ("Names", "Starting up", "Tools", "Strike", "a minute", "Accent the first beat").
   Then the translated guides (`docs/locales`), several still partly English.
-- [ ] **Android: the whole piano.** The on-screen piano of Practice stops at the desktop's five
+- [x] **Android: the whole piano.** The on-screen piano of Practice stops at the desktop's five
   octaves (C2 to C7), but a phone already moves along it with its arrows, so nothing keeps it
   from the full 88 keys, A0 to C8; a tablet gets the same arrows. The desktop keeps its keyboard.
 - [ ] **Options take effect on Apply.** Each change in Options is applied the moment it is made,
