@@ -227,7 +227,7 @@ private fun DrawScope.paintPractice(
     score: Palette,
 ) {
     val z = view.zoom
-    val left = view.sheetLeft(sheets)
+    fun across(page: Int, along: Float) = view.sheetLeft(sheets, page) + along * z
     fun y(page: Int, height: Float) = view.sheetTop(sheets, page) + height * z
     fun shows(at: Float) = at > -4 * z && at < size.height + 4 * z
     if (look.bars) {
@@ -237,7 +237,7 @@ private fun DrawScope.paintPractice(
             val colour = picture.marks[bar.event]?.let { verdictColour(it, score) } ?: score.accent
             drawRoundRect(
                 colour.copy(alpha = 0.47f),
-                Offset(left + bar.x * z, middle - BAR_HEIGHT * z / 2),
+                Offset(across(bar.page, bar.x), middle - BAR_HEIGHT * z / 2),
                 Size((bar.end - bar.x) * z, BAR_HEIGHT * z),
                 CornerRadius(BAR_HEIGHT * z / 2),
             )
@@ -247,7 +247,7 @@ private fun DrawScope.paintPractice(
         for (note in picture.shadows) {
             val middle = y(note.page, note.y)
             if (!shows(middle)) continue
-            val x = left + note.x * z
+            val x = across(note.page, note.x)
             val end = note.end
             if (end != null && end - note.x > RING) {
                 drawRoundRect(
@@ -270,7 +270,7 @@ private fun DrawScope.paintPractice(
     val colours = look.colours
     for ((event, progress, verdict) in picture.bursting(now, look)) {
         val head = sheets.heads[event] ?: continue
-        val centre = Offset(left + head.x * z, y(head.page, head.y))
+        val centre = Offset(across(head.page, head.x), y(head.page, head.y))
         paintBurst(effects, Burst(centre, BURST_HEAD * z, progress, verdictColour(verdict, score), event, colours))
     }
 }

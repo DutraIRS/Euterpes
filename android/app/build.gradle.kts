@@ -9,13 +9,13 @@ plugins {
 
 android {
     namespace = "io.github.dutrairs.euterpes"
-    compileSdk = 35
+    compileSdk = 36
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.dutrairs.euterpes"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36 // Android 16: what Play asks of a new app
         // The program's one version, from euterpes/__init__.py: 0.9.0 is code 900, 1.2.3 is 10203.
         val version = Regex("""__version__ = "([^"]+)"""")
             .find(rootDir.resolve("../euterpes/__init__.py").readText())!!.groupValues[1]
@@ -102,7 +102,7 @@ val buildPythonPath = (findProperty("euterpes.buildPython") as String?)
 
 chaquopy {
     defaultConfig {
-        version = "3.12"
+        version = "3.13" // 3.13 or later: wheels for older Pythons are not 16 KB aligned
         buildPythonPath?.let { buildPython(it) }
         // LAME, for MP3 export: Chaquopy's index has it built for Android.
         pip { install("lameenc==1.7.0") }

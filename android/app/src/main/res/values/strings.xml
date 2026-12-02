@@ -51,6 +51,8 @@
     <string name="show_pages">Pages</string>
     <string name="show_scroll">Scroll</string>
     <string name="show_follow">Follow</string>
+    <string name="two_pages">Two pages</string>
+    <string name="pages_across">Horizontal</string>
     <string name="text">Text</string>
     <string name="page_of">%1$d of %2$d</string>
     <string name="editing_later">Editing comes to Android in a later version: for now, read and hear.</string>
