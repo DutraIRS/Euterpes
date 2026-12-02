@@ -818,8 +818,12 @@ private fun ViewTab(state: AppState) {
             { options.twoPages = !options.twoPages }, enabled = shown == PAGES, checked = options.twoPages,
         )
         BigButton(
-            "pages_across", stringResource(R.string.pages_across),
-            { options.pagesAcross = !options.pagesAcross }, enabled = shown == PAGES, checked = options.pagesAcross,
+            "landscape", stringResource(R.string.pages_across),
+            {
+                options.landscape = !options.landscape
+                state.lookChanged(refit = true)
+            },
+            enabled = shown == PAGES, checked = options.landscape,
         )
     }
     Group(stringResource(R.string.group_text)) {

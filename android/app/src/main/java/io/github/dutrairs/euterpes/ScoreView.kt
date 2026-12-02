@@ -88,17 +88,11 @@ class ScoreViewState {
     /** In pages: how many sheets stand side by side, 1 or 2 (a book's spread). */
     var together by mutableIntStateOf(1)
 
-    /** In pages: the sheets stand in one row that scrolls sideways, not stacked down the view. */
-    var across by mutableStateOf(false)
-
     /** The desk round the sheets of pages; scroll and follow have none. */
     private fun rim(sheets: Sheets) = if (sheets.view == PAGES) gap else 0f
 
     /** How many sheets stand side by side: pages alone show two. */
     private fun spread(sheets: Sheets) = if (sheets.view == PAGES) together else 1
-
-    /** Whether the sheets stand in one row, which only pages do. */
-    private fun inRow(sheets: Sheets) = sheets.view == PAGES && across
 
     fun sheetWidth(sheets: Sheets) = sheets.width * zoom
     fun sheetHeight(sheets: Sheets) = sheets.height * zoom
@@ -110,50 +104,33 @@ class ScoreViewState {
     /** How many rows of sheets there are, stacked. */
     private fun rows(sheets: Sheets) = (sheets.pages.size + spread(sheets) - 1) / spread(sheets)
 
-    fun contentWidth(sheets: Sheets) = when {
-        inRow(sheets) -> rim(sheets) + sheets.pages.size * (sheetWidth(sheets) + rim(sheets))
-        else -> setWidth(sheets) + 2 * rim(sheets) + if (sheets.view == FOLLOW) width else 0 // room to hold the end
-    }
+    fun contentWidth(sheets: Sheets) =
+        setWidth(sheets) + 2 * rim(sheets) + if (sheets.view == FOLLOW) width else 0 // room to hold the end
 
-    fun contentHeight(sheets: Sheets) = when {
-        inRow(sheets) -> sheetHeight(sheets) + 2 * rim(sheets)
-        else -> rim(sheets) + rows(sheets) * (sheetHeight(sheets) + rim(sheets))
-    }
+    fun contentHeight(sheets: Sheets) = rim(sheets) + rows(sheets) * (sheetHeight(sheets) + rim(sheets))
 
     /** Where the first sheet starts across the content at a zoom, before scrolling. */
-    private fun originX(sheets: Sheets, at: Float = zoom) = when {
-        sheets.view == FOLLOW -> 0f
-        inRow(sheets) -> rim(sheets)
-        else -> max((width - setWidth(sheets, at)) / 2, rim(sheets))
-    }
+    private fun originX(sheets: Sheets, at: Float = zoom) =
+        if (sheets.view == FOLLOW) 0f else max((width - setWidth(sheets, at)) / 2, rim(sheets))
 
     /** The left edge of a sheet, in pixels of the view. */
-    fun sheetLeft(sheets: Sheets, page: Int): Float {
-        val column = if (inRow(sheets)) page else page % spread(sheets)
-        return originX(sheets) + column * (sheetWidth(sheets) + rim(sheets)) - scrollX
-    }
+    fun sheetLeft(sheets: Sheets, page: Int): Float =
+        originX(sheets) + page % spread(sheets) * (sheetWidth(sheets) + rim(sheets)) - scrollX
 
     /** The top edge of a sheet, in pixels of the view; follow rides the middle of the view. */
     fun sheetTop(sheets: Sheets, page: Int): Float {
         val top = if (sheets.view == FOLLOW) {
             max((height - sheetHeight(sheets)) / 2, 0f)
         } else {
-            val row = if (inRow(sheets)) 0 else page / spread(sheets)
-            rim(sheets) + row * (sheetHeight(sheets) + rim(sheets))
+            rim(sheets) + page / spread(sheets) * (sheetHeight(sheets) + rim(sheets))
         }
         return top - scrollY
     }
 
-    /** The zoom at which the paper chosen fills the view: its width, or a row's whole sheet. */
-    private fun fitted(sheets: Sheets): Float {
-        val wide = (width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper)
-        val zoom = if (inRow(sheets) && height > 0) {
-            min(wide, (height - 2 * rim(sheets)) / sheets.height)
-        } else {
-            wide
-        }
-        return zoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
-    }
+    /** The zoom at which the paper chosen fills the view's width (a spread's two sheets together). */
+    private fun fitted(sheets: Sheets): Float =
+        ((width - (spread(sheets) + 1) * rim(sheets)) / (spread(sheets) * sheets.paper))
+            .coerceIn(MIN_ZOOM, MAX_ZOOM)
 
     /** The zoom at which the paper chosen is as wide as the view: where the music starts out. */
     fun fit(sheets: Sheets) {
@@ -205,9 +182,6 @@ class ScoreViewState {
     fun pageAt(sheets: Sheets, at: Offset): Int? {
         val across = at.x - sheetLeft(sheets, 0)
         val column = (across / (sheetWidth(sheets) + rim(sheets))).toInt()
-        if (inRow(sheets)) {
-            return if (across < 0) null else column.takeIf { it in sheets.pages.indices }
-        }
         val by = at.y - sheetTop(sheets, 0)
         if (by < 0) return null
         val row = (by / (sheetHeight(sheets) + rim(sheets))).toInt()
@@ -244,10 +218,6 @@ class ScoreViewState {
     /** The sheet in the middle of the view, from 0; of a spread, its left sheet. */
     fun currentPage(sheets: Sheets): Int {
         val last = sheets.pages.size - 1
-        if (inRow(sheets)) {
-            val middle = scrollX + width / 2f - rim(sheets)
-            return (middle / (sheetWidth(sheets) + rim(sheets))).toInt().coerceIn(0, last)
-        }
         val middle = scrollY + height / 2f - rim(sheets)
         val row = (middle / (sheetHeight(sheets) + rim(sheets))).toInt()
         return (row * spread(sheets)).coerceIn(0, last)
@@ -258,11 +228,7 @@ class ScoreViewState {
         val last = sheets.pages.size - 1
         val together = spread(sheets)
         val target = ((currentPage(sheets) / together + by) * together).coerceIn(0, last)
-        if (inRow(sheets)) {
-            scrollX = target * (sheetWidth(sheets) + rim(sheets))
-        } else {
-            scrollY = target / together * (sheetHeight(sheets) + rim(sheets))
-        }
+        scrollY = target / together * (sheetHeight(sheets) + rim(sheets))
         clamp(sheets)
     }
 
@@ -485,7 +451,6 @@ fun ScoreView(
     // The score has its own theme, light by default whatever the program's, as on the desktop.
     val options = state.options
     view.together = if (options.twoPages) 2 else 1
-    view.across = options.pagesAcross
     val score = if (options.scoreTheme == "match") colours else paletteOf(options.scoreTheme, false)
     val inks = Inks(
         score.paper.toArgb(), score.ink.toArgb(), darker(score.paper).toArgb(),
@@ -496,7 +461,7 @@ fun ScoreView(
     LaunchedEffect(sheets, state.armed, state.chosen) {
         if (editing) state.loadBarMarks()
     }
-    LaunchedEffect(sheets, view.width, view.height, view.fitting, view.together, view.across) {
+    LaunchedEffect(sheets, view.width, view.height, view.fitting, view.together) {
         if (sheets != null && view.fitting) view.fit(sheets)
         if (sheets != null) view.clamp(sheets)
     }
