@@ -8,7 +8,7 @@ La bibliothèque est un dossier où Euterpes conserve vos pièces ensemble, à l
 
 L'installateur Windows le demande sur sa page *Bibliothèque* ; l'emplacement proposé est *Documents\Euterpes\Library*, ou le dossier utilisé précédemment. Choisissez n'importe quel dossier. Une nouvelle installation conserve l'emplacement existant sans y rien ajouter. Avec le zip portable et sous Linux, où aucun installateur ne le demande, Euterpes affiche plutôt **Où doit-elle se trouver ?** au premier lancement. Vous pourrez le modifier plus tard avec **Changer l'emplacement de la bibliothèque…** sur la page Bibliothèque ; **Choisir une bibliothèque…** apparaît s'il n'en existe pas encore.
 
-Une bibliothèque neuve contient huit pièces d'essai, rangées dans des dossiers par époque puis par auteur (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`) :
+Une bibliothèque neuve contient dix pièces d'essai, rangées dans des dossiers par époque puis par auteur (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`) :
 
 - Séikilos, *Épitaphe de Séikilos*, sous *Antiquité* (la partition avec laquelle Euterpes s'ouvre, accompagnée de son dessin)
 - Bach, *Polonaise en fa majeur*
@@ -18,6 +18,9 @@ Une bibliothèque neuve contient huit pièces d'essai, rangées dans des dossier
 - Chopin, *Nocturne op. 9 no 2*
 - Debussy, *Clair de lune*
 - Rachmaninov, *Prélude op. 3 no 2*
+- Beethoven, *Symphonie no 5, I. Allegro con brio* et *Concerto pour piano no 3, I. Allegro con brio* : premiers mouvements complets, partitions de douze et dix-sept portées, avec instruments transpositeurs et un son pour chacun, pour essayer la mise en page et la lecture d'un orchestre. Elles sont gravées à partir des sources LilyPond du Mutopia Project, qu'Euterpes ouvre telles qu'elles ont été écrites.
+
+Les pièces fournies par les nouvelles versions sont ajoutées une fois à une bibliothèque créée par une ancienne version ; une pièce supprimée n'est pas remise.
 
 La préparation et la génération de l'audio s'effectuent en arrière-plan, comme l'indique la page pendant leur exécution.
 

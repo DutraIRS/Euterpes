@@ -10,9 +10,13 @@ Las opciones de una carrera se encuentran en la pestaña **Práctica** de la cin
 
 ## Iniciar una sesión
 
-1. **Tu parte.** Elige el pentagrama que tocarás: *Mano derecha*, *Mano izquierda*, o un pentagrama por su número y clave. Una voz a la vez.
+1. **Tu parte.** Elige el pentagrama que tocarás: *Mano derecha*, *Mano izquierda*,
+   un pentagrama por el nombre de su instrumento (*Flauta*, *Trompa en fa*) o por su
+   número y clave si no tiene nombre. Una voz a la vez.
 2. **La música.** Elige cómo se comporta la música:
-   - **Espérame** se detiene en cada nota hasta que la tocas.
+   - **Espérame** se detiene en cada nota hasta que la tocas. Las teclas pulsadas antes
+     de que la música llegue a una nota no cuentan para ella, sean correctas o no: la
+     música espera en cada nota, aunque pulses muchas teclas por adelantado.
    - **Mantener el tempo** sigue el tempo de la barra inferior. Cada nota se clasifica como *correcta*, *anticipada*, *tardía*, *incorrecta* u *omitida*.
 3. **Sigues jugando.** Elige *Teclas en pantalla y de computadora*, un teclado MIDI (listado como *MIDI: nombre*; **Busca teclados MIDI nuevamente** actualiza la lista) o *Micrófono (una voz)*.
 4. Pulsa **Comenzar a practicar** o Reproducir en la barra inferior (**Ctrl+Espacio**). **Detener** (**Ctrl+.**) finaliza la sesión y el metrónomo. **Reiniciar** junto a Detener (**Ctrl+R**) vuelve al inicio de la pieza o del bucle y borra las marcas; la sesión interrumpida no cuenta para el historial.
@@ -87,8 +91,13 @@ Cada grabación es una carpeta en `Documents\Euterpes\Recordings\<piece>`, que c
 
 ## Qué practicar a continuación
 
-Cada ejecución finalizada se suma a un pequeño historial de dónde salieron mal las notas. El panel lo convierte en hasta tres sugerencias: una mano y compases que siguen saliendo mal (con un botón **Recorrer estos compases**), o un tipo de nota que sale mal más que el resto: saltos de sexta o más, notas con alteraciones, ritmos punteados o sincopados, pasajes rápidos, notas en líneas de libro mayor, acordes o una armadura.
+Cada ejecución finalizada se suma a un pequeño historial de dónde salieron mal las notas. El panel lo convierte en hasta tres sugerencias: una mano y compases que siguen saliendo mal (con un botón **Recorrer estos compases**), una parte que sale mal con mucha más frecuencia que las demás (practícala primero por separado), una tendencia a tocar antes o después del tiempo (practica con el metrónomo), o un tipo de nota que sale mal más que el resto: saltos de sexta o más, notas con alteraciones, ritmos punteados o sincopados, pasajes rápidos, notas en líneas adicionales, acordes o una armadura.
 
-Las notas tempranas y tardías no se cuentan, sólo las incorrectas y omitidas. Un solo desliz no es un patrón: una especie de nota necesita al menos 8 intentos y 3 errores, y un compás debe haber salido mal en dos corridas. Hasta que haya suficiente, el panel dice "Sigue practicando y aquí aparecerán sugerencias".
+Las notas tempranas y tardías no se cuentan como errores, solo las incorrectas y omitidas;
+se cuentan por separado para saber si tiendes a adelantarte o a retrasarte (al menos
+5 notas tempranas o tardías, una cuarta parte de las tocadas). Un solo desliz no es un
+patrón: un tipo de nota necesita al menos 8 intentos y 3 errores, y un compás debe haber
+salido mal en dos ejecuciones. Hasta que haya suficiente, el panel dice "Sigue
+practicando y aquí aparecerán sugerencias".
 
 Sólo se llevan los recuentos: nunca las notas que tocaste ni el nombre de la pieza (una pieza se distingue por un hash de sus notas). Los viejos recuentos se desvanecen y no se recuerdan más de 200 piezas. Los recuentos están en `practice-progress.json` en la carpeta de datos local. **Olvidar mi historial** elimina el archivo.

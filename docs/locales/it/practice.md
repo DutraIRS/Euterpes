@@ -10,9 +10,9 @@ La scheda **Esercitati** contiene **La tua parte**, **La musica**, **Suoni con**
 
 ## Avviare un esercizio
 
-1. Scegli il rigo, una mano oppure una voce sola alla volta.
+1. **La tua parte.** Scegli il rigo che suoni: *Mano destra*, *Mano sinistra*, un rigo dal nome dello strumento (*Flauto*, *Corno in fa*) oppure, se non ne ha, dal numero e dalla chiave. Una sola voce alla volta.
 2. Scegli il comportamento:
-   - **Aspettami** si ferma a ogni nota finché la suoni.
+   - **Aspettami** si ferma a ogni nota finché la suoni. I tasti premuti prima che la musica raggiunga una nota, giusti o sbagliati, non contano per quella nota: la musica aspetta a ogni nota, per quanti tasti tu prema in anticipo.
    - **Mantieni il tempo** prosegue; ogni nota è corretta, anticipata, ritardata, errata o mancata.
 3. Scegli tastiera a schermo/computer, tastiera MIDI o microfono.
 4. Premi **Inizia**, oppure Riproduci (**Ctrl+Spazio**). **Ferma** termina; **Riavvia** (**Ctrl+R**) ricomincia eliminando i voti correnti.
@@ -55,6 +55,6 @@ I file si trovano in `Documents\Euterpes\Recordings\<brano>` e contengono `take.
 
 ## Cosa esercitare dopo
 
-Ogni esercizio concluso aggiorna una cronologia minima e produce fino a tre suggerimenti: mani/misure problematiche oppure salti, alterazioni, ritmi puntati o sincopati, passaggi rapidi, tagli addizionali, accordi o armature difficili.
+Ogni esercizio concluso aggiorna una cronologia minima e produce fino a tre suggerimenti: una mano e misure in cui continui a sbagliare (con il pulsante **Ripeti queste misure**), una parte sbagliata molto più spesso delle altre (esercitala prima da sola), la tendenza a suonare in anticipo o in ritardo (esercitati con il metronomo), oppure un tipo di nota che sbagli più del resto: salti di sesta o maggiori, alterazioni, ritmi puntati o sincopati, passaggi rapidi, note sui tagli addizionali, accordi o armature difficili.
 
-Note anticipate o ritardate non vengono conteggiate. Un tipo richiede almeno 8 tentativi e 3 errori; una misura deve fallire in due esecuzioni. Sono conservati solo conteggi, mai note o titoli; i vecchi dati svaniscono e si ricordano al massimo 200 brani. **Dimentica la mia cronologia** elimina `practice-progress.json`.
+Le note anticipate o ritardate non vengono conteggiate come errori, ma solo quelle sbagliate o mancate; sono invece conteggiate separatamente per capire se tendi a correre o a trascinare (almeno 5 note anticipate o ritardate, un quarto di quelle suonate). Un singolo errore non è uno schema: un tipo di nota richiede almeno 8 tentativi e 3 errori e una misura deve essere sbagliata in due esecuzioni. Sono conservati solo conteggi, mai note o titoli; i vecchi dati svaniscono e si ricordano al massimo 200 brani. **Dimentica la mia cronologia** elimina `practice-progress.json`.

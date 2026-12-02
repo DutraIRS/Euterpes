@@ -15,8 +15,9 @@ alterações não salvas, o Euterpes pergunta primeiro.
 | Digitalização ou imagem de música impressa | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Lida pelo [Audiveris](https://audiveris.github.io/audiveris/). |
 | Gravação | `.wav`, `.mp3`, `.flac`, `.ogg` | Uma voz escrita; veja [Gravações](#gravacoes-experimental). |
 
-Um arquivo exportado pelo Euterpes abre **sem perdas**, qualquer que seja o formato: veja [Uma cópia
-da partitura em cada arquivo](#uma-copia-da-partitura-em-cada-arquivo).
+Um arquivo exportado pode carregar o texto da partitura para reabri-la: veja [Uma cópia da
+partitura em cada arquivo](#uma-copia-da-partitura-em-cada-arquivo). Anotações separadas não são
+incluídas nessa cópia.
 
 ### Digitalizações e Audiveris (experimental)
 
@@ -32,6 +33,13 @@ partitura orquestral de poucas páginas, um ou dois minutos.
 
 De um PDF com palavras em texto, título, subtítulo, compositor e número de catálogo também são
 lidos, e uma linha tracejada de *cresc.* ou *dim.* reconhecida como sinais de tenuto é restaurada.
+Uma parte nomeada para guitarra recebe clave de sol com um pequeno 8, pois a música de guitarra
+soa uma oitava abaixo do que está escrito.
+
+Um PDF com uma página na qual o Audiveris para, ou que ele não consegue usar, é lido página por
+página: uma página com falha é desenhada novamente em outro tamanho, e as páginas lidas são unidas,
+para que uma página ruim não descarte a peça. Pontos de staccato isolados são interpretados como
+manchas e descartados, e uma fermata sob uma nota continua sendo uma fermata.
 
 O reconhecimento nunca é perfeito, principalmente em páginas orquestrais completas. Cada compasso
 fica limitado à fórmula de compasso, então um valor lido errado estraga apenas seu compasso: o que
@@ -73,6 +81,12 @@ arquivo onde você escolher.
 Com o LilyPond instalado, também há *Exportar como PDF/PNG/SVG com o LilyPond* e visualização de
 impressão. Veja [Gravação com o LilyPond](lilypond.md).
 
+As exportações comuns em PDF, PNG, JPEG e SVG incluem anotações visíveis. As exportações e a
+visualização pelo LilyPond não incluem; o Euterpes avisa antes de deixar as anotações de fora.
+Outros formatos e a cópia da partitura embutida não preservam anotações. Mantenha o arquivo auxiliar
+`<nome da partitura>.annotations.json` para poder editá-las novamente. No Android, o aviso também
+distingue anotações visíveis de editáveis; ele pode ser desativado nas opções de exportação.
+
 ### Áudio
 
 WAV e MP3 são renderizados em segundo plano, com indicação de progresso, usando o sintetizador
@@ -112,6 +126,9 @@ podem salvá-lo), um bloco de texto no PNG, comentários no JPEG, MusicXML e SVG
 MIDI, um bloco no WAV e uma marca no MP3. Importe esse arquivo e recupere a partitura exatamente,
 inclusive comentários, mesmo após uma cadeia de formatos (MIDI exportado, aberto, exportado como MP3
 e reaberto).
+
+No Android, as exportações em PDF não carregam o texto da partitura embutido. Em nenhuma plataforma
+a cópia embutida contém anotações.
 
 A cópia contém a impressão digital do restante do arquivo. Se outro programa o alterar, a cópia
 deixa de corresponder e o Euterpes lê o arquivo normalmente, para que uma edição externa nunca seja

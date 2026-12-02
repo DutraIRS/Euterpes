@@ -42,21 +42,21 @@ Scrivi `zz4` da qualche parte tra le note.
 
 ## 6. Fare clic su una nota
 
-Fai clic su una testa di nota del pentagramma.
+Un brano si apre in **Lettura**, dove un clic su una nota imposta soltanto il punto di avvio della riproduzione, così nulla viene modificato per caso. Premi **E**, oppure il pulsante della matita accanto ad Annulla, per passare a **Modifica**. Poi fai clic su una testa di nota del pentagramma.
 
 **Dovresti vedere** la nota evidenziata e il suo testo selezionato nell'editor. Funziona anche al contrario: sposta il cursore del testo e la nota corrispondente si illumina.
 
 ## 7. Trascinare una nota
 
-Premi su una testa di nota e trascinala in su o in giù.
+In Modifica scegli **Sposta**, la mano nella scheda Scrivi. Premi su una testa di nota e trascinala in su o in giù.
 
 **Dovresti vedere** un'ombra della nota salire e scendere sul pentagramma. Rilascia: il testo cambia (un'altra lettera o un'altra ottava) e **Ctrl+Z** lo annulla in un passo. Nessun'altra nota del file cambia.
 
 ## 8. Usare la tavolozza
 
-Fai clic su una nota e poi su un simbolo della tavolozza sopra il pentagramma: un altro valore, una pausa, un punto, un diesis, uno staccato, *mf*. Oppure trascina un simbolo su una nota.
+Fai clic su un simbolo nella barra sopra il pentagramma per attivarlo: un altro valore (nella scheda Note), una pausa, un punto, un diesis, uno staccato (Segni), *mf*. Resta premuto e una riga sotto la barra indica ciò che è attivo. Poi fai clic su ogni nota a cui applicarlo oppure trascina il simbolo su una nota. Lo stesso simbolo una seconda volta, o **Ferma**, lo disattiva.
 
-Con un valore scelto, fai clic su un punto vuoto del pentagramma per scriverci una nota.
+Con un valore attivo, fai clic su un punto vuoto del pentagramma per scriverci una nota.
 
 **Dovresti vedere** il testo cambiare di conseguenza. Prova anche la tastiera: con una nota selezionata, **Su** e **Giù** la spostano di un grado, **Ctrl+Su** di un'ottava, **3** la rende una semiminima, **.** aggiunge un punto, **+** un diesis, **Canc** la trasforma in pausa. Le lettere da **A** a **G** aggiungono una nota dopo di essa. Vedi [Scrivere musica](writing.md).
 

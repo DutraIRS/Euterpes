@@ -20,10 +20,12 @@ El paquete `euterpes/resources/library_seed/seikilos-epitaph/seikilos-epitaph.ly
 
 ## Lo que se entiende
 
-Euterpes lee la parte común de LilyPond, incluidas las ocho piezas de la biblioteca:
+Euterpes lee la parte común de LilyPond, incluidas las diez piezas de la biblioteca:
 
 - tonos relativos y absolutos, en cualquiera de los idiomas de nombres de notas de LilyPond (también elegidos con `\include "english.ly"`),
-- acordes, ligaduras de prolongación y de expresión, grupos irregulares, notas de adorno y varias voces y pentagramas (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
+- acordes, ligaduras de prolongación y de expresión, grupos irregulares (también
+  `\scaleDurations`), notas de adorno y varias voces y pentagramas (`\new Staff`,
+  `\new PianoStaff`, `\parallelMusic`, `\change Staff`),
 - claves, armaduras, compases, marcas de tempo y repeticiones,
 - dinámicas, articulaciones, fermatas, trinos y demás adornos y marcas comunes,
 - el pedal de sostenido (`\sustainOn`, `\sustainOff`), palabras en las notas (`^"dolce"`, `-\markup`),

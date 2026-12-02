@@ -21,7 +21,9 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 ## Comandos
 
-- **check** lee cada partitura y enumera lo que no pudo entender, con línea y columna.
+- **check** lee cada partitura y enumera lo que no pudo entender, con línea y columna. Con
+  `--left-out` también enumera, como notas que no hacen fallar la comprobación, los ajustes y
+  comandos que el texto conserva, pero que la partitura ni muestra ni reproduce.
   Las cosas que el lector guarda pero no dibuja no son problemas. Un comando que no conoce es un
   Advertencia, a menos que el archivo `\include`s tenga otro que pueda definirlo.
 - **convert** importa un archivo de otro tipo y escribe texto LilyPond, con `-o` o en la salida

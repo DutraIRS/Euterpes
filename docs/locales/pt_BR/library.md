@@ -13,7 +13,7 @@ não pergunta, o Euterpes pergunta **Onde ela deve ficar?** na primeira abertura
 depois com **Alterar local da biblioteca…** na página Biblioteca; **Escolher uma biblioteca…**
 aparece quando ainda não há uma.
 
-Uma biblioteca nova recebe oito peças para experimentar, separadas em pastas por período e depois
+Uma biblioteca nova recebe dez peças para experimentar, separadas em pastas por período e depois
 por autor (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
 - Seikilos, *O Epitáfio de Seikilos*, em *Antiguidade* (a partitura com a qual o Euterpes abre, com o
@@ -25,6 +25,14 @@ por autor (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 - Chopin, *Noturno op. 9 n.º 2*
 - Debussy, *Clair de lune*
 - Rachmaninoff, *Prelúdio op. 3 n.º 2*
+- Beethoven, *Sinfonia n.º 5, I. Allegro con brio* e *Concerto para piano n.º 3, I. Allegro con
+  brio*: movimentos iniciais completos, partituras integrais de doze e dezessete pautas, com
+  instrumentos transpositores e um som para cada um, para experimentar layout e reprodução de uma
+  orquestra. São tipografados a partir das fontes LilyPond do Mutopia Project, que o Euterpes abre
+  como foram escritas.
+
+Uma biblioteca criada por uma versão anterior recebe uma vez cada peça incluída nas versões mais
+novas; uma peça que você remover não será adicionada de novo.
 
 A configuração e a renderização do áudio acontecem em segundo plano, e a página informa enquanto
 trabalham.

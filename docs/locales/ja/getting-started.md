@@ -23,7 +23,7 @@ Euterpes にアカウントもインターネットも必要ありません。
 
 次の 2 つが一度だけ提案されることがあります。
 
-- **ライブラリを選ぶ。** [ライブラリ](library.md)のフォルダーを選びます。既定は *Documents\Euterpes\Library* です。試すための 8 曲がそこに置かれます。
+- **ライブラリを選ぶ。** [ライブラリ](library.md)のフォルダーを選びます。既定は *Documents\Euterpes\Library* です。試すための 10 曲がそこに置かれます。
 - **Orpheus' Journey.** プログラムの使い方をスキルごとに教える短い冒険です。*Begin the adventure* か *Not now* を選びます。いつでも **Help** メニューから始められます。
 
 ## ウィンドウ

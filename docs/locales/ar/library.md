@@ -13,7 +13,7 @@
 تغييره لاحقًا بـ **Change library location…** في صفحة Library؛ ويظهر **Choose a
 library…** إن لم توجد بعد.
 
-تُملأ المكتبة الجديدة بثمان مقطوعات للتجربة، مرتبة في مجلدات حسب العصر ثم المؤلف
+تُملأ المكتبة الجديدة بعشر مقطوعات للتجربة، مرتبة في مجلدات حسب العصر ثم المؤلف
 (`antiquity/seikilos/seikilos-epitaph/`، `romantic/chopin/…`):
 
 - Seikilos، *The Epitaph of Seikilos*، تحت *Antiquity* (المقطوعة التي يفتحها Euterpes
@@ -25,6 +25,13 @@ library…** إن لم توجد بعد.
 - Chopin، *Nocturne op. 9 no. 2*
 - Debussy، *Clair de lune*
 - Rachmaninoff، *Prelude op. 3 no. 2*
+- Beethoven، *Symphony no. 5, I. Allegro con brio* و*Piano Concerto no. 3, I.
+  Allegro con brio*: حركة أولى كاملة لكل منهما، مقطوعتان كاملتان باثني عشر وسبعة
+  عشر مدرّجًا، مع آلات ناقلة وصوت لكل منها، لتجربة الصف والتشغيل في أوركسترا.
+  صُفّت من مصادر LilyPond في مشروع Mutopia، ويفتحها Euterpes كما كُتبت.
+
+تُضاف إلى المكتبة التي أنشأتها نسخة أقدم المقطوعات التي ترفقها النسخ الأحدث، مرة
+واحدة لكل منها؛ ولا تُعاد المقطوعة التي تحذفها.
 
 يجري الإعداد وتوليد الصوت في الخلفية، وتعرض الصفحة ذلك أثناءه.
 

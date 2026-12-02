@@ -6,7 +6,7 @@ Dans Euterpes, une partition est un fichier texte LilyPond `.ly`. Sur la page **
 
 ## Le texte fait foi
 
-Euterpes ne conserve pas une autre copie réécrite dans le fichier. Cliquer ou faire glisser sur la portée produit une petite modification du texte, comme une saisie. Le reste du fichier demeure identique : commentaires, espacement et commandes inconnues.
+Euterpes ne conserve pas une autre copie de la musique réécrite dans le fichier. Cliquer ou faire glisser sur la portée produit une petite modification du texte, comme une saisie. Le reste du fichier demeure identique : commentaires, espacement et commandes inconnues. Les annotations à main levée et de texte font exception : elles sont conservées dans un fichier annexe séparé.
 
 **Ctrl+Z** annule donc une action sur la portée comme une frappe. **Annuler** et **Rétablir** suivent les onglets du ruban, près de Nouveau, Ouvrir et Enregistrer, quel que soit l'onglet actif.
 
@@ -54,19 +54,49 @@ En **Lire**, cliquer sur une note ou la portée pendant l'arrêt ou la pause y p
 
 - Saisissez une note et déplacez-la verticalement pour changer sa hauteur. Avec plusieurs notes sélectionnées, l'une entraîne le groupe.
 - **Haut** / **Bas** déplace d'un degré ; **Ctrl+Haut** / **Ctrl+Bas** d'une octave.
-- Faites-la glisser **latéralement** vers un autre temps de sa voix : elle remplace la note ou le silence de même durée, l'ancien emplacement devient un silence et la mesure reste complète. Un glisser doit être surtout horizontal ; verticalement, il change la hauteur.
+- Faites glisser une note **horizontalement** vers un autre temps de sa voix, et verticalement dans le même mouvement pour changer sa hauteur. Lorsqu'elle fait partie de plusieurs notes sélectionnées qui se suivent, elles se déplacent ensemble : elle prend la place de la note ou du silence de même durée, son ancien emplacement devient un silence et la mesure reste complète. Un seul Annuler revient en arrière. Un déplacement dans le temps demande un glisser de plus que la largeur d'une note ; un mouvement surtout vertical ne change que la hauteur.
 
 ### La palette
 
 La palette se trouve dans les onglets du ruban :
 
-- **Écrire** : mode souris, valeurs de notes, silences, altérations, presse-papiers et paroles.
+- **Écrire** : mode souris, mesures, annotations, presse-papiers et paroles.
+- **Notes** : valeurs, silences et altérations (sur Android, ceux-ci restent dans Écrire).
 - **Signes** : articulations, ornements, nuances, signes, expression, tempo, répétitions et pédales.
 - **Partition** : clé, tonalité, mesure, barres et titres.
 - **Instruments** : portées, étendues, parties et transposition.
 - **Affichage** : zoom, présentation, pages et texte.
 
 Nouveau, Ouvrir, Enregistrer, Annuler et Rétablir suivent les onglets ; Importer, Enregistrer en notation et Exporter sont à droite sur tous les onglets.
+
+### Annotations
+
+Dans l'onglet **Écrire**, choisissez **Main levée** dans **Annotations** puis faites glisser pour
+dessiner, ou choisissez **Bloc de texte** puis cliquez pour saisir plusieurs lignes. Les blocs de
+texte reviennent à la ligne au bord droit de la page. **Bloc LaTeX** accepte un fragment de texte
+LaTeX, y compris une formule comme `$x^2$` ; sa création ou sa modification exige que `pdflatex`
+soit installé localement. Sélectionnez **Déplacer annot.** pour faire glisser une marque,
+double-cliquez sur un bloc de texte ou LaTeX pour le modifier, ou sélectionnez-le puis appuyez sur
+Suppr pour le retirer. Cliquez avec le bouton droit ou appuyez sur Échap pour arrêter l'outil.
+
+Choisissez **Main levée** pour activer les réglages de couleur, largeur (en espaces de portée) et
+opacité du crayon dans **Écrire ▸ Annotations**. La largeur par défaut est 0,2 ; les flèches la
+modifient par 0,1 et l'opacité par 10 %. Chaque trait conserve ses propres réglages, y compris
+dans les exports rendus.
+
+**Texte sur note** et **Émoji sur note**, dans le même groupe, ajoutent des marques au-dessus d'une
+note plutôt que de placer librement des blocs d'annotation sur la page.
+
+Sur Android, utilisez **Écrire ▸ Annotations** pour dessiner ou placer un bloc de texte. Choisissez
+**Déplacer les annotations** pour sélectionner et faire glisser une marque ; utilisez les commandes
+de modification et de suppression pour la marque choisie. La boîte de dialogue **Crayon** règle la
+couleur, la largeur et l'opacité. Les blocs LaTeX existants sont affichés et exportés, mais ils ne
+peuvent être créés ou modifiés que sur ordinateur.
+
+Les annotations sont enregistrées séparément, à côté de la partition, dans
+`<nom du fichier de partition>.annotations.json` ; gardez les deux fichiers ensemble. Elles ne sont
+pas du texte LilyPond et ne participent pas à l'annulation du texte de partition. Voir les
+[exports](import-export.md#exporter) pour savoir quels formats les contiennent.
 
 Cliquez sur un symbole pour l'activer, puis sur les notes cibles, ou déposez-le. Une seconde application retire le même signe, mot, émoji ou lettre de repère. Une altération ne touche que la note d'accord cliquée. **Paroles** et **Accord** fonctionnent pareil : bouton, note, puis saisie. Une clé, une tonalité ou un chiffrage peut être déposé dans une mesure.
 
@@ -77,18 +107,21 @@ Cliquez sur un symbole pour l'activer, puis sur les notes cibles, ou déposez-le
 | Silences | silence de même durée (Suppr), ou silences choisis |
 | Altérations | dièse (+), bémol (-), bécarre (=), double dièse, double bémol, forcée (!) ou de précaution (?) |
 | Articulations | staccato, staccatissimo, accent, tenuto, marcato, portato, points d'orgue |
-| Ornements | trille, mordant, trille renversé, turn, arpège ; les ornements sont joués |
-| Cordes et vents | coups d'archet, harmonique, pizzicato claqué, son étouffé, corde à vide |
+| Ornements | trille, mordant, trille renversé, grupetto, arpège et césure ; les notes des ornements sont jouées. Un grupetto noté avec des altérations les affiche |
+| Ligne de trille | **tr~** prend une première et une dernière note (cliquez d'abord sur la première, puis sur la dernière) : *tr* au-dessus de la première et une ligne ondulée jusqu'à la dernière |
+| Cordes et vents | coups d'archet, harmonique, pizzicato claqué, son étouffé, corde à vide et signe de respiration |
 | Octave | 8va / 8vb : première puis dernière note ; réappliquer retire le signe |
 | Nuances | de ppp à fff, sfz, fp, crescendo et decrescendo ; avec plusieurs notes, un soufflet les couvre |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato* ou mots libres ; le bouton **☺** ouvre symboles et émojis |
 | Tempo | mot, valeur métronomique ou les deux ; *rit.*, *accel.*, *a tempo* |
 | Répétitions | mesures, deux fins, segno, coda, *D.C. al Fine*, *D.S. al Coda*, *Fine* |
-| Pédales | forte, relâchement, changement, sostenuto, una corda et tre corde ; chaque pédale est indépendante |
+| Pédales | forte, relâchement, changement, sostenuto, una corda et tre corde ; chaque pédale est indépendante. L'outil de ligne de pédale dessine la pédale sous la forme d'une ligne de la première note cliquée à la dernière |
+| Trémolo à deux notes | **a~b** prend deux notes de même valeur qui se suivent (cliquez sur la première, puis sur la seconde) et les écrit comme un trémolo entre elles, `\repeat tremolo` ; recommencer sur les mêmes deux notes le retire. Il est dessiné comme un seul élément et les deux notes sont jouées à tour de rôle |
+| Deuxième voix | **2e** met la mesure de la note cliquée à deux voix : la mesure reste telle quelle, et une deuxième voix, avec les hampes vers le bas, contient un silence dans lequel vous cliquez pour écrire des notes |
 | Triolets et ornements | triolet de même durée, appoggiature |
 | Doigtés | nombres 0 à 5, repris en MusicXML |
 | Glissando | ligne jouée par demi-tons jusqu'à la note suivante |
-| Trémolo | répétition en croches, doubles ou quadruples croches |
+| Trémolo | répétition en croches, doubles ou quadruples croches. Un trémolo entre deux notes utilise le trémolo à deux notes ci-dessus |
 | Césure et respiration | silence d'un temps, ou courte respiration |
 | Barres | doubles et finales en fin de mesure |
 | Clés | sol, ténor, fa, ut troisième ligne |
@@ -136,6 +169,13 @@ Déposez une clé ou un chiffrage depuis la palette sur une note pour écrire `\
 ## Jouer pendant l'écriture
 
 Lecture (**Ctrl+Espace**) reste disponible. Les portées sans note dans un système sont omises, comme dans le prélude de Rachmaninov, mais les clics trouvent toujours la bonne portée.
+
+Les lignes de la partition sont espacées selon ce qui est dessiné : lorsqu'une note, une marque ou un
+mot d'une portée touche ceux de la portée du dessous, la ligne est redessinée avec assez d'espace.
+Le nom d'un instrument figure à gauche de chaque ligne, en dehors des accolades ; un nom de
+plusieurs mots passe sur deux lignes lorsque cela rétrécit sa colonne. Un mot qu'une liaison de
+phrasé traverserait est écarté, et un signe d'octave portant sur plusieurs voix d'une même portée
+n'est dessiné qu'une fois.
 
 ## Pages
 

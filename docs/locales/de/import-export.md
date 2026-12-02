@@ -13,7 +13,7 @@
 | Scan oder Bild gedruckter Musik | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Mit [Audiveris](https://audiveris.github.io/audiveris/) gelesen. |
 | Aufnahme | `.wav`, `.mp3`, `.flac`, `.ogg` | Eine Stimme; siehe [Aufnahmen](#recordings-experimental). |
 
-Eine von Euterpes exportierte Datei öffnet sich in jedem Format **ohne Verlust**; siehe [Eine Kopie der Partitur in jeder Datei](#a-copy-of-the-score-in-every-file).
+Eine exportierte Datei kann den Partiturtext zum erneuten Öffnen enthalten; siehe [Eine Kopie der Partitur in jeder Datei](#a-copy-of-the-score-in-every-file). Separate Anmerkungen gehören nicht zu dieser Kopie.
 
 ### Scans und Audiveris (experimentell)
 
@@ -21,7 +21,9 @@ Gedruckte Musik wird durch **Audiveris** gelesen, ein freies AGPL-Programm, das 
 
 Ein Fenster zeigt den Fortschritt. **Im Hintergrund fortsetzen** verschiebt ihn in die untere Leiste, wo du abbrechen kannst und anschließend **Öffnen** auf dich wartet. Die offene Partitur wird nie ungefragt ersetzt. Mehrere Seiten werden parallel gelesen. Eine Seite dauert Sekunden; eine mehrseitige Orchesterpartitur etwa ein bis zwei Minuten.
 
-Enthält ein PDF seine Wörter als Text, werden auch Titel, Untertitel, Komponist und Katalognummer gelesen; gestrichelte *cresc.*- oder *dim.*-Linien, die als Tenuto gelesen wurden, werden korrigiert.
+Enthält ein PDF seine Wörter als Text, werden auch Titel, Untertitel, Komponist und Katalognummer gelesen; gestrichelte *cresc.*- oder *dim.*-Linien, die als Tenuto gelesen wurden, werden korrigiert. Ein für Gitarre benannter Part erhält einen Violinschlüssel mit kleiner 8, da Gitarrenmusik eine Oktave tiefer klingt als notiert.
+
+Ein PDF mit einer Seite, bei der Audiveris stoppt oder die es nicht verwenden kann, wird seitenweise gelesen: Eine fehlerhafte Seite wird in einer anderen Größe erneut gezeichnet, und die gelesenen Seiten werden zusammengefügt; so geht wegen einer einzigen schlechten Seite nicht mehr das ganze Stück verloren. Allein stehende Staccato-Punkte werden als Flecken aufgefasst und entfernt, und eine Fermate unter einer Note bleibt eine Fermate.
 
 Erkennung ist nie perfekt, besonders bei vollen Orchesterseiten. Jeder Takt wird an seine Taktart angepasst: Ein falsch erkannter Wert beeinflusst nur diesen Takt; Überzähliges entfällt und Fehlendes wird Pause. Vergleiche das Ergebnis mit der Seite, berichtige den Text (siehe [Musik schreiben](writing.md)) und höre zur Prüfung ab.
 
@@ -51,6 +53,13 @@ Klicke in der Werkzeugleiste auf **Export** oder öffne *Datei ▸ Export*. Die 
 
 Bei installiertem LilyPond gibt es zusätzlich *Mit LilyPond als PDF/PNG/SVG exportieren* und eine Druckvorschau; siehe [Notensatz mit LilyPond](lilypond.md).
 
+Die normalen PDF-, PNG-, JPEG- und SVG-Exporte enthalten sichtbare Anmerkungen. LilyPond-Exporte
+und die Vorschau nicht; Euterpes warnt vor dem Auslassen von Anmerkungen. Andere Formate und die
+eingebettete Partiturkopie bewahren keine Anmerkungen. Behalte die Begleitdatei
+`<Partiturdateiname>.annotations.json`, um sie erneut bearbeiten zu können. Unter Android
+unterscheidet die Warnung außerdem sichtbare von bearbeitbaren Anmerkungen; sie lässt sich in den
+Exportoptionen ausschalten.
+
 ### Audio
 
 WAV und MP3 werden im Hintergrund mit Fortschritt und dem integrierten Synthesizer oder der gewählten [Soundfont](playback.md#your-own-soundfont) berechnet. MP3 kodiert LAME über das mitgelieferte `lameenc` (LGPL, in `THIRD_PARTY_NOTICES.md`); fehlt es, meldet der Menüpunkt dies.
@@ -68,6 +77,9 @@ Vor dem Schreiben eines verlustbehafteten Formats listet Euterpes für diese Par
 ### Eine Kopie der Partitur in jeder Datei
 
 Jede exportierte Datei trägt den LilyPond-Text an einer privaten, von anderen Programmen ignorierten Stelle: Anhang `score.ly` im PDF, Textblock in PNG, Kommentar in JPEG, MusicXML und SVG, Extrasspur in MIDI, Block in WAV und Tag in MP3. Beim Import kommt die Partitur samt Kommentaren exakt zurück, selbst über eine Kette von Formaten.
+
+Unter Android enthalten PDF-Exporte den eingebetteten Partiturtext nicht. Die eingebettete Kopie
+enthält auf keiner Plattform Anmerkungen.
 
 Die Kopie enthält einen Fingerabdruck des übrigen Inhalts. Ändert ein anderes Programm die Datei, wird die Kopie ungültig und Euterpes liest die Datei normal; externe Bearbeitungen werden nicht rückgängig gemacht. Empfänger erhalten die Kopie ebenfalls. Abschaltbar in *Optionen ▸ Allgemein ▸ Kopie der Partitur in exportierte Dateien aufnehmen* oder mit `--no-copy` an der Kommandozeile.
 

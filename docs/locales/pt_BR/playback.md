@@ -32,6 +32,15 @@ A barra inferior contém:
 | Microfone | Mantém o microfone fechado, independentemente do que o solicite. |
 | Som | Silencia o programa inteiro. |
 
+Palavras que alteram o andamento são reproduzidas: *rit.*, *rall.* e *ritardando* desaceleram;
+*accel.* e *stringendo* aceleram, gradualmente desde sua nota até *a tempo*, a próxima indicação de
+andamento ou palavra desse tipo, uma barra dupla, final ou de repetição, ou o fim. *poco* torna a
+mudança menor e *molto*, maior. O metrônomo e a prática acompanham.
+
+**Reprodução ▸ Solo** toca apenas uma pauta, como uma das mãos de uma peça para piano; **Todas as
+partes** traz as demais de volta, assim como abrir outra peça. O áudio exportado sempre contém todas
+as pautas.
+
 Sintaxe, articulações ou dinâmicas não compatíveis podem soar diferente do esperado. O texto é
 sempre a autoridade.
 

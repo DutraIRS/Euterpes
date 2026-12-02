@@ -29,3 +29,5 @@ La tela integrata dello spartito offre una vista interattiva immediata. Se LilyP
 ## Compatibilità e sicurezza
 
 Euterpes non implementa l'intero linguaggio LilyPond. Scheme complesso, incisori personalizzati e comandi non supportati potrebbero non essere rappresentati dal parser live. Il sorgente LilyPond può eseguire codice Scheme durante la compilazione: non compilate spartiti di origine non attendibile senza averli prima esaminati. Gli importatori attuali e i formati supportati sono ancora in sviluppo; per il comportamento esatto di una copia del repository, controllate l'applicazione e i test del progetto.
+
+Euterpes legge la parte comune di LilyPond, compresi i dieci brani della biblioteca. Fra le strutture riconosciute ci sono i gruppi irregolari, incluso `\scaleDurations`, accordi, legature, più voci e più righi.

@@ -18,7 +18,7 @@ Con un [soundfont](soundfonts.md), il rigo usa il timbro dello strumento.
 
 Premi **Strumenti…**. Nella finestra **Strumenti**, scegli un **Rigo**: Euterpes ne deduce lo strumento dal nome e controlla subito l'estensione; cambia **Suonato da** per provarne un altro. Il risultato è «Ogni nota rientra» oppure l'elenco delle note fuori estensione, con le misure. Fai clic su una voce per selezionarla nella partitura. **Usa per questo rigo** assegna lo strumento.
 
-La finestra permette anche di aggiungere, nominare, ordinare ed eliminare righi ed estrarre una parte. Le estensioni considerate sono quelle pratiche scritte, dalla nota più grave alla più acuta.
+La finestra permette anche di aggiungere, nominare, ordinare ed eliminare righi ed estrarre una parte. Le estensioni considerate sono quelle pratiche scritte, dalla nota più grave alla più acuta. In un rigo associato a uno strumento, le note fuori estensione sono disegnate in rosso sullo schermo; le esportazioni e le stampe restano invariate.
 
 ## Estrarre una parte
 

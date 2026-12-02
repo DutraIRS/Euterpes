@@ -21,9 +21,11 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 ## Comandos
 
-- **check** lê cada partitura e lista o que não conseguiu entender, com linha e coluna. Coisas que o
-  leitor preserva, mas não desenha, não são problemas. Um comando desconhecido é aviso, a menos que o
-  arquivo use `\include` em outro que possa defini-lo.
+- **check** lê cada partitura e lista o que não conseguiu entender, com linha e coluna. Com
+  `--left-out`, também lista, como notas que não fazem a verificação falhar, as configurações e
+  comandos que o texto preserva, mas que a partitura nem mostra nem toca. Coisas que o leitor
+  preserva, mas não desenha, não são problemas. Um comando desconhecido é aviso, a menos que o arquivo
+  use `\include` em outro que possa defini-lo.
 - **convert** importa um arquivo de outro tipo e escreve texto LilyPond em `-o` ou na saída padrão;
   quando `-o` indica outro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, tudo que `export` produz), a
   música segue para ele. `--piece N` escolhe um fragmento de um arquivo LaTeX com vários.

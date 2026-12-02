@@ -28,4 +28,7 @@ Die integrierte Partiturfläche bietet die unmittelbare interaktive Ansicht. Ist
 
 ## Kompatibilität und Sicherheit
 
+Euterpes liest den geläufigen Teil von LilyPond, darunter die zehn mitgelieferten Stücke der
+Bibliothek. Dazu gehören unter anderem Tuplets, auch über `\scaleDurations`.
+
 Euterpes implementiert nicht die gesamte LilyPond-Sprache. Komplexes Scheme, benutzerdefinierte Engraver und nicht unterstützte Befehle werden vom Live-Parser möglicherweise nicht dargestellt. LilyPond-Quelltext kann beim Kompilieren Scheme-Code ausführen. Kompiliere Partituren aus nicht vertrauenswürdigen Quellen nur nach Prüfung. Importer und unterstützte Formate sind noch in Entwicklung; das genaue Verhalten eines Checkouts zeigen Anwendung und Repository-Tests.

@@ -18,7 +18,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 ## 명령
 
-- **check**는 각 악보를 읽고 이해하지 못한 내용을 줄과 열과 함께 나열합니다. 읽을 수 있지만 그리지 않는 항목은 문제가 아닙니다. 알 수 없는 명령은 `\include`로 포함된 다른 파일에 정의되어 있을 수 있으므로 그 경우가 아니면 경고입니다.
+- **check**는 각 악보를 읽고 이해하지 못한 내용을 줄과 열과 함께 나열합니다. `--left-out`을 쓰면 텍스트에는 남지만 악보에서 표시하거나 재생하지 않는 설정과 명령도 나열하되, 검사를 실패시키는 오류로 보지는 않습니다. 읽을 수 있지만 그리지 않는 항목은 문제가 아닙니다. 알 수 없는 명령은 `\include`로 포함된 다른 파일에 정의되어 있을 수 있으므로 그 경우가 아니면 경고입니다.
 - **convert**는 다른 형식의 파일을 가져와 LilyPond 텍스트를 `-o` 또는 표준 출력에 씁니다. `-o`가 다른 형식(`.musicxml`, `.mid`, `.pdf`, `.mp3`, `export`가 쓰는 모든 형식)을 가리키면 음악을 그 형식으로 이어서 변환합니다. `--piece N`은 여러 조각을 담은 LaTeX 파일에서 하나를 선택합니다. 스캔(PDF, PNG, JPG, TIFF, SVG)에는 [Audiveris](https://audiveris.github.io/audiveris/) 설치가 필요하며, 녹음(WAV, MP3, FLAC, Ogg)은 단성부로 기보합니다. Euterpes가 내보낸 파일은 악보를 정확히 복원합니다([모든 파일 속 악보 사본](import-export.md#모든-파일-속-악보-사본)).
 - **export**는 `-o`의 확장자에 따라 그림(`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, 오디오, MusicXML(`.musicxml` 또는 `.xml`), 또는 텍스트 사본을 씁니다. `--no-copy`를 쓰지 않으면 악보 사본도 함께 담으며, 이 형식에 담을 수 없는 내용은 표준 오류에 알립니다(`--json`에서는 `"loses"`). 그림은 내장 조판기가 그립니다. `--engraver lilypond`를 쓰면 `.pdf`, `.png`, `.svg`를 [LilyPond](lilypond.md)로 대신 조판하며, PATH에 없으면 `--lilypond PATH`를 지정합니다. 여러 페이지 그림은 `name-1`, `name-2`처럼 씁니다.
 - **render**는 연주를 16비트 WAV로 쓰거나, `-o`가 `.mp3`로 끝나면 44.1 kHz 모노 192 kbit/s MP3로 씁니다. MP3에는 프로그램에 포함된 `lameenc` 인코더가 필요합니다. 없으면 알리고 1로 종료합니다. `--soundfont FILE.sf2`로 직접 고른 [soundfont](soundfonts.md)를 사용하며(`--preset BANK:PROGRAM`, 기본값은 첫 프리셋), 사용할 수 없는 파일이면 알리고 1로 종료합니다.

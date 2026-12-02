@@ -42,21 +42,21 @@ Tapez `zz4` quelque part entre les notes.
 
 ## 6. Cliquer sur une note
 
-Cliquez sur une tête de note de la portée.
+Une pièce s'ouvre en **Lire**, où cliquer sur une note ne fait que placer le début de la lecture, afin de ne rien modifier accidentellement. Appuyez sur **E**, ou sur le bouton en forme de crayon à côté d'Annuler, pour passer en **Modifier**. Cliquez ensuite sur une tête de note de la portée.
 
 **Vous devriez voir** la note en surbrillance et son texte sélectionné dans l'éditeur. Cela marche aussi dans l'autre sens : déplacez le curseur du texte et la note correspondante s'allume.
 
 ## 7. Faire glisser une note
 
-Appuyez sur une tête de note et faites-la glisser vers le haut ou le bas.
+En mode Modifier, choisissez **Déplacer**, la main de l'onglet Écrire. Appuyez sur une tête de note et faites-la glisser vers le haut ou le bas.
 
 **Vous devriez voir** un fantôme de la note avancer sur la portée. Relâchez : le texte change (autre lettre ou autre octave), et **Ctrl+Z** l'annule en une étape. Aucune autre note du fichier ne change.
 
 ## 8. Utiliser la palette
 
-Cliquez sur une note, puis sur un symbole de la palette au-dessus de la portée : une autre valeur, un silence, un point, un dièse, un staccato, *mf*. Ou faites glisser un symbole sur une note.
+Cliquez sur un symbole du ruban au-dessus de la portée pour l'activer : une autre valeur (dans l'onglet Notes), un silence, un point, un dièse, un staccato (Signes), *mf*. Il reste enfoncé, et une ligne sous le ruban indique ce qui est activé. Cliquez ensuite sur chaque note qui doit le recevoir, ou faites glisser le symbole sur une note. Cliquez une seconde fois sur le même symbole, ou sur **Arrêter**, pour le désactiver.
 
-Avec une valeur choisie, cliquez sur un endroit vide de la portée pour y écrire une note.
+Avec une valeur activée, cliquez sur un endroit vide de la portée pour y écrire une note.
 
 **Vous devriez voir** le texte changer en conséquence. Essayez aussi le clavier : avec une note sélectionnée, **Haut** et **Bas** la déplacent d'un degré, **Ctrl+Haut** d'une octave, **3** en fait une noire, **.** ajoute un point, **+** un dièse, **Suppr** la remplace par un silence. Les lettres **A** à **G** ajoutent une note après elle. Voyez [Écrire de la musique](writing.md).
 

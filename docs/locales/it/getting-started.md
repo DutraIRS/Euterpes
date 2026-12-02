@@ -23,7 +23,7 @@ Euterpes non richiede account né internet.
 
 Una sola volta possono essere proposte due cose:
 
-- **Scegli la tua libreria.** Scegli una cartella per la tua [libreria](library.md). Per impostazione predefinita è *Documents\Euterpes\Library*. Vi vengono messi otto brani da provare.
+- **Scegli la tua libreria.** Scegli una cartella per la tua [libreria](library.md). Per impostazione predefinita è *Documents\Euterpes\Library*. Vi vengono messi dieci brani da provare.
 - **Il viaggio di Orfeo.** Una breve avventura che insegna il programma, abilità per abilità. Scegli *Inizia l'avventura* o *Non ora*. Resta nel menu **Aiuto**.
 
 ## La finestra

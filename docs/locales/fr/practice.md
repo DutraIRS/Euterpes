@@ -10,9 +10,9 @@ L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affich
 
 ## Démarrer une séance
 
-1. **Votre partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, ou une portée par numéro et clé. Une voix à la fois.
+1. **Votre partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, une portée par le nom de son instrument (*Flûte*, *Cor en fa*), ou par son numéro et sa clé si elle n'en a pas. Une voix à la fois.
 2. **La musique.** Choisissez son comportement :
-   - **Attendez-moi** s'arrête à chaque note jusqu'à ce qu'elle soit jouée.
+   - **Attendez-moi** s'arrête à chaque note jusqu'à ce qu'elle soit jouée. Les touches frappées avant que la musique n'atteigne une note ne comptent pas pour celle-ci, qu'elles soient justes ou fausses : la musique attend à chaque note, quel que soit le nombre de touches jouées en avance.
    - **Garder le tempo** poursuit au tempo de la barre inférieure. Chaque note est jugée *juste*, *en avance*, *en retard*, *incorrecte* ou *manquée*.
 3. **Vous jouez avec.** Choisissez les touches à l'écran et du clavier, un clavier MIDI (*MIDI : nom* ; **Rechercher de nouveau les claviers MIDI** actualise la liste) ou *Microphone (une voix)*.
 4. Appuyez sur **Commencer l'exercice**, ou Lecture (**Ctrl+Espace**). Arrêter (**Ctrl+.**) termine aussi le métronome. **Recommencer** près d'Arrêter (**Ctrl+R**) repart du début de la séance ou de la boucle, avec les marques effacées ; une séance interrompue n'entre pas dans l'historique.
@@ -77,8 +77,8 @@ Chaque enregistrement est un dossier dans `Documents\Euterpes\Recordings\<piece>
 
 ## À travailler ensuite
 
-Chaque séance terminée alimente un petit historique des erreurs. Le panneau propose jusqu'à trois pistes : une main et des mesures problématiques, avec **Répéter ces mesures**, ou une catégorie récurrente : grands intervalles, altérations, rythmes pointés ou syncopés, passages rapides, lignes supplémentaires, accords ou armures.
+Chaque séance terminée alimente un petit historique des erreurs. Le panneau propose jusqu'à trois pistes : une main et des mesures problématiques, avec **Répéter ces mesures** ; une partie beaucoup plus souvent fautive que les autres (travaillez-la d'abord seule) ; une tendance à jouer en avance ou en retard (travaillez avec le métronome) ; ou une catégorie récurrente : grands intervalles, altérations, rythmes pointés ou syncopés, passages rapides, lignes supplémentaires, accords ou armures.
 
-Seules les notes incorrectes et manquées comptent. Une catégorie nécessite au moins 8 essais et 3 erreurs, une mesure deux séances fautives. Sinon apparaît « Continuez à vous exercer… ».
+Les notes en avance ou en retard ne comptent pas comme erreurs : seules les notes incorrectes et manquées le font. Elles sont comptées séparément afin de déterminer si vous avez tendance à précipiter ou à ralentir (au moins 5 notes en avance ou en retard, soit un quart des notes jouées). Une fausse note isolée ne constitue pas une tendance : une catégorie nécessite au moins 8 essais et 3 erreurs, et une mesure doit avoir posé problème pendant deux séances. Sinon apparaît « Continuez à vous exercer… ».
 
 Seuls des compteurs sont conservés, jamais les notes jouées ni le nom de la pièce (identifiée par une empreinte de ses notes). Les anciens compteurs s'effacent ; 200 pièces au plus sont mémorisées. Ils résident dans `practice-progress.json` des données locales ; **Oublier mon historique** supprime ce fichier.

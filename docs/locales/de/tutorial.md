@@ -42,21 +42,21 @@ Tippe irgendwo zwischen die Noten `zz4`.
 
 ## 6. Eine Note anklicken
 
-Klicke auf einen Notenkopf im Notensystem.
+Ein Stück öffnet sich in **Lesen**; ein Klick auf eine Note setzt dort nur die Stelle, an der die Wiedergabe beginnt, damit aus Versehen nichts geändert wird. Drücke **E** oder die Stiftschaltfläche neben Rückgängig, um zu **Bearbeiten** zu wechseln. Klicke dann auf einen Notenkopf im Notensystem.
 
 **Du solltest sehen:** die Note hervorgehoben und ihren Text im Editor markiert. Es geht auch andersherum: Bewege den Textcursor, und die passende Note leuchtet auf.
 
 ## 7. Eine Note ziehen
 
-Drücke auf einen Notenkopf und ziehe ihn nach oben oder unten.
+Wähle in Bearbeiten **Verschieben**, die Hand auf dem Tab Schreiben. Drücke auf einen Notenkopf und ziehe ihn nach oben oder unten.
 
 **Du solltest sehen:** einen Schatten der Note, der am Notensystem entlangschreitet. Lässt du los, ändert sich der Text (anderer Buchstabe oder andere Oktave), und **Strg+Z** macht es in einem Schritt rückgängig. Keine andere Note der Datei ändert sich.
 
 ## 8. Die Palette benutzen
 
-Klicke eine Note an und dann ein Symbol in der Palette über dem Notensystem: einen anderen Notenwert, eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt, *mf*. Oder ziehe ein Symbol auf eine Note.
+Klicke auf ein Symbol im Ribbon über dem Notensystem, um es scharfzuschalten: einen anderen Notenwert (im Tab Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, und eine Zeile unter dem Ribbon zeigt, was scharfgeschaltet ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals oder **Stopp** legt es ab.
 
-Ist ein Notenwert gewählt, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
+Ist ein Notenwert scharfgeschaltet, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
 
 **Du solltest sehen:** den Text entsprechend geändert. Probiere auch die Tastatur: Bei gewählter Note bewegen **Auf** und **Ab** sie um einen Schritt, **Strg+Auf** um eine Oktave, **3** macht sie zur Viertelnote, **.** fügt einen Punkt hinzu, **+** ein Kreuz, **Entf** macht sie zur Pause. Die Buchstaben **A** bis **G** fügen danach eine Note ein. Siehe [Musik schreiben](writing.md).
 

@@ -8,7 +8,7 @@ Die Bibliothek ist ein Ordner, in dem Euterpes deine Stücke zusammenhält, ähn
 
 Das Windows-Installationsprogramm fragt auf seiner Seite *Bibliothek* danach; vorgeschlagen wird *Documents\Euterpes\Library* oder dein bisheriger Ordner. Du kannst jeden Ordner wählen. Eine erneute Installation lässt die Bibliothek unverändert und fügt nichts hinzu. Bei Portable-ZIP und unter Linux, wo kein Installationsprogramm fragt, erscheint beim ersten Start stattdessen **Wo soll sie liegen?**. Später lässt sie sich mit **Bibliotheksort ändern…** verschieben; **Bibliothek auswählen…** erscheint, solange noch keine vorhanden ist.
 
-Eine neue Bibliothek erhält acht Beispielstücke, nach Epoche und Autor geordnet (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
+Eine neue Bibliothek erhält zehn Beispielstücke, nach Epoche und Autor geordnet (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
 - Seikilos, *Epitaph des Seikilos*, unter *Antike* (die Startpartitur von Euterpes mit Seikilos' Zeichnung)
 - Bach, *Polonaise in F-Dur*
@@ -18,6 +18,9 @@ Eine neue Bibliothek erhält acht Beispielstücke, nach Epoche und Autor geordne
 - Chopin, *Nocturne op. 9 Nr. 2*
 - Debussy, *Clair de lune*
 - Rachmaninow, *Präludium op. 3 Nr. 2*
+- Beethoven, *Sinfonie Nr. 5, I. Allegro con brio*, und *Klavierkonzert Nr. 3, I. Allegro con brio*: vollständige erste Sätze mit Partituren von zwölf bzw. siebzehn Notensystemen, transponierenden Instrumenten und eigenem Klang, um Layout und Wiedergabe eines Orchesters auszuprobieren. Sie sind aus den LilyPond-Quellen des Mutopia Project gesetzt, die Euterpes unverändert öffnet.
+
+Eine mit einer älteren Version erstellte Bibliothek erhält die in neueren Versionen mitgelieferten Stücke jeweils einmal; ein entferntes Stück wird nicht wieder hinzugefügt.
 
 Einrichtung und Audioberechnung laufen im Hintergrund; die Seite zeigt den Fortschritt an.
 
