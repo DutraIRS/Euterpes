@@ -342,10 +342,14 @@ def layout_score(
         dx = margin + indent
         system = _system(number, plan, lines, analysis, (dx, dy))
         if names:
+            named_staves = {staff for staff, _name, _width in names}
             braces = {
                 group.staves[0]: group.staves[-1]
                 for group in score.groups
-                if group.kind is GroupKind.BRACE and len(group.staves) >= 2
+                if group.kind is GroupKind.BRACE
+                and len(group.staves) >= 2
+                and group.staves[0] in named_staves
+                and not any(staff in named_staves for staff in group.staves[1:])
             }
             system = _named(system, names, dx - gap, braces)
         systems.append(system)

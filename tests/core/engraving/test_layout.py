@@ -104,6 +104,24 @@ def test_a_name_that_split_would_not_narrow_stays_on_one_line():
     assert name == "Horn F"
 
 
+def test_beethoven_names_are_centred_on_their_own_staves():
+    from euterpes.core.engraving.layout import NAME_LINE, NAME_SIZE, instrument_names
+
+    score = _score("beethoven-symphony-no-5-i-allegro-con-brio")
+    options = LayoutOptions(width=90)
+    system = layout_score(score, options).systems[0]
+    tops = dict(zip(system.staff_numbers, system.staff_tops, strict=True))
+    for number, name, _width in instrument_names(score, options):
+        lines = name.split("\n")
+        for index, line in enumerate(lines):
+            expected = tops[number] + 2.6 + NAME_LINE * (2 * index - len(lines) + 1)
+            assert any(
+                item.text == line and item.y == pytest.approx(expected)
+                for item in system.items
+                if isinstance(item, Text) and item.size == NAME_SIZE
+            ), (number, name, expected)
+
+
 def test_every_name_is_drawn_inside_the_column_it_was_given():
     """The names end before the staff starts, whatever their length (2026-12-01)."""
     score = _named_score("Violoncello e Contrabasso", "Flute")

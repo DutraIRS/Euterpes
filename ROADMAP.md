@@ -145,6 +145,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   yet: the same in the Android app, and a place for them on the Score tab.
 - [x] **Instrument names** always fit their column, measured at the size they are drawn, and a
   name of several words goes on two lines when that makes the column narrower.
+- [x] **Braced staff names:** separately named staves keep their own vertical alignment;
+  a single shared piano name stays centred between the staves.
 - [x] **LaTeX annotations on the desktop: optional, on request.** A block looks for its program in
   Options, then `pdflatex`/`xelatex` on the PATH, then a Tectonic kept in the program's data
   folder; with none, it offers to download Tectonic 0.17.0 (pinned address, SHA-256 checked), as

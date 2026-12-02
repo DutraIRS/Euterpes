@@ -17,3 +17,16 @@ def test_the_piano_name_stands_between_its_two_staves():
     name = next(i for i in system.items if isinstance(i, Text) and i.text == "Piano")
     upper, lower = system.staff_tops[0], system.staff_tops[1]
     assert upper + 2.6 < name.y < lower + 2.6
+
+
+def test_a_named_inner_staff_prevents_the_first_name_being_centred_over_the_group():
+    score = parse(
+        r"\new PianoStaff << "
+        r'\new Staff \with { instrumentName = "Upper" } { c1 } '
+        r'\new Staff \with { instrumentName = "Middle" } { c1 } '
+        r"\new Staff { c1 } >>"
+    ).score
+    system = layout_score(score, LayoutOptions(width=100)).systems[0]
+    names = {item.text: item for item in system.items if isinstance(item, Text)}
+    assert names["Upper"].y == system.staff_tops[0] + 2.6
+    assert names["Middle"].y == system.staff_tops[1] + 2.6
