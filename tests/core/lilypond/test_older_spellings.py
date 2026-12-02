@@ -18,7 +18,7 @@ def test_a_repeat_may_name_its_kind_in_quotes():
 
 
 def test_the_old_property_path_with_several_parts_is_skipped():
-    text = "{ c4 \override TextSpanner #'bound-details #'left #'text = \"poco rit. \" d e f }"
+    text = r"""{ c4 \override TextSpanner #'bound-details #'left #'text = "poco rit. " d e f }"""
     assert not _errors(text) and _count(text) == 4
 
 
@@ -35,3 +35,12 @@ def test_the_short_staccatissimo_after_a_direction():
 def test_shape_takes_its_offsets_and_the_kind_of_curve():
     text = r"{ \shape #'((0 . 1.5) (0 . 1)) Slur c4( d) e f }"
     assert not _errors(text) and _count(text) == 4
+
+
+def test_a_music_glyph_named_in_the_scheme_form_is_read_as_the_quoted_form_is():
+    r"""``\musicglyph #"scripts.ufermata"`` (Mutopia's Bach) is a fermata, not left unshown."""
+    for glyph in ('#"scripts.ufermata"', '"scripts.ufermata"'):
+        result = parse(rf"{{ c'1 \mark \markup {{ \musicglyph {glyph} }} d'1 }}")
+        first = next(e for v in result.score.staves[0].voices for e in v.events if e.notes)
+        assert first.articulations == ("fermata",), glyph
+        assert not result.diagnostics, glyph

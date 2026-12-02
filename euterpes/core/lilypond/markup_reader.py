@@ -219,6 +219,13 @@ class MarkupReader(TokenReader):
                 ):
                     answer = unquoted(self._take().text)
                     break
+                if (
+                    argument is not None
+                    and argument.kind is TokenKind.SCHEME
+                    and argument.text.startswith('#"')
+                    and argument.text.endswith('"')
+                ):
+                    answer = argument.text[2:-1]  # \musicglyph #"scripts.ufermata"
                 break
             return answer
         finally:

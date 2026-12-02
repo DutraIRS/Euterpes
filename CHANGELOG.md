@@ -57,6 +57,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A transposition that changes inside a part (the horns of Beethoven's Third Piano Concerto, from E flat
+  to C) sounds from where it is written, instead of the last one applying to the whole staff.
+- `\musicglyph #"scripts.ufermata"` in a mark is read as a fermata, as the quoted spelling is.
 - A PDF of a score of many staves (Beethoven's Fifth) is drawn smaller so each line fits its page
   and clears the page number, instead of running off the foot of the page.
 - Instrument names stand clear of the braces and brackets before the staves.
