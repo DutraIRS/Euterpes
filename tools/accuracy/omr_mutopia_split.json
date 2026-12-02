@@ -1,14 +1,21 @@
 {
   "train": [
     "03-gavotte",
+    "05MarchOfTheWoodenSoldiers",
     "09-menueti",
+    "16OldFrenchSong",
+    "KV331_1_1_tema",
     "LullabyBrahms-C",
+    "Mazurka-Op6-No1",
+    "Sa_Taille",
     "Scriabin_prelude_op11no1",
     "waltz-op39-15"
   ],
   "test": [
+    "BWV-510",
     "SchumannOp15No01",
     "SchumannOp15No07",
-    "brahms-vals3"
+    "brahms-vals3",
+    "chopin_nocturne_op9_n2"
   ]
 }
