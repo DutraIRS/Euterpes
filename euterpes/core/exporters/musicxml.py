@@ -18,7 +18,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import lcm
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
@@ -124,6 +124,7 @@ def write_musicxml(score: Score) -> str:
     Raises:
         ValueError: If a length cannot be written exactly, which a valid score never has.
     """
+    score = _bar_by_bar_rests(score)
     measures = _measures(score)
     divisions = _divisions(score, measures)
     root = Element("score-partwise", version="4.0")
@@ -222,6 +223,45 @@ class _Measure:
     right: Barline = Barline.NORMAL
     ending_start: str = ""
     ending_stop: str = ""
+
+
+def _bar_by_bar_rests(score: Score) -> Score:
+    """The score with each multi-bar rest (``R1*8``) or skip (``s1*8``) cut at its bar lines.
+
+    A long event stretches the measure it starts in, which would turn eight bars of rest into
+    one measure eight bars long and shift every bar line after it. Only an event that starts
+    and stops on bar lines is cut; the marks it carries stay with its first bar.
+    """
+    spread = False
+    next_id = max((event.id for event in score.events()), default=0) + 1
+    staves = []
+    for staff in score.staves:
+        voices = []
+        for voice in staff.voices:
+            events: list[Event] = []
+            for event in voice.events:
+                bars = [
+                    bar
+                    for bar in score.bars
+                    if event.kind in (EventKind.MEASURE_REST, EventKind.SKIP)
+                    and event.onset <= bar.start
+                    and bar.end <= event.end
+                ]
+                if len(bars) < 2 or bars[0].start != event.onset or bars[-1].end != event.end:
+                    events.append(event)
+                    continue
+                spread = True
+                events.append(replace(event, length=bars[0].end - bars[0].start))
+                for bar in bars[1:]:
+                    events.append(
+                        Event(
+                            next_id, event.kind, bar.start, bar.end - bar.start, event.duration
+                        )
+                    )
+                    next_id += 1
+            voices.append(replace(voice, events=tuple(events)))
+        staves.append(replace(staff, voices=tuple(voices)))
+    return replace(score, staves=tuple(staves)) if spread else score
 
 
 def _measures(score: Score) -> list[_Measure]:

@@ -355,3 +355,10 @@ def test_clef_and_key_objects_are_preserved_on_staff_changes():
     again = round_trip(changed)
     assert again.staves[0].clefs[0].clef is Clef.TREBLE_8VB
     assert again.staves[0].keys[0].key == Key(2, "major")
+
+
+def test_a_multi_bar_rest_comes_back_as_the_bars_it_fills():
+    original = parse(r"{ \time 2/4 c'2 R2*4 d'2 << { s2*2 } \\ { g'2 g' } >> }").score
+    again = round_trip(original)
+    assert [(b.start, b.length) for b in again.bars] == [(b.start, b.length) for b in original.bars]
+    assert len(again.bars) == 8
