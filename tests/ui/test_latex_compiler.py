@@ -36,5 +36,17 @@ def test_our_own_tectonic_is_used_last(monkeypatch, tmp_path):
 
 
 def test_nothing_is_offered_without_a_checksum(monkeypatch):
+    monkeypatch.setattr(latex.sys, "platform", "win32")
     monkeypatch.setattr(latex, "TECTONIC_SHA256", "")
+    assert not latex.can_offer()
+
+
+def test_tectonic_is_offered_on_windows_with_a_valid_checksum(monkeypatch):
+    monkeypatch.setattr(latex.sys, "platform", "win32")
+    assert len(bytes.fromhex(latex.TECTONIC_SHA256)) == 32
+    assert latex.can_offer()
+
+
+def test_tectonic_is_not_offered_on_other_platforms(monkeypatch):
+    monkeypatch.setattr(latex.sys, "platform", "linux")
     assert not latex.can_offer()

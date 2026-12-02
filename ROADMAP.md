@@ -149,10 +149,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   a single shared piano name stays centred between the staves.
 - [x] **LaTeX annotations on the desktop: optional, on request.** A block looks for its program in
   Options, then `pdflatex`/`xelatex` on the PATH, then a Tectonic kept in the program's data
-  folder; with none, it offers to download Tectonic 0.17.0 (pinned address, SHA-256 checked), as
-  soundfonts are. **Left to do:** put the SHA-256 of the pinned zip in
-  `euterpes/ui/latex_compiler.py` (`TECTONIC_SHA256`); until then the download is not offered and the
-  block says to install a LaTeX program. Android: no LaTeX blocks for now.
+  folder; with none, Windows offers to download Tectonic 0.17.0 (pinned address, SHA-256 checked),
+  as soundfonts are. Android: no LaTeX blocks for now.
 - [x] **More soundfonts to download, for fun:** a chiptune, a toy keyboard and a cartoon set,
   freely licensed, under *Just for fun* in Options (not offered by the installer). Still wanted: a
   second chiptune with drums and a Mario Paint-like set with a clear free licence (LibrePlumber

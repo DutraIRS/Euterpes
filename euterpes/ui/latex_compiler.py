@@ -25,8 +25,8 @@ TECTONIC_URL = (
     "https://github.com/tectonic-typesetting/tectonic/releases/download/"
     f"tectonic%40{TECTONIC_VERSION}/tectonic-{TECTONIC_VERSION}-x86_64-pc-windows-msvc.zip"
 )
-TECTONIC_SHA256 = ""
-"""The SHA-256 of that zip. Empty until it has been taken from the file: nothing is offered then."""
+TECTONIC_SHA256 = "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f"
+"""The SHA-256 of the Windows zip published with the pinned Tectonic release."""
 TECTONIC_MEGABYTES = 21
 TOOLS_FOLDER = "Tools"
 _EXECUTABLE = "tectonic.exe"
