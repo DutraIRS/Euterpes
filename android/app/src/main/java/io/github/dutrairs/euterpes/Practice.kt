@@ -17,8 +17,23 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.DataInputStream
 import java.io.File
 import kotlin.math.abs
+
+/** The number of tracks in a Standard MIDI File header. */
+internal fun midiTrackCount(file: File): Int {
+    val header = file.inputStream().use { input ->
+        val bytes = ByteArray(14)
+        DataInputStream(input).readFully(bytes)
+        bytes
+    }
+    check(
+        header.copyOfRange(0, 4).contentEquals("MThd".toByteArray()) &&
+            header.copyOfRange(4, 8).contentEquals(byteArrayOf(0, 0, 0, 6)),
+    ) { "Invalid MIDI header" }
+    return (header[10].toInt() and 0xff) shl 8 or (header[11].toInt() and 0xff)
+}
 
 /** A suggestion of what to practice next, with the bars to loop and the staff, if it names any. */
 class Advice(val text: String, val firstBar: Int?, val lastBar: Int?, val staff: Int?)
@@ -501,8 +516,17 @@ class PracticeRun(
                 Core.call("write_midi_file", file.absolutePath, tempo, state.metronomeOn, state.countIn, silent),
             )
             // A run whose heard parts hold nothing (one staff, practiced) may make no file
-            // the player takes: it then runs in silence.
-            withContext(Dispatchers.IO) { runCatching { sound.load(file) }.onFailure { sound.release() } }
+            // the player takes: it then runs in silence.  Test that intended shape instead of
+            // hiding a corrupt file or MediaPlayer failure.
+            val loaded = withContext(Dispatchers.IO) {
+                if (midiTrackCount(file) == 1) {
+                    sound.release()
+                    true
+                } else {
+                    sound.load(file)
+                }
+            }
+            if (!loaded) return@guarded false
             lead = made.getDouble("lead").toFloat()
             true
         } ?: false
@@ -520,6 +544,7 @@ class PracticeRun(
             apply(JSONObject(json))
             keepTake()
         }
+
     }
 
     /** The Practice page is left: stop the run and take its marks off the score. */

@@ -1385,7 +1385,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val made = JSONObject(
                 Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn),
             )
-            withContext(Dispatchers.IO) { player.load(file) }
+            if (!withContext(Dispatchers.IO) { player.load(file) }) return@guarded
             lead = made.getDouble("lead").toFloat()
             val rows = made.getJSONArray("clicks")
             scoreClicks = (0 until rows.length()).map {
