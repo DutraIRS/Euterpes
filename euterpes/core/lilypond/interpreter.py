@@ -212,6 +212,7 @@ class _Staff:
         self.remove_first = False
         self.instrument = ""
         self.sounding = 0
+        self.sounding_changes: dict[Fraction, int] = {}
         self.program: int | None = None
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
@@ -296,6 +297,7 @@ class _Staff:
             remove_first=self.remove_first,
             instrument=self.instrument,
             sounding=self.sounding,
+            sounding_changes=tuple(sorted(self.sounding_changes.items())),
             program=self.program,
             voices=tuple(
                 self._displaced(voice) for context in self.voices for voice in context.build()
@@ -609,7 +611,11 @@ class _Interpreter:
     def _transposition(
         self, node: TranspositionNode, where: _Where, position: Fraction
     ) -> Fraction:
-        self._staff_for(where).sounding = _absolute(node.pitch).midi - MIDDLE_C_MIDI
+        staff = self._staff_for(where)
+        semitones = _absolute(node.pitch).midi - MIDDLE_C_MIDI
+        if position == 0:
+            staff.sounding = semitones
+        staff.sounding_changes[position] = semitones
         return position
 
     def _clef(self, node: ClefNode, where: _Where, position: Fraction) -> Fraction:

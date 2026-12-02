@@ -131,8 +131,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   so it has to be typeset by hand from the public-domain score.
 - **Writing a score as LilyPond text** (the importers' writer) loses hairpins on spacer voices
   that begin late in a staff and moves clef changes made during rests to the next note.
-- A transposition that changes inside a part (horns in E flat, then in C) is kept as one per
-  staff.
 - A tremolo over a run of notes, as against two.
 - LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.

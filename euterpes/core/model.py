@@ -428,6 +428,9 @@ class Staff:
     sounding: int = 0
     """Semitones from a written note to the note that sounds (``\\transposition``): -2 for a
     clarinet in B flat. Playback sounds it; the staff shows what is written."""
+    sounding_changes: tuple[tuple[Fraction, int], ...] = ()
+    r"""Where ``	ransposition`` changes later in the staff (horns going from E flat to C), as
+    (written position, semitones from a written note to the note that sounds), in order."""
     program: int | None = None
     """The General MIDI sound the source asks for (``midiInstrument``), numbered from 0; None
     when it asks for none, and the chosen sound plays."""
@@ -445,6 +448,15 @@ class Staff:
     def key_at(self, position: Fraction) -> Key:
         """The key in effect at a written position."""
         return change_at(self.keys, position).key
+
+    def sounding_at(self, position: Fraction) -> int:
+        """Semitones from a written note to the note that sounds, at a written position."""
+        found = self.sounding
+        for at, semitones in self.sounding_changes:
+            if at > position:
+                break
+            found = semitones
+        return found
 
 
 @dataclass(frozen=True, slots=True)

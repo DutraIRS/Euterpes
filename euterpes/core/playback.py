@@ -223,7 +223,7 @@ def _staff_notes(
                     yield PlayedNote(
                         begin,
                         stop,
-                        pitch + staff.sounding,
+                        pitch + staff.sounding_at(sound.event.onset),
                         velocity,
                         staff.number,
                         voice.number,
