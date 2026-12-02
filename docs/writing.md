@@ -109,20 +109,21 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
-| Ornaments | trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. |
+| Ornaments | trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. A turn written with accidentals is drawn with them. |
+| Trill line | **tr~** takes a first note and a last one (click the first, then the last): *tr* over the first and a wavy line to the last. |
 | Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark |
 | Octave | 8va and 8vb: click the first note, then the last. The notes sound as before and are printed an octave away; the same again over the same notes takes the sign off. |
 | Dynamics | ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as *cresc.* and *dim.* with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
-| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. |
+| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. The pedal line tool draws the pedal as a line from the first note you click to the last. |
 | Two-note tremolo | **a~b** takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, `\repeat tremolo`; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn. |
 | Second voice | **2nd** puts the bar of the note you click into two voices: the bar stays as it was, and a second voice, with stems down, holds a rest that you click to write notes into it. |
 | Triplets and grace notes | **Triplet** splits a note into a triplet of the same length. The two grace note tools write one before a note, a step above it. |
 | Fingering | numbers 0 to 5 above a note, set from the Marks tab's Fingering group on the clicked note; exchanged through MusicXML |
 | Glissando | a line from a note to the next, played as a slide through the semitones between; set from the Marks tab |
-| Tremolo | strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is still shown written out. |
+| Tremolo | strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is the two-note tremolo above. |
 | Caesura and breath | a caesura is drawn through the top line and heard as a beat of silence; a breath mark is heard as a short lift before the next note. Both are on the Marks tab. |
 | Bar lines | double and final bar lines, written at the end of the clicked note's bar |
 | Clefs | treble, tenor, bass, alto |
@@ -176,6 +177,8 @@ Drag a clef or metre from the palette onto a note to put `\clef` or `\time` befo
 ## Playing as you write
 
 Play (**Ctrl+Space**) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.
+
+The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of every line, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.
 
 ## The pages of the partiture
 

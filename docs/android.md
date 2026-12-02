@@ -146,7 +146,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 Not yet on Android: editing titles on the staff, extracting parts, naming, ordering and
 removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
 exporting a recording as video; the desktop's soundfonts (playback uses Android's General
-MIDI synthesiser, and the tuner's tone is the plain one), MP3, import on the Write page and of
+MIDI synthesiser, and the tuner's tone is the plain one), import on the Write page and of
 scans and recordings, translations, and a phone on its side laid out for landscape.
 
 ## Building

@@ -23,6 +23,8 @@ A window shows how far the reading is. **Continue in the background** moves it t
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
 
+A PDF with a page that Audiveris stops on, or one it cannot use, is read a page at a time: a page that fails is drawn again at another size, and the pages that were read are joined, so one bad page no longer loses the piece. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.
+
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 
 ### Recordings (experimental)

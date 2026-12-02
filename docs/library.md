@@ -18,7 +18,9 @@ A fresh library is filled with ten pieces to try, sorted into folders by era, th
 - Chopin, *Nocturne op. 9 no. 2*
 - Debussy, *Clair de lune*
 - Rachmaninoff, *Prelude op. 3 no. 2*
-- Beethoven, *Symphony no. 5, I. Allegro con brio*, the opening, and Rachmaninoff, *Piano Concerto no. 2, I. Moderato*, the opening: full scores of twelve and seventeen staves, with transposing instruments, to try layout and playback on an orchestra. They were read from printed scores by the PDF import and tidied by hand, so a note here and there may differ from the page; the scan of each stands beside it.
+- Beethoven, *Symphony no. 5, I. Allegro con brio*, and *Piano Concerto no. 3, I. Allegro con brio*: whole first movements, full scores of twelve and seventeen staves, with transposing instruments and a sound for each, to try layout and playback on an orchestra. They are typeset from the Mutopia Project's LilyPond sources, which Euterpes opens as they are written.
+
+A library made by an older version is given the pieces that newer versions ship, once each; a piece you remove is not added again.
 
 Setting up and rendering the audio happen in the background, and the page says so while they do.
 
