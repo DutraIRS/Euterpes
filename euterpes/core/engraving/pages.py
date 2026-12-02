@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from euterpes.core.engraving.layout import Layout, System
 
 
@@ -19,6 +21,8 @@ def page_breaks(
         if pages[-1] and system.bottom - top > page_height:
             pages.append([])
             top = system.top - 1.0
+        if len(pages) > 1 and system.later_page_items is not None:
+            system = replace(system, items=system.later_page_items)
         pages[-1].append(system)
     return pages
 

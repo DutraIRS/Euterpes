@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
-from euterpes import APP_NAME, __version__
+from euterpes import APP_NAME, __version__, i18n, settings
 from euterpes.adapters.lilypond import LilyPondAdapter
 from euterpes.core.lilypond.header_edits import TITLE_FIELDS, set_titles
 from euterpes.core.pitch import Key
@@ -87,6 +87,8 @@ class Dialogs(QObject):
         )
         self._follow(dialog)
         dialog.exec()
+        if self._offer_new_language():
+            return  # the program starts again: nothing of this one is kept
         window.apply_preferences()
         lilypond.refresh()
         parts.tuner.refresh_sounds()  # a soundfont added, switched or removed
@@ -96,6 +98,28 @@ class Dialogs(QObject):
             downloads.ended.connect(dialog.deleteLater)
         else:
             dialog.deleteLater()
+
+    def _offer_new_language(self) -> bool:
+        """Offer to start again if the language chosen is not the one in use.
+
+        Every word of the interface is set when its window is made, so a language is used from the
+        next start. Returns whether the program is now starting again.
+        """
+        from PySide6.QtCore import QLocale
+
+        chosen = i18n.resolve(settings.get(settings.UI_LANGUAGE), QLocale.system().name())
+        if chosen == i18n.language():
+            return False
+        restart = QMessageBox.StandardButton.Yes
+        answer = QMessageBox.question(
+            self._window,
+            APP_NAME,
+            _("The new language is used from the next start. Start Euterpes again now?"),
+            restart | QMessageBox.StandardButton.No,
+        )
+        if answer == restart:
+            self._window.restart()
+        return self._window.restarting
 
     def _follow(self, dialog: OptionsDialog) -> None:
         """Show at once what is chosen in the options."""
@@ -109,9 +133,11 @@ class Dialogs(QObject):
         dialog.paper_height.valueChanged.connect(display.page_size_changed)
         dialog.landscape.toggled.connect(display.page_size_changed)
         dialog.spacing_changed.connect(display.spacing_changed)
+        dialog.page_dress_changed.connect(parts.view.refresh_page_dress)
         dialog.cursor_changed.connect(display.apply_cursor_style)
         dialog.note_colours_changed.connect(display.apply_reading_aids)
         dialog.note_names_changed.connect(display.note_names_changed)
+        dialog.note_names_changed.connect(parts.palette.refresh_icons)  # the Key group's tonics
         dialog.effects_changed.connect(parts.practice.refresh_display)
         dialog.effects_changed.connect(display.apply_effect_palette)
         dialog.library_requested.connect(parts.library.choose_location)

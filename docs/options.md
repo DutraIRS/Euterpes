@@ -18,6 +18,9 @@
 
 - **Theme of the score**: the paper and ink colours of the score, apart from the program's theme.
 - **Paper**, sideways or not, or a **custom** size; **page margins**; the **space between lines of music**, **between staves**, **between title and subtitle** and **above the composer**. The page view and a PDF export follow them.
+- **Printed score size** changes the physical size of the music on paper and in PDF, independently of screen zoom. 100% uses the automatic size; a larger percentage can require more pages. A system too tall for the chosen sheet is reduced to fit.
+- **Page numbers, header and footer**: where the page number stands (top right, top or bottom centre, bottom right, or none), the number of the first page and whether that page has one, a **header** for the pages after the first and a **footer** for every page. In the header and footer, `{title}`, `{composer}` and `{page}` stand for the score's title, composer and the page's number.
+- **Abbreviate instrument names after the first page**, off initially: use a staff's quoted `shortInstrumentName` from its `\with` block or an initial `\set Staff.shortInstrumentName` on later physical pages, in page view and PDF. Every system on the first page keeps the full `instrumentName`; a staff without a short name keeps its full name.
 - **Show the score as** one long scroll, pages one at a time, or one line with the music moving past the cursor.
 - **Space the notes by time**, so the cursor moves at one speed.
 - **Colour the notes to read them**: *Colour sharps and flats* paints every altered note — its head, sign, stem, flag, dots and its own stretch of a beam — in the sharps' or flats' colour; *Colour every note by its name* paints every C, D and so on in a colour of its own. A note in a chord keeps its colour to its own head unless every note of the chord shares it. Each colour can be changed with a swatch.

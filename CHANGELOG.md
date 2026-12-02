@@ -6,6 +6,95 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
+### Added
+
+- **Two pages and horizontal pages**, under *Page x of y* in the View tab's Pages group: two
+  sheets side by side, as a book's spread (the arrows turn both at once), and the sheets turned
+  sideways, to landscape. They combine, and the choice is kept. On the desktop and on Android.
+- **Page numbers, a header and a footer**, in Options (View): where the number stands (or none),
+  the number of the first page, whether the first page has one, a header from the second page on
+  and a footer on every page, where `{title}`, `{composer}` and `{page}` stand for the score's own
+  words. They show on the screen's sheets and in the PDF. Page numbers now show on the screen too,
+  and a PDF numbers its pages in the margin.
+- **LaTeX text blocks find their program**: the one named in Options (General ▸ LaTeX), then
+  `pdflatex` or `xelatex` on the PATH, then a small engine (Tectonic) the program can download
+  when you ask, as soundfonts are; nothing is downloaded otherwise.
+- Freehand scribbles and moving them switch from View to Edit, and Undo and Redo take them back
+  and do them again, in order with the edits of the text.
+- The name of a piano (two braced staves) stands in the middle of its two staves.
+- While the sound is prepared before playing, the mouse shows the wait cursor.
+- **Playful soundfonts to download**, under *Just for fun* in Options (not in the installer): an
+  8-bit chiptune one, a toy keyboard and a cartoon set, all freely licensed.
+- Page margins: the instrument names of a score stand inside the sheet's left margin, where they
+  used to hang over its edge (and were cut off) while the lines stopped short on the right.
+- **Printed score size**, in Options (Score view): how large the music is on paper and in the
+  PDF, as a percentage of the automatic size, apart from the zoom of the screen. A larger size
+  can need more pages; a line of music too tall for the sheet is made smaller to fit.
+- **On Android**: page numbers, a running header and footer, the printed score size and the
+  abbreviated names, in Options and on the Write page's Score tab; a PDF takes the size of the
+  paper chosen, no longer always A4.
+- **Abbreviate instrument names after the first page**, in Options (Score view), off at first:
+  the pages after the first name each staff by its short name (`shortInstrumentName`), as
+  printed orchestral scores do.
+
+### Changed
+
+- **The Snap Store gets the stable release**: the snap is built at stable grade and published to
+  the `stable` channel, no longer `beta`. The README, the website, the FAQ and the package
+  metadata no longer call Euterpes beta software.
+
+### Fixed
+
+- A cadenza (`\cadenzaOn` … `\cadenzaOff`) with a spacer after it, as in the library's Beethoven
+  symphony, drew an empty bar after it in every staff. LilyPond puts no bar line there until a
+  whole bar has gone by, so the spacer belongs to the cadenza's bar; Euterpes now does the same
+  (unless the score asks for a bar line with `\bar`).
+- Large scores engrave much faster (the symphony's pages 5.4 s to 3.8 s and its follow view
+  66 s to 9 s on the desktop; the concerto's pages 36 s to 8 s); Mutopia's two-line copyright
+  block shows as two lines in the footer.
+- The strict type check now runs in CI and covers the LilyPond parser too.
+- **Large orchestral scores print on about as many pages as LilyPond's**, not twice as many: a
+  score of twelve staves or more is drawn with smaller staves, and a line of music too tall for
+  the sheet is made smaller to fit, in place of running off it. The library's Beethoven symphony
+  takes 52 A4 pages (LilyPond's 49) and the concerto 103 (LilyPond's 102).
+- Slurs and ties bend round the accidentals and turns under them, tempo words and their dashed
+  lines move clear of slurs, and lines of music stand a little closer together.
+- Android: switching back to a view of a large score is immediate (each view is kept), the
+  score is laid out while its sound is prepared, and a follow or scroll view draws only what is
+  on screen. Opening new text no longer keeps the previous library piece's Save target, which
+  could have saved the new score over it.
+- Android: *Orpheus' Journey* speaks the phone's language (it was English in every language),
+  and shows "·", "−" and "⋮" where it showed "Â·", "â" and "â‹®". A drop-down list keeps its
+  width whichever item is chosen, so the Metronome's controls no longer jump to another line
+  when its view changes. Italian: "Pendolo", not "Pendulo".
+- Notes hidden with `\hideNotes` are no longer drawn, nor the slurs and beams that reach them; a
+  slur around them is kept whole.
+- Brackets end in curved hooks, and a brace inside a bracket stands to its left without touching
+  it or the instrument names.
+
+- The window can be snapped to half of a small screen on Windows: its smallest width was 784
+  pixels, wider than half of a 1280-pixel screen; now 588. The ribbon's tabs scroll under
+  arrows when there is no room, and the bar at the bottom drops its *Tempo* caption, its
+  *Constant speed* box (still in Options) and the metronome's name, in that order.
+- Choosing another language in Options offers to start Euterpes again, which uses it; the
+  choice used to be kept and seemed to do nothing until the next start.
+- The Key group of the ribbon names its keys in solfège when Options says so (Sol, Si♭, in the
+  buttons, their tips and the *Another key…* list).
+- Piano and forte sound closer together: the gap between *pp* and *ff* was 21 dB with a
+  soundfont and 16 dB with the built-in sound; it is now 15 and 12.
+- An instrument keeps its sound when a score goes through MusicXML or MIDI: a violin part saved
+  and opened again played as the piano, because neither format carried the sound. MusicXML now
+  has it (`midi-program`) and MIDI's program changes are read; a part named for an instrument
+  (*Violino I.*, *Flauti*, *Corni in Es.*, *Basso.*) in a MusicXML file or a scan plays that
+  instrument.
+- Importing a scanned PDF: music in triplets with the sign only on the first bar (the nine
+  eighths of each bar of *Jesu, Joy of Man's Desiring*) lost the last three notes of every bar,
+  because Audiveris leaves them out of its MusicXML; they are put back from the sheet it saves
+  and the bar's notes are made triplets. A tempo mark such as "♩ = 120", which the engine reads
+  as the word "J 120", is a tempo, and one above the first bar plays from the start.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

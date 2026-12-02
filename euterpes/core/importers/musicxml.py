@@ -19,8 +19,10 @@ from xml.etree import ElementTree
 
 from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
+from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.fit import Grid, fitted, grid
 from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -126,7 +128,9 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
         raise MusicXmlError("timewise MusicXML is not supported; save it as partwise")
     if root.tag != "score-partwise":
         raise MusicXmlError("this is not a MusicXML score")
-    reader = _Reader(_part_names(root), grid(root.findall("part")) if fit_bars else None)
+    reader = _Reader(
+        _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
+    )
     for part in root.findall("part"):
         reader.read_part(part)
     return reader.score(_header(root))
@@ -221,6 +225,23 @@ def _part_names(root: ElementTree.Element) -> dict[str, tuple[str, bool]]:
         if text and not _NUMBERED.fullmatch(text):
             names[entry.get("id", "")] = (text, element.get("print-object") != "no")
     return names
+
+
+def _part_sounds(root: ElementTree.Element) -> dict[str, int]:
+    """The General MIDI sound of each part by its id: the file's, else the one its name suggests.
+
+    A part called ``Violino I.`` is the violin.
+    """
+    sounds = {}
+    for entry in root.findall("part-list/score-part"):
+        declared = entry.findtext("midi-instrument/midi-program")
+        name = (entry.findtext("part-name") or "").strip()
+        program = int(declared) - 1 if declared and declared.strip().isdigit() else None
+        if program is None and not _NUMBERED.fullmatch(name):
+            program = program_for_name(name)
+        if program is not None and 0 <= program < 128:
+            sounds[entry.get("id", "")] = program
+    return sounds
 
 
 OTHER_PEDALS = frozenset({"sostenuto down", "sostenuto up", "una corda", "tre corde"})
@@ -359,9 +380,14 @@ class _Reader:
     """Reads every part into events per staff and voice, and the global changes."""
 
     def __init__(
-        self, part_names: dict[str, tuple[str, bool]] | None = None, held: Grid | None = None
+        self,
+        part_names: dict[str, tuple[str, bool]] | None = None,
+        held: Grid | None = None,
+        sounds: dict[str, int] | None = None,
     ) -> None:
         self._part_names = part_names or {}
+        self._sounds = sounds or {}
+        """The General MIDI sound each part asks for, by its id."""
         self._grid = held
         """The bars every part is held to, or None when each bar is as long as it reads."""
         self._events: dict[tuple[int, int, str], list[Event]] = {}
@@ -668,6 +694,9 @@ class _Reader:
             unit = _TYPES.get(metronome.findtext("beat-unit") or "quarter", 2)
             beat = Duration(unit, 1 if metronome.find("beat-unit-dot") is not None else 0).length
             self._tempo(position, _first_number(metronome.findtext("per-minute")), beat, tempo_word)
+        elif self._grid is not None and (written := metronome_words(word)) is not None:
+            # A scan: its engine reads a drawn "♩ = 120" as the letters of a word.
+            self._tempo(position, written.per_minute, written.beat, written.words)
         elif sound is not None and sound.get("tempo") and position not in self._tempos:
             speed = _first_number(sound.get("tempo"))
             self._tempo(position, speed, Fraction(1, 4), tempo_word)
@@ -844,6 +873,7 @@ class _Reader:
             voices=voices,
             clefs=tuple(ClefChange(at, clef) for at, clef in sorted(clefs.items())),
             keys=tuple(KeyChange(at, key) for at, key in sorted(keys.items())),
+            program=self._sounds.get(self._names[part]),
             name="" if printed else name,
             instrument=name if printed else "",
         )

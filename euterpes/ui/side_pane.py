@@ -30,12 +30,14 @@ class Panel:
         width_key: The setting that keeps its width.
         words: What the folding tab says: to hide it, to show it, and a tooltip for each,
             or None to use the words.
+        minimum: The least useful width, instead of the widget's size hint.
     """
 
     widget: QWidget
     open_key: str
     width_key: str
     words: tuple[str, str, str | None, str | None]
+    minimum: int = 0
 
 
 class SidePane(QObject):
@@ -66,7 +68,7 @@ class SidePane(QObject):
         self.tab = CollapseButton(self.sash)
         self._panels: dict[str, Panel] = {}
         self._current = ""
-        self.splitter.splitterMoved.connect(lambda _pos, _index: self.resized(self._width()))
+        self.splitter.splitterMoved.connect(lambda _pos, _index: self._moving(self._width()))
         self.sash.drag_finished.connect(self.resized)
         self.tab.clicked.connect(self.toggle)
 
@@ -102,19 +104,20 @@ class SidePane(QObject):
         """Fold the panel in use away, or bring it back."""
         self.set_open(self._current, not self.is_open())
 
-    def floor(self) -> int:
-        """The least width of the pane: that of the widest of its panels."""
-        return max(
-            max(p.widget.minimumSizeHint().width(), p.widget.minimumWidth())
-            for p in self._panels.values()
-        )
+    def floor(self, name: str = "") -> int:
+        """The least useful width of the pane among the panels it holds."""
+        if name or self._current:
+            panel = self._panels[name or self._current]
+            return panel.minimum or max(
+                panel.widget.minimumSizeHint().width(), panel.widget.minimumWidth()
+            )
+        return max(self.floor(panel) for panel in self._panels)
 
     def narrow(self) -> None:
         """Start every panel at the least width."""
-        floor = self.floor()
-        self.left.setMinimumWidth(floor)
-        for panel in self._panels.values():
-            settings.put(panel.width_key, floor)
+        for name, panel in self._panels.items():
+            settings.put(panel.width_key, self.floor(name))
+        self.left.setMinimumWidth(self.floor())
 
     def sync(self) -> None:
         """Show the panel in use at the width it was left at, or fold the pane."""
@@ -141,6 +144,11 @@ class SidePane(QObject):
         if width == 0 and self.is_open():
             self.set_open(self._current, False)
         elif width >= self.floor():
+            settings.put(self._panels[self._current].width_key, width)
+
+    def _moving(self, width: int) -> None:
+        """Remember useful widths while dragging; only a finished drag may fold the pane."""
+        if width >= self.floor():
             settings.put(self._panels[self._current].width_key, width)
 
     def _width(self) -> int:

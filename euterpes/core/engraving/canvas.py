@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -11,7 +12,7 @@ from euterpes.core.engraving.analysis import Analysis, Placed
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.planning import Plan
 from euterpes.core.engraving.primitives import Glyph, Line, Polygon, Primitive, Text
-from euterpes.core.model import Event, Staff
+from euterpes.core.model import Event, EventKind, Staff
 
 TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
@@ -64,6 +65,12 @@ class Drawn:
     stops: list[tuple[Fraction, float]] = field(default_factory=list)
     fingered: dict[int, float] = field(default_factory=dict)
     """The top of the fingerings over an event, which a slur above it must clear."""
+    word_lines: dict[int, tuple[int, ...]] = field(default_factory=dict)
+    """Indices of the dashes and hooks attached to each text item's index."""
+
+
+INK_COLUMN = 8.0
+"""The width of the columns ink is sorted into to find what is near a place, in staff spaces."""
 
 
 def ink_box(item: Primitive) -> tuple[float, float, float, float] | None:
@@ -129,9 +136,22 @@ class Canvas:
         self.drawn = Drawn(
             staff_tops=list(tops.values()), staff_numbers=[staff.number for staff in shown]
         )
+        self._inks: list[tuple[float, float, float, float]] = []
+        """The bounds of the ink drawn, in the order of :attr:`drawn`'s items (those with ink)."""
+        self._columns: dict[int, list[int]] = {}
+        """The ink by the columns of the line it reaches into: indexes into ``_inks``."""
+        self._indexed = 0
+        """How many of the drawn items are in ``_inks``."""
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
         self._placed: list[Placed] | None = None
         self._by_staff: dict[int, list[Placed]] | None = None
+        self._notes_by_staff: (
+            dict[
+                int,
+                list[tuple[object, tuple[Event, ...], tuple[Fraction, ...], tuple[Fraction, ...]]],
+            ]
+            | None
+        ) = None
         """Words placed so far in this line, by staff and side: (left, right, line)."""
 
     def add(self, item: Primitive) -> None:
@@ -147,8 +167,8 @@ class Canvas:
         if self._placed is None:
             self._placed = [
                 item
-                for item in self.analysis.placed
-                if self.start <= item.event.onset < self.end and item.staff.number in self.tops
+                for staff in self.drawn.staff_numbers
+                for item in self.analysis.events_between(staff, self.start, self.end)
             ]
         return self._placed
 
@@ -159,6 +179,38 @@ class Canvas:
             for item in self.placed():
                 self._by_staff.setdefault(item.staff.number, []).append(item)
         return self._by_staff.get(staff, [])
+
+    def notes_during(
+        self, staff: int, voice: object, start: Fraction, end: Fraction
+    ) -> list[Event]:
+        """Notes in other voices overlapping an interval, found with per-voice time ranges."""
+        if self._notes_by_staff is None:
+            grouped: dict[tuple[int, int], list[Placed]] = {}
+            voices: dict[int, object] = {}
+            for placed in self.placed():
+                if placed.event.kind is EventKind.NOTE and not placed.event.grace:
+                    key = (placed.staff.number, id(placed.voice))
+                    grouped.setdefault(key, []).append(placed)
+                    voices[id(placed.voice)] = placed.voice
+            self._notes_by_staff = {}
+            for (staff_number, voice_id), members in grouped.items():
+                events = tuple(item.event for item in members)
+                self._notes_by_staff.setdefault(staff_number, []).append(
+                    (
+                        voices[voice_id],
+                        events,
+                        tuple(event.onset for event in events),
+                        tuple(event.onset + event.length for event in events),
+                    )
+                )
+        found: list[Event] = []
+        for own, events, onsets, ends in self._notes_by_staff.get(staff, ()):
+            if own is voice:
+                continue
+            first = bisect_right(ends, start)
+            last = bisect_left(onsets, end)
+            found.extend(events[first:last])
+        return found
 
     def record(self, event: Event, box: Box, note: int | None) -> None:
         """Remember where an event is, for the mouse."""
@@ -174,15 +226,32 @@ class Canvas:
 
     def ink_hits(self, left: float, right: float, top: float, bottom: float) -> int:
         """How many things drawn so far between two x reach between two y."""
+        self._index_ink()
+        near: set[int] = set()
+        for column in range(int(left // INK_COLUMN), int(right // INK_COLUMN) + 1):
+            near.update(self._columns.get(column, ()))
         hits = 0
-        for item in self.drawn.items:
-            box = ink_box(item)
-            if box is None:
-                continue
-            x1, x2, y1, y2 = box
+        for index in near:
+            x1, x2, y1, y2 = self._inks[index]
             if x2 > left and x1 < right and y2 > top and y1 < bottom:
                 hits += 1
         return hits
+
+    def _index_ink(self) -> None:
+        """Sort what was drawn since the last time into columns.
+
+        A question about the ink at one place then looks only at what is near it, not at the
+        whole line drawn so far.
+        """
+        items = self.drawn.items
+        for number in range(self._indexed, len(items)):
+            box = ink_box(items[number])
+            if box is None:
+                continue
+            self._inks.append(box)
+            for column in range(int(box[0] // INK_COLUMN), int(box[1] // INK_COLUMN) + 1):
+                self._columns.setdefault(column, []).append(len(self._inks) - 1)
+        self._indexed = len(items)
 
     def clear_upwards(
         self, left: float, right: float, rise: float, drop: float, baseline: float

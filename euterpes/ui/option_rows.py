@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QLabel,
     QLayout,
+    QLineEdit,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -139,6 +140,17 @@ class Choice(Option):
             box.addItem(words, value)
         box.setCurrentIndex(max(box.findData(settings.get(self.key)), 0))
         box.currentIndexChanged.connect(lambda: self.keep(dialog, str(box.currentData())))
+        return box
+
+
+@dataclass(frozen=True, kw_only=True)
+class Line(Option):
+    """A line of text."""
+
+    @override
+    def make(self, dialog: Any) -> QLineEdit:
+        box = QLineEdit(str(settings.get(self.key)))
+        box.textChanged.connect(lambda text: self.keep(dialog, text))
         return box
 
 

@@ -14,6 +14,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 
 from euterpes.core.bars import build_bars
+from euterpes.core.general_midi import program_for_name
 from euterpes.core.importers.notate import pieces
 from euterpes.core.model import (
     Clef,
@@ -119,6 +120,8 @@ class MidiFile:
     track_names: dict[int, str] = field(default_factory=dict)
     lyrics: list[tuple[int, int, str]] = field(default_factory=list)
     """Each lyric event as its track, its tick and its text."""
+    programs: dict[tuple[int, int], int] = field(default_factory=dict)
+    """The first sound (General MIDI program, from 0) each track sets on each channel."""
     tempos: dict[int, float] = field(default_factory=dict)
     """The tempo from each tick that sets one; ``tempo`` is the first the file names."""
     times: dict[int, TimeSignature] = field(default_factory=dict)
@@ -214,6 +217,8 @@ class _Track:
         kind, channel = status & 0xF0, status & 0x0F
         first = self._byte()
         second = self._byte() if kind not in (0xC0, 0xD0) else 0
+        if kind == 0xC0:
+            self._into.programs.setdefault((self._number, channel), first)
         if kind == 0x90 and second > 0:
             self._held.setdefault((channel, first), []).append((self._tick, second))
         elif kind == 0x80 or (kind == 0x90 and second == 0):
@@ -286,6 +291,7 @@ def notate(midi: MidiFile, grid: Fraction = GRID) -> Score:
             (ClefChange(Fraction(0), _clef(hand)),),
             keys,
             instrument=_track_name(hand, hands, midi),
+            program=_sound_of(hand, midi),
         )
         for number, (hand, chords) in enumerate(hands)
     )
@@ -319,6 +325,19 @@ def _changes[T](
         if not changes or changes[-1][1] != value:
             changes.append((at, value))
     return changes
+
+
+def _sound_of(hand: list[RawNote], midi: MidiFile) -> int | None:
+    """The sound a staff plays: the program its track set for its channel, else its name's.
+
+    A piano, the sound that plays when none is asked for, is none.
+    """
+    if not hand:
+        return None
+    program = midi.programs.get((hand[0].track, hand[0].channel))
+    if program is None:
+        program = program_for_name(midi.track_names.get(hand[0].track, ""))
+    return program or None  # 0, the piano, is the sound that plays when none is asked for
 
 
 def _track_name(

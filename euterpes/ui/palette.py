@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 from euterpes.core.symbols import GROUPS, KEYS, Symbol, SymbolGroup
 from euterpes.i18n import _
 from euterpes.ui import icons, theme
+from euterpes.ui import names as note_names
 from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_view import SYMBOL_MIME
 from euterpes.ui.symbol_picker import SYMBOL_SETS, SymbolPicker, TextMarkDialog
@@ -65,6 +66,26 @@ BAR_AND_MOVE = ("move", "bar one", "bar all")
 
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
+
+_KEY_LETTER = re.compile(r"(?<![A-Za-z])[A-G](?![A-Za-z])")
+"""A note letter standing alone in a key's tip: the C of "C major or A minor"."""
+
+
+def _is_key(symbol: Symbol) -> bool:
+    return symbol.command.startswith("key ") and symbol.command != "key other"
+
+
+def symbol_glyph(symbol: Symbol) -> str:
+    """What a symbol shows: a key's tonic in the naming system Options chose, else its glyph."""
+    return note_names.display(symbol.glyph) if _is_key(symbol) else symbol.glyph
+
+
+def symbol_tip(symbol: Symbol) -> str:
+    """A symbol's name for its tooltip, a key's notes in the chosen naming system."""
+    tip = _(symbol.tip)
+    if not _is_key(symbol):
+        return tip
+    return _KEY_LETTER.sub(lambda letter: note_names.display(letter.group()), tip)
 
 
 def symbol_pixmap(
@@ -84,23 +105,24 @@ def symbol_pixmap(
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(colour if colour is not None else theme.current().q("text"))
     font = QFont(music_font)
-    if "/" in symbol.glyph:
-        top, bottom = (_TIME_DIGITS[d] for d in symbol.glyph.split("/"))
+    glyph = symbol_glyph(symbol)
+    if "/" in glyph:
+        top, bottom = (_TIME_DIGITS[d] for d in glyph.split("/"))
         font.setPixelSize(round(pixels * 0.62))
         painter.setFont(font)
         _centred(painter, top, QRectF(0, 0, pixels, pixels / 2))
         _centred(painter, bottom, QRectF(0, pixels / 2, pixels, pixels / 2))
     else:
-        if symbol.glyph.isascii() or not all(
-            QFontMetricsF(font).inFontUcs4(ord(char)) for char in symbol.glyph if not char.isspace()
+        if glyph.isascii() or not all(
+            QFontMetricsF(font).inFontUcs4(ord(char)) for char in glyph if not char.isspace()
         ):
             # Words such as "Fine", and what the music font has not, as emoji: the interface's.
-            italic = symbol.glyph.isascii()
+            italic = glyph.isascii()
             font = QFont(painter.font())
             font.setItalic(italic)
         font.setPixelSize(round(pixels * font_scale))
         painter.setFont(font)
-        _centred(painter, symbol.glyph, QRectF(0, 0, pixels, pixels))
+        _centred(painter, glyph, QRectF(0, 0, pixels, pixels))
     painter.end()
     return pixmap
 
@@ -209,10 +231,15 @@ class _SymbolButton(QToolButton):
         self.music_font = ""
         """The music font, set by the palette; the drag pixmap is drawn with it."""
         self._pressed_at: QPoint | None = None
-        self.setToolTip(_(symbol.tip))
-        self.setAccessibleName(_(symbol.tip))
+        self.retip()
         self.setAutoRaise(True)
         self.setIconSize(QSize(ICON_PIXELS, ICON_PIXELS))
+
+    def retip(self) -> None:
+        """Name the symbol again, as the notes are now named."""
+        tip = symbol_tip(self.symbol)
+        self.setToolTip(tip)
+        self.setAccessibleName(tip)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Remember where a press began, in case it becomes a drag."""
@@ -373,18 +400,18 @@ class Palette(QObject):
 
     def _ask_key(self) -> str | None:
         """Ask for any major or minor key, offered to the staff as ``key``."""
-        names = [name for name, _command in KEYS]  # note names read the same in most languages
+        shown = [note_names.display(name) for name, _command in KEYS]
         chosen, accepted = QInputDialog.getItem(
             self._dialog_parent(),
             _("Key"),
             _("The key from the clicked note on:"),
-            names,
+            shown,
             0,
             False,
         )
         if not accepted:
             return None
-        return dict(zip(names, (command for _name, command in KEYS), strict=True))[chosen]
+        return dict(zip(shown, (command for _name, command in KEYS), strict=True))[chosen]
 
     def _ask_tempo(self) -> str | None:
         """Ask for a tempo word and number, offered to the staff as ``tempo``."""
@@ -496,6 +523,7 @@ class Palette(QObject):
         screen = QGuiApplication.primaryScreen()
         ratio = screen.devicePixelRatio() if screen is not None else 1.0
         for button in self._buttons:
+            button.retip()
             labelled = button.symbol.command in ("text", "emoji") and (
                 button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             )

@@ -115,7 +115,7 @@ Abre **Afinador** (**Ctrl+3**). Elige un instrumento, por ejemplo *Violín*, y p
 ## 15. Mira a tu alrededor
 
 - **Metrónomo** (**Ctrl+4**): un clic independiente con tap tempo.
-- **Biblioteca** (**Ctrl+5**): las piezas que guardas. *Abierto a practicar* abre uno.
+- **Biblioteca** (**Ctrl+5**): las piezas que guardas. *Abrir esta pieza* abre uno.
 - *Ver ▸ Tema*: prueba Oscuro o Sepia.
 
 ## ¿Qué sigue?

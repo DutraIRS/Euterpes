@@ -9,10 +9,11 @@ whatever page, the button's icon is a small swinging pendulum.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from enum import Enum
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
@@ -102,6 +103,9 @@ class TransportBar(QWidget):
             checkable=True,
         )
         self._constant = QCheckBox(_("Constant speed"))
+        self._caption = QLabel(_("Tempo"))
+        self._narrowest = 0
+        """The width the bar needs once all it can do without is gone."""
         self.pendulum = PendulumView(compact=True)
         """Never shown: drawn into the metronome button's icon while a metronome ticks."""
         self.swinging = False
@@ -147,7 +151,7 @@ class TransportBar(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(12, 5, 12, 5)  # room at both ends
         row.setSpacing(6)
-        for widget in (self._play, self._stop, self._loop, QLabel(_("Tempo")), self._tempo):
+        for widget in (self._play, self._stop, self._loop, self._caption, self._tempo):
             row.addWidget(widget)
         row.addSpacing(10)
         for widget in (self._metronome, self._constant):
@@ -167,6 +171,54 @@ class TransportBar(QWidget):
         row.addWidget(self._mic)
         row.addWidget(self._sound)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+
+    def _stages(self) -> tuple[Callable[[bool], None], ...]:
+        """What the row can do without, first to go first: each shows (True) or hides itself."""
+        return (
+            self._constant.setVisible,  # also a choice in Options
+            self._caption.setVisible,  # the box's tip says what it is
+            lambda shown: self._metronome.setToolButtonStyle(
+                Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+                if shown
+                else Qt.ToolButtonStyle.ToolButtonIconOnly
+            ),
+        )
+
+    def _fit_width(self, available: int) -> None:
+        """Do without what can wait, in turn, until the row fits in ``available`` pixels.
+
+        A window must be able to take half a small screen, so the bar's width is not what all its
+        words need.
+        """
+        layout = self.layout()
+        stages = self._stages()
+        for stage in stages:
+            stage(True)
+        for stage in stages:
+            if layout.minimumSize().width() <= available:
+                return
+            stage(False)
+
+    def _measure_narrowest(self) -> int:
+        """The width with every stage gone, taken once the row is built."""
+        stages = self._stages()
+        for stage in stages:
+            stage(False)
+        narrowest = self.layout().minimumSize().width()
+        for stage in stages:
+            stage(True)
+        return narrowest
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """As narrow as the bar can go, so that the window can be."""
+        if not self._narrowest:
+            self._narrowest = self._measure_narrowest()
+        return QSize(self._narrowest, super().minimumSizeHint().height())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
+        """Fit the row to the width it is given."""
+        super().resizeEvent(event)
+        self._fit_width(event.size().width())
 
     def _tempo_applied(self) -> None:
         """Enter applies the typed tempo and lets go of the box, its number no longer selected."""

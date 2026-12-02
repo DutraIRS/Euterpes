@@ -120,6 +120,7 @@ class PanelSash(TabbedWall):
         self._index = index
         self._hover = False
         self._available = True
+        self._dragged_closed = False
         self.setFixedWidth(SASH_WIDTH)
         self.setCursor(Qt.CursorShape.SplitHCursor)
         self.setAccessibleName(_("Resize the text panel"))
@@ -186,6 +187,10 @@ class PanelSash(TabbedWall):
 
     def finish_drag(self) -> None:
         """Report the width the pane before the sash came to rest at."""
+        if self._dragged_closed:
+            self._dragged_closed = False
+            self.drag_finished.emit(0)
+            return
         first = self._splitter.widget(self._index)
         if first is not None and first.isVisible():
             self.drag_finished.emit(first.width())
@@ -197,7 +202,9 @@ class PanelSash(TabbedWall):
             return
         local = self._splitter.mapFromParent(point)
         sizes = self._splitter.sizes()
-        width = min(max(local.x() - first.x(), 0), sum(sizes[:2]))
+        asked = local.x() - first.x()
+        self._dragged_closed = asked <= 0
+        width = min(max(asked, 0), sum(sizes[:2]))
         rest = max(sum(sizes[:2]) - width, 0)
         self._splitter.setSizes([width, rest, *sizes[2:]])
         self._place()

@@ -1,0 +1,47 @@
+name: Microsoft Store package
+
+# Builds the unsigned .msix for the Microsoft Store and keeps it as the artifact
+# `microsoft-store-package` (90 days). Run it by hand (Actions > Microsoft Store package > Run
+# workflow). Partner Center signs the package itself, but takes only one made for the publisher
+# it gives under Product identity: paste that "CN=..." here, or leave it empty for the default.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publisher:
+        description: 'Publisher from Partner Center, Product identity (CN=...)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Build the app folder
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1 -SkipInstaller -SkipZip
+      - name: Build the package
+        shell: pwsh
+        env:
+          PUBLISHER: ${{ inputs.publisher }}
+        run: |
+          if ($env:PUBLISHER) {
+            ./packaging/make_msix.ps1 -Publisher $env:PUBLISHER
+          } else {
+            ./packaging/make_msix.ps1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store-package
+          path: dist/msix/*.msix
+          if-no-files-found: error
+          retention-days: 90

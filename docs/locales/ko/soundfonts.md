@@ -21,6 +21,16 @@ Windows 설치 프로그램의 Sound 페이지에서 무료 General MIDI soundfo
 
 Options의 Sound를 엽니다. *Free soundfonts to download* 아래 위 표와 같은 세 옵션이 각각 크기와 라이선스와 함께 있습니다.
 
+그 아래 *재미로*에는 설치 프로그램이 제공하지 않는 장난스러운 사운드폰트가 있습니다.
+
+| 사운드폰트 | 크기 | 라이선스 | 설명 |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | 약 1 MB | CC BY 4.0, Jayvee Enaguas | 8비트 스타일, 모든 General MIDI 악기를 사각파·톱니파·노이즈로 (개발 중) |
+| Toy keyboard: Hi-Fi Toy Keyboard | 약 9 MB | CC0 | 장난감 하프, 아코디언, 플루트, 첼레스타 등 |
+| Cartoon: LibreAnimals | 약 1 MB | CC0 | 만화 게임 소리 몇 가지: 피아노, 마림바, 수중 하프, 합창 |
+
+모든 곡에 맞지는 않습니다(만화 사운드폰트는 악기가 넷뿐이고, 다른 것들은 일부 General MIDI 악기가 없어 피아노로 연주됩니다).
+
 - **Download**는 설치 프로그램과 같은 고정 주소에서 진행률과 **Cancel**을 표시하며 다운로드하고, SHA-256 체크섬이 맞을 때만 보관합니다. 곧바로 음악(그랜드 피아노)에 사용하며 버튼은 *In use*가 됩니다.
 - **Use**는 다시 다운로드하지 않고 이전에 받은 파일로 전환합니다. 전환해도 다른 파일은 삭제하지 않습니다.
 - **Delete**는 확인 후 컴퓨터에서 지웁니다. 사용 중이었다면 내장 합성기로 전환합니다.

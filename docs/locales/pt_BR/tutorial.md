@@ -139,7 +139,7 @@ para ouvir a nota de uma corda. Ou pressione **Ouvir** e toque a corda.
 ## 15. Explorar
 
 - **Metrônomo** (**Ctrl+4**): clique independente com tap tempo.
-- **Biblioteca** (**Ctrl+5**): as peças guardadas. *Abrir para praticar* abre uma.
+- **Biblioteca** (**Ctrl+5**): as peças guardadas. *Abrir esta peça* abre uma.
 - *Exibir ▸ Tema*: experimente Escuro ou Sépia.
 
 ## E depois?

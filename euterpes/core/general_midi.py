@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
+
 _NAMES = """
     acoustic grand,bright acoustic,electric grand,honky-tonk,electric piano 1,electric piano 2,
     harpsichord,clav,celesta,glockenspiel,music box,vibraphone,marimba,xylophone,tubular bells,
@@ -27,6 +30,60 @@ _NAMES = """
 
 NAMES: tuple[str, ...] = tuple(name.strip() for name in _NAMES.split(","))
 """Each sound's name at its program number, from 0."""
+
+
+_KNOWN_BY_WORD: dict[str, str] = {
+    word: sound
+    for sound, words in {
+        "flute": "flute flauto flauti flautas flauta flûte flute flöte floete traverso",
+        "piccolo": "piccolo ottavino flautino",
+        "oboe": "oboe oboi hautbois hoboe oboen oboes",
+        "english horn": "corno-inglese anglais",
+        "clarinet": "clarinet clarinets clarinetto clarinetti clarinette clarinettes clarinete"
+        " klarinette klarinetten",
+        "bassoon": "bassoon bassoons fagott fagotto fagotti fagotte basson bassons fagote",
+        "french horn": "horn horns corno corni cor cors waldhorn hörner hoerner trompa",
+        "trumpet": "trumpet trumpets tromba trombe trompette trompettes trompete trompeten",
+        "trombone": "trombone trombones tromboni posaune posaunen trombón",
+        "tuba": "tuba tube",
+        "timpani": "timpani timpano timbales pauken kesselpauken",
+        "violin": "violin violins violino violini violon violons geige violine violinen violín",
+        "viola": "viola violas violetta bratsche bratschen alto-viola",
+        "cello": "cello cellos violoncello violoncelli violoncelle violoncellos",
+        "contrabass": "contrabass contrabasso contrabbasso contrabassi contrebasse kontrabass"
+        " basso bassi doublebass contrabajo",
+        "orchestral harp": "harp harpe harfe arpa",
+        "harpsichord": "harpsichord cembalo clavecin clavicembalo",
+        "church organ": "organ organo orgue orgel órgano",
+        "acoustic guitar (nylon)": "guitar guitare gitarre chitarra guitarra",
+        "soprano sax": "soprano-sax soprano-saxophone",
+        "alto sax": "alto-sax alto-saxophone",
+        "tenor sax": "tenor-sax tenor-saxophone",
+        "baritone sax": "baritone-sax baritone-saxophone",
+        "recorder": "recorder blockflöte flauto-dolce",
+        "xylophone": "xylophone xilofono xylophon",
+        "glockenspiel": "glockenspiel",
+        "vibraphone": "vibraphone vibraphon vibrafono",
+        "marimba": "marimba",
+    }.items()
+    for word in words.split()
+}
+"""The sound a word in a part's name asks for, in the languages scores are printed in."""
+
+
+def program_for_name(name: str) -> int | None:
+    """The General MIDI program a part's name suggests: ``Violino I.`` is the violin.
+
+    Each word of the name is looked up (``in B♭``, a number or a dot is ignored); a name that has
+    no instrument in it, or a word that is also something else (``Voice``), gives None.
+    """
+    folded = unicodedata.normalize("NFKC", name).lower().replace("english horn", "corno-inglese")
+    folded = folded.replace("cor anglais", "corno-inglese").replace("double bass", "doublebass")
+    for word in re.findall(r"[^\W\d_]+(?:-[^\W\d_]+)*", folded):
+        sound = _KNOWN_BY_WORD.get(word)
+        if sound is not None:
+            return program_of(sound)
+    return None
 
 
 def program_of(name: str) -> int | None:

@@ -58,6 +58,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.RECENT_FILES: "the File menu's list",
     settings.WINDOW_PLACE: "the window's last size and place",
     settings.SCORE_ZOOM: "the zoom, set on the View tab and with Ctrl and the wheel",
+    settings.SCORE_TWO_PAGES: "two pages side by side, a toggle of the View tab's Pages group",
     settings.TEXT_PANEL: "the text beside the score, shown and hidden with its tab",
     settings.PRACTICE_PANEL: "the practice panel at the left, folded and opened with its tab",
     settings.PRACTICE_PANEL_WIDTH: "the width it was dragged to",
@@ -98,6 +99,8 @@ class OptionsDialog(QDialog):
     theme_changed = Signal(str)
     score_theme_changed = Signal(str)
     spacing_changed = Signal()
+    page_dress_changed = Signal()
+    """A page number, the header or the footer was changed: draw the sheets again."""
     cursor_changed = Signal()
     """The cursor's style or emoji was chosen: show it at once."""
     effects_changed = Signal()

@@ -27,7 +27,17 @@ A silent install downloads nothing unless asked: `/SOUNDFONT=light`, `standard` 
 ## Downloading one from Options
 
 Open Options and find Sound. Under *Free soundfonts to download* are the installer's three
-(Light, Standard and Best, as in the table above), each with its size and licence.
+(Light, Standard and Best, as in the table above), each with its size and licence. Below them,
+under *Just for fun*, are playful ones the installer does not offer:
+
+| Soundfont | Size | Licence | What it is |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | about 1 MB | CC BY 4.0, Jayvee Enaguas | 8-bit style, every General MIDI instrument as square, saw and noise waves (a work in progress) |
+| Toy keyboard: Hi-Fi Toy Keyboard | about 9 MB | CC0 | a toy harp, accordion, flute, celesta and more |
+| Cartoon: LibreAnimals | about 1 MB | CC0 | a handful of cartoon-game sounds: piano, marimba, underwater harp, choir |
+
+They are not made for every piece (the cartoon one has four instruments, and the others leave
+some General MIDI instruments out, which then play as the piano).
 
 - **Download** fetches it, with a progress bar and **Cancel**, from the same fixed address as the
   installer, and keeps it only if its SHA-256 checksum is right. It plays the music at once

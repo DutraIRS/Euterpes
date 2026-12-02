@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">注釈は画像に表示されますが、再度開いて編集することはできません。</string>
     <string name="annotation_export_omitted">このファイルには注釈が含まれません。</string>
     <string name="loses_but_kept_annotations">埋め込まれたコピーには楽譜のテキストだけが含まれ、注釈は含まれません。編集するには元の楽譜と注釈ファイルを保存してください。</string>
+    <string name="page_typesetting">ページの組版</string>
+    <string name="page_number_position">ページ番号の位置</string>
+    <string name="page_numbers_off">なし</string>
+    <string name="page_numbers_top_right">右上</string>
+    <string name="page_numbers_top_center">上中央</string>
+    <string name="page_numbers_bottom_center">下中央</string>
+    <string name="page_numbers_bottom_right">右下</string>
+    <string name="page_number_first">最初のページに番号を付ける</string>
+    <string name="page_number_start">最初のページの番号</string>
+    <string name="page_running_header">ヘッダー</string>
+    <string name="page_running_footer">フッター</string>
+    <string name="page_templates_hint">{title}、{composer}、{page}、{pages} を使用できます。ヘッダーは2ページ目から表示します。</string>
+    <string name="abbreviate_instruments">最初のページ以降は楽器名を略す</string>
+    <string name="printed_score_size">印刷する楽譜のサイズ</string>
+    <string name="printed_score_size_hint">印刷ページとPDFでの自動の譜表サイズに対する割合です。大きくするとページが増えることがあり、高すぎる段は収まるように縮小されます。</string>
 </resources>

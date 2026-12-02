@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 
 from PySide6.QtCore import QEvent, Qt
@@ -107,6 +107,19 @@ class LilyPondEditor(QPlainTextEdit):
         self.set_wrap(settings.get(settings.EDITOR_WRAP))
         self._highlighter = LilyPondHighlighter(self.document())
         self._diagnostics: tuple[Diagnostic, ...] = ()
+        self.before_undo: Callable[[], bool] | None = None
+        """Asked before Undo: True when it took back something that is not text (a scribble)."""
+        self.before_redo: Callable[[], bool] | None = None
+
+    def undo(self) -> None:
+        """Take back the last step: a scribble, when that came last, else the last edit."""
+        if self.before_undo is None or not self.before_undo():
+            super().undo()
+
+    def redo(self) -> None:
+        """Do again what Undo took back."""
+        if self.before_redo is None or not self.before_redo():
+            super().redo()
 
     def set_wrap(self, on: bool) -> None:
         """Break long lines at the window's edge, or keep each bar on one line."""

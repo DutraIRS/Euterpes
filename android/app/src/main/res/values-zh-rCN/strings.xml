@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">注释会显示在图像中，但重新打开后无法编辑。</string>
     <string name="annotation_export_omitted">此文件不包含注释。</string>
     <string name="loses_but_kept_annotations">嵌入的副本只包含乐谱文本，不包含注释。请保留原始乐谱及其注释文件，以便编辑。</string>
+    <string name="page_typesetting">页面排版</string>
+    <string name="page_number_position">页码位置</string>
+    <string name="page_numbers_off">关闭</string>
+    <string name="page_numbers_top_right">右上</string>
+    <string name="page_numbers_top_center">顶部居中</string>
+    <string name="page_numbers_bottom_center">底部居中</string>
+    <string name="page_numbers_bottom_right">右下</string>
+    <string name="page_number_first">显示首页页码</string>
+    <string name="page_number_start">首页页码</string>
+    <string name="page_running_header">页眉</string>
+    <string name="page_running_footer">页脚</string>
+    <string name="page_templates_hint">使用 {title}、{composer}、{page} 和 {pages}。页眉从第二页开始显示。</string>
+    <string name="abbreviate_instruments">第一页之后缩写乐器名称</string>
+    <string name="printed_score_size">打印乐谱大小</string>
+    <string name="printed_score_size_hint">打印页面和 PDF 中自动谱表大小的百分比。更大的乐谱可能需要更多页；过高的谱行会缩小以适合页面。</string>
 </resources>

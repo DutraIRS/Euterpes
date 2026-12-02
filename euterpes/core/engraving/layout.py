@@ -90,6 +90,8 @@ class System:
     stops: tuple[TimeStop, ...]
     items: tuple[Primitive, ...]
     staff_numbers: tuple[int, ...] = ()
+    later_page_items: tuple[Primitive, ...] | None = field(default=None, repr=False)
+    """Alternative items with abbreviated names, selected only after pagination."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -141,14 +143,19 @@ class Layout:
     boxes: Mapping[int, Box] = field(default_factory=dict, repr=False)
     stems: tuple[tuple[Box, int], ...] = field(default=(), repr=False)
     """The stems, as boxes a click finds them in, with their events."""
+    _starts: tuple[Fraction, ...] = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "_starts", tuple(system.start for system in self.systems))
 
     def system_of(self, position: Fraction) -> int | None:
         """The line that shows a written position; the end of the piece is on the last line."""
-        for system in self.systems:
-            if system.start <= position < system.end:
-                return system.index
-        if self.systems and position == self.systems[-1].end:
-            return self.systems[-1].index
+        if not self.systems or position < self._starts[0] or position > self.systems[-1].end:
+            return None
+        at = bisect_right(self._starts, position) - 1
+        system = self.systems[at]
+        if position < system.end or (at == len(self.systems) - 1 and position == system.end):
+            return system.index
         return None
 
     def cursor(self, position: Fraction) -> CursorPlace | None:
@@ -325,12 +332,37 @@ def layout_score(
         )
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)
-    gap = max(NAME_GAP, _group_reach(score, options) + NAME_CLEAR)
-    indent = max((width for _staff, _name, width in names), default=-gap) + gap
-    plans = Planner(analysis, options, seconds_at, indent).plans()
-    drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
+    short_names = (
+        instrument_names(score, options, short=True)
+        if options.abbreviate_instrument_names and not options.single_line
+        else []
+    )
+    reserved_names = [*names, *short_names]
+    reach = _group_reach(score, options)
+    while True:
+        gap = max(NAME_GAP, reach + NAME_CLEAR)
+        indent = (
+            max(width for _staff, _name, width in reserved_names) + gap
+            if reserved_names
+            else max(0.0, reach - margin)
+        )
+        plans = Planner(analysis, options, seconds_at, indent).plans()
+        drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
+        actual = max(
+            (
+                _sign_reach(
+                    group_signs(score, dict(zip(line.staff_numbers, line.staff_tops, strict=True)))
+                )
+                for line in drawn
+            ),
+            default=0.0,
+        )
+        if actual <= reach + 1e-9:
+            break
+        reach = actual
     _ties(analysis, drawn)
     _slurs(analysis, drawn)
+    _clear_slur_marks(drawn)
     _clear_words(drawn)
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     systems = []
@@ -341,8 +373,7 @@ def layout_score(
         dy = y - top
         dx = margin + indent
         system = _system(number, plan, lines, analysis, (dx, dy))
-        if names:
-            system = _named(system, names, dx - gap)
+        system = _name_variants(system, score, names, short_names, dx - gap)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
@@ -353,13 +384,21 @@ def layout_score(
         words, foot = _paragraphs(
             score, margin, options.width, last.bottom + PARAGRAPH_LINE, options.text_width
         )
-        systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
+        later = (*last.later_page_items, *words) if last.later_page_items is not None else None
+        systems[-1] = replace(
+            last, items=(*last.items, *words), later_page_items=later, bottom=foot
+        )
         y = foot + options.system_distance
-    if systems and options.title:
+    if systems and options.footer:
         last = systems[-1]
         metadata, foot = _footer(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
         if metadata:
-            systems[-1] = replace(last, items=(*last.items, *metadata), bottom=foot)
+            later = (
+                (*last.later_page_items, *metadata) if last.later_page_items is not None else None
+            )
+            systems[-1] = replace(
+                last, items=(*last.items, *metadata), later_page_items=later, bottom=foot
+            )
             y = foot + options.system_distance
     return Layout(
         width=options.width + 2 * margin,
@@ -429,23 +468,28 @@ def _split_name(name: str, width: Callable[[str], float]) -> tuple[list[str], fl
 
 
 def _group_reach(score: Score, options: LayoutOptions) -> float:
-    """How far left of the staves the widest brace or bracket of the score reaches, in spaces.
+    """Estimate the leftmost group sign using the same lanes used to draw the signs."""
+    tops = {
+        staff.number: index * (4 + options.staff_distance)
+        for index, staff in enumerate(score.staves)
+    }
+    return _sign_reach(group_signs(score, tops))
 
-    A brace grows with the staves it joins, so its width is found from their number and the room
-    between them; a bracket stands a fixed way out.
-    """
+
+def _sign_reach(signs: Iterable[Primitive]) -> float:
+    """The distance the leftmost group sign reaches before its staff lines."""
     reach = 0.0
-    for group in score.groups:
-        count = len(group.staves)
-        if group.kind is GroupKind.BRACE and count >= 2:
-            height = 4 + (count - 1) * (4 + options.staff_distance)
-            reach = max(reach, 0.35 + metrics.box("brace").width * height / 4)
-        elif group.kind is not GroupKind.BRACE:
-            reach = max(reach, 0.95)
+    for sign in signs:
+        if isinstance(sign, Glyph):
+            reach = max(reach, -(sign.x + metrics.box(sign.name).left * sign.scale))
+        elif isinstance(sign, Line):
+            reach = max(reach, -min(sign.x1, sign.x2) + sign.width / 2)
     return reach
 
 
-def instrument_names(score: Score, options: LayoutOptions) -> list[tuple[int, str, float]]:
+def instrument_names(
+    score: Score, options: LayoutOptions, *, short: bool = False
+) -> list[tuple[int, str, float]]:
     r"""Each staff's instrument name (``instrumentName``) with its width: (staff, name, width).
 
     A name set on two lines has them joined by a line break, and the width is the widest line's.
@@ -459,21 +503,58 @@ def instrument_names(score: Score, options: LayoutOptions) -> list[tuple[int, st
 
     found = []
     for staff in score.staves:
-        if staff.instrument:
-            lines, widest = _split_name(staff.instrument, width)
+        name = (staff.short_instrument or staff.instrument) if short else staff.instrument
+        if name:
+            lines, widest = _split_name(name, width)
             found.append((staff.number, "\n".join(lines), widest))
     return found
 
 
-def _named(system: System, names: list[tuple[int, str, float]], right: float) -> System:
-    """A first line with each shown staff's instrument name before it, set right."""
+def _name_variants(
+    system: System,
+    score: Score,
+    names: list[tuple[int, str, float]],
+    short_names: list[tuple[int, str, float]],
+    right: float,
+) -> System:
+    def named(selected: list[tuple[int, str, float]]) -> System:
+        named_staves = {staff for staff, _name, _width in selected}
+        braces = {
+            group.staves[0]: group.staves[-1]
+            for group in score.groups
+            if group.kind is GroupKind.BRACE
+            and len(group.staves) >= 2
+            and group.staves[0] in named_staves
+            and not any(staff in named_staves for staff in group.staves[1:])
+        }
+        return _named(system, selected, right, braces)
+
+    later = named(short_names).items if short_names else None
+    result = named(names) if names else system
+    return replace(result, later_page_items=later)
+
+
+def _named(
+    system: System,
+    names: list[tuple[int, str, float]],
+    right: float,
+    braces: dict[int, int] | None = None,
+) -> System:
+    """A first line with each shown staff's instrument name before it, set right.
+
+    A shared name for a braced pair of staves (a piano) stands in the middle of the pair.
+    """
     tops = dict(zip(system.staff_numbers, system.staff_tops, strict=False))
     words = []
     for number, name, _width in names:
         if number not in tops:
             continue
         lines = name.split("\n")
-        first = tops[number] + 2.6 - NAME_LINE * (len(lines) - 1)
+        middle = tops[number] + 2.6
+        last = (braces or {}).get(number)
+        if last in tops:
+            middle = (middle + tops[last] + 2.6) / 2
+        first = middle - NAME_LINE * (len(lines) - 1)
         words += [
             Text(right, first + NAME_LINE * 2 * place, line, NAME_SIZE, Anchor.RIGHT)
             for place, line in enumerate(lines)
@@ -765,7 +846,13 @@ def _footer(score: Score, left: float, width: float, top: float) -> tuple[list[T
         (score.header_field("copyright"), TextStyle.REGULAR),
         (score.header_field("footer"), TextStyle.REGULAR),
     ]
-    written = [(text, style) for text, style in lines if text]
+    # A copyright of several lines (Mutopia's) is drawn line by line; one that already names the
+    # footer's reference is not followed by it.
+    reference = score.header_field("footer")
+    copyright_lines = score.header_field("copyright").splitlines()
+    if reference and any(line.endswith(reference) for line in copyright_lines):
+        lines = lines[:1]
+    written = [(line, style) for text, style in lines for line in text.splitlines() if line.strip()]
     if not written:
         return [], top
     middle = left + width / 2
@@ -826,6 +913,9 @@ _WORD_STEP = 0.5
 _WORD_MOST = 4.0
 """The furthest a word is moved to clear a slur."""
 
+_CURVE_MOST = 4.0
+"""The furthest a curve's controls may move to clear a mark."""
+
 
 def _along(curve: Curve, steps: int = 14) -> list[tuple[float, float]]:
     """Points along a curve, to tell whether it runs through something."""
@@ -850,18 +940,72 @@ def _clear_words(lines: list[Drawn]) -> None:
             continue
         points = [point for curve in curves for point in _along(curve)]
         for index, item in enumerate(line.items):
-            if isinstance(item, Text) and item.event_id is not None:
+            if isinstance(item, Text):
                 _clear_word(line, index, item, points)
+
+
+def _clear_slur_marks(lines: list[Drawn]) -> None:
+    """Bend slurs and ties away from accidentals and ornaments inside their span."""
+    tile = 16.0
+    for line in lines:
+        marks = [
+            box
+            for item in line.items
+            if isinstance(item, Glyph)
+            and (item.name.startswith("accidental") or item.name.startswith("ornament"))
+            if (box := ink_box(item)) is not None
+        ]
+        if not marks:
+            continue
+        marked: dict[int, list[tuple[float, float, float, float]]] = {}
+        for box in marks:
+            for place in range(int(box[0] // tile), int(box[1] // tile) + 1):
+                marked.setdefault(place, []).append(box)
+        for index, item in enumerate(line.items):
+            if not isinstance(item, Curve):
+                continue
+            curve = item
+            direction = (
+                -1.0
+                if (curve.control1[1] + curve.control2[1]) < (curve.start[1] + curve.end[1])
+                else 1.0
+            )
+            for step in range(int(_CURVE_MOST / _WORD_STEP) + 1):
+                points = _along(curve)
+                left = min(point[0] for point in points) - 0.05
+                right = max(point[0] for point in points) + 0.05
+                nearby = (
+                    box
+                    for place in range(int(left // tile), int(right // tile) + 1)
+                    for box in marked.get(place, ())
+                    if box[1] + 0.05 > left and box[0] - 0.05 < right
+                )
+                if not any(_touches(box, 0.05, points) for box in nearby):
+                    line.items[index] = curve
+                    break
+                if step == int(_CURVE_MOST / _WORD_STEP):
+                    break
+                curve = replace(
+                    curve,
+                    control1=(curve.control1[0], curve.control1[1] + direction * _WORD_STEP),
+                    control2=(curve.control2[0], curve.control2[1] + direction * _WORD_STEP),
+                )
 
 
 def _clear_word(line: Drawn, index: int, item: Text, points: list[tuple[float, float]]) -> None:
     box = ink_box(item)
     if box is None or not _touches(box, 0.0, points):
         return
+    group = (index, *line.word_lines.get(index, ()))
+    group_boxes = [
+        (ink, 0.0 if position == index else 0.05)
+        for position in group
+        if (ink := ink_box(line.items[position])) is not None
+    ]
     others = [
         ink
-        for other in line.items
-        if other is not item and not isinstance(other, Curve)
+        for position, other in enumerate(line.items)
+        if position not in group and not isinstance(other, Curve)
         if (ink := ink_box(other))
     ]
     away = 1.0 if item.y < min(line.staff_tops, default=0.0) else -1.0
@@ -873,14 +1017,22 @@ def _clear_word(line: Drawn, index: int, item: Text, points: list[tuple[float, f
     for step in range(1, int(_WORD_MOST / _WORD_STEP) + 1):
         for sign in (away, -away):
             shift = sign * step * _WORD_STEP
-            moved = (box[0], box[1], box[2] + shift, box[3] + shift)
-            if _touches(moved, 0.0, points) or any(_overlap(moved, ink) for ink in others):
+            moved = [
+                ((ink[0], ink[1], ink[2] + shift, ink[3] + shift), pad) for ink, pad in group_boxes
+            ]
+            if any(
+                _touches(ink, pad, points) or any(_overlap(ink, other) for other in others)
+                for ink, pad in moved
+            ):
                 continue
-            line.items[index] = replace(item, y=item.y + shift)
+            for position in group:
+                line.items[position] = line.items[position].moved(0.0, shift)
             return
 
 
-def _touches(box: tuple[float, float, float, float], pad: float, points) -> bool:
+def _touches(
+    box: tuple[float, float, float, float], pad: float, points: Iterable[tuple[float, float]]
+) -> bool:
     return any(
         box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad for x, y in points
     )
@@ -950,12 +1102,15 @@ def _grace_slurs(
 
 
 def _slur_ends(events: list[Event], drawn: Container[int]) -> Iterator[tuple[int, int]]:
-    """The event ids each slur of a voice runs from and to; a slur ends on a drawn event."""
+    """The event ids each slur of a voice runs from and to, when both ends are drawn."""
     open_slurs: list[int] = []
     for event in events:
         for _ in range(event.slur_ends):
-            if open_slurs and event.id in drawn:
-                yield open_slurs.pop(), event.id
+            if open_slurs:
+                start = open_slurs.pop()
+                if start in drawn and event.id in drawn:
+                    yield start, event.id
+        # A hidden start is kept open too, so that its end pairs with it and not with an outer slur.
         open_slurs.extend([event.id] * event.slur_starts)
 
 

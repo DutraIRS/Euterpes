@@ -2,7 +2,7 @@
 
 **Write, hear and practice music.** Euterpes is a free score editor for Windows, Linux and Android. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
-> Beta software: it works, but expect rough edges. Keep a copy of scores you care about.
+> Euterpes 1.0 is the stable release. Keep a copy of scores you care about.
 
 - [Project website](https://dutrairs.github.io/Euterpes/)
 - [Documentation](https://dutrairs.github.io/Euterpes/docs/) ([tutorial: your first 30 minutes](docs/tutorial.md))

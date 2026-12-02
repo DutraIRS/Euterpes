@@ -12,7 +12,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **Practice mode: notes played ahead of time.** In "Wait for me", keys struck before the music
   gets to a note (even a smash of wrong ones, found on the bassoons of Beethoven's Fifth) no longer
   play the notes after it for the player nor mark them failed: the music waits at each note.
-- [ ] **Microsoft Store.**
 - [x] **Large scores.**
   - [x] An edit to a seventeen-staff score (the Rachmaninoff concerto) takes 1 s to appear, not 2 s
     or more: laying it out takes 0.5 s, not 5 s.
@@ -89,7 +88,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] The Library as the desktop's: search, preview, categories and adding files.
   - [x] Options as the desktop's, for what the app can do.
   - [x] *Orpheus' Journey*, the adventure that teaches the program.
-  - [ ] Publishing on Google Play: a signed bundle, Android 16 as target and 16 KB pages.
   - [x] The scroll view and the follow view, with spacing by time for a steady speed.
   - [x] Import on the Write page.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.
@@ -103,6 +101,91 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Save annotations with scores and include them in rendered exports.
   - [x] JPEG score export.
 
+## 1.1.0
+
+- [ ] **Microsoft Store.**
+- [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages.
+  AGP 8.10.1, Chaquopy 17.2, Python 3.13 and SDK 36 build successfully; Android unit
+  tests pass and an unsigned release bundle is produced. LAME is rebuilt with 16 KB
+  alignment; the debug APK, release bundle and a bundle-generated APK pass alignment checks
+  for both architectures. Left: signing, licensing compliance, testing on a 16 KB device,
+  and publishing.
+- [x] Fixes from the 1.0.0 test: half-screen snapping on Windows, the language change offering a
+  restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
+  MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
+- [x] **The stable release on the Snap Store:** the snap is of stable grade and goes to the
+  stable channel; the README, the site, the FAQ and the package metadata no longer call Euterpes beta.
+- [x] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
+  concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
+  on the emulator and bring every view of the large library pieces to a few seconds.
+  Done: views are cached (switching back takes under 0.1 ms), engraving and sound are prepared
+  together, and only the visible part of a follow or scroll view is drawn; tried on the emulator.
+- [x] **Android: use the app as a player would**, on the emulator, and fix what turns up
+  (including the copyright footers): the footer is kept in the follow view, and the player no
+  longer stops responding when a score is replaced while it loads.
+- [x] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
+  practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
+  in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state. Also look for possible performance optimizations (important!).
+  Done so far: strict mypy runs in CI and covers the parser (its errors fixed); a hit-test index
+  and bisected lookups made layout and the follow view several times faster. The review found that
+  opening new text on mobile could leave a previous library piece's Save target and engraved layout
+  alive. Working changes clear both for new scores, keep the Save target for edits of an owned
+  piece, and put mobile session data under one owner. Findings and remaining risks are recorded
+  in [the review](docs/code-review.md).
+- [x] **Mobile module boundaries.** The Qt-free JSON facade is split by domain (library, score,
+  editing, practice, tools, quest), `mobile.py` keeping the same functions for Kotlin; note-edit
+  indexes and the score view's geometry and annotation handling are their own modules.
+- [x] **Faster large-score edits.** Reuse document-level event and start-position indexes. One
+  Beethoven concerto pitch edit took 1.30 s rather than 1.37 s on the desktop (median of three);
+  this includes parsing and repair but not drawing.
+
+- [x] **Two-page and horizontal page views.** Under *Page x of y* in the View tab's Pages group,
+  options to show two pages side by side (a book's spread) and to turn the pages sideways, to
+  landscape; on the desktop and on Android.
+- [x] **A few simple typesetting options**, in Options: page numbers (shown or not, where, and the
+  first number), a running header, a footer text; in the screen's pages and in the PDF. On
+  Android too, in Options and on the Write page's Score tab, with the printed score size and the
+  abbreviated names; its PDF takes the size of the chosen paper.
+- [x] **Printed score size:** a percentage of the automatic staff size in Options (Score view),
+  for the page view and the PDF, apart from the screen's zoom; a system too tall for the sheet is
+  made smaller to fit, and a page that cannot hold the score says so in place of failing. On
+  the desktop; Android with the next item.
+- [x] **Instrument-name abbreviations:** an option to use a staff's short name
+  (`shortInstrumentName`, quoted) on the pages after the first, in the page view and the PDF.
+  LilyPond markup names are not yet supported.
+- [x] **Instrument names** always fit their column, measured at the size they are drawn, and a
+  name of several words goes on two lines when that makes the column narrower.
+- [x] **Braced staff names:** separately named staves keep their own vertical alignment;
+  a single shared piano name stays centred between the staves.
+- [x] **Engraving, from the page review.** The Beethoven pieces take about as many pages as
+  LilyPond's, not twice as many: a score of twelve staves or more gets smaller staves (the
+  symphony 52 A4 pages to the source's 49, the concerto 103 to 102), and a system too tall for
+  the sheet is reduced to fit. Slurs and ties bend round accidentals and turns; tempo words and
+  their dashed lines move clear of slurs (the four in the Debussy); lines of music stand closer
+  (6 staff spaces apart, not 8). Notes under `\hideNotes` are not drawn, nor slurs and beams to
+  them (the Debussy's thin slur to "a Tempo"). Brackets have hooks, and braces inside a bracket
+  stand left of it. No empty bar follows a final fermata.
+- [x] **LaTeX annotations on the desktop: optional, on request.** A block looks for its program in
+  Options, then `pdflatex`/`xelatex` on the PATH, then a Tectonic kept in the program's data
+  folder; with none, Windows offers to download Tectonic 0.17.0 (pinned address, SHA-256 checked),
+  as soundfonts are. Android: no LaTeX blocks for now.
+- [x] **More soundfonts to download, for fun:** a chiptune, a toy keyboard and a cartoon set,
+  freely licensed, under *Just for fun* in Options (not offered by the installer). Still wanted: a
+  second chiptune with drums and a Mario Paint-like set with a clear free licence (LibrePlumber
+  is GPL 3 but one of its sample sets has an unclear redistribution licence: check first).
+
+## 1.1.1
+
+- [ ] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
+  and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
+  di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in
+  Japanese "ログイン" (log in) for Write and "ニュース" (news) for View; Portuguese words in the
+  Spanish catalogue; Russian "Варианты" for Options. Review every catalogue
+  (`euterpes/resources/locales`) and every Android `strings.xml` in context, the same word for
+  the same control on both, and translate the 130 to 180 Android strings per language still in
+  English ("Names", "Starting up", "Tools", "Strike", "a minute", "Accent the first beat").
+  Then the translated guides (`docs/locales`), several still partly English.
+
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
   Mutopia pieces: 66.8% on the ten training pieces and 59.0% on the five held out; 98-100% only
@@ -114,19 +197,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     tuplet signs) in place of cutting them at the bar line; dense piano in several voices and
     unmarked tuplets are where it matters.
   - A second reader checks Audiveris note by note, and what both read is kept.
-- **Instrument names** always fit their column, measured at the size they are drawn, and a name
-  of several words goes on two lines when that makes the column narrower.
 - **Android, import of scans:** there is no server and Audiveris cannot run on a phone. The way
   that stays offline is a neural reader through `onnxruntime-android` from Kotlin; it needs
   trying on a device, and 95 % there is not assured.
 - **Android, import of recordings** (the desktop's transcription, on the phone).
 - **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
-- **Engraving, found in the page review:** the Beethoven pieces take about twice the pages of
-  LilyPond's (smaller staves for a large score, and more bars to a line); the Debussy has a long thin
-  slur rising to "a Tempo" where LilyPond has none; and a trailing empty bar after a final fermata.
-- **Engraving:** the words a slur still crosses (four tempo words in the Debussy), the slur that
-  runs through a turn with accidentals, and tighter line spacing.
 - **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
   so it has to be typeset by hand from the public-domain score.
 - A tremolo over a run of notes, as against two.

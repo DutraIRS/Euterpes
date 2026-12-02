@@ -254,7 +254,19 @@ def main(argv: list[str] | None = None) -> int:
     outside.midi.close()
     output.stop()
     stop_rendering()
+    if window.restarting:
+        _start_again(window.open_file)
     return code
+
+
+def _start_again(path: Path | None) -> None:
+    """Start the program anew, on the file that was open: the old one has ended."""
+    from PySide6.QtCore import QProcess
+
+    command = (
+        [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, "-m", "euterpes"]
+    )
+    QProcess.startDetached(command[0], [*command[1:], *([str(path)] if path else [])])
 
 
 def _renders_in_the_background(score) -> bool:  # type: ignore[no-untyped-def]

@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -170,7 +172,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
             stringResource(R.string.group_clipboard) +
             stringResource(R.string.group_words)
         1 -> captions("marks")
-        2 -> captions("score")
+        2 -> captions("score") + stringResource(R.string.page_typesetting)
         3 -> emptyList()
         else -> listOf(R.string.group_zoom, R.string.group_show, R.string.group_text)
             .map { stringResource(it) }
@@ -218,9 +220,35 @@ private fun RibbonTabContent(state: AppState, tab: Int) {
     when (tab) {
         0 -> WriteTab(state)
         1 -> state.palette?.tab("marks")?.forEach { SymbolGroupView(state, it) }
-        2 -> state.palette?.tab("score")?.forEach { SymbolGroupView(state, it) }
+        2 -> {
+            state.palette?.tab("score")?.forEach { SymbolGroupView(state, it) }
+            PageDressGroup(state)
+        }
         3 -> InstrumentsTab(state)
         else -> ViewTab(state)
+    }
+}
+
+@Composable
+private fun PageDressGroup(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    val caption = stringResource(R.string.page_typesetting)
+    Group(caption) {
+        PushButton(caption, { open = true })
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(caption) },
+            text = {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    PageDressOptions(state.options)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { open = false }) { Text(stringResource(R.string.ok)) }
+            },
+        )
     }
 }
 

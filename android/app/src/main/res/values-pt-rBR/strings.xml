@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">As anotações aparecem na imagem, mas não podem ser editadas ao reabri-la.</string>
     <string name="annotation_export_omitted">As anotações não estão incluídas neste arquivo.</string>
     <string name="loses_but_kept_annotations">A cópia incorporada contém o texto da partitura, não as anotações. Guarde a partitura original e o arquivo auxiliar de anotações para editá-las.</string>
+    <string name="page_typesetting">Composição da página</string>
+    <string name="page_number_position">Posição do número da página</string>
+    <string name="page_numbers_off">Desativado</string>
+    <string name="page_numbers_top_right">Superior direito</string>
+    <string name="page_numbers_top_center">Superior central</string>
+    <string name="page_numbers_bottom_center">Inferior central</string>
+    <string name="page_numbers_bottom_right">Inferior direito</string>
+    <string name="page_number_first">Numerar a primeira página</string>
+    <string name="page_number_start">Número da primeira página</string>
+    <string name="page_running_header">Cabeçalho corrente</string>
+    <string name="page_running_footer">Rodapé</string>
+    <string name="page_templates_hint">Use {title}, {composer}, {page} e {pages}. O cabeçalho começa na segunda página.</string>
+    <string name="abbreviate_instruments">Abreviar os nomes dos instrumentos depois da primeira página</string>
+    <string name="printed_score_size">Tamanho da partitura impressa</string>
+    <string name="printed_score_size_hint">Porcentagem do tamanho automático da pauta nas páginas impressas e no PDF. Uma música maior pode precisar de mais páginas; sistemas muito altos são reduzidos para caber.</string>
 </resources>

@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">주석이 이미지에 표시되지만 다시 열어서 편집할 수는 없습니다.</string>
     <string name="annotation_export_omitted">이 파일에는 주석이 포함되지 않습니다.</string>
     <string name="loses_but_kept_annotations">포함된 사본에는 악보 텍스트만 있고 주석은 없습니다. 편집하려면 원본 악보와 주석 파일을 보관하세요.</string>
+    <string name="page_typesetting">페이지 조판</string>
+    <string name="page_number_position">페이지 번호 위치</string>
+    <string name="page_numbers_off">끄기</string>
+    <string name="page_numbers_top_right">오른쪽 위</string>
+    <string name="page_numbers_top_center">위 가운데</string>
+    <string name="page_numbers_bottom_center">아래 가운데</string>
+    <string name="page_numbers_bottom_right">오른쪽 아래</string>
+    <string name="page_number_first">첫 페이지에 번호 표시</string>
+    <string name="page_number_start">첫 페이지 번호</string>
+    <string name="page_running_header">머리글</string>
+    <string name="page_running_footer">바닥글</string>
+    <string name="page_templates_hint">{title}, {composer}, {page}, {pages}를 사용하세요. 머리글은 두 번째 페이지부터 표시됩니다.</string>
+    <string name="abbreviate_instruments">첫 페이지 다음부터 악기 이름 줄여 쓰기</string>
+    <string name="printed_score_size">인쇄 악보 크기</string>
+    <string name="printed_score_size_hint">인쇄 페이지와 PDF에서 자동 보표 크기에 대한 백분율입니다. 악보를 크게 하면 페이지가 더 필요할 수 있고, 너무 높은 단은 들어가도록 줄어듭니다.</string>
 </resources>
