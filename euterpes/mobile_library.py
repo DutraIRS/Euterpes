@@ -9,7 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__
+from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__, i18n
 from euterpes.core.annotations import (
     parse_annotations,
     read_annotations,
@@ -46,9 +46,14 @@ SEED_FORMATS = ("ly", "mid", "pdf")
 _DIGITS = 3
 
 
-def bootstrap(files_dir: str) -> str:
-    """Start the facade with the app's private files folder. Returns names and addresses."""
+def bootstrap(files_dir: str, language: str = "en") -> str:
+    """Start the facade with the app's private files folder. Returns names and addresses.
+
+    ``language`` is the locale the app's own words are shown in, such as ``it_IT`` or
+    ``pt_BR``: the core's words (the adventure, messages) are given back in it.
+    """
     set_android_home(files_dir)
+    i18n.load(i18n.resolve(None, language))
     return json.dumps(
         {"name": APP_NAME, "version": __version__, "sponsor": SPONSOR_URL, "docs": DOCS_URL}
     )

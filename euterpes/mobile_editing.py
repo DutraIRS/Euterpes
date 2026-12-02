@@ -157,7 +157,7 @@ def staff_tap(page: int, x: float, y: float, hold: bool = False) -> str:
 
 
 def _tap_sign(held: ArmedTools, layout: Layout, x: float, y: float) -> bool:
-    """Whether a tap fell on a âŠ• of the Bar tool armed, which then adds its bar."""
+    """Whether a tap fell on a ⊕ of the Bar tool armed, which then adds its bar."""
     signs = handles(layout, held.score.bars, held.armed == "bar one")
     sign = handle_at(signs, x, y, FINGER_REACH)
     if sign is not None:
@@ -309,7 +309,7 @@ def _bar_under(score: Score, layout: Layout, x: float, y: float) -> int | None:
 def staff_marks() -> str:
     """What a Bar tool shows on the sheets last engraved, as JSON.
 
-    ``handles`` are the âŠ• signs ``[page, x, y]``, and ``tint`` the bars chosen as rectangles
+    ``handles`` are the ⊕ signs ``[page, x, y]``, and ``tint`` the bars chosen as rectangles
     ``[page, left, top, right, bottom]``, in staff spaces. Both are empty without a Bar tool.
     """
     state().tools.open(_current().text)

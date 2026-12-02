@@ -246,13 +246,9 @@ def test_tall_systems_are_reflowed_to_fit_every_physical_page(tmp_path, qt, monk
         # A visible final staff line verifies the bottom of each system survived PDF painting.
         y_mm = 13 + (system.staff_tops[-1] + 4 - page_top) * scale
         x_mm = 13 + (system.left - left + (system.right - system.left) / 2) * scale
-        image = document[number].render(scale=3).to_pil().convert("L")
+        # Greyscale pixels through numpy (a dependency), not Pillow (which is not).
+        image = document[number].render(scale=3, grayscale=True).to_numpy()
+        image = image.reshape(image.shape[0], image.shape[1], -1)[:, :, 0].astype(int)
         x, y = round(x_mm * 216 / 25.4), round(y_mm * 216 / 25.4)
-        assert (
-            min(
-                sum(image.getpixel((xx, yy)) for xx in range(x - 30, x + 30))
-                for yy in range(y - 4, y + 5)
-            )
-            < 60 * 200
-        )
+        assert min(image[yy, x - 30 : x + 30].sum() for yy in range(y - 4, y + 5)) < 60 * 200
     document.close()

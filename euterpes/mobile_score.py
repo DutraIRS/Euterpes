@@ -616,7 +616,7 @@ def export_musicxml() -> str:
 
 
 def export_losses(kind: str) -> str:
-    """What exporting the score to a format (``midi``, ``png``â€¦) would lose, as JSON words."""
+    """What exporting the score to a format (``midi``, ``png``…) would lose, as JSON words."""
     return json.dumps(losses(_current().score, kind))
 
 

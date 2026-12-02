@@ -695,6 +695,7 @@
  "An optional adventure · about 10 minutes": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:163",
    "euterpes/ui/tutorial.py:315"
   ]
  },
@@ -935,6 +936,7 @@
  "Begin the adventure": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:166",
    "euterpes/ui/tutorial.py:318"
   ]
  },
@@ -990,6 +992,7 @@
  "Break a note (type zz4 in the text), then mend the text again.": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:52",
    "euterpes/ui/tutorial.py:126"
   ]
  },
@@ -1121,6 +1124,7 @@
  "Change the tempo to anything other than 100 per cent.": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:65",
    "euterpes/ui/tutorial.py:140"
   ]
  },
@@ -1139,6 +1143,7 @@
  "Chapter {n} of {total}": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:187",
    "euterpes/ui/tutorial.py:391",
    "euterpes/ui/tutorial.py:440"
   ]
@@ -1976,9 +1981,22 @@
    "euterpes/ui/palette.py:303"
   ]
  },
+ "Edit is the pencil at the top of Write. The Text button there brings the score back.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:37"
+  ]
+ },
+ "Edit is the pencil at the top right of Write. Then tap any notehead.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:38"
+  ]
+ },
  "Edit the music: change any note in the text, like d4 to e4.": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:25",
    "euterpes/ui/tutorial.py:111"
   ]
  },
@@ -2397,6 +2415,7 @@
  "Follow the clue": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:206",
    "euterpes/ui/tutorial.py:444"
   ]
  },
@@ -3325,6 +3344,12 @@
    "euterpes/ui/transport_bar.py:147"
   ]
  },
+ "Metronome is beside the tempo, in the bar along the bottom.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:62"
+  ]
+ },
  "Mezzo forte": {
   "plural": null,
   "where": [
@@ -3474,6 +3499,12 @@
    "euterpes/ui/instruments_dialog.py:108"
   ]
  },
+ "Move is chosen for you. Put a finger on a notehead, slide it up or down and let go. Undo puts it back.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:42"
+  ]
+ },
  "Move it earlier (Alt+Left)": {
   "plural": null,
   "where": [
@@ -3508,6 +3539,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/library_page.py:355"
+  ]
+ },
+ "Move, the hand on the Write tab, is chosen for you. Put a finger on a notehead, slide it up or down and let go. Undo puts it back.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:46"
   ]
  },
  "Move, the hand on the Write tab, is chosen for you; press it if it is not. Press on a notehead, move the mouse up or down and let go. Ctrl+Z puts it back.": {
@@ -3696,6 +3733,7 @@
  "Not now": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:167",
    "euterpes/ui/tutorial.py:319"
   ]
  },
@@ -3824,6 +3862,12 @@
    "euterpes/ui/window_ribbon.py:510"
   ]
  },
+ "On Write, the Text button at the top shows the text. Pause a moment after typing; the score follows.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:26"
+  ]
+ },
  "On-screen and computer keys": {
   "plural": null,
   "where": [
@@ -3950,6 +3994,12 @@
    "euterpes/ui/tutorial.py:144"
   ]
  },
+ "Open Practice, choose your part and tap Start practicing.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:76"
+  ]
+ },
  "Open string (0)": {
   "plural": null,
   "where": [
@@ -3980,6 +4030,12 @@
    "euterpes/ui/sound_options.py:50"
   ]
  },
+ "Open the Tuner and play its long tone, or let it listen to you.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:87"
+  ]
+ },
  "Open the Tuner and play its tone, or let it listen to you.": {
   "plural": null,
   "where": [
@@ -3996,6 +4052,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/imports.py:280"
+  ]
+ },
+ "Open ⋮ at the top of Write and tap Save. A new score asks for its title.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:101"
   ]
  },
  "Opened {name}: save it to keep your changes": {
@@ -4050,6 +4112,7 @@
  "Orpheus is ready!": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:177",
    "euterpes/ui/tutorial.py:456"
   ]
  },
@@ -4251,6 +4314,12 @@
    "euterpes/ui/imports.py:335"
   ]
  },
+ "Pinch the score with two fingers, or use Smaller and Larger on the View tab.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:97"
+  ]
+ },
  "Pitch of A4 for the tuner": {
   "plural": null,
   "where": [
@@ -4305,6 +4374,18 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:108"
+  ]
+ },
+ "Play is at the left of the bar along the bottom.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:22"
+  ]
+ },
+ "Play is at the left of the bar under the page.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:21"
   ]
  },
  "Play or pause (Ctrl+Space)": {
@@ -4371,10 +4452,22 @@
    "euterpes/ui/window_ribbon.py:141"
   ]
  },
+ "Practice is in the bar along the bottom. Play on the keys on screen, a MIDI keyboard or into the microphone.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:77"
+  ]
+ },
  "Practice is in the rail on the left (Ctrl+2). Play on the keys on screen, the computer keys, a MIDI keyboard or into the microphone.": {
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:145"
+  ]
+ },
+ "Practice is in the rail on the left. Play on the keys on screen, a MIDI keyboard or into the microphone.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:81"
   ]
  },
  "Practice mode": {
@@ -4862,6 +4955,12 @@
    "euterpes/ui/tutorial.py:163"
   ]
  },
+ "Save is the disk at the top right of Write. A new score asks for its title.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:102"
+  ]
+ },
  "Save one staff as a score of its own": {
   "plural": null,
   "where": [
@@ -4890,6 +4989,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:162"
+  ]
+ },
+ "Save the score so nothing is lost on the way down.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:100"
   ]
  },
  "Saved {count} pages as {name}, …": {
@@ -5191,12 +5296,14 @@
  "Skill learned!": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:204",
    "euterpes/ui/tutorial.py:441"
   ]
  },
  "Skip this step": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:199",
    "euterpes/ui/tutorial.py:398"
   ]
  },
@@ -5346,6 +5453,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:456"
+  ]
+ },
+ "Spread or pinch two fingers on the score, or double-tap it while Edit is off.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:96"
   ]
  },
  "Staccatissimo": {
@@ -5567,6 +5680,24 @@
    "euterpes/ui/metronome_page.py:172"
   ]
  },
+ "Tap Play and let the old song sound, just to hear the strings again.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:20"
+  ]
+ },
+ "Tap the tempo in the bar under the page for − and +. It changes the speed without changing the score.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:66"
+  ]
+ },
+ "Tap the tempo in the bar under the page, then tick Metronome.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:61"
+  ]
+ },
  "Tempo": {
   "plural": null,
   "where": [
@@ -5712,6 +5843,12 @@
    "euterpes/ui/tutorial.py:346"
   ]
  },
+ "The adventure is paused. Resume it any time from Options.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:107"
+  ]
+ },
  "the articulations (staccato, accents)": {
   "plural": null,
   "where": [
@@ -5787,6 +5924,7 @@
  "The end": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:179",
    "euterpes/ui/tutorial.py:459"
   ]
  },
@@ -5806,6 +5944,12 @@
   "plural": null,
   "where": [
    "euterpes/core/quest.py:145"
+  ]
+ },
+ "The fork in the bar under the page opens the Tuner. Long tone sounds the note shown.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:88"
   ]
  },
  "The free room between the staves of one line of music, in staff spaces.": {
@@ -5947,6 +6091,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:112"
+  ]
+ },
+ "The music is the text on the left; Text, on the View tab, shows and hides it. Pause a moment after typing; the score follows.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:30"
   ]
  },
  "The name written over its first line, such as \"Violin I\":": {
@@ -6214,6 +6364,12 @@
    "euterpes/core/conversion.py:48"
   ]
  },
+ "The Text button at the top of Write shows the text. Delete zz4, or press Undo, to mend it.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:53"
+  ]
+ },
  "The text editor": {
   "plural": null,
   "where": [
@@ -6242,6 +6398,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:152"
+  ]
+ },
+ "The Tuner is on the Tools page, in the rail on the left. Long tone sounds the note shown.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:89"
   ]
  },
  "The Tuning of the Lyre": {
@@ -6296,6 +6458,12 @@
   "plural": null,
   "where": [
    "euterpes/core/conversion.py:74"
+  ]
+ },
+ "The − and + beside Tempo, in the bar along the bottom, change the speed without changing the score.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:70"
   ]
  },
  "Theme": {
@@ -6770,9 +6938,16 @@
    "euterpes/core/symbols.py:118"
   ]
  },
+ "Turn on Edit, then tap a note in the score to choose it.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:36"
+  ]
+ },
  "Turn on the metronome.": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:60",
    "euterpes/ui/tutorial.py:133"
   ]
  },
@@ -6816,6 +6991,12 @@
   "plural": null,
   "where": [
    "euterpes/core/lilypond/lyric_edits.py:110"
+  ]
+ },
+ "Type in the text on the left. Delete zz4, or press Undo, to mend it.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:57"
   ]
  },
  "Type the chord, Am7 for example; Tab for the next note, Enter to stop": {
@@ -7071,6 +7252,7 @@
  "With the Move hand, drag a note up or down on the staff to change it.": {
   "plural": null,
   "where": [
+   "euterpes/mobile_quest.py:41",
    "euterpes/ui/tutorial.py:119"
   ]
  },
@@ -7166,9 +7348,16 @@
    "euterpes/ui/tutorial.py:340"
   ]
  },
+ "You can start the adventure any time from Options.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:106"
+  ]
+ },
  "You learned {n} skill of {total}": {
   "plural": "You learned {n} skills of {total}",
   "where": [
+   "euterpes/mobile_quest.py:174",
    "euterpes/ui/tutorial.py:453"
   ]
  },
@@ -7224,6 +7413,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/tutorial.py:155"
+  ]
+ },
+ "Zoom the score in or out.": {
+  "plural": null,
+  "where": [
+   "euterpes/mobile_quest.py:95"
   ]
  },
  "{bars} bar": {

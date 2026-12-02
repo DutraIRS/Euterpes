@@ -996,6 +996,27 @@ def test_the_adventure_is_offered_once_and_keeps_its_progress():
     assert again["card"]["chapter"] == "silence", "one under way comes back by itself"
 
 
+def test_the_adventure_speaks_the_phone_language(home):
+    """Bootstrap takes the app's locale; the cards come back translated, with no mojibake."""
+    try:
+        mobile.bootstrap(str(home), "it_IT")
+        offer = _quest("load")["card"]
+        assert offer["kicker"] == "Un'avventura opzionale · circa 10 minuti"
+        assert offer["primary"][0] == "Inizia l'avventura"
+        chapter = _quest("begin")["card"]
+        assert chapter["kicker"] == "Capitolo 1 di 11" or "11" in chapter["kicker"]
+        assert chapter["task"] != quest_words_english(chapter["chapter"])
+        assert not any("Â" in text or "â" in text for text in (offer["kicker"], chapter["hint"]))
+    finally:
+        mobile.bootstrap(str(home), "en")
+
+
+def quest_words_english(chapter):
+    from euterpes.mobile_quest import QUEST_WORDS
+
+    return QUEST_WORDS[chapter][0]
+
+
 def test_every_chapter_of_the_adventure_has_words_and_can_be_solved():
     values = {"on": (False, True), "changed": (1, 2), "grew": (0, 1, 0)}
     _quest("load")
