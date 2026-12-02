@@ -54,6 +54,24 @@ def test_a_new_pitch_keeps_the_next_note_in_its_octave():
     assert _pitches(edited) == ["E4", "G3", "C4"]
 
 
+def test_document_indexes_find_events_with_the_same_source_start():
+    document = parse(r"{ R1*3 }")
+    events = tuple(document.score.events())
+
+    assert document.events_in_id_order() == events
+    assert tuple(document.event_by_id(event.id) for event in events) == events
+    assert document.events_at_start(events[0].span.start) == events
+    assert document.event_by_id(max(event.id for event in events) + 1) is None
+
+
+def test_repairs_keep_notes_after_events_with_a_shared_source_start():
+    text = r"\relative c' { R1*2 c4 g c }"
+    edited = _edit(text, set_pitch, 2, 0, Pitch.parse("E4"))
+
+    assert edited == r"\relative c' { R1*2 e4 g, c }"
+    assert _pitches(edited) == ["r", "r", "E4", "G3", "C4"]
+
+
 def test_moving_a_note_follows_the_key_signature_and_octaves_keep_accidentals():
     text = r"\relative c' { \key g \major e4 bes }"
     assert _pitches(text) == ["E4", "Bb3"]  # B flat is a fourth below E
