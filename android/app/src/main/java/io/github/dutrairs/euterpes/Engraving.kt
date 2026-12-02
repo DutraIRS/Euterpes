@@ -1,5 +1,6 @@
 package io.github.dutrairs.euterpes
 
+import androidx.compose.ui.geometry.Offset
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -68,13 +69,44 @@ class CursorRow(
     val bar: Int,
 )
 
-/** The engraved score: sheet size in staff spaces, each sheet's items, the cursor's table. */
+/** The middle of a note head on a sheet. */
+class Head(val page: Int, val x: Float, val y: Float)
+
+/**
+ * What follow holds still at the left while the music slides under it: the clefs, keys and time
+ * in force from [from] on (a place of the sheet, in staff spaces), ending at [right].
+ */
+class HeldSigns(val from: Float, val right: Float, val items: List<Primitive>)
+
+/** The three ways to show a score, as the desktop's. */
+const val PAGES = "pages"
+const val SCROLL = "scroll"
+const val FOLLOW = "follow"
+
+/**
+ * The engraved score: sheet size in staff spaces, each sheet's items, the cursor's table. In
+ * pages there is a sheet for each page of the paper; in scroll and follow one sheet holds all the
+ * music, as one long strip or one endless line.
+ */
 class Sheets(
     val width: Float,
     val height: Float,
     val pages: List<List<Primitive>>,
     val cursor: List<CursorRow>,
+    /** The colour key of each note the reading aids colour, by [tintKey]. */
+    val tints: Map<Long, String> = emptyMap(),
+    /** Which of the three views this is. */
+    val view: String = PAGES,
+    /** The width of the paper chosen, which the zoom fits, in staff spaces. */
+    val paper: Float = width,
+    /** In scroll, how wide each line of music is, in staff spaces. */
+    val line: Float = 0f,
+    val signs: List<HeldSigns> = emptyList(),
+    val annotations: List<AnnotationMark> = emptyList(),
 ) {
+    /** The signs held where the music is at [x] staff spaces along the sheet, or null. */
+    fun signsAt(x: Float): HeldSigns? = signs.lastOrNull { it.from <= x } ?: signs.firstOrNull()
+
     /** Where the cursor is after [seconds] of the performance at the written tempo. */
     fun cursorAt(seconds: Float): CursorRow? {
         if (cursor.isEmpty()) return null
@@ -94,27 +126,88 @@ class Sheets(
         )
     }
 
+    /** Where each event's first note head is: its sheet, and its middle in staff spaces. */
+    val heads: Map<Int, Head> by lazy {
+        val found = HashMap<Int, Head>()
+        pages.forEachIndexed { page, items ->
+            for (item in items) {
+                if (item is GlyphItem && item.event >= 0 && item.note >= 0) {
+                    found.getOrPut(item.event) { Head(page, item.x + HEAD_HALF * item.scale, item.y) }
+                }
+            }
+        }
+        found
+    }
+
+    /** How high a bouncing cursor is at [seconds]: 0 on a note's onset, 1 between two notes. */
+    fun riseAt(seconds: Float): Float {
+        val index = cursor.indexOfLast { it.seconds <= seconds }
+        val before = cursor.getOrNull(index) ?: return 0f
+        val after = cursor.getOrNull(index + 1) ?: return 0f
+        if (after.line != before.line || after.seconds <= before.seconds) return 0f
+        val share = (seconds - before.seconds) / (after.seconds - before.seconds)
+        return kotlin.math.sin(Math.PI * share.coerceIn(0f, 1f)).toFloat()
+    }
+
     /**
      * The note nearest a point of a sheet (in staff spaces), within reach of a finger: its event
      * and note, or null over bare paper.
      */
-    fun noteAt(page: Int, x: Float, y: Float): Pair<Int, Int>? {
-        var best: Pair<Int, Int>? = null
-        var nearest = REACH * REACH
+    fun noteAt(page: Int, x: Float, y: Float): Pair<Int, Int>? = headNear(page, x, y, REACH)?.first
+
+    /**
+     * The note nearest a point within [reach] staff spaces: its event and note, and the middle of
+     * its head, for a drag that takes hold from further than the core's own reach.
+     */
+    fun headNear(page: Int, x: Float, y: Float, reach: Float): Pair<Pair<Int, Int>, Offset>? {
+        var best: Pair<Pair<Int, Int>, Offset>? = null
+        var nearest = reach * reach
         for (item in pages.getOrNull(page) ?: return null) {
             if (item !is GlyphItem || item.event < 0) continue
-            val dx = item.x + HEAD_HALF * item.scale - x
+            val cx = item.x + HEAD_HALF * item.scale
+            val dx = cx - x
             val dy = item.y - y
             val distance = dx * dx + dy * dy
             if (distance < nearest) {
                 nearest = distance
-                best = item.event to item.note
+                best = (item.event to item.note) to Offset(cx, item.y)
             }
         }
         return best
     }
 
+    /** The address of linked words under a point of a sheet (in staff spaces), or null. */
+    fun linkAt(page: Int, x: Float, y: Float): String? {
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        for (item in pages.getOrNull(page).orEmpty()) {
+            if (item !is TextItem || item.url.isEmpty()) continue
+            paint.typeface = when (item.style) {
+                'b' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
+                'i' -> android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.ITALIC)
+                else -> android.graphics.Typeface.SERIF
+            }
+            paint.textSize = item.size * LINK_SCALE
+            val width = if (item.justify > 0) item.justify else paint.measureText(item.text) / LINK_SCALE
+            val left = item.x - if (item.justify > 0) 0f else when (item.anchor) {
+                'c' -> width / 2
+                'r' -> width
+                else -> 0f
+            }
+            // A little room round the words, for a finger.
+            if (x in (left - 0.5f)..(left + width + 0.5f) && y in (item.y - item.size - 0.5f)..(item.y + 0.5f * item.size + 0.5f)) {
+                return item.url
+            }
+        }
+        return null
+    }
+
     companion object {
+        /** A note of an event, or with note -1 the event's own parts, as one number. */
+        fun tintKey(event: Int, note: Int): Long = event.toLong() * 1000 + note + 1
+
+        /** Words are measured at this many pixels to the staff space, then scaled back. */
+        private const val LINK_SCALE = 10f
+
         /** How far from a note a tap still chooses it, in staff spaces. */
         const val REACH = 1.8f
 
@@ -137,8 +230,29 @@ class Sheets(
                     row.getInt(6),
                 )
             }
+            val tints = HashMap<Long, String>()
+            root.optJSONArray("tints")?.let { found ->
+                for (index in 0 until found.length()) {
+                    val row = found.getJSONArray(index)
+                    tints[tintKey(row.getInt(0), row.getInt(1))] = row.getString(2)
+                }
+            }
+            val held = root.optJSONArray("signs")?.let { found ->
+                (0 until found.length()).map { index ->
+                    val signs = found.getJSONObject(index)
+                    val items = signs.getJSONArray("items")
+                    HeldSigns(
+                        signs.getDouble("from").toFloat(), signs.getDouble("right").toFloat(),
+                        (0 until items.length()).mapNotNull { primitive(items.getJSONArray(it)) },
+                    )
+                }
+            }.orEmpty()
+            val width = root.getDouble("width").toFloat()
             return Sheets(
-                root.getDouble("width").toFloat(), root.getDouble("height").toFloat(), read, cursor,
+                width, root.getDouble("height").toFloat(), read, cursor, tints,
+                root.optString("view", PAGES), root.optDouble("paper", width.toDouble()).toFloat(),
+                root.optDouble("line", 0.0).toFloat(), held,
+                AnnotationMark.readAll(root.optJSONArray("annotations")),
             )
         }
 

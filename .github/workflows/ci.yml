@@ -61,6 +61,37 @@ jobs:
       - name: Core coverage gate (90%)
         run: python -m coverage report --include="euterpes/core/*" --fail-under=90
 
+  android:
+    # The Kotlin unit tests (android/app/src/test) and a debug build of the app, so that a change to
+    # the Python the app embeds or to its Gradle setup shows up here. The Python tests of the
+    # app's facade (tests/test_mobile.py) are in the test job above.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # Chaquopy's build Python: 3.9 to 3.13
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Kotlin unit tests and debug build
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug -Peuterpes.buildPython="$(which python)" --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-reports
+          path: android/app/build/reports/tests/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
   build:
     needs: [lint, test]
     runs-on: windows-latest

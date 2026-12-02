@@ -35,7 +35,7 @@ Euterpes needs no account and no internet.
 
 Two things may be offered once:
 
-- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Eight pieces to try are put there. After the Windows installer, which asked already, this is skipped and the library is filled at once.
+- **Choose your library.** Pick a folder for your [library](library.md). The default is *Documents\Euterpes\Library*. Ten pieces to try are put there. After the Windows installer, which asked already, this is skipped and the library is filled at once.
 - **Orpheus' Journey.** A short adventure that teaches the program, one skill at a time. Choose *Begin the adventure* or *Not now*. It waits under **Help** whenever you want it.
 
 ## The window

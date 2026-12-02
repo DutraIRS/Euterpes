@@ -2,7 +2,7 @@
 <p>Una partitura en Euterpes es un archivo de texto LilyPond <code>.ly</code>. Lo escribes de dos maneras, una al lado de la otra en la página <strong>Escribir</strong>: en el texto y en el pentagrama. Ambos cambian el mismo texto, para que puedas cambiar cuando quieras.</p>
 <p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="La página de escritura" /></p>
 <h2 id="el-texto-es-la-verdad">El texto es la verdad.</h2>
-<p>Euterpes nunca guarda una copia separada de la partitura que escribe en el archivo. Cuando haces clic o arrastras el pentagrama, el programa realiza un pequeño cambio en el texto y lo aplica, como si lo hubieras escrito. Todo lo demás en el archivo permanece exactamente como lo escribiste: comentarios, espacios, comandos que Euterpes no conoce.</p>
+<p>Euterpes nunca guarda una copia separada de la música que escribe en el archivo. Cuando haces clic o arrastras el pentagrama, el programa realiza un pequeño cambio en el texto y lo aplica, como si lo hubieras escrito. Todo lo demás en el archivo permanece exactamente como lo escribiste: comentarios, espacios, comandos que Euterpes no conoce. Las anotaciones a mano alzada y de texto son una excepción: se guardan en un archivo lateral separado.</p>
 <p>Esto también significa que <strong>Ctrl+Z</strong> deshace una edición de pentagrama como cualquier escritura, un paso para cada acción. Las flechas <strong>Deshacer</strong> y <strong>Rehacer</strong> se encuentran justo después de las pestañas de la cinta, al lado de Nuevo, Abrir y Guardar, por lo que están allí sea cual sea la pestaña abierta; están atenuados y no hay nada que deshacer o rehacer.</p>
 <h2 id="escribiendo-en-el-texto">Escribiendo en el texto</h2>
 <p>Escribe LilyPond. Una partitura mínima:</p>
@@ -42,18 +42,47 @@ pasa a Editar y se arma allí.</p>
 <ul>
 <li>Mantén pulsada una nota y arrástrala hacia arriba o abajo. Sigue la posición del pentagrama; al soltar cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.</li>
 <li><strong>Arriba</strong> y <strong>Abajo</strong> mueven la selección un paso. <strong>Ctrl+Arriba</strong> y <strong>Ctrl+Abajo</strong> lo mueven una octava.</li>
-<li>Arrastra una nota <strong>horizontalmente</strong> a otro instante de su voz: ocupa el lugar de la nota o silencio de igual duración, y su posición anterior se convierte en un silencio para que el compás siga completo. Un Deshacer revierte el cambio. El movimiento debe ser principalmente horizontal y superar el ancho de una nota; si sube o baja, cambia la altura.</li>
+<li>Arrastra una nota <strong>horizontalmente</strong> a otro instante de su voz y hacia arriba o abajo en el
+mismo movimiento para cambiar su altura. Si forma parte de varias notas seleccionadas que se
+suceden, se mueven juntas: ocupan el lugar de la nota o silencio de igual duración, y su
+posición anterior se convierte en un silencio para que el compás siga completo. Un Deshacer
+revierte el cambio. Un movimiento en el tiempo necesita un arrastre horizontal superior al
+ancho de una nota; uno principalmente hacia arriba o abajo solo cambia la altura.</li>
 </ul>
 <h3 id="la-paleta">La paleta</h3>
 <p>La paleta se encuentra encima del pentagrama, en las pestañas de la cinta:</p>
 <ul>
-<li><strong>Escribir</strong>: modo del ratón (Escribir o Seleccionar), valores de nota, silencios, alteraciones, portapapeles y palabras (letra).</li>
+<li><strong>Escribir</strong>: modo del ratón, compases, anotaciones, portapapeles y palabras (letra).</li>
+<li><strong>Notas</strong>: valores de nota, silencios y alteraciones (en Android permanecen en Escribir).</li>
 <li><strong>Marcas</strong>: todo lo escrito en las notas para ser tocadas y leídas: articulaciones, ornamentos, dinámica, signos, expresión, tempo, repeticiones y pedales.</li>
 <li><strong>Partitura</strong>: configuración de la pieza: clave, armadura, compás, líneas divisorias y títulos.</li>
 <li><strong>Instrumentos</strong>: añade pentagramas de instrumentos, comprueba registros, extrae partes y transpone.</li>
 <li><strong>Ver</strong>: zoom, cómo se muestra la partitura, las páginas y el texto.</li>
 </ul>
 <p>Nuevo, Abrir, Guardar, Deshacer y Rehacer se encuentran justo después de las pestañas, e Importar, Grabar y Exportar en el extremo derecho, en cada pestaña.</p>
+<h3 id="anotaciones">Anotaciones</h3>
+<p>En la pestaña <strong>Escribir</strong>, elige <strong>A mano alzada</strong> en <strong>Anotaciones</strong> y arrastra para dibujar,
+o elige <strong>Bloque de texto</strong> y haz clic para introducir varias líneas. Los bloques de texto se
+ajustan al borde derecho de la página. <strong>Bloque LaTeX</strong> acepta un fragmento de texto LaTeX,
+incluidas fórmulas como <code>$x^2$</code>; para crear o editar uno es necesario tener <code>pdflatex</code> instalado
+localmente. Selecciona <strong>Mover anot.</strong> para arrastrar una marca, haz doble clic en un bloque de
+texto o LaTeX para editarlo, o selecciónalo y pulsa Delete para eliminarlo. Haz clic con el botón
+derecho o pulsa Escape para desactivar la herramienta.</p>
+<p>Elige <strong>A mano alzada</strong> para activar en <strong>Escribir ▸ Anotaciones</strong> los controles de color,
+anchura (en espacios de pentagrama) y opacidad del lápiz. La anchura predeterminada es 0,2;
+las flechas cambian la anchura en 0,1 y la opacidad en un 10 %. Cada trazo conserva sus propios
+ajustes, también en las exportaciones renderizadas.</p>
+<p><strong>Texto sobre la nota</strong> y <strong>Emoji sobre la nota</strong>, en el mismo grupo, añaden marcas sobre una
+nota, en vez de colocar bloques de anotación libremente en la página.</p>
+<p>En Android, usa <strong>Escribir ▸ Anotaciones</strong> para dibujar o colocar un bloque de texto. Elige
+<strong>Mover anotaciones</strong> para seleccionar y arrastrar una marca; usa los controles de edición y
+eliminación para la marca seleccionada. El cuadro <strong>Lápiz</strong> establece el color, la anchura y la
+opacidad. Los bloques LaTeX existentes se muestran y exportan, pero solo se pueden crear y
+editar en el escritorio.</p>
+<p>Las anotaciones se guardan por separado junto a la partitura como
+<code>&lt;score filename&gt;.annotations.json</code>; mantén ambos archivos juntos. No son
+texto LilyPond ni participan en el Deshacer del texto de la partitura. Consulta las
+<a href="import-export.html#exportar">exportaciones</a> para saber qué formatos las incluyen.</p>
 <p>Haz clic en un símbolo para activarlo y pulsa una nota o arrastra el símbolo hasta ella. Aplicar de nuevo la misma marca, palabra, emoji o letra de ensayo la elimina. Una alteración cambia la nota del acorde en la que haces clic. <strong>Letra</strong> y <strong>Acorde</strong> funcionan igual: pulsa el botón, después una nota, y escribe. Puedes soltar una clave, armadura o indicación de compás en cualquier punto del compás.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -85,11 +114,15 @@ pasa a Editar y se arma allí.</p>
 </tr>
 <tr>
 <td>Adornos</td>
-<td>trino, mordente, mordente con apoyo, grupeto y arpegio. La reproducción interpreta sus notas.</td>
+<td>trino, mordente, mordente con apoyo, grupeto, arpegio y cesura. La reproducción interpreta las notas de los ornamentos. Un grupeto escrito con alteraciones se dibuja con ellas.</td>
+</tr>
+<tr>
+<td>Línea de trino</td>
+<td><strong>tr~</strong> toma una primera nota y una última (pulsa primero la primera y luego la última): <em>tr</em> sobre la primera y una línea ondulada hasta la última.</td>
 </tr>
 <tr>
 <td>Cuerdas y vientos</td>
-<td>arco abajo, arco arriba, armónico, pizzicato Bartók, sordina y abierto</td>
+<td>arco abajo, arco arriba, armónico, pizzicato Bartók, sordina, abierto y respiración</td>
 </tr>
 <tr>
 <td>Octava</td>
@@ -113,7 +146,15 @@ pasa a Editar y se arma allí.</p>
 </tr>
 <tr>
 <td>Pedales</td>
-<td>presione el pedal de sostenido (<em>Ped.</em>), levántelo (✱), cámbielo (levante y presione nuevamente) en la nota seleccionada; lo mismo otra vez se lo quita. Las notas suenan hasta que se levanta el pedal y el pedal de un piano sostiene ambas manos. El pedal <strong>sostenuto</strong> (<em>Sost. Ped.</em>, y su elevación) retiene sólo las notas que ya suenan cuando baja. <strong>Una corda</strong> y <strong>tre corde</strong> ponga y levante el pedal suave: las notas que se tocan debajo suenan más silenciosas. Cada pedal está separado: al configurar uno se abandonan los demás.</td>
+<td>presione el pedal de sostenido (<em>Ped.</em>), levántelo (✱), cámbielo (levante y presione nuevamente) en la nota seleccionada; lo mismo otra vez se lo quita. Las notas suenan hasta que se levanta el pedal y el pedal de un piano sostiene ambas manos. El pedal <strong>sostenuto</strong> (<em>Sost. Ped.</em>, y su elevación) retiene sólo las notas que ya suenan cuando baja. <strong>Una corda</strong> y <strong>tre corde</strong> ponga y levante el pedal suave: las notas que se tocan debajo suenan más silenciosas. Cada pedal está separado: al configurar uno se abandonan los demás. La herramienta de línea de pedal dibuja el pedal como una línea desde la primera nota que pulses hasta la última.</td>
+</tr>
+<tr>
+<td>Trémolo de dos notas</td>
+<td><strong>a~b</strong> toma dos notas de igual duración que se suceden (pulsa la primera y luego la segunda) y las escribe como un trémolo entre ellas, <code>\repeat tremolo</code>; las mismas dos notas otra vez lo eliminan. Se dibuja como una sola indicación y suena como las dos notas por turno.</td>
+</tr>
+<tr>
+<td>Segunda voz</td>
+<td><strong>2nd</strong> convierte el compás de la nota que pulsas en dos voces: el compás queda como estaba y una segunda voz, con plicas hacia abajo, contiene un silencio; pulsa este silencio para escribir notas en ella.</td>
 </tr>
 <tr>
 <td>Tresillos y notas de adorno</td>
@@ -129,7 +170,7 @@ pasa a Editar y se arma allí.</p>
 </tr>
 <tr>
 <td>Trémolo</td>
-<td>trazos sobre la plica, interpretados repitiendo la nota; desde la pestaña Marcas puede ser de corchea, semicorchea o fusa. También se dibuja un trémolo escrito entre dos notas.</td>
+<td>trazos sobre la plica, interpretados repitiendo la nota; desde la pestaña Marcas puede ser de corchea, semicorchea o fusa. Un trémolo entre dos notas es el trémolo de dos notas anterior.</td>
 </tr>
 <tr>
 <td>Cesura y respiración</td>
@@ -232,6 +273,13 @@ pasa a Editar y se arma allí.</p>
 <p>Arrastre una clave o un compás desde la paleta a una nota para colocar <code>\clef</code> o <code>\time</code> antes. Para obtener una nueva clave, elija una en el grupo <strong>Clave</strong> de la pestaña Partitura y haga clic en una nota (siete claves comunes, u <em>Otra clave…</em> para las treinta); está escrito como <code>\key d \major</code> al comienzo de esa barra. Se aplica un cambio de clave o de tiempo a cada pentagrama de la partitura, y el pentagrama de un instrumento transpositor obtiene la clave que lee (el concierto en re mayor es mi mayor para un clarinete en si bemol); una clave cambia sólo su propio pentagrama. Agregue pentagramas completos de instrumentos con <strong>Agregar instrumento</strong> de la pestaña Instrumentos (<a href="composition.html">Composición</a>).</p>
 <h2 id="jugando-mientras-escribes">Jugando mientras escribes</h2>
 <p>Juega (<strong>Ctrl+Espacio</strong>) en cualquier momento. Los pentagramas sin ninguna nota en una línea se dejan fuera de esa línea, como pregunta el preludio de Rachmaninoff, y los clics aún encuentran el pentagrama correcto.</p>
+<p>Las líneas de la partitura se espacian según lo que se dibuja: si las notas, marcas o
+palabras de un pentagrama tocan las del pentagrama inferior, la línea se vuelve a dibujar
+con espacio entre ellos. El nombre de un instrumento aparece a la izquierda de cada
+línea, sin invadir las llaves; un nombre de varias palabras pasa a dos líneas cuando así
+su columna es más estrecha. Una palabra que cruzaría una ligadura de expresión se aparta
+de ella, y una indicación de octava sobre varias voces de un pentagrama se dibuja una
+sola vez.</p>
 <h2 id="las-paginas-de-la-partitura">Las páginas de la partitura</h2>
 <p>La partitura puede mostrar una página cada vez (<strong>Ver ▸ Mostrar una página a la vez</strong>, Ctrl+Shift+P), cambiar de página con <strong>Ctrl+Izquierda</strong> y <strong>Ctrl+Derecha</strong>, o seguir el cursor en una línea musical. Una página representa una hoja real: <em>Opciones ▸ General</em> permite elegir A3, A4, A5, Carta, Legal, Tabloide o un tamaño personalizado en milímetros, vertical u horizontal. Las páginas se dividen en líneas divisorias, por lo que una línea de música nunca se corta. El valor inicial es A4 con márgenes de 2 cm; <em>Ajustar a la ventana</em> adapta el tamaño a la ventana.</p>
 <p>La página de la pantalla es una vista previa de la impresión: <em>Exportar como PDF</em> coloca sus páginas en el mismo papel, en el mismo tamaño que las imprimiría una impresora.</p>

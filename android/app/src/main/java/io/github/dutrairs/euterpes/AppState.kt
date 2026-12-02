@@ -2,23 +2,31 @@ package io.github.dutrairs.euterpes
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /** The pages of the navigation rail, in the desktop's order. */
-enum class Page { WRITE, PRACTICE, TUNER, METRONOME, COMPOSITION, LIBRARY, OPTIONS }
+enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
+
+data class AnnotationEntry(val page: Int, val point: Offset, val number: Int? = null, val text: String = "")
 
 /** A folder of the library, as the facade gives it: Title Case name, folders, pieces. */
 class LibraryFolder(
@@ -28,8 +36,18 @@ class LibraryFolder(
     val pieces: List<LibraryPiece>,
 )
 
-/** A piece of the library, with what is known of it, one fact to a line. */
-class LibraryPiece(val slug: String, val title: String, val composer: String, val details: List<String>)
+/**
+ * A piece of the library, with what is known of it, one fact to a line; its folder's path from
+ * the library's root, and its PDF if it has one.
+ */
+class LibraryPiece(
+    val slug: String,
+    val path: String,
+    val title: String,
+    val composer: String,
+    val details: List<String>,
+    val pdf: String,
+)
 
 /**
  * Everything the screen shows and the actions on it: the open score and its engraving, playback,
@@ -43,7 +61,48 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var failure by mutableStateOf<String?>(null)
         private set
-    var page by mutableStateOf(Page.WRITE)
+    private var shownPage by mutableStateOf(Page.WRITE)
+
+    val practice by lazy { PracticeRun(this, context, scope) }
+    val recordings by lazy { Recordings(this, context, scope) }
+    val quest by lazy { Quest(this, context, scope) }
+
+    /** Notes tapped in the score, edits made on it and scores saved: the adventure watches them. */
+    var noteTaps = 0
+        private set
+    var staffEdits = 0
+        private set
+    var saves = 0
+        private set
+
+    /** The page shown; leaving Tools closes what the tuner opened, as on the desktop. */
+    var page: Page
+        get() = shownPage
+        set(value) {
+            if (value != Page.TOOLS) leaveTuner()
+            if (value != Page.PRACTICE && shownPage == Page.PRACTICE) practice.leave()
+            if (value == Page.PRACTICE && shownPage != Page.PRACTICE) stop()
+            shownPage = value
+        }
+
+    private var shownTool by mutableStateOf(
+        Tool.entries.firstOrNull { it.name == preferences.getString("tool", null) } ?: Tool.METRONOME,
+    )
+
+    /** Which page of Tools is shown, remembered between runs. */
+    var tool: Tool
+        get() = shownTool
+        set(value) {
+            if (value != Tool.TUNER) leaveTuner()
+            shownTool = value
+            save { putString("tool", value.name) }
+        }
+
+    /** Show a page of Tools. */
+    fun openTool(chosen: Tool) {
+        tool = chosen
+        page = Page.TOOLS
+    }
     var themeName by mutableStateOf(preferences.getString("theme", "system") ?: "system")
         private set
     var version = ""
@@ -69,7 +128,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var showText by mutableStateOf(preferences.getBoolean("text panel", true))
         private set
-    var ribbonTab by mutableIntStateOf(3)
+    var ribbonTab by mutableIntStateOf(VIEW_TAB)
 
     /** True on a phone-sized screen: the phone's layout, and the score on narrow paper. */
     var compact by mutableStateOf(false)
@@ -81,6 +140,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** On a phone, the palette tab open above the bottom bar, or -1 for none. */
     var paletteTab by mutableIntStateOf(-1)
+
+    /** The section shown of each of the phone's ribbon tabs, by its name; the first if none. */
+    val paletteSections = mutableStateMapOf<Int, String>()
 
     /** Whether the text is in sight: its panel on a tablet, its view on a phone. */
     val textShown: Boolean get() = if (compact) textView else showText
@@ -97,11 +159,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var tempoPercent by mutableIntStateOf(100)
         private set
     private var stretch = 1f
-    var muted by mutableStateOf(false)
+    var muted by mutableStateOf(preferences.getBoolean("muted", false))
         private set
     var message by mutableStateOf("")
         private set
     private var messageJob: Job? = null
+
+    /** The seconds of count-in at the start of the file being played, and its clicks. */
+    private var lead = 0f
+    private var scoreClicks: List<ScoreClick> = emptyList()
+    private val loading = Mutex()
+    private var reloading = 0
 
     /** Seconds of the performance at the written tempo, where the cursor is. */
     val writtenSeconds: Float get() = seconds / stretch
@@ -111,6 +179,16 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var library by mutableStateOf<LibraryFolder?>(null)
         private set
     var chosenPiece by mutableStateOf<LibraryPiece?>(null)
+
+    /** What the search finds, while something is searched for; else null. */
+    var foundPieces by mutableStateOf<LibraryFolder?>(null)
+        private set
+    var librarySearch by mutableStateOf("")
+        private set
+    var libraryAsk by mutableStateOf<LibraryAsk?>(null)
+
+    /** Set by the window: asks Android for a file to read, then calls back with it. */
+    var chooseFile: ((then: (android.net.Uri?) -> Unit) -> Unit)? = null
 
     // The metronome -------------------------------------------------------------------------
 
@@ -127,6 +205,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     var swing by mutableStateOf<Swing?>(null)
         private set
+
+    /** Bars of clicks before the music when the score plays from the top. */
+    var countIn by mutableIntStateOf(preferences.getInt("count in", 0))
+        private set
+
+    fun changeCountIn(bars: Int) {
+        val chosen = bars.coerceIn(0, MAX_COUNT_IN)
+        if (chosen == countIn) return
+        reload {
+            countIn = chosen
+            save { putInt("count in", chosen) }
+        }
+    }
 
     /** Which way every pendulum swings first: the side its stick was let go on, right at first. */
     var swingSide by mutableFloatStateOf(1f)
@@ -167,6 +258,17 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var strings by mutableStateOf<Map<String, List<TunerNote>>>(emptyMap())
         private set
 
+    /** Every MIDI note's spellings with their octaves, the plain one first. */
+    var noteNames by mutableStateOf<List<List<String>>>(emptyList())
+        private set
+
+    /** The session's chart and summary, which the core works out from the readings sent it. */
+    var chart by mutableStateOf(TuningChartData())
+        private set
+    var session by mutableStateOf<Session?>(null)
+        private set
+    private val unsent = mutableListOf<Pair<Double, Double>>()
+
     // Listening -----------------------------------------------------------------------------
 
     private val microphone = Microphone()
@@ -205,11 +307,57 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             loadLibrary()
             loadPalette()
             refreshTempoWord()
+            applyLook()
             loadStrings()
-            openPiece(OPENING_PIECE, showWrite = true, announce = false)
+            loadNoteNames()
+            openFirst()
+            quest.load()
         } catch (error: Exception) {
             Log.e(TAG, "Python did not start", error)
             failure = error.toString()
+        }
+    }
+
+    init {
+        SoundStream.muted = muted // silenced last time, silent still
+    }
+
+    /** The score's options, and those of names, colours, the editor and exporting. */
+    val options = ScoreOptions(context)
+
+    /**
+     * A choice that changes how the score is engraved or its notes named: tell the core, then
+     * engrave again. [refit] fits the sheets afresh, for a paper of another size.
+     */
+    fun lookChanged(refit: Boolean = false) {
+        relook?.cancel()
+        relook = scope.launch {
+            delay(LOOK_PAUSE) // several taps on − or + engrave once
+            applyLook()
+            loadNoteNames()
+            loadStrings()
+            if (sheets != null) engrave(keepView = !refit)
+        }
+    }
+
+    private var relook: Job? = null
+
+    private suspend fun applyLook() {
+        Solfege = options.solfege
+        guarded { Core.call("score_look", options.look()) }
+    }
+
+    /** The page of Options shown. */
+    var optionsPage by mutableIntStateOf(0)
+
+    /** Open the piece that was open last time, if Options asks and it is still there. */
+    private suspend fun openFirst() {
+        val last = options.lastPiece.takeIf { options.openLast && it.isNotEmpty() }
+        val found = last?.let { runCatching { JSONObject(Core.call("open_piece", it)) }.getOrNull() }
+        if (found == null) {
+            openPiece(OPENING_PIECE, showWrite = true, announce = false)
+        } else {
+            begin(found, found.optBoolean("own"), showWrite = true)
         }
     }
 
@@ -232,8 +380,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    private suspend fun <T> guarded(block: suspend () -> T): T? = try {
+    suspend fun <T> guarded(block: suspend () -> T): T? = try {
         block()
+    } catch (stopped: CancellationException) {
+        throw stopped // called off, as a drag is when the note is let go: nothing went wrong
     } catch (error: Exception) {
         Log.e(TAG, "A call to the core failed", error)
         flash(context.getString(R.string.something_wrong, error.message ?: error.toString()))
@@ -242,9 +392,122 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // The library ---------------------------------------------------------------------------
 
+    private suspend fun readLibrary(query: String): LibraryFolder? {
+        val json = guarded { Core.call("library_tree", query) } ?: return null
+        return withContext(Dispatchers.Default) { folder(JSONObject(json)) }
+    }
+
+    /** Read the library again; the piece chosen stays chosen while it is still there. */
     private suspend fun loadLibrary() {
-        val json = guarded { Core.call("library_tree") } ?: return
-        library = withContext(Dispatchers.Default) { folder(JSONObject(json)) }
+        library = readLibrary("") ?: return
+        foundPieces = if (librarySearch.isBlank()) null else readLibrary(librarySearch)
+        val chosen = chosenPiece?.path ?: return
+        fun find(folder: LibraryFolder): LibraryPiece? =
+            folder.pieces.firstOrNull { it.path == chosen }
+                ?: folder.folders.firstNotNullOfOrNull(::find)
+        chosenPiece = library?.let(::find)
+    }
+
+    /** Show the pieces a search finds, as it is typed. */
+    fun searchLibrary(query: String) {
+        librarySearch = query
+        if (query.isBlank()) {
+            foundPieces = null
+            return
+        }
+        scope.launch {
+            val found = readLibrary(query)
+            if (query == librarySearch) foundPieces = found // an older search answers too late
+        }
+    }
+
+    /** Make, rename, move or remove a category or a piece, as the core does it. */
+    fun changeLibrary(action: String, path: String, argument: String = "") {
+        scope.launch {
+            val json = guarded { Core.call("library_change", action, path, argument) } ?: return@launch
+            val error = JSONObject(json).getString("error")
+            if (error.isNotEmpty()) flash(error)
+            if (action != "new category") chosenPiece = null // its path may have changed
+            loadLibrary()
+        }
+    }
+
+    /** Choose a file of music to add to the library; the open score is never touched. */
+    fun addFromFile() {
+        chooseFile?.invoke { uri ->
+            if (uri == null) return@invoke
+            scope.launch {
+                val read = guarded {
+                    val copy = copyIn(uri)
+                    try {
+                        JSONObject(Core.call("read_import", copy.absolutePath))
+                    } finally {
+                        withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
+                    }
+                } ?: return@launch
+                val error = read.getString("error")
+                if (error.isNotEmpty()) {
+                    flash(error)
+                    return@launch
+                }
+                libraryAsk = LibraryAsk.Add(
+                    read.getString("text"), read.getString("title"), read.getString("composer"),
+                )
+            }
+        }
+    }
+
+    /** Choose a file of music and show its contents as the current, unsaved score. */
+    fun importScore() = whenSaved {
+        chooseFile?.invoke { uri ->
+            if (uri == null) return@invoke
+            scope.launch {
+                val opened = guarded {
+                    val copy = copyIn(uri)
+                    try {
+                        val read = JSONObject(Core.call("read_import", copy.absolutePath))
+                        if (read.getString("error").isNotEmpty()) {
+                            flash(read.getString("error"))
+                            return@guarded null
+                        }
+                        JSONObject(Core.call("open_text", read.getString("text")))
+                    } finally {
+                        withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
+                    }
+                } ?: return@launch
+                begin(opened, own = false, showWrite = true)
+            }
+        }
+    }
+
+    /** A copy of a chosen file, under its own name, which says what kind of file it is. */
+    private suspend fun copyIn(uri: android.net.Uri): File = withContext(Dispatchers.IO) {
+        val name = displayName(uri).substringAfterLast('/').ifBlank { "score" }
+        val folder = File(context.cacheDir, "import").apply { mkdirs() }
+        val copy = File(folder, name)
+        val source = context.contentResolver.openInputStream(uri)
+            ?: error(context.getString(R.string.not_read))
+        source.use { input -> copy.outputStream().use(input::copyTo) }
+        copy
+    }
+
+    /** Add a piece read from a file, with the details the player gave. */
+    fun addPiece(text: String, details: Map<String, String>) {
+        scope.launch {
+            val json = guarded {
+                Core.call("add_piece", text, JSONObject(details).toString(), details["folder"].orEmpty())
+            } ?: return@launch
+            loadLibrary()
+            flash(context.getString(R.string.added_piece, JSONObject(json).getString("title")))
+        }
+    }
+
+    /** A piece without a PDF, engraved by the core and drawn as pictures [width] pixels wide. */
+    suspend fun engravedPages(piece: LibraryPiece, width: Int): List<android.graphics.Bitmap> {
+        val json = guarded { Core.call("preview_piece", piece.path, measurer) } ?: return emptyList()
+        return withContext(Dispatchers.Default) {
+            SheetWriter(music).pictures(Sheets.parse(json), width, PREVIEW_PAGES)
+        }
     }
 
     private fun folder(json: JSONObject): LibraryFolder {
@@ -257,8 +520,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             (0 until pieces.length()).map {
                 val piece = pieces.getJSONObject(it)
                 LibraryPiece(
-                    piece.getString("slug"), piece.getString("title"),
+                    piece.getString("slug"), piece.getString("path"), piece.getString("title"),
                     piece.getString("composer"), piece.getJSONArray("details").strings(),
+                    piece.getString("pdf"),
                 )
             },
         )
@@ -281,9 +545,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** Open a library piece, engrave it and get it ready to play, then show the Write page. */
-    fun openPiece(slug: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
+    fun openPiece(path: String, showWrite: Boolean = true, announce: Boolean = true) = whenSaved {
         scope.launch {
-            val opened = guarded { JSONObject(Core.call("open_piece", slug)) } ?: return@launch
+            val opened = guarded { JSONObject(Core.call("open_piece", path)) } ?: return@launch
+            options.lastPiece = path
             begin(opened, opened.optBoolean("own"), showWrite)
             if (announce) flash(context.getString(R.string.opened, title))
         }
@@ -301,6 +566,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Show a score just opened: its text with a new history, engraved and ready to play. */
     private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean) {
         stop()
+        annotationMode = null
+        selectedAnnotation = null
+        annotationEntry = null
+        val marks = opened.optJSONArray("annotations")
+        annotationData = marks?.let { (0 until it.length()).map { i -> it.getJSONObject(i).toString() } }.orEmpty()
+        savedAnnotations = annotationData
+        annotationGeneration++
         title = opened.getString("title")
         scoreText = opened.getString("text")
         savedText = scoreText
@@ -322,10 +594,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** The text as last opened or saved: the score has changes while its text differs. */
     private var savedText by mutableStateOf("")
+    private var savedAnnotations: List<String> = emptyList()
 
     /** Whether the open score is in the library, which Save writes back to; false for a new one. */
     private var ownPiece = false
-    val dirty: Boolean get() = scoreText != savedText
+    val dirty: Boolean get() = scoreText != savedText || annotationData != savedAnnotations
 
     /** What waits on the question "Save the changes?": New, or another piece to open. */
     var confirming by mutableStateOf<(() -> Unit)?>(null)
@@ -355,9 +628,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             return
         }
         val text = scoreText
+        val annotations = annotationData
         scope.launch {
-            guarded { Core.call("save_score", text) } ?: return@launch
+            guarded { Core.call("save_score", text, annotationJson(annotations)) } ?: return@launch
             savedText = text
+            savedAnnotations = annotations
+            saves++
+            loadLibrary() // its PDF is gone if the music changed: the preview follows
             flash(context.getString(R.string.saved, title.ifEmpty { context.getString(R.string.untitled) }))
             then?.invoke()
         }
@@ -366,13 +643,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Save a new score into the library under a title, in a folder of it (a path) or at its top. */
     fun saveAs(name: String, folder: String = "") {
         val text = scoreText
+        val annotations = annotationData
         val then = afterSave
         afterSave = null
         scope.launch {
-            val saved = guarded { JSONObject(Core.call("save_new", text, name, folder)) } ?: return@launch
+            val saved = guarded {
+                JSONObject(Core.call("save_new", text, name, folder, annotationJson(annotations)))
+            } ?: return@launch
             savedText = text
+            savedAnnotations = annotations
             ownPiece = true
+            saves++
             title = saved.getString("title")
+            val slug = saved.getString("slug")
+            options.lastPiece = if (folder.isEmpty()) slug else "$folder/$slug"
             loadLibrary()
             flash(context.getString(R.string.saved, title))
             then?.invoke()
@@ -398,25 +682,84 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Ask where, then write the score as PDF, a picture, MIDI, audio, MusicXML or its text. */
     fun export(kind: ExportKind) {
-        if (kind == ExportKind.MP3) {
-            flash(context.getString(R.string.mp3_missing))
-            return
-        }
         if (exporting != null) {
             flash(context.getString(R.string.still_exporting))
             return
         }
+        if (!options.exportWarn || kind == ExportKind.LILYPOND && annotationData.isEmpty()) {
+            askWhere(kind)
+            return
+        }
+        scope.launch {
+            if (typing?.isActive == true) Core.call("set_text", scoreText)
+            val format = if (kind == ExportKind.JPEG) "jpg" else kind.name.lowercase()
+            val lost = if (kind == ExportKind.LILYPOND) emptyList() else
+                guarded { JSONArray(Core.call("export_losses", format)).strings() } ?: return@launch
+            val hasAnnotations = annotationData.isNotEmpty()
+            val visual = kind in setOf(ExportKind.PDF, ExportKind.PNG, ExportKind.JPEG, ExportKind.SVG)
+            val warnings = if (!hasAnnotations) lost else lost + context.getString(
+                if (visual) R.string.annotation_export_visible else R.string.annotation_export_omitted
+            )
+            if (warnings.isEmpty()) askWhere(kind) else losing = Losing(kind, warnings, hasAnnotations)
+        }
+    }
+
+    /** What the format chosen cannot hold, asked about before it is written; or null. */
+    var losing by mutableStateOf<Losing?>(null)
+        private set
+
+    /** The answer to the warning: export all the same, perhaps never to be told again. */
+    fun answerLosses(go: Boolean, quiet: Boolean = false) {
+        val asked = losing ?: return
+        losing = null
+        if (!go) return
+        if (quiet) options.exportWarn = false
+        askWhere(asked.kind)
+    }
+
+    private fun askWhere(kind: ExportKind) {
         val stem = title.ifBlank { context.getString(R.string.untitled) }.replace(Regex("[\\\\/:*?\"<>|]"), " ").trim()
         createFile?.invoke("$stem.${kind.suffix}", kind.mime) { uri ->
             if (uri != null) writeExport(kind, uri)
         }
     }
 
+    /** The file with a copy of the score inside it, where its format can carry one. */
+    private suspend fun carrying(kind: ExportKind, bytes: ByteArray): ByteArray {
+        if (!options.exportCopy || kind == ExportKind.LILYPOND || kind == ExportKind.PDF) return bytes
+        val file = File(context.cacheDir, "carry.${kind.suffix}")
+        return try {
+            withContext(Dispatchers.IO) { file.writeBytes(bytes) }
+            Core.call("export_carry", file.absolutePath)
+            withContext(Dispatchers.IO) { file.readBytes() }
+        } finally {
+            file.delete()
+        }
+    }
+
+    /** Ask where, then write what [bytes] gives to a file of a name and type. */
+    fun writeFile(name: String, mime: String, bytes: suspend () -> ByteArray) {
+        createFile?.invoke(name, mime) { uri ->
+            if (uri == null) return@invoke
+            scope.launch {
+                val written = guarded {
+                    val made = bytes()
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(made) }
+                            ?: error(context.getString(R.string.not_written))
+                    }
+                    displayName(uri)
+                }
+                if (written != null) flash(context.getString(R.string.saved, written))
+            }
+        }
+    }
+
     private fun writeExport(kind: ExportKind, uri: android.net.Uri) = scope.launch {
         exporting = kind
-        if (kind == ExportKind.WAV) flash(context.getString(R.string.rendering))
+        if (kind == ExportKind.WAV || kind == ExportKind.MP3) flash(context.getString(R.string.rendering))
         val written = guarded {
-            val bytes = exportBytes(kind)
+            val bytes = carrying(kind, exportBytes(kind))
             withContext(Dispatchers.IO) {
                 context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                     ?: error(context.getString(R.string.not_written))
@@ -433,20 +776,27 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         return when (kind) {
             ExportKind.LILYPOND -> scoreText.toByteArray()
             ExportKind.MUSICXML -> Core.call("export_musicxml").toByteArray()
-            ExportKind.SVG -> Core.call("export_svg", Outliner(music), measurer).toByteArray()
+            ExportKind.SVG -> Core.call("export_svg", Outliner(music), measurer, annotationJson(annotationData)).toByteArray()
             ExportKind.MIDI -> {
                 val file = File(context.cacheDir, "export.mid")
                 Core.call("write_midi_file", file.absolutePath, 100)
                 withContext(Dispatchers.IO) { file.readBytes().also { file.delete() } }
             }
             ExportKind.PDF -> {
-                val (width, height, margin) = A4
-                val json = Core.call("engrave", width, height, margin, measurer)
+                val (width, height, margin) = options.sheet
+                val json = Core.call(
+                    "engrave", width, height, margin, measurer, PAGES, 0.0, false, false,
+                    annotationJson(annotationData),
+                )
                 withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
             }
-            ExportKind.PNG -> {
-                val json = Core.call("engrave_picture", measurer)
-                withContext(Dispatchers.Default) { SheetWriter(music).png(Sheets.parse(json)) }
+            ExportKind.PNG, ExportKind.JPEG -> {
+                val json = Core.call("engrave_picture", measurer, annotationJson(annotationData))
+                withContext(Dispatchers.Default) {
+                    val writer = SheetWriter(music)
+                    val sheets = Sheets.parse(json)
+                    if (kind == ExportKind.PNG) writer.png(sheets) else writer.jpeg(sheets)
+                }
             }
             ExportKind.WAV, ExportKind.MP3 -> {
                 val rows = JSONArray(Core.call("performance_notes"))
@@ -455,9 +805,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
                         val row = rows.getJSONArray(it)
                         RenderedNote(row.getDouble(0), row.getDouble(1), row.getInt(2), row.getInt(3))
                     }
-                    Renderer.wav(Renderer.render(notes))
-                }
+                    Renderer.render(notes)
+                }.let { if (kind == ExportKind.MP3) mp3(it) else withContext(Dispatchers.Default) { Renderer.wav(it) } }
             }
+        }
+    }
+
+    /** Samples as an MP3 file's bytes: LAME, in the core, through files in the cache. */
+    suspend fun mp3(samples: FloatArray): ByteArray {
+        val raw = File(context.cacheDir, "sound.pcm")
+        val coded = File(context.cacheDir, "sound.mp3")
+        return try {
+            withContext(Dispatchers.IO) { raw.writeBytes(Renderer.pcm(samples)) }
+            val failure = Core.call("encode_mp3", raw.absolutePath, coded.absolutePath, Renderer.RATE)
+            if (failure.isNotEmpty()) error(failure)
+            withContext(Dispatchers.IO) { coded.readBytes() }
+        } finally {
+            raw.delete()
+            coded.delete()
         }
     }
 
@@ -477,8 +842,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         var paper: Boolean
         do {
             paper = compact
-            val (width, height, margin) = if (paper) PHONE_PAPER else A4
-            val json = guarded { Core.call("engrave", width, height, margin, measurer) }
+            val (width, height, margin) = if (paper) PHONE_PAPER else options.sheet
+            val json = guarded {
+                Core.call(
+                    "engrave", width, height, margin, measurer, options.view, lineFor(width),
+                    options.constantSpeed, true, annotationJson(annotationData),
+                )
+            }
             if (json != null) {
                 sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
                 if (!keepView || paper != compact) {
@@ -489,6 +859,40 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
         } while (paper != compact) // the screen changed size while engraving
         engraving = false
+    }
+
+    /**
+     * How wide a scroll's lines are, in staff spaces: the view's width at the zoom the score will
+     * have, less the music's room round it. Before the view is measured, the paper's.
+     */
+    private fun lineFor(paperMm: Double): Double {
+        val spaces = paperMm / STAFF_SPACE_MM
+        val zoom = when {
+            view.width <= 0 -> return spaces - 4
+            view.fitting -> view.width / spaces
+            else -> view.zoom.toDouble()
+        }
+        return view.width / zoom - 4
+    }
+
+    /** A scroll whose width or zoom changed: lay its lines out again to the new width. */
+    fun reflow(line: Float) {
+        val shown = sheets ?: return
+        if (options.view != SCROLL || engraving || kotlin.math.abs(shown.line - line) < 0.5f) return
+        scope.launch { engrave(keepView = true) }
+    }
+
+    /** Show the score as pages, one long scroll, or one line that follows the music. */
+    fun showAs(chosen: String) {
+        if (options.view == chosen) return
+        options.view = chosen
+        scope.launch { engrave() }
+    }
+
+    /** Space the notes by time, so the cursor moves at one speed, or as an engraver does. */
+    fun setConstantSpeed(on: Boolean) {
+        options.constantSpeed = on
+        scope.launch { engrave(keepView = true) }
     }
 
     /** Take the phone's or the tablet's layout, engraving the score again for its paper. */
@@ -506,15 +910,55 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // Editing ------------------------------------------------------------------------------
 
-    /** The notes chosen on the staff, the primary one last, and which of its notes. */
+    /** The notes chosen on the staff, the primary one last. */
     var chosen by mutableStateOf<List<Int>>(emptyList())
         private set
-    private var chosenNote = 0
+
+    /** The armed tool's command, or null: each tap on the staff then applies it. */
+    var armed by mutableStateOf<String?>(null)
+        private set
+
+    /** Whether a span tool has its first note and waits for its last. */
+    var waiting by mutableStateOf(false)
+        private set
+
+    /** The box open on a note for its syllable or chord name, and where it stands. */
+    var entry by mutableStateOf<WordEntry?>(null)
+        private set
+
+    /** The box's sheet and the middle of its top there, in staff spaces. */
+    var entryPlace by mutableStateOf<Pair<Int, Offset>?>(null)
+        private set
+
+    /** Ask where the box stands, once the score is engraved. */
+    fun loadEntryPlace() {
+        scope.launch {
+            gestures.withLock {
+                val json = guarded { Core.call("staff_entry_place") } ?: return@withLock
+                val found = JSONArray(json)
+                entryPlace = if (found.length() == 0) {
+                    null
+                } else {
+                    found.getInt(0) to Offset(found.getDouble(1).toFloat(), found.getDouble(2).toFloat())
+                }
+            }
+        }
+    }
+
+    /** Write what the box holds on its note, then go on [step] notes (0: close it). */
+    fun typeWord(text: String, hyphen: Boolean, step: Int) =
+        staff { Core.call("staff_word", text, hyphen, step) }
+
+    /** One gesture on the staff at a time: the next is read once the score is engraved again. */
+    private val gestures = Mutex()
+    private val preview = Voices()
+    private var hearing: Job? = null
     var palette by mutableStateOf<PaletteData?>(null)
         private set
 
     /** A command that needs words, a number or a choice first: its dialog is open. */
     var asking by mutableStateOf<String?>(null)
+    var namingStaff by mutableStateOf<Int?>(null)
     private val undone = ArrayDeque<String>()
     private val redone = ArrayDeque<String>()
     var canUndo by mutableStateOf(false)
@@ -523,6 +967,70 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         private set
     private var typing: Job? = null
     private var typedFrom = ""
+
+    // Instruments ---------------------------------------------------------------------------
+
+    /** The instruments a staff can be given, and the open score's staves, once asked for. */
+    var instruments by mutableStateOf<InstrumentChoices?>(null)
+        private set
+
+    fun loadInstruments() {
+        instruments = null
+        scope.launch {
+            val json = guarded { Core.call("instruments") } ?: return@launch
+            instruments = InstrumentChoices.parse(json)
+        }
+    }
+
+    fun addInstrument(name: String) {
+        change { Core.call("add_instrument", name) }
+    }
+
+    fun changeInstrument(staff: Int, name: String) {
+        change { Core.call("change_instrument", staff, name) }
+    }
+
+    fun renameStaff(staff: Int, name: String) {
+        change { Core.call("rename_instrument", staff, name) }
+    }
+
+    fun askStaffName(staff: Int) {
+        namingStaff = staff
+        asking = "staff title"
+    }
+
+    fun moveStaff(staff: Int, step: Int) {
+        change { Core.call("move_instrument", staff, step) }
+    }
+
+    fun transpose(interval: String) {
+        scope.launch {
+            val json = guarded { Core.call("transpose_score", interval) } ?: return@launch
+            val result = JSONObject(json)
+            val error = result.optString("error")
+            if (error.isNotEmpty()) {
+                flash(error)
+                return@launch
+            }
+            change { json }
+        }
+    }
+
+    fun extractPart(staff: Int) {
+        scope.launch {
+            val result = guarded { JSONObject(Core.call("extract_instrument_part", staff)) } ?: return@launch
+            val error = result.optString("error")
+            if (error.isNotEmpty()) {
+                flash(error)
+                return@launch
+            }
+            val name = instruments?.staves?.firstOrNull { it.number == staff }?.label
+                ?: context.getString(R.string.untitled)
+            writeFile("$name.ly", "text/x-lilypond") {
+                result.getString("text").toByteArray()
+            }
+        }
+    }
 
     private suspend fun loadPalette() {
         val json = guarded { Core.call("palette") } ?: return
@@ -536,35 +1044,272 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var editing by mutableStateOf(false)
         private set
 
+    private var annotationData by mutableStateOf<List<String>>(emptyList())
+    private var annotationGeneration = 0
+    var annotationMode by mutableStateOf<String?>(null)
+        private set
+    var selectedAnnotation by mutableStateOf<Int?>(null)
+        private set
+    var annotationEntry by mutableStateOf<AnnotationEntry?>(null)
+        private set
+    var penColour by mutableStateOf("#202020")
+    var penWidth by mutableFloatStateOf(0.2f)
+    var penOpacity by mutableFloatStateOf(1f)
+
+    private fun annotationJson(items: List<String>): String =
+        JSONArray(items.map { JSONObject(it) }).toString()
+
+    fun armAnnotation(mode: String) {
+        require(mode in listOf("ink", "text", "select"))
+        editing = true
+        annotationMode = if (annotationMode == mode) null else mode
+        selectedAnnotation = null
+        staff { Core.call("staff_stop") }
+    }
+
+    fun chooseAnnotation(number: Int?) {
+        selectedAnnotation = number
+    }
+
+    fun askAnnotationText(page: Int, point: Offset) {
+        annotationEntry = AnnotationEntry(page, point)
+    }
+
+    fun editSelectedAnnotation() {
+        val selected = selectedAnnotation ?: return
+        val raw = annotationData.firstOrNull { JSONObject(it).getInt("number") == selected } ?: return
+        val item = JSONObject(raw)
+        if (item.getString("kind") != "text") return
+        annotationEntry = AnnotationEntry(0, Offset.Zero, selected, item.getString("text"))
+    }
+
+    val selectedAnnotationIsText: Boolean
+        get() = annotationData.any {
+            val item = JSONObject(it)
+            item.getInt("number") == selectedAnnotation && item.getString("kind") == "text"
+        }
+
+    fun cancelAnnotationText() {
+        annotationEntry = null
+    }
+
+    fun finishAnnotationText(text: String) {
+        val entry = annotationEntry ?: return
+        annotationEntry = null
+        if (text.isBlank()) return
+        if (entry.number == null) {
+            createAnnotation("text", entry.page, listOf(entry.point), text)
+        } else {
+            annotationData = annotationData.map { raw ->
+                val item = JSONObject(raw)
+                if (item.getInt("number") == entry.number) item.put("text", text).toString() else raw
+            }
+            scope.launch { engrave(keepView = true) }
+        }
+    }
+
+    fun createAnnotation(kind: String, page: Int, points: List<Offset>, text: String = "") {
+        if (points.isEmpty()) return
+        val generation = annotationGeneration
+        val shown = sheets
+        val colour = penColour
+        val width = penWidth
+        val opacity = penOpacity
+        scope.launch {
+            gestures.withLock {
+                if (generation != annotationGeneration || shown !== sheets || engraving) {
+                    flash(context.getString(R.string.annotation_changed))
+                    return@withLock
+                }
+                val number = (annotationData.maxOfOrNull { JSONObject(it).getInt("number") } ?: 0) + 1
+                val pointJson = JSONArray(points.map { JSONArray(listOf(it.x, it.y)) }).toString()
+                val made = guarded {
+                    Core.call("annotation_create", number, kind, page, pointJson, text, colour, width.toDouble(), opacity.toDouble())
+                } ?: return@withLock
+                if (generation != annotationGeneration) return@withLock
+                annotationData = annotationData + made
+                engrave(keepView = true)
+            }
+        }
+    }
+
+    fun moveAnnotation(number: Int, fromPage: Int, toPage: Int, delta: Offset) {
+        val generation = annotationGeneration
+        val shown = sheets
+        scope.launch {
+            gestures.withLock {
+                if (generation != annotationGeneration || shown !== sheets || engraving) {
+                    flash(context.getString(R.string.annotation_changed))
+                    return@withLock
+                }
+                val raw = annotationData.firstOrNull { JSONObject(it).getInt("number") == number } ?: return@withLock
+                val moved = guarded {
+                    Core.call("annotation_move", raw, delta.x.toDouble(), delta.y.toDouble(), fromPage, toPage)
+                } ?: return@withLock
+                if (generation != annotationGeneration) return@withLock
+                annotationData = annotationData.map { if (it == raw) moved else it }
+                engrave(keepView = true)
+            }
+        }
+    }
+
+    fun deleteSelectedAnnotation() {
+        val number = selectedAnnotation ?: return
+        annotationData = annotationData.filterNot { JSONObject(it).getInt("number") == number }
+        selectedAnnotation = null
+        scope.launch { engrave(keepView = true) }
+    }
+
     fun toggleEditing() {
         editing = !editing
         if (!editing) {
-            chosen = emptyList()
             paletteTab = -1
+            annotationMode = null
+            selectedAnnotation = null
+            staff { Core.call("staff_stop") }
         }
         flash(context.getString(if (editing) R.string.editing_on else R.string.editing_off))
     }
 
-    /** Choose the note tapped on the staff, or none (a tap on bare paper). */
-    fun choose(found: Pair<Int, Int>?) {
-        chosen = if (found == null) emptyList() else listOf(found.first)
-        chosenNote = found?.second?.coerceAtLeast(0) ?: 0
-    }
-
-    /** Do a palette symbol or a tool on the chosen notes, as the desktop's staff editor does. */
+    /**
+     * A palette symbol or a ribbon button, as on the desktop: a changing tool arms (the same
+     * again puts it down) and a selection command acts on the notes chosen.
+     */
     fun command(command: String) {
+        annotationMode = null
+        selectedAnnotation = null
         if (command in ASKED) {
             asking = command
             return
         }
-        if (chosen.isEmpty()) {
-            flash(context.getString(if (editing) R.string.choose_first else R.string.edit_first))
+        editing = true // arming passes into Edit, as on the desktop
+        staff { Core.call("staff_tool", command) }
+    }
+
+    /** Put the armed tool down and choose nothing. */
+    fun stopTool() = staff { Core.call("staff_stop") }
+
+    /** A tap on a sheet, in its staff spaces; held, it adds a note to those chosen. */
+    fun staffTap(page: Int, x: Float, y: Float, hold: Boolean = false) {
+        if (sheets?.noteAt(page, x, y) != null) noteTaps++
+        staff { Core.call("staff_tap", page, x.toDouble(), y.toDouble(), hold) }
+    }
+
+    /** A box drawn on a sheet from one corner to the other. */
+    fun staffBox(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
+        staff { Core.call("staff_box", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+
+    /** The signs and the chosen bars a Bar tool shows on the score. */
+    var barMarks by mutableStateOf(BarMarks())
+        private set
+
+    /** Ask what a Bar tool shows, after the tool, the choice or the engraving changed. */
+    fun loadBarMarks() {
+        if (armed !in BAR_TOOLS) {
+            barMarks = BarMarks()
             return
         }
         scope.launch {
-            val json = guarded {
-                Core.call("edit", command, JSONArray(chosen).toString(), chosenNote)
-            } ?: return@launch
+            gestures.withLock {
+                val json = guarded { Core.call("staff_marks") } ?: return@withLock
+                barMarks = BarMarks.parse(json)
+            }
+        }
+    }
+
+    /** A bar is dragged onto another with a Bar tool. */
+    fun staffBarDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) =
+        staff { Core.call("staff_bar_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble()) }
+
+    /** Where a note held by the Move tool would land: its sheet and the place on it. */
+    var ghost by mutableStateOf<Pair<Int, Offset>?>(null)
+        private set
+    private var asked: FloatArray? = null
+    private var dragging: Job? = null
+    private var named = ""
+
+    /** A note is being dragged on a sheet: show and name where it would land. */
+    fun staffDragged(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) {
+        asked = floatArrayOf(x1, y1, x2, y2)
+        if (dragging?.isActive == true) return // the latest is asked for once this one is back
+        dragging = scope.launch {
+            while (true) {
+                val at = asked ?: break
+                asked = null
+                val json = guarded {
+                    Core.call("staff_drag", page, at[0].toDouble(), at[1].toDouble(), at[2].toDouble(), at[3].toDouble())
+                } ?: break
+                val read = JSONObject(json)
+                val found = read.optJSONArray("ghost") ?: continue
+                ghost = found.getInt(0) to Offset(found.getDouble(1).toFloat(), found.getDouble(2).toFloat())
+                val name = read.getString("name")
+                if (name.isNotEmpty() && name != named) { // a step at a time, heard and named
+                    named = name
+                    flash(name)
+                    if (!read.isNull("sound")) sound(read.getInt("sound"))
+                }
+            }
+        }
+    }
+
+    /** The note is let go: it moves there. */
+    fun staffDropped(page: Int, x1: Float, y1: Float, x2: Float, y2: Float) {
+        dragCancelled()
+        staff { Core.call("staff_drag", page, x1.toDouble(), y1.toDouble(), x2.toDouble(), y2.toDouble(), true) }
+    }
+
+    fun dragCancelled() {
+        dragging?.cancel()
+        asked = null
+        ghost = null
+        named = ""
+    }
+
+    /** Do something with the staff's tools and show what came of it. */
+    private fun staff(call: suspend () -> String) {
+        scope.launch {
+            gestures.withLock {
+                val json = guarded { call() } ?: return@withLock
+                val done = JSONObject(json)
+                armed = if (done.isNull("armed")) null else done.getString("armed")
+                waiting = done.getBoolean("waiting")
+                entry = done.optJSONObject("entry")?.let {
+                    WordEntry(it.getString("kind"), it.getString("text"))
+                }
+                if (entry == null) entryPlace = null
+                val message = done.getString("message")
+                if (message.isNotEmpty()) flash(message)
+                val ids = done.getJSONArray("chosen")
+                val after = (0 until ids.length()).map { ids.getInt(it) }
+                if (done.getBoolean("changed")) {
+                    remember(scoreText)
+                    chosen = after
+                    staffEdits++
+                    show(done)
+                } else {
+                    chosen = after
+                }
+                if (!done.isNull("sound")) sound(done.getInt("sound"))
+            }
+        }
+    }
+
+    /** Let a note tapped or written be heard for a moment. */
+    private fun sound(pitch: Int) {
+        hearing?.cancel()
+        preview.noteOn(pitch)
+        hearing = scope.launch {
+            delay(PREVIEW)
+            preview.noteOff(pitch)
+            delay(PREVIEW_TAIL)
+            preview.close()
+        }
+    }
+
+    /** Make an editing call to the core and show what it did. */
+    private fun change(call: suspend () -> String) {
+        scope.launch {
+            val json = guarded { call() } ?: return@launch
             val done = JSONObject(json)
             val message = done.optString("message")
             if (message.isNotEmpty()) flash(message)
@@ -574,6 +1319,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
             val ids = done.getJSONArray("chosen")
             chosen = (0 until ids.length()).map { ids.getInt(it) }
+            waiting = false
+            entry = null
+            entryPlace = null
         }
     }
 
@@ -629,22 +1377,82 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     // Playback ------------------------------------------------------------------------------
 
-    private suspend fun prepareMidi() {
+    /** Write the score as it is to be heard (tempo, metronome, count-in) and load it. */
+    private suspend fun prepareMidi() = loading.withLock {
         val file = File(context.cacheDir, "score.mid")
+        val percent = tempoPercent
         guarded {
-            Core.call("write_midi_file", file.absolutePath, tempoPercent)
+            val made = JSONObject(
+                Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn),
+            )
             withContext(Dispatchers.IO) { player.load(file) }
+            lead = made.getDouble("lead").toFloat()
+            val rows = made.getJSONArray("clicks")
+            scoreClicks = (0 until rows.length()).map {
+                val row = rows.getJSONArray(it)
+                ScoreClick(row.getDouble(0), row.getBoolean(1), row.getInt(2))
+            }
         }
-        stretch = 100f / tempoPercent
+        stretch = 100f / percent
+    }
+
+    /**
+     * Make a change to what is heard and write the sound again, keeping the place in the music:
+     * at the very start the count-in comes first again.
+     */
+    private fun reload(change: () -> Unit) {
+        if (!player.loaded) {
+            change()
+            return
+        }
+        val written = writtenSeconds
+        val atStart = !playing && seconds == 0f
+        player.pause()
+        change()
+        reloading++
+        scope.launch {
+            prepareMidi()
+            reloading--
+            if (reloading > 0) return@launch // a newer change finishes the job
+            val at = if (atStart) 0f else written * stretch
+            player.seek(if (atStart) 0f else at + lead)
+            seconds = at
+            if (playing) player.play()
+            playing = player.playing
+            followMetronome()
+        }
     }
 
     fun playPause() {
-        if (player.playing) {
+        if (page == Page.PRACTICE) { // the bar's Play runs practice there
+            if (practice.running) practice.stop() else practice.start()
+            return
+        }
+        if (playing) {
             player.pause()
+            playing = false
         } else {
             player.play()
+            playing = player.playing
         }
-        playing = player.playing
+        followMetronome()
+    }
+
+    /**
+     * The one metronome, as on the desktop: while the score plays it clicks with the score (the
+     * clicks are in the sound), and otherwise it ticks on its own.
+     */
+    fun followMetronome() {
+        if (!metronomeOn || playing || practice.running) {
+            metronome.close()
+        } else if (!metronome.playing) {
+            metronome.start(perMinute, beatsPerBar, accentFirst)
+        }
+    }
+
+    /** Start the metronome ticking on its own again, after a change to how it ticks. */
+    private fun restartPulse() {
+        if (metronomeOn && !playing && !practice.running) metronome.start(perMinute, beatsPerBar, accentFirst)
     }
 
     /** Stop and go back to the start. */
@@ -652,27 +1460,20 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         player.stop()
         playing = false
         seconds = 0f
+        if (sheets?.view == FOLLOW) view.scrollX = 0f // the line is back at its start
+        followMetronome()
     }
 
     /** Change the tempo, in per cent of the written tempo, keeping the place in the music. */
     fun changeTempo(percent: Int) {
         val chosen = percent.coerceIn(25, 200)
         if (chosen == tempoPercent) return
-        val written = writtenSeconds
-        val wasPlaying = player.playing
-        player.pause()
-        tempoPercent = chosen
-        scope.launch {
-            prepareMidi()
-            player.seek(written * stretch)
-            seconds = written * stretch
-            if (wasPlaying) player.play()
-            playing = player.playing
-        }
+        reload { tempoPercent = chosen }
     }
 
     fun toggleMute() {
         muted = !muted
+        save { putBoolean("muted", muted) }
         SoundStream.muted = muted
         player.applyVolume()
     }
@@ -680,15 +1481,23 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Called on every frame: follow playback, the metronome and the tone. */
     fun tick() {
         val late = pictureDelay / 1000f // what is seen waits for what is heard
-        if (player.loaded) {
-            seconds = if (playing) (player.seconds - late).coerceAtLeast(0f) else player.seconds
+        if (player.loaded && reloading == 0) {
+            val heard = if (playing) player.seconds - late else player.seconds
+            seconds = (heard - lead).coerceAtLeast(0f) // the count-in shows the start
             if (player.finished && playing) {
                 playing = false
+                followMetronome()
             }
         }
-        swing = if (metronomeOn) metronome.swing(late) else null
+        swing = when {
+            !metronomeOn || practice.running -> null
+            playing -> swingAt(scoreClicks, (player.seconds - late).toDouble())
+            else -> metronome.swing(late)
+        }
         if (toneOn && !tone.sounding) toneOn = false
         if (listening) follow()
+        practice.tick()
+        recordings.tick()
     }
 
     // The score view ------------------------------------------------------------------------
@@ -706,27 +1515,28 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     // The metronome -------------------------------------------------------------------------
 
     fun setMetronome(on: Boolean) {
-        metronomeOn = on
-        if (on) metronome.start(perMinute, beatsPerBar, accentFirst) else metronome.close()
+        if (on == metronomeOn) return
+        reload { metronomeOn = on }
+        followMetronome()
     }
 
     fun changePerMinute(value: Int, restart: Boolean = true) {
         perMinute = value.coerceIn(SLOWEST, FASTEST)
         save { putInt("tempo", perMinute) }
         refreshTempoWord()
-        if (restart && metronomeOn) metronome.start(perMinute, beatsPerBar, accentFirst)
+        if (restart) restartPulse()
     }
 
     fun changeBeats(value: Int) {
         beatsPerBar = value.coerceIn(1, 12)
         save { putInt("beats", beatsPerBar) }
-        if (metronomeOn) metronome.start(perMinute, beatsPerBar, accentFirst)
+        restartPulse()
     }
 
     fun changeAccent(on: Boolean) {
         accentFirst = on
         save { putBoolean("accent", on) }
-        if (metronomeOn) metronome.start(perMinute, beatsPerBar, accentFirst)
+        restartPulse()
     }
 
     fun tapTempo() = scope.launch {
@@ -739,6 +1549,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     // The tuner -----------------------------------------------------------------------------
+
+    private suspend fun loadNoteNames() {
+        val json = guarded { Core.call("note_names") } ?: return
+        val notes = JSONArray(json)
+        noteNames = (0 until notes.length()).map { notes.getJSONArray(it).strings() }
+    }
 
     private suspend fun loadStrings() {
         val json = guarded { Core.call("tuner_strings", reference.toDouble()) } ?: return
@@ -800,7 +1616,11 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             startListening()
         } else {
             ask { granted ->
-                if (granted) startListening() else flash(context.getString(R.string.mic_refused))
+                if (!granted) {
+                    flash(context.getString(R.string.mic_refused))
+                } else if (page == Page.TOOLS && tool == Tool.TUNER) {
+                    startListening()
+                }
             }
         }
     }
@@ -815,6 +1635,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         quiet = 0
         heard = null
         needle = 0f
+        chart = TuningChartData()
+        unsent.clear()
     }
 
     private fun stopListening() {
@@ -822,6 +1644,70 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         listening = false
         heard = null
         needle = 0f
+        endSession()
+    }
+
+    /** Listening stopped: say how it went, then start afresh. Nothing is kept. */
+    private fun endSession() {
+        sendReadings()
+        chart = TuningChartData()
+        scope.launch {
+            val json = guarded { Core.call("tuning_end") } ?: return@launch
+            session = if (json == "null") {
+                session?.let { Session(true, it.summary) }
+            } else {
+                Session(true, SessionSummary.of(JSONObject(json)))
+            }
+        }
+    }
+
+    /** Hand the core the readings gathered, and show the session as it now stands. */
+    private fun sendReadings() {
+        if (unsent.isEmpty()) return
+        val rows = JSONArray(unsent.map { JSONArray(listOf(it.first, it.second)) }).toString()
+        unsent.clear()
+        val unfolded = compareChosen
+        scope.launch {
+            val json = guarded { Core.call("tuning_add", rows, unfolded) } ?: return@launch
+            if (!listening) return@launch
+            val root = JSONObject(json)
+            val points = root.getJSONArray("readings")
+            chart = TuningChartData(
+                (0 until points.length()).map {
+                    val point = points.getJSONArray(it)
+                    point.getDouble(0).toFloat() to point.getDouble(1).toFloat()
+                },
+                root.getDouble("slice").toFloat(),
+            )
+            session = root.optJSONObject("summary")?.let { Session(false, SessionSummary.of(it)) }
+        }
+    }
+
+    /** Leaving the tuner closes what it opened: the microphone and the tone. */
+    private fun leaveTuner() {
+        if (listening) stopListening()
+        if (toneOn) toggleTone()
+        tone.stop() // a struck note too
+    }
+
+    /** Do something that listens, once the microphone may be used: not muted, and allowed. */
+    fun withMicrophone(listen: () -> Unit) {
+        if (micMuted) {
+            flash(context.getString(R.string.mic_muted_first))
+            return
+        }
+        val ask = askMicrophone
+        if (ask == null) {
+            listen()
+            return
+        }
+        ask { granted ->
+            if (!granted) {
+                flash(context.getString(R.string.mic_refused))
+            } else if (page == Page.PRACTICE) {
+                listen()
+            }
+        }
     }
 
     /** The microphone's global mute: muting stops anything listening. */
@@ -829,6 +1715,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         micMuted = !micMuted
         save { putBoolean("mic muted", micMuted) }
         if (micMuted && listening) stopListening()
+        if (micMuted) practice.microphoneMuted()
     }
 
     fun changeCompareChosen(on: Boolean) {
@@ -867,15 +1754,21 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             needle + (found.cents.toFloat() - needle) * EASING.toFloat()
         }
         heard = found
+        // With no goal note set the wheel turns to the note heard; a held tone keeps its note.
+        if (!compareChosen) toneMidi = found.midi.coerceIn(0, 127)
+        unsent += frames.toDouble() * Microphone.HOP / SAMPLE_RATE to found.cents
+        if (unsent.size >= READINGS_AT_ONCE) sendReadings()
     }
 
     /** Leaving the app silences it: the music pauses, the metronome, tone and listening stop. */
     fun pauseForBackground() {
         if (player.playing) player.pause()
         playing = false
+        practice.stop()
+        practice.closeCalibration()
+        recordings.pause()
         if (metronomeOn) setMetronome(false)
-        if (toneOn) toggleTone()
-        if (listening) stopListening()
+        leaveTuner()
     }
 
     fun release() {
@@ -883,10 +1776,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         metronome.close()
         tone.close()
         microphone.stop()
+        practice.release()
     }
 
     companion object {
         const val TAG = "Euterpes"
+        /** How long a change of the score's look waits for the next, in milliseconds. */
+        const val LOOK_PAUSE = 300L
+
         const val OPENING_PIECE = "seikilos-epitaph"
         const val SLOWEST = 30
         const val FASTEST = 250
@@ -894,8 +1791,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         /** The longest the picture may wait for the sound, in milliseconds, as on the desktop. */
         const val MAX_PICTURE_DELAY = 500
 
+        /** The most bars of count-in, as on the desktop. */
+        const val MAX_COUNT_IN = 4
+
+        /** The ribbon's View tab, shown first. */
+        const val VIEW_TAB = 4
+
+        /** A staff space on paper, in millimetres (euterpes/mobile.py). */
+        const val STAFF_SPACE_MM = 1.75
+
+        /** Tuner readings gathered before the core is given them. */
+        const val READINGS_AT_ONCE = 4
+
         /** Commands that ask for something first: words, a tempo, a metre, a key. */
-        val ASKED = setOf("text", "tempo", "time other", "key other")
+        val ASKED = setOf("text", "emoji", "tempo", "time other", "key other")
+
+        /** How long a tapped or written note sounds, and its tail, in milliseconds. */
+        const val PREVIEW = 280L
+        const val PREVIEW_TAIL = 400L
 
         /** The question Save asks of a score that is not yet one of the player's own. */
         const val SAVE_AS = "save as"
@@ -923,8 +1836,13 @@ class Symbol(val command: String, val glyph: String, val tip: String)
 /** Symbols that belong together on a ribbon tab, under a caption. */
 class SymbolGroup(val caption: String, val tab: String, val symbols: List<Symbol>)
 
-/** The desktop's palette, from the core: its groups, and every key Another key… offers. */
-class PaletteData(val groups: List<SymbolGroup>, val keys: List<Pair<String, String>>) {
+/**
+ * The desktop's palette, from the core: its groups and every key Another key… offers.
+ */
+class PaletteData(
+    val groups: List<SymbolGroup>,
+    val keys: List<Pair<String, String>>,
+) {
     /** The groups of a ribbon tab: "write", "marks" or "score". */
     fun tab(name: String) = groups.filter { it.tab == name }
 
@@ -947,6 +1865,79 @@ class PaletteData(val groups: List<SymbolGroup>, val keys: List<Pair<String, Str
                     )
                 },
                 (0 until keys.length()).map { keys.getJSONArray(it).let { k -> k.getString(0) to k.getString(1) } },
+            )
+        }
+    }
+}
+
+/** A Bar tool's ⊕ signs, each on a sheet, and the chosen bars as rectangles on sheets. */
+class BarMarks(
+    val handles: List<Pair<Int, Offset>> = emptyList(),
+    val tint: List<Pair<Int, Rect>> = emptyList(),
+) {
+    companion object {
+        fun parse(json: String): BarMarks {
+            val root = JSONObject(json)
+            val signs = root.getJSONArray("handles")
+            val bands = root.getJSONArray("tint")
+            return BarMarks(
+                (0 until signs.length()).map {
+                    val s = signs.getJSONArray(it)
+                    s.getInt(0) to Offset(s.getDouble(1).toFloat(), s.getDouble(2).toFloat())
+                },
+                (0 until bands.length()).map {
+                    val b = bands.getJSONArray(it)
+                    b.getInt(0) to Rect(
+                        b.getDouble(1).toFloat(), b.getDouble(2).toFloat(),
+                        b.getDouble(3).toFloat(), b.getDouble(4).toFloat(),
+                    )
+                },
+            )
+        }
+    }
+}
+
+/** A box open on a note: `lyrics` or `chord`, and the words the note has. */
+class WordEntry(val kind: String, val text: String)
+
+/** An export asked about: its format, and what of the score it cannot hold. */
+class Losing(val kind: ExportKind, val lost: List<String>, val hasAnnotations: Boolean)
+
+/** A staff of the score: its number, how it is called, and its instrument if it names one. */
+class StaffInfo(
+    val number: Int,
+    val label: String,
+    val instrument: String,
+    val range: StaffRange?,
+)
+
+class StaffRange(val lowest: String, val highest: String, val outOfRange: Int)
+
+/** What the Instruments tab offers: every instrument's name, and the staves to give them to. */
+class InstrumentChoices(val names: List<String>, val staves: List<StaffInfo>) {
+    companion object {
+        fun parse(json: String): InstrumentChoices {
+            val root = JSONObject(json)
+            val names = root.getJSONArray("instruments")
+            val staves = root.getJSONArray("staves")
+            return InstrumentChoices(
+                (0 until names.length()).map(names::getString),
+                (0 until staves.length()).map {
+                    val staff = staves.getJSONObject(it)
+                    val range = staff.optJSONObject("range")?.let {
+                        StaffRange(
+                            it.getString("lowest"),
+                            it.getString("highest"),
+                            it.getInt("out"),
+                        )
+                    }
+                    StaffInfo(
+                        staff.getInt("number"),
+                        staff.getString("label"),
+                        staff.getString("instrument"),
+                        range,
+                    )
+                },
             )
         }
     }

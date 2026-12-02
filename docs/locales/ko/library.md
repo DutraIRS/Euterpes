@@ -8,7 +8,7 @@
 
 Windows 설치 프로그램의 *Library* 페이지에서 묻습니다. 제안 위치는 *Documents\Euterpes\Library* 또는 이전에 사용한 폴더입니다. 아무 폴더나 고를 수 있습니다. 다시 설치해도 위치는 유지되고 내용은 추가하지 않습니다. 설치 프로그램이 없는 portable zip과 Linux에서는 첫 실행에 **Where should it live?**를 대신 묻습니다. 나중에 Library 페이지의 **Change library location…**으로 바꿀 수 있으며, 아직 없으면 **Choose a library…**가 표시됩니다.
 
-새 라이브러리에는 체험할 곡 8개가 시대별, 다시 작곡가별 폴더(`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`)로 정리되어 있습니다.
+새 라이브러리에는 체험할 곡 10개가 시대별, 다시 작곡가별 폴더(`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`)로 정리되어 있습니다.
 
 - Seikilos, *The Epitaph of Seikilos*, *Antiquity* 아래(Euterpes가 처음 여는 악보, Seikilos 그림 포함)
 - Bach, *Polonaise in F major*
@@ -18,6 +18,9 @@ Windows 설치 프로그램의 *Library* 페이지에서 묻습니다. 제안 �
 - Chopin, *Nocturne op. 9 no. 2*
 - Debussy, *Clair de lune*
 - Rachmaninoff, *Prelude op. 3 no. 2*
+- Beethoven, *Symphony no. 5, I. Allegro con brio*와 *Piano Concerto no. 3, I. Allegro con brio*: 각각 12보표와 17보표의 총보로 된 완전한 1악장으로, 이조 악기와 악기별 소리를 사용해 오케스트라에서 배치와 재생을 시험해 볼 수 있습니다. Mutopia Project의 LilyPond 원본으로 조판했으며 Euterpes가 작성된 그대로 엽니다.
+
+구 버전으로 만든 라이브러리에는 새 버전에 포함된 곡을 각각 한 번만 추가하며, 사용자가 삭제한 곡은 다시 추가하지 않습니다.
 
 설정과 오디오 렌더링은 백그라운드에서 진행되며 페이지에 표시됩니다.
 

@@ -5,10 +5,14 @@
 <p>Las opciones de una carrera se encuentran en la pestaña <strong>Práctica</strong> de la cinta (se muestra solo en esta página, al lado de Ver): <strong>Tu parte</strong>, <strong>La música</strong>, <strong>Tú tocas</strong> y <strong>En la partitura</strong>. El panel de la izquierda, en el lugar que ocupa el texto en la página Escribir, contiene <strong>Bucle</strong>, <strong>Comenzar a practicar</strong>, <strong>Cómo te fue</strong> y <strong>Qué practicar a continuación</strong>. Su pestaña en la división la pliega y la trae hacia atrás, y al arrastrar la división se establece su ancho; ambos son recordados.</p>
 <h2 id="iniciar-una-sesion">Iniciar una sesión</h2>
 <ol>
-<li><strong>Tu parte.</strong> Elige el pentagrama que tocarás: <em>Mano derecha</em>, <em>Mano izquierda</em>, o un pentagrama por su número y clave. Una voz a la vez.</li>
+<li><strong>Tu parte.</strong> Elige el pentagrama que tocarás: <em>Mano derecha</em>, <em>Mano izquierda</em>,
+un pentagrama por el nombre de su instrumento (<em>Flauta</em>, <em>Trompa en fa</em>) o por su
+número y clave si no tiene nombre. Una voz a la vez.</li>
 <li><strong>La música.</strong> Elige cómo se comporta la música:
 <ul>
-<li><strong>Espérame</strong> se detiene en cada nota hasta que la tocas.</li>
+<li><strong>Espérame</strong> se detiene en cada nota hasta que la tocas. Las teclas pulsadas antes
+de que la música llegue a una nota no cuentan para ella, sean correctas o no: la
+música espera en cada nota, aunque pulses muchas teclas por adelantado.</li>
 <li><strong>Mantener el tempo</strong> sigue el tempo de la barra inferior. Cada nota se clasifica como <em>correcta</em>, <em>anticipada</em>, <em>tardía</em>, <em>incorrecta</em> u <em>omitida</em>.</li>
 </ul>
 </li>
@@ -63,7 +67,12 @@
 </ul>
 <p>Cada grabación es una carpeta en <code>Documents\Euterpes\Recordings\&lt;piece&gt;</code>, que contiene <code>take.json</code> (el texto de la partitura tal cual, las notas, las marcas) y, con el micrófono, <code>microphone.wav</code>.</p>
 <h2 id="que-practicar-a-continuacion">Qué practicar a continuación</h2>
-<p>Cada ejecución finalizada se suma a un pequeño historial de dónde salieron mal las notas. El panel lo convierte en hasta tres sugerencias: una mano y compases que siguen saliendo mal (con un botón <strong>Recorrer estos compases</strong>), o un tipo de nota que sale mal más que el resto: saltos de sexta o más, notas con alteraciones, ritmos punteados o sincopados, pasajes rápidos, notas en líneas de libro mayor, acordes o una armadura.</p>
-<p>Las notas tempranas y tardías no se cuentan, sólo las incorrectas y omitidas. Un solo desliz no es un patrón: una especie de nota necesita al menos 8 intentos y 3 errores, y un compás debe haber salido mal en dos corridas. Hasta que haya suficiente, el panel dice &quot;Sigue practicando y aquí aparecerán sugerencias&quot;.</p>
+<p>Cada ejecución finalizada se suma a un pequeño historial de dónde salieron mal las notas. El panel lo convierte en hasta tres sugerencias: una mano y compases que siguen saliendo mal (con un botón <strong>Recorrer estos compases</strong>), una parte que sale mal con mucha más frecuencia que las demás (practícala primero por separado), una tendencia a tocar antes o después del tiempo (practica con el metrónomo), o un tipo de nota que sale mal más que el resto: saltos de sexta o más, notas con alteraciones, ritmos punteados o sincopados, pasajes rápidos, notas en líneas adicionales, acordes o una armadura.</p>
+<p>Las notas tempranas y tardías no se cuentan como errores, solo las incorrectas y omitidas;
+se cuentan por separado para saber si tiendes a adelantarte o a retrasarte (al menos
+5 notas tempranas o tardías, una cuarta parte de las tocadas). Un solo desliz no es un
+patrón: un tipo de nota necesita al menos 8 intentos y 3 errores, y un compás debe haber
+salido mal en dos ejecuciones. Hasta que haya suficiente, el panel dice &quot;Sigue
+practicando y aquí aparecerán sugerencias&quot;.</p>
 <p>Sólo se llevan los recuentos: nunca las notas que tocaste ni el nombre de la pieza (una pieza se distingue por un hash de sus notas). Los viejos recuentos se desvanecen y no se recuerdan más de 200 piezas. Los recuentos están en <code>practice-progress.json</code> en la carpeta de datos local. <strong>Olvidar mi historial</strong> elimina el archivo.</p>
 <p class="doc-footer">¿Has encontrado un error? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/es/practice.md">Edita esta página en GitHub</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · dominio público (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">La Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Incidencias</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Donar</a></li></ul></div><ul class="nav lang-row" aria-label="Idiomas"><li><a href="../../docs/practice.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/practice.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/practice.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="practice.html" lang="es" hreflang="es" aria-current="true">Español</a></li><li><a href="../../fr/docs/practice.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/practice.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/practice.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/practice.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/practice.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/practice.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/practice.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

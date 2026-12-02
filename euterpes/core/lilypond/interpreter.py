@@ -22,6 +22,7 @@ from euterpes.core.lilypond.parser import GROUP_CONTEXTS, STAFF_CONTEXTS
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
+    CadenzaNode,
     ChangeNode,
     ClefNode,
     ContextNode,
@@ -31,6 +32,7 @@ from euterpes.core.lilypond.syntax import (
     LyricsNode,
     LyricToken,
     MarkNode,
+    Marks,
     ModeNode,
     Node,
     NoteNode,
@@ -46,6 +48,7 @@ from euterpes.core.lilypond.syntax import (
     Severity,
     SimultaneousNode,
     SlurSideNode,
+    SpannerTextNode,
     StemNode,
     TempoNode,
     TimeNode,
@@ -112,6 +115,7 @@ def interpret(parsed: ParsedFile) -> tuple[Score, dict[int, NoteSyntax]]:
         paragraph_padding=parsed.paragraph_padding,
         tempo_shown=parsed.tempo_shown,
         accidental_style=parsed.accidental_style,
+        numeric_time=parsed.numeric_time,
     )
     if parsed.remove_empty:
         first = parsed.remove_empty == "all"
@@ -139,6 +143,8 @@ class _Voice:
         r"""The side asked for by ``\slurUp`` or ``\slurDown``; 0 when free."""
         self.tuplet_number = True
         self.tuplet_bracket = True
+        self.spanner_text = ""
+        r"""The words ``\startTextSpan`` begins a line with, as last set."""
         self.next_tuplet: dict[str, bool] = {}
         r"""What ``\once`` asks of the next tuplet only."""
         self._lanes: dict[int, list[list[Event]]] = {}
@@ -206,6 +212,7 @@ class _Staff:
         self.remove_first = False
         self.instrument = ""
         self.sounding = 0
+        self.sounding_changes: dict[Fraction, int] = {}
         self.program: int | None = None
         self.clefs: dict[Fraction, Clef] = {}
         self.keys: dict[Fraction, Key] = {}
@@ -290,6 +297,7 @@ class _Staff:
             remove_first=self.remove_first,
             instrument=self.instrument,
             sounding=self.sounding,
+            sounding_changes=tuple(sorted(self.sounding_changes.items())),
             program=self.program,
             voices=tuple(
                 self._displaced(voice) for context in self.voices for voice in context.build()
@@ -343,6 +351,8 @@ class _Where:
     grace_slash: bool = False
     grace_slur: bool = False
     transpositions: tuple[Interval, ...] = ()
+    pair: int = 0
+    """Inside a two-note tremolo: how many times its two notes repeat."""
 
 
 class _Interpreter:
@@ -358,6 +368,7 @@ class _Interpreter:
         self._tempos: list[TempoMark] = []
         self._pickup: Fraction | None = None
         self._barlines: dict[Fraction, Barline] = {}
+        self._cadenzas: dict[Fraction, bool] = {}
         self._checks: dict[Span, Fraction] = {}
         self._repeats: list[Repeat] = []
         self._syntax: dict[int, NoteSyntax] = {}
@@ -367,6 +378,7 @@ class _Interpreter:
         self._next_tuplet = 0
         self._last_voice: _Voice | None = None
         self._lyric_requests: list[tuple[_Voice | str, LyricsNode]] = []
+        self._pair_place = 0
 
     def run(
         self, music: Node | None, header: dict[str, str]
@@ -514,8 +526,8 @@ class _Interpreter:
             self._next_tuplet,
             node.numerator,
             node.denominator,
-            once.get("number", home.tuplet_number),
-            once.get("bracket", home.tuplet_bracket),
+            not node.hidden and once.get("number", home.tuplet_number),
+            False if node.hidden else once.get("bracket", home.tuplet_bracket),
         )
         self._next_tuplet += 1
         scale = where.scale * tuplet.ratio
@@ -524,6 +536,10 @@ class _Interpreter:
 
     def _slur_side(self, node: SlurSideNode, where: _Where, position: Fraction) -> Fraction:
         self._home_voice(where).slur_side = node.side
+        return position
+
+    def _spanner_text(self, node: SpannerTextNode, where: _Where, position: Fraction) -> Fraction:
+        self._home_voice(where).spanner_text = node.text.strip()
         return position
 
     def _tuplet_style(self, node: TupletStyleNode, where: _Where, position: Fraction) -> Fraction:
@@ -569,6 +585,9 @@ class _Interpreter:
 
     def _unfold(self, node: RepeatNode, where: _Where, position: Fraction) -> Fraction:
         """Write a repeat out: the body and the right ending, once per pass."""
+        if node.kind == "tremolo" and _two_notes(node) is not None and not where.grace:
+            self._pair_place = 0
+            return self._walk(node.body, replace(where, pair=node.count), position)  # type: ignore[arg-type]
         layout = Repeat(
             position, position, tuple((position, position) for _ in node.alternatives), node.count
         )
@@ -592,7 +611,11 @@ class _Interpreter:
     def _transposition(
         self, node: TranspositionNode, where: _Where, position: Fraction
     ) -> Fraction:
-        self._staff_for(where).sounding = _absolute(node.pitch).midi - MIDDLE_C_MIDI
+        staff = self._staff_for(where)
+        semitones = _absolute(node.pitch).midi - MIDDLE_C_MIDI
+        if position == 0:
+            staff.sounding = semitones
+        staff.sounding_changes[position] = semitones
         return position
 
     def _clef(self, node: ClefNode, where: _Where, position: Fraction) -> Fraction:
@@ -616,6 +639,10 @@ class _Interpreter:
         self._barlines[position] = node.barline
         return position
 
+    def _cadenza(self, node: CadenzaNode, where: _Where, position: Fraction) -> Fraction:
+        self._cadenzas.setdefault(position, node.begins)
+        return position
+
     def _bar_check(self, node: BarCheckNode, where: _Where, position: Fraction) -> Fraction:
         if not where.grace:
             self._checks.setdefault(node.span, position)
@@ -631,9 +658,13 @@ class _Interpreter:
         if node.chord and not node.repeat:
             self._last_chord = pitches
         length = Fraction(0) if where.grace else node.duration.length * where.scale
+        shape = node.duration
+        if where.pair:  # the two notes of a tremolo each last as long as all its repeats of one
+            length *= where.pair
+            shape = Duration.from_length(node.duration.length * where.pair) or shape
         kind = EventKind.NOTE if pitches and not node.rest else EventKind.REST
         notes = tuple(_note(pitch, node, index) for index, pitch in enumerate(pitches))
-        event = self._event(node, where, position, _Value(kind, length, node.duration, notes))
+        event = self._event(node, where, position, _Value(kind, length, shape, notes))
         self._add(event, where, self._syntax_of(node, where, reference))
         return position + length
 
@@ -650,6 +681,13 @@ class _Interpreter:
             self._add(self._event(node, where, position, value), where, syntax)
             position += length
         return position
+
+    def _next_in_pair(self, where: _Where, value: _Value) -> int:
+        """1 for the first note of a two-note tremolo, 2 for the second, 0 outside one."""
+        if not where.pair or value.kind is not EventKind.NOTE:
+            return 0
+        self._pair_place += 1
+        return self._pair_place
 
     def _event(
         self, node: NoteNode | RestNode, where: _Where, position: Fraction, value: _Value
@@ -678,8 +716,13 @@ class _Interpreter:
             texts=marks.texts,
             pedal=marks.pedal,
             trill_span=marks.trill_span,
+            text_span=tuple(
+                f"start:{self._home_voice(where).spanner_text}" if each == "start" else each
+                for each in marks.text_span
+            ),
             hairpin_text=marks.hairpin_text,
-            tremolo=marks.tremolo if value.kind is EventKind.NOTE else 0,
+            tremolo=_tremolo_of(node, where, marks, value),
+            tremolo_pair=self._next_in_pair(where, value),
             span=node.span,
             stem=self._voice_for(where).stem,
         )
@@ -802,7 +845,13 @@ class _Interpreter:
         )
         times = self._time_changes()
         sections, straight, voltas, signs = self._repeat_structure(length)
-        bars = build_bars(times, length, self._pickup, {**signs, **self._barlines})
+        bars = build_bars(
+            times,
+            length,
+            self._pickup,
+            {**signs, **self._barlines},
+            _cadenza_spans(self._cadenzas, length),
+        )
         self._check_bars(bars, length)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
         sections = with_jump(sections, straight, find_jump(events, bars, length))
@@ -902,6 +951,49 @@ def _absolute(written: PitchSyntax) -> Pitch:
     return Pitch(written.step, written.alter, ABSOLUTE_OCTAVE + written.marks)
 
 
+def _cadenza_spans(
+    marks: dict[Fraction, bool], length: Fraction
+) -> list[tuple[Fraction, Fraction]]:
+    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``; one left on lasts to the end."""
+    spans: list[tuple[Fraction, Fraction]] = []
+    began: Fraction | None = None
+    for position in sorted(marks):
+        if marks[position] and began is None:
+            began = position
+        elif not marks[position] and began is not None:
+            spans.append((began, position))
+            began = None
+    if began is not None:
+        spans.append((began, length))
+    return spans
+
+
+def _two_notes(node: RepeatNode) -> tuple[NoteNode, NoteNode] | None:
+    """The two notes a tremolo repeat is made of, if they can be drawn as a tremolo of two.
+
+    They must be plain notes or chords of one length, and each, lasting as long as all the
+    repeats of it, must be a length a note can be written in.
+    """
+    body = node.body
+    items = body.items if isinstance(body, SequentialNode) else ()
+    if len(items) != 2 or not all(isinstance(item, NoteNode) and not item.rest for item in items):
+        return None
+    first, second = items
+    assert isinstance(first, NoteNode) and isinstance(second, NoteNode)
+    if first.duration.length != second.duration.length or first.repeat or second.repeat:
+        return None
+    if Duration.from_length(first.duration.length * node.count) is None:
+        return None
+    return first, second
+
+
+def _tremolo_of(node: NoteNode | RestNode, where: _Where, marks: Marks, value: _Value) -> int:
+    """The note value a note is trembled in: its own mark, or that of the tremolo it is in."""
+    if value.kind is not EventKind.NOTE:
+        return 0
+    return 1 << node.duration.log2 if where.pair else marks.tremolo
+
+
 def _note(pitch: Pitch, node: NoteNode, index: int) -> Note:
     if node.repeat:
         return Note(pitch, tie=node.tie)
@@ -943,6 +1035,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     RepeatNode: _Interpreter._repeat,
     TupletNode: _Interpreter._tuplet,
     TupletStyleNode: _Interpreter._tuplet_style,
+    SpannerTextNode: _Interpreter._spanner_text,
     SlurSideNode: _Interpreter._slur_side,
     MarkNode: _Interpreter._mark,
     GraceNode: _Interpreter._grace,
@@ -953,6 +1046,7 @@ _HANDLERS: dict[type[Node], Callable[..., Fraction]] = {
     TempoNode: _Interpreter._tempo,
     PartialNode: _Interpreter._partial,
     BarNode: _Interpreter._bar,
+    CadenzaNode: _Interpreter._cadenza,
     BarCheckNode: _Interpreter._bar_check,
     VoiceNumberNode: _Interpreter._voice_number,
     StemNode: _Interpreter._stem,

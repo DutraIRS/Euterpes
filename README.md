@@ -1,6 +1,6 @@
 # Euterpes
 
-**Write, hear and practice music.** Euterpes is a free score editor for Windows and Linux. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
+**Write, hear and practice music.** Euterpes is a free score editor for Windows, Linux and Android. A score is a plain LilyPond text file: edit the text, or click and drag on the staff, and both change the same text.
 
 > Beta software: it works, but expect rough edges. Keep a copy of scores you care about.
 
@@ -16,7 +16,7 @@
 - **Hear.** A built-in synthesiser (or your own SoundFont), a metronome with a swinging pendulum, count-in and tempo from 25 to 400 per cent.
 - **Practice.** Play your part on a MIDI keyboard, the on-screen keys or a microphone. *Wait for me* or *Keep tempo*; delay calibration; loop with a tempo ramp; a shadow of what you played; and suggestions for what to practice next. See [Practicing](docs/practice.md).
 - **Tune.** A tuner with a needle, a reference tone, each string of six instruments and a history.
-- **Keep.** A library of pieces, with eight to start with.
+- **Keep.** A library of pieces, with ten to start with.
 - **Compose.** Add staves for fourteen instruments and check their range.
 - **Bring in.** MusicXML, MIDI, the LilyPond in a LaTeX file, and scans, read by the Audiveris that comes with it (experimental). Or play a piece in and get the score.
 - **Send out.** PDF, PNG, SVG, MIDI, MusicXML, WAV, MP3 and LilyPond; print-quality PDF through LilyPond when it is installed.
@@ -36,6 +36,8 @@ From the [latest release](https://github.com/DutraIRS/Euterpes/releases/latest):
   (`flatpak install --user ./Euterpes-Linux-x86_64.flatpak`). Tested on Debian 13; Ubuntu 24.04 or
   newer and other distributions with glibc 2.39 or newer should work. Sound needs PortAudio
   (`libportaudio2`), which the .deb installs.
+- **Android** tablets and phones (alpha): the same editor, player, practice, tuner and library on a
+  touch screen. See [Euterpes on Android](docs/android.md).
 
 See [Getting started](docs/getting-started.md).
 

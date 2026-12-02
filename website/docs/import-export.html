@@ -42,11 +42,12 @@
 </tr>
 </tbody>
 </table></div>
-<p>A file Euterpes exported opens with <strong>nothing lost</strong>, whatever its format: see <a href="#a-copy-of-the-score-in-every-file">A copy of the score in every file</a>.</p>
+<p>An exported file can carry the score text for reopening: see <a href="#a-copy-of-the-score-in-every-file">A copy of the score in every file</a>. Separate annotations are not included in that copy.</p>
 <h3 id="scans-and-audiveris-experimental">Scans and Audiveris (experimental)</h3>
 <p>Printed music is read by <strong>Audiveris</strong>, a free program (AGPL) that comes with Euterpes, with the data it reads English words with: there is nothing to install, and nothing is uploaded. (Run from the source code, <code>python tools/fetch_engines.py</code> fetches both; an Audiveris installed on the computer is used otherwise.)</p>
 <p>A window shows how far the reading is. <strong>Continue in the background</strong> moves it to the bottom bar, where you can stop it, and where <strong>Open</strong> waits for you when it is done: your open score is never replaced unasked. Several pages are read side by side. A page takes some seconds; an orchestral score of a few pages about a minute or two.</p>
-<p>From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed <em>cresc.</em> or <em>dim.</em> line that was read as tenuto marks is put back.</p>
+<p>From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed <em>cresc.</em> or <em>dim.</em> line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.</p>
+<p>A PDF with a page that Audiveris stops on, or one it cannot use, is read a page at a time: a page that fails is drawn again at another size, and the pages that were read are joined, so one bad page no longer loses the piece. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.</p>
 <p>Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see <a href="writing.html">Writing music</a>), and play it to hear errors.</p>
 <h3 id="recordings-experimental">Recordings (experimental)</h3>
 <p>Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).</p>
@@ -101,6 +102,11 @@
 </tbody>
 </table></div>
 <p>When LilyPond is installed, there are also <em>Export as PDF/PNG/SVG with LilyPond</em> and a print preview. See <a href="lilypond.html">LilyPond engraving</a>.</p>
+<p>The regular PDF, PNG, JPEG and SVG exports include visible annotations. LilyPond exports and
+preview do not; Euterpes warns before leaving annotations out. Other formats and the embedded
+score copy do not preserve annotations. Keep the score's <code>.annotations.json</code> sidecar to edit
+them again. On Android, the warning also distinguishes visible annotations from editable ones;
+it can be disabled in export options.</p>
 <h3 id="audio">Audio</h3>
 <p>WAV and MP3 are rendered in the background, with a progress note, using the built-in synthesiser or the <a href="soundfonts.html">soundfont</a> you chose. MP3 is encoded by LAME through <code>lameenc</code>, which ships with the program (LGPL, listed in <code>THIRD_PARTY_NOTICES.md</code>); if it is missing, the menu entry says so.</p>
 <h3 id="musicxml">MusicXML</h3>
@@ -110,6 +116,8 @@
 <p>Before writing a format that cannot hold all of your score, Euterpes lists what it would lose, for this score: the words under the music for MusicXML, the slurs and clefs for MIDI, everything written for a recording. Press <strong>Export</strong> to go on, or <strong>Cancel</strong>. Tick <em>Do not tell me again</em> to stop the list; <em>Options ▸ General ▸ Say what a format cannot hold before exporting to it</em> brings it back.</p>
 <h3 id="a-copy-of-the-score-in-every-file">A copy of the score in every file</h3>
 <p>Each file Euterpes exports also carries your score's LilyPond text, where the format keeps private data and other programs ignore it: an attachment named <code>score.ly</code> in a PDF (PDF readers can save it), a text chunk in PNG, comments in JPEG, MusicXML and SVG, an extra track in MIDI, a chunk in WAV and a tag in MP3. Import such a file and you get your score back exactly, comments and all, even through a chain of formats (a MIDI exported, opened, exported as MP3 and opened again).</p>
+<p>On Android, PDF exports do not carry the embedded score text. The embedded copy on either
+platform does not contain annotations.</p>
 <p>The copy carries a fingerprint of the rest of the file. If another program changes the file, the copy no longer matches and Euterpes reads the file the ordinary way, so an edit made elsewhere is never undone. Anyone you send the file to receives the copy too; turn it off in <em>Options ▸ General ▸ Keep a copy of the score inside exported files</em>, or with <code>--no-copy</code> on the command line.</p>
 <h3 id="from-scripts">From scripts</h3>
 <p>The same exports, and imports, work without a window: see <a href="command-line.html">Command line</a>.</p>

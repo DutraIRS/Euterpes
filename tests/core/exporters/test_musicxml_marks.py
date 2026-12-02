@@ -41,7 +41,9 @@ def _marks(score: Score) -> set:
                     event.hairpin_end,
                     event.pedal,
                     tuple((s.text, s.verse, s.hyphen, s.extender) for s in event.lyrics),
-                    tuple((" ".join(t.text.split()), t.below) for t in event.texts),
+                    tuple(
+                        (" ".join(t.text.split()), t.below) for t in event.texts if t.text.strip()
+                    ),
                 )
                 if any(mark):
                     found.add((staff.number, event.onset, mark))

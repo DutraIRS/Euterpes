@@ -6,7 +6,7 @@ Una partitura en Euterpes es un archivo de texto LilyPond `.ly`. Lo escribes de 
 
 ## El texto es la verdad.
 
-Euterpes nunca guarda una copia separada de la partitura que escribe en el archivo. Cuando haces clic o arrastras el pentagrama, el programa realiza un pequeño cambio en el texto y lo aplica, como si lo hubieras escrito. Todo lo demás en el archivo permanece exactamente como lo escribiste: comentarios, espacios, comandos que Euterpes no conoce.
+Euterpes nunca guarda una copia separada de la música que escribe en el archivo. Cuando haces clic o arrastras el pentagrama, el programa realiza un pequeño cambio en el texto y lo aplica, como si lo hubieras escrito. Todo lo demás en el archivo permanece exactamente como lo escribiste: comentarios, espacios, comandos que Euterpes no conoce. Las anotaciones a mano alzada y de texto son una excepción: se guardan en un archivo lateral separado.
 
 Esto también significa que **Ctrl+Z** deshace una edición de pentagrama como cualquier escritura, un paso para cada acción. Las flechas **Deshacer** y **Rehacer** se encuentran justo después de las pestañas de la cinta, al lado de Nuevo, Abrir y Guardar, por lo que están allí sea cual sea la pestaña abierta; están atenuados y no hay nada que deshacer o rehacer.
 
@@ -60,19 +60,54 @@ pasa a Editar y se arma allí.
 
 - Mantén pulsada una nota y arrástrala hacia arriba o abajo. Sigue la posición del pentagrama; al soltar cambia la altura en el texto. Con varias notas seleccionadas, arrastra una de ellas para moverlas todas.
 - **Arriba** y **Abajo** mueven la selección un paso. **Ctrl+Arriba** y **Ctrl+Abajo** lo mueven una octava.
-- Arrastra una nota **horizontalmente** a otro instante de su voz: ocupa el lugar de la nota o silencio de igual duración, y su posición anterior se convierte en un silencio para que el compás siga completo. Un Deshacer revierte el cambio. El movimiento debe ser principalmente horizontal y superar el ancho de una nota; si sube o baja, cambia la altura.
+- Arrastra una nota **horizontalmente** a otro instante de su voz y hacia arriba o abajo en el
+  mismo movimiento para cambiar su altura. Si forma parte de varias notas seleccionadas que se
+  suceden, se mueven juntas: ocupan el lugar de la nota o silencio de igual duración, y su
+  posición anterior se convierte en un silencio para que el compás siga completo. Un Deshacer
+  revierte el cambio. Un movimiento en el tiempo necesita un arrastre horizontal superior al
+  ancho de una nota; uno principalmente hacia arriba o abajo solo cambia la altura.
 
 ### La paleta
 
 La paleta se encuentra encima del pentagrama, en las pestañas de la cinta:
 
-- **Escribir**: modo del ratón (Escribir o Seleccionar), valores de nota, silencios, alteraciones, portapapeles y palabras (letra).
+- **Escribir**: modo del ratón, compases, anotaciones, portapapeles y palabras (letra).
+- **Notas**: valores de nota, silencios y alteraciones (en Android permanecen en Escribir).
 - **Marcas**: todo lo escrito en las notas para ser tocadas y leídas: articulaciones, ornamentos, dinámica, signos, expresión, tempo, repeticiones y pedales.
 - **Partitura**: configuración de la pieza: clave, armadura, compás, líneas divisorias y títulos.
 - **Instrumentos**: añade pentagramas de instrumentos, comprueba registros, extrae partes y transpone.
 - **Ver**: zoom, cómo se muestra la partitura, las páginas y el texto.
 
 Nuevo, Abrir, Guardar, Deshacer y Rehacer se encuentran justo después de las pestañas, e Importar, Grabar y Exportar en el extremo derecho, en cada pestaña.
+
+### Anotaciones
+
+En la pestaña **Escribir**, elige **A mano alzada** en **Anotaciones** y arrastra para dibujar,
+o elige **Bloque de texto** y haz clic para introducir varias líneas. Los bloques de texto se
+ajustan al borde derecho de la página. **Bloque LaTeX** acepta un fragmento de texto LaTeX,
+incluidas fórmulas como `$x^2$`; para crear o editar uno es necesario tener `pdflatex` instalado
+localmente. Selecciona **Mover anot.** para arrastrar una marca, haz doble clic en un bloque de
+texto o LaTeX para editarlo, o selecciónalo y pulsa Delete para eliminarlo. Haz clic con el botón
+derecho o pulsa Escape para desactivar la herramienta.
+
+Elige **A mano alzada** para activar en **Escribir ▸ Anotaciones** los controles de color,
+anchura (en espacios de pentagrama) y opacidad del lápiz. La anchura predeterminada es 0,2;
+las flechas cambian la anchura en 0,1 y la opacidad en un 10 %. Cada trazo conserva sus propios
+ajustes, también en las exportaciones renderizadas.
+
+**Texto sobre la nota** y **Emoji sobre la nota**, en el mismo grupo, añaden marcas sobre una
+nota, en vez de colocar bloques de anotación libremente en la página.
+
+En Android, usa **Escribir ▸ Anotaciones** para dibujar o colocar un bloque de texto. Elige
+**Mover anotaciones** para seleccionar y arrastrar una marca; usa los controles de edición y
+eliminación para la marca seleccionada. El cuadro **Lápiz** establece el color, la anchura y la
+opacidad. Los bloques LaTeX existentes se muestran y exportan, pero solo se pueden crear y
+editar en el escritorio.
+
+Las anotaciones se guardan por separado junto a la partitura como
+`<score filename>.annotations.json`; mantén ambos archivos juntos. No son
+texto LilyPond ni participan en el Deshacer del texto de la partitura. Consulta las
+[exportaciones](import-export.md#exportar) para saber qué formatos las incluyen.
 
 Haz clic en un símbolo para activarlo y pulsa una nota o arrastra el símbolo hasta ella. Aplicar de nuevo la misma marca, palabra, emoji o letra de ensayo la elimina. Una alteración cambia la nota del acorde en la que haces clic. **Letra** y **Acorde** funcionan igual: pulsa el botón, después una nota, y escribe. Puedes soltar una clave, armadura o indicación de compás en cualquier punto del compás.
 
@@ -83,18 +118,21 @@ Haz clic en un símbolo para activarlo y pulsa una nota o arrastra el símbolo h
 | Silencios | un silencio de la misma duración (Delete); silencios de redonda, blanca, negra, corchea, semicorchea y fusa, que convierten la selección en el valor elegido |
 | Alteraciones | sostenido (+), bemol (-), becuadro (=), doble sostenido y doble bemol; se imprime en todo caso (!), o entre paréntesis como cortesía (?). Un becuadro en una nota sin alteración imprime un recordatorio. |
 | Articulaciones | staccato, staccatissimo, acento, tenuto, marcato, portato; fermata, corta y larga |
-| Adornos | trino, mordente, mordente con apoyo, grupeto y arpegio. La reproducción interpreta sus notas. |
-| Cuerdas y vientos | arco abajo, arco arriba, armónico, pizzicato Bartók, sordina y abierto |
+| Adornos | trino, mordente, mordente con apoyo, grupeto, arpegio y cesura. La reproducción interpreta las notas de los ornamentos. Un grupeto escrito con alteraciones se dibuja con ellas. |
+| Línea de trino | **tr~** toma una primera nota y una última (pulsa primero la primera y luego la última): *tr* sobre la primera y una línea ondulada hasta la última. |
+| Cuerdas y vientos | arco abajo, arco arriba, armónico, pizzicato Bartók, sordina, abierto y respiración |
 | Octava | 8va y 8vb: pulsa la primera nota y luego la última. Las notas suenan igual y se imprimen una octava desplazadas; repite la acción para retirar el signo. |
 | Dinámica | ppp a fff, sfz y fp; crescendo y decrescendo, como horquillas o como *cresc.* y *dim.* con una línea discontinua. La reproducción los sigue. Con varias notas seleccionadas, una horquilla va desde la primera hasta la última. Para *p* < *f*: seleccione las notas, elija crescendo, luego haga clic en la primera nota y elija *p*, y en la última y elija *f*. |
 | Expresión | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, en cursiva en la nota seleccionada; *T* en Signos escribe cualquier otra palabra; su cuadro, al igual que el cuadro Títulos, tiene un botón **☺** que abre una cuadrícula de símbolos y emoji (signos musicales, flechas, matemáticas y griego, letras acentuadas, emoji) para hacer clic en el texto |
 | Tempo | una marca en la nota seleccionada: palabra (Allegro, Andante… o una propia), pulsos por minuto o ambas, por ejemplo `\tempo "Allegro" 4 = 132`; al elegir una palabra se ofrece su velocidad habitual. También *rit.*, *acel.* y *a tempo*, en cursiva. |
 | Repeticiones | repetir los compases seleccionados; repetir con dos finales (el último compás seleccionado es el primer final y el siguiente, el segundo); segno, coda, *D.C. al Fine*, *D.S. al Coda* y *Fine* en la nota seleccionada |
-| Pedales | presione el pedal de sostenido (*Ped.*), levántelo (✱), cámbielo (levante y presione nuevamente) en la nota seleccionada; lo mismo otra vez se lo quita. Las notas suenan hasta que se levanta el pedal y el pedal de un piano sostiene ambas manos. El pedal **sostenuto** (*Sost. Ped.*, y su elevación) retiene sólo las notas que ya suenan cuando baja. **Una corda** y **tre corde** ponga y levante el pedal suave: las notas que se tocan debajo suenan más silenciosas. Cada pedal está separado: al configurar uno se abandonan los demás. |
+| Pedales | presione el pedal de sostenido (*Ped.*), levántelo (✱), cámbielo (levante y presione nuevamente) en la nota seleccionada; lo mismo otra vez se lo quita. Las notas suenan hasta que se levanta el pedal y el pedal de un piano sostiene ambas manos. El pedal **sostenuto** (*Sost. Ped.*, y su elevación) retiene sólo las notas que ya suenan cuando baja. **Una corda** y **tre corde** ponga y levante el pedal suave: las notas que se tocan debajo suenan más silenciosas. Cada pedal está separado: al configurar uno se abandonan los demás. La herramienta de línea de pedal dibuja el pedal como una línea desde la primera nota que pulses hasta la última. |
+| Trémolo de dos notas | **a~b** toma dos notas de igual duración que se suceden (pulsa la primera y luego la segunda) y las escribe como un trémolo entre ellas, `\repeat tremolo`; las mismas dos notas otra vez lo eliminan. Se dibuja como una sola indicación y suena como las dos notas por turno. |
+| Segunda voz | **2nd** convierte el compás de la nota que pulsas en dos voces: el compás queda como estaba y una segunda voz, con plicas hacia abajo, contiene un silencio; pulsa este silencio para escribir notas en ella. |
 | Tresillos y notas de adorno | **Tresillo** divide una nota en un tresillo de la misma duración. Las dos herramientas de notas de adorno escriben una un semitono por encima de la nota. |
 | Digitación | números del 0 al 5 encima de una nota, configurados desde el grupo Digitación de la pestaña Marcas en la nota en la que se hizo clic; intercambiado a través de MusicXML |
 | Glisando | una línea de una nota a la siguiente, interpretada deslizando entre los semitonos intermedios; se añade desde la pestaña Marcas |
-| Trémolo | trazos sobre la plica, interpretados repitiendo la nota; desde la pestaña Marcas puede ser de corchea, semicorchea o fusa. También se dibuja un trémolo escrito entre dos notas. |
+| Trémolo | trazos sobre la plica, interpretados repitiendo la nota; desde la pestaña Marcas puede ser de corchea, semicorchea o fusa. Un trémolo entre dos notas es el trémolo de dos notas anterior. |
 | Cesura y respiración | la cesura se dibuja sobre la línea superior y se oye como un pulso de silencio; la respiración produce una breve pausa antes de la siguiente nota. Ambas están en la pestaña Marcas. |
 | Líneas divisorias | doble barra y barra final, escritas al final del compás de la nota pulsada |
 | Claves | sol, tenor, fa y do (alto) |
@@ -148,6 +186,14 @@ Arrastre una clave o un compás desde la paleta a una nota para colocar `\clef` 
 ## Jugando mientras escribes
 
 Juega (**Ctrl+Espacio**) en cualquier momento. Los pentagramas sin ninguna nota en una línea se dejan fuera de esa línea, como pregunta el preludio de Rachmaninoff, y los clics aún encuentran el pentagrama correcto.
+
+Las líneas de la partitura se espacian según lo que se dibuja: si las notas, marcas o
+palabras de un pentagrama tocan las del pentagrama inferior, la línea se vuelve a dibujar
+con espacio entre ellos. El nombre de un instrumento aparece a la izquierda de cada
+línea, sin invadir las llaves; un nombre de varias palabras pasa a dos líneas cuando así
+su columna es más estrecha. Una palabra que cruzaría una ligadura de expresión se aparta
+de ella, y una indicación de octava sobre varias voces de un pentagrama se dibuja una
+sola vez.
 
 ## Las páginas de la partitura
 

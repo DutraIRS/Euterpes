@@ -23,7 +23,7 @@ Euterpes braucht kein Konto und kein Internet.
 
 Einmalig kann Folgendes angeboten werden:
 
-- **Bibliothek auswählen.** Wähle einen Ordner für deine [Bibliothek](library.md). Vorgabe ist *Documents\Euterpes\Library*. Acht Stücke zum Ausprobieren werden dort abgelegt.
+- **Bibliothek auswählen.** Wähle einen Ordner für deine [Bibliothek](library.md). Vorgabe ist *Documents\Euterpes\Library*. Zehn Stücke zum Ausprobieren werden dort abgelegt. Nach der Windows-Installation, die bereits danach gefragt hat, wird dies übersprungen und die Bibliothek sofort gefüllt.
 - **Orpheus' Journey.** Ein kurzes Abenteuer, das dir das Programm Fähigkeit für Fähigkeit beibringt. Wähle *Begin the adventure* oder *Not now*. Es wartet jederzeit im Menü **Help**.
 
 ## Das Fenster

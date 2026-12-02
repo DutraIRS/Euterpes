@@ -18,6 +18,7 @@ import kotlin.math.sqrt
 enum class ExportKind(val suffix: String, val mime: String, val label: Int) {
     PDF("pdf", "application/pdf", R.string.export_pdf),
     PNG("png", "image/png", R.string.export_png),
+    JPEG("jpg", "image/jpeg", R.string.export_jpeg),
     SVG("svg", "image/svg+xml", R.string.export_svg),
     MIDI("mid", "audio/midi", R.string.export_midi),
     WAV("wav", "audio/x-wav", R.string.export_wav),
@@ -32,6 +33,7 @@ enum class ExportKind(val suffix: String, val mime: String, val label: Int) {
  */
 class SheetWriter(music: Typeface) {
     private val painter = Painter(music)
+    private val annotations = AnnotationPainter()
     private val numbers = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.SERIF
         textAlign = Paint.Align.CENTER
@@ -52,6 +54,9 @@ class SheetWriter(music: Typeface) {
             canvas.scale(1f / FINER, 1f / FINER)
             painter.ink(Color.BLACK)
             for (item in items) painter.draw(canvas, item, 0f, 0f, z)
+            for (mark in sheets.annotations.filter { it.page == index }) {
+                annotations.draw(canvas, mark, 0f, 0f, z, Color.BLACK)
+            }
             if (index > 0) {
                 numbers.textSize = NUMBER_POINTS * FINER
                 canvas.drawText((index + 1).toString(), sheets.width * z / 2, (sheets.height - NUMBER_FOOT) * z, numbers)
@@ -90,22 +95,46 @@ class SheetWriter(music: Typeface) {
 
     private val measure = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    /** The whole score as one tall PNG, 20 pixels to the staff space unless it grows too big. */
-    fun png(sheets: Sheets): ByteArray {
+    /** The first [most] sheets as pictures [width] pixels wide, black on white. */
+    fun pictures(sheets: Sheets, width: Int, most: Int): List<Bitmap> {
+        val z = width / sheets.width
+        painter.ink(Color.BLACK)
+        return sheets.pages.take(most).map { items ->
+            val high = (sheets.height * z).toInt().coerceAtLeast(1)
+            Bitmap.createBitmap(width, high, Bitmap.Config.ARGB_8888).also { bitmap ->
+                val canvas = android.graphics.Canvas(bitmap)
+                canvas.drawColor(Color.WHITE)
+                for (item in items) painter.draw(canvas, item, 0f, 0f, z)
+            }
+        }
+    }
+
+    /** The whole score as one tall picture, 20 pixels per staff space unless it grows too big. */
+    fun png(sheets: Sheets): ByteArray = picture(sheets, Bitmap.CompressFormat.PNG, 100)
+
+    fun jpeg(sheets: Sheets): ByteArray = picture(sheets, Bitmap.CompressFormat.JPEG, 92)
+
+    private fun picture(sheets: Sheets, format: Bitmap.CompressFormat, quality: Int): ByteArray {
         val area = sheets.width * sheets.height
         val z = min(PNG_ZOOM, sqrt(MAX_PIXELS / area))
         val bitmap = Bitmap.createBitmap(
             (sheets.width * z).toInt().coerceAtLeast(1), (sheets.height * z).toInt().coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
         )
-        val canvas = android.graphics.Canvas(bitmap)
-        canvas.drawColor(Color.WHITE)
-        painter.ink(Color.BLACK)
-        for (item in sheets.pages.firstOrNull().orEmpty()) painter.draw(canvas, item, 0f, 0f, z)
-        val bytes = ByteArrayOutputStream()
-        bitmap.compress(Bitmap.CompressFormat.PNG, 100, bytes)
-        bitmap.recycle()
-        return bytes.toByteArray()
+        try {
+            val canvas = android.graphics.Canvas(bitmap)
+            canvas.drawColor(Color.WHITE)
+            painter.ink(Color.BLACK)
+            for (item in sheets.pages.firstOrNull().orEmpty()) painter.draw(canvas, item, 0f, 0f, z)
+            for (mark in sheets.annotations.filter { it.page == 0 }) {
+                annotations.draw(canvas, mark, 0f, 0f, z, Color.BLACK)
+            }
+            val bytes = ByteArrayOutputStream()
+            check(bitmap.compress(format, quality, bytes)) { "Could not encode the score picture" }
+            return bytes.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private companion object {

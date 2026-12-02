@@ -84,6 +84,11 @@ def spellings(midi: int) -> tuple[tuple[str, int], ...]:
     return tuple(found)
 
 
+def plain_first(midi: int) -> tuple[tuple[str, int], ...]:
+    """A note's :func:`spellings` with the one without an accidental first."""
+    return tuple(sorted(spellings(midi), key=lambda item: len(item[0]) > 1))
+
+
 def reading(
     frequency: float, reference: float = DEFAULT_REFERENCE, sharps: bool = True
 ) -> TunerReading:
@@ -146,6 +151,13 @@ class SessionSummary:
     spread_cents: float
     in_tune_share: float
     drift_per_minute: float
+
+    @property
+    def trend(self) -> int:
+        """Which way the tuning went: -1 flatter, 1 sharper, 0 steady (under a cent a minute)."""
+        if abs(self.drift_per_minute) < 1:
+            return 0
+        return 1 if self.drift_per_minute > 0 else -1
 
 
 CHART_POINTS = 600

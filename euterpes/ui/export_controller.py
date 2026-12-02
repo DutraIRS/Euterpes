@@ -13,6 +13,8 @@ from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
 from euterpes import APP_NAME, settings
+from euterpes.core.annotations import Annotation
+from euterpes.core.engraving import Layout
 from euterpes.core.exporters import write_musicxml
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
@@ -100,6 +102,9 @@ class Exported:
     text: str
     notes: tuple[PlayedNote, ...]
     name: str
+    annotations: tuple[Annotation, ...] = ()
+    layout: Layout | None = None
+    annotation_right: float | None = None
 
 
 class ExportController(QObject):
@@ -123,9 +128,30 @@ class ExportController(QObject):
         """Whether an audio export is being rendered now."""
         self._writers: dict[str, Callable[[Path, Exported], None]] = {
             "pdf": self._pdf,
-            "png": lambda path, it: export_png(path, it.score, self._music_font),
-            "jpg": lambda path, it: export_jpg(path, it.score, self._music_font),
-            "svg": lambda path, it: export_svg(path, it.score, self._music_font),
+            "png": lambda path, it: export_png(
+                path,
+                it.score,
+                self._music_font,
+                annotations=it.annotations,
+                layout=it.layout,
+                annotation_right=it.annotation_right,
+            ),
+            "jpg": lambda path, it: export_jpg(
+                path,
+                it.score,
+                self._music_font,
+                annotations=it.annotations,
+                layout=it.layout,
+                annotation_right=it.annotation_right,
+            ),
+            "svg": lambda path, it: export_svg(
+                path,
+                it.score,
+                self._music_font,
+                annotations=it.annotations,
+                layout=it.layout,
+                annotation_right=it.annotation_right,
+            ),
             "midi": _midi,
             "musicxml": _musicxml,
             "wav": lambda path, it: render_audio("wav", it.score, path, self._mp3),
@@ -194,7 +220,17 @@ class ExportController(QObject):
             title_gaps(),
         )
         margin = settings.get(settings.SCORE_MARGIN)
-        export_pdf(path, current.score, self._music_font, export_paper(), margin, look)
+        export_pdf(
+            path,
+            current.score,
+            self._music_font,
+            export_paper(),
+            margin,
+            look,
+            current.annotations,
+            current.layout,
+            current.annotation_right,
+        )
 
     def _saved(self, path: Path) -> None:
         settings.put(settings.LAST_FOLDER, str(path.parent))

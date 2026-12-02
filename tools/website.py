@@ -622,6 +622,7 @@ def landing_body(c: Ctx, targets, docs: dict[tuple[str, str], Doc]):
                 width="96",
                 height="96",
             ),
+            h("p", t("hero_kicker"), class_="eyebrow kicker"),
             h("h1", t("hero_title")),
             h("p", t("hero_lead"), class_="lead"),
             buttons(c),

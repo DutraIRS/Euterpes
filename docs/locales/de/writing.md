@@ -6,7 +6,7 @@ Eine Partitur in Euterpes ist eine LilyPond-Textdatei `.ly`. Auf der Seite **Sch
 
 ## Der Text ist maßgeblich
 
-Euterpes hält keine separate Partiturkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle.
+Euterpes hält keine separate Musikkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle. Freihand- und Textanmerkungen sind eine Ausnahme: Sie werden in einer separaten Begleitdatei gespeichert.
 
 Auch eine Bearbeitung im Notensystem nimmt **Strg+Z** deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. **Rückgängig** und **Wiederholen** stehen nach den Ribbon-Tabs neben Neu, Öffnen und Speichern und sind in jedem Tab verfügbar.
 
@@ -54,19 +54,48 @@ Stücke öffnen im Modus **Lesen**: Klick, Ziehen und Tastatur ändern die Parti
 
 - Ziehe eine Note nach oben oder unten. Loslassen ändert die Tonhöhe im Text. Aus einer Mehrfachauswahl werden alle verschoben.
 - **Auf** und **Ab** bewegen einen Schritt, **Strg+Auf** und **Strg+Ab** eine Oktave.
-- Seitliches Ziehen auf einen anderen Schlag der Stimme tauscht gegen eine gleich lange Note/Pause; der alte Ort wird Pause, damit der Takt voll bleibt. Ein Rückgängig stellt alles her. Der Zug muss überwiegend seitwärts sein.
+- Ziehe eine Note **seitwärts** zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein Rückgängig stellt alles her. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.
 
 ### Die Palette
 
 Die Palette liegt über dem Notensystem:
 
-- **Schreiben**: Mausmodus, Notenwerte, Pausen, Vorzeichen, Zwischenablage und Wörter.
+- **Schreiben**: Mausmodus, Takte, Anmerkungen, Zwischenablage und Wörter.
+- **Noten**: Notenwerte, Pausen und Vorzeichen (unter Android bleiben sie auf Schreiben).
 - **Zeichen**: Artikulationen, Verzierungen, Dynamik, Zeichen, Ausdruck, Tempo, Wiederholungen und Pedale.
 - **Partitur**: Schlüssel, Tonart, Taktart, Takte und Titel.
 - **Instrumente**: System hinzufügen, Tonumfang prüfen, Stimme herauslösen und transponieren.
 - **Ansicht**: Zoom, Seiten-, Darstellungs- und Textmodi.
 
 Neu, Öffnen, Speichern, Rückgängig und Wiederholen stehen nach den Tabs; Import, Aufnahme und Export rechts. Ein angeklicktes Symbol wird scharfgeschaltet und dann auf Noten angewendet oder gezogen. Wiederholtes Anwenden desselben Zeichens, Worts, Emojis oder Probezeichens entfernt es. Ein Vorzeichen betrifft im Akkord die angeklickte Note. **Text** und **Akkord** funktionieren ebenso. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.
+
+### Anmerkungen
+
+Wähle auf dem Tab **Schreiben** in **Anmerkungen** **Freihand** und ziehe, um zu zeichnen, oder
+**Textblock** und klicke, um mehrere Zeilen einzugeben. Textblöcke umbrechen am rechten
+Seitenrand. **LaTeX-Block** akzeptiert ein LaTeX-Textfragment, auch Formeln wie `$x^2$`; zum
+Anlegen oder Bearbeiten muss `pdflatex` lokal installiert sein. Wähle **Anmerk. verschieben**, um
+eine Markierung zu ziehen, doppelklicke einen Text- oder LaTeX-Block, um ihn zu bearbeiten, oder
+wähle ihn aus und drücke Entf, um ihn zu entfernen. Mit Rechtsklick oder Escape beendest du das
+Werkzeug.
+
+Mit **Freihand** werden in **Schreiben ▸ Anmerkungen** die Bedienelemente für Stiftfarbe, -breite
+(in Notensystemabständen) und Deckkraft aktiviert. Die Standardbreite ist 0,2; die Pfeile ändern
+die Breite um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
+auch in gerenderten Exporten.
+
+**Text an Note** und **Emoji an Note** in derselben Gruppe setzen Markierungen über einer Note,
+statt Anmerkungsblöcke frei auf der Seite zu platzieren.
+
+Unter Android verwende **Schreiben ▸ Anmerkungen**, um zu zeichnen oder einen Textblock zu
+platzieren. Wähle **Anmerkungen verschieben**, um eine Markierung auszuwählen und zu ziehen;
+benutze die Bearbeiten- und Löschen-Schaltflächen für die ausgewählte Markierung. Der Dialog
+**Stift** setzt Farbe, Breite und Deckkraft. Bestehende LaTeX-Blöcke werden angezeigt und
+exportiert; sie lassen sich nur am Desktop anlegen und bearbeiten.
+
+Anmerkungen werden separat neben der Partitur als `<score filename>.annotations.json` gespeichert;
+behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im
+Partiturtext nicht teil. Siehe [Exporte](import-export.md#export), welche Formate sie enthalten.
 
 | Gruppe | Zeichen |
 |---|---|
@@ -75,18 +104,21 @@ Neu, Öffnen, Speichern, Rückgängig und Wiederholen stehen nach den Tabs; Impo
 | Pausen | gleich lang (Entf); ganz bis 32tel, ändern die Auswahl zur entsprechenden Pause |
 | Vorzeichen | Kreuz (`+`), b (`-`), Auflösung (`=`), Doppelkreuz/-b; erzwungen (`!`) oder eingeklammert als Warnzeichen (`?`) |
 | Artikulation | Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermaten |
-| Verzierungen | Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio; Wiedergabe einschließlich Verzierungsnoten |
-| Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen |
+| Verzierungen | Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur; die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag zeigt diese an. |
+| Trillerlinie | **tr~** benötigt eine erste und eine letzte Note (zuerst erste, dann letzte anklicken): *tr* über der ersten und eine Wellenlinie bis zur letzten. |
+| Streicher und Bläser | Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen |
 | Oktave | 8va und 8vb: erste und letzte Note anklicken; wiederholtes Anwenden entfernt das Zeichen |
 | Dynamik | ppp bis fff, sfz und fp; Crescendo/Decrescendo als Keil oder Wort mit Linie; Wiedergabe folgt ihnen |
 | Ausdruck | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, beliebige Wörter; Symbol- und Emoji-Auswahl mit **☺** |
 | Tempo | Wort, Viertel pro Minute oder beides, etwa `\tempo "Allegro" 4 = 132`; *rit.*, *accel.*, *a tempo* |
 | Wiederholung | ausgewählte Takte, zwei Endungen, Segno, Coda, *D.C. al Fine*, *D.S. al Coda*, *Fine* |
-| Pedal | Haltepedal (*Ped.*), loslassen (`✱`), Wechsel; Sostenuto; Una corda und tre corde |
+| Pedal | Haltepedal (*Ped.*), loslassen (`✱`) und wechseln; Sostenuto; Una corda und tre corde. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten zur letzten angeklickten Note. |
+| Zweitonstrémolo | **a~b** benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit `\repeat tremolo`; bei denselben zwei Noten wird es erneut entfernt. Es wird als eines gezeichnet und als abwechselnde Noten gespielt. |
+| Zweite Stimme | **2.** legt den Takt der angeklickten Note als zwei Stimmen an: Der Takt bleibt wie zuvor, und eine zweite Stimme mit nach unten gerichteten Hälsen enthält eine Pause, in die du Noten klicken kannst. |
 | Triole und Vorschlag | **Triole** teilt die Note in drei; Vorschläge stehen eine Stufe darüber vor der Note |
 | Fingersatz | 0 bis 5; wird in MusicXML ausgetauscht |
 | Glissando | Linie zur nächsten Note, in Halbtönen gespielt |
-| Tremolo | Striche am Hals in Achteln, Sechzehnteln oder Zweiunddreißigsteln |
+| Tremolo | Striche am Hals, als Achtel, Sechzehntel oder Zweiunddreißigstel gespielt; ein Tremolo zwischen zwei Noten ist das Zweitonstrémolo oben. |
 | Zäsur und Atem | Zäsurschlag mit Schlag Stille; kurze Atempause |
 | Taktstriche | doppelter und Schlussstrich |
 | Schlüssel | Violin, Tenor, Bass, Alt |
@@ -136,6 +168,13 @@ Ziehe Schlüssel oder Taktart auf eine Note, um `\clef` oder `\time` einzusetzen
 ## Während des Schreibens spielen
 
 Mit **Strg+Leertaste** jederzeit abspielen. Leere Systemzeilen werden ausgelassen.
+
+Die Partiturzeilen erhalten Abstand nach dem Gezeichneten: Berühren Noten, Zeichen oder Wörter
+eines Systems die des darunterliegenden Systems, wird diese Zeile mit mehr Platz neu gezeichnet.
+Der Instrumentenname steht bei jeder Zeile links und überschneidet keine Klammern; ein mehrwortiger
+Name kann in zwei Zeilen stehen, wenn die Spalte dadurch schmaler wird. Ein Wort, das ein
+Legatobogen kreuzen würde, wird aus dessen Weg verschoben, und ein Oktavzeichen über mehreren
+Stimmen eines Systems wird nur einmal gezeichnet.
 
 ## Partiturseiten
 

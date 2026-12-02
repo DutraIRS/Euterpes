@@ -25,6 +25,7 @@ def test_audio_made_by_an_older_renderer_is_rendered_again_once(qt, tmp_path):
     library = _library_with_one_piece(tmp_path / "library")
     settings.put(settings.LIBRARY_PATH, str(library.root))
     settings.put(settings.LIBRARY_AUDIO, 1)
+    settings.put(settings.LIBRARY_OFFERED, library_seed.seed_slugs())
     page = LibraryPage()
     controller = LibraryController(page, page, "Bravura")
     controller.load()
@@ -39,6 +40,7 @@ def test_a_library_rendered_by_this_version_is_left_alone(qt, tmp_path):
     library = _library_with_one_piece(tmp_path / "library")
     settings.put(settings.LIBRARY_PATH, str(library.root))
     settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)
+    settings.put(settings.LIBRARY_OFFERED, library_seed.seed_slugs())
     page = LibraryPage()
     LibraryController(page, page, "Bravura").load()
     assert wait_for_background()
@@ -81,3 +83,37 @@ def test_a_library_the_installer_chose_is_filled_at_the_first_start_without_aski
     controller.load()
     assert wait_for_background()
     assert len(seeded) == 1
+
+
+def test_pieces_a_newer_version_ships_are_added_once_and_not_after_the_user_removes_them(
+    qt, tmp_path, monkeypatch
+):
+    library = _library_with_one_piece(tmp_path / "library")
+    settings.put(settings.LIBRARY_PATH, str(library.root))
+    settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION)
+    settings.put(settings.LIBRARY_OFFERED, ["an-older-piece"])
+    calls: list[list[str]] = []
+    monkeypatch.setattr(
+        library_seed, "seed_default_library", lambda _library, offered: calls.append(list(offered))
+    )
+    page = LibraryPage()
+    controller = LibraryController(page, page, "Bravura")
+    controller.load()
+    assert wait_for_background()
+    qt.processEvents()
+
+    assert calls == [["an-older-piece"]]
+    assert settings.get_list(settings.LIBRARY_OFFERED) == library_seed.seed_slugs()
+    controller.load()
+    assert wait_for_background()
+    assert len(calls) == 1, "everything was offered; nothing more is added"
+
+
+def test_a_bundled_piece_already_offered_is_not_added_again(tmp_path):
+    library = Library(tmp_path / "library")
+    slugs = library_seed.seed_slugs()
+    assert "beethoven-symphony-no-5-i-allegro-con-brio" in slugs
+    offered = [slug for slug in slugs if slug != "beethoven-symphony-no-5-i-allegro-con-brio"]
+    added = library_seed.seed_default_library(library, offered)
+    assert [piece.slug for piece in added] == ["beethoven-symphony-no-5-i-allegro-con-brio"]
+    assert library.has_piece("beethoven-symphony-no-5-i-allegro-con-brio")

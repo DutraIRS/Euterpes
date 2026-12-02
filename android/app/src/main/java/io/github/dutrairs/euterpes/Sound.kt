@@ -95,6 +95,25 @@ abstract class SoundStream {
 /** Where the pendulum is: clicks gone by with a fraction, the beat in its bar, and its accent. */
 data class Swing(val beats: Double, val beat: Int, val accent: Boolean)
 
+/** A click of the score's metronome: when in the file, whether accented, its beat in the bar. */
+class ScoreClick(val seconds: Double, val accent: Boolean, val beat: Int)
+
+/**
+ * The pendulum over the score's clicks, whatever their spacing, as the desktop's
+ * (euterpes/core/metronome.py); null with fewer than two.
+ */
+fun swingAt(clicks: List<ScoreClick>, seconds: Double): Swing? {
+    if (clicks.size < 2) return null
+    val found = clicks.binarySearchBy(seconds) { it.seconds }
+    val last = if (found >= 0) found else -found - 2
+    val index = last.coerceIn(0, clicks.size - 2)
+    val start = clicks[index].seconds
+    val end = clicks[index + 1].seconds
+    val fraction = if (end > start) (seconds - start) / (end - start) else 0.0
+    val click = clicks[last.coerceAtLeast(0)]
+    return Swing(index + fraction, click.beat, click.accent)
+}
+
 /**
  * The metronome's clicks, as the desktop sounds them (euterpes/dsp/click.py): a sine burst that
  * dies away in a few milliseconds, higher and louder on an accented first beat.
@@ -144,6 +163,9 @@ class Metronome : SoundStream() {
         return Swing(beats, index + 1, accentFirst && index == 0)
     }
 
+    /** Seconds of clicks the speaker has played since they started. */
+    fun heard(): Double = playedFrames().toDouble() / SAMPLE_RATE
+
     private fun click(frequency: Double, gain: Double): FloatArray {
         val length = (CLICK_SECONDS * SAMPLE_RATE).toInt()
         return FloatArray(length) {
@@ -155,6 +177,67 @@ class Metronome : SoundStream() {
     private companion object {
         const val CLICK_SECONDS = 0.04
         const val DECAY_SECONDS = 0.006
+    }
+}
+
+/**
+ * The notes played on the on-screen piano, sounded at once: each a few soft harmonics that fade
+ * in quickly, die away slowly while held and quickly once let go.
+ */
+class Voices : SoundStream() {
+    private class Voice(val pitch: Int, val step: Double) {
+        var phase = 0.0
+        var gain = 0.0
+        var struck = false
+
+        @Volatile var released = false
+    }
+
+    private val sounding = java.util.concurrent.CopyOnWriteArrayList<Voice>()
+
+    fun noteOn(pitch: Int) {
+        noteOff(pitch)
+        val hertz = 440.0 * 2.0.pow((pitch - 69) / 12.0)
+        sounding += Voice(pitch, 2 * PI * hertz / SAMPLE_RATE)
+        open()
+    }
+
+    fun noteOff(pitch: Int) {
+        for (voice in sounding) if (voice.pitch == pitch) voice.released = true
+    }
+
+    override fun render(block: FloatArray, first: Long) {
+        block.fill(0f)
+        val attack = LEVEL / (ATTACK_SECONDS * SAMPLE_RATE)
+        val held = SILENT.pow(1.0 / (HELD_SECONDS * SAMPLE_RATE))
+        val let = SILENT.pow(1.0 / (RELEASE_SECONDS * SAMPLE_RATE))
+        for (voice in sounding) {
+            for (i in block.indices) {
+                if (!voice.struck && !voice.released) {
+                    voice.gain += attack
+                    if (voice.gain >= LEVEL) voice.struck = true
+                } else {
+                    voice.gain *= if (voice.released) let else held
+                }
+                val wave = sin(voice.phase) + 0.35 * sin(2 * voice.phase) + 0.15 * sin(3 * voice.phase)
+                block[i] += (voice.gain * wave / 1.5).toFloat()
+                voice.phase = (voice.phase + voice.step) % (2 * PI)
+            }
+            if ((voice.struck || voice.released) && voice.gain < LEVEL * SILENT) sounding.remove(voice)
+        }
+    }
+
+    override fun close() {
+        super.close()
+        sounding.clear()
+    }
+
+    private companion object {
+        const val LEVEL = 0.22
+        const val ATTACK_SECONDS = 0.008
+        const val HELD_SECONDS = 4.0
+        const val RELEASE_SECONDS = 0.15
+        const val SILENT = 1e-3
     }
 }
 

@@ -78,6 +78,7 @@ KEPT_ELSEWHERE: dict[str, str] = {
     settings.TUTORIAL_CHAPTER: "the adventure's chapter",
     settings.TUTORIAL_CLUES: "the adventure's solved chapters",
     settings.LIBRARY_AUDIO: "which renderer made the library's audio",
+    settings.LIBRARY_OFFERED: "the pieces Euterpes ships that were already offered to the library",
 }
 """Settings not shown in Options, each kept by the part of the program that uses it."""
 

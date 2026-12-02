@@ -1,0 +1,108 @@
+"""The Mutopia benchmark's split, recognition and note comparisons."""
+
+import json
+
+from euterpes.core.lilypond import parse
+from euterpes.services.importing import Imported
+from tools.accuracy import omr_accuracy
+
+
+def _corpus(tmp_path, monkeypatch):
+    root = tmp_path / "corpus"
+    root.mkdir()
+    for name in ("training", "held-out"):
+        folder = root / name
+        folder.mkdir()
+        (folder / f"{name}.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+        (folder / f"{name}-a4.pdf").write_bytes(b"PDF")
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps({"train": ["training"], "test": ["held-out"]}), encoding="utf-8")
+    monkeypatch.setattr(omr_accuracy, "SPLIT_FILE", split)
+    return root
+
+
+def test_lengths_include_dots_and_tuplets():
+    truth = parse(r"{ c'4. \tuplet 3/2 { d'8 e'8 f'8 } }").score
+    read = parse(r"{ c'4 \tuplet 3/2 { d'8 e'8 f'8 } }").score
+    assert omr_accuracy.matched(
+        omr_accuracy.notes(truth, False), omr_accuracy.notes(read, False)
+    ) == (4, 4)
+    assert omr_accuracy.matched(
+        omr_accuracy.notes(truth, True), omr_accuracy.notes(read, True)
+    ) == (3, 4)
+    plain = parse(r"{ c'4. d'8 e'8 f'8 }").score
+    assert omr_accuracy.matched(
+        omr_accuracy.notes(truth, True), omr_accuracy.notes(plain, True)
+    ) == (1, 4)
+
+
+def test_default_recognises_only_training_pdfs(tmp_path, monkeypatch, capsys):
+    from euterpes import cli_tools
+
+    root = _corpus(tmp_path, monkeypatch)
+    seen = []
+
+    class Engine:
+        def read(self, path):
+            seen.append(path.name)
+            return Imported((r"{ c'4 e'4 }",), path.stem)
+
+    monkeypatch.setattr(cli_tools, "importer", Engine)
+    assert omr_accuracy.main(root) == 0
+    assert seen == ["training-a4.pdf"]
+    report = capsys.readouterr().out
+    assert "training" in report and "held-out" not in report
+    assert "pitch and length recall 50.0%" in report
+    assert "unmatched read notes 1" in report
+    assert not (root / "training" / "training.read.ly").exists()
+
+
+def test_cached_read_and_missing_files_are_explicit(tmp_path, monkeypatch, capsys):
+    root = _corpus(tmp_path, monkeypatch)
+    assert omr_accuracy.main(root, split="test", cached=True) == 1
+    assert "held-out" in capsys.readouterr().err
+    (root / "held-out" / "held-out.read.ly").write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    assert omr_accuracy.main(root, split="test", cached=True) == 0
+    assert "100.0%" in capsys.readouterr().out
+
+
+def test_rejects_malformed_scores_instead_of_scoring_recovery(tmp_path, monkeypatch, capsys):
+    root = _corpus(tmp_path, monkeypatch)
+    read_file = root / "training" / "training.read.ly"
+    read_file.write_text(r"{ c'4 d'4", encoding="utf-8")
+    assert omr_accuracy.main(root, cached=True) == 1
+    assert "recognised score: A brace is not closed" in capsys.readouterr().err
+
+    read_file.write_text(r"{ c'4 d'4 }", encoding="utf-8")
+    (root / "training" / "training.ly").write_text(r"{ c'4 d'4", encoding="utf-8")
+    assert omr_accuracy.main(root, cached=True) == 1
+    assert "reference: A brace is not closed" in capsys.readouterr().err
+
+
+def test_rejects_corpus_not_matching_split(tmp_path, monkeypatch, capsys):
+    root = _corpus(tmp_path, monkeypatch)
+    (root / "unlisted").mkdir()
+    assert omr_accuracy.main(root, cached=True) == 1
+    assert "unlisted ['unlisted']" in capsys.readouterr().err
+
+
+def test_rejects_split_leakage_and_embedded_scores(tmp_path, monkeypatch, capsys):
+    from euterpes import cli_tools
+
+    root = _corpus(tmp_path, monkeypatch)
+    assert omr_accuracy.main(root, selected=["held-out"]) == 1
+    assert "not in the train split" in capsys.readouterr().err
+
+    class Engine:
+        def read(self, path):
+            return Imported((r"{ c'4 d'4 }",), path.stem, exact=True)
+
+    monkeypatch.setattr(cli_tools, "importer", Engine)
+    assert omr_accuracy.main(root) == 1
+    assert "recognition was bypassed" in capsys.readouterr().err
+
+    omr_accuracy.SPLIT_FILE.write_text(
+        json.dumps({"train": ["training"], "test": ["training", "held-out"]}), encoding="utf-8"
+    )
+    assert omr_accuracy.main(root, cached=True) == 1
+    assert "distinct" in capsys.readouterr().err

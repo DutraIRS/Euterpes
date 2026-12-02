@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path, PurePath
 
+from euterpes.core.annotations import annotation_path
 from euterpes.core.files import write_safely
 from euterpes.core.library import LibraryPiece, slug_for, slugify
 
@@ -211,7 +212,12 @@ class Library:
         new = wanted if wanted == slug else self.unique_slug(wanted)
         for file in folder.iterdir():
             if file.is_file() and file.stem in (slug, piece.slug):
-                file.rename(folder / f"{new}{file.suffix}")
+                target = folder / f"{new}{file.suffix}"
+                file.rename(target)
+                if file.suffix == ".ly":
+                    sidecar = annotation_path(file)
+                    if sidecar.exists():
+                        sidecar.rename(annotation_path(target))
         renamed = replace(piece, title=title.strip(), slug=new)
         _write_metadata(metadata, kept | renamed.to_mapping())  # what others added stays
         _rename(folder, folder.with_name(new))

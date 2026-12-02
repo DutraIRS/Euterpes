@@ -50,6 +50,7 @@ class ExportPlace:
     suggest: Callable[[str], str]
     remember: Callable[[Path], None]
     reveal: Callable[[], None]
+    has_annotations: Callable[[], bool] = lambda: False
 
 
 class LilyPondController(QObject):
@@ -70,6 +71,7 @@ class LilyPondController(QObject):
         self._suggest = place.suggest
         self._remember = place.remember
         self._reveal = place.reveal
+        self._has_annotations = place.has_annotations
         self._busy = False
         self._allowed: set[str] = set()
         self._actions: list[QAction] = []
@@ -134,10 +136,26 @@ class LilyPondController(QObject):
             return False
         return True
 
+    def _confirm_annotations(self) -> bool:
+        if not self._has_annotations():
+            return True
+        answer = QMessageBox.question(
+            self._window,
+            APP_NAME,
+            _(
+                "LilyPond does not include these annotations. Use the regular PDF, PNG or SVG "
+                "export to include them. Continue without annotations?"
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
     def export(self, form: str) -> None:
         """Ask where, then engrave the score with LilyPond and write it there."""
         title, pattern, suffix = FORMS[form]
         if not self._ready():
+            return
+        if not self._confirm_annotations():
             return
         text = self._editor.toPlainText()
         if not self._confirmed(text):
@@ -215,6 +233,8 @@ class LilyPondController(QObject):
     def preview(self) -> None:
         """Open the print preview of the score as LilyPond engraves it."""
         if not self._ready():
+            return
+        if not self._confirm_annotations():
             return
         text = self._editor.toPlainText()
         if not self._confirmed(text):

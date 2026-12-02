@@ -6,7 +6,7 @@ A score in Euterpes is a LilyPond `.ly` text file. You write it in two ways, sid
 
 ## The text is the truth
 
-Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.
+Euterpes never keeps a separate copy of the music that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know. Freehand and text annotations are an exception: they are kept in a separate sidecar.
 
 This also means **Ctrl+Z** undoes a staff edit like any typing, one step for each action. The **Undo** and **Redo** arrows sit just after the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.
 
@@ -60,19 +60,45 @@ passes into Edit and arms there instead.
 
 - Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.
 - **Up** and **Down** move the selection a step. **Ctrl+Up** and **Ctrl+Down** move it an octave.
-- Drag a note **sideways** to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.
+- Drag a note **across** to another beat of its voice, and up or down in the same movement to change its pitch. When it is one of several selected notes that follow each other, they move together: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A move in time needs a drag of more than a note's width across; one that goes mostly up or down changes only the pitch.
 
 ### The palette
 
 The palette sits above the staff, in the tabs of the ribbon:
 
-- **Write**: the mouse mode (Write or Select), note values, rests, accidentals, the clipboard and words (lyrics).
+- **Write**: the mouse mode, bars, annotations, the clipboard and words (lyrics).
+- **Notes**: note values, rests and accidentals (on Android, these remain on Write).
 - **Marks**: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.
 - **Score**: how the piece is set up: clef, key, time, bars and titles.
 - **Instruments**: add an instrument's staff, check ranges, extract a part, and transpose.
 - **View**: zoom, how the score is shown, the pages and the text.
 
 New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.
+
+### Annotations
+
+On the **Write** tab, choose **Freehand** in **Annotations** and drag to draw,
+or choose **Text block** and click to enter multiple lines. Text blocks wrap at the page's right
+edge. **LaTeX block** accepts a LaTeX text fragment, including math such as
+`$x^2$`; creating or editing one requires `pdflatex` installed locally. Select **Move annot.**
+to drag a mark, double-click a text or LaTeX block to edit it, or select and
+press Delete to remove it. Right-click or press Escape to stop the tool.
+
+Choose **Freehand** to enable the pen colour, width (in staff spaces) and opacity controls in
+**Write ▸ Annotations**. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
+settings, including in rendered exports.
+
+**Text on note** and **Emoji on note** in the same group add marks above a note, rather than
+placing annotation blocks freely on the page.
+
+On Android, use **Write ▸ Annotations** to draw or place a text block. Choose **Move annotations**
+to select and drag a mark; use the edit and delete controls for the selected mark. The **Pen**
+dialog sets the colour, width and opacity. Existing LaTeX blocks are displayed and exported,
+but creating and editing them is available only on desktop.
+
+Annotations are saved separately beside the score as `<score filename>.annotations.json`;
+keep both files together. They are not LilyPond text and do not participate in score-text
+Undo. See [exports](import-export.md#export) for which formats include them.
 
 Click a symbol to arm it, then click the notes it goes on, or drag it onto a note. The same mark, words, emoji or rehearsal letter a second time takes it away. An accidental changes the one note of a chord you click. **Lyrics** and **Chord** work the same way: click the button, then a note, and type. A key, clef or metre may be dropped anywhere in a bar.
 
@@ -83,18 +109,21 @@ Click a symbol to arm it, then click the notes it goes on, or drag it onto a not
 | Rests | a rest of the same length (Delete); whole, half, quarter, eighth, sixteenth and thirty-second rests, which turn the selection into a rest of that value |
 | Accidentals | sharp (+), flat (-), natural (=), double sharp, double flat; the accidental printed anyway (!), or in brackets as a courtesy (?). Natural on a note that has none prints a reminder natural. |
 | Articulations | staccato, staccatissimo, accent, tenuto, marcato, portato; fermata, short and long |
-| Ornaments | trill, mordent, prall trill, turn, arpeggio. Playback plays their notes. |
-| Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open |
+| Ornaments | trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. A turn written with accidentals is drawn with them. |
+| Trill line | **tr~** takes a first note and a last one (click the first, then the last): *tr* over the first and a wavy line to the last. |
+| Strings and winds | down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark |
 | Octave | 8va and 8vb: click the first note, then the last. The notes sound as before and are printed an octave away; the same again over the same notes takes the sign off. |
 | Dynamics | ppp to fff, sfz and fp; crescendo and decrescendo, as hairpins or as *cresc.* and *dim.* with a dashed line. Playback follows them. With several notes selected, one hairpin runs from the first to the last. For *p* < *f*: select the notes, choose crescendo, then click the first note and choose *p*, and the last and choose *f*. |
 | Expression | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, in italics at the selected note; *T* in Signs writes any other words; its box, like the Titles box, has a **☺** button that opens a grid of symbols and emoji (music signs, arrows, maths and Greek, accented letters, emoji) to click into the text |
 | Tempo | a tempo mark at the selected note: a word (Allegro, Andante… or your own), crotchets a minute, or both, written `\tempo "Allegro" 4 = 132`; choosing a word offers its usual speed. *rit.*, *accel.* and *a tempo* in italics. |
 | Repeats | repeat the selected bars; repeat with two endings (the last selected bar is the first ending, the bar after the selection the second); segno; coda; *D.C. al Fine*, *D.S. al Coda* and *Fine* on the selected note |
-| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. |
+| Pedal | press the sustain pedal (*Ped.*), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The **sostenuto** pedal (*Sost. Ped.*, and its lift) holds only the notes already sounding when it goes down. **Una corda** and **tre corde** put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. The pedal line tool draws the pedal as a line from the first note you click to the last. |
+| Two-note tremolo | **a~b** takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, `\repeat tremolo`; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn. |
+| Second voice | **2nd** puts the bar of the note you click into two voices: the bar stays as it was, and a second voice, with stems down, holds a rest that you click to write notes into it. |
 | Triplets and grace notes | **Triplet** splits a note into a triplet of the same length. The two grace note tools write one before a note, a step above it. |
 | Fingering | numbers 0 to 5 above a note, set from the Marks tab's Fingering group on the clicked note; exchanged through MusicXML |
 | Glissando | a line from a note to the next, played as a slide through the semitones between; set from the Marks tab |
-| Tremolo | strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is still shown written out. |
+| Tremolo | strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is the two-note tremolo above. |
 | Caesura and breath | a caesura is drawn through the top line and heard as a beat of silence; a breath mark is heard as a short lift before the next note. Both are on the Marks tab. |
 | Bar lines | double and final bar lines, written at the end of the clicked note's bar |
 | Clefs | treble, tenor, bass, alto |
@@ -148,6 +177,8 @@ Drag a clef or metre from the palette onto a note to put `\clef` or `\time` befo
 ## Playing as you write
 
 Play (**Ctrl+Space**) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.
+
+The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of every line, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.
 
 ## The pages of the partiture
 

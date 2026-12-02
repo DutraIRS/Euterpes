@@ -1,5 +1,7 @@
 package io.github.dutrairs.euterpes
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,6 +28,56 @@ import androidx.compose.ui.unit.sp
 
 /** The metre a player may write: numbers over a number, such as 3/4 or 3+2/8. */
 private val METRE = Regex("""\d+(\+\d+)*/\d+""")
+
+@Composable
+fun AnnotationTextDialog(state: AppState) {
+    val entry = state.annotationEntry ?: return
+    var text by remember(entry) { mutableStateOf(entry.text) }
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = state::cancelAnnotationText,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.annotation_text), color = palette.text) },
+        text = {
+            OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), minLines = 3)
+        },
+        confirmButton = {
+            TextButton(onClick = { state.finishAnnotationText(text) }, enabled = text.isNotBlank()) {
+                Text(stringResource(R.string.ok), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = state::cancelAnnotationText) {
+                Text(stringResource(R.string.cancel), color = palette.textSecondary)
+            }
+        },
+    )
+}
+
+@Composable
+fun AnnotationPenDialog(state: AppState, close: () -> Unit) {
+    val palette = colours
+    AlertDialog(
+        onDismissRequest = close,
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.annotation_pen), color = palette.text) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.annotation_colour), color = palette.text)
+                Swatching(android.graphics.Color.parseColor(state.penColour)) {
+                    state.penColour = String.format(java.util.Locale.ROOT, "#%06X", it and 0xffffff)
+                }
+                Text(stringResource(R.string.annotation_width, state.penWidth), color = palette.text)
+                Slider(state.penWidth, { state.penWidth = it }, valueRange = 0.1f..4f, steps = 38)
+                Text(stringResource(R.string.annotation_opacity, (state.penOpacity * 100).toInt()), color = palette.text)
+                Slider(state.penOpacity, { state.penOpacity = it }, valueRange = 0.1f..1f, steps = 8)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = close) { Text(stringResource(R.string.ok), color = palette.accent) }
+        },
+    )
+}
 
 /**
  * What a command asks for before it can be done, as the desktop's palette asks: words above the
@@ -44,13 +97,14 @@ fun AskDialog(state: AppState) {
         return
     }
     val (title, prompt) = when (asked) {
-        "text" -> R.string.text_title to R.string.text_prompt
+        "text", "emoji" -> R.string.text_title to R.string.text_prompt
+        "staff title", "transpose" -> R.string.titles to R.string.text_prompt
         "tempo" -> R.string.tempo_title to R.string.tempo_prompt
         else -> R.string.metre_title to R.string.metre_prompt
     }
     var written by remember { mutableStateOf("") }
     val palette = colours
-    val wrong = stringResource(R.string.metre_wrong)
+    val wrong = stringResource(if (asked == "time other") R.string.metre_wrong else R.string.nothing_written)
     AlertDialog(
         onDismissRequest = close,
         containerColor = palette.surface,
@@ -68,9 +122,18 @@ fun AskDialog(state: AppState) {
         },
         confirmButton = {
             TextButton(onClick = {
-                val command = commandFor(asked, written)
                 close()
-                if (command == null) state.flash(wrong) else state.command(command)
+                if (asked == "staff title") {
+                    val staff = state.namingStaff
+                    state.namingStaff = null
+                    if (staff == null || written.isBlank()) state.flash(wrong)
+                    else state.renameStaff(staff, written.trim())
+                } else if (asked == "transpose") {
+                    state.transpose(written)
+                } else {
+                    val command = commandFor(asked, written)
+                    if (command == null) state.flash(wrong) else state.command(command)
+                }
             }) { Text(stringResource(R.string.ok), color = palette.accent) }
         },
         dismissButton = {
@@ -86,7 +149,7 @@ fun AskDialog(state: AppState) {
 fun commandFor(asked: String, written: String): String? {
     val words = written.trim()
     return when (asked) {
-        "text" -> "text $words"
+        "text", "emoji" -> words.takeIf { it.isNotEmpty() }?.let { "text $it" }
         "tempo" -> {
             val number = Regex("""\d+""").find(words)?.value
             val word = words.replace(Regex("""\s*\d+\s*"""), " ").trim()
@@ -191,6 +254,7 @@ private fun SaveDialog(state: AppState, close: () -> Unit) {
 /** The desktop's question before the score is replaced: save the changes, drop them, or stay. */
 @Composable
 private fun ConfirmDialog(state: AppState) {
+    LossDialog(state)
     if (state.confirming == null) return
     val palette = colours
     val name = state.title.ifEmpty { stringResource(R.string.untitled) }
@@ -211,6 +275,41 @@ private fun ConfirmDialog(state: AppState) {
                 TextButton(onClick = { state.answerConfirm(false) }) {
                     Text(stringResource(R.string.discard), color = palette.textSecondary)
                 }
+            }
+        },
+    )
+}
+
+/** What a format cannot hold of the score, said before it is written, as the desktop says it. */
+@Composable
+private fun LossDialog(state: AppState) {
+    val asked = state.losing ?: return
+    val palette = colours
+    var quiet by remember(asked) { mutableStateOf(false) }
+    val note = when {
+        !state.options.exportCopy || asked.kind == ExportKind.PDF || asked.kind == ExportKind.LILYPOND -> R.string.loses_for_good
+        asked.hasAnnotations -> R.string.loses_but_kept_annotations
+        else -> R.string.loses_but_kept
+    }
+    AlertDialog(
+        onDismissRequest = { state.answerLosses(false) },
+        containerColor = palette.surface,
+        title = { Text(stringResource(R.string.loses_title, asked.kind.name), color = palette.text, fontSize = 18.sp) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                for (each in asked.lost) Text("• $each", color = palette.text, fontSize = 14.sp)
+                Text(stringResource(note), Modifier.padding(vertical = 8.dp), color = palette.textSecondary, fontSize = 14.sp)
+                CheckRow(stringResource(R.string.not_again), quiet, { quiet = it })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { state.answerLosses(true, quiet) }) {
+                Text(stringResource(R.string.export), color = palette.accent)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { state.answerLosses(false) }) {
+                Text(stringResource(R.string.cancel), color = palette.accent)
             }
         },
     )

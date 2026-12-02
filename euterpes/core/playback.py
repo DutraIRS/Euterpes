@@ -103,6 +103,8 @@ class _Sound:
     rolled: int = 0
     neighbours: tuple[int, int] = (0, 0)
     slides_to: int | None = None
+    alternates: int | None = None
+    """For the first note of a two-note tremolo, the pitch of the second that it alternates with."""
 
 
 def performance(score: Score, timeline: Timeline) -> tuple[PlayedNote, ...]:
@@ -221,7 +223,7 @@ def _staff_notes(
                     yield PlayedNote(
                         begin,
                         stop,
-                        pitch + staff.sounding,
+                        pitch + staff.sounding_at(sound.event.onset),
                         velocity,
                         staff.number,
                         voice.number,
@@ -251,6 +253,13 @@ def _ornamented(
     low, high = sound.neighbours
     if sound.grace_rank or end <= start:
         yield start, end, sound.pitch
+        return
+    if sound.alternates is not None:  # two notes in turn, in the value of the tremolo
+        count = max(2, round(sound.length * sound.event.tremolo))
+        step = (end - start) / count
+        for index in range(count):
+            pitch = sound.alternates if index % 2 else sound.pitch
+            yield start + index * step, start + (index + 1) * step, pitch
         return
     if sound.event.tremolo:  # the note again and again, in the value written after ":"
         count = max(1, round(sound.length * sound.event.tremolo))
@@ -338,6 +347,9 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
             rank = _grace_rank(events, index)
             yield from (_Sound(event, note.pitch.midi, Fraction(0), rank) for note in event.notes)
             continue
+        if event.tremolo_pair == 2:
+            continue  # sounded with the first note of its two
+        twin = _twin_of(events, index)
         rolled = "arpeggio" in event.articulations
         decorated = event.id in trilled or any(
             name == "trill" or name in _ORNAMENTS for name in event.articulations
@@ -346,6 +358,12 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
         for note_index, note in enumerate(event.notes):
             if (index, note_index) not in consumed:
                 length = _tied_length(events, (index, note_index), consumed)
+                if twin is not None:
+                    other = twin.notes[min(note_index, len(twin.notes) - 1)].pitch.midi
+                    yield _Sound(
+                        event, note.pitch.midi, event.length + twin.length, alternates=other
+                    )
+                    continue
                 yield _Sound(
                     event,
                     note.pitch.midi,
@@ -354,6 +372,24 @@ def _sounds(voice: Voice, staff: Staff, trilled: set[int]) -> Iterator[_Sound]:
                     neighbours=_neighbours(staff, event, note.pitch) if decorated else (0, 0),
                     slides_to=_slide_target(events, index, note_index),
                 )
+
+
+def _twin_of(events: Sequence[Event], index: int) -> Event | None:
+    """The second note of a two-note tremolo that the note at ``index`` begins, if it does."""
+    if events[index].tremolo_pair != 1:
+        return None
+    return (
+        next(
+            (
+                later
+                for later in events[index + 1 :]
+                if not later.grace and later.kind is EventKind.NOTE
+            ),
+            None,
+        )
+        if events[index + 1 :]
+        else None
+    )
 
 
 def _grace_rank(events: Sequence[Event], index: int) -> int:

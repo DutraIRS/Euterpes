@@ -40,9 +40,10 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -67,7 +68,6 @@ fun MetronomePage(state: AppState) {
         Modifier.fillMaxSize().pagePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageTitle(stringResource(R.string.page_metronome), Modifier.fillMaxWidth())
         if (state.beatView == BeatView.PENDULUM) {
             Pendulum(state, Modifier.weight(1f).fillMaxWidth())
         } else {
@@ -129,9 +129,28 @@ fun MetronomePage(state: AppState) {
                 tone = Tone.ACCENT,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(stringResource(R.string.count_in), Modifier.align(Alignment.CenterVertically), color = palette.text, fontSize = 14.sp)
+            Stepper(
+                if (state.countIn == 0) {
+                    stringResource(R.string.off)
+                } else {
+                    pluralStringResource(R.plurals.bars, state.countIn, state.countIn)
+                },
+                { state.changeCountIn(state.countIn - 1) },
+                { state.changeCountIn(state.countIn + 1) },
+                stringResource(R.string.fewer_bars),
+                stringResource(R.string.more_bars),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.metronome_with_score), color = palette.textSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
         val hint = if (state.beatView == BeatView.PENDULUM) R.string.metronome_hint else R.string.beat_view_hint
-        Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp)
+        Text(stringResource(hint), color = palette.textMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -167,12 +186,16 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    // The stick is taken near the middle; a swipe elsewhere turns the page.
+                    val reach = max(40.dp.toPx(), box.width * 0.18f)
+                    val near = box.contains(down.position) && abs(down.position.x - box.center.x) < reach
                     var moved = false
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) break
                         if (!moved && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                            if (!near) return@awaitEachGesture
                             moved = true
                             held = true
                             if (state.metronomeOn) state.setMetronome(false) // silent while held
@@ -182,14 +205,14 @@ private fun Pendulum(state: AppState, modifier: Modifier) {
                             state.changePerMinute(tempoAt(change.position), restart = false)
                             change.consume()
                         }
-                        if (abs(change.positionChange().x) > 0) change.consume()
+                        if (near) change.consume()
                     }
                     if (moved) {
                         state.swingSide = if (heldAngle < 0f) -1f else 1f
                         held = false
                         heldAngle = 0f
                         state.setMetronome(true) // beats from the release, at the tempo dragged to
-                    } else if (state.metronomeOn) {
+                    } else if (state.metronomeOn && box.contains(down.position)) {
                         state.setMetronome(false) // a tap on the swinging stick stops it
                     }
                 }

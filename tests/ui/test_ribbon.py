@@ -1,18 +1,25 @@
 """The Write page's ribbon: tabs of captioned groups, as a word processor has them."""
 
+from itertools import pairwise
+
 import pytest
-from PySide6.QtWidgets import QMenuBar, QToolButton
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPixmap
+from PySide6.QtWidgets import QAbstractButton, QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
 
-from euterpes import settings
+from euterpes import i18n, settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
+from euterpes.ui import icons
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.nav_rail import PRACTICE, WRITE
 from euterpes.ui.palette import GROUPS
+from euterpes.ui.ribbon import ICON_LABEL_GAP, set_spaced_icon
 from euterpes.ui.score_view import load_music_font
-from tests.builders import minuet
+from euterpes.ui.window_ribbon import _DraggableToolButton
+from tests.builders import minuet, score, staff
 from tests.fakes import FakeClock, RecordingSynth
 
 
@@ -37,6 +44,7 @@ def test_the_tabs_hold_their_captioned_groups(window):
     ribbon = window._toolbar
     assert [ribbon.tabs.tabText(i) for i in range(ribbon.tabs.count())] == [
         "Write",
+        "Notes",
         "Marks",
         "Score",
         "Instruments",
@@ -46,32 +54,30 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 0) == [
         "Mouse",
         "Bars",
-        "Note",
-        "Rests",
-        "Accidentals",
+        "Annotations",
         "Clipboard",
         "Words",
     ]
+    assert _captions(ribbon, 1) == ["Note", "Rests", "Accidentals"]
     # Marks: everything written onto the notes to be played and read, tempo and pedal too.
-    assert _captions(ribbon, 1) == [
+    assert _captions(ribbon, 2) == [
         "Articulations",
         "Ornaments",
         "Dynamics",
         "Strings and winds",
         "Fingering",
         "Octave",
-        "Annotations",
         "Expression",
         "Tempo",
         "Repeats",
         "Pedal",
     ]
     # Score: how the piece is set up.
-    assert _captions(ribbon, 2) == ["Clef", "Key", "Time", "Titles"]
-    assert _captions(ribbon, 3) == ["Instruments", "Transpose"]
+    assert _captions(ribbon, 3) == ["Clef", "Key", "Time", "Titles"]
+    assert _captions(ribbon, 4) == ["Instruments", "Transpose"]
     # Practice: the choices of a run, shown on the Practice page only.
-    assert _captions(ribbon, 4) == ["Part", "Tempo", "Input", "On the score"]
-    assert _captions(ribbon, 5) == ["Zoom", "Show the score", "Pages", "Text"]
+    assert _captions(ribbon, 5) == ["Part", "Tempo", "Input", "On the score"]
+    assert _captions(ribbon, 6) == ["Zoom", "Show the score", "Pages", "Text"]
 
 
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
@@ -89,13 +95,346 @@ def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
 
 def test_every_symbol_sits_in_its_group_on_its_tab(window):
     ribbon = window._toolbar
-    tabs = {"write": 0, "marks": 1, "score": 2}
+    tabs = {"write": 0, "notes": 1, "marks": 2, "score": 3}
     for group, buttons in window._palette.groups:
-        page = ribbon.page(tabs[group.tab])
-        assert len(buttons) == len(group.symbols)
+        tab = "write" if any(symbol.command == "scribble" for symbol in group) else group.tab
+        page = ribbon.page(tabs[tab])
+        assert len(buttons) == sum(symbol.command != "scribble" for symbol in group)
         for button in buttons:
             assert page.isAncestorOf(button), f"{button.symbol.command} is not on its tab"
-    assert sum(len(group.symbols) for group in GROUPS) == len(window._palette._buttons)
+    assert sum(symbol.command != "scribble" for group in GROUPS for symbol in group) == len(
+        window._palette._buttons
+    )
+
+
+def test_caesura_and_breath_are_in_their_new_groups(window, qt):
+    ribbon = window._toolbar
+    ribbon.tabs.setCurrentIndex(2)
+    qt.processEvents()
+    for command, caption in (("mark caesura", "Ornaments"), ("mark breathe", "Strings and winds")):
+        group = next(group for group in ribbon.page(2).groups if group.caption.text() == caption)
+        button = next(
+            button for button in window._palette._buttons if button.symbol.command == command
+        )
+        assert group.isAncestorOf(button)
+        button.click()
+        assert window._staff_editor.armed == command
+
+
+def _assert_mouse_and_bar_tools_fit(window):
+    groups = window._toolbar.page(0).groups[:2]
+    buttons = [button for group in groups for button in group.findChildren(QToolButton)]
+    assert len(buttons) == 6
+    assert len({(button.width(), button.height()) for button in buttons}) == 1
+    assert all(button.width() >= button.sizeHint().width() for button in buttons)
+    assert all(button.height() >= button.sizeHint().height() for button in buttons)
+
+
+def test_mouse_and_bar_tools_have_the_same_size(window):
+    _assert_mouse_and_bar_tools_fit(window)
+
+
+def test_mouse_and_bar_tools_fit_in_portuguese(qt, monkeypatch):
+    monkeypatch.setattr(i18n, "_catalogue", i18n._catalogue.copy())
+    monkeypatch.setattr(i18n, "_language", i18n.language())
+    i18n.load("pt_BR")
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.resize(1280, 800)
+    shown.show()
+    qt.processEvents()
+    assert shown._toolbar.tabs.tabText(1) == "Notas"
+    _assert_mouse_and_bar_tools_fit(shown)
+    shown.close()
+
+
+def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
+    group = window._toolbar.page(0).groups[2]
+    assert group.caption.text() == "Annotations"
+    symbols = [button for button in window._palette._buttons if group.isAncestorOf(button)]
+    assert all(button.symbol.command != "scribble" for button in symbols)
+    qt.processEvents()
+    buttons = []
+    for label in ("Freehand", "Text block", "LaTeX block", "Move annot."):
+        button = next(button for button, _glyph in window.ribbon.buttons if button.text() == label)
+        buttons.append(button)
+        assert group.isAncestorOf(button)
+        assert button.height() == symbols[0].height()
+    text, emoji = symbols
+    assert (text.symbol.command, text.text()) == ("text", "Text on note")
+    assert (emoji.symbol.command, emoji.text()) == ("emoji", "Emoji on note")
+    assert text.y() == emoji.y() and text.y() > max(button.y() for button in buttons)
+    assert text.x() == buttons[1].x() and emoji.x() == buttons[0].x()
+    assert buttons[1].x() < buttons[0].x() and buttons[1].y() == buttons[0].y()
+    assert all(symbol.iconSize() == buttons[0].iconSize() for symbol in symbols)
+    buttons.extend(symbols)
+    assert len({button.width() for button in buttons}) == 1
+    assert all(button.width() >= button.sizeHint().width() for button in buttons)
+    assert group.isAncestorOf(window.ribbon.pen_width)
+    assert group.isAncestorOf(window.ribbon.pen_opacity)
+    colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
+    assert colour.x() == window.ribbon.pen_width.x() == window.ribbon.pen_opacity.x()
+    assert colour.y() < window.ribbon.pen_width.y() < window.ribbon.pen_opacity.y()
+    assert colour.width() == window.ribbon.pen_width.width() == window.ribbon.pen_opacity.width()
+    controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
+    assert colour.width() >= max(control.sizeHint().width() for control in controls)
+    bar = window._palette.tool_buttons["bar one"]
+    assert all(button.height() == bar.height() for button in (*buttons, *controls))
+    needed = colour.width()
+    group.setMinimumWidth(group.width() + 120)
+    qt.processEvents()
+    assert all(control.width() == needed for control in controls)
+    assert window.ribbon.pen_width.height() == symbols[0].height()
+    assert window.ribbon.pen_opacity.height() == symbols[0].height()
+
+
+def test_note_text_and_emoji_buttons_still_arm_note_marks(window, monkeypatch):
+    palette = window._palette
+    text = next(button for button in palette.annotation_buttons if button.symbol.command == "text")
+    emoji = next(
+        button for button in palette.annotation_buttons if button.symbol.command == "emoji"
+    )
+    monkeypatch.setattr(palette, "_ask_text", lambda: "text hello")
+    text.click()
+    assert window._staff_editor.armed == "text hello"
+    emoji.click()
+    assert palette._emoji_picker is not None
+    palette._emoji_picker.chosen.emit("🎵")
+    assert window._staff_editor.armed == "text 🎵"
+
+
+def test_note_mark_icons_remain_readable_after_refresh(window):
+    palette = window._palette
+    for _ in range(2):
+        for button in palette.annotation_buttons:
+            image = button.icon().pixmap(button.iconSize()).toImage()
+            rows = [
+                y
+                for y in range(image.height())
+                if any(image.pixelColor(x, y).alpha() for x in range(image.width()))
+            ]
+            assert rows and rows[-1] - rows[0] + 1 >= 10, button.symbol.command
+        palette.refresh_icons()
+
+
+def test_text_and_latex_blocks_have_distinct_visible_icons(window):
+    tools = {button.text(): (button, glyph) for button, glyph in window.ribbon.buttons}
+    for label, expected in (("Text block", "text_cursor"), ("LaTeX block", "latex")):
+        button, glyph = tools[label]
+        assert glyph == expected
+        image = button.icon().pixmap(button.iconSize()).toImage()
+        assert (
+            sum(
+                image.pixelColor(x, y).alpha() > 0
+                for x in range(image.width())
+                for y in range(image.height())
+            )
+            > 10
+        )
+
+
+def test_latex_icon_is_legible_without_enlarging_buttons(window):
+    tools = {button.text(): button for button, _glyph in window.ribbon.buttons}
+    latex = tools["LaTeX block"]
+    assert latex.size() == tools["Text block"].size()
+    try:
+        for theme in ("light", "dark"):
+            window.set_theme(theme)
+            image = latex.icon().pixmap(latex.iconSize()).toImage()
+            pixels = [
+                (x, y)
+                for x in range(image.width())
+                for y in range(image.height())
+                if image.pixelColor(x, y).alpha() >= 128
+            ]
+            assert pixels
+            assert max(x for x, _y in pixels) - min(x for x, _y in pixels) + 1 >= 20
+            assert max(y for _x, y in pixels) - min(y for _x, y in pixels) + 1 >= 10
+            assert len(pixels) >= 45
+    finally:
+        window.set_theme("light")
+
+
+@pytest.mark.parametrize("language", ["pt_BR", "ja"])
+def test_latex_icon_fits_translated_button_without_changing_its_size(qt, monkeypatch, language):
+    monkeypatch.setattr(i18n, "_catalogue", i18n._catalogue.copy())
+    monkeypatch.setattr(i18n, "_language", i18n.language())
+    i18n.load(language)
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.show()
+    qt.processEvents()
+    try:
+        latex = next(button for button, glyph in shown.ribbon.buttons if glyph == "latex")
+        text = next(button for button, glyph in shown.ribbon.buttons if glyph == "text_cursor")
+        assert latex.size() == text.size()
+        assert latex.sizeHint().width() <= latex.width()
+        if language == "pt_BR":
+            assert latex.iconSize().width() > text.iconSize().width()
+    finally:
+        shown.close()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize(("tab", "label"), [(0, "Edit"), (6, "Smaller"), (6, "Pages")])
+def test_horizontal_ribbon_tools_have_extra_icon_label_gap(window, qt, tab, label, theme):
+    window.set_theme(theme)
+    window._toolbar.tabs.setCurrentIndex(tab)
+    page = window._toolbar.page(tab)
+    button = next(b for b in page.findChildren(QToolButton) if b.text() == label)
+    reference = QToolButton(button.parentWidget())
+    icon = QPixmap(18, 18)
+    icon.fill(QColor("red"))
+    for tool in (button, reference):
+        tool.setText("MMMM")
+        tool.setIconSize(QSize(18 + (ICON_LABEL_GAP if tool is button else 0), 18))
+        set_spaced_icon(tool, QIcon(icon))
+        tool.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        tool.setFixedSize(160, 30)
+        tool.setStyleSheet("QToolButton { color: black; background: white; border: 0; }")
+        tool.show()
+    qt.processEvents()
+
+    def gap(tool):
+        image = tool.grab().toImage()
+        red = [
+            x
+            for x in range(image.width())
+            for y in range(image.height())
+            if (colour := image.pixelColor(x, y)).red() > 200
+            and colour.green() < 80
+            and colour.blue() < 80
+        ]
+        assert red
+        dark = [
+            x
+            for x in range(max(red) + 1, image.width())
+            for y in range(image.height())
+            if (colour := image.pixelColor(x, y)).red() < 100
+            and colour.green() < 100
+            and colour.blue() < 100
+        ]
+        assert dark
+        return min(dark) - max(red) - 1
+
+    assert gap(button) - gap(reference) == pytest.approx(5 * button.devicePixelRatioF(), abs=1)
+    reference.deleteLater()
+
+
+@pytest.mark.parametrize("ratio", [1.0, 1.25, 1.5, 2.0])
+def test_spaced_icons_preserve_original_pixels_at_every_scale(qt, ratio):
+    source = icons.icon("zoom_in")
+    button = QToolButton()
+    button.setProperty("ribbonIconSpaced", True)
+    button.setIconSize(QSize(22 + ICON_LABEL_GAP, 22))
+    set_spaced_icon(button, source)
+    original = QPixmap(round(22 * ratio), round(22 * ratio))
+    original.setDevicePixelRatio(ratio)
+    original.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(original)
+    source.paint(painter, QRect(0, 0, 22, 22))
+    painter.end()
+    expected = original.toImage()
+    actual = button.icon().pixmap(button.iconSize(), ratio).toImage()
+    assert all(
+        expected.pixel(x, y) == actual.pixel(x, y)
+        for x in range(expected.width())
+        for y in range(expected.height())
+    )
+    assert all(
+        actual.pixelColor(x, y).alpha() == 0
+        for x in range(expected.width(), actual.width())
+        for y in range(actual.height())
+    )
+
+
+def test_spaced_icon_puts_gap_before_icon_in_right_to_left_layout(qt):
+    button = QToolButton()
+    button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    button.setProperty("ribbonIconSpaced", True)
+    button.setIconSize(QSize(18 + ICON_LABEL_GAP, 18))
+    icon = QPixmap(18, 18)
+    icon.fill(QColor("red"))
+    set_spaced_icon(button, QIcon(icon))
+    image = button.icon().pixmap(button.iconSize()).toImage()
+    gap = round(ICON_LABEL_GAP * image.devicePixelRatioF())
+    assert all(image.pixelColor(x, 9).alpha() == 0 for x in range(gap))
+    assert image.pixelColor(gap, 9) == QColor("red")
+
+
+@pytest.mark.parametrize(
+    "direction", [Qt.LayoutDirection.LeftToRight, Qt.LayoutDirection.RightToLeft]
+)
+def test_drag_ghost_excludes_label_gap(qt, monkeypatch, direction):
+    class Drag:
+        def __init__(self, _button):
+            pass
+
+        def setMimeData(self, _data):
+            pass
+
+        def setPixmap(self, pixmap):
+            captured.append(pixmap)
+
+        def setHotSpot(self, _point):
+            pass
+
+        def exec(self, _action):
+            pass
+
+    captured = []
+    monkeypatch.setattr("euterpes.ui.window_ribbon.QDrag", Drag)
+    button = _DraggableToolButton("test")
+    button.setLayoutDirection(direction)
+    button.setProperty("ribbonIconSpaced", True)
+    button.setIconSize(QSize(18 + ICON_LABEL_GAP, 18))
+    icon = QPixmap(18, 18)
+    icon.fill(QColor("red"))
+    set_spaced_icon(button, QIcon(icon))
+    button._pressed_at = QPoint(0, 0)
+    event = QMouseEvent(
+        QEvent.Type.MouseMove,
+        QPointF(100, 0),
+        QPointF(100, 0),
+        Qt.MouseButton.NoButton,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    button.mouseMoveEvent(event)
+    assert len(captured) == 1
+    image = captured[0].toImage()
+    ratio = image.devicePixelRatioF()
+    assert image.width() == round((18 + ICON_LABEL_GAP) * ratio) - round(ICON_LABEL_GAP * ratio)
+    assert all(image.pixelColor(x, 9) == QColor("red") for x in range(image.width()))
+
+
+def test_icon_gap_survives_theme_and_palette_refresh(window):
+    window.set_theme("dark")
+    window._palette.refresh_icons()
+    window.arm_annotation("ink")
+    window.ribbon.pen_width.setValue(0.3)
+    buttons = [
+        window._palette.tool_buttons["edit"],
+        window._palette.annotation_buttons[0],
+        window.ribbon.pen_colour_button,
+        window.ribbon.show_buttons["pages"],
+    ]
+    for button in buttons:
+        image = button.icon().pixmap(button.iconSize()).toImage()
+        assert any(
+            image.pixelColor(x, y).alpha()
+            for x in range(image.width() - ICON_LABEL_GAP)
+            for y in range(image.height())
+        )
+        assert all(
+            not image.pixelColor(x, y).alpha()
+            for x in range(image.width() - ICON_LABEL_GAP, image.width())
+            for y in range(image.height())
+        )
+    paste = next(button for button, glyph in window.ribbon.buttons if glyph == "paste")
+    assert not paste.property("ribbonIconSpaced")
 
 
 def test_export_is_in_reach_on_every_tab(window, monkeypatch):
@@ -115,11 +454,36 @@ def test_export_is_in_reach_on_every_tab(window, monkeypatch):
 def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(window):
     ribbon = window._toolbar
     window.show_page(PRACTICE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(6)] == [False] * 4 + [True, True]
-    assert ribbon.tabs.currentIndex() == 4, "the Practice tab opens"
+    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [False] * 5 + [True, True]
+    assert ribbon.tabs.currentIndex() == 5, "the Practice tab opens"
     window.show_page(WRITE)
-    assert [ribbon.tabs.isTabVisible(i) for i in range(6)] == [True] * 4 + [False, True]
+    assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [True] * 5 + [False, True]
     assert ribbon.tabs.currentIndex() == 0
+
+
+def test_practice_controls_have_space_between_rows_and_fit_the_ribbon(window, qt):
+    window._panel.set_score(score(staff(), staff(), staff()))
+    window.show_page(PRACTICE)
+    qt.processEvents()
+    panel = window._panel
+    columns = (
+        panel._boxes,
+        (panel._wait, panel._tempo),
+        (panel._hear, panel._octave),
+        (panel._shadow, panel._pulse, panel._bars),
+    )
+    for column in columns:
+        for upper, lower in pairwise(column):
+            bottom = upper.mapTo(window, upper.rect().bottomLeft()).y()
+            top = lower.mapTo(window, lower.rect().topLeft()).y()
+            assert top - bottom - 1 >= 5
+    bottom = panel._calibrate.mapTo(window, panel._calibrate.rect().bottomLeft()).y()
+    top = panel._hear.mapTo(window, panel._hear.rect().topLeft()).y()
+    assert top - bottom - 1 >= 5
+    for group in window._toolbar.page(5).groups:
+        caption_top = group.caption.mapTo(window, group.caption.rect().topLeft()).y()
+        for button in group.findChildren(QAbstractButton):
+            assert button.mapTo(window, button.rect().bottomLeft()).y() < caption_top
 
 
 def test_the_ribbon_folds_away_to_its_tabs_and_remembers_it(window):

@@ -13,7 +13,7 @@ euterpes-cli library list                        # the library, under its folder
 euterpes-cli library add song.musicxml --folder romantic/chopin
 </code></pre>
 <h2 id="командование">командование</h2>
-<p>-<strong>check</strong>читает каждый балл и перечисляет то, что он не мог понять, с строкой и столбцом.
+<p>-<strong>check</strong>читает каждый балл и перечисляет то, что он не мог понять, с строкой и столбцом. Параметр <code>--left-out</code> дополнительно показывает без ошибки проверки настройки и команды, которые сохраняются в тексте, но не отображаются и не воспроизводятся в партитуре.
 Вещи, которые читатель хранит, но не рисует, не являются проблемами. Команда, которую он не знает, является предупреждением, если только файл <code>\include</code> не может определить его.
 -<strong>convert</strong>импортирует файл другого рода и пишет текст LilyPond, на <code>-o</code> или на стандарт
 Когда <code>-o</code> называет другой формат (<code>.musicxml</code>, <code>.mid</code>, <code>.pdf</code>, <code>.mp3</code>, все, что пишет <code>export</code>), музыка переходит к нему. <code>--piece N</code> выбирает один фрагмент файла LaTeX, который содержит несколько фрагментов. Сканирование (PDF, PNG, JPG, TIFF, SVG) необходимо <a href="https://audiveris.github.io/audiveris/">Audiveris</a> установлен; записи (WAV, MP3, FLAC, Ogg) записываются как один голос. Экспортированный файл Euterpes точно возвращает свой партитура (копия внутри него ](import-export.md#a-copy-of-the-score-in-every-file)).

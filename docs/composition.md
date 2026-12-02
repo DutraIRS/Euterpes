@@ -20,7 +20,7 @@ With a [soundfont](playback.md#your-own-soundfont), the staff then plays the ins
 
 Press **Instruments…**. The **Instruments** window opens beside the score, without blocking it. Under **A staff of the score**, choose a **Staff**. Euterpes guesses the instrument from the staff's name and checks its range at once; change **Played by** to check it against another. The result is either "Every note fits" or the notes outside the range, listed with their bars. Click one to see it selected on the score, while the window stays open for the next. **Use for this staff** gives the staff that instrument. The window can also add, name, order and remove staves, and extract a part.
 
-Ranges are written ranges, from the lowest to the highest practical note.
+Ranges are written ranges, from the lowest to the highest practical note. On a staff that has an instrument, notes outside its range are drawn in red on the screen; exports and prints stay as they are.
 
 ## Extract a part
 

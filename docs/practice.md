@@ -10,9 +10,9 @@ The choices of a run are in the **Practice** tab of the ribbon (it shows on this
 
 ## Start a run
 
-1. **Your part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its number and clef. One voice at a time.
+1. **Your part.** Choose the staff you play: *Right hand*, *Left hand*, or a staff by its instrument's name (*Flute*, *Horn in F*), or by its number and clef when it has none. One voice at a time.
 2. **The music.** Choose how the music behaves:
-   - **Wait for me** stops at each note until you play it.
+   - **Wait for me** stops at each note until you play it. Keys struck before the music gets to a note do not count for it, right or wrong: the music waits at every note, however many keys you strike ahead.
    - **Keep tempo** runs on at the tempo set in the bottom bar. Each note is judged *right*, *early*, *late*, *wrong* or *missed*.
 3. **You play on.** Choose *On-screen and computer keys*, a MIDI keyboard (listed as *MIDI: name*; **Look for MIDI keyboards again** refreshes the list) or *Microphone (one voice)*.
 4. Press **Start practicing**, or Play in the bottom bar (**Ctrl+Space**): on the Practice page it starts a run. Stop (**Ctrl+.**) ends it, and the metronome with it. **Restart** beside Stop (**Ctrl+R**) begins the run again from the start, or the loop's start, with the marks cleared; the unfinished run is not counted in your history.
@@ -87,8 +87,8 @@ Each recording is a folder in `Documents\Euterpes\Recordings\<piece>`, holding `
 
 ## What to practice next
 
-Each finished run adds to a small history of where notes went wrong. The panel turns it into up to three suggestions: a hand and bars that keep going wrong (with a **Loop these bars** button), or a kind of note that goes wrong more than the rest: leaps of a sixth or more, notes with accidentals, dotted or syncopated rhythms, fast passages, notes on ledger lines, chords, or a key signature.
+Each finished run adds to a small history of where notes went wrong. The panel turns it into up to three suggestions: a hand and bars that keep going wrong (with a **Loop these bars** button), a part that goes wrong far more often than the others (practice it alone first), a habit of playing early or late (practice with the metronome), or a kind of note that goes wrong more than the rest: leaps of a sixth or more, notes with accidentals, dotted or syncopated rhythms, fast passages, notes on ledger lines, chords, or a key signature.
 
-Early and late notes are not counted, only wrong and missed ones. A single slip is not a pattern: a kind of note needs at least 8 tries and 3 mistakes, and a bar must have gone wrong in two runs. Until there is enough, the panel says "Keep practicing and suggestions will appear here."
+Early and late notes are not counted as mistakes, only wrong and missed ones; they are counted apart, to tell if you tend to rush or to drag (at least 5 early or late notes, a quarter of those played). A single slip is not a pattern: a kind of note needs at least 8 tries and 3 mistakes, and a bar must have gone wrong in two runs. Until there is enough, the panel says "Keep practicing and suggestions will appear here."
 
 Only counts are kept: never the notes you played or the name of the piece (a piece is told apart by a hash of its notes). Old counts fade, and no more than 200 pieces are remembered. The counts are in `practice-progress.json` in the local data folder. **Forget my history** deletes the file.

@@ -66,6 +66,7 @@ class Player {
 
     fun seek(seconds: Float) {
         media?.seekTo((seconds * 1000).toInt())
+        finished = false
     }
 
     /** Silence or restore the music, with the speaker button. */

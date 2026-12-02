@@ -19,8 +19,10 @@ from euterpes.core.practice.weakness import (
     ACCIDENTAL,
     CHORD,
     DOTTED,
+    EARLY,
     FAST,
     KEY_PREFIX,
+    LATE,
     LEAP,
     LEDGER,
     SYNCOPATED,
@@ -44,6 +46,14 @@ MIN_BAR_RATE = 0.3
 """And at least this share of its notes."""
 MAX_RANGE = 4
 """The most bars one suggestion to loop covers."""
+MIN_TIMING_ERRORS = 5
+"""The fewest early or late notes that can show a habit of rushing or dragging."""
+MIN_TIMING_RATE = 0.25
+"""And at least this share of the notes played."""
+MIN_PART_NOTES = 16
+"""The fewest notes of a part that can show it is weaker than the others."""
+PART_RATIO = 2.0
+"""A part must go wrong at least this many times as often as the others together."""
 
 _KIND_TEXTS = {
     LEAP: N_(
@@ -72,6 +82,18 @@ _SHARPS = N_("Music with {count} sharps in the key: {errors} of {notes} notes we
 _FLATS = N_("Music with {count} flats in the key: {errors} of {notes} notes went wrong.")
 _ONE_SHARP = N_("Music with one sharp in the key: {errors} of {notes} notes went wrong.")
 _ONE_FLAT = N_("Music with one flat in the key: {errors} of {notes} notes went wrong.")
+_RUSHED = N_(
+    "Playing ahead of the beat: {errors} of {notes} notes came early. "
+    "Practice with the metronome, and listen for each beat."
+)
+_DRAGGED = N_(
+    "Playing behind the beat: {errors} of {notes} notes came late. "
+    "Practice with the metronome, a little slower, and speed up step by step."
+)
+_ONE_PART = N_(
+    "{part} goes wrong more than the other parts: {errors} of {notes} notes. "
+    "Practice it alone first."
+)
 _BARS = N_(
     "{part}, bars {first} to {last}: {errors} of {notes} notes went wrong over {runs} runs. "
     "Practice it slowly."
@@ -116,9 +138,9 @@ def suggest(stats: Stats, score: Score | None = None) -> list[Suggestion]:
         score: The piece, when ``stats`` are about it; bars it does not have are not named.
             None gives suggestions about kinds of note only.
     """
-    found = _kind_suggestions(stats)
+    found = _kind_suggestions(stats) + _timing_suggestions(stats)
     if score is not None:
-        found += _bar_suggestions(stats, score)
+        found += _bar_suggestions(stats, score) + _part_suggestions(stats, score)
     return sorted(found, key=lambda item: -item.severity)
 
 
@@ -137,6 +159,50 @@ def _kind_suggestions(stats: Stats) -> list[Suggestion]:
             template, arguments = message
             severity = tally.errors * (tally.rate - rest.rate)
             found.append(Suggestion(template, arguments, severity))
+    return found
+
+
+def _timing_suggestions(stats: Stats) -> list[Suggestion]:
+    """A habit of playing early or late, of the notes that were played at all."""
+    found = []
+    for kind, template in ((EARLY, _RUSHED), (LATE, _DRAGGED)):
+        tally = stats.kinds.get(kind, Tally())
+        if (
+            tally.notes >= MIN_NOTES
+            and tally.errors >= MIN_TIMING_ERRORS
+            and tally.rate >= MIN_TIMING_RATE
+        ):
+            arguments = {"errors": tally.errors, "notes": tally.notes}
+            found.append(Suggestion(template, arguments, tally.errors * tally.rate))
+    return found
+
+
+def _part_suggestions(stats: Stats, score: Score) -> list[Suggestion]:
+    """A staff that goes wrong clearly more often than the others, which to practice alone."""
+    numbers = {bar.number for bar in score.bars}
+    tallies: dict[int, Tally] = {staff.number: Tally() for staff in score.staves}
+    for (staff, number), record in stats.bars.items():
+        if staff in tallies and number in numbers:
+            tallies[staff] += record.tally
+    if len(tallies) < 2:
+        return []
+    found = []
+    for staff, tally in tallies.items():
+        others = Tally()
+        for other, each in tallies.items():
+            if other != staff:
+                others += each
+        if (
+            tally.notes >= MIN_PART_NOTES
+            and others.notes >= MIN_PART_NOTES
+            and tally.errors >= MIN_ERRORS
+            and tally.rate >= MIN_RATE
+            and tally.rate >= PART_RATIO * others.rate
+            and tally.rate - others.rate >= MIN_GAP
+        ):
+            arguments = {"errors": tally.errors, "notes": tally.notes}
+            severity = tally.errors * (tally.rate - others.rate)
+            found.append(Suggestion(_ONE_PART, arguments, severity, staff))
     return found
 
 

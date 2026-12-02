@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.0.0" date="2026-12-02" type="stable">
+      <description>
+        <p>The first stable release, for Windows, Linux and Android.</p>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-01" type="development">
       <description>
         <p>The first beta, for Windows and Linux.</p>

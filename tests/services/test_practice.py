@@ -163,7 +163,7 @@ def test_wait_mode_starts_the_loop_again_when_its_last_note_is_played(clock, syn
     player, practice, options = looped(clock, synth, PracticeMode.WAIT)
     practice.start(options)
     for pitch in (60, 62, 64, 65):
-        run(player, practice, clock, 0.3)
+        run(player, practice, clock, 0.6)  # the music is at the note when it is played
         practice.note(pitch, 90)
     run(player, practice, clock, 3.0)
     assert practice.hints == {60}, "the loop begins again and waits for its first note"
@@ -253,3 +253,19 @@ def test_a_key_pressed_during_the_count_in_leaves_no_shadow(clock, synth):
     practice.note(64, 90)  # before the music starts
     run(playing, practice, clock, 0.2)
     assert practice.played == ()
+
+
+def test_wait_mode_ignores_a_run_of_notes_struck_before_the_music_gets_there(
+    player, practice, clock
+):
+    """The first note is played, then a smash of keys: the music still waits at the second note."""
+    practice.start(right_hand())
+    run(player, practice, clock, 0.2)
+    practice.note(60, 90)
+    run(player, practice, clock, 0.05)
+    for pitch in (62, 64, 65, 50, 51, 62, 64):  # right and wrong, while the music is on its way
+        practice.note(pitch, 90)
+    run(player, practice, clock, 3.0)
+    assert practice.hints == {62}, "it waits for the second note, as if none was struck"
+    assert player.position() == pytest.approx(0.5)
+    assert practice.marks == {0: Verdict.CORRECT}, "nothing ahead was failed"

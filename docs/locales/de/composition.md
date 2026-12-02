@@ -20,7 +20,7 @@ Mit einer [Soundfont](playback.md#your-own-soundfont) spielt das Notensystem ans
 
 Klicke auf **Instrumente…**. Das Fenster **Instrumente** öffnet sich neben der Partitur, ohne sie zu blockieren. Wähle unter **Ein Notensystem der Partitur** ein **Notensystem**. Euterpes erkennt das Instrument am Namen des Notensystems und prüft sofort seinen Tonumfang; unter **Gespielt von** kannst du ein anderes Instrument wählen. Das Ergebnis ist entweder „Jede Note passt“ oder eine Liste der außerhalb des Tonumfangs liegenden Noten samt Takten. Klicke auf eine Note, um sie in der Partitur auszuwählen; das Fenster bleibt für die nächste Prüfung geöffnet. **Für dieses Notensystem verwenden** weist dem Notensystem dieses Instrument zu. Im Fenster lassen sich Notensysteme außerdem hinzufügen, benennen, anordnen und entfernen sowie eine Stimme herauslösen.
 
-Die Tonumfänge sind notierte Tonumfänge von der tiefsten bis zur höchsten praktisch spielbaren Note.
+Die Tonumfänge sind notierte Tonumfänge von der tiefsten bis zur höchsten praktisch spielbaren Note. Auf einem Notensystem, dem ein Instrument zugewiesen ist, werden Noten außerhalb seines Tonumfangs auf dem Bildschirm rot gezeichnet; Exporte und Ausdrucke bleiben unverändert.
 
 ## Eine Stimme herauslösen
 

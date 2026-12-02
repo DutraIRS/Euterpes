@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from euterpes import mobile, paths
+from euterpes.core import carrier, quest
+from euterpes.core.editing.armed import ArmedTools
 from euterpes.core.engraving import (
     Anchor,
     Curve,
@@ -25,7 +27,9 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.engraving.pages import page_breaks
 from euterpes.core.model import Section
+from euterpes.core.take import PlayedKey, SoundEvent, Take, sounded_notes
 from euterpes.core.timing import Timeline
+from euterpes.services import app_practice
 from tests.builders import minuet, simple_score
 
 
@@ -217,28 +221,224 @@ def test_the_palette_is_the_desktop_s():
     commands = [s[0] for g in shown["groups"] for s in g["symbols"]]
     assert "value 2" in commands and "mark staccato" in commands and r"key d \major" in commands
     assert len(shown["keys"]) == 30
+    assert "scribble" not in commands
 
 
-def _first_note():
-    return next(e.id for e in mobile._current().score.events() if e.notes)
+def test_mobile_keeps_note_groups_on_write_and_moves_the_marks():
+    groups = {group["caption"]: group for group in json.loads(mobile.palette())["groups"]}
+    assert all(groups[name]["tab"] == "write" for name in ("Note", "Rests", "Accidentals"))
+    assert "mark caesura" in [s[0] for s in groups["Ornaments"]["symbols"]]
+    assert "mark breathe" in [s[0] for s in groups["Strings and winds"]["symbols"]]
+    assert all(
+        s[0] not in ("mark caesura", "mark breathe") for s in groups["Annotations"]["symbols"]
+    )
 
 
-def test_an_edit_changes_the_text_and_keeps_the_note_chosen():
-    mobile.open_text(r"\relative c' { c4 d e f }")
-    first = _first_note()
-    done = json.loads(mobile.edit("sharp", json.dumps([first])))
-    assert done["changed"] and "cis4" in done["text"]
-    assert done["chosen"] and mobile._current().text == done["text"]
-    refused = json.loads(mobile.edit("sharp", "[]"))
-    assert not refused["changed"] and refused["message"]
+class _Words:
+    def width(self, text, size):
+        return len(text) * size * 0.45
 
 
-def test_copy_and_paste_through_the_facade():
-    mobile.open_text(r"\relative c' { c4 d e f }")
-    ids = [e.id for e in mobile._current().score.events()]
-    assert json.loads(mobile.edit("copy", json.dumps(ids[:2])))["message"] == "Copied 2"
-    pasted = json.loads(mobile.edit("paste", json.dumps([ids[-1]])))
-    assert "f c4 d4 }" in pasted["text"]  # the two notes again, after the last
+@pytest.fixture
+def staff(monkeypatch):
+    """A score of four notes and a rest, engraved, with nothing armed; and taps on it."""
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    return _Staff(r"\relative c' { c4 d e f | g2 r2 }")
+
+
+class _Staff:
+    def __init__(self, written):
+        mobile.open_text(written)
+        mobile.engrave(210.0, 297.0, 20.0, None)
+
+    def spot(self, index, line=None):
+        """Where on the sheet an event's head is; ``line`` half spaces up from its middle."""
+        layout, sheets = mobile._laid
+        event = list(mobile._current().score.events())[index]
+        box = next(box for box, event_id, _note in layout.targets if event_id == event.id)
+        x = (box.left + box.right) / 2 + sheets.dx
+        if line is None:
+            return x, (box.top + box.bottom) / 2 + sheets.dy(0)
+        return x, layout.systems[0].staff_tops[0] + 2 - line / 2 + sheets.dy(0)
+
+    def done(self, answer):
+        read = json.loads(answer)
+        if read["changed"]:
+            mobile.engrave(210.0, 297.0, 20.0, None)
+        return read
+
+    def tool(self, command):
+        return self.done(mobile.staff_tool(command))
+
+    def tap(self, index, line=None, hold=False):
+        return self.done(mobile.staff_tap(0, *self.spot(index, line), hold))
+
+
+def test_a_tool_arms_then_marks_each_note_tapped_and_the_same_tool_stops_it(staff):
+    armed = staff.tool("mark staccato")
+    assert armed["armed"] == "mark staccato" and not armed["changed"]
+    assert staff.tap(0)["text"].count("-.") == 1
+    done = staff.tap(2)
+    assert done["armed"] == "mark staccato" and done["text"].count("-.") == 2
+    assert staff.tool("mark staccato")["armed"] is None
+    chosen = staff.tap(1)
+    assert not chosen["changed"] and len(chosen["chosen"]) == 1 and chosen["sound"] == 62
+
+
+def test_the_selection_is_never_what_an_armed_tool_changes(staff):
+    staff.tap(3)
+    armed = staff.tool("sharp")
+    assert not armed["changed"] and armed["armed"] == "sharp"
+    done = staff.tap(0)
+    assert "cis4" in done["text"] and "fis" not in done["text"]
+
+
+@pytest.mark.parametrize(
+    ("command", "written"),
+    [
+        ("legato", "c4( d e f)"),
+        ("hairpin cresc", r"c4\< d e f\!"),
+        ("ottava 1", r"\ottava #1 c4 d e f \ottava #0"),
+    ],
+)
+def test_a_span_tool_marks_from_the_first_note_tapped_to_the_second(staff, command, written):
+    staff.tool(command)
+    first = staff.tap(3)  # tapped last note first
+    assert first["waiting"] and not first["changed"] and first["message"]
+    done = staff.tap(0)
+    assert written in done["text"] and not done["waiting"] and done["armed"] == command
+
+
+def test_an_armed_value_writes_into_a_rest_and_rewrites_a_note(staff):
+    staff.tool("value 2")
+    written = staff.tap(5, line=0)  # a tap on the rest, on the middle line: a B
+    assert "g2 b4 r4" in written["text"] and written["sound"] == 71
+    staff.tool("value 3")
+    assert "c8" in staff.tap(0)["text"]
+
+
+def test_the_rest_symbol_turns_the_note_tapped_into_a_rest(staff):
+    staff.tool("rest")
+    staff.tap(1)
+    assert [bool(e.notes) for e in mobile._current().score.events()][:3] == [True, False, True]
+
+
+def test_holding_adds_to_the_selection_and_commands_act_on_it(staff):
+    staff.tap(0)
+    both = staff.tap(1, hold=True)
+    assert len(both["chosen"]) == 2
+    assert staff.tool("copy")["message"] == "Copied 2"
+    staff.tap(4)
+    assert "g2 c,4 d4" in staff.tool("paste")["text"]  # the same two pitches, after the g
+    nothing = staff.done(mobile.staff_stop())
+    assert nothing["chosen"] == [] and staff.tool("delete")["message"]
+
+
+def test_a_box_gives_an_armed_tool_every_note_in_it(staff):
+    staff.tool("mark accent")
+    (left, top), (right, bottom) = staff.spot(0, line=8), staff.spot(2, line=-8)
+    done = staff.done(mobile.staff_box(0, left - 0.5, top, right + 0.5, bottom))
+    assert done["text"].count("->") == 3
+
+
+def test_a_tap_far_from_the_music_writes_nothing(staff):
+    staff.tool("value 2")
+    x, y = staff.spot(0, line=40)
+    assert not staff.done(mobile.staff_tap(0, x, y))["changed"]
+
+
+def test_pitch_and_letter_tools_arm_and_change_the_note_tapped_not_the_one_chosen(staff):
+    staff.tap(3)  # chosen, and left alone
+    armed = staff.tool("up")
+    assert armed["armed"] == "up" and not armed["changed"]
+    assert "{ d4 d e f" in staff.tap(0)["text"]
+    letter = staff.tool("add g")
+    assert letter["armed"] == "add g" and not letter["changed"]
+    written = staff.tap(3)
+    assert "f g4" in written["text"] and written["sound"] == 67
+
+
+@pytest.mark.parametrize(("command", "word"), [("repeat", "volta"), ("endings", "alternative")])
+def test_a_repeat_tool_takes_the_bars_from_the_first_note_tapped_to_the_last(
+    monkeypatch, command, word
+):
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    held = _Staff(r"\relative c' { c1 | d | e | }")
+    assert held.tool(command)["armed"] == command
+    assert held.tap(0)["waiting"]
+    assert word in held.tap(1)["text"]
+
+
+def _bars(monkeypatch):
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    held = _Staff(r"\relative c' { c1 | d | e | }")
+    held.tool("bar all")
+    return held
+
+
+def _notes():
+    return [e.notes[0].pitch.midi for e in mobile._current().score.events() if e.notes]
+
+
+def test_a_bar_tool_shows_its_signs_and_a_tapped_sign_adds_a_bar(monkeypatch):
+    held = _bars(monkeypatch)
+    marks = json.loads(mobile.staff_marks())
+    assert len(marks["handles"]) == 4 and not marks["tint"]
+    page, x, y = marks["handles"][1]
+    done = held.done(mobile.staff_tap(int(page), x, y))
+    assert done["changed"] and len(mobile._current().score.bars) == 4
+    assert held.tool("bar all")["armed"] is None
+    assert json.loads(mobile.staff_marks()) == {"handles": [], "tint": []}
+
+
+def test_a_bar_tapped_is_chosen_tinted_and_deleted_or_duplicated(monkeypatch):
+    held = _bars(monkeypatch)
+    chosen = held.tap(1)
+    assert not chosen["changed"] and chosen["message"] == "Bar 2 of 3"
+    assert len(json.loads(mobile.staff_marks())["tint"]) == 1
+    held.tool("delete")
+    assert _notes() == [60, 64]
+    held.tap(0)
+    held.tool("duplicate")
+    assert _notes() == [60, 60, 64]
+    held.tap(0)
+    held.tool("bar right")
+    assert _notes() == [60, 60, 64] and held.tool("bar insert")["changed"]
+
+
+def test_a_bar_dragged_onto_another_changes_places_with_it(monkeypatch):
+    held = _bars(monkeypatch)
+    (x, y), (to, _y) = held.spot(0), held.spot(2)
+    done = held.done(mobile.staff_bar_drag(0, x, y, to + 0.5, y))
+    assert done["changed"] and _notes() == [62, 64, 60]
+
+
+def test_the_move_tool_drags_a_note_up_and_along(staff):
+    assert staff.tool("move")["armed"] == "move"
+    (x, y), (_x, _y) = staff.spot(0), staff.spot(1)
+    held = json.loads(mobile.staff_drag(0, x, y, x, y - 1.0))  # two half spaces up
+    assert held["name"] == "E4" and held["sound"] == 64 and held["ghost"][0] == 0
+    moved = staff.done(mobile.staff_drag(0, x, y, x, y - 1.0, True))
+    assert moved["text"].startswith(r"\relative c' { e4") and moved["armed"] == "move"
+    (x, y), (to, _to_y) = staff.spot(1), staff.spot(3)
+    along = staff.done(mobile.staff_drag(0, x, y, to, y, True))
+    assert along["changed"] and along["chosen"]
+    assert not list(mobile._current().score.events())[1].notes  # a rest where it was
+
+
+def test_a_note_moved_with_its_selection_carries_it(staff):
+    staff.tap(0)
+    staff.tap(1, hold=True)
+    staff.tool("move")
+    x, y = staff.spot(0)
+    done = staff.done(mobile.staff_drag(0, x, y, x, y - 0.5, True))
+    assert "d4 e e f" in done["text"] and len(done["chosen"]) == 2
+
+
+def test_text_changed_elsewhere_forgets_the_selection(staff):
+    staff.tap(0)
+    mobile.set_text(r"\relative c' { c4 d }")
+    assert json.loads(mobile.staff_tool("sharp"))["chosen"] == []
 
 
 def test_typed_text_is_read_again():
@@ -272,6 +472,77 @@ def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_
     assert json.loads(mobile.open_piece("my-first-song"))["own"] is True
     mobile.save_score("{ e'1 }")
     assert path.read_text(encoding="utf-8") == "{ e'1 }"
+
+
+def test_annotations_are_saved_reopened_and_follow_a_library_rename(home):
+    mobile.new_score()
+    marks = json.dumps(
+        [
+            {"number": 1, "kind": "ink", "points": [[4, 5], [6, 7]], "width": 0.2},
+            {"number": 2, "kind": "text", "points": [[8, 9]], "text": "first\nsecond"},
+        ]
+    )
+    mobile.save_new("{ c'1 }", "Song", "", marks)
+    opened = json.loads(mobile.open_piece("song"))
+    assert [item["kind"] for item in opened["annotations"]] == ["ink", "text"]
+    assert opened["annotations"][1]["text"] == "first\nsecond"
+    mobile.save_score("{ d'1 }", json.dumps(opened["annotations"][:1]))
+    mobile.library().rename_piece("song", "New Song")
+    renamed = json.loads(mobile.open_piece("new-song"))
+    assert [item["number"] for item in renamed["annotations"]] == [1]
+
+
+def test_invalid_annotations_do_not_replace_the_score(home):
+    mobile.new_score()
+    mobile.save_new("{ c'1 }", "Song", "", "[]")
+    with pytest.raises(ValueError):
+        mobile.save_score("{ d'1 }", "not json")
+    assert json.loads(mobile.open_piece("song"))["text"] == "{ c'1 }"
+
+
+def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
+    mobile.open_text(minuet())
+    mobile.engrave(210, 297, 20)
+    layout, sheets = mobile._laid
+    box = next(iter(layout.boxes.values()))
+    x = (box.left + box.right) / 2 + sheets.dx
+    y = (box.top + box.bottom) / 2 + sheets.dy(0)
+    item = json.loads(mobile.annotation_create(1, "ink", 0, json.dumps([[x, y], [x + 2, y + 1]])))
+    assert item["anchor"] is not None
+    items = json.dumps([item])
+    shown = json.loads(mobile.engrave(140, 297, 10, None, "pages", 0, False, True, items))
+    mark = shown["annotations"][0]
+    moved = json.loads(mobile.annotation_move(json.dumps(item), 3, 2))
+    after = json.loads(
+        mobile.engrave(140, 297, 10, None, "pages", 0, False, True, json.dumps([moved]))
+    )["annotations"][0]
+    assert after["points"][0][0] == pytest.approx(mark["points"][0][0] + 3, abs=0.01)
+    assert after["points"][0][1] == pytest.approx(mark["points"][0][1] + 2, abs=0.01)
+    assert len(json.loads(mobile.engrave_picture(None, items))["annotations"]) == 1
+
+
+def test_picture_and_svg_include_annotations_outside_the_score(home):
+    mobile.open_text("{ c'1 }")
+    annotations = json.dumps(
+        [
+            {
+                "number": 1,
+                "kind": "ink",
+                "points": [[-5, -4], [-2, -3]],
+                "colour": "#ff0000",
+                "width": 0.4,
+                "opacity": 0.5,
+            },
+            {"number": 2, "kind": "text", "points": [[2, 3]], "text": "a & b\nsecond"},
+        ]
+    )
+    picture = json.loads(mobile.engrave_picture(None, annotations))
+    mark = picture["annotations"][0]
+    assert mark["points"][0][0] > 0 and mark["points"][0][1] > 0
+    svg = mobile.export_svg(_Squares(), None, annotations)
+    assert 'stroke="#ff0000"' in svg and 'stroke-opacity="0.5"' in svg
+    assert "a &amp; b" in svg and "second" in svg
+    assert 'viewBox="-52 -42 ' in svg
 
 
 def test_a_new_score_goes_in_the_folder_chosen(home):
@@ -326,3 +597,490 @@ def test_svg_musicxml_and_the_notes_to_render(home):
     notes = json.loads(mobile.performance_notes())
     assert notes and all(row[0] < row[1] and 0 < row[3] <= 127 for row in notes)
     assert [row[0] for row in notes] == sorted(row[0] for row in notes)
+
+
+def test_the_metronome_and_count_in_are_written_into_the_midi(tmp_path):
+    mobile.open_text("{ \\time 3/4 \\tempo 4 = 60 c'2. d'2. }")
+    plain = json.loads(mobile.write_midi_file(str(tmp_path / "plain.mid")))
+    assert plain["lead"] == 0 and plain["clicks"] == []
+
+    ticking = json.loads(mobile.write_midi_file(str(tmp_path / "click.mid"), 100, True))
+    assert [row[0] for row in ticking["clicks"]] == [0, 1, 2, 3, 4, 5]
+    assert [row[2] for row in ticking["clicks"][:4]] == [1, 2, 3, 1]
+
+    counted = json.loads(mobile.write_midi_file(str(tmp_path / "in.mid"), 200, False, 1))
+    assert counted["lead"] == 1.5 and counted["seconds"] == 3
+    assert [row[0] for row in counted["clicks"]] == [0, 0.5, 1]
+    assert b"\x99\x4c" in (tmp_path / "in.mid").read_bytes()  # a wood block, channel 10
+
+
+def test_instruments_are_added_and_changed():
+    mobile.open_text("\\new Staff { c'1 }")
+    assert "Flute" in json.loads(mobile.instruments())["instruments"]
+
+    added = json.loads(mobile.add_instrument("Flute"))
+    assert added["changed"] and "Flute" in added["text"]
+    assert len(json.loads(mobile.instruments())["staves"]) == 2
+
+    assert json.loads(mobile.change_instrument(0, "Cello"))["changed"]
+    assert json.loads(mobile.instruments())["staves"][0]["instrument"] == "Cello"
+
+
+def test_a_tuning_session_is_charted_and_summed_up():
+    mobile.tuning_end()
+    shown = json.loads(mobile.tuning_add(json.dumps([[0, 2], [30, -2], [60, -20]])))
+    assert len(shown["readings"]) == 3
+    assert shown["summary"]["trend"] == -1
+    assert json.loads(mobile.tuning_end())["minutes"] == 1
+    assert json.loads(mobile.tuning_end()) is None
+
+
+def test_note_names_put_the_plain_spelling_first():
+    names = json.loads(mobile.note_names())
+    assert names[60] == ["C4", "B\u266f3"] and len(names) == 128
+
+
+def test_instrument_names_stay_on_a_narrow_sheet():
+    mobile.open_text(r'\new Staff \with { instrumentName = "Double Bass" } { c1 }')
+    items = json.loads(mobile.engrave(100.0, 170.0, 6.0))["pages"][0]["items"]
+    lines = [
+        item for item in items if item[0] == "t" and item[3] in ("Double Bass", "Double", "Bass")
+    ]
+    assert lines and "".join(item[3].replace(" ", "") for item in lines) == "DoubleBass"
+    for name in lines:
+        assert name[5] == "r"  # set right: its words end at x and begin their width before it
+        assert name[1] - len(name[3]) * 0.45 * 1.7 > 0
+
+
+def test_the_library_is_searched_as_the_desktop_searches_it(home):
+    tree = json.loads(mobile.library_tree("petzold minuet"))
+    pieces, pending = [], [tree]
+    while pending:
+        node = pending.pop()
+        pieces += node["pieces"]
+        pending += node["folders"]
+    assert [piece["slug"] for piece in pieces] == ["petzold-minuet-in-g"]
+    assert pieces[0]["path"].endswith("/petzold-minuet-in-g") and pieces[0]["pdf"]
+
+
+def test_categories_and_pieces_are_made_renamed_moved_and_removed(home):
+    mobile.library_tree()
+
+    def done(*change):
+        return json.loads(mobile.library_change(*change))["error"]
+
+    assert done("new category", "", "My Songs") == ""
+    assert done("new category", "", "My Songs") == "A folder of that name is already there."
+    saved = json.loads(mobile.save_new("{ c'1 }", "Tune"))
+    assert done("move", saved["slug"], "my-songs") == ""
+    assert done("rename category", "my-songs", "Songs") == ""
+    mobile.save_score("{ d'1 }")  # the open piece followed both moves
+    assert (mobile.library().root / "songs" / "tune" / "tune.ly").read_text() == "{ d'1 }"
+    assert done("rename piece", "songs/tune", "Air") == ""
+    mobile.save_score("{ e'1 }")
+    assert done("remove category", "songs").startswith("The library could not be changed")
+    air = next((mobile.library().root / "songs").iterdir()).name
+    assert done("remove piece", f"songs/{air}") == ""
+    with pytest.raises(RuntimeError):
+        mobile.save_score("{ f'1 }")
+    assert done("remove category", "songs") == ""
+
+
+def test_a_file_is_read_and_added_to_the_library(home, tmp_path):
+    source = tmp_path / "waltz.ly"
+    source.write_text('\\header { composer = "Anna" } { c\'1 }', encoding="utf-8")
+    read = json.loads(mobile.read_import(str(source)))
+    assert (read["title"], read["composer"]) == ("waltz", "Anna")
+    details = {"title": "Waltz", "composer": "Anna", "character": "calm, slow"}
+    added = json.loads(mobile.add_piece(read["text"], json.dumps(details), "My Songs"))
+    assert added["path"] == "my-songs/anna-waltz"
+    shown = json.loads(mobile.preview_piece(added["path"]))
+    assert shown["pages"]
+    assert "calm, slow" in json.dumps(json.loads(mobile.library_tree("calm")))
+    assert json.loads(mobile.read_import(str(tmp_path / "scan.pdf")))["error"]
+
+
+def test_saving_over_a_piece_drops_the_pdf_that_showed_it_as_it_was(home):
+    opened = json.loads(mobile.open_piece("petzold-minuet-in-g"))
+    folder = mobile.library().find("petzold-minuet-in-g")
+    mobile.save_score(opened["text"])
+    assert (folder / "petzold-minuet-in-g.pdf").is_file()
+    mobile.save_score(opened["text"] + "% changed\n")
+    assert not (folder / "petzold-minuet-in-g.pdf").is_file()
+
+
+class _Clock:
+    def __init__(self):
+        self.time = 100.0
+
+    def now(self):
+        return self.time
+
+
+@pytest.fixture
+def practice(home, monkeypatch):
+    """A practice session on a clock the test moves, over two staves of one bar each."""
+    clock = _Clock()
+    session = app_practice.Session(home, home / "takes", clock)
+    monkeypatch.setattr(mobile, "_practice", session)
+    mobile.open_text(
+        r"<< \new Staff { \tempo 4 = 60 c'4 d' e' f' } \new Staff { \clef bass c1 } >>"
+    )
+    return clock
+
+
+def _run(**options):
+    chosen = {"staves": [0], "mode": "wait", **options}
+    return json.loads(mobile.practice_start(json.dumps(chosen)))
+
+
+def test_the_music_waits_for_each_note_and_judges_what_is_played(practice):
+    about = json.loads(mobile.practice_about())
+    assert about["parts"][1] == "Staff 2 (bass clef)" and about["first_bar"] == 1
+    state = _run()
+    assert state["active"] and state["waiting"] and state["hints"] == [60]
+    practice.time += 5  # the music has not moved on
+    state = json.loads(mobile.practice_tick())
+    assert state["position"] == 0 and state["waiting"]
+    state = json.loads(mobile.practice_tick("[[61, 90, 0]]"))
+    assert state["last"][0] == "wrong"
+    for pitch in (60, 62, 64, 65):
+        practice.time += 1.1
+        state = json.loads(mobile.practice_tick(f"[[{pitch}, 90, 0]]"))
+    assert state["summary"]["found"] == 4 and state["summary"]["wrong"] == 1
+    practice.time += 10
+    state = json.loads(mobile.practice_tick())
+    assert not state["active"] and "suggestions" in state
+    assert set(state["marks"].values()) == {"wrong", "correct"}
+
+
+def test_keeping_tempo_calls_unplayed_notes_missed_and_remembers_them(practice):
+    state = _run(mode="tempo", count_in=1, percent=50)
+    assert state["position"] == -4 and state["percent"] == 50
+    practice.time += 30
+    state = json.loads(mobile.practice_tick())
+    assert not state["active"] and state["summary"]["missed"] == 4
+    assert json.loads(mobile.practice_forget())["suggestions"] == []
+
+
+def test_a_loop_repeats_and_speeds_up_until_stopped(practice):
+    loop = {"from": 1, "to": 1, "slower": True, "start": 50, "step": 25}
+    state = _run(mode="tempo", loop=loop)
+    assert state["percent"] == 50
+    for _step in range(100):
+        practice.time += 0.1
+        state = json.loads(mobile.practice_tick())
+    assert state["active"] and state["percent"] == 75
+    assert not json.loads(mobile.practice_stop())["active"]
+
+
+def test_the_practiced_staff_is_left_out_of_the_sound(practice, tmp_path):
+    mobile.write_midi_file(str(tmp_path / "all.mid"))
+    mobile.write_midi_file(str(tmp_path / "rest.mid"), 100, False, 0, "[0]")
+    assert (tmp_path / "rest.mid").stat().st_size < (tmp_path / "all.mid").stat().st_size
+
+
+def test_notes_sung_into_the_microphone_are_judged(practice):
+    _run(octave_free=True)
+
+    def sing(hertz):
+        frames = [[0.2 - step * 0.02, hertz, 0.2] for step in range(5)]
+        practice.time += 1.1  # the music has got to the note: notes struck before are ignored
+        return json.loads(mobile.practice_tick("[]", json.dumps(frames)))
+
+    sing(130.8)  # C3: any octave counts
+    state = sing(293.7)
+    assert state["summary"]["found"] == 2 and state["summary"]["wrong"] == 0
+
+
+def test_the_input_delay_is_measured_from_taps_with_the_clicks():
+    few = json.loads(mobile.practice_calibration(json.dumps([0.65, 1.25])))
+    assert few == {"counted": 2, "delay_ms": None}
+    enough = json.loads(mobile.practice_calibration(json.dumps([0.65, 1.25, 1.86, 2.45])))
+    assert enough == {"counted": 4, "delay_ms": 50}
+
+
+def test_played_notes_and_note_lengths_are_placed_on_the_sheets(practice):
+    mobile.engrave()
+    bars = json.loads(mobile.practice_bars())
+    assert len(bars) >= 4 and all(row[3] > row[2] for row in bars)
+    state = _run()
+    assert state["sounding"] if state["position"] >= 0 else "sounding" not in state
+    practice.time += 0.5
+    state = json.loads(mobile.practice_tick("[[84, 90, 0]]"))  # C6: far above the staff
+    page, x, y, _end, ledger = state["shadow"][0]
+    assert page == 0 and x > 0 and y > 0 and ledger == 1
+    assert state["sounding"]
+
+
+def test_a_recorded_run_is_kept_watched_and_deleted(practice, tmp_path):
+    record = {"title": "Two staves", "text": mobile._current().text, "microphone": True}
+    _run(record=record)
+    for pitch in (60, 61, 62):
+        practice.time += 1.1  # each note is struck once the music has got to it
+        mobile.practice_tick(f"[[{pitch}, 90, 0]]")
+    mobile.practice_stop()
+    sound = tmp_path / "heard.wav"
+    sound.write_bytes(b"RIFF")
+    # The recording is as long as the run: three notes, 1.1 s each.
+    assert json.loads(mobile.practice_keep(str(sound), 3.3)) is True
+    assert not sound.exists()  # moved beside the take
+
+    (found,) = json.loads(mobile.recordings())
+    assert found["name"] == "Two staves" and found["duration"] > 1
+    shown = json.loads(mobile.recording_open(found["folder"], 210.0, 297.0, _Words()))
+    assert shown["sheets"]["pages"] and shown["mistakes"][0]["verdict"] == "wrong"
+    later = json.loads(mobile.recording_show(found["duration"], 0))
+    assert "correct" in later["marks"].values() or "wrong" in later["marks"].values()
+    assert later["judged"] and later["shadow"]
+    heard = json.loads(mobile.recording_sound(found["folder"]))
+    assert heard["microphone"].endswith("microphone.wav") and heard["offset"] == pytest.approx(0)
+    mobile.recording_rename(found["folder"], "My best")
+    assert json.loads(mobile.recordings())[0]["name"] == "My best"
+    mobile.recording_delete(found["folder"])
+    assert json.loads(mobile.recordings()) == []
+    with pytest.raises(ValueError):
+        mobile.recording_delete("../..")
+
+
+def test_the_notes_of_a_take_pair_their_beginnings_and_ends():
+    take = Take(
+        "t",
+        "now",
+        "",
+        (0,),
+        "wait",
+        10.0,
+        sounds=(
+            SoundEvent(1.0, "on", 60, 90, 1),
+            SoundEvent(2.0, "off", 60, 0, 1),
+            SoundEvent(3.0, "on", 62, 90, 1),
+            SoundEvent(4.0, "silence"),
+        ),
+        keys=(PlayedKey(5.0, 64, 80),),
+    )
+    assert sounded_notes(take, True) == (
+        (1.0, 2.0, 60, 90),
+        (3.0, 4.0, 62, 90),
+        (5.0, 10.0, 64, 80),
+    )
+    assert len(sounded_notes(take, False)) == 2
+
+
+def test_the_options_of_the_score_change_how_it_is_engraved_and_named() -> None:
+    mobile.open_text("\\relative c' { cis4 d e f | g1 | }")
+    plain = json.loads(mobile.engrave())
+    mobile.score_look(
+        json.dumps({"line_space": 20.0, "accidentals": True, "names": True, "spelling": "solfege"})
+    )
+    try:
+        aided = json.loads(mobile.engrave())
+        keys = {key for _event, _note, key in aided["tints"]}
+        assert plain["tints"] == []
+        assert {"sharp", "name:D", "name:G"} <= keys
+        assert json.loads(mobile.note(62))["name"] == "Re"
+        assert json.loads(mobile.note_names())[60][0] == "Do4"
+    finally:
+        mobile.score_look()
+    assert json.loads(mobile.note(62))["name"] == "D"
+
+
+def test_an_exported_file_carries_the_score_and_says_what_it_loses(tmp_path: Path) -> None:
+    mobile.open_text("\\relative c' { c4( d) e f | }")
+    assert "slurs" in " ".join(json.loads(mobile.export_losses("midi")))
+    written = tmp_path / "piece.mid"
+    mobile.write_midi_file(str(written), 100)
+    assert mobile.export_carry(str(written))
+    assert carrier.extract_file(written) == "\\relative c' { c4( d) e f | }"
+    assert not mobile.export_carry(str(tmp_path / "piece.pdf"))
+
+
+def _sung(monkeypatch, written):
+    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    return _Staff(written)
+
+
+def test_lyrics_arm_open_a_box_on_the_note_tapped_and_go_note_by_note(monkeypatch):
+    held = _sung(monkeypatch, r"\new Staff { c'4 d'4( e'4) f'4 }")
+    armed = held.tool("lyrics")
+    assert armed["armed"] == "lyrics" and armed["entry"] is None
+    first = held.tap(0)
+    assert first["armed"] is None and first["entry"]["text"] == "" and not first["changed"]
+    assert json.loads(mobile.staff_entry_place())[0] == 0
+    joined = held.done(mobile.staff_word("hel", True, 1))
+    assert joined["changed"] and joined["entry"]["text"] == ""
+    assert first["message"].startswith("Type the syllable") and joined["message"] == ""
+    last = held.done(mobile.staff_word("lo", False, 1))
+    assert "hel -- lo" in last["text"]
+    assert last["entry"]["event"] != joined["entry"]["event"]
+    back = held.done(mobile.staff_word("", False, -1))
+    assert back["entry"]["text"] == "lo" and not back["changed"]
+    closed = held.done(mobile.staff_word("low", False, 0))
+    assert closed["entry"] is None and "hel -- low" in closed["text"]
+    assert json.loads(mobile.staff_entry_place()) == []
+
+
+def test_a_chord_name_is_typed_on_the_note_tapped(monkeypatch):
+    held = _sung(monkeypatch, r"\new Staff { c'4 d'4 }")
+    held.tool("chord")
+    assert held.tap(1)["entry"]["kind"] == "chord"
+    written = held.done(mobile.staff_word("Am7", False, 0))
+    assert r"\markup { Am7 }" in written["text"] and written["entry"] is None
+    held.tool("chord")
+    assert held.tap(1)["entry"]["text"] == "Am7"
+    assert held.done(mobile.staff_stop())["entry"] is None
+
+
+def _quest(action, argument="", wide=False):
+    return json.loads(mobile.quest_do(action, argument, wide))
+
+
+def test_the_adventure_is_offered_once_and_keeps_its_progress():
+    first = _quest("load")
+    assert first["card"]["kind"] == "offer"
+    assert Path(first["card"]["image"]).is_file()
+    declined = _quest("decline")
+    assert declined["card"] is None and declined["saved"]["state"] == "declined"
+    assert "Options" in declined["message"]
+    assert _quest("load", json.dumps(declined["saved"]))["card"] is None
+    assert _quest("open")["card"]["kind"] == "offer"
+    begun = _quest("begin")
+    assert begun["card"]["chapter"] == "silence" and begun["under_way"]
+    again = _quest("load", json.dumps(begun["saved"]))
+    assert again["card"]["chapter"] == "silence", "one under way comes back by itself"
+
+
+def test_every_chapter_of_the_adventure_has_words_and_can_be_solved():
+    values = {"on": (False, True), "changed": (1, 2), "grew": (0, 1, 0)}
+    _quest("load")
+    shown = _quest("begin")
+    for stage in quest.STAGES:
+        card = shown["card"]
+        assert card["chapter"] == stage.key
+        assert card["task"] and card["hint"] and Path(card["image"]).is_file()
+        assert _quest("show", wide=True)["card"]["hint"]
+        for value in values[stage.rule]:
+            shown = _quest("check", json.dumps(value))
+        assert stage.key in shown["saved"]["clues"], stage.key
+        if shown["card"]["kind"] == "clue":
+            shown = _quest("proceed")
+    assert shown["card"]["kind"] == "end" and shown["saved"]["state"] == "finished"
+    assert shown["card"]["kicker"] == "You learned 11 skills of 11"
+    assert _quest("finish")["card"] is None
+
+
+def test_a_chapter_can_be_skipped_and_the_adventure_paused_and_restarted():
+    _quest("load")
+    _quest("begin")
+    skipped = _quest("skip")
+    assert skipped["card"]["chapter"] == "feather"
+    assert skipped["card"]["dots"][:2] == ["skipped", "current"]
+    paused = _quest("pause")
+    assert paused["card"] is None and paused["saved"]["state"] == "paused"
+    assert _quest("load", json.dumps(paused["saved"]))["card"] is None
+    assert _quest("open")["card"]["chapter"] == "feather"
+    restarted = _quest("restart")
+    assert restarted["card"]["kind"] == "offer" and restarted["saved"]["clues"] == []
+
+
+LONG = """\\header { title = "Long" }
+\\relative c' { c4 d e f | g a b c | \\key d \\major d c b a | g f e d |
+  \\time 3/4 c e g | c2. | c,4 d e | f g a | b c d | c2. }
+"""
+
+
+def test_annotations_in_margins_stay_on_their_page_and_move_between_pages():
+    mobile.open_text(LONG)
+    initial = json.loads(mobile.engrave(100, 100, 5))
+    assert len(initial["pages"]) > 1
+    item = json.loads(mobile.annotation_create(1, "ink", 1, "[[3, 1]]"))
+    assert item["anchor"] is not None
+    shown = json.loads(
+        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([item]))
+    )["annotations"][0]
+    assert shown["pane"] == 1
+    assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
+    moved = json.loads(mobile.annotation_move(json.dumps(item), 0, 0, 1, 0))
+    shown = json.loads(
+        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([moved]))
+    )["annotations"][0]
+    assert shown["pane"] == 0
+    assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
+
+
+def _view(**choices):
+    mobile.open_text(LONG)
+    return json.loads(mobile.engrave(100.0, 400.0, 5.0, **choices))
+
+
+def test_the_scroll_view_is_one_sheet_of_lines_as_wide_as_asked():
+    pages = _view()
+    narrow, wide = _view(view="scroll", line=40.0), _view(view="scroll", line=200.0)
+    assert pages["view"] == "pages" and narrow["view"] == "scroll"
+    assert len(narrow["pages"]) == 1 and narrow["signs"] == []
+    assert narrow["height"] > wide["height"], "narrower lines make a taller strip"
+    assert wide["width"] > narrow["width"]
+    assert any("Long" in item for item in narrow["pages"][0]["items"]), "the title is kept"
+    assert {row[1] for row in narrow["cursor"]} == {0.0}
+    assert len({row[2] for row in narrow["cursor"]}) > 1, "several lines"
+
+
+def test_the_follow_view_is_one_endless_line_with_its_signs_to_hold():
+    shown = _view(view="follow")
+    assert len(shown["pages"]) == 1 and {row[2] for row in shown["cursor"]} == {0.0}
+    assert shown["width"] > shown["height"] * 4
+    assert not any("Long" in item for item in shown["pages"][0]["items"]), "no title"
+    signs = shown["signs"]
+    assert len(signs) == 3, "the first bar's, then the new key's and the new time's"
+    assert signs[0]["from"] == 0.0
+    assert [held["from"] for held in signs] == sorted(held["from"] for held in signs)
+    assert all(held["items"] and held["right"] > 0 for held in signs)
+
+
+def test_constant_speed_gives_equal_times_equal_room():
+    rows = _view(view="follow", constant=True)["cursor"]
+    speeds = {
+        round((after[3] - before[3]) / (after[0] - before[0]), 0)
+        for before, after in pairwise(rows)
+        if after[0] - before[0] > 0.1 and after[6] == before[6]
+    }
+    assert len(speeds) == 1, speeds
+
+
+def test_engraving_for_a_file_leaves_the_sheets_shown_alone():
+    mobile.open_text(LONG)
+    mobile.engrave(100.0, 400.0, 5.0, view="follow")
+    shown = mobile._laid
+    mobile.engrave(210.0, 297.0, 20.0, keep=False)
+    assert mobile._laid is shown
+    with pytest.raises(ValueError, match="no such view"):
+        mobile.engrave(view="spiral")
+
+
+def test_a_rendering_is_encoded_as_an_mp3(tmp_path):
+    pytest.importorskip("lameenc")
+    sound = tmp_path / "sound.pcm"
+    sound.write_bytes(b"\x00\x10\x00\xf0" * 22050)
+    target = tmp_path / "sound.mp3"
+    assert mobile.encode_mp3(str(sound), str(target), 44100) == ""
+    written = target.read_bytes()
+    assert written[0] == 0xFF and written[1] & 0xE0 == 0xE0, "an MPEG audio frame"
+    assert 0 < len(written) < 100_000
+
+
+def test_a_piece_the_user_deleted_stays_deleted_and_a_new_one_is_added(home):
+    mobile.library_tree()
+    shelf = mobile.library()
+    folder = shelf.find("seikilos-epitaph")
+    import shutil
+
+    shutil.rmtree(folder)
+    assert mobile.seed_library(shelf) == 0 and shelf.find("seikilos-epitaph") is None
+
+    record = shelf.root.parent / mobile.OFFERED_FILE
+    offered = json.loads(record.read_text(encoding="utf-8"))
+    record.write_text(json.dumps([s for s in offered if s != "petzold-minuet-in-g"]))
+    shutil.rmtree(shelf.find("petzold-minuet-in-g"))
+    assert mobile.seed_library(shelf) == 1
+    assert shelf.find("petzold-minuet-in-g") is not None
+    assert shelf.find("seikilos-epitaph") is None

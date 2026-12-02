@@ -19,8 +19,10 @@ from PySide6.QtGui import QFont, QImage, QPageLayout, QPainter, QPdfWriter
 from PySide6.QtSvg import QSvgGenerator
 
 from euterpes import APP_NAME
+from euterpes.core.annotations import Annotation
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
+from euterpes.ui import annotation_painter
 from euterpes.ui.papers import FIT, STAFF_SPACE_MM, Paper, by_key
 from euterpes.ui.score_painter import (
     PRINT,
@@ -33,6 +35,8 @@ from euterpes.ui.score_painter import (
 
 PDF_DPI = 300
 MARGIN_MM = 20.0
+PAGE_ROOM = 4.0
+"""Staff spaces kept free at the foot of a page, for its number."""
 """The blank rim of a printed page, unless another is chosen."""
 LINE_SPACE = 8.0
 """The free room between two lines of music, in staff spaces, unless another is chosen."""
@@ -89,6 +93,9 @@ def export_pdf(
     paper: str | Paper | None = None,
     margin_mm: float = MARGIN_MM,
     look: Look = USUAL,
+    annotations: tuple[Annotation, ...] = (),
+    layout: Layout | None = None,
+    annotation_right: float | None = None,
 ) -> int:
     """Write the score as a PDF of the given paper, A4 until one is chosen.
 
@@ -112,9 +119,15 @@ def export_pdf(
     area = writer.pageLayout().paintRectPixels(PDF_DPI)
     zoom = STAFF_SPACE_MM / 25.4 * PDF_DPI
     width = area.width() / zoom - 6.0
-    layout = _layout(score, width, look)
-    zoom = min(zoom, area.width() / layout.width)
-    page_height = area.height() / zoom - 4.0
+    layout = layout or _layout(score, width, look)
+    right = annotation_right if annotation_right is not None else layout.width
+    extent = _extent(layout, annotations, right)
+    zoom = min(zoom, area.width() / extent.width())
+    # A system never splits, so one taller than the page would run off it and under its number:
+    # a score of many staves is drawn smaller, until its tallest line fits with room to spare.
+    tallest = max((system.bottom - system.top for system in layout.systems), default=0.0)
+    zoom = min(zoom, area.height() / (tallest + PAGE_ROOM + 2.0))
+    page_height = area.height() / zoom - PAGE_ROOM
     pages = page_breaks(layout, page_height)
     painter = QPainter()
     if not painter.begin(writer):
@@ -123,10 +136,18 @@ def export_pdf(
     for number, systems in enumerate(pages, start=1):
         if number > 1:
             writer.newPage()
-        top = 0.0 if number == 1 else systems[0].top - 1.0
+        top = min(0.0, extent.top()) if number == 1 else systems[0].top - 1.0
         painter.save()
-        painter.translate(0, -top * zoom)
+        painter.translate(-extent.left() * zoom, -top * zoom)
         music.paint(painter, layout, zoom, PRINT, systems, header=number == 1)
+        next_top = pages[number][0].top - 1.0 if number < len(pages) else float("inf")
+        for item in annotations:
+            if (
+                item.points
+                and (number == 1 or item.points[0][1] >= top)
+                and item.points[0][1] < next_top
+            ):
+                annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
         if number > 1:
             _page_number(painter, number, area.width(), area.height())
@@ -146,14 +167,35 @@ def _page_number(painter: QPainter, number: int, width: float, height: float) ->
     )
 
 
-def export_svg(path: Path, score: Score, music_font: str, look: Look = USUAL) -> None:
+def _extent(layout: Layout, annotations: tuple[Annotation, ...], right: float) -> QRectF:
+    extent = QRectF(0, 0, layout.width, layout.height)
+    for item in annotations:
+        if item.points:
+            rect = annotation_painter.bounds(item, 20.0, right)
+            extent = extent.united(
+                QRectF(rect.x() / 20, rect.y() / 20, rect.width() / 20, rect.height() / 20)
+            )
+    return extent
+
+
+def export_svg(
+    path: Path,
+    score: Score,
+    music_font: str,
+    look: Look = USUAL,
+    annotations: tuple[Annotation, ...] = (),
+    layout: Layout | None = None,
+    annotation_right: float | None = None,
+) -> None:
     """Write the whole score as one SVG picture.
 
     Raises:
         OSError: If the file cannot be written.
     """
-    layout = _layout(score, PICTURE_WIDTH, look)
-    size = QSize(round(layout.width * SVG_ZOOM), round(layout.height * SVG_ZOOM))
+    layout = layout or _layout(score, PICTURE_WIDTH, look)
+    right = annotation_right if annotation_right is not None else layout.width
+    extent = _extent(layout, annotations, right)
+    size = QSize(round(extent.width() * SVG_ZOOM), round(extent.height() * SVG_ZOOM))
     generator = QSvgGenerator()
     generator.setFileName(str(path))
     generator.setSize(size)
@@ -164,7 +206,10 @@ def export_svg(path: Path, score: Score, music_font: str, look: Look = USUAL) ->
     if not painter.begin(generator):
         raise OSError(f"cannot write {path}")
     painter.fillRect(QRectF(0, 0, size.width(), size.height()), PRINT.paper)
+    painter.translate(-extent.left() * SVG_ZOOM, -extent.top() * SVG_ZOOM)
     ScorePainter(music_font).paint(painter, layout, SVG_ZOOM, PRINT)
+    for item in annotations:
+        annotation_painter.paint(painter, item, SVG_ZOOM, PRINT.ink, right=right)
     painter.end()
 
 
@@ -189,6 +234,9 @@ def export_png(
     zoom: float = 20.0,
     look: Look = USUAL,
     kind: PictureKind = PNG,
+    annotations: tuple[Annotation, ...] = (),
+    layout: Layout | None = None,
+    annotation_right: float | None = None,
 ) -> QSize:
     """Write the whole score as one PNG picture, ``zoom`` pixels per staff space.
 
@@ -197,28 +245,50 @@ def export_png(
     Raises:
         OSError: If the file cannot be written.
     """
-    layout = _layout(score, PICTURE_WIDTH, look)
+    layout = layout or _layout(score, PICTURE_WIDTH, look)
+    right = annotation_right if annotation_right is not None else layout.width
+    extent = _extent(layout, annotations, right)
     image = QImage(
-        max(round(layout.width * zoom), 1),
-        max(round(layout.height * zoom), 1),
+        max(round(extent.width() * zoom), 1),
+        max(round(extent.height() * zoom), 1),
         QImage.Format.Format_RGB32,
     )
     image.fill(PRINT.paper)
     painter = QPainter(image)
+    painter.translate(-extent.left() * zoom, -extent.top() * zoom)
     ScorePainter(music_font).paint(painter, layout, zoom, PRINT)
+    for item in annotations:
+        annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
     painter.end()
     if not image.save(str(path), kind.name, kind.quality):
         raise OSError(f"cannot write {path}")
     return image.size()
 
 
-def export_jpg(path: Path, score: Score, music_font: str, zoom: float = 20.0) -> QSize:
+def export_jpg(
+    path: Path,
+    score: Score,
+    music_font: str,
+    zoom: float = 20.0,
+    annotations: tuple[Annotation, ...] = (),
+    layout: Layout | None = None,
+    annotation_right: float | None = None,
+) -> QSize:
     """Write the whole score as one JPEG picture, ``zoom`` pixels per staff space.
 
     Raises:
         OSError: If the file cannot be written.
     """
-    return export_png(path, score, music_font, zoom, kind=JPEG)
+    return export_png(
+        path,
+        score,
+        music_font,
+        zoom,
+        kind=JPEG,
+        annotations=annotations,
+        layout=layout,
+        annotation_right=annotation_right,
+    )
 
 
 __all__ = ["Look", "export_jpg", "export_pdf", "export_png", "export_svg"]

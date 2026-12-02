@@ -8,10 +8,11 @@ trocar quando quiser.
 
 ## O texto é a verdade
 
-O Euterpes nunca mantém uma cópia separada da partitura para depois escrever no arquivo. Quando você
+O Euterpes nunca mantém uma cópia separada da música para depois escrever no arquivo. Quando você
 clica ou arrasta na pauta, o programa calcula uma pequena alteração no texto e a aplica, como se você
 tivesse digitado. Todo o restante do arquivo fica exatamente como você escreveu: comentários,
-espaçamento e comandos que o Euterpes desconhece.
+espaçamento e comandos que o Euterpes desconhece. Desenhos à mão livre e anotações de texto são uma
+exceção: ficam num arquivo auxiliar separado.
 
 Assim, **Ctrl+Z** desfaz uma edição na pauta como qualquer digitação, uma ação por vez. As setas
 **Desfazer** e **Refazer** ficam logo após as abas da faixa, ao lado de Novo, Abrir e Salvar, então
@@ -78,17 +79,19 @@ serve para o texto digitado, nunca para a pauta.
 - Pressione uma nota e arraste para cima ou para baixo. Ela avança pela pauta; ao soltar, a altura
   muda no texto. Com várias notas selecionadas, pressione uma para mover todas.
 - **Cima** e **Baixo** movem a seleção um grau. **Ctrl+Cima** e **Ctrl+Baixo** movem uma oitava.
-- Arraste uma nota **para o lado** até outro tempo de sua voz: ela ocupa o lugar da nota ou pausa de
-  mesmo comprimento ali, e sua posição anterior vira pausa, mantendo a soma do compasso. Um
-  Desfazer reverte. O arrasto precisa ser principalmente lateral, maior que a largura da nota;
-  mover para cima ou baixo altera a altura.
+- Arraste uma nota **para o lado** até outro tempo de sua voz e, no mesmo movimento, para cima ou
+  para baixo para mudar sua altura. Quando ela faz parte de várias notas selecionadas que se seguem,
+  elas se movem juntas: ela ocupa o lugar da nota ou pausa de mesmo comprimento ali, e sua posição
+  anterior vira pausa, mantendo a soma do compasso. Um Desfazer reverte. Mover no tempo exige um
+  arrasto lateral de mais de uma largura de nota; mover principalmente para cima ou para baixo
+  altera apenas a altura.
 
 ### A paleta
 
 A paleta fica sobre a pauta, nas abas da faixa:
 
-- **Escrever**: modo do mouse (Escrever ou Selecionar), valores, pausas, acidentes, área de
-  transferência e palavras (letras).
+- **Escrever**: modo do mouse, compassos, anotações, área de transferência e palavras (letras).
+- **Notas**: valores, pausas e acidentes (no Android, continuam na aba Escrever).
 - **Sinais**: tudo escrito sobre notas para tocar e ler: articulações, ornamentos, dinâmicas, sinais,
   expressão, andamento, repetições e pedais.
 - **Partitura**: configuração da peça: clave, tonalidade, compasso, barras e títulos.
@@ -98,6 +101,32 @@ A paleta fica sobre a pauta, nas abas da faixa:
 
 Novo, Abrir, Salvar, Desfazer e Refazer ficam logo após as abas, e Importar, Gravar e Exportar à
 extrema direita, em todas as abas.
+
+### Anotações
+
+Na aba **Escrever**, escolha **Mão livre** em **Anotações** e arraste para desenhar, ou escolha
+**Bloco de texto** e clique para inserir várias linhas. Os blocos de texto quebram na borda direita
+da página. **Bloco LaTeX** aceita um fragmento de texto em LaTeX, inclusive fórmulas como `$x^2$`;
+criar ou editar um exige o `pdflatex` instalado localmente. Escolha **Mover anot.** para arrastar
+uma marca, clique duas vezes num bloco de texto ou LaTeX para editá-lo, ou selecione-o e pressione
+Delete para removê-lo. Clique com o botão direito ou pressione Escape para parar a ferramenta.
+
+Escolha **Mão livre** para ativar os controles de cor, largura (em espaços de pauta) e opacidade da
+caneta em **Escrever ▸ Anotações**. A largura padrão é 0,2; as setas alteram a largura em 0,1 e a
+opacidade em 10%. Cada traço mantém suas configurações, inclusive nas exportações renderizadas.
+
+**Texto na nota** e **Emoji na nota**, no mesmo grupo, acrescentam marcas acima de uma nota, em vez
+de posicionar livremente blocos de anotação na página.
+
+No Android, use **Escrever ▸ Anotações** para desenhar ou colocar um bloco de texto. Escolha **Mover
+anotações** para selecionar e arrastar uma marca; use os controles de editar e excluir da marca
+selecionada. A caixa **Caneta** define cor, largura e opacidade. Blocos LaTeX existentes são
+exibidos e exportados, mas só podem ser criados e editados no desktop.
+
+As anotações são salvas separadamente ao lado da partitura, como
+`<nome do arquivo da partitura>.annotations.json`; mantenha os dois arquivos juntos. Não são texto
+LilyPond nem participam do Desfazer do texto da partitura. Veja [exportações](import-export.md#exportar)
+para saber quais formatos as incluem.
 
 Clique em um símbolo para ativá-lo e depois nas notas de destino, ou arraste-o sobre uma nota. O
 mesmo sinal, palavras, emoji ou letra de ensaio aplicado uma segunda vez o remove. Um acidente
@@ -111,18 +140,21 @@ numa nota e digite. Tonalidade, clave ou compasso podem ser soltos em qualquer p
 | Pausas | pausa do mesmo valor (Delete); pausas de semibreve, mínima, semínima, colcheia, semicolcheia e fusa, que transformam a seleção na pausa correspondente |
 | Acidentes | sustenido (+), bemol (-), bequadro (=), dobrado sustenido, dobrado bemol; acidente impresso de qualquer forma (!), ou entre parênteses como cortesia (?). Bequadro numa nota sem acidente imprime um bequadro de lembrança. |
 | Articulações | staccato, staccatissimo, acento, tenuto, marcato, portato; fermatas curta e longa |
-| Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo. A reprodução toca as notas. |
-| Cordas e sopros | arcada para baixo, arcada para cima, harmônico, pizzicato Bartók, tapada, aberta |
+| Ornamentos | trinado, mordente, pralltriller, grupeto, arpejo e cesura. A reprodução toca as notas dos ornamentos. Um grupeto escrito com acidentes é desenhado com eles. |
+| Linha de trinado | **tr~** usa uma primeira e uma última nota (clique na primeira e depois na última): *tr* sobre a primeira e uma linha ondulada até a última. |
+| Cordas e sopros | arcada para baixo, arcada para cima, harmônico, pizzicato Bartók, tapada, aberta e respiração |
 | Oitava | 8va e 8vb: clique na primeira nota e depois na última. As notas soam como antes e são impressas uma oitava à parte; aplicar novamente às mesmas notas remove o sinal. |
 | Dinâmicas | de ppp a fff, sfz e fp; crescendo e decrescendo, como hairpins ou *cresc.* e *dim.* com linha tracejada. A reprodução os segue. Com várias notas selecionadas, um hairpin vai da primeira à última. Para *p* < *f*: selecione, escolha crescendo, clique na primeira e escolha *p*, na última e escolha *f*. |
 | Expressão | *dolce*, *espressivo*, *cantabile*, *con fuoco*, *maestoso*, *agitato*, em itálico na nota selecionada; *T* em Sinais escreve outras palavras. Sua caixa, como a de Títulos, tem um botão **☺** que abre uma grade de símbolos e emoji (sinais musicais, setas, matemática e grego, letras acentuadas, emoji) para inserir no texto |
 | Andamento | indicação na nota selecionada: palavra (Allegro, Andante… ou a sua), semínimas por minuto, ou ambos, como `\tempo "Allegro" 4 = 132`; ao escolher uma palavra, sua velocidade habitual é oferecida. *rit.*, *accel.* e *a tempo* em itálico. |
 | Repetições | repetir os compassos selecionados; repetir com duas casas (o último compasso selecionado é a primeira, o seguinte à seleção é a segunda); segno; coda; *D.C. al Fine*, *D.S. al Coda* e *Fine* na nota selecionada |
-| Pedal | pressionar o pedal de sustentação (*Ped.*), soltar (✱), trocar (soltar e pressionar outra vez) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal **sostenuto** (*Sost. Ped.* e soltura) sustenta apenas as notas já soando quando abaixado. **Una corda** e **tre corde** aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros. |
+| Pedal | pressionar o pedal de sustentação (*Ped.*), soltar (✱), trocar (soltar e pressionar outra vez) na nota selecionada; repetir remove. As notas continuam até o pedal ser solto, e o pedal de um piano sustenta as duas mãos. O pedal **sostenuto** (*Sost. Ped.* e soltura) sustenta apenas as notas já soando quando abaixado. **Una corda** e **tre corde** aplicam e soltam o pedal suave: notas tocadas sob ele soam mais baixas. Cada pedal é independente: definir um não altera os outros. A ferramenta de linha de pedal desenha o pedal como uma linha da primeira nota clicada até a última. |
+| Tremolo de duas notas | **a~b** usa duas notas seguidas e de mesmo valor (clique na primeira e depois na segunda) e as escreve como um tremolo entre elas, `\repeat tremolo`; aplicar de novo às mesmas notas o remove. É desenhado como um só e soa alternando as duas notas. |
+| Segunda voz | **2ª** põe o compasso da nota clicada em duas vozes: o compasso continua como estava, e uma segunda voz, com hastes para baixo, recebe uma pausa na qual você pode clicar para escrever notas. |
 | Quiálteras e ornamentos | **Tercina** divide uma nota numa tercina do mesmo comprimento. As duas ferramentas de ornamento escrevem um antes da nota, um grau acima. |
 | Dedilhado | números 0 a 5 acima da nota, definidos no grupo Dedilhado da aba Sinais na nota clicada; trocados por MusicXML |
 | Glissando | linha de uma nota à próxima, tocada como deslizamento pelos semitons entre elas; definido na aba Sinais |
-| Tremolo | traços na haste, tocados como repetição; na aba Sinais, em colcheias, semicolcheias ou fusas. Tremolo entre duas notas continua grafado por extenso. |
+| Tremolo | traços na haste, tocados como repetição; na aba Sinais, em colcheias, semicolcheias ou fusas. Para tremolo entre duas notas, use o tremolo de duas notas acima. |
 | Cesura e respiração | uma cesura é desenhada pela linha superior e ouvida como um tempo de silêncio; uma respiração é ouvida como breve interrupção antes da próxima nota. Ambas ficam na aba Sinais. |
 | Barras | barras dupla e final, escritas no fim do compasso da nota clicada |
 | Claves | sol, tenor, fá, dó |
@@ -193,6 +225,13 @@ Instrumentos ([Composição](composition.md)).
 
 Reproduza (**Ctrl+Espaço**) a qualquer momento. Pautas sem nota em uma linha ficam omitidas nessa
 linha, como o prelúdio de Rachmaninoff pede, e os cliques ainda encontram a pauta correta.
+
+As linhas da partitura são espaçadas a partir do que está desenhado: quando notas, sinais ou
+palavras de uma pauta tocam os da pauta abaixo, essa linha é desenhada novamente com espaço entre
+elas. O nome de um instrumento fica à esquerda de cada linha, sem sobrepor as chaves; um nome de
+várias palavras ocupa duas linhas quando isso reduz a largura de sua coluna. Uma palavra que seria
+cruzada por uma ligadura de expressão é afastada dela, e um sinal de oitava sobre várias vozes de uma
+pauta é desenhado apenas uma vez.
 
 ## As páginas da partitura
 

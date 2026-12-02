@@ -107,6 +107,14 @@ val Midnight = Dark.copy(
     cursor = c(0xFFFF7A90),
 )
 
+/** The dark theme on true black, for OLED screens: black pixels are switched off. */
+val TrueBlack = Dark.copy(
+    name = "black",
+    window = c(0xFF000000), surface = c(0xFF000000), surfaceAlt = c(0xFF0A0A0A),
+    sidebar = c(0xFF000000), hover = argb(0x1AFFFFFF), border = c(0xFF262626),
+    borderStrong = c(0xFF3A3A3A), paper = c(0xFF000000),
+)
+
 val Contrast = Dark.copy(
     name = "contrast",
     window = c(0xFF000000), surface = c(0xFF000000), surfaceAlt = c(0xFF0A0A0A),
@@ -123,7 +131,7 @@ val Contrast = Dark.copy(
 )
 
 /** The themes by setting value, in the order the options list them. */
-val Themes = listOf("system", "light", "dark", "sepia", "midnight", "contrast")
+val Themes = listOf("system", "light", "dark", "sepia", "midnight", "black", "contrast")
 
 /** The palette of a setting value; "system" follows the system's light or dark. */
 fun paletteOf(name: String, systemDark: Boolean): Palette = when (name) {
@@ -131,6 +139,7 @@ fun paletteOf(name: String, systemDark: Boolean): Palette = when (name) {
     "dark" -> Dark
     "sepia" -> Sepia
     "midnight" -> Midnight
+    "black" -> TrueBlack
     "contrast" -> Contrast
     else -> if (systemDark) Dark else Light
 }
@@ -143,8 +152,8 @@ val colours: Palette
 
 /** Puts a theme on everything inside, as Material colours and as the desktop's own palette. */
 @Composable
-fun EuterpesTheme(themeName: String, content: @Composable () -> Unit) {
-    val palette = paletteOf(themeName, isSystemInDarkTheme())
+fun EuterpesTheme(themeName: String, accent: Int = 0, text: Int = 0, content: @Composable () -> Unit) {
+    val palette = paletteOf(themeName, isSystemInDarkTheme()).customised(accent, text)
     val scheme = if (palette.dark) {
         darkColorScheme(
             primary = palette.accent, onPrimary = palette.onAccent,

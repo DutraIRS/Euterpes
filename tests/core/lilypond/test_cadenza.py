@@ -1,0 +1,27 @@
+r"""Music between ``\cadenzaOn`` and ``\cadenzaOff`` has no bar lines of its own: one long bar."""
+
+from fractions import Fraction
+
+from euterpes.core.lilypond import parse
+
+TEXT = (
+    r"""\relative c' { \time 4/4 c1 | \cadenzaOn d4 e f g a b c d e f \cadenzaOff \bar "|" g1 }"""
+)
+
+
+def test_the_cadenza_is_one_bar_as_long_as_its_music():
+    score = parse(TEXT).score
+    assert [bar.length for bar in score.bars] == [1, Fraction(10, 4), 1]
+    assert [bar.number for bar in score.bars] == [1, 2, 3]
+
+
+def test_a_cadenza_that_starts_inside_a_bar_still_ends_where_it_is_turned_off():
+    score = parse(r"\relative c' { c2 \cadenzaOn d4 e f g a b c2 \cadenzaOff c1 }").score
+    assert score.bars[0].start == 0
+    assert score.bars[0].end == Fraction(1, 2) + Fraction(6, 4) + Fraction(1, 2)
+    assert len(score.bars) == 2
+
+
+def test_no_bar_check_fails_for_the_end_of_a_cadenza():
+    result = parse(TEXT)
+    assert not [d for d in result.diagnostics if "Bar check" in d.message]

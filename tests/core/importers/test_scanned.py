@@ -78,3 +78,55 @@ def test_without_a_dashed_line_named_the_tenuto_marks_stay():
     scanned = parse("{ c'8-- d'-- e'-- f'-- }").score
     events = tidy(scanned, HEAD).staves[0].voices[0].events
     assert all(e.articulations == ("tenuto",) for e in events)
+
+
+def test_a_guitar_part_sounds_an_octave_below_its_treble_clef():
+    scanned = parse(r"""\new Staff \with { instrumentName = "Solo guitar" } { a'4 <e' b'> r2 }""")
+    staff = tidy(scanned.score, []).staves[0]
+    first, chord = staff.voices[0].events[:2]
+    assert staff.clefs[0].clef.value == "treble_8"
+    assert [note.pitch.midi for note in first.notes] == [57]
+    assert [note.pitch.midi for note in chord.notes] == [52, 59]
+    flute = parse(r'\new Staff \with { instrumentName = "Flute" } { a4 }').score
+    assert tidy(flute, []).staves[0] == flute.staves[0]
+
+
+def test_a_name_that_goes_on_from_the_staff_above_is_joined_to_it():
+    scanned = parse(
+        r"""<< \new Staff \with { instrumentName = "3 Tromboni" } { c'1 }
+        \new Staff \with { instrumentName = "e Tuba." } { c1 }
+        \new Staff \with { instrumentName = "Timpani" } { c1 } >>"""
+    ).score
+    names = [staff.instrument for staff in tidy(scanned, []).staves]
+    assert names == ["3 Tromboni e Tuba.", "", "Timpani"]
+
+
+def _marks(score):
+    return [event.articulations for event in score.events() if event.notes]
+
+
+def test_a_staccato_dot_standing_alone_is_dropped_and_a_run_of_them_stays():
+    scanned = parse(r"{ c'4-. d' e'-. f'-. g'-. a' b'-. c'' }").score
+    tidied = tidy(scanned, [])
+    assert _marks(tidied) == [
+        (),
+        (),
+        ("staccato",),
+        ("staccato",),
+        ("staccato",),
+        (),
+        (),
+        (),
+    ]
+
+
+def test_a_fermata_read_as_a_caesura_is_a_fermata():
+    scanned = parse(r"{ c'4 d'4\fermata e'1 }").score
+    from dataclasses import replace
+
+    staff = scanned.staves[0]
+    events = list(staff.voices[0].events)
+    events[2] = replace(events[2], articulations=("caesura",))
+    voice = replace(staff.voices[0], events=tuple(events))
+    scanned = replace(scanned, staves=(replace(staff, voices=(voice,)),))
+    assert _marks(tidy(scanned, [])) == [(), ("fermata",), ("fermata",)]

@@ -44,6 +44,8 @@ class LayoutOptions:
     spacing: Spacing = Spacing.ENGRAVED
     speed: float = 6.0
     staff_distance: float = 7.0
+    measured_spacing: bool = True
+    """Whether staves whose ink touched in a first drawing are moved apart and drawn again."""
     system_distance: float = 5.0
     title: bool = True
     title_gap: float = 1.2

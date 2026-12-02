@@ -244,3 +244,27 @@ def test_the_pedal_signs_of_a_line_stand_level():
             item.y for item in system.items if getattr(item, "name", "").startswith("keyboardPedal")
         }
         assert len(levels) <= 1, (system.index, levels)
+
+
+def test_staves_whose_ink_met_in_a_first_drawing_get_room_and_the_others_none():
+    from dataclasses import replace
+
+    score = _score("chopin-nocturne-op-9-no-2")
+    options = LayoutOptions(width=90)
+    plain = layout_score(score, replace(options, measured_spacing=False))
+    measured = layout_score(score, options)
+    grown = [
+        (a, b)
+        for a, b in zip(plain.systems, measured.systems, strict=True)
+        if (b.bottom - b.top) > (a.bottom - a.top) + 1e-6
+    ]
+    assert grown, "some line of the nocturne has staves whose ink met"
+    assert all(
+        (b.bottom - b.top) >= (a.bottom - a.top) - 1e-6
+        for a, b in zip(plain.systems, measured.systems, strict=True)
+    ), "no line is made tighter"
+    for a, b in zip(plain.systems, measured.systems, strict=True):
+        if (b.bottom - b.top) == (a.bottom - a.top):
+            gaps = [y - x for x, y in zip(a.staff_tops, a.staff_tops[1:], strict=False)]
+            kept = [y - x for x, y in zip(b.staff_tops, b.staff_tops[1:], strict=False)]
+            assert gaps == pytest.approx(kept), "a line that was spaced well is left as it was"

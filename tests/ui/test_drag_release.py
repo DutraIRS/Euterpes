@@ -67,7 +67,7 @@ def test_the_dragged_note_is_written_on_release_without_another_click(qt, paged)
         _close(shown)
 
 
-def test_a_diagonal_drag_that_changed_the_pitch_is_a_pitch_drag_not_a_move_in_time(qt):
+def test_a_drag_that_ends_mostly_across_moves_in_time_and_keeps_the_pitch_if_level(qt):
     shown = _open(qt)
     try:
         start = _start(shown)
@@ -76,7 +76,7 @@ def test_a_diagonal_drag_that_changed_the_pitch_is_a_pitch_drag_not_a_move_in_ti
         drift = start + type(start)(round(zoom * 4), -round(zoom * 0.5))  # then drifts sideways
         _release(shown, start, climb, drift)
         events = [e for e in shown._document.score.events() if e.notes]
-        assert events[0].notes[0].pitch.name() != "D5"  # the pitch moved...
-        assert events[0].onset == 0  # ...and the note stayed on its beat
+        assert events[0].notes[0].pitch.name() == "D5"  # half a space is no change of pitch
+        assert events[0].onset > 0  # the note went to a later beat
     finally:
         _close(shown)

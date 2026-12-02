@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -32,7 +32,7 @@ from euterpes.core.lilypond.words import (
     pitch_text,
     tonic_of,
 )
-from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff
+from euterpes.core.model import Clef, Event, EventKind, Score, Span, Staff, Voice
 from euterpes.core.pitch import Interval, Key, Pitch
 from euterpes.core.text import N_
 
@@ -280,45 +280,122 @@ def set_pitch(document: Document, event_id: int, note: int, pitch: Pitch) -> Tex
     return _settle(document, edits, {event_id}, written.name_span.start)
 
 
-def move_in_time(document: Document, event_id: int, target_id: int) -> TextEdit:
-    """Move a note or chord onto another beat of its voice, in place of what is there (A19).
+def move_in_time(
+    document: Document,
+    event_id: int,
+    target_id: int,
+    steps: int = 0,
+    note: int | None = None,
+    block: Collection[int] = (),
+) -> TextEdit:
+    """Move a note, chord or run of them to another beat of its voice, and up or down (A19).
 
-    The target is the note or rest of the same voice and length that the note is dropped on: it
-    is replaced, and the note's old place becomes a rest, so every bar still adds up.
+    The note ``event_id`` lands on ``target_id``; the other events of ``block``, which with it
+    must follow each other in the voice, keep their distance from it. Each takes the place of
+    a note or rest as long as itself, and what is left behind becomes rests, so every bar still
+    adds up. ``steps`` also moves the pitches along the staff, as :func:`move` does: only note
+    ``note`` of a single chord when one is named.
 
     Raises:
-        EditError: If the two are not in one voice, are of different lengths, or are not
-            written on their own.
+        EditError: If the events are not in one voice or not next to each other, a landing
+            place is missing or of another length, or one is not written on its own.
     """
     if event_id == target_id:
         raise EditError(N_("Drop the note on another beat"))
-    event, syntax, span = _event(document, event_id)
-    target, target_syntax, target_span = _event(document, target_id)
+    event = _event(document, event_id)[0]
+    target, _syntax, target_span = _event(document, target_id)
     if event.kind is not EventKind.NOTE or not event.notes:
         raise EditError(N_("Only a written note can be moved"))
     if target.kind not in (EventKind.NOTE, EventKind.REST):
         raise EditError(N_("Drop the note on a note or a rest"))
-    if not any(
-        event in voice.events and target in voice.events
-        for staff in document.score.staves
-        for voice in staff.voices
-    ):
-        raise EditError(N_("A note moves along its own voice only"))
-    if event.length != target.length or event.tuplets != target.tuplets:
-        raise EditError(N_("Drop the note on a note or rest as long as itself"))
-    if any(written.check is not None for written in syntax.pitches):
-        raise EditError(N_("This note has an octave check; change it in the text"))
-    reference = target_syntax.reference
-    words = []
-    for note in event.notes:
-        words.append(_spelled(note.pitch, target_syntax, reference))
-        reference = _written(note.pitch, target_syntax)
-    pitch = words[0] if len(words) == 1 else "<" + " ".join(words) + ">"
-    edits: list[_Edit] = [
-        (span.start, syntax.duration_at, "r"),
-        (target_span.start, target_syntax.duration_at, pitch),
-    ]
-    return _settle(document, edits, {event_id, target_id}, target_span.start)
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            if event in voice.events and target in voice.events:
+                moving = {event_id, *block}
+                run = _run(voice, moving)
+                landing = _landing(document, voice, run, target.onset - event.onset)
+                only = note if len(moving) == 1 else None
+                edits = _moved_words(document, staff, voice, run, landing, (steps, only))
+                return _settle(document, edits, moving | set(landing), target_span.start)
+    raise EditError(N_("A note moves along its own voice only"))
+
+
+def _run(voice: Voice, ids: set[int]) -> list[Event]:
+    """These events of a voice, which must follow each other in it."""
+    places = [index for index, each in enumerate(voice.events) if each.id in ids]
+    if len(places) != len(ids) or places[-1] - places[0] != len(places) - 1:
+        raise EditError(N_("Only notes that follow each other can be moved together"))
+    return [voice.events[index] for index in places]
+
+
+def _landing(
+    document: Document, voice: Voice, run: Sequence[Event], distance: Fraction
+) -> dict[int, Event]:
+    """Which event of the run takes the place of each event ``distance`` further on."""
+    at = {each.onset: each for each in voice.events if not each.grace}
+    movable = (EventKind.NOTE, EventKind.REST)
+    landing: dict[int, Event] = {}
+    for source in run:
+        there = at.get(source.onset + distance)
+        if (
+            there is None
+            or there.kind not in movable
+            or source.kind not in movable
+            or (source.length, source.tuplets) != (there.length, there.tuplets)
+        ):
+            raise EditError(N_("Drop the note on a note or rest as long as itself"))
+        if any(written.check is not None for written in _event(document, source.id)[1].pitches):
+            raise EditError(N_("This note has an octave check; change it in the text"))
+        landing[there.id] = source
+    return landing
+
+
+def _moved_words(
+    document: Document,
+    staff: Staff,
+    voice: Voice,
+    run: Sequence[Event],
+    landing: dict[int, Event],
+    pitch_move: tuple[int, int | None],
+) -> list[_Edit]:
+    """Notes where the run lands and rests where it leaves, in the order of the text.
+
+    ``pitch_move`` is the steps along the staff, and the one note of a chord they move, or
+    None for all of them.
+    """
+    steps, only = pitch_move
+    affected = {each.id for each in run} | set(landing)
+    edits: list[_Edit] = []
+    chain: Pitch | None = None
+    previous = -2
+    for index, each in enumerate(voice.events):
+        if each.id not in affected:
+            continue
+        _found, here, span = _event(document, each.id)
+        # in relative mode a note is read from the one before, which may be one just written
+        reference = chain if index == previous + 1 else here.reference
+        previous, chain = index, reference
+        source = landing.get(each.id)
+        words = []
+        for number, written in enumerate(source.notes if source else ()):
+            pitch = written.pitch
+            if steps and only in (None, number):
+                pitch = _stepped(pitch, steps, staff, each.onset)
+            words.append(_spelled(pitch, here, reference))
+            reference = _written(pitch, here)
+            if number == 0:
+                chain = reference
+        text = "r" if not words else words[0] if len(words) == 1 else f"<{' '.join(words)}>"
+        edits.append((span.start, here.duration_at, text))
+    return edits
+
+
+def _stepped(pitch: Pitch, steps: int, staff: Staff, position: Fraction) -> Pitch:
+    """A pitch moved along the staff, taking the key's accidental; an octave keeps its own."""
+    if steps % 7 == 0:
+        return Pitch(pitch.step, pitch.alter, pitch.octave + steps // 7)
+    diatonic = pitch.diatonic + steps
+    return Pitch.from_diatonic(diatonic, staff.key_at(position).alteration(diatonic % 7))
 
 
 def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:
@@ -333,14 +410,8 @@ def move(document: Document, event_id: int, note: int, steps: int) -> TextEdit:
     if not event.notes or note >= len(event.notes):
         raise EditError(N_("Only a written note can be moved"))
     current = event.notes[note].pitch
-    if steps % 7 == 0:
-        target = Pitch(current.step, current.alter, current.octave + steps // 7)
-    else:
-        staff = next(s for s in document.score.staves for v in s.voices if event in v.events)
-        diatonic = current.diatonic + steps
-        alter = staff.key_at(event.onset).alteration(diatonic % 7)
-        target = Pitch.from_diatonic(diatonic, alter)
-    return set_pitch(document, event_id, note, target)
+    staff = next(s for s in document.score.staves for v in s.voices if event in v.events)
+    return set_pitch(document, event_id, note, _stepped(current, steps, staff, event.onset))
 
 
 LEDGER_LINES = 5
@@ -1461,6 +1532,52 @@ def _slur_removals(document: Document, first: Event, last: Event) -> list[_Edit]
             raise EditError(N_("This mark is written somewhere the staff cannot change"))
         edits.append((start + found, start + found + 1, ""))
     return edits
+
+
+_LINES = {
+    "pedal": (r"\sustainOn", r"\sustainOff"),
+    "trill": (r"\startTrillSpan", r"\stopTrillSpan"),
+}
+"""The lines drawn from one note to another: what is written on the first and on the last."""
+
+
+def span_line(document: Document, event_ids: Iterable[int], kind: str) -> TextEdit:
+    r"""A pedal or trill line from the first of the chosen notes to the last.
+
+    Each voice gets its own. Choosing the notes of a line again takes it away.
+
+    Raises:
+        EditError: If a voice's run holds fewer than two notes, or a note is not
+            written on its own.
+    """
+    ids = set(event_ids)
+    edits: list[_Edit] = []
+    chosen: list[Event] = []
+    for staff in document.score.staves:
+        for voice in staff.voices:
+            events = [e for e in voice.events if e.id in ids and not e.grace]
+            if events:
+                edits += _line_edits(document, events, _LINES[kind])
+                chosen += events
+    if not chosen:
+        raise EditError(N_("Select some notes first"))
+    first = _event(document, min(chosen, key=lambda e: e.onset).id)[2]
+    return _settle(document, edits, {e.id for e in chosen}, first.start)
+
+
+def _line_edits(document: Document, events: list[Event], marks: tuple[str, str]) -> list[_Edit]:
+    """What :func:`span_line` changes in one voice's run of notes."""
+    if len(events) < 2:
+        raise EditError(N_("A line needs two notes"))
+    written: list[tuple[int, int]] = []  # where each end's mark stands, or would go
+    for event, mark in zip((events[0], events[-1]), marks, strict=True):
+        _found, syntax, span = _event(document, event.id)
+        start = _duration_end(syntax)
+        at = document.text[start : span.end].find(mark)
+        written.append((start + at if at >= 0 else span.end, len(mark) if at >= 0 else 0))
+    if all(length for _at, length in written):  # the whole line is there: take it away
+        return [(at, at + length, "") for at, length in written]
+    return [(at, at, mark) for (at, length), mark in zip(written, marks, strict=True) if not length]
 
 
 _OTTAVA_BEFORE = re.compile(r"\\ottava\s*#?-?\d\s*$")

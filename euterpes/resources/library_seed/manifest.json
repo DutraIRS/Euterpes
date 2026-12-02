@@ -126,5 +126,38 @@
     ],
     "source": "Mutopia Project, after Bosworth & Co., 1896",
     "licence": "Creative Commons Attribution-ShareAlike 4.0"
+  },
+  {
+    "slug": "beethoven-symphony-no-5-i-allegro-con-brio",
+    "title": "Symphony No. 5, I. Allegro con brio",
+    "composer": "Ludwig van Beethoven",
+    "catalogue": "Op. 67",
+    "year": "1808",
+    "era": "Classical",
+    "author": "beethoven",
+    "character": [
+      "Classical",
+      "dramatic",
+      "orchestral"
+    ],
+    "source": "Mutopia Project (Stelios Samelis, adapted by Johannes Heinecke), after Breitkopf & Härtel, 1862-1865",
+    "licence": "Public domain"
+  },
+  {
+    "slug": "beethoven-piano-concerto-no-3-i-allegro-con-brio",
+    "title": "Piano Concerto No. 3, I. Allegro con brio",
+    "composer": "Ludwig van Beethoven",
+    "catalogue": "Op. 37",
+    "year": "1803",
+    "era": "Classical",
+    "author": "beethoven",
+    "character": [
+      "Classical",
+      "dramatic",
+      "orchestral",
+      "concerto"
+    ],
+    "source": "Mutopia Project (Stelios Samelis), after Breitkopf & Härtel, 1862-1865",
+    "licence": "Public domain"
   }
 ]

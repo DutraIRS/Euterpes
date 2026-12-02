@@ -30,11 +30,19 @@ class MainActivity : ComponentActivity() {
         state = AppState(applicationContext, lifecycleScope)
         state.askMicrophone = ::askMicrophone
         state.createFile = ::createFile
+        state.chooseFile = ::chooseFile
         state.start()
         setContent {
-            EuterpesTheme(state.themeName) {
+            EuterpesTheme(state.themeName, state.options.accent, state.options.textColour) {
                 LaunchedEffect(Unit) {
                     while (true) withFrameNanos { state.tick() } // follow playback every frame
+                }
+                // The screen stays lit while music plays, or while practice is listening.
+                val window = androidx.compose.ui.platform.LocalView.current
+                val awake = state.playing || state.listening
+                androidx.compose.runtime.DisposableEffect(awake) {
+                    window.keepScreenOn = awake
+                    onDispose { window.keepScreenOn = false }
                 }
                 App(state)
             }
@@ -67,6 +75,18 @@ class MainActivity : ComponentActivity() {
     private fun createFile(name: String, mime: String, then: (Uri?) -> Unit) {
         created = then
         creator.launch(name to mime)
+    }
+
+    private var opened: ((Uri?) -> Unit)? = null
+    private val chooser = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        opened?.invoke(uri)
+        opened = null
+    }
+
+    /** Ask for a file to read with Android's file picker: any kind, the core says what it can. */
+    private fun chooseFile(then: (Uri?) -> Unit) {
+        opened = then
+        chooser.launch(arrayOf("*/*"))
     }
 
     override fun onStop() {

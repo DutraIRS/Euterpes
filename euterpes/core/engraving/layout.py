@@ -13,7 +13,7 @@ from fractions import Fraction
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Analysis, analyse
-from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, text_width
+from euterpes.core.engraving.canvas import TEXT_SIZE, Drawn, Head, ink_box, text_width
 from euterpes.core.engraving.drawing import SystemDrawer, group_signs, opening_signs
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.options import LayoutOptions, Spacing
@@ -29,7 +29,7 @@ from euterpes.core.engraving.primitives import (
     Text,
     TextStyle,
 )
-from euterpes.core.model import Event, EventKind, Score, grace_slurs
+from euterpes.core.model import Event, EventKind, GroupKind, Score, grace_slurs
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
@@ -325,14 +325,13 @@ def layout_score(
         )
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)
-    indent = max((width for _staff, _name, width in names), default=-NAME_GAP) + NAME_GAP
+    gap = max(NAME_GAP, _group_reach(score, options) + NAME_CLEAR)
+    indent = max((width for _staff, _name, width in names), default=-gap) + gap
     plans = Planner(analysis, options, seconds_at, indent).plans()
-    drawn = [
-        SystemDrawer(analysis, plan, options, number == 0).draw()
-        for number, plan in enumerate(plans)
-    ]
+    drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
     _ties(analysis, drawn)
     _slurs(analysis, drawn)
+    _clear_words(drawn)
     y = (_extent(header)[1] + 2.0) if header else TOP_MARGIN
     systems = []
     targets: list[tuple[Box, int, int | None]] = []
@@ -343,7 +342,7 @@ def layout_score(
         dx = margin + indent
         system = _system(number, plan, lines, analysis, (dx, dy))
         if names:
-            system = _named(system, names, dx - NAME_GAP)
+            system = _named(system, names, dx - gap)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
@@ -356,6 +355,12 @@ def layout_score(
         )
         systems[-1] = replace(last, items=(*last.items, *words), bottom=foot)
         y = foot + options.system_distance
+    if systems and options.title:
+        last = systems[-1]
+        metadata, foot = _footer(score, margin, options.width, last.bottom + PARAGRAPH_LINE)
+        if metadata:
+            systems[-1] = replace(last, items=(*last.items, *metadata), bottom=foot)
+            y = foot + options.system_distance
     return Layout(
         width=options.width + 2 * margin,
         height=y,
@@ -368,6 +373,21 @@ def layout_score(
     )
 
 
+def _drawn(analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> Drawn:
+    """A line of music drawn, and drawn once more with room where its staves' ink met.
+
+    The first drawing spaces the staves by an estimate of how far their notes reach. Where the
+    ink of two staves came to touch anyway, the second pushes them apart by that much, and only
+    by that much: nothing else moves, as it is drawn afresh.
+    """
+    first_drawing = SystemDrawer(analysis, plan, options, first)
+    drawn = first_drawing.draw()
+    needed = first_drawing.crowding() if options.measured_spacing else {}
+    if not needed:
+        return drawn
+    return SystemDrawer(analysis, plan, options, first, needed).draw()
+
+
 NAME_SIZE = 1.7
 """The size of an instrument's name at the left of the first line, in staff spaces."""
 
@@ -375,30 +395,89 @@ NAME_GAP = 1.5
 """The room between an instrument's name and the start of its staff, in staff spaces."""
 
 
+NAME_CLEAR = 0.6
+"""The room kept between an instrument's name and a brace or bracket before the staves."""
+
+NAME_SPLIT = 0.8
+"""A name of several words is set on two lines when that makes its column this much narrower, or
+less, than one line would."""
+
+NAME_SAVES = 3.0
+"""...and when it saves at least this many staff spaces: a short name stays on one line."""
+
+NAME_LINE = 1.0
+"""How far each line of a two-line name stands from the staff's middle, in staff spaces."""
+
+
+def _split_name(name: str, width: Callable[[str], float]) -> tuple[list[str], float]:
+    """The lines a name is set on and the width of the widest.
+
+    The name stays on one line unless it has several words and the best place to break it
+    makes the column clearly narrower.
+    """
+    whole = width(name)
+    words = name.split()
+    best: tuple[float, list[str]] = (whole, [name])
+    for cut in range(1, len(words)):
+        lines = [" ".join(words[:cut]), " ".join(words[cut:])]
+        widest = max(width(line) for line in lines)
+        if widest < best[0]:
+            best = (widest, lines)
+    if len(best[1]) > 1 and best[0] <= whole * NAME_SPLIT and whole - best[0] >= NAME_SAVES:
+        return best[1], best[0]
+    return [name], whole
+
+
+def _group_reach(score: Score, options: LayoutOptions) -> float:
+    """How far left of the staves the widest brace or bracket of the score reaches, in spaces.
+
+    A brace grows with the staves it joins, so its width is found from their number and the room
+    between them; a bracket stands a fixed way out.
+    """
+    reach = 0.0
+    for group in score.groups:
+        count = len(group.staves)
+        if group.kind is GroupKind.BRACE and count >= 2:
+            height = 4 + (count - 1) * (4 + options.staff_distance)
+            reach = max(reach, 0.35 + metrics.box("brace").width * height / 4)
+        elif group.kind is not GroupKind.BRACE:
+            reach = max(reach, 0.95)
+    return reach
+
+
 def instrument_names(score: Score, options: LayoutOptions) -> list[tuple[int, str, float]]:
-    r"""Each staff's instrument name (``instrumentName``) with its width: (staff, name, width)."""
+    r"""Each staff's instrument name (``instrumentName``) with its width: (staff, name, width).
+
+    A name set on two lines has them joined by a line break, and the width is the widest line's.
+    """
     measure = options.text_width
-    return [
-        (
-            staff.number,
-            staff.instrument,
-            measure(staff.instrument, NAME_SIZE)
-            if measure is not None
-            else len(staff.instrument) * LETTER_WIDTH * NAME_SIZE,
-        )
-        for staff in score.staves
-        if staff.instrument
-    ]
+
+    def width(text: str) -> float:
+        if measure is not None:
+            return measure(text, NAME_SIZE)
+        return len(text) * LETTER_WIDTH * NAME_SIZE
+
+    found = []
+    for staff in score.staves:
+        if staff.instrument:
+            lines, widest = _split_name(staff.instrument, width)
+            found.append((staff.number, "\n".join(lines), widest))
+    return found
 
 
 def _named(system: System, names: list[tuple[int, str, float]], right: float) -> System:
     """A first line with each shown staff's instrument name before it, set right."""
     tops = dict(zip(system.staff_numbers, system.staff_tops, strict=False))
-    words = tuple(
-        Text(right, tops[number] + 2.6, name, NAME_SIZE, Anchor.RIGHT)
-        for number, name, _width in names
-        if number in tops
-    )
+    words = []
+    for number, name, _width in names:
+        if number not in tops:
+            continue
+        lines = name.split("\n")
+        first = tops[number] + 2.6 - NAME_LINE * (len(lines) - 1)
+        words += [
+            Text(right, first + NAME_LINE * 2 * place, line, NAME_SIZE, Anchor.RIGHT)
+            for place, line in enumerate(lines)
+        ]
     return replace(system, items=(*system.items, *words))
 
 
@@ -626,6 +705,12 @@ PARAGRAPH_SIZE = 1.7
 PARAGRAPH_LINE = 2.4
 """From one line of those words to the next, in staff spaces."""
 
+FOOTER_SIZE = 1.2
+"""The size of copyright and footer lines under the music, in staff spaces."""
+
+FOOTER_LINE = 1.8
+"""The distance between copyright and footer lines, in staff spaces."""
+
 
 def _paragraphs(
     score: Score,
@@ -674,6 +759,30 @@ def _paragraphs(
     return items, y + PARAGRAPH_SIZE * DESCENT
 
 
+def _footer(score: Score, left: float, width: float, top: float) -> tuple[list[Text], float]:
+    """The copyright and footer lines written under the last system."""
+    lines = [
+        (score.header_field("copyright"), TextStyle.REGULAR),
+        (score.header_field("footer"), TextStyle.REGULAR),
+    ]
+    written = [(text, style) for text, style in lines if text]
+    if not written:
+        return [], top
+    middle = left + width / 2
+    items = [
+        Text(
+            middle,
+            top + index * FOOTER_LINE + FOOTER_SIZE,
+            text,
+            FOOTER_SIZE,
+            Anchor.CENTRE,
+            style,
+        )
+        for index, (text, style) in enumerate(written)
+    ]
+    return items, items[-1].y + FOOTER_SIZE * DESCENT + PARAGRAPH_SIZE * DESCENT
+
+
 MARKUP_PADDING = 0.5
 """LilyPond's own ``markup-markup-spacing.padding`` between two paragraphs, in staff spaces."""
 
@@ -709,6 +818,76 @@ def _broken(
             line = longer
         lines.append((line, not lines, True))
     return lines
+
+
+_WORD_STEP = 0.5
+"""How far a word that a slur crosses is moved at a time, in staff spaces."""
+
+_WORD_MOST = 4.0
+"""The furthest a word is moved to clear a slur."""
+
+
+def _along(curve: Curve, steps: int = 14) -> list[tuple[float, float]]:
+    """Points along a curve, to tell whether it runs through something."""
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = curve.start, curve.control1, curve.control2, curve.end
+    points = []
+    for step in range(steps + 1):
+        t = step / steps
+        a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3
+        points.append((a * x0 + b * x1 + c * x2 + d * x3, a * y0 + b * y1 + c * y2 + d * y3))
+    return points
+
+
+def _clear_words(lines: list[Drawn]) -> None:
+    """Move the words a slur runs through to the nearest height where it does not.
+
+    Slurs are drawn after the words, which could not know where they would go. A word is moved
+    away from its staff first (the slur arches over it) and only to where it meets no ink.
+    """
+    for line in lines:
+        curves = [item for item in line.items if isinstance(item, Curve)]
+        if not curves:
+            continue
+        points = [point for curve in curves for point in _along(curve)]
+        for index, item in enumerate(line.items):
+            if isinstance(item, Text) and item.event_id is not None:
+                _clear_word(line, index, item, points)
+
+
+def _clear_word(line: Drawn, index: int, item: Text, points: list[tuple[float, float]]) -> None:
+    box = ink_box(item)
+    if box is None or not _touches(box, 0.0, points):
+        return
+    others = [
+        ink
+        for other in line.items
+        if other is not item and not isinstance(other, Curve)
+        if (ink := ink_box(other))
+    ]
+    away = 1.0 if item.y < min(line.staff_tops, default=0.0) else -1.0
+    if line.staff_tops and item.y > line.staff_tops[-1] + 2:
+        away = 1.0  # under the last staff: further down
+    elif line.staff_tops:
+        nearest = min(line.staff_tops, key=lambda top: abs(top + 2 - item.y))
+        away = -1.0 if item.y < nearest + 2 else 1.0
+    for step in range(1, int(_WORD_MOST / _WORD_STEP) + 1):
+        for sign in (away, -away):
+            shift = sign * step * _WORD_STEP
+            moved = (box[0], box[1], box[2] + shift, box[3] + shift)
+            if _touches(moved, 0.0, points) or any(_overlap(moved, ink) for ink in others):
+                continue
+            line.items[index] = replace(item, y=item.y + shift)
+            return
+
+
+def _touches(box: tuple[float, float, float, float], pad: float, points) -> bool:
+    return any(
+        box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad for x, y in points
+    )
+
+
+def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return a[1] > b[0] and a[0] < b[1] and a[3] > b[2] and a[2] < b[3]
 
 
 def _ties(analysis: Analysis, drawn: list[Drawn]) -> None:

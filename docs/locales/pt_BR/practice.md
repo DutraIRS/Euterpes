@@ -15,10 +15,13 @@ ambos são lembrados.
 
 ## Começar uma sessão
 
-1. **Sua parte.** Escolha a pauta que toca: *Mão direita*, *Mão esquerda* ou uma pauta pelo número e
-   clave. Uma voz por vez.
+1. **Sua parte.** Escolha a pauta que toca: *Mão direita*, *Mão esquerda*, uma pauta pelo nome do
+   instrumento (*Flauta*, *Trompa em fá*) ou, se não houver nome, pelo número e clave. Uma voz por
+   vez.
 2. **A música.** Escolha seu comportamento:
-   - **Espere por mim** para em cada nota até você tocá-la.
+   - **Espere por mim** para em cada nota até você tocá-la. Teclas pressionadas antes de a música
+     chegar a uma nota não contam para ela, certas ou erradas: a música espera em cada nota, por mais
+     teclas que você aperte antes.
    - **Manter o andamento** segue no andamento da barra inferior. Cada nota é julgada como *certa*,
      *antecipada*, *atrasada*, *errada* ou *perdida*.
 3. **Você toca com.** Escolha *Teclas na tela e do computador*, um teclado MIDI (listado como
@@ -138,14 +141,17 @@ partitura como estava, notas e marcas) e, com microfone, `microphone.wav`.
 ## O que praticar depois
 
 Cada sessão encerrada acrescenta a um pequeno histórico onde as notas deram errado. O painel cria
-até três sugestões: uma mão e compassos que continuam falhando (com **Repetir estes compassos**) ou
-um tipo de nota que falha mais que o restante: saltos de sexta ou mais, notas com acidentes, ritmos
-pontuados ou sincopados, passagens rápidas, notas em linhas suplementares, acordes ou armadura.
+até três sugestões: uma mão e compassos que continuam falhando (com **Repetir estes compassos**);
+uma parte que falha muito mais que as demais (pratique-a sozinha primeiro); o hábito de tocar antes
+ou depois (pratique com o metrônomo); ou um tipo de nota que falha mais que o restante: saltos de
+sexta ou mais, notas com acidentes, ritmos pontuados ou sincopados, passagens rápidas, notas em
+linhas suplementares, acordes ou armadura.
 
-Notas antecipadas e atrasadas não contam, só erradas e perdidas. Um deslize isolado não é padrão: um
-tipo de nota precisa de pelo menos 8 tentativas e 3 erros, e um compasso deve falhar em duas
-sessões. Até haver dados suficientes, o painel diz “Continue praticando e as sugestões aparecerão
-aqui”.
+Notas antecipadas e atrasadas não contam como erros, só as erradas e perdidas; são contadas à parte
+para indicar se você tende a apressar ou atrasar (pelo menos 5 notas antecipadas ou atrasadas, um
+quarto das tocadas). Um deslize isolado não é padrão: um tipo de nota precisa de pelo menos 8
+tentativas e 3 erros, e um compasso deve falhar em duas sessões. Até haver dados suficientes, o
+painel diz “Continue praticando e as sugestões aparecerão aqui”.
 
 Somente contagens são mantidas: nunca as notas tocadas ou o nome da peça (uma peça é distinguida por
 um hash de suas notas). Contagens antigas perdem peso, e no máximo 200 peças são lembradas. Elas ficam

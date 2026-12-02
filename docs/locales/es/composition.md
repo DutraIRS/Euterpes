@@ -20,7 +20,9 @@ Con una [fuente de sonido](playback.md#tu-propia-fuente-de-sonido), el pentagram
 
 Pulsa **Instrumentos…**. La ventana **Instrumentos** se abre junto a la partitura, sin bloquearla. En **Un pentagrama de la partitura**, elige un **Pentagrama**. Euterpes deduce el instrumento por su nombre y comprueba de inmediato el registro; cambia **Interpretado por** para probar otro. El resultado es «Cada nota encaja» o una lista de notas fuera del registro con sus compases. Haz clic en una para seleccionarla en la partitura; la ventana sigue abierta para continuar. **Usar para este pentagrama** asigna ese instrumento. La ventana también permite añadir, nombrar, ordenar y eliminar pentagramas, y extraer una parte.
 
-Los rangos son rangos escritos, desde la nota práctica más baja hasta la más alta.
+Los rangos son rangos escritos, desde la nota práctica más baja hasta la más alta. En un
+pentagrama con un instrumento, las notas fuera de su registro se dibujan en rojo en la
+pantalla; las exportaciones y las impresiones no cambian.
 
 ## Extraer una parte
 

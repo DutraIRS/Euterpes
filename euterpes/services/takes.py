@@ -233,8 +233,11 @@ class TakeRecorder:
                     takes.Mark(now, found.verdict, found.pitch, found.position, found.event_id)
                 )
 
-    def stop(self) -> Path | None:
+    def stop(self, recorded: tuple[Path, float] | None = None) -> Path | None:
         """End the recording and keep it. Returns its folder, or None if nothing was played.
+
+        ``recorded`` is a recording of the microphone made elsewhere, and when on the player's
+        clock it began; it is moved beside the take. A run not played leaves it where it is.
 
         Raises:
             OSError: If the take cannot be written.
@@ -247,9 +250,13 @@ class TakeRecorder:
         if not self._keys and not self._marks:
             self._drop(microphone)
             return None
-        started = None
+        started = file = None
         if microphone is not None and microphone.started is not None:
             started = microphone.started - info.delay - self._origin
+            file = microphone.path
+        if recorded is not None and info.microphone:
+            file, began = recorded
+            started = began - info.delay - self._origin
         take = takes.Take(
             title=info.title,
             created=info.created,
@@ -264,9 +271,7 @@ class TakeRecorder:
             microphone=started,
         )
         try:
-            return self.store.save(
-                take, microphone.path if microphone and started is not None else None
-            )
+            return self.store.save(take, file)
         finally:
             self._drop(microphone)
 

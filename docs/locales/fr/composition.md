@@ -20,7 +20,7 @@ Avec une [soundfont](playback.md#votre-propre-soundfont), la portée joue ensuit
 
 Appuyez sur **Instruments…**. La fenêtre **Instruments** s'ouvre à côté de la partition sans la bloquer. Sous **Une portée de la partition**, choisissez une **Portée**. Euterpes devine l'instrument d'après le nom de la portée et vérifie immédiatement son étendue ; modifiez **Joué par** pour la comparer à un autre. Le résultat est soit « Chaque note tient dans l'étendue », soit la liste des notes hors étendue, avec leurs mesures. Cliquez sur l'une d'elles pour la sélectionner dans la partition, tandis que la fenêtre reste ouverte pour la suivante. **Utiliser pour cette portée** attribue cet instrument à la portée. La fenêtre permet aussi d'ajouter, de nommer, d'ordonner et de supprimer des portées, ainsi que d'extraire une partie.
 
-Les étendues indiquées sont des étendues écrites, de la note pratique la plus grave à la plus aiguë.
+Les étendues indiquées sont des étendues écrites, de la note pratique la plus grave à la plus aiguë. Sur une portée associée à un instrument, les notes hors de son étendue sont affichées en rouge à l'écran ; les exports et les impressions restent inchangés.
 
 ## Extraire une partie
 

@@ -235,6 +235,8 @@ class _VoiceWriter:
         found = _repeat_marks(repeats)
         signs = {position for repeat in repeats for position in repeat.barlines()}
         if self.directives:
+            if self.score.numeric_time:  # LilyPond sets it staff by staff
+                found.append((Fraction(0), -1, r"\numericTimeSignature"))
             found += [
                 (change.position, 1, f"\\clef {CLEF_NAMES[change.clef]}")
                 for change in self.staff.clefs
@@ -262,6 +264,15 @@ class _VoiceWriter:
             at, _order, text = self._pending.pop(0)
             self._fill(at)  # a mark stands after the silence before it
             self._line.append(text)
+
+    def _flush_marks(self, position: Fraction) -> None:
+        r"""Write the changes due by a position where the music stands, inside a bracket.
+
+        A clef or key that changes on a note in the middle of a ``\tuplet`` group is written
+        there, before the note, and not after the group; no silence is filled first.
+        """
+        while self._pending and self._pending[0][0] <= position:
+            self._line.append(self._pending.pop(0)[2])
 
     def _fill(self, position: Fraction) -> None:
         """Rests (in the first voice) or skips (in others) up to a position.
@@ -334,6 +345,7 @@ class _VoiceWriter:
             ratio *= outer.ratio
         while index < len(events) and events[index].tuplets[:depth] == prefix:
             self._tuplet_gap(events[index].onset, ratio)
+            self._flush_marks(events[index].onset)
             if len(events[index].tuplets) == depth:
                 self._write_event(events[index], check=False)
                 index += 1

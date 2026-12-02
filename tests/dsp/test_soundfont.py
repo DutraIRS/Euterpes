@@ -260,6 +260,26 @@ def test_scrambled_tables_never_escape_as_other_errors(tmp_path):
             pass
 
 
+def test_the_decoded_samples_kept_in_memory_have_a_size_limit(tmp_path, monkeypatch):
+    from euterpes.dsp import sf2
+
+    path = write_sf2(
+        tmp_path / "many.sf2",
+        [sine_sample(f"s{key}", key) for key in range(40, 52)],
+        [Preset("Many", 0, 0, tuple(Zone(index) for index in range(12)))],
+    )
+    font = SoundFont(path)
+    regions = font.regions(font.presets[0])
+    one = font.samples(regions[0]).nbytes
+    monkeypatch.setattr(sf2, "CACHE_BYTES", one * 3)
+    for region in regions:
+        font.samples(region)
+    assert font._cache_bytes <= one * 3 + one  # at most what the limit allows, plus rounding
+    assert len(font._cache) < len(regions)
+    again = font.samples(regions[0])
+    assert again is font.samples(regions[0]), "a region's samples are shared, not copied"
+
+
 # A sound for each staff --------------------------------------------------------------------
 
 

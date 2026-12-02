@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject
 from PySide6.QtWidgets import QFileDialog, QMainWindow, QMenu, QMessageBox
 
 from euterpes import APP_NAME, settings
+from euterpes.core.annotations import positioned
 from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.ports import Engraver, Mp3Encoder
 from euterpes.i18n import _
@@ -97,6 +98,7 @@ class Files(QObject):
             self.export_suggestion,
             lambda path: settings.put(settings.LAST_FOLDER, str(path.parent)),
             screen.reveal_text,
+            lambda: bool(self._session.annotations),
         )
         self.lilypond = LilyPondController(window, writers.engraver, parts.editor, place)
         for kind, (title, _pattern, _suffix) in EXPORTS.items():
@@ -156,6 +158,7 @@ class Files(QObject):
     def show_text(self, text: str) -> None:
         """Put another score in the editor, read it and show the Write page."""
         self._player.stop()
+        self._player.set_solo(None)  # a part chosen in the last piece means nothing in this one
         self._parts.practice.stop()  # a run of the last piece ends; the reread clears its marks
         self._parts.editor.setPlainText(text)
         self._host.reread()
@@ -183,7 +186,7 @@ class Files(QObject):
         try:
             self._session.open(path)
             self.picture_folder = None
-        except (OSError, UnicodeDecodeError) as error:
+        except (OSError, UnicodeDecodeError, ValueError) as error:
             QMessageBox.warning(
                 self._window,
                 APP_NAME,
@@ -295,7 +298,19 @@ class Files(QObject):
         """The score as it stands, for an export."""
         name = Path(self._session.name).stem if self._session.path else "score"
         text = self._parts.editor.toPlainText()
-        return Exported(self._host.document().score, text, self._player.notes, name)
+        annotations = tuple(self._session.annotations)
+        layout = self._parts.view.layout if annotations else None
+        if layout is not None:
+            annotations = tuple(positioned(item, layout) for item in annotations)
+        return Exported(
+            self._host.document().score,
+            text,
+            self._player.notes,
+            name,
+            annotations,
+            layout,
+            self._parts.view.annotation_right() if annotations else None,
+        )
 
     # Import -------------------------------------------------------------------------------------
 

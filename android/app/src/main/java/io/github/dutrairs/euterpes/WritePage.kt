@@ -1,16 +1,21 @@
 package io.github.dutrairs.euterpes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.res.ResourcesCompat
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +26,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +48,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,20 +82,22 @@ fun WritePage(state: AppState) {
     }
     Column(Modifier.fillMaxSize()) {
         Ribbon(state)
+        HintLine(state)
         Row(Modifier.weight(1f).fillMaxWidth()) {
             if (state.showText) {
-                TextPanel(state, Modifier.fillMaxHeight().width(380.dp))
+                TextPanel(state, Modifier.fillMaxHeight().width(380.dp).questTarget(state, "text"))
             }
             SlideTab(state)
-            ScoreView(state, Modifier.weight(1f).fillMaxHeight())
+            ScoreView(state, Modifier.weight(1f).fillMaxHeight().questTarget(state, "score"))
         }
     }
 }
 
 /**
  * The Write page on a phone: the score, or the text in its place, and the ribbon's tabs along the
- * foot. A tab opens its groups in a panel above the tabs, the score still in sight above it, so a
- * note can be tapped and then a symbol, as on the tablet; a second tap on the tab closes it.
+ * foot. A tab opens a second row, the names of its sections, and above it the symbols of the one
+ * chosen, the score still in sight, so a symbol can be tapped and then a note, as on the tablet;
+ * a second tap on the tab closes both.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,38 +107,107 @@ private fun PhoneWritePage(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.textView) {
-                TextPanel(state, Modifier.fillMaxSize())
+                TextPanel(state, Modifier.fillMaxSize().questTarget(state, "text"))
             } else {
-                ScoreView(state, Modifier.fillMaxSize())
+                ScoreView(state, Modifier.fillMaxSize().questTarget(state, "score"))
             }
         }
         // Out of Edit the score is only read: the tabs go, and the music has the room.
-        if (!state.editing) return@Column
-        val open = state.paletteTab
-        if (open >= 0) {
-            FlowRow(
+        // While words are typed, the score has it too.
+        if (!state.editing || state.entry != null) return@Column
+        Column(Modifier.questTarget(state, "ribbon")) {
+            HintLine(state)
+            val open = state.paletteTab
+            if (open >= 0) {
+                val sections = sectionsOf(state, open)
+                // At first the Write tab shows its note values, past Mouse and Bars in the row.
+                val first = state.palette?.tab("write")?.firstOrNull()?.caption.takeIf { open == 0 }
+                val section = state.paletteSections[open]?.takeIf { it in sections }
+                    ?: first ?: sections.firstOrNull()
+                FlowRow(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 200.dp)
+                        .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    horizontalArrangement = if (section == null) Arrangement.Start else Arrangement.Center,
+                ) {
+                    CompositionLocalProvider(LocalSection provides section) { RibbonTabContent(state, open) }
+                }
+                if (section != null) SectionRow(sections, section) { state.paletteSections[open] = it }
+            }
+            Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 236.dp)
                     .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp),
             ) {
-                RibbonTabContent(state, open)
-            }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp),
-        ) {
-            Tabs.forEachIndexed { index, label ->
-                RibbonTab(stringResource(label), open == index) {
-                    state.paletteTab = if (open == index) -1 else index
+                Tabs.forEachIndexed { index, label ->
+                    RibbonTab(stringResource(label), open == index) {
+                        state.paletteTab = if (open == index) -1 else index
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The one section of a tab to show, by its caption, or null for every group of it. */
+private val LocalSection = compositionLocalOf<String?> { null }
+
+/**
+ * The names of a phone's sections of a ribbon tab, in the order offered; none for a tab small
+ * enough to show whole (Instruments).
+ */
+@Composable
+private fun sectionsOf(state: AppState, tab: Int): List<String> {
+    fun captions(name: String) = state.palette?.tab(name)?.map { it.caption }.orEmpty()
+    return when (tab) {
+        0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
+            captions("write") + stringResource(R.string.group_annotations) +
+            stringResource(R.string.group_clipboard) +
+            stringResource(R.string.group_words)
+        1 -> captions("marks")
+        2 -> captions("score")
+        3 -> emptyList()
+        else -> listOf(R.string.group_zoom, R.string.group_show, R.string.group_text)
+            .map { stringResource(it) }
+    }
+}
+
+/** The second level of a phone's ribbon: a tab's sections, the one shown lit. */
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+fun SectionRow(sections: List<String>, chosen: String, choose: (String) -> Unit) {
+    val palette = colours
+    val border = palette.border
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { drawLine(border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        for (name in sections) {
+            val shown = name == chosen
+            val sight = remember { BringIntoViewRequester() }
+            // Again when the row is laid out afresh: a tab opened on a section far along.
+            LaunchedEffect(shown) { if (shown) sight.bringIntoView() }
+            Text(
+                name,
+                Modifier
+                    .bringIntoViewRequester(sight)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (shown) palette.accentSubtle else Color.Transparent)
+                    .border(1.dp, if (shown) palette.accent else palette.border, RoundedCornerShape(16.dp))
+                    .selectable(selected = shown, role = Role.Tab) { choose(name) }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                color = if (shown) palette.text else palette.textSecondary,
+                fontSize = 14.sp,
+            )
         }
     }
 }
@@ -138,11 +219,18 @@ private fun RibbonTabContent(state: AppState, tab: Int) {
         0 -> WriteTab(state)
         1 -> state.palette?.tab("marks")?.forEach { SymbolGroupView(state, it) }
         2 -> state.palette?.tab("score")?.forEach { SymbolGroupView(state, it) }
+        3 -> InstrumentsTab(state)
         else -> ViewTab(state)
     }
 }
 
-private val Tabs = listOf(R.string.tab_write, R.string.tab_marks, R.string.tab_score, R.string.tab_view)
+private val Tabs = listOf(
+    R.string.tab_write,
+    R.string.tab_marks,
+    R.string.tab_score,
+    R.string.tab_instruments,
+    R.string.tab_view,
+)
 
 /** The ribbon: its tabs, the file buttons at the right, and the chosen tab's groups. */
 @Composable
@@ -169,6 +257,7 @@ private fun Ribbon(state: AppState) {
                 "write",
                 stringResource(R.string.edit),
                 state::toggleEditing,
+                Modifier.questTarget(state, "edit"),
                 label = stringResource(R.string.edit),
                 checked = state.editing,
             )
@@ -177,9 +266,12 @@ private fun Ribbon(state: AppState) {
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
             ToolButton("new", stringResource(R.string.new_score), state::newScore)
             ToolButton("open", stringResource(R.string.open_score), { state.page = Page.LIBRARY })
-            ToolButton("save", stringResource(R.string.save_score), { state.saveScore() }, checked = state.dirty)
+            ToolButton(
+                "save", stringResource(R.string.save_score), { state.saveScore() },
+                Modifier.questTarget(state, "save"), checked = state.dirty,
+            )
             Divider(Modifier.padding(horizontal = 4.dp).height(24.dp))
-            ToolButton("import", stringResource(R.string.import_score), {}, label = stringResource(R.string.import_score), enabled = false)
+            ToolButton("import", stringResource(R.string.import_score), state::importScore, label = stringResource(R.string.import_score))
             ToolButton("record", stringResource(R.string.record), {}, label = stringResource(R.string.record), enabled = false)
             var exports by remember { mutableStateOf(false) }
             Box {
@@ -232,13 +324,28 @@ private fun RibbonTab(label: String, chosen: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** The most symbols a phone sets in one row. */
+private const val ACROSS = 9
+
 /** How tall a ribbon group is: two rows of symbols and the caption. */
 private val GROUP_HEIGHT = 96.dp
 
 /** A captioned group of the ribbon, as the desktop's: its tools, then its name under them. */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun Group(caption: String, content: @Composable () -> Unit) {
     val palette = colours
+    val section = LocalSection.current
+    if (section != null) { // its name is lit in the row below: only what it holds is shown
+        if (section == caption) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) { content() }
+        }
+        return
+    }
     Row(Modifier.height(GROUP_HEIGHT)) {
         Column(
             Modifier.fillMaxHeight().padding(horizontal = 6.dp),
@@ -273,50 +380,152 @@ private fun BigButton(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ToolIcon(icon, 28.dp, if (enabled) palette.text else palette.textMuted)
-        Text(label, color = if (enabled) palette.text else palette.textMuted, fontSize = 13.sp)
+        if (label.isNotEmpty()) {
+            Text(
+                label,
+                color = if (enabled) palette.text else palette.textMuted,
+                fontSize = 13.sp,
+                lineHeight = 15.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/** The Write tab, as the desktop's: Mouse, Bars, the shared palette's groups and Clipboard. */
+@Composable
+private fun WriteTab(state: AppState) {
+    Group(stringResource(R.string.group_mouse)) {
+        BigButton("hand", stringResource(R.string.move_tool), { state.command(MOVE) }, checked = state.armed == MOVE)
+    }
+    Group(stringResource(R.string.group_bars)) {
+        for ((tool, words) in listOf("bar one" to R.string.bar_one, "bar all" to R.string.bar_all)) {
+            BigButton(
+                tool.replace(' ', '_'), stringResource(words), { state.command(tool) },
+                checked = state.armed == tool,
+            )
+        }
+        BarMenu(state)
+    }
+    state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
+    AnnotationGroup(state)
+    ClipboardGroup(state)
+    Group(stringResource(R.string.group_words)) {
+        for ((tool, words) in listOf(LYRICS to R.string.lyrics_tool, CHORD to R.string.chord_tool)) {
+            BigButton(tool, stringResource(words), { state.command(tool) }, checked = state.armed == tool)
+        }
+    }
+}
+
+@Composable
+private fun AnnotationGroup(state: AppState) {
+    var settings by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    val section = LocalSection.current
+    Group(stringResource(R.string.group_annotations)) {
+        Row(if (section == null) Modifier else Modifier.horizontalScroll(scroll)) {
+            BigButton("write", stringResource(R.string.annotation_freehand), { state.armAnnotation("ink") }, checked = state.annotationMode == "ink")
+            BigButton("write", stringResource(R.string.annotation_text), { state.armAnnotation("text") }, checked = state.annotationMode == "text")
+            BigButton("hand", stringResource(R.string.annotation_select), { state.armAnnotation("select") }, checked = state.annotationMode == "select")
+            BigButton("settings", stringResource(R.string.annotation_pen), { settings = true })
+            if (state.selectedAnnotation != null) {
+                BigButton("write", stringResource(R.string.edit), { state.editSelectedAnnotation() }, enabled = state.selectedAnnotationIsText)
+                BigButton("clear", stringResource(R.string.delete), { state.deleteSelectedAnnotation() })
+            }
+        }
+    }
+    if (settings) AnnotationPenDialog(state) { settings = false }
+}
+
+/** What can be done to the bars chosen with a Bar tool, as the desktop's Bar menu. */
+@Composable
+private fun BarMenu(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    val chosen = state.armed in BAR_TOOLS && state.chosen.isNotEmpty()
+    Box {
+        BigButton("composition", twoLines(R.string.bar_menu), { open = true }, enabled = chosen)
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            val actions = listOf(
+                "insert" to R.string.bar_insert,
+                "append" to R.string.bar_append,
+                "duplicate" to R.string.bar_duplicate,
+                "delete" to R.string.bar_delete,
+                "clear" to R.string.bar_clear,
+                "left" to R.string.bar_left,
+                "right" to R.string.bar_right,
+            )
+            for ((action, words) in actions) {
+                MenuChoice(stringResource(words)) {
+                    open = false
+                    state.command("bar $action")
+                }
+            }
+        }
     }
 }
 
 /**
- * The Write tab, as the desktop's: note values, rests and accidentals from the shared palette;
- * moving the chosen note and writing new ones by letter (a tablet may have no keyboard for the
- * desktop's arrow and letter keys); and the clipboard.
+ * The desktop's Clipboard group, and Delete, which has only a key there. These are the selection
+ * commands (ADR 9 §3): they act at once on the notes chosen, never arm, and are greyed while
+ * nothing is chosen.
  */
 @Composable
-private fun WriteTab(state: AppState) {
-    state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
-    Group(stringResource(R.string.group_pitch)) {
-        Column {
-            Row {
-                SmallTool("▲", stringResource(R.string.up)) { state.command("up") }
-                SmallTool("8va ▲", stringResource(R.string.octave_up)) { state.command("octave up") }
-            }
-            Row {
-                SmallTool("▼", stringResource(R.string.down)) { state.command("down") }
-                SmallTool("8va ▼", stringResource(R.string.octave_down)) { state.command("octave down") }
-            }
-        }
-    }
-    Group(stringResource(R.string.group_add)) {
-        Column {
-            for (row in listOf("cdef", "gab")) {
-                Row { for (letter in row) SmallTool(letter.uppercase(), stringResource(R.string.add_note, letter.uppercase())) { state.command("add $letter") } }
-            }
-        }
-    }
+private fun ClipboardGroup(state: AppState) {
+    val some = state.chosen.isNotEmpty()
     Group(stringResource(R.string.group_clipboard)) {
-        BigButton("paste", stringResource(R.string.paste), { state.command("paste") })
-        Column {
-            ToolButton("cut", stringResource(R.string.cut), { state.command("cut") }, label = stringResource(R.string.cut))
-            ToolButton("copy", stringResource(R.string.copy), { state.command("copy") }, label = stringResource(R.string.copy))
-            ToolButton("copy", stringResource(R.string.duplicate), { state.command("duplicate") }, label = stringResource(R.string.duplicate))
+        for ((icon, words, command) in listOf(
+            Triple("paste", R.string.paste, "paste"),
+            Triple("cut", R.string.cut, "cut"),
+            Triple("copy", R.string.copy, "copy"),
+            Triple("copy", R.string.duplicate, "duplicate"),
+            Triple("clear", R.string.delete, "delete"),
+        )) {
+            BigButton(icon, stringResource(words), { state.command(command) }, enabled = some, width = 56.dp)
         }
     }
 }
 
-/** A small text button of the ribbon, for the tools a palette glyph cannot show. */
+/** The line that says what is in force: the armed tool and how to put it down (ADR 9 §3). */
 @Composable
-private fun SmallTool(label: String, description: String, onClick: () -> Unit) {
+private fun HintLine(state: AppState) {
+    val armed = state.armed
+    if (!state.editing || armed == null) return
+    val palette = colours
+    val symbols = state.palette?.groups.orEmpty().flatMap { it.symbols }
+    // Words, a tempo or a key asked for are armed as "text dolce": named by what was written.
+    val name = when {
+        else -> symbols.firstOrNull { it.command == armed }?.tip?.substringBefore(" (")?.substringBefore(": ") ?: armed
+    }
+    val hint = when {
+        armed == MOVE -> stringResource(R.string.armed_move)
+        armed == LYRICS -> stringResource(R.string.armed_lyrics)
+        armed == CHORD -> stringResource(R.string.armed_chord)
+        armed == "bar one" -> stringResource(R.string.armed_bar_one)
+        armed == "bar all" -> stringResource(R.string.armed_bar_all)
+        state.waiting -> stringResource(R.string.span_last)
+        armed.startsWith("value ") -> stringResource(R.string.armed_value, name)
+        armed.substringBefore(' ') in SPAN_WORDS -> stringResource(R.string.armed_span, name)
+        else -> stringResource(R.string.armed_tool, name)
+    }
+    Row(
+        Modifier.fillMaxWidth().background(palette.accentSubtle).padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(hint, Modifier.weight(1f).padding(vertical = 6.dp), color = palette.text, fontSize = 13.sp)
+        SmallTool(stringResource(R.string.stop_tool), stringResource(R.string.stop_tool)) { state.stopTool() }
+    }
+}
+
+/** The commands whose tools mark a run of notes (euterpes/core/lilypond/commands.py). */
+private val SPAN_WORDS = setOf("hairpin", "legato", "ottava", "repeat", "endings")
+
+/** A small text button, as the hint line's Stop. */
+@Composable
+private fun SmallTool(
+    label: String,
+    description: String,
+    onClick: () -> Unit,
+) {
     val palette = colours
     Box(
         Modifier
@@ -336,8 +545,18 @@ private fun SmallTool(label: String, description: String, onClick: () -> Unit) {
 @Composable
 private fun SymbolGroupView(state: AppState, group: SymbolGroup) {
     val perRow = (group.symbols.size + 1) / 2
+    val alone = LocalSection.current != null
     Group(group.caption) {
-        Column {
+        // A section by itself wraps to the screen; in the ribbon the symbols make two rows.
+        if (alone) {
+            // One row if the screen holds it, else two of even length.
+            val across = if (group.symbols.size > ACROSS) perRow else group.symbols.size
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                for (row in group.symbols.chunked(across.coerceAtLeast(1))) {
+                    Row { for (symbol in row) SymbolButton(state, symbol) }
+                }
+            }
+        } else Column {
             for (row in group.symbols.chunked(perRow.coerceAtLeast(1))) {
                 Row { for (symbol in row) SymbolButton(state, symbol) }
             }
@@ -353,11 +572,18 @@ private fun isMusic(glyph: String) = glyph.isNotEmpty() && glyph.all { it.code i
 @Composable
 private fun SymbolButton(state: AppState, symbol: Symbol) {
     val palette = colours
+    val armed = state.armed
+    // A symbol that asks first arms what was written: it is pressed while that is.
+    val pressed = armed == symbol.command ||
+        (symbol.command in AppState.ASKED && armed != null &&
+            armed.substringBefore(' ') == symbol.command.substringBefore(' '))
     Box(
         Modifier
             .padding(1.dp)
             .size(width = 40.dp, height = 36.dp)
             .clip(RoundedCornerShape(4.dp))
+            .background(if (pressed) palette.accentSubtle else Color.Transparent)
+            .then(if (pressed) Modifier.border(1.dp, palette.accent, RoundedCornerShape(4.dp)) else Modifier)
             .combinedClickable(
                 onClick = { state.command(symbol.command) },
                 onLongClick = { state.flash(symbol.tip) },
@@ -396,12 +622,161 @@ private fun MusicGlyph(glyph: String, colour: Color) {
         paint.textSize = size.height * 0.9f
         val ink = android.graphics.Rect()
         paint.getTextBounds(glyph, 0, glyph.length, ink)
-        if (ink.height() > size.height * 0.9f) paint.textSize *= size.height * 0.9f / ink.height()
+        val shrink = minOf(size.width * 0.9f / ink.width(), size.height * 0.9f / ink.height())
+        if (shrink < 1f) paint.textSize *= shrink
         paint.getTextBounds(glyph, 0, glyph.length, ink)
         val x = (size.width - ink.width()) / 2f - ink.left
         val y = (size.height - ink.height()) / 2f - ink.top
         drawContext.canvas.nativeCanvas.drawText(glyph, x, y, paint)
     }
+}
+
+/**
+ * The Instruments tab, as the desktop's, which took over the Composition page: add a staff for an
+ * instrument or give a staff another, rename and order staves, extract parts and transpose.
+ */
+@Composable
+private fun InstrumentsTab(state: AppState) {
+    Group(stringResource(R.string.group_instruments)) {
+        AddInstrument(state)
+        ChangeInstrument(state)
+        RenameStaff(state)
+        ExtractPart(state)
+    }
+    Group(stringResource(R.string.group_transpose)) {
+        BigButton("transpose", stringResource(R.string.transpose), { state.asking = "transpose" })
+    }
+}
+
+@Composable
+private fun RenameStaff(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BigButton("titles", twoLines(R.string.titles), {
+            state.loadInstruments()
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            for (staff in state.instruments?.staves.orEmpty()) {
+                MenuChoice(staff.label) {
+                    open = false
+                    state.askStaffName(staff.number)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtractPart(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BigButton("export", twoLines(R.string.extract_part), {
+            state.loadInstruments()
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            for (staff in state.instruments?.staves.orEmpty()) {
+                MenuChoice(staff.label) {
+                    open = false
+                    state.extractPart(staff.number)
+                }
+            }
+        }
+    }
+}
+
+/** A button's name on a phone with its first word over the rest, so the tab fits one row. */
+@Composable
+private fun twoLines(name: Int): String {
+    val words = stringResource(name)
+    return if (LocalCompact.current) words.replaceFirst(' ', '\n') else words
+}
+
+@Composable
+private fun AddInstrument(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        BigButton("composition", twoLines(R.string.add_instrument), {
+            state.loadInstruments()
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            for (name in state.instruments?.names.orEmpty()) {
+                MenuChoice(name) {
+                    open = false
+                    state.addInstrument(name)
+                }
+            }
+        }
+    }
+}
+
+/** The staves, then the instruments to give the one chosen; a single staff needs no choosing. */
+@Composable
+private fun ChangeInstrument(state: AppState) {
+    var open by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf<StaffInfo?>(null) }
+    Box {
+        BigButton("composition", twoLines(R.string.change_instrument), {
+            state.loadInstruments()
+            picked = null
+            open = true
+        })
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
+            val choices = state.instruments ?: return@DropdownMenu
+            val staff = picked ?: choices.staves.singleOrNull()
+            if (choices.staves.isEmpty()) {
+                MenuChoice(stringResource(R.string.no_staff), enabled = false) {}
+            } else if (staff == null) {
+                for (each in choices.staves) MenuChoice("${each.label} ›") { picked = each }
+            } else {
+                staff.range?.let { range ->
+                    MenuChoice(
+                        "${range.lowest}–${range.highest}" +
+                            if (range.outOfRange == 0) "" else " (${range.outOfRange} out of range)",
+                        enabled = false,
+                    ) {}
+                }
+                if (choices.staves.size > 1) {
+                    MenuChoice(stringResource(R.string.semitone_up)) {
+                        state.moveStaff(staff.number, -1)
+                        open = false
+                    }
+                    MenuChoice(stringResource(R.string.semitone_down)) {
+                        state.moveStaff(staff.number, 1)
+                        open = false
+                    }
+                }
+                for (name in choices.names) {
+                    MenuChoice(name, chosen = name == staff.instrument) {
+                        open = false
+                        state.changeInstrument(staff.number, name)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean = false, onClick: () -> Unit) {
+    val palette = colours
+    DropdownMenuItem(
+        text = {
+            Text(
+                text,
+                color = when {
+                    !enabled -> palette.textMuted
+                    chosen -> palette.accent
+                    else -> palette.text
+                },
+                fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        },
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
 
 /** The View tab: zoom, how the score is shown, turning pages, and the text panel. */
@@ -422,22 +797,25 @@ private fun ViewTab(state: AppState) {
         }, enabled = sheets != null, checked = view.fitting)
     }
     Group(stringResource(R.string.group_show)) {
-        BigButton("pages", stringResource(R.string.show_pages), {}, checked = true)
-        BigButton("scroll", stringResource(R.string.show_scroll), {}, enabled = false)
-        BigButton("follow", stringResource(R.string.show_follow), {}, enabled = false)
-    }
-    Group(stringResource(R.string.group_pages)) {
-        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = sheets != null, width = 44.dp)
+        val shown = state.options.view
+        BigButton("pages", stringResource(R.string.show_pages), { state.showAs(PAGES) }, checked = shown == PAGES)
+        BigButton("scroll", stringResource(R.string.show_scroll), { state.showAs(SCROLL) }, checked = shown == SCROLL)
+        BigButton("follow", stringResource(R.string.show_follow), { state.showAs(FOLLOW) }, checked = shown == FOLLOW)
+        // Turning pages belongs to pages alone: greyed in the other views.
+        val turning = sheets != null && shown == PAGES
+        BigButton("back", "", { sheets?.let { view.turnPage(it, -1) } }, enabled = turning, width = 44.dp)
         Text(
-            if (sheets == null) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
+            if (sheets == null || shown != PAGES) "" else stringResource(R.string.page_of, view.currentPage(sheets) + 1, sheets.pages.size),
             Modifier.padding(horizontal = 6.dp),
             color = colours.text,
             fontSize = 14.sp,
         )
-        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = sheets != null, width = 44.dp)
+        BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
     }
     Group(stringResource(R.string.group_text)) {
-        BigButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textShown)
+        Box(Modifier.questTarget(state, "text_button")) {
+            BigButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textShown)
+        }
     }
 }
 
@@ -468,6 +846,10 @@ private fun SlideTab(state: AppState) {
 @Composable
 private fun TextPanel(state: AppState, modifier: Modifier) {
     val palette = colours
+    val size = state.options.editorSize
+    // Broken at the panel's edge, long lines need no scrolling sideways.
+    val sideways = rememberScrollState()
+    val along = if (state.options.editorWrap) Modifier else Modifier.horizontalScroll(sideways)
     // An edit, Undo or a new score makes a fresh field: the old one would report its stale
     // text back as if it had been typed.
     var field by remember(state.textVersion) { mutableStateOf(TextFieldValue(state.scoreText)) }
@@ -480,7 +862,7 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
         modifier
             .background(palette.surface)
             .verticalScroll(rememberScrollState())
-            .horizontalScroll(rememberScrollState())
+            .then(along)
             .padding(12.dp),
     ) {
         key(state.textVersion) { BasicTextField(
@@ -489,7 +871,7 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
                 field = it
                 state.type(it.text)
             },
-            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp, color = palette.text),
+            textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp, lineHeight = (size * 1.43f).sp, color = palette.text),
             cursorBrush = SolidColor(palette.accent),
             visualTransformation = colouring,
         ) }

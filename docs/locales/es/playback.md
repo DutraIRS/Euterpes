@@ -23,6 +23,16 @@ La barra en la parte inferior tiene:
 | Micrófono | Mantén el micrófono cerrado, lo que te pida. |
 | Sonido | Silencia todo el programa. |
 
+Las palabras que cambian el tempo se reproducen: *rit.*, *rall.* y *ritardando*
+reducen la velocidad; *accel.* y *stringendo* la aumentan, gradualmente desde su nota
+hasta *a tempo*, la siguiente indicación de tempo o palabra similar, una línea divisoria
+doble, final o de repetición, o el final. *poco* hace el cambio más pequeño y *molto*,
+más grande. El metrónomo y la práctica siguen el cambio.
+
+**Reproducción ▸ Solo** reproduce un solo pentagrama, por ejemplo una mano de una pieza
+de piano; **Todas las partes** recupera los demás, y abrir otra pieza también lo hace.
+El sonido exportado siempre contiene todos los pentagramas.
+
 Es posible que la sintaxis, las articulaciones o la dinámica de la partitura no admitida no suenen como espera. El texto es siempre la autoridad.
 
 ## El metrónomo

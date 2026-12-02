@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QResizeEvent, QShowEvent
+from PySide6.QtCore import QRect, QSize, Qt, Signal
+from PySide6.QtGui import QIcon, QIconEngine, QPainter, QPixmap, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -46,6 +46,60 @@ FINE_ICON = 22
 
 ROWS = 3
 """The most rows of small tools in a group."""
+
+ICON_LABEL_GAP = 5
+"""Logical pixels between a ribbon tool's icon and its label."""
+
+
+def icon_content_size(button: QToolButton) -> QSize:
+    """Return the size of a ribbon icon without its label gap."""
+    size = button.iconSize()
+    if button.property("ribbonIconSpaced"):
+        size.setWidth(size.width() - ICON_LABEL_GAP)
+    return size
+
+
+class _SpacedIcon(QIconEngine):
+    def __init__(self, icon: QIcon, right_to_left: bool) -> None:
+        super().__init__()
+        self._icon = icon
+        self._right_to_left = right_to_left
+
+    def clone(self) -> QIconEngine:
+        return _SpacedIcon(self._icon, self._right_to_left)
+
+    def paint(self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State) -> None:
+        content = rect.adjusted(
+            ICON_LABEL_GAP if self._right_to_left else 0,
+            0,
+            0 if self._right_to_left else -ICON_LABEL_GAP,
+            0,
+        )
+        self._icon.paint(painter, content, mode=mode, state=state)
+
+    def pixmap(self, size: QSize, mode: QIcon.Mode, state: QIcon.State) -> QPixmap:
+        return self.scaledPixmap(size, mode, state, 1.0)
+
+    def scaledPixmap(  # noqa: N802 - Qt's name
+        self, size: QSize, mode: QIcon.Mode, state: QIcon.State, scale: float
+    ) -> QPixmap:
+        pixmap = QPixmap(round(size.width() * scale), round(size.height() * scale))
+        pixmap.setDevicePixelRatio(scale)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        self.paint(painter, QRect(0, 0, size.width(), size.height()), mode, state)
+        painter.end()
+        return pixmap
+
+
+def set_spaced_icon(button: QToolButton, icon: QIcon) -> None:
+    """Set an icon, retaining a transparent gap for a horizontal ribbon label."""
+    if not button.property("ribbonIconSpaced"):
+        button.setIcon(icon)
+        return
+    button.setIcon(
+        QIcon(_SpacedIcon(icon, button.layoutDirection() == Qt.LayoutDirection.RightToLeft))
+    )
 
 
 class RibbonGroup(QFrame):
@@ -226,6 +280,28 @@ class Ribbon(QWidget):
         self._pages.addWidget(page)
         self.tabs.addTab(name)
         return page
+
+    def space_tool_labels(self) -> None:
+        """Add a small icon-to-label gap to horizontal tools across the ribbon."""
+        for button in self.findChildren(QToolButton):
+            if (
+                button.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+                or not button.text()
+                or button.icon().isNull()
+            ):
+                continue
+            width = max(button.minimumWidth(), button.sizeHint().width()) + ICON_LABEL_GAP
+            fixed = button.minimumWidth() == button.maximumWidth()
+            icon = button.icon()
+            size = button.iconSize()
+            size.setWidth(size.width() + ICON_LABEL_GAP)
+            button.setIconSize(size)
+            button.setProperty("ribbonIconSpaced", True)
+            set_spaced_icon(button, icon)
+            if fixed:
+                button.setFixedWidth(width)
+            else:
+                button.setMinimumWidth(width)
 
     def add_corner(self, widget: QWidget) -> None:
         """Put a tool at the far right, shown whichever tab is chosen."""

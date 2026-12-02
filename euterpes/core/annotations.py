@@ -1,0 +1,167 @@
+"""Annotations drawn over a score and saved beside its LilyPond text."""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+import struct
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from euterpes.core.files import write_safely
+
+if TYPE_CHECKING:
+    from euterpes.core.engraving import Layout
+
+
+@dataclass(frozen=True, slots=True)
+class Annotation:
+    """A freehand stroke or text label in staff-space coordinates."""
+
+    number: int
+    kind: str
+    points: tuple[tuple[float, float], ...]
+    text: str = ""
+    pane: int = 0
+    image: str = ""
+    anchor: int | None = None
+    origin: tuple[float, float] = (0.0, 0.0)
+    colour: str = ""
+    width: float = 0.18
+    opacity: float = 1.0
+
+    def json(self) -> dict[str, Any]:
+        """Return the JSON representation."""
+        return {
+            "number": self.number,
+            "kind": self.kind,
+            "points": [[x, y] for x, y in self.points],
+            "text": self.text,
+            "pane": self.pane,
+            "image": self.image,
+            "anchor": self.anchor,
+            "origin": list(self.origin),
+            "colour": self.colour,
+            "width": self.width,
+            "opacity": self.opacity,
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Annotation:
+        """Read an annotation from its JSON representation."""
+        if not isinstance(data, dict):
+            raise ValueError("an annotation must be an object")
+        origin_x, origin_y = data.get("origin", (0.0, 0.0))
+        item = cls(
+            int(data["number"]),
+            str(data["kind"]),
+            tuple((float(x), float(y)) for x, y in data["points"]),
+            str(data.get("text", "")),
+            int(data.get("pane", 0)),
+            str(data.get("image", "")),
+            int(data["anchor"]) if data.get("anchor") is not None else None,
+            (float(origin_x), float(origin_y)),
+            str(data.get("colour", "")),
+            float(data.get("width", 0.18)),
+            float(data.get("opacity", 1.0)),
+        )
+        if item.kind not in ("ink", "text", "latex") or not item.points:
+            raise ValueError("an annotation needs a supported kind and at least one point")
+        if item.kind == "latex" and not item.image:
+            raise ValueError("a LaTeX annotation needs its rendered image")
+        if not (0 < item.width <= 4 and 0 <= item.opacity <= 1):
+            raise ValueError("invalid annotation pen width or opacity")
+        if item.colour and not re.fullmatch(r"#[0-9a-fA-F]{6}", item.colour):
+            raise ValueError("invalid annotation pen colour")
+        return item
+
+
+def annotation_path(path: Path) -> Path:
+    """The sidecar beside a score."""
+    return path.with_name(path.name + ".annotations.json")
+
+
+def parse_annotations(text: str) -> list[Annotation]:
+    """Read and validate a JSON list of annotations."""
+    data = json.loads(text)
+    if not isinstance(data, list):
+        raise ValueError("annotations must be a list")
+    return [Annotation.from_json(item) for item in data]
+
+
+def read_annotations(path: Path) -> list[Annotation]:
+    """Read a score's sidecar, or return an empty list if there is none."""
+    sidecar = annotation_path(path)
+    if not sidecar.is_file():
+        return []
+    try:
+        return parse_annotations(sidecar.read_text(encoding="utf-8"))
+    except (ValueError, KeyError, TypeError) as error:
+        raise ValueError(f"invalid annotations in {sidecar}: {error}") from error
+
+
+def write_annotations(path: Path, annotations: list[Annotation]) -> None:
+    """Write a score's annotations to its sidecar."""
+    write_safely(
+        annotation_path(path), json.dumps([item.json() for item in annotations], indent=2) + "\n"
+    )
+
+
+def anchored(item: Annotation, layout: Layout) -> Annotation:
+    """Remember the nearest event's position so the mark follows it on reflow."""
+    if not item.points or not layout.boxes:
+        return item
+    x, y = item.points[0]
+    number, box = min(
+        layout.boxes.items(),
+        key=lambda pair: (
+            ((pair[1].left + pair[1].right) / 2 - x) ** 2
+            + ((pair[1].top + pair[1].bottom) / 2 - y) ** 2
+        ),
+    )
+    return replace(
+        item, anchor=number, origin=((box.left + box.right) / 2, (box.top + box.bottom) / 2)
+    )
+
+
+def positioned(item: Annotation, layout: Layout) -> Annotation:
+    """Place an annotation at its anchor in the current layout."""
+    box = layout.boxes.get(item.anchor) if item.anchor is not None else None
+    if box is None:
+        return item
+    dx = (box.left + box.right) / 2 - item.origin[0]
+    dy = (box.top + box.bottom) / 2 - item.origin[1]
+    return replace(item, points=tuple((x + dx, y + dy) for x, y in item.points))
+
+
+def extent(
+    items: Sequence[Annotation],
+    layout: Layout,
+    text_width: Callable[[str, float], float] | None = None,
+) -> tuple[float, float, float, float]:
+    """Bounds of the layout and its positioned annotations in staff spaces."""
+    left, top, right, bottom = 0.0, 0.0, layout.width, layout.height
+    for raw in items:
+        item = positioned(raw, layout)
+        xs, ys = zip(*item.points, strict=True)
+        if item.kind == "ink":
+            pad = item.width / 2
+            bounds = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+        elif item.kind == "text":
+            lines = item.text.split("\n")
+            width = max(
+                (text_width(line, 1.5) if text_width else len(line) * 1.5) for line in lines
+            )
+            bounds = xs[0], ys[0], xs[0] + width, ys[0] + len(lines) * 2.0
+        else:
+            data = base64.b64decode(item.image, validate=True)
+            if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 24:
+                raise ValueError("invalid LaTeX annotation image")
+            width, height = struct.unpack(">II", data[16:24])
+            bounds = xs[0], ys[0], xs[0] + width * 1.5 / 20, ys[0] + height * 1.5 / 20
+        left, top = min(left, bounds[0]), min(top, bounds[1])
+        right, bottom = max(right, bounds[2]), max(bottom, bounds[3])
+    return left, top, right, bottom

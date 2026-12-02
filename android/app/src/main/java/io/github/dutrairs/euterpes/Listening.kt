@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.SystemClock
 import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.roundToInt
@@ -65,15 +66,15 @@ class YinTracker(
     }
 
     companion object {
-        /** Samples analysed at once: about 46 ms, enough for two periods of 55 Hz. */
-        const val FRAME = 2048
+        /** Samples analysed at once: about 58 ms, enough to find a period of 40 Hz. */
+        const val FRAME = 2560
 
         /** How unlike itself a sound may be at its period and still have a pitch. */
         const val THRESHOLD = 0.15
 
         /** The lowest and highest pitches looked for, in hertz. */
-        const val LOWEST = 55.0
-        const val HIGHEST = 1760.0
+        const val LOWEST = 40.0
+        const val HIGHEST = 4300.0
 
         /** Frames quieter than this root mean square level have no pitch. */
         const val SILENCE = 0.005
@@ -85,6 +86,19 @@ data class TunerReading(val frequency: Double, val midi: Int, val cents: Double,
 
 private val SharpNames = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
 
+/** Whether notes are named Do Re Mi, as Options chose (euterpes/core/naming.py). */
+@Volatile var Solfege = false
+
+val Syllables = mapOf(
+    'C' to "Do", 'D' to "Re", 'E' to "Mi", 'F' to "Fa", 'G' to "Sol", 'A' to "La", 'B' to "Si",
+)
+
+/** The name of a MIDI note without its octave, in the system chosen. */
+private fun nameOf(midi: Int): String {
+    val name = SharpNames[midi.mod(12)]
+    return if (Solfege) Syllables.getValue(name[0]) + name.substring(1) else name
+}
+
 /** The MIDI number of a frequency, with a fraction, at a tuning of A4 (euterpes/core/tuning.py). */
 fun midiOf(frequency: Double, reference: Double): Double = 69 + 12 * log2(frequency / reference)
 
@@ -92,15 +106,18 @@ fun midiOf(frequency: Double, reference: Double): Double = 69 + 12 * log2(freque
 fun readingOf(frequency: Double, reference: Double): TunerReading {
     val exact = midiOf(frequency, reference)
     val nearest = exact.roundToInt()
-    return TunerReading(frequency, nearest, (exact - nearest) * 100, SharpNames[nearest.mod(12)], nearest / 12 - 1)
+    return TunerReading(frequency, nearest, (exact - nearest) * 100, nameOf(nearest), nearest / 12 - 1)
 }
 
 /** How far a frequency is from one chosen note: not folded, so a whole tone low reads -200. */
 fun readingAgainst(frequency: Double, target: Int, reference: Double): TunerReading =
-    TunerReading(frequency, target, (midiOf(frequency, reference) - target) * 100, SharpNames[target.mod(12)], target / 12 - 1)
+    TunerReading(frequency, target, (midiOf(frequency, reference) - target) * 100, nameOf(target), target / 12 - 1)
 
 /** A note within this many cents of its target counts as in tune. */
 const val IN_TUNE_CENTS = 5.0
+
+/** A frame heard: when it began (the clock of elapsedRealtimeNanos), its pitch and level. */
+class MicFrame(val at: Long, val frequency: Double?, val level: Double)
 
 /**
  * The microphone, heard on a thread of its own: every [HOP] samples the last frame is tracked,
@@ -119,6 +136,18 @@ class Microphone {
         private set
 
     val listening: Boolean get() = running
+
+    private val kept = java.util.concurrent.ConcurrentLinkedQueue<MicFrame>()
+
+    @Volatile private var writer: WavWriter? = null
+
+    /** Write all that is heard from now on to a recording, or stop writing with null. */
+    fun writeTo(recording: WavWriter?) {
+        writer = recording
+    }
+
+    /** The frames heard since the last call, oldest first; at most the last few seconds'. */
+    fun drain(): List<MicFrame> = generateSequence { kept.poll() }.toList()
 
     /** Start listening; false when the microphone could not be opened. */
     @SuppressLint("MissingPermission") // the caller asks for the permission first
@@ -143,6 +172,7 @@ class Microphone {
         running = true
         frames = 0
         latest = null
+        kept.clear()
         record.startRecording()
         thread = Thread({ hear(record) }, "euterpes-microphone").apply { start() }
         return true
@@ -155,13 +185,18 @@ class Microphone {
         while (running) {
             val read = record.read(block, 0, HOP)
             if (read <= 0) continue
+            writer?.write(block, read)
             // Slide the frame along by what was read and append it.
             System.arraycopy(frame, read, frame, 0, frame.size - read)
             for (i in 0 until read) frame[frame.size - read + i] = block[i] / 32768f
             filled = minOf(filled + read, frame.size)
             if (filled < frame.size) continue
-            latest = tracker.analyse(frame).first
+            val (pitch, level) = tracker.analyse(frame)
+            latest = pitch
             frames++
+            val began = SystemClock.elapsedRealtimeNanos() - YinTracker.FRAME * 1_000_000_000L / SAMPLE_RATE
+            kept.add(MicFrame(began, pitch, level))
+            while (kept.size > KEPT) kept.poll() // nothing takes them while only the tuner listens
         }
         record.stop()
         record.release()
@@ -177,6 +212,9 @@ class Microphone {
     companion object {
         /** Samples between two analyses: a pitch about 43 times a second. */
         const val HOP = 1024
+
+        /** The most frames kept for practice between two of its ticks: about three seconds. */
+        const val KEPT = 128
     }
 }
 

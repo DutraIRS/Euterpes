@@ -54,7 +54,11 @@ def _read(path: Path) -> Document:
     return parse(path.read_text(encoding="utf-8"))
 
 
-def _problems(document: Document) -> list[dict[str, Any]]:
+KEPT = "Kept as written but not shown: {what}"
+"""The reader's note about text it keeps and does not draw or play."""
+
+
+def _problems(document: Document, left_out: bool = False) -> list[dict[str, Any]]:
     """What is wrong with a score: its errors and warnings, not what the reader only notes.
 
     A command the reader does not know is a warning in a file that includes no other, where it
@@ -66,7 +70,9 @@ def _problems(document: Document) -> list[dict[str, Any]]:
         severity = diagnostic.severity
         if severity is Severity.INFO and diagnostic.message == UNKNOWN_COMMAND and not includes:
             severity = Severity.WARNING
-        if severity is Severity.INFO:
+        if severity is Severity.INFO and left_out and diagnostic.message == KEPT:
+            severity = Severity.INFO  # a note: listed, but not a problem
+        elif severity is Severity.INFO:
             continue
         line, column = document.line_column(diagnostic.span.start)
         found.append(
@@ -80,9 +86,13 @@ def _problems(document: Document) -> list[dict[str, Any]]:
     return found
 
 
-def check(paths: Sequence[Path], as_json: bool) -> int:
-    """Report the problems of each score. 1 if any score has an error or a warning."""
-    report = {str(path): _problems(_read(path)) for path in paths}
+def check(paths: Sequence[Path], as_json: bool, left_out: bool = False) -> int:
+    """Report the problems of each score. 1 if any score has an error or a warning.
+
+    With ``left_out`` it also lists, as notes that do not fail the check, what is kept in the
+    text without being shown or played.
+    """
+    report = {str(path): _problems(_read(path), left_out) for path in paths}
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
@@ -94,7 +104,8 @@ def check(paths: Sequence[Path], as_json: bool) -> int:
                 )
             if not problems:
                 print(f"{path}: no problems")
-    return 1 if any(report.values()) else 0
+    failed = any(p["severity"] != "info" for problems in report.values() for p in problems)
+    return 1 if failed else 0
 
 
 def convert(source: Path, output: Path | None, piece: int, as_json: bool) -> int:
@@ -356,6 +367,11 @@ def parser() -> argparse.ArgumentParser:
     commands = found.add_subparsers(dest="command", required=True)
     checking = commands.add_parser("check", help="report the problems of LilyPond scores")
     checking.add_argument("scores", nargs="+", type=Path)
+    checking.add_argument(
+        "--left-out",
+        action="store_true",
+        help="also list what the text keeps but the score does not show or play",
+    )
     converting = commands.add_parser(
         "convert", help="MusicXML, MIDI, LaTeX, a scan or a recording to LilyPond or any export"
     )
@@ -403,7 +419,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not path.is_file():
             return _fail(f"no such file: {path}", arguments.json)
     if arguments.command == "check":
-        return check(arguments.scores, arguments.json)
+        return check(arguments.scores, arguments.json, arguments.left_out)
     handled = cli_tools.run(arguments)
     if handled is not None:
         return handled

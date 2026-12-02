@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 from euterpes.core.symbols import GROUPS, KEYS, Symbol, SymbolGroup
 from euterpes.i18n import _
 from euterpes.ui import icons, theme
+from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_view import SYMBOL_MIME
 from euterpes.ui.symbol_picker import SYMBOL_SETS, SymbolPicker, TextMarkDialog
 from euterpes.ui.tempo_dialog import TempoDialog
@@ -59,9 +60,6 @@ if TYPE_CHECKING:
 ICON_PIXELS = 26
 """The size of a symbol's button icon, in pixels at 100 % scaling."""
 
-COMING_SOON = ("scribble",)
-"""Commands whose buttons show, greyed, until what they promise are written."""
-
 BAR_AND_MOVE = ("move", "bar one", "bar all")
 """The mouse tools that arm from the Mouse group: Move, and Bars on one staff or every staff."""
 
@@ -70,7 +68,12 @@ _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
 
 def symbol_pixmap(
-    music_font: str, symbol: Symbol, pixels: int, ratio: float, colour: QColor | None = None
+    music_font: str,
+    symbol: Symbol,
+    pixels: int,
+    ratio: float,
+    colour: QColor | None = None,
+    font_scale: float = 0.72,
 ) -> QPixmap:
     """A symbol drawn centred in a square, in the theme's text colour or ``colour``."""
     size = round(pixels * ratio)
@@ -95,7 +98,7 @@ def symbol_pixmap(
             italic = symbol.glyph.isascii()
             font = QFont(painter.font())
             font.setItalic(italic)
-        font.setPixelSize(round(pixels * 0.72))
+        font.setPixelSize(round(pixels * font_scale))
         painter.setFont(font)
         _centred(painter, symbol.glyph, QRectF(0, 0, pixels, pixels))
     painter.end()
@@ -298,7 +301,8 @@ class Palette(QObject):
             tools.addButton(button)
             self.tool_buttons[tool_id] = button
         self.groups: list[tuple[SymbolGroup, list[_SymbolButton]]] = [
-            (group, [self._button(symbol) for symbol in group]) for group in GROUPS
+            (group, [self._button(symbol) for symbol in group if symbol.command != "scribble"])
+            for group in GROUPS
         ]
         """Each group of symbols with its buttons."""
         self._emoji_picker: SymbolPicker | None = None
@@ -312,13 +316,20 @@ class Palette(QObject):
             self.tool_buttons[tool_id].setIconSize(QSize(36, ICON_PIXELS))  # a wider drawing
         self.bar_group = pages["write"].add_group(_("Bars"))
         """The Bars group; the window fills it, adding what can be done to a chosen bar."""
+        annotations = next(
+            (group, buttons)
+            for group, buttons in self.groups
+            if any(symbol.command == "scribble" for symbol in group)
+        )
         for group, buttons in self.groups:
-            pages[group.tab].add_group(_(group.caption)).add_rows(buttons)
+            if group is not annotations[0]:
+                pages[group.tab].add_group(_(group.caption)).add_rows(buttons)
+        self.annotation_group = pages["write"].add_group(_(annotations[0].caption))
+        self.annotation_buttons = annotations[1]
 
     def _button(self, symbol: Symbol) -> _SymbolButton:
         button = _SymbolButton(symbol)
         button.music_font = self._music_font
-        button.setEnabled(symbol.command not in COMING_SOON)
         if symbol.command.startswith("value "):
             button.setCheckable(True)
             self._values.addButton(button, int(symbol.command.split()[1]))
@@ -485,11 +496,19 @@ class Palette(QObject):
         screen = QGuiApplication.primaryScreen()
         ratio = screen.devicePixelRatio() if screen is not None else 1.0
         for button in self._buttons:
-            pixmap = symbol_pixmap(self._music_font, button.symbol, ICON_PIXELS, ratio)
-            button.setIcon(QIcon(pixmap))
+            labelled = button.symbol.command in ("text", "emoji") and (
+                button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+            )
+            pixels = icon_content_size(button).width() if labelled else ICON_PIXELS
+            pixmap = symbol_pixmap(
+                self._music_font, button.symbol, pixels, ratio, font_scale=1.0 if labelled else 0.72
+            )
+            set_spaced_icon(button, QIcon(pixmap))
         for tool_id, button in self.tool_buttons.items():
             width = 36 if tool_id in ("bar one", "bar all") else None
-            button.setIcon(icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width))
+            set_spaced_icon(
+                button, icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width)
+            )
 
     def _dialog_parent(self) -> QWidget | None:
         """The window the palette's buttons are in, to own its dialogs."""

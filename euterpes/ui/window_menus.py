@@ -11,10 +11,13 @@ from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import QMenu, QMenuBar
 
 from euterpes import APP_NAME, BUG_REPORT_URL, DOCS_URL, settings
+from euterpes.core.model import Score
 from euterpes.i18n import _
 from euterpes.paths import ensure_dir, logs_dir
+from euterpes.services.player import Player
 from euterpes.ui import title_bar
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
+from euterpes.ui.practice_panel import staff_labels
 from euterpes.ui.theme import SCORE_THEMES, THEMES
 from euterpes.ui.window_parts import Parts
 from euterpes.ui.window_ribbon import follow_history
@@ -31,11 +34,15 @@ class Playing:
         toggle: Play or pause.
         stop: Stop everything.
         restart: Begin the practice run again.
+        player: What plays, for hearing one staff alone.
+        score: The score as it is now.
     """
 
     toggle: Callable[[], None]
     stop: Callable[[], None]
     restart: Callable[[], None]
+    player: Player
+    score: Callable[[], Score]
 
 
 def open_log_folder() -> None:
@@ -198,9 +205,25 @@ class _Menus:
         self._action(menu, _("&Play or pause"), playing.toggle, "Ctrl+Space")
         self._action(menu, _("&Stop"), playing.stop, "Ctrl+.")
         self._action(menu, _("&Restart practice"), playing.restart, "Ctrl+R")
+        self._solo_menu(menu.addMenu(_("S&olo")), playing)
         menu.addSeparator()
         self._action(menu, _("Mute or unmute the &speaker"), sound.toggle_muted, "Ctrl+Shift+K")
         self._action(menu, _("Mute or unmute the &microphone"), sound.mic_clicked, "Ctrl+Shift+M")
+
+    def _solo_menu(self, menu: QMenu, playing: Playing) -> None:
+        """All parts, or one staff heard alone: listed afresh each time the menu opens."""
+
+        def fill() -> None:
+            menu.clear()
+            group = QActionGroup(menu)
+            labels = staff_labels(playing.score())
+            for staff, text in ((None, _("All parts")), *enumerate(labels)):
+                action = QAction(text.replace("&", "&&"), group, checkable=True)
+                action.setChecked(staff == playing.player.solo)
+                action.triggered.connect(lambda _c=False, s=staff: playing.player.set_solo(s))
+                menu.addAction(action)
+
+        menu.aboutToShow.connect(fill)
 
     def help(self, menu: QMenu) -> None:
         window = self._window

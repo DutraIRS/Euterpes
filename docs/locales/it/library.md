@@ -8,7 +8,7 @@ La biblioteca è una cartella in cui Euterpes tiene insieme i tuoi brani.
 
 L'installatore Windows suggerisce *Documents\Euterpes\Library*, o la cartella usata in precedenza. La versione portatile e Linux chiedono **Dove deve essere salvata?** al primo avvio. Puoi cambiarla con **Cambia posizione della biblioteca…**; **Scegli una biblioteca…** compare se non ne esiste una.
 
-Una biblioteca nuova contiene otto brani ordinati per epoca e autore:
+Una biblioteca nuova contiene dieci brani ordinati per epoca e autore (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
 - Seikilos, *L'epitaffio di Seikilos*
 - Bach, *Polonaise in fa maggiore*
@@ -18,6 +18,9 @@ Una biblioteca nuova contiene otto brani ordinati per epoca e autore:
 - Chopin, *Notturno op. 9 n. 2*
 - Debussy, *Clair de lune*
 - Rachmaninov, *Preludio op. 3 n. 2*
+- Beethoven, *Sinfonia n. 5, I. Allegro con brio*, e *Concerto per pianoforte n. 3, I. Allegro con brio*: interi primi movimenti, partiture complete rispettivamente di dodici e diciassette righi, con strumenti traspositori e un suono per ciascuno, per provare impaginazione e riproduzione di un'orchestra. Sono ricavati dai sorgenti LilyPond del Mutopia Project, che Euterpes apre così come sono scritti.
+
+In una biblioteca creata con una versione precedente vengono aggiunti una sola volta i brani distribuiti dalle versioni più recenti; un brano rimosso non viene aggiunto di nuovo.
 
 Preparazione e audio vengono generati in background.
 

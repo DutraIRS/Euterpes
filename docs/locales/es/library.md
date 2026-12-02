@@ -8,7 +8,7 @@ La biblioteca es una carpeta donde Euterpes guarda sus piezas juntas, de la mism
 
 El instalador de Windows pregunta en su página *Biblioteca*; la ubicación sugerida es *Documentos\Euterpes\Library*, o la carpeta que usaste anteriormente. Puedes elegir cualquier carpeta. Reinstalar conserva la ubicación sin añadir nada. Con el ZIP portátil y en Linux, donde no hay instalador, Euterpes pregunta la primera vez **¿Dónde debe estar la biblioteca?** Puedes cambiarla después con **Cambiar ubicación de la biblioteca…** en la página Biblioteca; **Elegir una biblioteca…** aparece cuando aún no existe ninguna.
 
-Una biblioteca nueva está llena de ocho piezas para probar, ordenadas en carpetas por época y luego por autor (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
+Una biblioteca nueva está llena de diez piezas para probar, ordenadas en carpetas por época y luego por autor (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
 - Seikilos, *El epitafio de Seikilos*, bajo *Antigüedad* (la partitura con la que abre Euterpes, con su dibujo de Seikilos)
 - Bach, *Polonesa en fa mayor*
@@ -18,6 +18,14 @@ Una biblioteca nueva está llena de ocho piezas para probar, ordenadas en carpet
 - Chopin, *Nocturno op. 9 núm. 2*
 - Debussy, *Claro de luna*
 - Rachmaninov, *Preludio op. 3 núm. 2*
+- Beethoven, *Sinfonía núm. 5, I. Allegro con brio*, y *Concierto para piano núm. 3,
+  I. Allegro con brio*: primeros movimientos completos, partituras íntegras de doce y
+  diecisiete pentagramas, con instrumentos transpositores y un sonido para cada uno, para
+  probar la disposición y la reproducción de una orquesta. Están compuestos a partir de
+  las fuentes LilyPond del Mutopia Project, que Euterpes abre tal como están escritas.
+
+Una biblioteca creada por una versión anterior recibe, una sola vez, las piezas que
+incluyen las versiones más nuevas; una pieza que elimines no se vuelve a añadir.
 
 La preparación de la biblioteca y el renderizado de audio se realizan en segundo plano, y la página muestra su progreso.
 

@@ -4,6 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,9 +51,7 @@ import androidx.compose.ui.unit.sp
 val RailPages = listOf(
     Triple(Page.WRITE, "write", R.string.page_write),
     Triple(Page.PRACTICE, "piano", R.string.page_practice),
-    Triple(Page.TUNER, "fork", R.string.page_tuner),
-    Triple(Page.METRONOME, "metronome", R.string.page_metronome),
-    Triple(Page.COMPOSITION, "composition", R.string.page_composition),
+    Triple(Page.TOOLS, "tools", R.string.page_tools),
     Triple(Page.LIBRARY, "library", R.string.page_library),
 )
 
@@ -60,14 +62,23 @@ val RailPages = listOf(
  */
 @Composable
 fun App(state: AppState) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // The adventure learns of every touch, and takes none.
+    val watched = Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            state.quest.touched(awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().then(watched)) {
         val compact = maxWidth < COMPACT_WIDTH || maxHeight < COMPACT_HEIGHT
         SideEffect { state.useCompact(compact) }
         CompositionLocalProvider(LocalCompact provides compact) {
             if (compact) PhoneApp(state) else TabletApp(state)
+            QuestLayer(state)
         }
     }
     AskDialog(state)
+    AnnotationTextDialog(state)
+    LibraryDialogs(state)
 }
 
 /** The page chosen in the rail, or why there is none yet. */
@@ -78,13 +89,20 @@ fun CurrentPage(state: AppState) {
         !state.ready -> Message(stringResource(R.string.starting))
         else -> when (state.page) {
             Page.WRITE -> WritePage(state)
-            Page.PRACTICE -> LaterPage(R.string.page_practice, R.string.practice_later)
-            Page.TUNER -> TunerPage(state)
-            Page.METRONOME -> MetronomePage(state)
-            Page.COMPOSITION -> LaterPage(R.string.page_composition, R.string.composition_later)
+            Page.PRACTICE -> PracticePage(state)
+            Page.TOOLS -> ToolsPage(state)
             Page.LIBRARY -> LibraryPage(state)
             Page.OPTIONS -> OptionsPage(state)
         }
+    }
+}
+
+/** Open an address a score links to (words with an address, as on the desktop) in the browser. */
+fun openLink(context: android.content.Context, url: String) {
+    if (!url.startsWith("https://") && !url.startsWith("http://")) return
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
     }
 }
 
@@ -123,16 +141,6 @@ private fun Message(text: String) {
     }
 }
 
-/** A page whose features come to Android later: its title and what it will do. */
-@Composable
-fun LaterPage(title: Int, text: Int) {
-    Column(Modifier.fillMaxSize().pagePadding()) {
-        PageTitle(stringResource(title))
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(text), color = colours.textSecondary, fontSize = 15.sp)
-    }
-}
-
 /** The rail of pages at the left, Donate and Options at its foot. */
 @Composable
 private fun NavRail(state: AppState) {
@@ -148,7 +156,10 @@ private fun NavRail(state: AppState) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for ((page, icon, label) in RailPages) {
-            RailButton(icon, stringResource(label), state.page == page) { state.page = page }
+            RailButton(
+                icon, stringResource(label), state.page == page,
+                Modifier.questTarget(state, "nav_" + page.name.lowercase()),
+            ) { state.page = page }
         }
         Spacer(Modifier.weight(1f))
         RailButton("heart", stringResource(R.string.donate), false, tint = palette.heart) {
@@ -165,12 +176,13 @@ private fun RailButton(
     icon: String,
     label: String,
     selected: Boolean,
+    modifier: Modifier = Modifier,
     tint: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
 ) {
     val palette = colours
     Column(
-        Modifier
+        modifier
             .width(84.dp)
             .height(62.dp)
             .clip(RoundedCornerShape(6.dp))
@@ -209,32 +221,36 @@ private fun TransportBar(state: AppState) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         ToolButton(
-            if (state.playing) "pause" else "play",
+            if (state.playing || state.practice.running) "pause" else "play",
             stringResource(R.string.play_pause),
             state::playPause,
+            Modifier.questTarget(state, "play"),
             enabled = state.ready && state.sheets != null,
             tint = palette.success,
         )
-        ToolButton("stop", stringResource(R.string.stop), state::stop, enabled = state.ready)
+        ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
         ToolButton("loop", stringResource(R.string.loop), {}, enabled = false)
         Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
-        Stepper(
-            "${state.tempoPercent} %",
-            { state.changeTempo(state.tempoPercent - 10) },
-            { state.changeTempo(state.tempoPercent + 10) },
-            stringResource(R.string.slower),
-            stringResource(R.string.faster),
-        )
+        Box(Modifier.questTarget(state, "tempo")) {
+            Stepper(
+                "${state.tempoPercent} %",
+                { state.changeTempo(state.tempoPercent - 10) },
+                { state.changeTempo(state.tempoPercent + 10) },
+                stringResource(R.string.slower),
+                stringResource(R.string.faster),
+            )
+        }
         Spacer(Modifier.width(6.dp))
         ToolButton(
             "metronome",
             stringResource(R.string.metronome),
             { state.setMetronome(!state.metronomeOn) },
+            Modifier.questTarget(state, "metronome"),
             label = stringResource(R.string.metronome),
             checked = state.metronomeOn,
             drawn = { tint -> MetronomeIcon(state, tint) }, // its stick swings while it ticks
         )
-        CheckRow(stringResource(R.string.constant_speed), false, {}, enabled = false)
+        CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (state.message.isNotEmpty()) {
                 Text(
@@ -270,8 +286,11 @@ fun MicButton(state: AppState) {
 /** "Bar 3 · 0:07.5": the bar the cursor is in and the time played. */
 @Composable
 fun where(state: AppState): String {
-    val bar = state.sheets?.cursorAt(state.writtenSeconds)?.bar ?: 1
-    val total = state.seconds
+    // While practicing, where the run is.
+    val practicing = state.practice.shown
+    val run = if (practicing) state.practice.position.coerceAtLeast(0f) else null
+    val bar = state.sheets?.cursorAt(run ?: state.writtenSeconds)?.bar ?: 1
+    val total = run ?: state.seconds
     val minutes = (total / 60).toInt()
     return stringResource(R.string.where, bar.toString(), minutes, total - minutes * 60)
 }

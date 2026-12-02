@@ -18,8 +18,12 @@ from pathlib import Path
 
 import numpy as np
 
-CACHE_SAMPLES = 96
-"""How many decoded samples are kept in memory at once."""
+CACHE_BYTES = 64 * 1024 * 1024
+"""How many bytes of decoded samples are kept in memory at once. A count of samples would let
+a font of long piano samples grow without a bound; a size does not."""
+
+PAD = 4
+"""Zeros after a region's samples, for the interpolation to read past its end."""
 
 # Generator numbers.
 _START_OFFSET, _END_OFFSET, _LOOP_START_OFFSET, _LOOP_END_OFFSET = 0, 1, 2, 3
@@ -163,7 +167,8 @@ class SoundFont:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self._cache: OrderedDict[int, np.ndarray] = OrderedDict()
+        self._cache: OrderedDict[tuple[int, int, int], np.ndarray] = OrderedDict()
+        self._cache_bytes = 0
         try:
             self._open()
         except (struct.error, IndexError, KeyError) as error:
@@ -353,30 +358,38 @@ class SoundFont:
         return max(self._sample_headers[region.sample].rate, 1)
 
     def samples(self, region: Region) -> np.ndarray:
-        """The region's samples as float32 within -1 to 1, read from disk on first use.
+        """The region's samples as float32 within -1 to 1, followed by ``PAD`` zeros.
+
+        Read from disk on first use and then shared by every note that plays the region, so a
+        note copies nothing. The array must not be changed.
 
         Raises:
             SoundfontError: If the sample data cannot be read.
         """
-        key = region.sample
+        key = (region.sample, region.start, region.length)
         if key not in self._cache:
-            header = self._sample_headers[key]
+            header = self._sample_headers[region.sample]
             try:
                 raw = np.fromfile(
                     self.path,
                     dtype="<i2",
-                    count=header.end - header.start,
-                    offset=self._sample_at + 2 * header.start,
+                    count=region.length,
+                    offset=self._sample_at + 2 * (header.start + region.start),
                 )
             except OSError as error:
                 raise SoundfontError(f"{self.path.name} cannot be read: {error}") from error
-            if len(raw) != header.end - header.start:
+            if len(raw) != region.length:
                 raise SoundfontError(f"{self.path.name} ends before its sample data does")
-            self._cache[key] = raw.astype(np.float32) / 32768.0
-            while len(self._cache) > CACHE_SAMPLES:
-                self._cache.popitem(last=False)
+            wave = np.zeros(region.length + PAD, dtype=np.float32)
+            wave[: region.length] = raw
+            wave[: region.length] *= 1.0 / 32768.0
+            self._cache[key] = wave
+            self._cache_bytes += wave.nbytes
+            while self._cache_bytes > CACHE_BYTES and len(self._cache) > 1:
+                _, dropped = self._cache.popitem(last=False)
+                self._cache_bytes -= dropped.nbytes
         self._cache.move_to_end(key)
-        return self._cache[key][region.start : region.start + region.length]
+        return self._cache[key]
 
 
 _ADDITIVE = frozenset(

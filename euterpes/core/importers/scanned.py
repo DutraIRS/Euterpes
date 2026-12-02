@@ -4,9 +4,13 @@ An engine reads the music's symbols, not always the page. Two things it leaves o
 can be put right from the words a PDF holds as text:
 
 - the titles at the head of the page: title, subtitle, composer and catalogue number;
-- a dashed line after ``cresc.`` or ``dim.``, whose dashes are read as tenuto marks.
+- a dashed line after ``cresc.`` or ``dim.``, whose dashes are read as tenuto marks;
+- staccato dots, which an engine also finds in the ends of slurs and in other specks: one stands
+  alone only rarely on a page, so a staccato with none beside it is dropped;
+- a fermata under the note, which an engine reads as a caesura.
 
-It also calls a part it cannot name "Voice", which no one wrote.
+It also calls a part it cannot name "Voice", which no one wrote, and misses the small 8 under a
+guitar's treble clef.
 """
 
 from __future__ import annotations
@@ -15,7 +19,10 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from euterpes.core.model import Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import Clef, Event, EventKind, Score, Staff, Voice
+
+GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
+"""What a part for guitar is called on a page."""
 
 UNNAMED = frozenset({"Voice"})
 """The names an engine gives a part it knows nothing about."""
@@ -149,8 +156,30 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
-    staves = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
+    staves = _joined_names(tuple(_tidy_staff(staff, kinds) for staff in score.staves))
     return replace(score, header=tuple(header.items()), staves=staves)
+
+
+_CONJUNCTION = re.compile(r"^(e|and|et|und|y|ed)\s+(\S.*)$", re.IGNORECASE)
+"""A name that goes on from the one above: ``e Tuba`` after ``3 Tromboni``."""
+
+
+def _joined_names(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
+    """Staves whose printed name goes on from the staff above share it: ``3 Tromboni e Tuba``.
+
+    The words printed on two lines are read as two names. The first staff takes them both and
+    the second goes unnamed, as a staff sharing its name is.
+    """
+    joined = list(staves)
+    for index in range(1, len(joined)):
+        found = _CONJUNCTION.match(joined[index].instrument)
+        above = joined[index - 1].instrument
+        if found is not None and above:
+            joined[index - 1] = replace(
+                joined[index - 1], instrument=f"{above.rstrip('. ')} {found[1].lower()} {found[2]}"
+            )
+            joined[index] = replace(joined[index], instrument="")
+    return tuple(joined)
 
 
 def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
@@ -158,9 +187,65 @@ def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
     if kinds:  # the page has dashed lines: tenuto marks in a row are their dashes
         only = kinds[0] if len(kinds) == 1 else ""
         voices = tuple(_without_dashes(voice, only) for voice in voices)
+    voices = tuple(_without_stray_marks(voice) for voice in voices)
     name = "" if staff.instrument in UNNAMED else staff.instrument
     name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures
-    return replace(staff, instrument=name, voices=voices)
+    staff = replace(staff, instrument=name, voices=voices)
+    return _an_octave_down(staff) if _is_guitar(staff) else staff
+
+
+def _without_stray_marks(voice: Voice) -> Voice:
+    """A voice whose lone staccato dots are gone and whose caesuras are the fermatas they are.
+
+    Staccato comes in runs: of the dots an engine read from the Mutopia test pages, most of those
+    standing alone were the ends of slurs. The few real ones that stand alone are lost with them.
+    """
+    events = list(voice.events)
+    notes = [index for index, event in enumerate(events) if event.kind is EventKind.NOTE]
+    dotted = ["staccato" in events[index].articulations for index in notes]
+    for place, index in enumerate(notes):
+        event = events[index]
+        marks = list(event.articulations)
+        if dotted[place]:
+            beside = (place > 0 and dotted[place - 1]) or (
+                place + 1 < len(notes) and dotted[place + 1]
+            )
+            if not beside:
+                marks.remove("staccato")
+        marks = ["fermata" if mark == "caesura" else mark for mark in marks]
+        if tuple(marks) != event.articulations:
+            events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
+    for index, event in enumerate(events):
+        if event.kind is not EventKind.NOTE and "caesura" in event.articulations:
+            marks = ("fermata" if mark == "caesura" else mark for mark in event.articulations)
+            events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
+    return replace(voice, events=tuple(events))
+
+
+def _is_guitar(staff: Staff) -> bool:
+    """Whether a staff named for a guitar stands in a treble clef throughout."""
+    named = any(word in staff.instrument.lower() for word in GUITARS)
+    return named and all(change.clef is Clef.TREBLE for change in staff.clefs)
+
+
+def _an_octave_down(staff: Staff) -> Staff:
+    """The staff under a treble clef with a small 8: the same places, an octave lower.
+
+    Guitar music is written an octave above its sound, and engines miss the 8 that says so.
+    """
+
+    def lowered(event: Event) -> Event:
+        notes = tuple(
+            replace(note, pitch=replace(note.pitch, octave=note.pitch.octave - 1))
+            for note in event.notes
+        )
+        return replace(event, notes=notes)
+
+    voices = tuple(
+        replace(voice, events=tuple(map(lowered, voice.events))) for voice in staff.voices
+    )
+    clefs = tuple(replace(change, clef=Clef.TREBLE_8VB) for change in staff.clefs)
+    return replace(staff, voices=voices, clefs=clefs)
 
 
 def _without_dashes(voice: Voice, kind: str) -> Voice:

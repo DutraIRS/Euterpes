@@ -65,6 +65,8 @@ class LibraryController(QObject):
             with contextlib.suppress(OSError):  # left as it was, shown as it is
                 library_seed.tidy_seed(library)  # an older version's <Era>/<piece> layout
         self.page.set_library(library)
+        if library is not None:
+            self._top_up(library)
         if (
             library is not None
             and settings.get(settings.LIBRARY_AUDIO) < library_seed.AUDIO_VERSION
@@ -74,6 +76,17 @@ class LibraryController(QObject):
                 lambda: library_seed.render_audio(library),
                 lambda _result: settings.put(settings.LIBRARY_AUDIO, library_seed.AUDIO_VERSION),
             )
+
+    def _top_up(self, library: Library) -> None:
+        """Add the pieces a newer version ships that this library was never offered."""
+        offered = settings.get_list(settings.LIBRARY_OFFERED)
+        if all(slug in offered for slug in library_seed.seed_slugs()):
+            return
+        self._work(
+            _("Adding the pieces Euterpes comes with…"),
+            lambda: library_seed.seed_default_library(library, offered),
+            lambda _result: settings.put(settings.LIBRARY_OFFERED, library_seed.seed_slugs()),
+        )
 
     def offer_setup(self) -> None:
         """Ask where the library lives, the first time only."""
@@ -105,7 +118,10 @@ class LibraryController(QObject):
         self._work(
             _("Adding the pieces Euterpes comes with…"),
             lambda: library_seed.seed_default_library(library),
-            lambda _result: self.message.emit(_("The library is ready")),
+            lambda _result: (
+                settings.put(settings.LIBRARY_OFFERED, library_seed.seed_slugs()),
+                self.message.emit(_("The library is ready")),
+            ),
         )
 
     def add(self, text: str, suggested_name: str, pictures: Sequence[Path] = ()) -> None:

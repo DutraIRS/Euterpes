@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
     QHBoxLayout,
+    QInputDialog,
     QMainWindow,
     QMessageBox,
     QScrollArea,
@@ -46,6 +47,7 @@ from euterpes.ui.file_controller import Files, FileScreen, Writers
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.replay import ReplayWindow
+from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_display import ScoreDisplay
 from euterpes.ui.side_pane import Panel, PianoFold, SidePane
 from euterpes.ui.single_instance import valid_token
@@ -216,9 +218,17 @@ class MainWindow(QMainWindow):
         self.staves = StaffActions(self, host, parts, self.files, staff_screen)
         self.dialogs = Dialogs(self, host, outside, parts, music_font, self._output_latency)
         self.tutorial = Tutorial(self)
-        playing = Playing(self._player_toggle, self._player_stop, self._restart_practice)
+        playing = Playing(
+            self._player_toggle,
+            self._player_stop,
+            self._restart_practice,
+            self._player,
+            lambda: self._document.score,
+        )
         build_menus(self, parts, playing)
         self._connect()
+        self._view.annotations_changed.connect(self._annotations_changed)
+        self._view.annotation_text_requested.connect(self._annotation_text_requested)
         self._restore_options()
 
     # Building ---------------------------------------------------------------------------------
@@ -428,7 +438,12 @@ class MainWindow(QMainWindow):
         self._nav.refresh_icons()
         self._bar.refresh_icons()
         for button, glyph in self.ribbon.buttons:
-            button.setIcon(icons.icon(glyph))
+            if glyph == "latex":
+                set_spaced_icon(
+                    button, icons.icon(glyph, size=18, width=icon_content_size(button).width())
+                )
+            else:
+                set_spaced_icon(button, icons.icon(glyph))
         self._editor.refresh_colours()
         self._palette.refresh_icons()
         self.tutorial.card.restyle()  # its own stylesheet holds the old theme's colours
@@ -524,6 +539,7 @@ class MainWindow(QMainWindow):
         timeline = self._player.timeline
         assert timeline is not None
         self._view.set_score(self._document.score, timeline.written_seconds)
+        self._view.set_annotations(self._session.annotations)
         self._practice.set_score(self._document.score)
         self._parts.loop.set_score(self._document.score)
         self._instruments.set_score(self._document.score)
@@ -538,6 +554,45 @@ class MainWindow(QMainWindow):
     def flash(self, text: str) -> None:
         """Show a short message in the bottom bar."""
         self._bar.flash(text)
+
+    def _annotations_changed(self, annotations: list) -> None:
+        """Keep the session's persistent annotation list in step with the score view."""
+        self._session.annotations = annotations
+        self.files.update_title()
+
+    def _annotation_text_requested(self, request: object) -> None:
+        """Ask for the words of a text annotation at the requested score position."""
+        point, pane, kind, *editing = request
+        initial = editing[1] if editing else ""
+        title = _("LaTeX annotation") if kind == "latex" else _("Text annotation")
+        while True:
+            text, accepted = QInputDialog.getMultiLineText(self, title, _("Text:"), initial)
+            image = ""
+            if not accepted or not text.strip() or kind != "latex":
+                break
+            from euterpes.ui.annotation_latex import render_latex
+
+            try:
+                image = render_latex(text)
+                break
+            except ValueError as error:
+                QMessageBox.warning(self, title, str(error))
+                initial = text
+        if accepted and text.strip():
+            if editing:
+                self._view.edit_text_annotation(editing[0], text, image)
+            else:
+                self._view.add_text_annotation(point, text, pane, kind, image)
+        elif accepted and editing:
+            self._view.edit_text_annotation(editing[0], "")
+
+    def arm_annotation(self, mode: str) -> None:
+        """Arm an annotation tool, replacing the currently armed staff tool."""
+        if self._staff_editor.locked:
+            self.flash(_("Stop practicing to change the score"))
+            return
+        self._staff_editor.command("disarm")
+        self._view.set_annotation_mode(None if self._view._annotation_mode == mode else mode)
 
     # Text and score together ----------------------------------------------------------------------
 
@@ -593,6 +648,8 @@ class MainWindow(QMainWindow):
 
     def _on_armed_changed(self, armed: str | None) -> None:
         """Show the armed tool pressed in, and the state of the mouse tools (ADR 9 §3)."""
+        if armed is not None:
+            self._view.set_annotation_mode(None)
         self._show_tool_state()
         for command in ("lyrics", "chord"):
             button = self.tool_button(command)
@@ -636,6 +693,7 @@ class MainWindow(QMainWindow):
         """A practice run started or ended: no editing during it, and its end stops the clicks."""
         self._staff_editor.locked = running
         if running:
+            self._view.set_annotation_mode(None)
             self._run_began = True
         elif self._run_began:
             self._run_began = False

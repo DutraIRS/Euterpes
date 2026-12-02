@@ -40,7 +40,9 @@ Clique em uma para vê-la selecionada na partitura, enquanto a janela permanece 
 próxima. **Usar nesta pauta** atribui o instrumento à pauta. A janela também pode adicionar,
 nomear, ordenar e remover pautas, além de extrair uma parte.
 
-As extensões são escritas, da nota prática mais grave à mais aguda.
+As extensões são escritas, da nota prática mais grave à mais aguda. Numa pauta que tenha
+instrumento, as notas fora de sua extensão são desenhadas em vermelho na tela; exportações e
+impressões permanecem iguais.
 
 ## Extrair uma parte
 

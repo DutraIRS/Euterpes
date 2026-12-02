@@ -1,15 +1,16 @@
-"""The Bar tools: choosing whole bars on the staff, and inserting, copying and moving them."""
+"""The Bar tools: choosing whole bars on the staff, and inserting, copying and moving them.
+
+Shared by the desktop's staff editor and the Android app's (ADR 9 §6, ADR 11), with the ⊕ signs
+that show on the bar lines while a Bar tool is armed.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
-
-from euterpes.core.engraving import Place
+from euterpes.core.engraving import Layout, Place
 from euterpes.core.lilypond import Document
 from euterpes.core.lilypond.bar_edits import (
     clear_bars,
@@ -19,7 +20,20 @@ from euterpes.core.lilypond.bar_edits import (
     move_bars,
 )
 from euterpes.core.lilypond.editing import TextEdit
-from euterpes.i18n import _
+from euterpes.core.model import Bar
+from euterpes.core.text import N_
+
+CLICK_A_BAR = N_("Click inside a bar to select it")
+ONE_BAR = N_("Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move")
+SOME_BARS = N_("Bars {first} to {last}: Ctrl+D copies, Del removes, Alt+arrows move")
+NO_BAR = N_("Click a bar with a Bar tool first, or select a note in it")
+
+RADIUS = 0.8
+"""The radius of a ⊕, in staff spaces."""
+ABOVE = 2.0
+"""How far above a staff's top line the middle of its ⊕ stands, in staff spaces."""
+REACH = 0.3
+"""How far outside its circle a click still finds a ⊕, in staff spaces."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +47,7 @@ class BarHost:
         choose: Selects these events.
         apply: Makes an edit and reads the score again; None when it was refused.
         edited: Says an edit was made.
+        translate: Puts a message in the player's language, or the interface's own words.
     """
 
     document: Callable[[], Document]
@@ -41,6 +56,7 @@ class BarHost:
     choose: Callable[[list[int]], None]
     apply: Callable[..., TextEdit | None]
     edited: Callable[[], None]
+    translate: Callable[[str], str] = str
 
 
 class BarTools:
@@ -85,14 +101,13 @@ class BarTools:
         if index is not None:
             self.pick(index, self._staff_index_of(event_id) if this_staff else None, reach)
 
-    def select_at(self, place: Place, this_staff: bool) -> None:
+    def select_at(self, place: Place, this_staff: bool, reach: bool = False) -> None:
         """An armed Bar tool clicked a bar's empty space: the bar is selected, tinted."""
         index = self._bar_at(place.position)
         if index is None:
-            self._host.flash(_("Click inside a bar to select it"))
+            self._host.flash(self._host.translate(CLICK_A_BAR))
             return
-        shift = QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier
-        self.pick(index, place.staff if this_staff else None, bool(shift))
+        self.pick(index, place.staff if this_staff else None, reach)
 
     def _staff(self) -> int | None:
         """The one staff a bar selection is scoped to; None for every staff."""
@@ -127,11 +142,11 @@ class BarTools:
         self.scope = -1 if staff is None else staff
         self._range = (first, last)
         if first == last:
-            words = _(
-                "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move"
-            ).format(number=score.bars[first].number, count=len(score.bars))
+            words = self._host.translate(ONE_BAR).format(
+                number=score.bars[first].number, count=len(score.bars)
+            )
         else:
-            words = _("Bars {first} to {last}: Ctrl+D copies, Del removes, Alt+arrows move").format(
+            words = self._host.translate(SOME_BARS).format(
                 first=score.bars[first].number, last=score.bars[last].number
             )
         self._host.flash(words)
@@ -165,7 +180,7 @@ class BarTools:
             self._edit((count, count), scope, insert_bar, count, scope)
             return
         if bars is None:
-            self._host.flash(_("Click a bar with a Bar tool first, or select a note in it"))
+            self._host.flash(self._host.translate(NO_BAR))
             return
         if action in _ON_CHOSEN_BARS:
             _ON_CHOSEN_BARS[action](self, *bars, scope)
@@ -237,3 +252,50 @@ _ON_CHOSEN_BARS: dict[str, Callable[[BarTools, int, int, int | None], None]] = {
     "right": lambda bars, first, _last, _scope: bars.move_to(first + 1),
 }
 """What each action does to the chosen bars: first, last, and the staff or None."""
+
+
+# The ⊕ signs ------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class Handle:
+    """One ⊕: where it is, the bar a click writes a new one before, and on which staff.
+
+    Attributes:
+        system: The line of music it stands on.
+        x: Its middle, in the layout's staff spaces.
+        y: Its middle.
+        index: The bar the new one goes before; the number of bars for the one at the end.
+        staff: The only staff that gets the bar, or None for every staff.
+    """
+
+    system: int
+    x: float
+    y: float
+    index: int
+    staff: int | None
+
+
+def handles(layout: Layout, bars: Sequence[Bar], per_staff: bool) -> list[Handle]:
+    """The ⊕ signs of a layout: above each bar line, once, or once for each staff."""
+    found = []
+    for index, system_index, x in layout.barlines([bar.start for bar in bars]):
+        system = layout.systems[system_index]
+        if per_staff:
+            numbers = system.staff_numbers or tuple(range(len(system.staff_tops)))
+            found.extend(
+                Handle(system_index, x, top - ABOVE, index, number)
+                for top, number in zip(system.staff_tops, numbers, strict=True)
+            )
+        else:
+            found.append(Handle(system_index, x, system.staff_tops[0] - ABOVE, index, None))
+    return found
+
+
+def handle_at(
+    shown: Iterable[Handle], x: float, y: float, within: float = RADIUS + REACH
+) -> Handle | None:
+    """The ⊕ nearest a point of the layout and within so far of it, or None."""
+    near = [(h, (h.x - x) ** 2 + (h.y - y) ** 2) for h in shown]
+    near = [item for item in near if item[1] <= within**2]
+    return min(near, key=lambda item: item[1])[0] if near else None

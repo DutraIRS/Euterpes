@@ -18,3 +18,19 @@ def test_other_staves_keep_their_names_or_say_their_number_and_clef():
       \new Staff { \clef bass c1 }
     >>"""
     assert staff_labels(parse(text).score) == ["Flute", "Staff 2 (bass clef)"]
+
+
+def test_a_staff_is_offered_under_its_instrument_not_its_number():
+    """Twelve staves of a symphony read "Flute", "Horn in F", not "Staff 4 (bass clef)"."""
+    text = r"""<<
+      \new Staff \with { instrumentName = "Flute" } { c''1 }
+      \new Staff \with { instrumentName = "Horn in F" } { c'1 }
+      \new Staff \with { instrumentName = "Horn in F" } { c'1 }
+      \new Staff { \clef bass c1 }
+    >>"""
+    assert staff_labels(parse(text).score) == [
+        "Flute",
+        "Horn in F 2",
+        "Horn in F 3",
+        "Staff 4 (bass clef)",
+    ]

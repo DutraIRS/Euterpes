@@ -50,12 +50,6 @@ val COMPACT_WIDTH = 600.dp
 val COMPACT_HEIGHT = 480.dp
 
 /**
- * The pages along a phone's bottom bar. The Tuner and the Metronome open from the bar of
- * controls above it instead, where the metronome's tempo already is.
- */
-private val PhonePages = RailPages.filter { it.first != Page.TUNER && it.first != Page.METRONOME }
-
-/**
  * A phone's window, portrait first: a slim top bar (the page, its few tools, and a menu for the
  * rest), the page, a bar of playback controls, and the pages along the bottom. The top bar and the
  * bottom bar take the sidebar's colour, as the desktop's title row and rail frame its page.
@@ -63,6 +57,8 @@ private val PhonePages = RailPages.filter { it.first != Page.TUNER && it.first !
 @Composable
 fun PhoneApp(state: AppState) {
     val palette = colours
+    // While words are typed on the score, the bars make room for it above the keyboard.
+    val typing = state.page == Page.WRITE && state.entry != null
     Column(
         Modifier
             .fillMaxSize()
@@ -76,9 +72,9 @@ fun PhoneApp(state: AppState) {
                 // Over the page, so nothing under it moves while it shows.
                 if (state.message.isNotEmpty()) Note(state.message, Modifier.align(Alignment.TopCenter))
             }
-            PhoneTransport(state)
+            if (!typing) PhoneTransport(state)
         }
-        BottomBar(state)
+        if (!typing) BottomBar(state)
     }
 }
 
@@ -92,7 +88,9 @@ private fun TopBar(state: AppState) {
         Modifier.fillMaxWidth().height(52.dp).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        if (state.page == Page.TOOLS && state.ready) {
+            ToolsTitle(state, Modifier.weight(1f).padding(end = 12.dp))
+        } else Text(
             // As the desktop's window title: a star while the score has unsaved changes.
             if (writing) {
                 (if (state.dirty) "*" else "") + state.title.ifEmpty { stringResource(R.string.untitled) }
@@ -107,10 +105,16 @@ private fun TopBar(state: AppState) {
             overflow = TextOverflow.Ellipsis,
         )
         if (writing) {
-            ToolButton("write", stringResource(R.string.edit), state::toggleEditing, checked = state.editing)
+            ToolButton(
+                "write", stringResource(R.string.edit), state::toggleEditing,
+                Modifier.questTarget(state, "edit"), checked = state.editing,
+            )
             ToolButton("undo", stringResource(R.string.undo), state::undo, enabled = state.canUndo)
             ToolButton("redo", stringResource(R.string.redo), state::redo, enabled = state.canRedo)
-            ToolButton("panel", stringResource(R.string.text), state::toggleText, checked = state.textView)
+            ToolButton(
+                "panel", stringResource(R.string.text), state::toggleText,
+                Modifier.questTarget(state, "text_button"), checked = state.textView,
+            )
             FileMenu(state)
         }
     }
@@ -135,7 +139,7 @@ private fun FileMenu(state: AppState) {
     var open by remember { mutableStateOf(false) }
     var exports by remember { mutableStateOf(false) }
     Box {
-        ToolButton("more", stringResource(R.string.more), { open = true })
+        ToolButton("more", stringResource(R.string.more), { open = true }, Modifier.questTarget(state, "more"))
         DropdownMenu(
             open,
             onDismissRequest = {
@@ -163,7 +167,10 @@ private fun FileMenu(state: AppState) {
                 open = false
                 state.saveScore()
             }
-            MenuLine("import", R.string.import_score, enabled = false) {}
+            MenuLine("import", R.string.import_score) {
+                open = false
+                state.importScore()
+            }
             MenuLine("export", R.string.export) { exports = true }
         }
     }
@@ -226,13 +233,14 @@ private fun PhoneTransport(state: AppState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ToolButton(
-            if (state.playing) "pause" else "play",
+            if (state.playing || state.practice.running) "pause" else "play",
             stringResource(R.string.play_pause),
             state::playPause,
+            Modifier.questTarget(state, "play"),
             enabled = state.ready && state.sheets != null,
             tint = palette.success,
         )
-        ToolButton("stop", stringResource(R.string.stop), state::stop, enabled = state.ready)
+        ToolButton("stop", stringResource(R.string.stop), { state.practice.stop(); state.stop() }, enabled = state.ready)
         Text(
             where(state),
             Modifier.weight(1f).padding(start = 4.dp),
@@ -244,16 +252,18 @@ private fun PhoneTransport(state: AppState) {
         ToolButton(
             "fork",
             stringResource(R.string.page_tuner),
-            { state.page = Page.TUNER },
-            checked = state.page == Page.TUNER,
+            { state.openTool(Tool.TUNER) },
+            Modifier.questTarget(state, "fork"),
+            checked = state.page == Page.TOOLS && state.tool == Tool.TUNER,
         )
         // The metronome's page and its tempo sit side by side; both lit, they join as one piece.
-        val both = state.page == Page.METRONOME && state.metronomeOn
+        val metronomeShown = state.page == Page.TOOLS && state.tool == Tool.METRONOME
+        val both = metronomeShown && state.metronomeOn
         ToolButton(
             "metronome",
             stringResource(R.string.page_metronome),
-            { state.page = Page.METRONOME },
-            checked = state.page == Page.METRONOME,
+            { state.openTool(Tool.METRONOME) },
+            checked = metronomeShown,
             drawn = { tint -> MetronomeIcon(state, tint) }, // its rod swings while it ticks
             shape = if (both) RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp) else RoundedCornerShape(4.dp),
         )
@@ -262,6 +272,7 @@ private fun PhoneTransport(state: AppState) {
             // The same box as the bar's buttons, so their highlights match.
             Box(
                 Modifier
+                    .questTarget(state, "tempo")
                     .clip(if (both) RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp) else RoundedCornerShape(4.dp))
                     .background(if (state.metronomeOn) palette.accentSubtle else Color.Transparent)
                     .clickable { open = true }
@@ -285,7 +296,7 @@ private fun PhoneTransport(state: AppState) {
                         )
                     }
                     CheckRow(stringResource(R.string.metronome), state.metronomeOn, state::setMetronome)
-                    CheckRow(stringResource(R.string.constant_speed), false, {}, enabled = false)
+                    CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
                 }
             }
         }
@@ -308,8 +319,9 @@ private fun BottomBar(state: AppState) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        for ((page, icon, label) in PhonePages) {
-            BottomItem(icon, stringResource(label), state.page == page, Modifier.weight(1f)) { state.page = page }
+        for ((page, icon, label) in RailPages) {
+            val place = Modifier.weight(1f).questTarget(state, "nav_" + page.name.lowercase())
+            BottomItem(icon, stringResource(label), state.page == page, place) { state.page = page }
         }
         BottomItem("menu", stringResource(R.string.options), state.page == Page.OPTIONS, Modifier.weight(1f)) {
             state.page = Page.OPTIONS

@@ -32,6 +32,28 @@ SLIDE_LINE = 0.16
 """The thickness of a glissando's line."""
 
 
+def _one_sign_per_staff(runs: list[list[Placed]]) -> list[list[Placed]]:
+    """Octave-sign runs with those of one staff and shift that overlap made into one.
+
+    An octave sign belongs to its staff, so every voice in it carries it; one bracket is drawn, as
+    LilyPond does, and not one for each voice.
+    """
+    merged: list[list[Placed]] = []
+    for run in sorted(runs, key=lambda r: (r[0].staff.number, r[0].event.ottava, r[0].event.onset)):
+        last = merged[-1] if merged else None
+        if (
+            last is not None
+            and last[0].staff.number == run[0].staff.number
+            and last[0].event.ottava == run[0].event.ottava
+            and run[0].event.onset <= max(member.event.onset for member in last)
+        ):
+            last.extend(run)
+            last.sort(key=lambda member: member.event.onset)
+        else:
+            merged.append(run)
+    return merged
+
+
 class SpanDrawer:
     """Draws the spans of one line of music, after its notes and their marks."""
 
@@ -94,7 +116,7 @@ class SpanDrawer:
         Positions further from the staff are tried first; there is not always a clear one
         between two staves, and then the one crossing the fewest things is taken.
         """
-        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, 3, 4, 5, 6, 7, 8)]
+        heights = [middle + step * 0.5 for step in (0, 1, 2, -1, -2, 3, -3, 4, -4, 5, -5, 6, 7, 8)]
         found: list[tuple[int, float]] = []
         for y in heights:
             hits = self._canvas.ink_hits(left, right, y - half - 0.15, y + half + 0.15)
@@ -126,7 +148,7 @@ class SpanDrawer:
                     run = open_runs[key] = []
                     runs.append(run)
                 run.append(item)
-        for run in runs:
+        for run in _one_sign_per_staff(runs):
             self._ottava_sign(run)
 
     def _ottava_sign(self, run: list[Placed]) -> None:
@@ -210,6 +232,42 @@ class SpanDrawer:
             rise = -TRILL_DEPTH if up else TRILL_DEPTH
             canvas.add(Line(x, y - 0.5, x + TRILL_WAVE, y - 0.5 + rise, THIN_LINE, first.event.id))
             x, up = x + TRILL_WAVE, not up
+
+    # Lines of words ---------------------------------------------------------------------------
+
+    def text_spans(self) -> None:
+        r"""Draw each line of words (``poco ritard. - - - -``): its words, then a dashed line."""
+        placed = self._canvas.placed()
+        for number, item in enumerate(placed):
+            begun = [mark for mark in item.event.text_span if mark.startswith("start")]
+            if not begun:
+                continue
+            words = begun[0].partition(":")[2]
+            end = next(
+                (
+                    other
+                    for other in placed[number + 1 :]
+                    if other.voice is item.voice and "stop" in other.event.text_span
+                ),
+                None,
+            )
+            self._words_line(item, end, words)
+
+    def _words_line(self, first: Placed, last: Placed | None, words: str) -> None:
+        canvas = self._canvas
+        plan = canvas.plan
+        top = canvas.top(first.staff)
+        heads = [y_of(position, top) for position in positions(first.event, first.staff)]
+        y = min([top, *heads]) - OTTAVA_CLEAR
+        left = plan.centres.get(first.event.onset, plan.prefix) - 0.6
+        reach = plan.centres.get(last.event.onset, plan.right) if last is not None else plan.right
+        right = max(reach + 0.4, left + text_width(words) + 0.3 + DASH)
+        y = canvas.clear_upwards(left, right, 1.0, 0.8, y)
+        canvas.add(
+            Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
+        )
+        self._dashes(left + text_width(words) + 0.3, right, y, first.event.id)
+        canvas.add(Line(right, y, right, y + 0.8, THIN_LINE, first.event.id))
 
     # Glissandos -------------------------------------------------------------------------------
 

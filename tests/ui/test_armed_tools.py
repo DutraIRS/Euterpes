@@ -222,4 +222,6 @@ def test_a_button_that_stopped_being_armed_is_drawn_again(window, qt):
     painted.count = 0
     _press(window, qt, "move")
     assert not value.isChecked()
+    window._toolbar.tabs.setCurrentIndex(1)
+    qt.processEvents()
     assert painted.count > 0

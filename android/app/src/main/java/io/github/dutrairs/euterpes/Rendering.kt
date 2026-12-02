@@ -89,6 +89,13 @@ object Renderer {
         return level
     }
 
+    /** Mono samples as raw 16-bit little-endian PCM: what the MP3 encoder takes. */
+    fun pcm(samples: FloatArray): ByteArray {
+        val body = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        for (sample in samples) body.putShort((sample.coerceIn(-1f, 1f) * 32767f).toInt().toShort())
+        return body.array()
+    }
+
     /** Mono samples as a 16-bit PCM WAV file. */
     fun wav(samples: FloatArray, rate: Int = RATE): ByteArray {
         val data = samples.size * 2

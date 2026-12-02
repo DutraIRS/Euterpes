@@ -183,7 +183,7 @@ class Practice:
         if follower is None:
             self._take_inbox()
             return []
-        if isinstance(follower, TempoFollower):
+        if isinstance(follower, (TempoFollower, WaitFollower)):
             follower.rate = self._player.rate
         found: list[Judgement] = []
         for pitch, at, pressed in self._take_inbox():
@@ -271,6 +271,11 @@ class Practice:
         """The events of the chord the music waits for; empty when it waits for nothing."""
         chord = self._follower.awaited() if self._follower is not None else None
         return chord.event_ids if chord is not None else frozenset()
+
+    @property
+    def gate(self) -> float | None:
+        """Where the music waits for the player, in performance seconds, or None."""
+        return self._gate
 
     @property
     def hints(self) -> frozenset[int]:

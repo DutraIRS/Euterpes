@@ -5,10 +5,10 @@
 <p>本次练习选项位于功能区的<strong>练习</strong>选项卡（只在此页显示，在“视图”旁）：<strong>你的声部</strong>、<strong>音乐行为</strong>、<strong>演奏设备</strong>和<strong>乐谱显示</strong>。左侧面板占据写谱页文字区域的位置，包含<strong>循环</strong>、<strong>开始练习</strong>、<strong>练习结果</strong>和<strong>接下来练什么</strong>。分隔条标签可折叠和展开，拖动分隔条可调整宽度，状态都会记住。</p>
 <h2 id="开始练习">开始练习</h2>
 <ol>
-<li>**你的声部。**选择要演奏的谱表：<em>右手</em>、<em>左手</em>，或按编号和谱号标识的谱表；一次一个声部。</li>
+<li>**你的声部。**选择要演奏的谱表：<em>右手</em>、<em>左手</em>，按乐器名称（<em>长笛</em>、<em>F 调圆号</em>）标识的谱表；没有乐器名时则按编号和谱号标识。一次一个声部。</li>
 <li><strong>音乐行为。</strong>
 <ul>
-<li><strong>等我</strong>会在每个音处停止，直到你弹对。</li>
+<li><strong>等我</strong>会在每个音处停止，直到你弹对。音乐到达某个音之前弹下的琴键，无论对错，都不计入该音：无论你提前弹下多少琴键，音乐都会在每个音处等待。</li>
 <li><strong>保持速度</strong>按底栏设定速度继续，并将每个音判定为<em>正确</em>、<em>过早</em>、<em>过晚</em>、<em>错误</em>或<em>遗漏</em>。</li>
 </ul>
 </li>
@@ -63,7 +63,7 @@
 </ul>
 <p>每次录音是 <code>Documents\Euterpes\Recordings\&lt;piece&gt;</code> 中的文件夹，含 <code>take.json</code>（当时乐谱文本、音符、记号），麦克风模式另含 <code>microphone.wav</code>。</p>
 <h2 id="接下来练什么">接下来练什么</h2>
-<p>每次完成都会为错误位置增加小型历史。面板据此给出最多三项建议：某个总是出错的手和小节（带<strong>循环这些小节</strong>按钮），或某类错误较多的内容：六度及以上跳音、带临时记号的音、附点或切分节奏、快速段落、加线音、和弦或调号。</p>
-<p>过早和过晚不计入，只统计错误和遗漏。单次失误不是规律：一类音至少需 8 次尝试、3 次错误；一个小节必须在两次练习中出错。数据不足时会显示“继续练习，建议将显示在这里。”</p>
+<p>每次完成都会为错误位置增加小型历史。面板据此给出最多三项建议：某个总是出错的手和小节（带<strong>循环这些小节</strong>按钮）；某个声部的错误远多于其他声部（先单独练习该声部）；有提早或拖后的习惯（跟着节拍器练习）；或某类错误较多的内容：六度及以上跳音、带临时记号的音、附点或切分节奏、快速段落、加线音、和弦或调号。</p>
+<p>过早和过晚不算作错误，只统计错误和遗漏；它们会单独计数，以判断你是否容易抢拍或拖拍（至少有 5 个过早或过晚音，且占已演奏音的四分之一）。单次失误不是规律：一类音至少需 8 次尝试、3 次错误；一个小节必须在两次练习中出错。数据不足时会显示“继续练习，建议将显示在这里。”</p>
 <p>只保存计数，绝不保存你演奏的音或作品名（作品由音符哈希区分）。旧数据会逐渐淡化，最多记住 200 部。计数位于本地数据夹的 <code>practice-progress.json</code>；<strong>清除我的历史</strong>会删除文件。</p>
 <p class="doc-footer">发现错误？<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/zh_CN/practice.md">在 GitHub 上编辑此页</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 公有领域（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">文档</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">问题反馈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">捐赠</a></li></ul></div><ul class="nav lang-row" aria-label="语言"><li><a href="../../docs/practice.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/practice.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/practice.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/practice.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/practice.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/practice.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/practice.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/practice.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/practice.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/practice.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="practice.html" lang="zh-CN" hreflang="zh-CN" aria-current="true">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

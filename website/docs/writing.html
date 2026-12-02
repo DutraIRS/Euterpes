@@ -2,7 +2,7 @@
 <p>A score in Euterpes is a LilyPond <code>.ly</code> text file. You write it in two ways, side by side on the <strong>Write</strong> page: in the text, and on the staff. Both change the same text, so you can switch whenever you like.</p>
 <p><img loading="lazy" src="../assets/screenshots/write-light.png" alt="The Write page" /></p>
 <h2 id="the-text-is-the-truth">The text is the truth</h2>
-<p>Euterpes never keeps a separate copy of the score that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know.</p>
+<p>Euterpes never keeps a separate copy of the music that it writes back to the file. When you click or drag on the staff, the program works out a small change to the text and applies it, as if you had typed it. Everything else in the file stays exactly as you wrote it: comments, spacing, commands Euterpes does not know. Freehand and text annotations are an exception: they are kept in a separate sidecar.</p>
 <p>This also means <strong>Ctrl+Z</strong> undoes a staff edit like any typing, one step for each action. The <strong>Undo</strong> and <strong>Redo</strong> arrows sit just after the ribbon's tabs, beside New, Open and Save, so they are there whichever tab is open; they are greyed out while there is nothing to undo or redo.</p>
 <h2 id="writing-in-the-text">Writing in the text</h2>
 <p>Type LilyPond. A minimal score:</p>
@@ -42,18 +42,38 @@ passes into Edit and arms there instead.</p>
 <ul>
 <li>Press on a note and drag it up or down. It steps along the staff; letting go changes the pitch in the text. With several notes selected, press on one of them to move them all.</li>
 <li><strong>Up</strong> and <strong>Down</strong> move the selection a step. <strong>Ctrl+Up</strong> and <strong>Ctrl+Down</strong> move it an octave.</li>
-<li>Drag a note <strong>sideways</strong> to another beat of its voice: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A drag must go mostly across, more than a note's width; a drag that goes up or down changes the pitch.</li>
+<li>Drag a note <strong>across</strong> to another beat of its voice, and up or down in the same movement to change its pitch. When it is one of several selected notes that follow each other, they move together: it takes the place of the note or rest of the same length there, and its old place becomes a rest, so the bar still adds up. One Undo takes it back. A move in time needs a drag of more than a note's width across; one that goes mostly up or down changes only the pitch.</li>
 </ul>
 <h3 id="the-palette">The palette</h3>
 <p>The palette sits above the staff, in the tabs of the ribbon:</p>
 <ul>
-<li><strong>Write</strong>: the mouse mode (Write or Select), note values, rests, accidentals, the clipboard and words (lyrics).</li>
+<li><strong>Write</strong>: the mouse mode, bars, annotations, the clipboard and words (lyrics).</li>
+<li><strong>Notes</strong>: note values, rests and accidentals (on Android, these remain on Write).</li>
 <li><strong>Marks</strong>: everything written onto notes to be played and read: articulations, ornaments, dynamics, signs, expression, tempo, repeats and the pedals.</li>
 <li><strong>Score</strong>: how the piece is set up: clef, key, time, bars and titles.</li>
 <li><strong>Instruments</strong>: add an instrument's staff, check ranges, extract a part, and transpose.</li>
 <li><strong>View</strong>: zoom, how the score is shown, the pages and the text.</li>
 </ul>
 <p>New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and Export at the far right, on every tab.</p>
+<h3 id="annotations">Annotations</h3>
+<p>On the <strong>Write</strong> tab, choose <strong>Freehand</strong> in <strong>Annotations</strong> and drag to draw,
+or choose <strong>Text block</strong> and click to enter multiple lines. Text blocks wrap at the page's right
+edge. <strong>LaTeX block</strong> accepts a LaTeX text fragment, including math such as
+<code>$x^2$</code>; creating or editing one requires <code>pdflatex</code> installed locally. Select <strong>Move annot.</strong>
+to drag a mark, double-click a text or LaTeX block to edit it, or select and
+press Delete to remove it. Right-click or press Escape to stop the tool.</p>
+<p>Choose <strong>Freehand</strong> to enable the pen colour, width (in staff spaces) and opacity controls in
+<strong>Write ▸ Annotations</strong>. The default width is 0.2; the arrows change width by 0.1 and opacity by 10%. Each stroke keeps its own
+settings, including in rendered exports.</p>
+<p><strong>Text on note</strong> and <strong>Emoji on note</strong> in the same group add marks above a note, rather than
+placing annotation blocks freely on the page.</p>
+<p>On Android, use <strong>Write ▸ Annotations</strong> to draw or place a text block. Choose <strong>Move annotations</strong>
+to select and drag a mark; use the edit and delete controls for the selected mark. The <strong>Pen</strong>
+dialog sets the colour, width and opacity. Existing LaTeX blocks are displayed and exported,
+but creating and editing them is available only on desktop.</p>
+<p>Annotations are saved separately beside the score as <code>&lt;score filename&gt;.annotations.json</code>;
+keep both files together. They are not LilyPond text and do not participate in score-text
+Undo. See <a href="import-export.html#export">exports</a> for which formats include them.</p>
 <p>Click a symbol to arm it, then click the notes it goes on, or drag it onto a note. The same mark, words, emoji or rehearsal letter a second time takes it away. An accidental changes the one note of a chord you click. <strong>Lyrics</strong> and <strong>Chord</strong> work the same way: click the button, then a note, and type. A key, clef or metre may be dropped anywhere in a bar.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -85,11 +105,15 @@ passes into Edit and arms there instead.</p>
 </tr>
 <tr>
 <td>Ornaments</td>
-<td>trill, mordent, prall trill, turn, arpeggio. Playback plays their notes.</td>
+<td>trill, mordent, prall trill, turn, arpeggio and caesura. Playback plays the ornaments' notes. A turn written with accidentals is drawn with them.</td>
+</tr>
+<tr>
+<td>Trill line</td>
+<td><strong>tr~</strong> takes a first note and a last one (click the first, then the last): <em>tr</em> over the first and a wavy line to the last.</td>
 </tr>
 <tr>
 <td>Strings and winds</td>
-<td>down bow, up bow, harmonic, snap pizzicato, stopped, open</td>
+<td>down bow, up bow, harmonic, snap pizzicato, stopped, open and breath mark</td>
 </tr>
 <tr>
 <td>Octave</td>
@@ -113,7 +137,15 @@ passes into Edit and arms there instead.</p>
 </tr>
 <tr>
 <td>Pedal</td>
-<td>press the sustain pedal (<em>Ped.</em>), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The <strong>sostenuto</strong> pedal (<em>Sost. Ped.</em>, and its lift) holds only the notes already sounding when it goes down. <strong>Una corda</strong> and <strong>tre corde</strong> put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others.</td>
+<td>press the sustain pedal (<em>Ped.</em>), lift it (✱), change it (lift and press again) at the selected note; the same again takes it away. Notes sound on until the pedal lifts, and a piano's pedal holds both hands. The <strong>sostenuto</strong> pedal (<em>Sost. Ped.</em>, and its lift) holds only the notes already sounding when it goes down. <strong>Una corda</strong> and <strong>tre corde</strong> put on and lift the soft pedal: notes struck under it play quieter. Each pedal is separate: setting one leaves the others. The pedal line tool draws the pedal as a line from the first note you click to the last.</td>
+</tr>
+<tr>
+<td>Two-note tremolo</td>
+<td><strong>a~b</strong> takes two notes of one length that follow each other (click the first, then the second) and writes them as a tremolo between them, <code>\repeat tremolo</code>; the same two notes again take it away. It is drawn as one, and sounds as the two notes in turn.</td>
+</tr>
+<tr>
+<td>Second voice</td>
+<td><strong>2nd</strong> puts the bar of the note you click into two voices: the bar stays as it was, and a second voice, with stems down, holds a rest that you click to write notes into it.</td>
 </tr>
 <tr>
 <td>Triplets and grace notes</td>
@@ -129,7 +161,7 @@ passes into Edit and arms there instead.</p>
 </tr>
 <tr>
 <td>Tremolo</td>
-<td>strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is still shown written out.</td>
+<td>strokes across the stem, played as the note repeated; set from the Marks tab in eighths, sixteenths or thirty-seconds. A tremolo between two notes is the two-note tremolo above.</td>
 </tr>
 <tr>
 <td>Caesura and breath</td>
@@ -232,6 +264,7 @@ passes into Edit and arms there instead.</p>
 <p>Drag a clef or metre from the palette onto a note to put <code>\clef</code> or <code>\time</code> before it. For a new key, choose one in the Score tab's <strong>Key</strong> group and click a note (seven common keys, or <em>Another key…</em> for all thirty); it is written as <code>\key d \major</code> at the start of that bar. A key or time change goes to every staff of the score, and a transposing instrument's staff gets the key it reads (concert D major is E major for a clarinet in B flat); a clef changes only its own staff. Add whole instrument staves with the Instruments tab's <strong>Add instrument</strong> (<a href="composition.html">Composition</a>).</p>
 <h2 id="playing-as-you-write">Playing as you write</h2>
 <p>Play (<strong>Ctrl+Space</strong>) at any time. Staves with no note in a line are left out of that line, as the prelude by Rachmaninoff asks, and clicks still find the right staff.</p>
+<p>The score's lines are spaced from what is drawn: where the notes, marks or words of one staff touch those of the staff under it, that line is drawn again with room between them. An instrument's name stands at the left of every line, kept clear of the braces; a name of several words goes on two lines when that makes its column narrower. A word that a slur would cross is moved clear of it, and an octave sign over several voices of one staff is drawn once.</p>
 <h2 id="the-pages-of-the-partiture">The pages of the partiture</h2>
 <p>The partiture can show one page at a time (<strong>View ▸ Show one page at a time</strong>, Ctrl+Shift+P), turning pages with <strong>Ctrl+Left</strong> and <strong>Ctrl+Right</strong> beside the page arrows above the score, or follow the cursor along one line of music. A page is a sheet of paper: Options ▸ General chooses its paper — A3, A4, A5, Letter, Legal or Tabloid, a sheet measured yourself in millimetres, laid upright or sideways — and the pages break at bar lines so a line of music is never cut in two. The paper is A4 with 2 cm margins until you choose another; <em>Fit the window</em> gives the pages the size of the window instead.</p>
 <p>The screen page is a preview of the print: <em>Export as PDF</em> lays its pages out on the same paper, at the same size a printer would print it.</p>

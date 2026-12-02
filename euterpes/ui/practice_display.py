@@ -28,10 +28,9 @@ from fractions import Fraction
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 
-from euterpes.core.engraving import Layout, System
-from euterpes.core.engraving.notation import staff_position, y_of
+from euterpes.core.engraving import Layout
+from euterpes.core.engraving.played import bar_end, nearest_staff, played_place, spell_midi
 from euterpes.core.model import Event, EventKind, Score, Staff
-from euterpes.core.pitch import Pitch
 from euterpes.core.practice import Judgement, Verdict
 from euterpes.services.practice import Played
 from euterpes.ui import theme
@@ -68,10 +67,6 @@ BURST_SECONDS = 0.7
 _BURST_COLOURS = {Verdict.CORRECT: "success", Verdict.EARLY: "warning", Verdict.LATE: "warning"}
 """The colour each verdict bursts in; the others do not burst."""
 
-_SHARP_SPELLING = (
-    (0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (3, 0), (3, 1), (4, 0), (4, 1), (5, 0), (5, 1), (6, 0),
-)  # fmt: skip
-
 _VERDICT_COLOURS = {
     Verdict.CORRECT: "success",
     Verdict.EARLY: "warning",
@@ -101,22 +96,6 @@ def shake_at(progress: float) -> tuple[float, float]:
 def breath_scale(seconds: float) -> float:
     """The size of the awaited chord's heads at a time: between 1 and ``1 + BREATH_GROWTH``."""
     return 1.0 + BREATH_GROWTH * (1.0 - math.cos(2.0 * math.pi * seconds / BREATH_SECONDS)) / 2.0
-
-
-def spell_midi(midi: int) -> Pitch:
-    """A MIDI number as a pitch, with sharps: enough to place a played note on the staff."""
-    step, alter = _SHARP_SPELLING[midi % 12]
-    return Pitch(step, alter, midi // 12 - 1)
-
-
-def nearest_staff(midi: int, staves: Iterable[Staff], position: Fraction) -> Staff | None:
-    """The staff a played pitch sits nearest the middle of, in its clef at a moment."""
-    pitch = spell_midi(midi)
-    return min(
-        staves,
-        key=lambda staff: abs(staff_position(pitch, staff.clef_at(position))),
-        default=None,
-    )
 
 
 class PracticeDisplay:
@@ -267,7 +246,7 @@ class PracticeDisplay:
             event = self._events.get(event_id)
             if note is None or event is None or box.bottom * zoom < top or box.top * zoom > bottom:
                 continue
-            ends = self._bar_end(layout, event)
+            ends = bar_end(layout, event)
             if ends is None or ends - box.right < 0.4:
                 continue
             verdict = marks.get(event_id)
@@ -282,18 +261,6 @@ class PracticeDisplay:
                 BAR_HEIGHT * zoom,
             )
             painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
-
-    @staticmethod
-    def _bar_end(layout: Layout, event: Event) -> float | None:
-        """Where a note ends on its line, in staff spaces: at the next column, or the line's end."""
-        index = layout.system_of(event.onset)
-        if index is None:
-            return None
-        system = layout.systems[index]
-        if event.end >= system.end:
-            return system.stops[-1].x - 0.8
-        place = layout.cursor(event.end)
-        return None if place is None else place.x - 0.5
 
     def _paint_shadow(
         self, painter: QPainter, layout: Layout, zoom: float, cursor: Fraction | None
@@ -322,20 +289,12 @@ class PracticeDisplay:
         note: Played,
         ink: QColor,
     ) -> None:
-        position = note.start
-        index = layout.system_of(position)
-        place = layout.cursor(position)
-        staff = nearest_staff(note.pitch, staves, position)
-        if index is None or place is None or staff is None:
+        place = played_place(layout, staves, note.pitch, note.start, note.end)
+        if place is None:
             return
-        system = layout.systems[index]
-        spot = self._staff_top(system, staff)
-        if spot is None:
-            return
-        steps = staff_position(spell_midi(note.pitch), staff.clef_at(position))
-        y = y_of(steps, spot) * zoom
+        y = place.y * zoom
         x = place.x * zoom
-        end = self._held_until(layout, note, index)
+        end = place.end
         if end is not None and end - place.x > RING:
             bar = QColor(ink)
             bar.setAlpha(215)
@@ -349,21 +308,16 @@ class PracticeDisplay:
         painter.setPen(QPen(ink, max(zoom * 0.14, 1.5)))
         painter.setBrush(fill)
         painter.drawEllipse(QPointF(x, y), RING * zoom, 0.66 * zoom)
-        if abs(steps) > 5:
+        if abs(place.steps) > 5:
             painter.drawLine(QPointF(x - 1.1 * zoom, y), QPointF(x + 1.1 * zoom, y))
 
-    @staticmethod
-    def _held_until(layout: Layout, note: Played, system: int) -> float | None:
-        """Where a played note was let go, in staff spaces on its own line; None if not yet."""
-        if note.end is None:
-            return None
-        line = layout.systems[system]
-        if note.end >= line.end:
-            return line.stops[-1].x
-        place = layout.cursor(note.end)
-        return None if place is None else place.x
 
-    @staticmethod
-    def _staff_top(system: System, staff: Staff) -> float | None:
-        numbers = system.staff_numbers or tuple(range(len(system.staff_tops)))
-        return system.staff_tops[numbers.index(staff.number)] if staff.number in numbers else None
+__all__ = [
+    "BURST_SECONDS",
+    "PracticeDisplay",
+    "breath_scale",
+    "nearest_staff",
+    "pulse_scale",
+    "shake_at",
+    "spell_midi",
+]

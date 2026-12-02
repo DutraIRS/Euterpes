@@ -8,7 +8,7 @@
 
 Windows 安装程序会在*曲库*页面询问；建议位置是 *Documents\Euterpes\Library*，也可使用之前的文件夹。再次安装会保留曲库位置且不添加内容。便携 zip 和 Linux 没有安装程序，因此 Euterpes 会在首次运行时询问**曲库应放在哪里？**。之后可在曲库页面通过**更改曲库位置…**调整；尚未选定时会显示**选择曲库…**。
 
-新曲库包含八首试用作品，按时代和作曲者分入文件夹（`antiquity/seikilos/seikilos-epitaph/`、`romantic/chopin/…`）：
+新曲库包含十首试用作品，按时代和作曲者分入文件夹（`antiquity/seikilos/seikilos-epitaph/`、`romantic/chopin/…`）：
 
 - Seikilos，*塞基洛斯墓志铭*，位于*古代*（Euterpes 启动时打开的乐谱，附有其绘图）
 - Bach，*F 大调波洛乃兹*
@@ -18,6 +18,9 @@ Windows 安装程序会在*曲库*页面询问；建议位置是 *Documents\Eute
 - Chopin，*夜曲作品 9 之 2*
 - Debussy，*月光*
 - Rachmaninoff，*前奏曲作品 3 之 2*
+- Beethoven，*第五交响曲，第一乐章 Allegro con brio*和*第三钢琴协奏曲，第一乐章 Allegro con brio*：完整第一乐章，分别为十二行和十七行谱表的总谱，包含移调乐器及各自的音色，可用于尝试管弦乐队排版和播放。它们由 Mutopia Project 的 LilyPond 源文件按原样排版，Euterpes 也按原始写法打开。
+
+旧版本创建的曲库会各获得一次新版本附带的作品；已被移除的作品不会再次加入。
 
 初始化和音频渲染在后台进行，页面会显示进度。
 

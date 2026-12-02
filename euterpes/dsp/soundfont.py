@@ -33,7 +33,6 @@ _VOICE_GAIN = 2.6
 middle C then has about the loudness of the built-in sound's (0.5 left them some 15 dB softer,
 heard as next to silence); the mix's soft clipping keeps chords in bounds."""
 _SILENT = 6.9  # exp(-6.9) is a fall of 60 dB
-_PAD = 4  # zeros after the sample, for the interpolation to read past its end
 
 Interpolation = Literal["cubic", "linear"]
 
@@ -109,11 +108,10 @@ class SoundfontSynth:
             tuning = (pitch - region.root_key) * region.scale + region.cents + cents
             ratio = self._font.rate_of(region) / self.sample_rate * 2.0 ** (tuning / 1200.0)
             try:
-                data = self._font.samples(region)
+                wave = self._font.samples(region)
             except SoundfontError:  # the file went away: this note is silent, the rest play
                 log.warning("Soundfont sample unreadable", exc_info=True)
                 continue
-            wave = np.concatenate([data, np.zeros(_PAD, dtype=np.float32)])
             level = gain * 10.0 ** (-region.attenuation / 20.0)
             layers.append((region, wave, ratio, level))
         with self._lock:

@@ -96,6 +96,7 @@ TUTORIAL_CHAPTER = "tutorial/chapter"
 TUTORIAL_CLUES = "tutorial/clues"  # the chapters solved
 LIBRARY_PATH = "library/path"  # where the piece library lives; "" means not yet chosen
 LIBRARY_AUDIO = "library/audioVersion"  # the renderer that made the library's audio
+LIBRARY_OFFERED = "library/offeredPieces"  # the bundled pieces already offered to this library
 LIBRARY_SEED = "library/seed"  # the installer chose a new library: fill it at the first start
 SOUNDFONT_PATH = "sound/soundfont"  # the SF2 file the user added; "" means none
 SOUNDFONT_PLAYBACK = "sound/playbackPreset"  # "bank:program" of the preset; "" means built-in
@@ -179,6 +180,7 @@ DEFAULTS: dict[str, Any] = {
     TUTORIAL_CLUES: [],
     LIBRARY_PATH: "",
     LIBRARY_AUDIO: 0,
+    LIBRARY_OFFERED: [],
     LIBRARY_SEED: False,
     SOUNDFONT_PATH: "",
     SOUNDFONT_PLAYBACK: "",

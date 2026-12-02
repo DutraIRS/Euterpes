@@ -52,24 +52,29 @@ continuou tocando e desenhando: o Euterpes preserva o que não consegue ler e in
 
 ## 6. Clicar numa nota
 
-Clique numa cabeça de nota na pauta.
+Uma peça abre em **Ler**, e um clique numa nota apenas define onde a Reprodução começa, para que
+nada seja alterado por acidente. Pressione **E**, ou o botão de lápis ao lado de Desfazer, para
+passar a **Editar**. Depois, clique numa cabeça de nota na pauta.
 
 **Você deve ver** a nota destacada e seu texto selecionado. Ao contrário também funciona: mova o
 cursor do texto e a nota correspondente se acende.
 
 ## 7. Arrastar uma nota
 
-Pressione uma cabeça de nota e arraste para cima ou para baixo.
+Em Editar, escolha **Mover**, a mão na aba Escrever. Pressione uma cabeça de nota e arraste para
+cima ou para baixo.
 
 **Você deve ver** uma sombra da nota avançar pela pauta. Solte: o texto muda (letra ou oitava
 diferente), e **Ctrl+Z** o restaura de uma vez. Nenhuma outra nota muda.
 
 ## 8. Usar a paleta
 
-Clique numa nota e depois num símbolo da paleta sobre a pauta: outro valor, pausa, ponto, sustenido,
-staccato, *mf*. Ou arraste o símbolo sobre a nota.
+Clique num símbolo da faixa acima da pauta para ativá-lo: outro valor (na aba Notas), pausa, ponto,
+sustenido, staccato (Sinais), *mf*. Ele permanece pressionado, e uma linha sob a faixa informa o que
+está ativo. Depois, clique em cada nota à qual ele se aplica, ou arraste o símbolo até uma nota.
+Clique de novo no mesmo símbolo, ou em **Parar**, para desativá-lo.
 
-Com um valor escolhido, clique num espaço vazio da pauta para escrever uma nota.
+Com um valor ativo, clique num espaço vazio da pauta para escrever uma nota.
 
 **Você deve ver** o texto acompanhar. Teste o teclado: com nota selecionada, **Cima** e **Baixo**
 movem um grau, **Ctrl+Cima** uma oitava, **3** define semínima, **.** acrescenta ponto, **+**

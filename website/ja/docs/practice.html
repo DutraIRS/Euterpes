@@ -5,10 +5,10 @@
 <p>練習の設定は、このページだけに表示されるリボンの <strong>練習</strong>タブ（「表示」の隣）にあり、<strong>自分のパート</strong>、<strong>音楽</strong>、<strong>演奏方法</strong>、<strong>楽譜上</strong>からなります。「書く」ページのテキスト位置にある左パネルには、<strong>ループ</strong>、<strong>練習を開始</strong>、<strong>結果</strong>、<strong>次に練習する内容</strong>があります。分割部のタブで開閉でき、分割線をドラッグして幅を変更できます。両方とも記憶されます。</p>
 <h2 id="練習を開始する">練習を開始する</h2>
 <ol>
-<li><strong>自分のパート</strong>：演奏する譜表を <em>右手</em>、<em>左手</em>、または番号と音部記号から選びます。一度に 1 声部です。</li>
+<li><strong>自分のパート</strong>：演奏する譜表を <em>右手</em>、<em>左手</em>、楽器名（<em>フルート</em>、<em>F ホルン</em>）、または楽器名がなければ番号と音部記号から選びます。一度に 1 声部です。</li>
 <li><strong>音楽</strong>：動作を選びます。
 <ul>
-<li><strong>私を待って</strong>は、各音を演奏するまで停止します。</li>
+<li><strong>私を待って</strong>は、各音を演奏するまで停止します。音楽がその音へ到達する前に押した鍵盤は、正しいか間違いかにかかわらず、その音には数えません。先回りして何鍵押しても、音楽は各音で待ちます。</li>
 <li><strong>テンポを保つ</strong>は下部バーのテンポで続行し、各音を <em>正しい</em>、<em>早い</em>、<em>遅い</em>、<em>間違い</em>、<em>未演奏</em> と判定します。</li>
 </ul>
 </li>
@@ -63,7 +63,7 @@
 </ul>
 <p>録画ごとに <code>Documents\Euterpes\Recordings\&lt;piece&gt;</code> フォルダーが作られ、<code>take.json</code>（当時の楽譜テキスト、音、印）と、マイク使用時は <code>microphone.wav</code> を保持します。</p>
 <h2 id="次に練習する内容">次に練習する内容</h2>
-<p>完了した各回は、間違った位置の小さな履歴へ追加されます。左パネルは最大 3 件を提案します。手と間違いやすい小節（<strong>この小節をループ</strong>ボタン付き）、または他より失敗の多い音の種類です。6 度以上の跳躍、臨時記号付き音、付点／シンコペーション、速いパッセージ、加線上の音、和音、調号などがあります。</p>
-<p>早い／遅い音は数えず、間違いと未演奏だけを数えます。1 回のミスは傾向ではありません。音の種類は最低 8 回の試行と 3 回のミス、小節は 2 回の練習で失敗したことが必要です。十分でない間は「練習を続けると、ここに提案が表示されます」と表示します。</p>
+<p>完了した各回は、間違った位置の小さな履歴へ追加されます。左パネルは最大 3 件を提案します。手と間違いやすい小節（<strong>この小節をループ</strong>ボタン付き）、他より格段に失敗の多いパート（まず単独で練習）、早くまたは遅く弾く癖（メトロノームで練習）、または他より失敗の多い音の種類です。6 度以上の跳躍、臨時記号付き音、付点／シンコペーション、速いパッセージ、加線上の音、和音、調号などがあります。</p>
+<p>早い／遅い音は間違いとしては数えず、間違いと未演奏だけをミスに数えます。ただし、早い／遅い音は別に集計し、走りがち・もたつきがちかを判断します（早い／遅い音が 5 音以上で、演奏音の 4 分の 1 以上）。1 回のミスは傾向ではありません。音の種類は最低 8 回の試行と 3 回のミス、小節は 2 回の練習で失敗したことが必要です。十分でない間は「練習を続けると、ここに提案が表示されます」と表示します。</p>
 <p>保存するのは回数だけで、演奏音や曲名は保存しません（曲は音符のハッシュで区別）。古い回数は薄れ、最大 200 曲まで保持します。回数はローカルデータフォルダーの <code>practice-progress.json</code> にあり、<strong>履歴を消去</strong>でファイルを削除します。</p>
 <p class="doc-footer">誤りを見つけたら：<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ja/practice.md">GitHub でこのページを編集</a>。</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · パブリックドメイン（<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>）</span></p><ul class="nav"><li><a href="index.html">ドキュメント</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Issues</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">寄付</a></li></ul></div><ul class="nav lang-row" aria-label="言語"><li><a href="../../docs/practice.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/practice.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/practice.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/practice.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/practice.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/practice.html" lang="it" hreflang="it">Italiano</a></li><li><a href="practice.html" lang="ja" hreflang="ja" aria-current="true">日本語</a></li><li><a href="../../ko/docs/practice.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/practice.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/practice.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/practice.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

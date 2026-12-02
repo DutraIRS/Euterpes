@@ -8,6 +8,7 @@ the music alone, not on the width of the page.
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -104,10 +105,19 @@ class Analysis:
     """The columns of each bar, by bar index."""
     placed: list[Placed] = field(default_factory=list)
     """Every event, with its staff and voice."""
+    _by_bar: tuple[int, dict[int, list[Placed]]] | None = field(default=None, repr=False)
 
     def events_in(self, bar: Bar) -> Iterator[Placed]:
         """The events that start in a bar, staff by staff."""
-        return (item for item in self.placed if bar.start <= item.event.onset < bar.end)
+        if self._by_bar is None or self._by_bar[0] != len(self.placed):
+            starts = [each.start for each in self.score.bars]
+            grouped: dict[int, list[Placed]] = {}
+            for item in self.placed:
+                index = bisect_right(starts, item.event.onset) - 1
+                if 0 <= index < len(starts) and item.event.onset < self.score.bars[index].end:
+                    grouped.setdefault(index, []).append(item)
+            self._by_bar = (len(self.placed), grouped)
+        return iter(self._by_bar[1].get(bar.index, ()))
 
 
 def analyse(score: Score) -> Analysis:

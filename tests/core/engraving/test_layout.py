@@ -67,6 +67,70 @@ def test_every_line_carries_the_instrument_names():
     assert named == [1] * len(layout.systems)
 
 
+LINE_BREAK = chr(10)
+
+
+def _measure(words, size):
+    return len(words) * 0.6 * size
+
+
+def _named_score(*names):
+    staves = " ".join(
+        rf'\new Staff \with {{ instrumentName = "{name}" }} {{ c\'1 d\'1 }}' for name in names
+    )
+    return parse(f"<< {staves} >>").score
+
+
+def test_a_name_of_several_words_goes_on_two_lines_when_that_narrows_the_column():
+    """A long multi-word name is split at the word break that narrows the column most."""
+    from euterpes.core.engraving.layout import instrument_names
+
+    score = _named_score("Clarinet in B flat", "Piano", "Violoncello")
+    names = {
+        name.replace(LINE_BREAK, " "): (name, width)
+        for _, name, width in instrument_names(score, LayoutOptions(width=90, text_width=_measure))
+    }
+    assert names["Clarinet in B flat"][0] == f"Clarinet{LINE_BREAK}in B flat"
+    assert names["Piano"][0] == "Piano", "a single word is never split"
+    assert names["Violoncello"][0] == "Violoncello"
+    assert names["Clarinet in B flat"][1] < _measure("Clarinet in B flat", 1.7)
+
+
+def test_a_name_that_split_would_not_narrow_stays_on_one_line():
+    from euterpes.core.engraving.layout import instrument_names
+
+    score = _named_score("Horn F")
+    [(_, name, _width)] = instrument_names(score, LayoutOptions(width=90, text_width=_measure))
+    assert name == "Horn F"
+
+
+def test_every_name_is_drawn_inside_the_column_it_was_given():
+    """The names end before the staff starts, whatever their length (2026-12-01)."""
+    score = _named_score("Violoncello e Contrabasso", "Flute")
+    options = LayoutOptions(width=90, text_width=_measure)
+    layout = layout_score(score, options)
+    for system in layout.systems:
+        names = [item for item in system.items if isinstance(item, Text) and item.size == 1.7]
+        assert {item.text for item in names} == {"Flute", "Violoncello", "e Contrabasso"}
+        for item in names:
+            assert item.x - _measure(item.text, item.size) >= 0, "no name runs off the page"
+
+
+def test_copyright_and_footer_are_drawn_under_the_music():
+    score = parse(
+        r'\header { copyright = "Public domain" footer = "Euterpes" }'
+        r" \new Staff { c1 }"
+    ).score
+    layout = layout_score(score, LayoutOptions(width=45))
+    metadata = [
+        item.text
+        for item in layout.systems[-1].items
+        if isinstance(item, Text) and item.text in {"Public domain", "Euterpes"}
+    ]
+    assert metadata == ["Public domain", "Euterpes"]
+    assert layout.height > layout.systems[-1].bottom
+
+
 def test_a_higher_pitch_sits_higher_on_its_staff(laid_out):
     score, layout = laid_out
     for _box, event, _note in _heads(score, layout):
@@ -253,3 +317,21 @@ def test_tuplet_bracket_drawn_when_beam_is_broken_or_unbeamed():
         if isinstance(item, Line) and abs(item.y1 - tuplet_y_broken) < 0.1
     ]
     assert len(bracket_lines_broken) > 0  # Bracket is drawn!
+
+
+@pytest.mark.parametrize("group", ["PianoStaff", "StaffGroup"])
+def test_instrument_names_stand_clear_of_a_brace_or_bracket(group):
+    """ "Violino I" once ran into the brace of the strings (2026-12-01)."""
+    from euterpes.core.engraving import Glyph
+
+    staves = " ".join(
+        rf'\new Staff \with {{ instrumentName = "{name}" }} {{ c\'1 }}'
+        for name in ("Violino I", "Violino II")
+    )
+    score = parse(rf"\new {group} << {staves} >>").score
+    layout = layout_score(score, LayoutOptions(width=90, text_width=_measure))
+    items = layout.systems[0].items
+    signs = [i.x for i in items if isinstance(i, Glyph) and i.name in ("brace", "bracketTop")]
+    names = [i.x for i in items if isinstance(i, Text) and i.size == 1.7]
+    assert signs and names
+    assert min(signs) - max(names) >= 0.5, "a name ends before the brace or bracket begins"

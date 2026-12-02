@@ -18,6 +18,7 @@ from PySide6.QtGui import (
     QFont,
     QFontDatabase,
     QFontMetrics,
+    QFontMetricsF,
     QIcon,
     QPainter,
     QPainterPath,
@@ -263,6 +264,41 @@ def _chord(painter: QPainter, size: int) -> None:
     )
 
 
+def _text_cursor(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawLine(QPointF(10 * s, 2.5 * s), QPointF(10 * s, 17.5 * s))
+    for y in (2.5, 17.5):
+        painter.drawLine(QPointF(6.5 * s, y * s), QPointF(13.5 * s, y * s))
+
+
+def _latex(painter: QPainter, size: int) -> None:
+    font = QFont("Times New Roman")
+    font.setPixelSize(16)
+    font.setBold(True)
+    small = QFont(font)
+    small.setPixelSize(11)
+    path = QPainterPath()
+    x = 0.0
+    for letter, face, shift in (
+        ("L", font, 0),
+        ("A", small, -4),
+        ("T", font, 0),
+        ("E", font, 3),
+        ("X", font, 0),
+    ):
+        path.addText(QPointF(x, 16 + shift), face, letter)
+        x += QFontMetricsF(face).horizontalAdvance(letter) + 1
+    rect = path.boundingRect()
+    device = painter.device()
+    width = device.width() / device.devicePixelRatio() if device is not None else float(size)
+    painter.translate(width / 2, size / 2)
+    painter.scale(width * 0.92 / rect.width(), size * 0.65 / rect.height())
+    painter.translate(-rect.center())
+    painter.setBrush(painter.pen().color())
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawPath(path)
+
+
 def _eye(painter: QPainter, size: int) -> None:
     """The View tool: an eye, for looking at the score without changing it (ADR 9 §1)."""
     s = size / 20
@@ -349,6 +385,8 @@ FILE_FIRST = {"hand"}
 DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "lyrics": _lyrics,
     "chord": _chord,
+    "text_cursor": _text_cursor,
+    "latex": _latex,
     "pages": _pages,
     "scroll": _scroll,
     "follow": _follow,

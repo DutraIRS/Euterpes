@@ -50,7 +50,7 @@ pauta à direita e barra de reprodução na parte inferior.
 Duas coisas podem ser oferecidas uma vez:
 
 - **Escolha sua biblioteca.** Selecione uma pasta para a [biblioteca](library.md). O padrão é
-  *Documents\Euterpes\Library*. Oito peças para experimentar são colocadas ali. Após a instalação do
+  *Documents\Euterpes\Library*. Dez peças para experimentar são colocadas ali. Após a instalação do
   Windows, que já perguntou, esta etapa é pulada e a biblioteca é preenchida imediatamente.
 - **Jornada de Orfeu.** Uma breve aventura que ensina o programa, uma habilidade por vez. Escolha
   *Começar a aventura* ou *Agora não*. Ela fica em **Ajuda** quando você quiser.

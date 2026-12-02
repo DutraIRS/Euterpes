@@ -61,8 +61,16 @@ def staff_labels(score: Score) -> list[str]:
     for staff in score.staves:
         clef = _(_CLEF_NAMES.get(staff.clefs[0].clef, N_("staff")))
         default = _("Staff {number} ({clef})").format(number=staff.number + 1, clef=clef)
-        labels.append(hands.get(staff.number) or staff.name or default)
-    return labels
+        labels.append(hands.get(staff.number) or staff.instrument or staff.name or default)
+    # Two staves of one instrument ("Horn in F") are told apart by their number.
+    return [
+        (
+            f"{label} {staff.number + 1}"
+            if labels.count(label) > 1 and staff.instrument == label
+            else label
+        )
+        for label, staff in zip(labels, score.staves, strict=True)
+    ]
 
 
 def _caption(text: str) -> QLabel:
@@ -209,7 +217,7 @@ class PracticePanel(QWidget):
         part = QWidget()
         self._parts.setContentsMargins(0, 0, 0, 0)
         self._parts.setHorizontalSpacing(12)
-        self._parts.setVerticalSpacing(2)
+        self._parts.setVerticalSpacing(5)
         part.setLayout(self._parts)
         return part
 
@@ -218,7 +226,7 @@ class PracticePanel(QWidget):
         music = QWidget()
         column = QVBoxLayout(music)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
+        column.setSpacing(5)
         modes = QButtonGroup(self)
         for button in (self._wait, self._tempo):
             modes.addButton(button)
@@ -233,7 +241,8 @@ class PracticePanel(QWidget):
         box = QWidget()
         grid = QGridLayout(box)
         grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(2)
+        grid.setHorizontalSpacing(2)
+        grid.setVerticalSpacing(5)
         row = QHBoxLayout()
         row.addWidget(self._input, 1)
         self._refresh.setIcon(icons.icon("refresh"))
@@ -253,7 +262,7 @@ class PracticePanel(QWidget):
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
+        column.setSpacing(5)
         for check in (self._shadow, self._pulse, self._bars):
             column.addWidget(check)
         self._shadow.setToolTip(

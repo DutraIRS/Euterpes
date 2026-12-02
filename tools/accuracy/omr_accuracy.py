@@ -1,0 +1,172 @@
+"""How many notes PDF import reads correctly, against scores whose LilyPond source is known.
+
+Give a folder with one sub-folder per piece, holding ``NAME.ly`` (the truth) and
+``NAME-a4.pdf``. By default the current importer reads each PDF again without overwriting
+the corpus. ``--cached`` instead scores the existing ``NAME.read.ly`` files.
+
+The fixed Mutopia split is in ``tools/accuracy/omr_mutopia_split.json``. Development uses the
+training set by default; run ``--split test`` only for held-out evaluation.
+
+A note is correct when its bar, as read, holds a note of the same pitch and exact duration
+(including dots and tuplets), whatever the staff, voice or place in the bar. The bars of the
+two are first lined up so that a bar missed or read twice costs only itself. The percentages
+are recall, not precision: unmatched read notes, including wrong durations, are counted
+separately. Grace notes are counted apart, by pitch and bar only: how long a grace note is
+written is cosmetic.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from euterpes.core.lilypond import Severity, parse
+from euterpes.core.model import Score
+
+SPLIT_FILE = Path(__file__).with_name("omr_mutopia_split.json")
+
+
+def parse_score(text: str, source: str) -> Score:
+    """Reject incomplete scores rather than silently scoring a parser recovery."""
+    document = parse(text)
+    for diagnostic in document.diagnostics:
+        if diagnostic.severity is Severity.ERROR:
+            raise ValueError(f"{source}: {diagnostic.text()}")
+    return document.score
+
+
+def notes(score: Score, with_length: bool, grace: bool = False) -> list[Counter]:
+    """What each bar holds, all staves together: how often each pitch (and length) stands."""
+    bars: list[Counter] = [Counter() for _bar in score.bars]
+    for event in score.events():
+        bar = score.bar_at(event.onset)
+        if bar is None or event.grace is not grace:
+            continue
+        for note in event.notes:
+            bars[bar.index][note.pitch.midi, event.length if with_length else 0] += 1
+    return bars
+
+
+def matched(truth: list[Counter], read: list[Counter]) -> tuple[int, int]:
+    """How many of the true notes are found with the bars best lined up, and how many exist."""
+    best = [0] * (len(read) + 1)
+    for expected in truth:
+        row = [0]
+        for index, got in enumerate(read):
+            paired = best[index] + sum((expected & got).values())
+            row.append(max(paired, best[index + 1], row[index]))
+        best = row
+    return best[-1], sum(sum(bar.values()) for bar in truth)
+
+
+def pieces(folder: Path, split: str, selected: list[str] | None = None) -> list[Path]:
+    """Return the requested pieces from the fixed, disjoint Mutopia split."""
+    data = json.loads(SPLIT_FILE.read_text(encoding="utf-8"))
+    train, test = data["train"], data["test"]
+    if (
+        not isinstance(train, list)
+        or not isinstance(test, list)
+        or not all(isinstance(name, str) and name for name in [*train, *test])
+        or len(set(train + test)) != len(train) + len(test)
+    ):
+        raise ValueError("the split must contain distinct nonempty piece names")
+    expected = set(train + test)
+    actual = {path.name for path in folder.iterdir() if path.is_dir()}
+    if expected != actual:
+        raise ValueError(
+            f"corpus does not match the split: missing {sorted(expected - actual)}, "
+            f"unlisted {sorted(actual - expected)}"
+        )
+    names = train + test if split == "all" else data[split]
+    if selected:
+        unknown = set(selected) - set(names)
+        if unknown:
+            raise ValueError(f"pieces not in the {split} split: {sorted(unknown)}")
+        names = [name for name in names if name in selected]
+    return [folder / name for name in sorted(names)]
+
+
+def main(
+    folder: Path, split: str = "train", cached: bool = False, selected: list[str] | None = None
+) -> int:
+    """Measure recognition on a split, returning nonzero if any input cannot be scored."""
+    from euterpes import cli_tools
+    from euterpes.services.importing import ImportFailedError
+
+    try:
+        chosen = pieces(folder, split, selected)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"accuracy: {error}", file=sys.stderr)
+        return 1
+    importer = None if cached else cli_tools.importer()
+    totals = [0, 0, 0, 0]
+    source = "saved reads" if cached else "current PDF importer"
+    print(f"split: {split}; source: {source}", flush=True)
+    print(
+        f"{'piece':32} {'staves':>7} {'notes':>6} {'pitch':>7} "
+        f"{'+length':>8} {'extra':>6} {'grace':>7}"
+    )
+    for piece in chosen:
+        truth_file, read_file = piece / f"{piece.name}.ly", piece / f"{piece.name}.read.ly"
+        try:
+            truth = parse_score(truth_file.read_text(encoding="utf-8"), "reference")
+            if cached:
+                text = read_file.read_text(encoding="utf-8")
+            else:
+                print(f"reading {piece.name}...", file=sys.stderr, flush=True)
+                assert importer is not None
+                imported = importer.read(piece / f"{piece.name}-a4.pdf")
+                if imported.exact:
+                    raise ValueError("PDF contains an embedded score; recognition was bypassed")
+                if len(imported.texts) != 1:
+                    raise ValueError(f"import returned {len(imported.texts)} scores, expected one")
+                text = imported.texts[0]
+            read = parse_score(text, "recognised score")
+            if not read.staves:
+                raise ValueError("the recognised score contains no staves")
+        except (OSError, ValueError, ImportFailedError) as error:
+            print(f"accuracy: {piece.name}: {error}", file=sys.stderr)
+            return 1
+        pitched, count = matched(notes(truth, False), notes(read, False))
+        full, _count = matched(notes(truth, True), notes(read, True))
+        graced, graces = matched(notes(truth, False, True), notes(read, False, True))
+        if not count:
+            print(f"accuracy: {piece.name}: reference contains no measured notes", file=sys.stderr)
+            return 1
+        found = sum(sum(bar.values()) for bar in notes(read, True))
+        extra = found - full
+        totals = [totals[0] + pitched, totals[1] + full, totals[2] + count, totals[3] + extra]
+        staves = f"{len(truth.staves)}/{len(read.staves)}"
+        shares = f"{pitched / count:>7.1%} {full / count:>8.1%}"
+        print(
+            f"{piece.name:32} {staves:>7} {count:>6} {shares} {extra:>6} {graced:>3}/{graces:<3}",
+            flush=True,
+        )
+    if totals[2]:
+        print(
+            f"all: pitch recall {totals[0] / totals[2]:.1%}, "
+            f"pitch and length recall {totals[1] / totals[2]:.1%}, "
+            f"unmatched read notes {totals[3]}"
+        )
+    return 0 if totals[2] else 1
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "folder",
+        type=Path,
+        nargs="?",
+        default=Path(__file__).resolve().parents[2] / "scratch" / "mutopia" / "p",
+        help="folder containing the Mutopia pieces (default: scratch/mutopia/p)",
+    )
+    parser.add_argument("--split", choices=("train", "test", "all"), default="train")
+    parser.add_argument("--cached", action="store_true", help="score saved .read.ly files instead")
+    parser.add_argument("--piece", action="append", help="limit to a piece in the selected split")
+    args = parser.parse_args()
+    sys.exit(main(args.folder, args.split, args.cached, args.piece))

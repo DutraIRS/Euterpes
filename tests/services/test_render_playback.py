@@ -176,6 +176,7 @@ def test_every_public_name_of_player_exists_on_render_player():
         "set_metronome",
         "set_count_in",
         "set_muted_staves",
+        "set_solo",
         "hold_at",
         "position_at",
         "now",
@@ -418,6 +419,26 @@ def test_muting_changes_the_mix_without_rendering(tmp_path: Path):
     assert not np.allclose(before, after)  # the mix changed at once
     player.set_muted_staves({0, 1})
     assert not np.any(player.blocks(512))  # everything muted: silence
+
+
+def test_a_soloed_staff_is_heard_alone_and_mutes_still_count(tmp_path: Path):
+    cache = tmp_path / "stems"
+    store = SegmentStore(cache, segment_frames=4096)
+    player = render_player(
+        FakeClock(100.0),
+        RecordingSynth(),
+        renderer=StemRenderer(cache, SynthSpec()),
+        mixer=StemMixer(store),
+        sample_rate=RATE,
+    )
+    player.load(two_staves())
+    player.play()
+    player.set_solo(1)
+    assert player._stems()[1][:2] == [0.0, 1.0]
+    player.set_muted_staves({1})  # as when practicing the soloed part
+    assert player._stems()[1][:2] == [0.0, 0.0]
+    player.set_solo(None)
+    assert player._stems()[1][:2] == [1.0, 0.0]
 
 
 def test_the_metronome_is_a_stem_apart(tmp_path: Path):

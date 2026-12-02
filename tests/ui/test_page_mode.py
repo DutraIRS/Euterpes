@@ -166,6 +166,51 @@ def test_a_click_on_a_note_of_a_later_page_selects_that_note(paged):
     assert clicked == [event_id]
 
 
+def test_annotation_on_later_page_stays_visible_and_exports_on_that_page(paged, tmp_path):
+    import numpy as np
+    import pypdfium2 as pdfium
+
+    shown, _clock = paged
+    view = shown._view
+    from euterpes.ui.export_controller import export_paper
+    from euterpes.ui.exporting import STAFF_SPACE_MM
+    from euterpes.ui.score_painter import page_breaks
+
+    paper = export_paper()
+    width_mm, height_mm = paper.size_mm()
+    margin = settings.get(settings.SCORE_MARGIN)
+    width = (width_mm - 2 * margin) / STAFF_SPACE_MM
+    zoom_factor = min(1.0, width / view.layout.width)
+    height = (height_mm - 2 * margin) / STAFF_SPACE_MM / zoom_factor - 4
+    system = page_breaks(view.layout, height)[1][0]
+    pane = next(pane for pane in view._panes if pane.holds(system.index))
+    x, y = system.left + 10, system.staff_tops[0] - 2
+    point = QPoint(round(x * view.zoom + pane.dx), round(y * view.zoom + pane.dy))
+    view.reveal(view.event_rect(_events_of(view, system, 0)[0][0]))
+    shown.arm_annotation("ink")
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, pos=point)
+    QTest.mouseMove(view, point + QPoint(40, 0))
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, pos=point + QPoint(40, 0))
+    assert len(shown._session.annotations) == 1
+    shown.arm_annotation("select")
+    assert view._annotation_at(point + QPoint(20, 0)) == 0
+
+    current = shown.files.exported()
+    from dataclasses import replace
+
+    marked, plain = tmp_path / "marked.pdf", tmp_path / "plain.pdf"
+    shown.files.exports.write("pdf", marked, current)
+    shown.files.exports.write("pdf", plain, replace(current, annotations=()))
+    with pdfium.PdfDocument(marked) as a, pdfium.PdfDocument(plain) as b:
+        assert len(a) > 1
+        differences = [
+            np.count_nonzero(a[i].render(scale=0.5).to_numpy() != b[i].render(scale=0.5).to_numpy())
+            for i in range(len(a))
+        ]
+    assert differences[0] < 50, differences
+    assert any(value > 50 for value in differences[1:]), differences
+
+
 def test_a_trembling_click_on_a_lower_note_of_a_later_page_changes_nothing(paged):
     shown, _clock = paged
     view = shown._view

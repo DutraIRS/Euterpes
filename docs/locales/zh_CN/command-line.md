@@ -18,7 +18,7 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 
 ## 命令
 
-- **check** 读取每份乐谱并列出无法理解的内容及行列。读取器保留但不绘制的内容不算问题。未知命令通常只是警告，除非文件 `\include` 了可能定义该命令的其他文件。
+- **check** 读取每份乐谱并列出无法理解的内容及行列。加上 `--left-out` 后，还会列出文本保留、但乐谱既不显示也不播放的设置和命令；这些内容仅作提示，不会导致检查失败。读取器保留但不绘制的内容不算问题。未知命令通常只是警告，除非文件 `\include` 了可能定义该命令的其他文件。
 - **convert** 导入其他类型文件并将 LilyPond 文本写入 `-o` 或标准输出；若 `-o` 是其他格式（`.musicxml`、`.mid`、`.pdf`、`.mp3` 或任何 `export` 支持的格式），音乐会继续转换到该格式。`--piece N` 可选择包含多段内容的 LaTeX 文件中的某一段。扫描稿（PDF、PNG、JPG、TIFF、SVG）需要已安装 [Audiveris](https://audiveris.github.io/audiveris/)；录音（WAV、MP3、FLAC、Ogg）会记写为单声部。Euterpes 导出的文件可精确恢复乐谱（参见[每个文件中的乐谱副本](import-export.md#每个文件中的乐谱副本)）。
 - **export** 根据 `-o` 后缀写入图片（`.pdf`、`.png`、`.jpg`、`.svg`）、MIDI、音频、MusicXML（`.musicxml` 或 `.xml`）或文本副本。除非使用 `--no-copy`，文件内部会保留乐谱副本；格式无法保存的内容会写入标准错误（使用 `--json` 时位于 `"loses"` 下）。图片由程序自己的制版器绘制；加 `--engraver lilypond` 可改用 [LilyPond](lilypond.md) 生成 `.pdf`、`.png` 或 `.svg`（程序不在 PATH 中时使用 `--lilypond PATH`）。多页图片写为 `name-1`、`name-2` 等。
 - **render** 将演奏写为 16 位 WAV，若 `-o` 以 `.mp3` 结尾，则写为 44.1 kHz、192 kbit/s 单声道 MP3。MP3 需要程序附带的 `lameenc` 编码器；缺少时会说明并以 1 退出。`--soundfont FILE.sf2` 可使用自带的 [SoundFont](soundfonts.md)（`--preset BANK:PROGRAM` 默认选第一个）；文件不可用时会报错并以 1 退出。

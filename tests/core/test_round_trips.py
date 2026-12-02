@@ -106,3 +106,36 @@ def test_a_library_piece_lasts_as_long_after_midi(path):
         for each in (_through_midi(score), score)
     ]
     assert last[0] == pytest.approx(last[1], rel=0.01)
+
+
+def test_a_clef_changed_in_the_middle_of_a_triplet_group_stays_where_it_is():
+    r"""The writer put it after the group, as it only wrote changes between top-level events."""
+    text = r"\new Staff { \tuplet 3/2 { c'8 d' e' \clef bass f8 g a \clef treble b8 c' d' } c'1 }"
+    score = _score(text)
+    back = _score(write_score(score))
+    assert _kept(back)["clefs"] == _kept(score)["clefs"]
+    assert [c.position for c in score.staves[0].clefs] == [
+        Fraction(0),
+        Fraction(1, 4),
+        Fraction(1, 2),
+    ]
+
+
+def test_a_hairpin_on_spacers_ends_in_the_voice_it_began_in():
+    r"""Start and end of a hairpin written for a voice were read into two different voices, and
+    LilyPond text, which pairs them within a voice, lost both (2026-12-02)."""
+    text = r"""\new Staff << { c'1 d' e' f' } \ { s1 s2\< s4 s8 s8\! s1*2 } >>"""
+    original = _score(text)
+    through = read_musicxml(write_musicxml(original).encode("utf-8"))
+
+    def hairpins(score):
+        return sorted(
+            (e.onset, bool(e.hairpin_start), e.hairpin_end)
+            for staff in score.staves
+            for voice in staff.voices
+            for e in voice.events
+            if e.hairpin_start or e.hairpin_end
+        )
+
+    assert hairpins(through) == hairpins(original)
+    assert hairpins(_score(write_score(through))) == hairpins(original)

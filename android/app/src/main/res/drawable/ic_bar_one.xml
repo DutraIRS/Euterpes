@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop's drawn "bar one" icon (euterpes/ui/icons.py), as a vector. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp" android:height="26dp"
+    android:viewportWidth="36" android:viewportHeight="26">
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.1" android:strokeLineCap="butt" android:pathData="M8.5,7.5 L34.5,7.5 M8.5,13.5 L34.5,13.5 M8.5,19.5 L34.5,19.5" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.3" android:strokeLineCap="round" android:pathData="M15.574,4.047 C19.643,7.303 11.776,11.372 11.776,15.17 C11.776,18.426 18.287,18.426 18.287,15.17 C18.287,12.457 14.217,12.457 14.489,15.442 M15.574,4.047 L15.574,21.953" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="1.857" android:strokeLineCap="butt" android:pathData="M8.5,7.5 L8.5,19.5 M34.5,7.5 L34.5,19.5 M2.5,7.5 L2.5,19.5 M2.5,7.5 L5.5,7.5 M2.5,19.5 L5.5,19.5" />
+</vector>

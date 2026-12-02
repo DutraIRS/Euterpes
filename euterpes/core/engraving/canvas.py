@@ -17,6 +17,8 @@ TEXT_SIZE = 1.6
 """The size of words written at a note (``^"dolce"``, a markup), in staff spaces."""
 
 STAFF_LINE_REACH = 12.0
+BARLINE_REACH = 15.0
+"""A vertical line this tall is a barline, not a stem."""
 """A level line longer than this is taken for a staff line by what looks for clear room."""
 
 THIN_LINE = metrics.default("staffLineThickness")
@@ -64,6 +66,40 @@ class Drawn:
     """The top of the fingerings over an event, which a slur above it must clear."""
 
 
+def ink_box(item: Primitive) -> tuple[float, float, float, float] | None:
+    """Return the bounds of the ink a primitive draws, or None for non-ink.
+
+    Curves, staff lines and barlines are things other objects cross rather than ink to clear.
+    """
+    if isinstance(item, Glyph):
+        box = metrics.box(item.name)
+        return (
+            item.x + box.left * item.scale,
+            item.x + box.right * item.scale,
+            item.y + box.top * item.scale,
+            item.y + box.bottom * item.scale,
+        )
+    if isinstance(item, Text):
+        return (
+            item.x,
+            item.x + text_width(item.text) * item.size / TEXT_SIZE,
+            item.y - item.size * 0.8,
+            item.y + item.size * 0.35,
+        )
+    if isinstance(item, Line):
+        x1, x2 = min(item.x1, item.x2), max(item.x1, item.x2)
+        y1, y2 = min(item.y1, item.y2), max(item.y1, item.y2)
+        if item.y1 == item.y2 and x2 - x1 > STAFF_LINE_REACH:
+            return None  # a line of a staff is not something to clear
+        if item.x1 == item.x2 and y2 - y1 >= BARLINE_REACH:
+            return None  # nor is a barline: things cross it
+        return x1, x2, y1, y2
+    if isinstance(item, Polygon):
+        xs, ys = zip(*item.points, strict=True)
+        return min(xs), max(xs), min(ys), max(ys)
+    return None
+
+
 class Canvas:
     """One line of music being drawn, shared by those who draw its parts.
 
@@ -94,6 +130,8 @@ class Canvas:
             staff_tops=list(tops.values()), staff_numbers=[staff.number for staff in shown]
         )
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
+        self._placed: list[Placed] | None = None
+        self._by_staff: dict[int, list[Placed]] | None = None
         """Words placed so far in this line, by staff and side: (left, right, line)."""
 
     def add(self, item: Primitive) -> None:
@@ -105,12 +143,22 @@ class Canvas:
         return self.tops[staff.number]
 
     def placed(self) -> list[Placed]:
-        """The events of this line, on its shown staves."""
-        return [
-            item
-            for item in self.analysis.placed
-            if self.start <= item.event.onset < self.end and item.staff.number in self.tops
-        ]
+        """The events of this line, on its shown staves. Found once: callers must not change it."""
+        if self._placed is None:
+            self._placed = [
+                item
+                for item in self.analysis.placed
+                if self.start <= item.event.onset < self.end and item.staff.number in self.tops
+            ]
+        return self._placed
+
+    def placed_on(self, staff: int) -> list[Placed]:
+        """The events of this line on one staff, in the order of :meth:`placed`."""
+        if self._by_staff is None:
+            self._by_staff = {}
+            for item in self.placed():
+                self._by_staff.setdefault(item.staff.number, []).append(item)
+        return self._by_staff.get(staff, [])
 
     def record(self, event: Event, box: Box, note: int | None) -> None:
         """Remember where an event is, for the mouse."""
@@ -128,23 +176,10 @@ class Canvas:
         """How many things drawn so far between two x reach between two y."""
         hits = 0
         for item in self.drawn.items:
-            if isinstance(item, Glyph):
-                box = metrics.box(item.name)
-                x1, x2 = item.x + box.left * item.scale, item.x + box.right * item.scale
-                y1, y2 = item.y + box.top * item.scale, item.y + box.bottom * item.scale
-            elif isinstance(item, Text):
-                x1, x2 = item.x, item.x + text_width(item.text) * item.size / TEXT_SIZE
-                y1, y2 = item.y - item.size * 0.8, item.y + item.size * 0.35
-            elif isinstance(item, Line):
-                x1, x2 = min(item.x1, item.x2), max(item.x1, item.x2)
-                y1, y2 = min(item.y1, item.y2), max(item.y1, item.y2)
-                if item.y1 == item.y2 and x2 - x1 > STAFF_LINE_REACH:
-                    continue  # a line of a staff is not something to clear
-            elif isinstance(item, Polygon):
-                xs, ys = zip(*item.points, strict=True)
-                x1, x2, y1, y2 = min(xs), max(xs), min(ys), max(ys)
-            else:
+            box = ink_box(item)
+            if box is None:
                 continue
+            x1, x2, y1, y2 = box
             if x2 > left and x1 < right and y2 > top and y1 < bottom:
                 hits += 1
         return hits

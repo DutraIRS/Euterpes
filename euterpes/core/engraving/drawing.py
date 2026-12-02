@@ -7,9 +7,10 @@ and says in which order the marks, spans, stems and beams are drawn around them.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from fractions import Fraction
-from itertools import zip_longest
+from itertools import pairwise, zip_longest
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
@@ -24,7 +25,14 @@ from euterpes.core.engraving.analysis import (
     positions,
 )
 from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
-from euterpes.core.engraving.canvas import STEM_THICKNESS, THIN_LINE, Canvas, Drawn, Head
+from euterpes.core.engraving.canvas import (
+    STEM_THICKNESS,
+    THIN_LINE,
+    Canvas,
+    Drawn,
+    Head,
+    ink_box,
+)
 from euterpes.core.engraving.marks import MarkDrawer
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import (
@@ -49,6 +57,7 @@ from euterpes.core.engraving.planning import (
     PREFIX_START,
     Plan,
     change_widths,
+    time_sign,
     time_width,
 )
 from euterpes.core.engraving.primitives import (
@@ -115,6 +124,8 @@ _NEAR = Fraction(1, 8)  # how long after a note another is close enough to meet 
 _STAFF_AIR = 1.0  # between the lowest ink of a staff and the highest of the next
 _DYNAMIC_ROOM = 6.0  # a dynamic's height, the marks on the notes and the air around it
 _MOST_ROOM = 14.0  # the staves are never pushed further apart than this for a dynamic
+_CROWDED_AIR = 0.4  # kept between two staves' ink where a first drawing had them touch
+_MOST_CROWDING = 8.0  # the most one staff is moved on for what it touches
 _STEM_ROOM = 3.0
 _STRETCH = 4.0
 """The width of the stretches heads are sorted into, wider than any head."""
@@ -140,8 +151,19 @@ def _covers(first: Box, second: Box) -> bool:
 class SystemDrawer:
     """Draws one line of music from its plan."""
 
-    def __init__(self, analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> None:
+    def __init__(
+        self,
+        analysis: Analysis,
+        plan: Plan,
+        options: LayoutOptions,
+        first: bool,
+        extra: dict[int, float] | None = None,
+    ) -> None:
+        self._extra = extra or {}
+        """More room under a staff, by its number, found from the ink of a first drawing."""
         self._analysis = analysis
+        self._by_staff: dict[int, list[Placed]] | None = None
+        self._onsets: dict[int, list[Fraction]] = {}
         self._score = analysis.score
         self._plan = plan
         self._first = first
@@ -209,18 +231,21 @@ class SystemDrawer:
                 under += PEDAL_ROOM
             if following is not None:
                 under = max(under, self._room_between(staff, following))
-            y += max(stride, under)
+            y += max(stride, under) + self._extra.get(staff.number, 0.0)
         return tops
 
     def _room_between(self, upper: Staff, lower: Staff) -> float:
         """The stride that keeps two staves' notes apart, and their dynamics between them."""
-        here = [
-            item
-            for item in self._analysis.placed
-            if self._start <= item.event.onset < self._end
-            and item.staff in (upper, lower)
-            and (item.event.kind is EventKind.NOTE or _written_under(item.event))
-        ]
+        here = sorted(
+            (
+                item
+                for staff in (upper, lower)
+                for item in self._events_between(staff.number)
+                if item.event.kind is EventKind.NOTE or _written_under(item.event)
+            ),
+            key=lambda item: item.event.onset,
+        )
+        onsets = [item.event.onset for item in here]
         room = 0.0
         for item in here:
             if item.staff is not upper:
@@ -230,9 +255,8 @@ class SystemDrawer:
             reach = _NEAR * (4 if words else 1)  # words run on past the notes after theirs
             near = [
                 other
-                for other in here
+                for other in here[bisect_left(onsets, onset) : bisect_right(onsets, onset + reach)]
                 if other.event.kind is EventKind.NOTE
-                and onset <= other.event.onset <= onset + reach
             ]
             depth = max((self._reach(o)[1] - 4 for o in near if o.staff is upper), default=0.0)
             rise = max((-self._reach(o)[0] for o in near if o.staff is lower), default=0.0)
@@ -242,6 +266,20 @@ class SystemDrawer:
                 air = _DYNAMIC_ROOM if written else _STAFF_AIR
                 room = max(room, 4 + min(depth + rise + air, _MOST_ROOM))
         return room
+
+    def _events_between(self, staff: int) -> list[Placed]:
+        """The events of a staff that start in this line, found by bisecting a sorted list."""
+        if self._by_staff is None:
+            grouped: dict[int, list[Placed]] = {}
+            for item in sorted(self._analysis.placed, key=lambda each: each.event.onset):
+                grouped.setdefault(item.staff.number, []).append(item)
+            self._by_staff = grouped
+            self._onsets = {
+                number: [item.event.onset for item in items] for number, items in grouped.items()
+            }
+        items = self._by_staff.get(staff, [])
+        onsets = self._onsets[staff] if items else []
+        return items[bisect_left(onsets, self._start) : bisect_left(onsets, self._end)]
 
     def _reach(self, item: Placed) -> tuple[float, float]:
         """How high and how low a note reaches with its stem, from its staff's top line."""
@@ -294,6 +332,7 @@ class SystemDrawer:
         self._beaming.tuplets()
         self._markings.place_dynamics()
         self._spanning.trills()
+        self._spanning.text_spans()
         self._markings.place_texts()
         self._markings.tempos()
         self._lyrics()
@@ -308,6 +347,32 @@ class SystemDrawer:
             for column in self._analysis.columns[bar.index]
         ] + [(self._end, self._plan.final_x)]
         return self._drawn
+
+    def crowding(self) -> dict[int, float]:
+        """How far each staff must move from the one below it, from what was drawn.
+
+        The ink of a staff (its notes, marks, words, dynamics) is compared with the ink of the
+        staff under it: where they meet, the lower staff needs that much room more. Only what the
+        height estimate missed shows here, so a line that was spaced well asks for nothing.
+        """
+        owner = {item.event.id: item.staff.number for item in self._canvas.placed()}
+        boxes: dict[int, list[tuple[float, float, float, float]]] = {}
+        for item in self._drawn.items:
+            event_id = getattr(item, "event_id", None)
+            box = ink_box(item)
+            if box is not None and event_id in owner:
+                boxes.setdefault(owner[event_id], []).append(box)
+        needed: dict[int, float] = {}
+        shown = [staff.number for staff in self._shown]
+        for upper, lower in pairwise(shown):
+            worst = 0.0
+            for left, right, _top, bottom in boxes.get(upper, ()):
+                for left2, right2, top2, _bottom2 in boxes.get(lower, ()):
+                    if right2 > left and left2 < right:
+                        worst = max(worst, bottom - top2 + _CROWDED_AIR)
+            if worst > 0:
+                needed[upper] = min(worst, _MOST_CROWDING)
+        return needed
 
     def _add(self, item: Primitive) -> None:
         self._canvas.add(item)
@@ -342,7 +407,8 @@ class SystemDrawer:
 
     def _time(self, staff: Staff, x: float, position: Fraction | None = None) -> None:
         time = self._score.time_at(self._start if position is None else position)
-        self._drawn.items.extend(time_signature(time, x, self._top(staff)))
+        numeric = self._score.numeric_time
+        self._drawn.items.extend(time_signature(time, x, self._top(staff), numeric))
 
     def _bar_start(self, index: int) -> None:
         """Signs a bar starts with when it does not start the line: clef, key and time changes."""
@@ -513,7 +579,7 @@ class SystemDrawer:
         self._dotted.append((item, places, max(rights)))
         if has_stem(event.duration):
             self._beaming.stem(event, places, left, width, up, top)
-        elif event.tremolo:
+        elif event.tremolo and not event.tremolo_pair:
             self._beaming.whole_tremolo(event, centre, y_of(max(places), top))
         self._markings.note(item, left + width / 2, up)
 
@@ -761,9 +827,8 @@ class SystemDrawer:
         end = event.onset + event.length
         sounding = [
             other.event
-            for other in self._canvas.placed()
-            if other.staff.number == item.staff.number
-            and other.voice is not item.voice
+            for other in self._canvas.placed_on(item.staff.number)
+            if other.voice is not item.voice
             and other.event.kind is EventKind.NOTE
             and not other.event.grace
             and other.event.onset < end
@@ -824,7 +889,8 @@ def opening_signs(
         items.append(Glyph(PREFIX_START, y_of(line, top), glyph))
         items.extend(key_signature(staff.key_at(position), clef, key_x, top)[0])
         if with_time:
-            items.extend(time_signature(score.time_at(position), time_x, top))
+            time = score.time_at(position)
+            items.extend(time_signature(time, time_x, top, score.numeric_time))
     return items
 
 
@@ -875,9 +941,11 @@ def _cancelled(old: Key, new: Key, clef: Clef) -> tuple[int, ...]:
     return positions
 
 
-def time_signature(time: TimeSignature, x: float, top: float) -> list[Primitive]:
-    """The two numbers of a time signature from ``x``, each centred over the other."""
-    width = time_width(time.numerator, time.denominator)
+def time_signature(time: TimeSignature, x: float, top: float, numeric: bool) -> list[Primitive]:
+    """A time signature from ``x``: C or ¢, or its two numbers, each centred over the other."""
+    if sign := time_sign(time, numeric):
+        return [Glyph(x, y_of(0, top), sign)]
+    width = time_width(time, numeric)
     items: list[Primitive] = []
     for number, line in ((time.numerator, 2), (time.denominator, -2)):
         digits = str(number)

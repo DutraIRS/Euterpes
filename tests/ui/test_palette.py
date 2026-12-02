@@ -90,10 +90,3 @@ def test_the_emoji_button_offers_the_emoji_tab_and_writes_the_pick(qt):
     picker.chosen.emit("🎵")
     assert received == ["text 🎵"]
     assert not picker.isVisible()
-
-
-def test_the_scribble_button_is_greyed_until_scribbling_is_written(qt):
-    palette = Palette(load_music_font())
-    button = next(b for b in palette._buttons if b.symbol.command == "scribble")
-    assert not button.isEnabled()
-    assert "coming soon" in button.toolTip()

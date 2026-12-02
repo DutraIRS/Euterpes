@@ -2,7 +2,7 @@
 <p>Eine Partitur in Euterpes ist eine LilyPond-Textdatei <code>.ly</code>. Auf der Seite <strong>Schreiben</strong> bearbeitest du sie auf zwei nebeneinander liegenden Wegen: im Text und im Notensystem. Beide verändern denselben Text und können jederzeit gewechselt werden.</p>
 <p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="Die Seite Schreiben" /></p>
 <h2 id="der-text-ist-maßgeblich">Der Text ist maßgeblich</h2>
-<p>Euterpes hält keine separate Partiturkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle.</p>
+<p>Euterpes hält keine separate Musikkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle. Freihand- und Textanmerkungen sind eine Ausnahme: Sie werden in einer separaten Begleitdatei gespeichert.</p>
 <p>Auch eine Bearbeitung im Notensystem nimmt <strong>Strg+Z</strong> deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. <strong>Rückgängig</strong> und <strong>Wiederholen</strong> stehen nach den Ribbon-Tabs neben Neu, Öffnen und Speichern und sind in jedem Tab verfügbar.</p>
 <h2 id="im-text-schreiben">Im Text schreiben</h2>
 <p>Schreibe LilyPond. Eine minimale Partitur:</p>
@@ -36,18 +36,41 @@
 <ul>
 <li>Ziehe eine Note nach oben oder unten. Loslassen ändert die Tonhöhe im Text. Aus einer Mehrfachauswahl werden alle verschoben.</li>
 <li><strong>Auf</strong> und <strong>Ab</strong> bewegen einen Schritt, <strong>Strg+Auf</strong> und <strong>Strg+Ab</strong> eine Oktave.</li>
-<li>Seitliches Ziehen auf einen anderen Schlag der Stimme tauscht gegen eine gleich lange Note/Pause; der alte Ort wird Pause, damit der Takt voll bleibt. Ein Rückgängig stellt alles her. Der Zug muss überwiegend seitwärts sein.</li>
+<li>Ziehe eine Note <strong>seitwärts</strong> zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein Rückgängig stellt alles her. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.</li>
 </ul>
 <h3 id="die-palette">Die Palette</h3>
 <p>Die Palette liegt über dem Notensystem:</p>
 <ul>
-<li><strong>Schreiben</strong>: Mausmodus, Notenwerte, Pausen, Vorzeichen, Zwischenablage und Wörter.</li>
+<li><strong>Schreiben</strong>: Mausmodus, Takte, Anmerkungen, Zwischenablage und Wörter.</li>
+<li><strong>Noten</strong>: Notenwerte, Pausen und Vorzeichen (unter Android bleiben sie auf Schreiben).</li>
 <li><strong>Zeichen</strong>: Artikulationen, Verzierungen, Dynamik, Zeichen, Ausdruck, Tempo, Wiederholungen und Pedale.</li>
 <li><strong>Partitur</strong>: Schlüssel, Tonart, Taktart, Takte und Titel.</li>
 <li><strong>Instrumente</strong>: System hinzufügen, Tonumfang prüfen, Stimme herauslösen und transponieren.</li>
 <li><strong>Ansicht</strong>: Zoom, Seiten-, Darstellungs- und Textmodi.</li>
 </ul>
 <p>Neu, Öffnen, Speichern, Rückgängig und Wiederholen stehen nach den Tabs; Import, Aufnahme und Export rechts. Ein angeklicktes Symbol wird scharfgeschaltet und dann auf Noten angewendet oder gezogen. Wiederholtes Anwenden desselben Zeichens, Worts, Emojis oder Probezeichens entfernt es. Ein Vorzeichen betrifft im Akkord die angeklickte Note. <strong>Text</strong> und <strong>Akkord</strong> funktionieren ebenso. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.</p>
+<h3 id="anmerkungen">Anmerkungen</h3>
+<p>Wähle auf dem Tab <strong>Schreiben</strong> in <strong>Anmerkungen</strong> <strong>Freihand</strong> und ziehe, um zu zeichnen, oder
+<strong>Textblock</strong> und klicke, um mehrere Zeilen einzugeben. Textblöcke umbrechen am rechten
+Seitenrand. <strong>LaTeX-Block</strong> akzeptiert ein LaTeX-Textfragment, auch Formeln wie <code>$x^2$</code>; zum
+Anlegen oder Bearbeiten muss <code>pdflatex</code> lokal installiert sein. Wähle <strong>Anmerk. verschieben</strong>, um
+eine Markierung zu ziehen, doppelklicke einen Text- oder LaTeX-Block, um ihn zu bearbeiten, oder
+wähle ihn aus und drücke Entf, um ihn zu entfernen. Mit Rechtsklick oder Escape beendest du das
+Werkzeug.</p>
+<p>Mit <strong>Freihand</strong> werden in <strong>Schreiben ▸ Anmerkungen</strong> die Bedienelemente für Stiftfarbe, -breite
+(in Notensystemabständen) und Deckkraft aktiviert. Die Standardbreite ist 0,2; die Pfeile ändern
+die Breite um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
+auch in gerenderten Exporten.</p>
+<p><strong>Text an Note</strong> und <strong>Emoji an Note</strong> in derselben Gruppe setzen Markierungen über einer Note,
+statt Anmerkungsblöcke frei auf der Seite zu platzieren.</p>
+<p>Unter Android verwende <strong>Schreiben ▸ Anmerkungen</strong>, um zu zeichnen oder einen Textblock zu
+platzieren. Wähle <strong>Anmerkungen verschieben</strong>, um eine Markierung auszuwählen und zu ziehen;
+benutze die Bearbeiten- und Löschen-Schaltflächen für die ausgewählte Markierung. Der Dialog
+<strong>Stift</strong> setzt Farbe, Breite und Deckkraft. Bestehende LaTeX-Blöcke werden angezeigt und
+exportiert; sie lassen sich nur am Desktop anlegen und bearbeiten.</p>
+<p>Anmerkungen werden separat neben der Partitur als <code>&lt;score filename&gt;.annotations.json</code> gespeichert;
+behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im
+Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, welche Formate sie enthalten.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -78,11 +101,15 @@
 </tr>
 <tr>
 <td>Verzierungen</td>
-<td>Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio; Wiedergabe einschließlich Verzierungsnoten</td>
+<td>Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur; die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag zeigt diese an.</td>
+</tr>
+<tr>
+<td>Trillerlinie</td>
+<td><strong>tr~</strong> benötigt eine erste und eine letzte Note (zuerst erste, dann letzte anklicken): <em>tr</em> über der ersten und eine Wellenlinie bis zur letzten.</td>
 </tr>
 <tr>
 <td>Streicher und Bläser</td>
-<td>Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen</td>
+<td>Abstrich, Aufstrich, Flageolett, Bartók-Pizzicato, gestopft, offen und Atemzeichen</td>
 </tr>
 <tr>
 <td>Oktave</td>
@@ -106,7 +133,15 @@
 </tr>
 <tr>
 <td>Pedal</td>
-<td>Haltepedal (<em>Ped.</em>), loslassen (<code>✱</code>), Wechsel; Sostenuto; Una corda und tre corde</td>
+<td>Haltepedal (<em>Ped.</em>), loslassen (<code>✱</code>) und wechseln; Sostenuto; Una corda und tre corde. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten zur letzten angeklickten Note.</td>
+</tr>
+<tr>
+<td>Zweitonstrémolo</td>
+<td><strong>a~b</strong> benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit <code>\repeat tremolo</code>; bei denselben zwei Noten wird es erneut entfernt. Es wird als eines gezeichnet und als abwechselnde Noten gespielt.</td>
+</tr>
+<tr>
+<td>Zweite Stimme</td>
+<td><strong>2.</strong> legt den Takt der angeklickten Note als zwei Stimmen an: Der Takt bleibt wie zuvor, und eine zweite Stimme mit nach unten gerichteten Hälsen enthält eine Pause, in die du Noten klicken kannst.</td>
 </tr>
 <tr>
 <td>Triole und Vorschlag</td>
@@ -122,7 +157,7 @@
 </tr>
 <tr>
 <td>Tremolo</td>
-<td>Striche am Hals in Achteln, Sechzehnteln oder Zweiunddreißigsteln</td>
+<td>Striche am Hals, als Achtel, Sechzehntel oder Zweiunddreißigstel gespielt; ein Tremolo zwischen zwei Noten ist das Zweitonstrémolo oben.</td>
 </tr>
 <tr>
 <td>Zäsur und Atem</td>
@@ -223,6 +258,12 @@
 <p>Ziehe Schlüssel oder Taktart auf eine Note, um <code>\clef</code> oder <code>\time</code> einzusetzen. Eine Tonart wählst du auf der Partitur-Palette in <strong>Tonart</strong>; sie wird am Taktanfang als etwa <code>\key d \major</code> geschrieben. Tonart- und Taktartwechsel gelten für alle Systeme; transponierende Instrumente erhalten die lesbare Tonart, Schlüssel nur ihr eigenes System. Ganze Instrumentensysteme ergänzt <em>Instrument hinzufügen</em> (<a href="composition.html">Komposition</a>).</p>
 <h2 id="wahrend-des-schreibens-spielen">Während des Schreibens spielen</h2>
 <p>Mit <strong>Strg+Leertaste</strong> jederzeit abspielen. Leere Systemzeilen werden ausgelassen.</p>
+<p>Die Partiturzeilen erhalten Abstand nach dem Gezeichneten: Berühren Noten, Zeichen oder Wörter
+eines Systems die des darunterliegenden Systems, wird diese Zeile mit mehr Platz neu gezeichnet.
+Der Instrumentenname steht bei jeder Zeile links und überschneidet keine Klammern; ein mehrwortiger
+Name kann in zwei Zeilen stehen, wenn die Spalte dadurch schmaler wird. Ein Wort, das ein
+Legatobogen kreuzen würde, wird aus dessen Weg verschoben, und ein Oktavzeichen über mehreren
+Stimmen eines Systems wird nur einmal gezeichnet.</p>
 <h2 id="partiturseiten">Partiturseiten</h2>
 <p>Die Partitur kann eine Seite anzeigen (<strong>Ansicht ▸ Jeweils eine Seite anzeigen</strong>, Strg+Umschalt+P), mit <strong>Strg+Links</strong> und <strong>Strg+Rechts</strong> blättern oder dem Cursor auf einer langen Zeile folgen. Optionen wählen A3, A4, A5, Letter, Legal, Tabloid oder eigene Millimetermaße sowie Hoch-/Querformat. Zeilen enden an Taktstrichen. Standard ist A4 mit 2 cm Rand; <em>An Fenster anpassen</em> nutzt stattdessen die Fenstergröße. Die Bildschirmseite ist eine Druckvorschau; <em>Als PDF exportieren</em> verwendet dasselbe Papier.</p>
 <h2 id="druckqualitat">Druckqualität</h2>

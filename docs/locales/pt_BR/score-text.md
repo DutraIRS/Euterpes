@@ -24,11 +24,11 @@ e letras latinas) é um exemplo maior.
 
 ## O que é entendido
 
-O Euterpes lê a parte comum do LilyPond, inclusive as oito peças da biblioteca:
+O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
 
 - alturas relativas e absolutas em qualquer idioma de nomes de nota do LilyPond (também escolhido
   com `\include "english.ly"`);
-- acordes, ligaduras, ligaduras de expressão, quiálteras, ornamentos e várias vozes e pautas
+- acordes, ligaduras, ligaduras de expressão, quiálteras (também `\scaleDurations`), ornamentos e várias vozes e pautas
   (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`);
 - claves, tonalidades, fórmulas de compasso, indicações de andamento e repetições;
 - dinâmicas, articulações, fermatas, trinados e outros ornamentos e sinais comuns;

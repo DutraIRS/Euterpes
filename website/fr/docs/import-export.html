@@ -42,11 +42,12 @@
 </tr>
 </tbody>
 </table></div>
-<p>Un fichier exporté par Euterpes s'ouvre <strong>sans perte</strong>, quel que soit son format : voir <a href="#une-copie-de-la-partition-dans-chaque-fichier">Une copie de la partition dans chaque fichier</a>.</p>
+<p>Un fichier exporté peut contenir le texte de la partition pour être rouvert : voir <a href="#une-copie-de-la-partition-dans-chaque-fichier">Une copie de la partition dans chaque fichier</a>. Les annotations séparées ne sont pas comprises dans cette copie.</p>
 <h3 id="numerisations-et-audiveris-experimental">Numérisations et Audiveris (expérimental)</h3>
 <p>La musique imprimée est lue par <strong>Audiveris</strong>, programme libre (AGPL) fourni avec Euterpes, accompagné des données nécessaires à la reconnaissance des mots anglais : rien à installer ni à envoyer sur Internet. (Depuis les sources, <code>python tools/fetch_engines.py</code> récupère les deux éléments ; un Audiveris installé sur l'ordinateur est sinon utilisé.)</p>
 <p>Une fenêtre affiche l'avancement. <strong>Continuer en arrière-plan</strong> déplace l'opération dans la barre inférieure, où vous pouvez l'arrêter et où <strong>Ouvrir</strong> attend la fin : la partition ouverte n'est jamais remplacée sans votre accord. Plusieurs pages sont lues en parallèle. Une page prend quelques secondes ; une partition orchestrale de quelques pages environ une ou deux minutes.</p>
-<p>Depuis un PDF contenant ses mots sous forme de texte, le titre, le sous-titre, le compositeur et le numéro de catalogue sont également lus. Une ligne <em>cresc.</em> ou <em>dim.</em> en pointillés, interprétée comme des signes tenuto, est restaurée.</p>
+<p>Depuis un PDF contenant ses mots sous forme de texte, le titre, le sous-titre, le compositeur et le numéro de catalogue sont également lus. Une ligne <em>cresc.</em> ou <em>dim.</em> en pointillés, interprétée comme des signes tenuto, est restaurée. Une partie nommée pour une guitare reçoit une clé de sol avec un petit 8, car le son de la guitare est une octave plus bas que ce qui est écrit.</p>
+<p>Un PDF dont Audiveris interrompt la lecture d'une page, ou qu'il ne peut pas exploiter, est lu page par page : une page qui échoue est redessinée à une autre taille, et les pages lues sont réunies, afin qu'une mauvaise page ne fasse plus perdre le morceau. Les points de staccato isolés sont pris pour des taches et supprimés, et un point d'orgue sous une note reste un point d'orgue.</p>
 <p>La reconnaissance n'est jamais parfaite, surtout sur une page orchestrale complète. Chaque mesure est contrainte à son chiffrage : une durée mal lue ne gâche que sa propre mesure ; ce qui dépasse est omis et ce qui manque devient un silence. Comparez le résultat à la page, corrigez le texte (voir <a href="writing.html">Écrire de la musique</a>), puis écoutez-le pour repérer les erreurs.</p>
 <h3 id="enregistrements-experimental">Enregistrements (expérimental)</h3>
 <p>Euterpes écoute l'enregistrement comme l'accordeur écoute le microphone et transcrit l'unique voix entendue : hauteur, début et durée de chaque note. Le tempo est déduit de la position des notes et la tonalité des notes elles-mêmes ; les mesures sont à 3/4 lorsque les notes longues et fortes tombent tous les trois temps, sinon à 4/4, depuis la première note (un morceau commençant par une anacrouse nécessite de déplacer les barres). Une note rejouée se distingue d'une note tenue grâce à son attaque. Le résultat est meilleur avec un seul instrument ou chanteur ; accords et instruments simultanés deviennent une seule ligne. Le traitement s'effectue en arrière-plan, sur cet ordinateur. MP3, FLAC et Ogg sont décodés par miniaudio, fourni avec le programme (MIT).</p>
@@ -101,6 +102,12 @@
 </tbody>
 </table></div>
 <p>Lorsque LilyPond est installé, <em>Exporter en PDF/PNG/SVG avec LilyPond</em> et l'aperçu avant impression sont aussi disponibles. Voir <a href="lilypond.html">Gravure avec LilyPond</a>.</p>
+<p>Les exports ordinaires en PDF, PNG, JPEG et SVG comprennent les annotations visibles. Les
+exports et l'aperçu LilyPond ne les comprennent pas ; Euterpes avertit avant de les omettre. Les
+autres formats et la copie de la partition intégrée ne conservent pas les annotations. Gardez le
+fichier annexe <code>.annotations.json</code> de la partition pour pouvoir les modifier de nouveau. Sous
+Android, l'avertissement distingue aussi les annotations visibles de celles qui sont modifiables ;
+il peut être désactivé dans les options d'export.</p>
 <h3 id="audio">Audio</h3>
 <p>Les WAV et MP3 sont générés en arrière-plan, avec indication d'avancement, à l'aide du synthétiseur intégré ou de la <a href="soundfonts.html">soundfont</a> choisie. Le MP3 est encodé par LAME via <code>lameenc</code>, fourni avec le programme (LGPL, indiqué dans <code>THIRD_PARTY_NOTICES.md</code>) ; s'il manque, l'entrée du menu le signale.</p>
 <h3 id="musicxml">MusicXML</h3>
@@ -110,6 +117,8 @@
 <p>Avant d'écrire un format incapable de tout conserver, Euterpes liste, pour cette partition, les éléments qu'il perdrait : les mots sous la musique en MusicXML, les liaisons et clés en MIDI, toute l'écriture dans un enregistrement. Appuyez sur <strong>Exporter</strong> pour continuer ou <strong>Annuler</strong>. Cochez <em>Ne plus me le demander</em> pour supprimer cette liste ; <em>Options ▸ Général ▸ Indiquer ce qu'un format ne peut pas conserver avant d'y exporter</em> la réactive.</p>
 <h3 id="une-copie-de-la-partition-dans-chaque-fichier">Une copie de la partition dans chaque fichier</h3>
 <p>Chaque fichier exporté par Euterpes contient aussi le texte LilyPond de la partition, dans une zone de métadonnées ignorée des autres programmes : une pièce jointe <code>score.ly</code> dans un PDF (les lecteurs PDF peuvent l'extraire), un bloc de texte PNG, des commentaires JPEG, MusicXML et SVG, une piste supplémentaire MIDI, un bloc WAV et une balise MP3. Importez un tel fichier pour récupérer exactement votre partition, commentaires compris, même après une chaîne de formats (MIDI exporté, ouvert, exporté en MP3 puis rouvert).</p>
+<p>Sous Android, les exports PDF ne contiennent pas le texte de partition intégré. Sur aucune des
+deux plateformes, cette copie intégrée ne contient d'annotations.</p>
 <p>La copie contient une empreinte du reste du fichier. Si un autre programme modifie celui-ci, elle ne correspond plus et Euterpes lit alors le fichier de façon ordinaire ; une modification externe n'est jamais annulée. Toute personne qui reçoit le fichier reçoit aussi cette copie ; désactivez-la dans <em>Options ▸ Général ▸ Conserver une copie de la partition dans les fichiers exportés</em>, ou avec <code>--no-copy</code> en ligne de commande.</p>
 <h3 id="depuis-des-scripts">Depuis des scripts</h3>
 <p>Les mêmes imports et exports fonctionnent sans fenêtre : voir <a href="command-line.html">Ligne de commande</a>.</p>

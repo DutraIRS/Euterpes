@@ -193,6 +193,12 @@ class TextMark:
     italic: bool = False
     bold: bool = False
     boxed: bool = False
+    dynamic: str = ""
+    """A dynamic set in the words, on their line: ``sempre pp``; the event also has it."""
+    dynamic_first: bool = False
+    """Whether that dynamic stands before the words."""
+    glyphs: tuple[str, ...] = ()
+    """SMuFL signs stacked under the words, top to bottom: the turn with its accidentals."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -249,6 +255,9 @@ class Event:
     """Octaves the note is printed below its sound (1 is 8va, -1 is 8vb); 0 as it sounds."""
     tremolo: int = 0
     r"""The note value a note is trembled in (``c4:32`` is 32), or 0 for none."""
+    tremolo_pair: int = 0
+    r"""1 for the first and 2 for the second of the two notes of a tremolo written as
+    ``\repeat tremolo 4 { c16 e }``, which sound again and again in turn; 0 for neither."""
     lyrics: tuple[Syllable, ...] = ()
     """The syllables sung on this note, one per verse that gives it one."""
     texts: tuple[TextMark, ...] = ()
@@ -258,6 +267,9 @@ class Event:
     ``\sustainOff``; up then down is a pedal change."""
     trill_span: tuple[str, ...] = ()
     r"""Trill lines here: ``"start"`` for ``\startTrillSpan``, ``"stop"`` for ``\stopTrillSpan``."""
+    text_span: tuple[str, ...] = ()
+    r"""Lines of words here: ``"start:poco ritard."`` for ``\startTextSpan`` with its words,
+    ``"stop"`` for ``\stopTextSpan``."""
     span: Span | None = None
     stem: int = 0
     r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to
@@ -336,6 +348,11 @@ class TimeSignature:
         """The length of one full bar, in whole notes."""
         return Fraction(self.numerator, self.denominator)
 
+    @property
+    def sign(self) -> str:
+        """``common`` or ``cut`` for 4/4 and 2/2, which have a sign of their own; else empty."""
+        return {(4, 4): "common", (2, 2): "cut"}.get((self.numerator, self.denominator), "")
+
 
 @dataclass(frozen=True, slots=True)
 class ClefChange:
@@ -411,6 +428,9 @@ class Staff:
     sounding: int = 0
     """Semitones from a written note to the note that sounds (``\\transposition``): -2 for a
     clarinet in B flat. Playback sounds it; the staff shows what is written."""
+    sounding_changes: tuple[tuple[Fraction, int], ...] = ()
+    r"""Where ``	ransposition`` changes later in the staff (horns going from E flat to C), as
+    (written position, semitones from a written note to the note that sounds), in order."""
     program: int | None = None
     """The General MIDI sound the source asks for (``midiInstrument``), numbered from 0; None
     when it asks for none, and the chosen sound plays."""
@@ -428,6 +448,15 @@ class Staff:
     def key_at(self, position: Fraction) -> Key:
         """The key in effect at a written position."""
         return change_at(self.keys, position).key
+
+    def sounding_at(self, position: Fraction) -> int:
+        """Semitones from a written note to the note that sounds, at a written position."""
+        found = self.sounding
+        for at, semitones in self.sounding_changes:
+            if at > position:
+                break
+            found = semitones
+        return found
 
 
 @dataclass(frozen=True, slots=True)
@@ -542,6 +571,8 @@ class Score:
     tempo_shown: str = "all"
     r"""How tempo marks print: ``all``, ``words`` (``\set Score.tempoHideNote = ##t``) or
     ``none`` (the metronome mark made transparent or omitted). They play all the same."""
+    numeric_time: bool = False
+    r"""Whether 4/4 and 2/2 print as numbers (``\numericTimeSignature``), not as C and ¢."""
 
     def __post_init__(self) -> None:
         if not self.times or self.times[0].position != 0:

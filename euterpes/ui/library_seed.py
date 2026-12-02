@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
@@ -68,8 +69,16 @@ def tidy_seed(library: Library) -> int:
     return moved
 
 
-def seed_default_library(library: Library) -> list[LibraryPiece]:
+def seed_slugs() -> list[str]:
+    """The slug of every piece Euterpes ships."""
+    return [str(entry["slug"]) for entry in _manifest_entries()]
+
+
+def seed_default_library(library: Library, offered: Collection[str] = ()) -> list[LibraryPiece]:
     """Add every bundled piece the library does not already have. Returns what was added.
+
+    A piece named in ``offered`` was given to this library before: if it is gone, the user
+    removed it, and it is not added again.
 
     A piece's audio is rendered from its bundled LilyPond text by the built-in synthesiser, so
     no external program is needed to hear it. Each is placed under its era and author.
@@ -77,7 +86,7 @@ def seed_default_library(library: Library) -> list[LibraryPiece]:
     added = []
     for entry in _manifest_entries():
         piece = LibraryPiece.from_mapping(entry)
-        if library.has_piece(piece.slug):
+        if piece.slug in offered or library.has_piece(piece.slug):
             continue
         folder = resource_path(SEED_DIR, piece.slug)
         files = {

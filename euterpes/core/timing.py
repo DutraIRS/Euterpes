@@ -7,7 +7,8 @@ its time is seconds from the start of playing. :class:`Timeline` maps one to the
 
 The tempo follows the rule LilyPond's MIDI output uses: playing walks the sections in order with
 a running tempo, and a numeric tempo mark takes effect when the walk reaches it, also after a
-jump back for a repeat. A fermata holds the time under its note or rest: the music there runs
+jump back for a repeat. Words such as *rit.* bend it (:mod:`~euterpes.core.tempo_words`).
+A fermata holds the time under its note or rest: the music there runs
 slower, for every staff. Seconds are computed exactly and become floats only at the edge.
 """
 
@@ -20,6 +21,7 @@ from fractions import Fraction
 from itertools import pairwise
 
 from euterpes.core.model import DEFAULT_TEMPO, Bar, Score, Section, TempoMark, TimeSignature
+from euterpes.core.tempo_words import Bend, bends
 
 _SECONDS_PER_MINUTE = 60
 
@@ -108,7 +110,8 @@ class Timeline:
         if not sections and score.length:
             sections = (Section(Fraction(0), score.length),)
         self._sections = sections
-        passes, starts = _walk(sections, _tempo_changes(score.tempos), _holds(score))
+        changes = _tempo_changes(score.tempos)
+        passes, starts = _walk(sections, changes, _holds(score), bends(score))
         self._passes = passes
         self._pass_seconds = [item.seconds for item in passes]
         self._section_seconds = starts
@@ -274,13 +277,17 @@ def _holds(score: Score) -> _Holds:
 
 
 def _walk(
-    sections: Sequence[Section], changes: Mapping[Fraction, Fraction], holds: _Holds
+    sections: Sequence[Section],
+    changes: Mapping[Fraction, Fraction],
+    holds: _Holds,
+    gradual: Sequence[Bend] = (),
 ) -> tuple[tuple[_Pass, ...], tuple[Fraction, ...]]:
     """Play the sections in order and cut them where the speed changes.
 
     Returns the stretches in play order and the performance time at the start of each section.
     """
     edges = {point for start, end, _factor in holds for point in (start, end)}
+    edges.update(point for bend in gradual for point in bend.steps())
     rate = changes.get(Fraction(0), _rate(DEFAULT_TEMPO))
     seconds = Fraction(0)
     passes: list[_Pass] = []
@@ -295,12 +302,21 @@ def _walk(
                 held = max(
                     (f for start, end, f in holds if start <= position < end), default=Fraction(1)
                 )
+                held *= _bent(gradual, (position + cut) / 2)
                 passes.append(_Pass(index, position, cut, seconds, rate * held))
                 seconds += (cut - position) * rate * held
                 position = cut
             if cut < section.end:
                 rate = changes.get(cut, rate)
     return tuple(passes), tuple(starts)
+
+
+def _bent(gradual: Sequence[Bend], position: Fraction) -> Fraction:
+    """How many times its written length the time at ``position`` lasts under a rit. or accel."""
+    return next(
+        (bend.stretch(position) for bend in gradual if bend.start <= position < bend.end),
+        Fraction(1),
+    )
 
 
 def beat_unit(time: TimeSignature) -> Fraction:

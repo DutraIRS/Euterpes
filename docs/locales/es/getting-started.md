@@ -35,7 +35,7 @@ Euterpes no necesita cuenta ni Internet.
 
 Se pueden ofrecer dos cosas una vez:
 
-- **Elija su biblioteca.** Elija una carpeta para su [biblioteca](library.md). El valor predeterminado es *Documentos\Euterpes\Biblioteca*. Allí se ponen ocho piezas para probar. Después del instalador de Windows, que ya lo solicitó, esto se omite y la biblioteca se llena de inmediato.
+- **Elija su biblioteca.** Elija una carpeta para su [biblioteca](library.md). El valor predeterminado es *Documentos\Euterpes\Biblioteca*. Allí se ponen diez piezas para probar. Después del instalador de Windows, que ya lo solicitó, esto se omite y la biblioteca se llena de inmediato.
 - **El viaje de Orfeo.** Una aventura corta que enseña el programa, una habilidad a la vez. Elige *Comenzar la aventura* o *Ahora no*. Espera en **Ayuda** cuando lo desees.
 
 ## La ventana

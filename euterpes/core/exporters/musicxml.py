@@ -18,7 +18,7 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import lcm
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
@@ -124,6 +124,7 @@ def write_musicxml(score: Score) -> str:
     Raises:
         ValueError: If a length cannot be written exactly, which a valid score never has.
     """
+    score = _bar_by_bar_rests(score)
     measures = _measures(score)
     divisions = _divisions(score, measures)
     root = Element("score-partwise", version="4.0")
@@ -222,6 +223,43 @@ class _Measure:
     right: Barline = Barline.NORMAL
     ending_start: str = ""
     ending_stop: str = ""
+
+
+def _bar_by_bar_rests(score: Score) -> Score:
+    """The score with each multi-bar rest (``R1*8``) or skip (``s1*8``) cut at its bar lines.
+
+    A long event stretches the measure it starts in, which would turn eight bars of rest into
+    one measure eight bars long and shift every bar line after it. Only an event that starts
+    and stops on bar lines is cut; the marks it carries stay with its first bar.
+    """
+    spread = False
+    next_id = max((event.id for event in score.events()), default=0) + 1
+    staves = []
+    for staff in score.staves:
+        voices = []
+        for voice in staff.voices:
+            events: list[Event] = []
+            for event in voice.events:
+                bars = [
+                    bar
+                    for bar in score.bars
+                    if event.kind in (EventKind.MEASURE_REST, EventKind.SKIP)
+                    and event.onset <= bar.start
+                    and bar.end <= event.end
+                ]
+                if len(bars) < 2 or bars[0].start != event.onset or bars[-1].end != event.end:
+                    events.append(event)
+                    continue
+                spread = True
+                events.append(replace(event, length=bars[0].end - bars[0].start))
+                for bar in bars[1:]:
+                    events.append(
+                        Event(next_id, event.kind, bar.start, bar.end - bar.start, event.duration)
+                    )
+                    next_id += 1
+            voices.append(replace(voice, events=tuple(events)))
+        staves.append(replace(staff, voices=tuple(voices)))
+    return replace(score, staves=tuple(staves)) if spread else score
 
 
 def _measures(score: Score) -> list[_Measure]:
@@ -346,6 +384,7 @@ class _Part:
         self._multi = len(staves) > 1
         self._starts = [measure.start for measure in measures]
         self._times = {change.position: change.time for change in score.times}
+        self._numeric_time = score.numeric_time
         self._changes: dict[int, list[tuple[int, str, Clef | Key]]] = {}
         self._voice_lanes: dict[int, _Lane] = {}
         """The lane of each voice with notes, by the voice's ``id``."""
@@ -468,7 +507,7 @@ class _Part:
                 self._attribute(attributes, number, kind, value)
         time = self._times.get(measure.start)
         if time is not None:
-            _time(attributes, time)
+            _time(attributes, time, self._numeric_time)
         if index == 0 and self._multi:
             _text(attributes, "staves", len(self._staves))
         for number, kind, value in changes:
@@ -822,7 +861,8 @@ def _marks(
                 _text(container, "other-ornament", name)
             if trembles:
                 strokes = event.duration.tremolo_strokes(event.tremolo)
-                SubElement(container, "tremolo", type="single").text = str(strokes)
+                kind = {1: "start", 2: "stop"}.get(event.tremolo_pair, "single")
+                SubElement(container, "tremolo", type=kind).text = str(strokes)
     for name, tag in (("fermata", "fermata"), ("arpeggio", "arpeggiate")):
         if name in names:
             SubElement(notations, tag)
@@ -842,8 +882,10 @@ def _tuplet_marks(
             SubElement(notations, "tuplet", type="stop")
 
 
-def _time(attributes: Element, time: TimeSignature) -> None:
+def _time(attributes: Element, time: TimeSignature, numeric: bool) -> None:
     element = SubElement(attributes, "time")
+    if time.sign and not numeric:
+        element.set("symbol", time.sign)
     _text(element, "beats", time.numerator)
     _text(element, "beat-type", time.denominator)
 

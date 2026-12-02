@@ -190,3 +190,31 @@ def test_a_summary_counts_the_verdicts():
 def test_an_empty_summary_has_no_figures():
     assert Summary().accuracy == 0.0
     assert Summary().on_time == 0.0
+
+
+def test_notes_struck_while_the_music_is_still_on_its_way_are_ignored():
+    """Keys smashed ahead neither play the chords after this one nor fail them (2026-12-01)."""
+    follower = WaitFollower(two_chords())
+    follower.play(Attempt(60, 0.0))
+    follower.play(Attempt(64, 0.0))
+    assert follower.gate() == 1.0
+    for pitch in (67, 61, 62, 67):  # right and wrong ones, struck well before the chord is due
+        assert follower.play(Attempt(pitch, 0.1)) == []
+    assert follower.gate() == 1.0 and not follower.finished
+    assert follower.play(Attempt(67, 1.0))[0].verdict is Verdict.CORRECT
+    assert follower.finished
+
+
+def test_a_note_just_before_the_chord_still_counts():
+    follower = WaitFollower(two_chords())
+    follower.play(Attempt(60, 0.0))
+    follower.play(Attempt(64, 0.0))
+    assert follower.play(Attempt(67, 0.85))[0].verdict is Verdict.CORRECT
+
+
+def test_the_window_before_a_chord_widens_with_the_music_speed():
+    follower = WaitFollower(two_chords())
+    follower.rate = 2.0
+    follower.play(Attempt(60, 0.0))
+    follower.play(Attempt(64, 0.0))
+    assert follower.play(Attempt(67, 0.45))[0].verdict is Verdict.CORRECT

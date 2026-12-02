@@ -4,6 +4,8 @@ import pytest
 
 pytest.importorskip("PySide6.QtWidgets")
 
+from PySide6.QtWidgets import QMenu
+
 from euterpes import app as application
 from euterpes import settings
 from euterpes.services.player import Player
@@ -33,6 +35,25 @@ def test_the_welcome_score_is_read_and_laid_out(window):
     assert len(shown._document.score.staves) == 2
     assert shown._view.layout is not None
     assert shown._view.layout.systems
+
+
+def test_the_solo_menu_hears_one_staff_until_another_piece_is_opened(window):
+    shown, _clock, _synth = window
+    menu = next(menu for menu in shown.findChildren(QMenu) if menu.title() == "S&olo")
+
+    def listed():
+        menu.aboutToShow.emit()
+        return {action.text(): action for action in menu.actions()}
+
+    assert list(listed()) == ["All parts", "Right hand", "Left hand"]
+    listed()["Left hand"].trigger()
+    assert shown._player.solo == 1
+    assert listed()["Left hand"].isChecked()
+    listed()["All parts"].trigger()
+    assert shown._player.solo is None
+    listed()["Right hand"].trigger()
+    shown.files.show_text(minuet())
+    assert shown._player.solo is None
 
 
 def test_typing_changes_the_score(window, qt):

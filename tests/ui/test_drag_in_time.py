@@ -80,3 +80,25 @@ def test_a_drag_up_or_down_still_changes_the_pitch(window, qt):
     QTest.mouseRelease(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
     window._reread_now()
     assert _shape(window)[0] not in ("D5", "r")
+
+
+def test_one_diagonal_drag_moves_a_note_in_time_and_pitch(window, qt):
+    view = window._view
+    events = list(window._document.score.events())
+    start = _centre(view, events[0].id)
+    end = _centre(view, events[1].id)
+    end.setY(start.y() - round(view.zoom * 1.5))
+    QTest.mousePress(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
+    QTest.mouseMove(view, end)
+    QTest.mouseRelease(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
+    window._reread_now()
+    assert _shape(window)[0] == "r"
+    assert _shape(window)[1] not in ("D5", "G4", "r")
+
+
+def test_a_selection_dragged_across_moves_as_a_block(window, qt):
+    events = list(window._document.score.events())
+    window._staff_editor._choose([events[0].id, events[1].id])
+    _drag(window, qt, 0, 1)
+    assert _shape(window)[:3] == ["r", "D5", "G4"]
+    assert len(window._staff_editor.chosen) == 2

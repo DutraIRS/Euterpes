@@ -10,9 +10,9 @@ Der Ribbon-Tab **Üben** enthält **Deine Stimme**, **Die Musik**, **Du spielst 
 
 ## Durchlauf starten
 
-1. Wähle unter **Deine Stimme** ein System: *Rechte Hand*, *Linke Hand* oder System nach Nummer und Schlüssel. Jeweils nur eine Stimme.
+1. Wähle unter **Deine Stimme** ein System: *Rechte Hand*, *Linke Hand*, nach dem Namen seines Instruments (*Flöte*, *Horn in F*) oder – ohne Instrumentennamen – nach Nummer und Schlüssel. Jeweils nur eine Stimme.
 2. Unter **Die Musik**:
-   - **Auf mich warten** hält an jeder Note an, bis du sie spielst.
+   - **Auf mich warten** hält an jeder Note an, bis du sie spielst. Vorzeitig angeschlagene Tasten zählen für die Note weder als richtig noch als falsch: Die Musik wartet bei jeder Note, unabhängig davon, wie viele Tasten du vorweg drückst.
    - **Tempo halten** läuft weiter. Jede Note wird als *richtig*, *früh*, *spät*, *falsch* oder *verpasst* bewertet.
 3. Unter **Du spielst mit** wähle Bildschirm-/Computertasten, ein MIDI-Keyboard oder *Mikrofon (eine Stimme)*. **Erneut nach MIDI-Keyboards suchen** aktualisiert die Liste.
 4. Klicke **Übung starten** oder Abspielen (**Strg+Leertaste**). Auf dieser Seite beginnt Abspielen einen Durchlauf. Stop (**Strg+.**) beendet ihn samt Metronom. **Neu starten** (**Strg+R**) beginnt am Anfang oder am Schleifenanfang; unvollständige Durchläufe zählen nicht.
@@ -73,7 +73,7 @@ Jede Aufnahme liegt als Ordner in `Documents\Euterpes\Recordings\<piece>` mit `t
 
 ## Als Nächstes üben
 
-Abgeschlossene Durchläufe füllen eine kleine Fehlerstatistik mit bis zu drei Vorschlägen: schwierige Stimme/Takte mit **Diese Takte schleifen** oder häufige Fehlerarten wie Sprünge ab Sexte, Vorzeichen, punktierte/synkopierte Rhythmen, schnelle Passagen, Hilfslinien, Akkorde oder Tonartvorzeichnung. Frühe/späte Noten zählen nicht.
+Abgeschlossene Durchläufe füllen eine kleine Fehlerstatistik mit bis zu drei Vorschlägen: schwierige Stimme/Takte mit **Diese Takte schleifen**, eine Stimme, in der du deutlich häufiger scheiterst als in den anderen (übe zuerst nur sie), die Gewohnheit, früh oder spät zu spielen (übe mit dem Metronom), oder häufige Fehlerarten wie Sprünge ab Sexte, Vorzeichen, punktierte/synkopierte Rhythmen, schnelle Passagen, Hilfslinien, Akkorde oder Tonartvorzeichnung. Frühe/späte Noten zählen nicht als Fehler; sie werden getrennt gezählt, um zu erkennen, ob du dazu neigst zu eilen oder zu zögern (mindestens 5 frühe oder späte Noten, ein Viertel der gespielten).
 
 Ein einzelner Fehler ist kein Muster: Eine Art benötigt mindestens 8 Versuche und 3 Fehler, ein Takt Fehler in zwei Durchläufen. Sonst erscheint „Übe weiter; Vorschläge erscheinen hier.“
 

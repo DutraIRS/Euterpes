@@ -15,9 +15,9 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtTest import QTest
 
+from euterpes.core.editing.writing import LEDGER_REACH
 from euterpes.services.player import Player
 from euterpes.services.session import Session
-from euterpes.ui.score_drag import LEDGER_REACH
 from euterpes.ui.score_view import load_music_font
 from tests.fakes import FakeClock, RecordingSynth
 

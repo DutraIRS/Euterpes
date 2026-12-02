@@ -42,21 +42,21 @@ Type `zz4` somewhere among the notes.
 
 ## 6. Click a note
 
-Click a notehead on the staff.
+A piece opens in **Read**, where a click on a note only sets where Play starts, so that nothing changes by accident. Press **E**, or the pencil button beside Undo, to switch to **Edit**. Then click a notehead on the staff.
 
 **You should see** the note highlighted and its text selected in the editor. It works the other way too: move the text cursor and the matching note lights up.
 
 ## 7. Drag a note
 
-Press on a notehead and drag it up or down.
+In Edit, choose **Move**, the hand on the Write tab. Press on a notehead and drag it up or down.
 
 **You should see** a ghost of the note step along the staff. Let go: the text changes (a different letter or octave), and **Ctrl+Z** puts it back in one step. No other note in the file changes.
 
 ## 8. Use the palette
 
-Click a note, then a symbol in the palette above the staff: a different note value, a rest, a dot, a sharp, a staccato dot, *mf*. Or drag a symbol onto a note.
+Click a symbol in the ribbon above the staff to arm it: a different note value (on the Notes tab), a rest, a dot, a sharp, a staccato dot (Marks), *mf*. It stays pressed, and a line under the ribbon says what is armed. Then click each note it goes on, or drag the symbol onto a note. The same symbol again, or **Stop**, puts it down.
 
-With a note value chosen, click an empty place on the staff to write a note there.
+With a note value armed, click an empty place on the staff to write a note there.
 
 **You should see** the text change to match. Try the keyboard too: with a note selected, **Up** and **Down** move it a step, **Ctrl+Up** an octave, **3** makes it a quarter note, **.** adds a dot, **+** a sharp, **Delete** makes it a rest. The letters **A** to **G** add a note after it. See [Writing music](writing.md).
 

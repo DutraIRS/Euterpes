@@ -245,3 +245,14 @@ def test_clair_de_lune_dynamics_between_staves():
 
     assert upper_first.velocity == 33  # 'pp'
     assert lower_first.velocity == 33  # 'pp'
+
+
+def test_a_transposition_that_changes_inside_a_part_sounds_from_where_it_is_written():
+    r"""Horns go from E flat to C at the change, as in Beethoven's Third Piano Concerto."""
+    from euterpes.core.lilypond import parse
+
+    text = r"\new Staff { \transposition ees c'4 c' \transposition c c' c' }"
+    built = parse(text).score
+    sounded = [note.pitch for note in play(built)]
+    assert sounded == [60 - 9, 60 - 9, 60 - 12, 60 - 12]
+    assert [built.staves[0].sounding_at(Fraction(n, 4)) for n in range(4)] == [-9, -9, -12, -12]

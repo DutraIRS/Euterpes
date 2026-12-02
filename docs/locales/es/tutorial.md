@@ -42,21 +42,29 @@ Escribe `zz4` en algún lugar entre las notas.
 
 ## 6. Haga clic en una nota
 
-Haga clic en una cabeza de nota en el pentagrama.
+Una pieza se abre en **Leer**, donde un clic en una nota solo establece desde dónde
+empieza la reproducción, para que nada cambie por accidente. Pulsa **E** o el botón
+de lápiz junto a Deshacer para cambiar a **Editar**. Luego haz clic en una cabeza de
+nota del pentagrama.
 
 **Deberías ver** la nota resaltada y su texto seleccionado en el editor. También funciona al revés: mueve el cursor de texto y la nota correspondiente se ilumina.
 
 ## 7. Arrastra una nota
 
-Presiona una cabeza de nota y arrástrala hacia arriba o hacia abajo.
+En Editar, elige **Mover**, la mano de la pestaña Escribir. Presiona una cabeza de
+nota y arrástrala hacia arriba o hacia abajo.
 
 **Deberías ver** una vista previa de la nota mientras la arrastras por el pentagrama. Al soltar, cambia el texto (la nota o la octava) y **Ctrl+Z** lo revierte en un solo paso. Ninguna otra nota del archivo cambia.
 
 ## 8. Usa la paleta
 
-Haga clic en una nota, luego en un símbolo en la paleta encima del pentagrama: un valor de nota diferente, un silencio, un punto, un sostenido, un punto entrecortado, *mf*. O arrastre un símbolo a una nota.
+Haz clic en un símbolo de la cinta sobre el pentagrama para armarlo: un valor de nota
+diferente (en la pestaña Notas), un silencio, un puntillo, un sostenido, un staccato
+(Marcas), *mf*. Permanecerá pulsado y una línea bajo la cinta indicará qué está armado.
+Después pulsa cada nota a la que corresponda o arrastra el símbolo sobre una nota.
+El mismo símbolo una segunda vez, o **Detener**, lo desarma.
 
-Con un valor de nota elegido, haga clic en un lugar vacío del pentagrama para escribir una nota allí.
+Con un valor de nota armado, haga clic en un lugar vacío del pentagrama para escribir una nota allí.
 
 **Deberías ver** el cambio de texto para que coincida. Pruebe también el teclado: con una nota seleccionada, **Arriba** y **Abajo** la mueven un paso, **Ctrl+Arriba** una octava, **3** la convierte en una negra, **.** agrega un punto, **+** un sostenido, **Delete** la convierte en un silencio. Las letras **A** a **G** añaden una nota después. Consulta [Escribir música](writing.md).
 

@@ -4,6 +4,144 @@ All notable changes to Euterpes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.0.0] - 2026-12-02
+
+### Added
+
+- **Android:** Practice, with the on-screen piano: your part, waiting for you or keeping tempo,
+  loops that speed up, marks on the score, results and what to practice next. It also takes a
+  MIDI keyboard or the microphone, measures the input delay, and has the desktop's shadow, pulse,
+  length bars, effects and cursor styles. Runs can be recorded, watched and heard again, and
+  exported as WAV.
+- **Android:** write notes by tapping the staff, choose several notes (press and hold, or hold
+  and drag a box), and delete them. The Move tool drags notes to another pitch, beat or staff, and
+  the Bar tools add, move, duplicate, empty and delete bars.
+- **Android:** lyrics and chord names are typed in a box under the note tapped, going note by
+  note as on the desktop.
+- **Android:** Options has the desktop's pages, with note names, paper and spacing, coloured
+  notes, own colours, the score's theme, the text editor's choices, starting on the last piece,
+  the warning before an export that loses something, and a copy of the score in exported files.
+  A Black theme.
+- **Android:** MP3 export, of a score and of a practice recording.
+- **Android:** the piano's C labels follow the note names chosen in Options (Do5, not C5).
+- **Android:** the screen stays on while music plays or practice listens.
+- **Android:** the View tab's page turning sits with the three views, greyed out outside Pages.
+- **Android:** Options is laid out as Tools is: its pages side by side, a swipe from one to the
+  next, under a pill title that marks the page shown and switches by a tap.
+- **Android:** linked words in a score (as the Seikilos epitaph's Wikipedia line) open in the
+  browser when tapped; the adventure's card can be dragged by its title; the Move tool takes a
+  note grabbed within a finger's width, so that a drag near it no longer scrolls the page.
+- **Android:** the score shows as pages, as one long scroll or as one line that slides past
+  the cursor, and notes can be spaced by time (*Constant speed*).
+- **Android:** *Orpheus' Journey*, the desktop's adventure, with its story and pictures and its
+  tasks worded for touch; offered at the first start and kept under *Options*.
+
+### Changed
+
+- **Android:** editing is the desktop's: a symbol arms and each tap applies it, instead of
+  choosing a note first. The repeats arm too; only Cut, Copy, Paste, Delete and Duplicate act
+  on the notes chosen.
+- **Android:** the Write tab is the desktop's: the *Pitch* and *Add a note* buttons are gone
+  (Move and the note values do their work), and the clipboard has the desktop's icons.
+- **Android:** on a phone each ribbon tab has a row of sections (Marks: Articulations,
+  Ornaments…) and shows the symbols of one at a time.
+- **Android** (alpha) carries the program's version, and its tuner listens from 40 to 4300 Hz, as
+  the desktop's.
+- **Android:** the Metronome and the Tuner share a Tools page, switched by a swipe or its title.
+- **Android:** the Composition page is gone; an Instruments tab on Write adds instruments and
+  changes them.
+- **Android:** the Tuner is the desktop's, with its note wheel, goal note, and the chart and summary
+  of the session. The Metronome clicks with the score while it plays, and has a count-in.
+- **Android:** the Library is the desktop's, with search, a preview of each piece, categories to
+  make, rename, move and remove, and *Add a piece…* for LilyPond, MusicXML, MIDI and LaTeX files.
+- 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
+  MusicXML keeps the choice both ways.
+- Plain eighth notes are beamed together across a whole bar of 3/4 and half a bar of 4/4, as
+  LilyPond beams them.
+
+### Fixed
+
+- Writing an imported score as LilyPond text keeps a clef, key or time change that falls on a note
+  inside a triplet or other tuplet group, where it moved to after the group.
+- MusicXML import puts the end of a hairpin written on spacer rests in the voice its start is in,
+  so the text, which pairs them within a voice, no longer loses both.
+- A transposition that changes inside a part (the horns of Beethoven's Third Piano Concerto, from E flat
+  to C) sounds from where it is written, instead of the last one applying to the whole staff.
+- `\musicglyph #"scripts.ufermata"` in a mark is read as a fermata, as the quoted spelling is.
+- A PDF of a score of many staves (Beethoven's Fifth) is drawn smaller so each line fits its page
+  and clears the page number, instead of running off the foot of the page.
+- Instrument names stand clear of the braces and brackets before the staves.
+- An octave sign over several voices of one staff is drawn once, as LilyPond does.
+- **Practice, Wait for me:** keys struck before the music gets to a note no longer count for
+  it, right or wrong. A run of keys struck ahead used to play the next notes for you, so the
+  music stopped waiting, and to mark them failed.
+- Practice offers each staff under its instrument name (Flute, Horn in F), as the score names it,
+  not as "Staff 4 (bass clef)"; two staves of one instrument are told apart by their number.
+- Instrument names are measured at several sizes, so none is cut off at any zoom; a name of
+  several words is set on two lines when that makes its column narrower.
+- **Android:** Legato and Emoji work; hairpins, octave signs and repeats with two endings take a
+  first and a last note; the unfinished Scribble tile is gone.
+- **Android:** instrument names are no longer cut off at the edge of a phone's page, nor wide
+  symbols such as *D.S. al Coda* in the ribbon.
+- **Android:** letting go of a dragged note no longer says that something went wrong.
+- *Rest of the same length*, clicked on a note, now makes it a rest instead of doing nothing.
+- **Playback ▸ Solo** plays one staff alone.
+- Double-click a chord name above a note to change it.
+- Notes a staff's instrument cannot play are drawn in red on the screen.
+- Drag a note across and up or down at once to move it in time and pitch; selected notes that
+  follow each other move as a block.
+- Tremolos between two notes (`\repeat tremolo`) are drawn as one, with a tool to make them, and sound as the two notes in turn.
+- Practice suggestions also tell of a part that goes wrong far more than the others, and of a habit of playing early or late.
+- Lines of words such as *poco ritard. - - -* (`\startTextSpan`) are drawn, and `euterpes-cli check --left-out` lists what the text keeps without showing.
+- Cadenzas (`\cadenzaOn` to `\cadenzaOff`) are one bar, set on one line even when the music has to be packed tight.
+- A dynamic written inside words (*sempre pp*) is set on the words' line, as LilyPond sets it.
+- Two orchestral scores join the library: the openings of Beethoven's Fifth Symphony and Rachmaninoff's Second Piano Concerto.
+- Laying out a large score is ten times faster: a seventeen-staff concerto takes half a second, so edits to big scores appear sooner.
+- PDF import joins a part name printed over two staves (*3 Tromboni e Tuba*).
+- **2nd** gives a bar a second voice, with a rest to click and write notes into.
+- Tools that draw a pedal line or a trill line from one note to another.
+- *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome
+  and practice follow.
+- A guitar part imported from a PDF sounds at its true pitch, no longer an octave high.
+- LilyPond files whose chord names are held in a variable beside the notes open again.
+- LilyPond files that use `\scaleDurations` open with their notes in the right bars.
+- Importing no longer fails on a tempo printed as a range, such as 63–76, or without a number.
+- Hairpins keep clear of barlines and look higher up for room, so fewer of them cross notes.
+- Rendering with a large soundfont uses less memory: the samples kept in memory are capped, and
+  notes share them instead of copying them.
+- Pieces that a newer version ships reach a library made by an older one, once; a piece you
+  delete is not added again. This is so on Android too.
+- The library's Beethoven *Symphony No. 5* and the new *Piano Concerto No. 3* are the whole first
+  movements from hand-typeset LilyPond sources, in place of readings of scans that were full of
+  errors. The *Rachmaninoff Piano Concerto No. 2* reading, which was too, is gone.
+- PDF import no longer invents most staccato dots (the ends of slurs and specks): one that stands
+  alone is dropped. A fermata under a note is no longer read as a caesura.
+- A multi-bar rest comes back from MusicXML as the bars it fills, not as one long bar.
+- LilyPond files open that write `\repeat "volta"`, the old `#'a #'b` override path, `-|` and
+  `^|`, `\shape`, `\tupletSpan`, `\compressFullBarRests` or a negative decimal as a value.
+- Staves are spaced from what is drawn: where the notes, marks or words of one staff touched
+  those of the staff under it, the line is drawn again with room between them.
+- Words that a slur ran through are moved clear of it.
+- The trill line, the pedal line and the two-note tremolo tools take a first note and a last one,
+  as the slur and hairpin tools do; they wrote nothing before.
+- Instrument names are no longer cut off at the left of the page.
+- A PDF whose page crashes Audiveris, or that has a page it cannot use, is read a page at a time,
+  a failing page drawn again at another size, and the pages that were read are joined.
+- A turn with its accidentals (the Chopin gruppetto) is drawn as the stack the page shows; a turn
+  set as a sign in a markup is the turn ornament.
+
+### Known limitations
+
+- The built-in engraver spaces and breaks lines differently from LilyPond: large scores take more
+  pages, and a few rarer constructs are left out.
+- Printed music read from a scan needs checking. On a test set of fifteen pieces about two notes
+  in three come out right; two-staff pieces are read almost perfectly, dense orchestral and piano
+  pages much less.
+- Android is an alpha: it has no import of scans or recordings, no soundfonts, and no LaTeX text
+  blocks.
+
 ## [0.9.0] - 2026-12-01
 
 The first public beta, for Windows and Linux.

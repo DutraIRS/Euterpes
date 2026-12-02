@@ -28,4 +28,6 @@ Le canevas intégré affiche immédiatement la partition en mode interactif. Si 
 
 ## Compatibilité et sécurité
 
-Euterpes n’implémente pas l’intégralité du langage LilyPond. Le Scheme complexe, les graveurs personnalisés et les commandes non prises en charge peuvent ne pas apparaître dans la vue en direct. Le code source LilyPond peut exécuter du Scheme lors de la compilation ; ne compilez pas une partition non fiable sans l’avoir examinée. Les importateurs et formats pris en charge sont encore en développement ; consultez l’application et les tests du dépôt pour connaître le comportement exact de la version utilisée.
+Euterpes n’implémente pas l’intégralité du langage LilyPond. La partie courante du langage inclut les dix pièces de la bibliothèque, les hauteurs relatives et absolues dans toutes les langues de nommage de notes de LilyPond, ainsi que les accords, liaisons, liaisons de phrasé, triolets (y compris `\scaleDurations`), notes d'agrément et voix ou portées multiples.
+
+Le Scheme complexe, les graveurs personnalisés et les commandes non prises en charge peuvent ne pas apparaître dans la vue en direct. Le code source LilyPond peut exécuter du Scheme lors de la compilation ; ne compilez pas une partition non fiable sans l’avoir examinée. Les importateurs et formats pris en charge sont encore en développement ; consultez l’application et les tests du dépôt pour connaître le comportement exact de la version utilisée.

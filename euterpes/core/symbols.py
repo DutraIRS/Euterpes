@@ -33,7 +33,7 @@ class SymbolGroup:
 
     Attributes:
         caption: The group's name, shown under it, marked for translation.
-        tab: The ribbon tab it goes on: "write", "marks" or "score".
+        tab: The desktop ribbon tab it goes on: "notes", "marks" or "score".
         symbols: Its symbols, in order.
     """
 
@@ -49,7 +49,7 @@ class SymbolGroup:
 GROUPS: tuple[SymbolGroup, ...] = (
     SymbolGroup(
         N_("Note"),
-        "write",
+        "notes",
         (
             Symbol("value 0", "", N_("Whole note (1)")),  # noteWhole
             Symbol("value 1", "", N_("Half note (2)")),  # noteHalfUp
@@ -60,6 +60,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
             Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("triplet", "", N_("Triplet: split the note in three")),  # tuplet3
+            Symbol("voice", "2nd", N_("Second voice: give the note's bar two voices")),
             # graceNoteAcciaccaturaStemUp, graceNoteAppoggiaturaStemUp
             Symbol("acciaccatura", "", N_("Grace note with a slash, before the note")),
             Symbol("appoggiatura", "", N_("Grace note, before the note")),
@@ -67,7 +68,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Rests"),
-        "write",
+        "notes",
         (
             Symbol("rest", "", N_("Rest of the same length (Delete)")),  # restQuarter
             Symbol("rest 0", "", N_("Whole rest")),  # restWhole
@@ -80,7 +81,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
     ),
     SymbolGroup(
         N_("Accidentals"),
-        "write",
+        "notes",
         (
             Symbol("sharp", "", N_("Sharp (+)")),  # accidentalSharp
             Symbol("flat", "", N_("Flat (-)")),  # accidentalFlat
@@ -115,11 +116,16 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark mordent", "", N_("Mordent")),  # ornamentMordent
             Symbol("mark prallprall", "", N_("Prall prall trill")),  # ornamentTremblement
             Symbol("mark turn", "", N_("Turn")),  # ornamentTurn
+            Symbol("line trill", "tr~", N_("Trill line from the first note to the last")),
             Symbol("mark arpeggio", "", N_("Arpeggio: roll the chord")),  # arpeggiato
             Symbol("mark glissando", "gliss.", N_("Glissando: slide to the next note")),
             Symbol("tremolo 8", "", N_("Tremolo in eighth notes")),  # tremolo1
             Symbol("tremolo 16", "", N_("Tremolo in sixteenth notes")),  # tremolo2
+            Symbol(
+                "twin", "a~b", N_("Tremolo between two notes: click the first, then the second")
+            ),
             Symbol("tremolo 32", "", N_("Tremolo in thirty-second notes")),  # tremolo3
+            Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura
         ),
     ),
     SymbolGroup(
@@ -152,6 +158,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("mark snappizzicato", "", N_("Snap pizzicato")),  # pluckedSnapPizzicatoAbove
             Symbol("mark stopped", "", N_("Stopped or muted")),  # brassMuteClosed
             Symbol("mark open", "", N_("Open string, or open (no mute)")),  # brassMuteOpen
+            Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
         ),
     ),
     SymbolGroup(
@@ -178,11 +185,9 @@ GROUPS: tuple[SymbolGroup, ...] = (
         N_("Annotations"),
         "marks",
         (
-            Symbol("mark breathe", "", N_("Respiration mark")),  # breathMarkComma
-            Symbol("mark caesura", "", N_("Caesura: stop for a moment")),  # caesura
             Symbol("text", "T", N_("Text or emoji above the note")),
             Symbol("emoji", "☺", N_("Emoji above the note…")),
-            Symbol("scribble", "✏", N_("Scribble freehand on the score (coming soon)")),
+            Symbol("scribble", "✏", N_("Scribble freehand on the score")),
         ),
     ),
     SymbolGroup(
@@ -252,6 +257,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("pedal sostenuto up", "*", N_("Lift the sostenuto pedal")),
             Symbol("pedal una corda", "u.c.", N_("Una corda: the soft pedal, quieter")),
             Symbol("pedal tre corde", "t.c.", N_("Tre corde: lift the soft pedal")),
+            Symbol("line pedal", "Ped._*", N_("Pedal held from the first note to the last")),
         ),
     ),
     SymbolGroup(

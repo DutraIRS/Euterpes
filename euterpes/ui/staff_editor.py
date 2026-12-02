@@ -8,7 +8,7 @@ the same icon again, Esc, a right-click, another tool, or switching to Read. A c
 cannot be made on the staff says why in the bottom bar.
 
 What each tool does is in :mod:`.staff_tools`, which note a gesture means in
-:mod:`.staff_writing`, and the Bar tools in :mod:`.staff_bars`.
+:mod:`.staff_writing`, and the Bar tools in :mod:`euterpes.core.editing.bar_tools`.
 """
 
 from __future__ import annotations
@@ -17,13 +17,15 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from fractions import Fraction
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication
 
 from euterpes.core.duration import Duration
+from euterpes.core.editing.bar_tools import BarHost, BarTools
 from euterpes.core.engraving import Place
 from euterpes.core.lilypond import Document
+from euterpes.core.lilypond.commands import run_between
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.note_edits import (
     Clip,
@@ -55,8 +57,15 @@ from euterpes.ui import staff_tools
 from euterpes.ui.editor import LilyPondEditor
 from euterpes.ui.palette import BAR_AND_MOVE, Palette
 from euterpes.ui.score_view import ScoreView
-from euterpes.ui.staff_bars import BarHost, BarTools
-from euterpes.ui.staff_writing import dragged_pitch, letter_pitch, shown, sounding_at, writing_at
+from euterpes.ui.staff_writing import (
+    beat_target,
+    dragged_pitch,
+    home_voice,
+    letter_pitch,
+    shown,
+    sounding_at,
+    writing_at,
+)
 
 PREVIEW_MS = 280
 """How long a note sounds when it is dragged or written, in milliseconds."""
@@ -128,6 +137,7 @@ class StaffEditor(QObject):
                 self._choose,
                 self._make_and_apply,
                 self.edited.emit,
+                _,
             )
         )
         """The Bar tools, and the bars chosen with them."""
@@ -185,6 +195,7 @@ class StaffEditor(QObject):
         tool ever looks at the selection (ADR 9 §3 amended). Selection commands and one-shot
         actions (repeats, clipboard) go on acting on the selection.
         """
+        self._view.set_annotation_mode(None)
         if command == "view":
             if self.state is not ScoreState.READ:
                 self.toggle_edit_state()  # to Read, which stops the armed tool (ADR 9 §3)
@@ -262,7 +273,7 @@ class StaffEditor(QObject):
                 self._flash(_("Now click the note it ends on (Esc to cancel)"))
                 return
             anchor, self.anchor = self.anchor, None
-            self._span(command, self._run_between(anchor, event_id))
+            self._span(command, run_between(self._document().score, anchor, event_id))
             return
         if command == "lyrics":
             self.lyrics_requested.emit(event_id)
@@ -276,16 +287,6 @@ class StaffEditor(QObject):
         if found is not None:
             make, arguments = found
             self._edit(make, event_id, *arguments)
-
-    def _run_between(self, first: int, last: int) -> list[int]:
-        """Two clicked notes and, when they share a voice, every note between them."""
-        for staff in self._document().score.staves:
-            for voice in staff.voices:
-                ids = [e.id for e in voice.events]
-                if first in ids and last in ids:
-                    low, high = sorted((ids.index(first), ids.index(last)))
-                    return ids[low : high + 1]
-        return [first, last]
 
     def _span(self, command: str, ids: list[int]) -> None:
         """One mark over a run of notes: a hairpin, a slur or an octave sign; one Undo."""
@@ -390,39 +391,42 @@ class StaffEditor(QObject):
         """A bar was dragged onto another with a Bar tool."""
         self.bars.dropped(source, target, staff if self.armed == "bar one" else None)
 
-    def _shifted(self, event_id: int, position: Fraction) -> None:
-        """A note dragged sideways: onto the note or rest of its voice at that beat (A19)."""
+    def _shifted(self, event_id: int, position: Fraction, note: int = -1, steps: int = 0) -> None:
+        """A note dragged across: onto the note or rest of its voice at that beat (A19).
+
+        The selection goes with it when it is part of one, and ``steps`` moves the pitch too.
+        """
         score = self._document().score
-        home = next(
-            (
-                (staff_index, voice_index)
-                for staff_index, staff in enumerate(score.staves)
-                for voice_index, voice in enumerate(staff.voices)
-                if any(e.id == event_id for e in voice.events)
-            ),
-            None,
-        )
+        home = home_voice(score, event_id)
         if home is None:
             return
-        events = score.staves[home[0]].voices[home[1]].events
-        target = next(
-            (e for e in events if not e.grace and e.onset <= position < e.onset + e.length), None
-        )
+        target = beat_target(score, event_id, position)
         if target is None:
             self._flash(_("Drop the note on a note or rest of its own voice to move it in time"))
             return
         if target.id == event_id:
-            return  # let go where it began
-        self._edit(move_in_time, event_id, target.id)
+            if steps and note >= 0:
+                self._dragged(event_id, note, steps)  # still on its beat: the pitch alone
+            return
+        events = score.staves[home[0]].voices[home[1]].events
+        source = next(e for e in events if e.id == event_id)
+        block = tuple(self.chosen) if event_id in self.chosen and len(self.chosen) > 1 else ()
+        moved = [e for e in events if e.id in (block or (event_id,))]
+        landing = {e.onset + target.onset - source.onset for e in moved}
+        before = self._document().text
+        only = note if note >= 0 else None
+        self._edit(move_in_time, event_id, target.id, steps, only, block)
+        if self._document().text == before:
+            return  # refused: the selection stays as it was
         after = self._document().score
         if home[0] < len(after.staves) and home[1] < len(after.staves[home[0]].voices):
             landed = [
                 e.id
                 for e in after.staves[home[0]].voices[home[1]].events
-                if e.onset == target.onset and e.notes
+                if e.onset in landing and e.notes
             ]
             if landed:
-                self._choose(landed[:1])  # the moved note stays selected, where it went
+                self._choose(landed)  # the moved notes stay selected, where they went
 
     def _staff_dragged(self, event_id: int, staff: int, steps: int) -> None:
         """A note dragged onto its other staff: it moves there, at the pitch it was dragged to."""
@@ -471,6 +475,15 @@ class StaffEditor(QObject):
             self._editor.select_span(chosen.span.start, chosen.span.end)
 
     # Commands ----------------------------------------------------------------------------
+
+    def edit_chord(self, event_id: int) -> None:
+        """A chord name was double-clicked: open its box. An armed tool keeps its own clicks."""
+        if self.armed is not None:
+            return
+        if self.state is ScoreState.READ:
+            self._flash(_("Press E to change the score"))
+            return
+        self.chord_requested.emit(event_id)
 
     def command(self, command: str) -> None:
         """Do an editing command: from a key, a menu, or a drop on the selection."""
@@ -692,7 +705,8 @@ class StaffEditor(QObject):
             if self.armed in ("move",):
                 return  # the hand only grabs notes; empty space does nothing
             if self.armed in ("bar one", "bar all"):
-                self.bars.select_at(place, this_staff=self.armed == "bar one")
+                shift = QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier
+                self.bars.select_at(place, self.armed == "bar one", bool(shift))
                 return
             if self.armed.startswith("value "):
                 self._write_at(place, Duration(int(self.armed.split()[1])))

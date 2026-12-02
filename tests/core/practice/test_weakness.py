@@ -193,3 +193,49 @@ def test_the_bars_of_a_piece_are_bounded():
     built = simple_score(" ".join(["C4:1/1"] * (MAX_BARS + 50)))
     stats = analyse(built, [(i, Verdict.WRONG) for i in range(MAX_BARS + 50)])
     assert len(stats.merge(Stats()).bars) <= MAX_BARS
+
+
+def test_a_habit_of_playing_early_is_suggested_and_a_late_one_is_told_apart():
+    built = simple_score(" ".join(["C4:1/4 D4:1/4 E4:1/4 F4:1/4"] * 4))
+    ids = [event.id for event in built.staves[0].voices[0].events]
+    early = [(i, Verdict.EARLY if n % 2 else Verdict.CORRECT) for n, i in enumerate(ids)]
+    stats = analyse(built, early).merge(analyse(built, early))
+    found = suggest(stats)
+    assert [item.message.startswith("Playing ahead") for item in found] == [True]
+    assert found[0].arguments == {"errors": 16, "notes": 32}
+    late = analyse(
+        built, [(i, Verdict.LATE if n % 2 else Verdict.CORRECT) for n, i in enumerate(ids)]
+    )
+    assert suggest(late.merge(late))[0].message.startswith("Playing behind")
+
+
+def test_an_occasional_early_note_is_no_habit():
+    built = simple_score(" ".join(["C4:1/4 D4:1/4 E4:1/4 F4:1/4"] * 4))
+    ids = [event.id for event in built.staves[0].voices[0].events]
+    stats = analyse(
+        built, [(i, Verdict.EARLY if n == 0 else Verdict.CORRECT) for n, i in enumerate(ids)]
+    )
+    assert suggest(stats) == []
+
+
+def test_a_part_that_fails_far_more_than_the_other_is_told_to_practice_alone():
+    built = hands()
+    stats = Stats()
+    for _ in range(2):
+        stats = stats.merge(analyse(built, run(built, wrong_bars=set(range(1, 13)))))
+    found = [item for item in suggest(stats, built) if not item.has_bars]
+    assert [(item.staff, "{part}" in item.message) for item in found] == [(1, True)]
+    assert found[0].message.startswith("{part} goes wrong more")
+
+
+def test_two_parts_failing_alike_blame_neither():
+    built = hands()
+    wrong = run(built, wrong_bars=set(range(1, 13)), staff_number=0) + run(
+        built, wrong_bars=set(range(1, 13)), staff_number=1
+    )
+    stats = analyse(built, wrong)
+    assert [
+        item
+        for item in suggest(stats.merge(stats), built)
+        if item.staff is not None and not item.has_bars
+    ] == []

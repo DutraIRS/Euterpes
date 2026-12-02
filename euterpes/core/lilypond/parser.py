@@ -26,6 +26,7 @@ from euterpes.core.lilypond.names import DUTCH, language_named, language_of_incl
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
     BarNode,
+    CadenzaNode,
     ChangeNode,
     ClefNode,
     ContextNode,
@@ -46,6 +47,7 @@ from euterpes.core.lilypond.syntax import (
     Severity,
     SimultaneousNode,
     SlurSideNode,
+    SpannerTextNode,
     StemNode,
     TempoNode,
     TimeNode,
@@ -79,6 +81,12 @@ r"""``instrumentName = "Violin"`` in a ``\with``, as its tokens read joined toge
 
 MIDI_INSTRUMENT = re.compile(r'midiInstrument=#?"((?:[^"\\]|\\.)*)"')
 r"""``midiInstrument = "violin"`` in a ``\with``, as its tokens read joined together."""
+
+_SPANNER_TEXT = re.compile(r'TextSpanner\.bound-details\.left\.text="((?:[^"\\]|\\.)*)"')
+r"""The words a line of words begins with, as the tokens of an ``\override`` read joined."""
+
+SCHEME_PAIR = re.compile(r"\(\s*(\d+)\s+\.\s+(\d+)\s*\)")
+"""A fraction written as a Scheme pair, ``#'(4 . 5)``."""
 
 IMAGE_FIELD = "image:"
 r"""The header key that holds a header field's picture: ``image:dedication`` for a dedication
@@ -117,9 +125,15 @@ LAYOUT_ONLY = frozenset(
     | {"tieUp"}
     | {"tieDown", "tieNeutral", "dynamicUp", "dynamicDown", "dynamicNeutral", "tupletUp"}
     | {"tupletDown", "tupletNeutral", "slurDashed"}
-    | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn", "cadenzaOn", "cadenzaOff"}
-    | {"numericTimeSignature", "defaultTimeSignature", "fine", "segno", "coda", "default"}
-    | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures"}
+    | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn"}
+    | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
+    | {
+        "pointAndClickOff",
+        "pointAndClickOn",
+        "compressMMRests",
+        "compressEmptyMeasures",
+        "compressFullBarRests",
+    }
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
     | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
     | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}
@@ -131,7 +145,9 @@ KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
-ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
+ONE_ARGUMENT = frozenset(
+    {"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck", "tupletSpan"}
+)
 REMINDER_STYLES = frozenset({"piano", "piano-cautionary", "modern", "modern-cautionary"})
 r"""The ``\accidentalStyle`` names that print reminders; the others are left to the usual rule."""
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
@@ -634,6 +650,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         before = (t for t in reversed(self._tokens[: self._index]) if t.kind is not TokenKind.SPACE)
         once = getattr(next(before, None), "text", "") == "\\once"
         self._take_command()
+        if name in ("cadenzaOn", "cadenzaOff"):
+            return CadenzaNode(self._end(start), name == "cadenzaOn")
+        if name == "numericTimeSignature":  # for the whole piece, wherever it stands
+            self.result.numeric_time = True
+            return None
         if name in LAYOUT_ONLY:
             return None
         if name in ("override", "revert"):
@@ -645,6 +666,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
                 return TupletStyleNode(self._end(start), number=shown, once=once)
             if "TupletBracket.stencil" in written:
                 return TupletStyleNode(self._end(start), bracket=shown, once=once)
+            spanner = _SPANNER_TEXT.search(written) if name == "override" else None
+            if spanner is not None:
+                return SpannerTextNode(self._end(start), spanner[1])
             self._kept(name, start)
             return None
         if self._skip_arguments(name):
@@ -798,7 +822,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
     def _skip_foreign_body(self) -> None:
         """Skip what a lyrics, chord-name or other context holds: a command and its block."""
         if self._at(TokenKind.COMMAND):
-            self._take()
+            if self._take().text[1:] in self._variables:
+                return  # the variable is all the context holds
             if not self._accept(TokenKind.STRING):
                 self._accept(TokenKind.WORD)
         self._skip_block()
@@ -828,7 +853,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _repeat(self) -> Node | None:
         start = self._take().start
-        kind = self._accept(TokenKind.WORD)
+        kind = self._accept(TokenKind.WORD) or self._accept(TokenKind.STRING)
         count = self._accept(TokenKind.NUMBER)
         body = self._body()
         alternatives: list[Node] = []
@@ -837,8 +862,8 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if self._accept(TokenKind.OPEN_BRACE):
                 alternatives = self._items_until(TokenKind.CLOSE_BRACE)
                 self._accept(TokenKind.CLOSE_BRACE)
-        written = kind.text if kind else "volta"
-        if written in ("percent", "tremolo"):
+        written = kind.text.strip('"') if kind else "volta"
+        if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
         times = max(int(count.text), 1) if count else 2
         return RepeatNode(self._end(start), written, times, body, tuple(alternatives))
@@ -872,6 +897,25 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             )
             return body
         return TupletNode(self._end(start), fraction[1], fraction[0], body)
+
+    def _scale_durations(self) -> Node | None:
+        r"""``\scaleDurations #'(4 . 5)`` or ``4/5``: a tuplet that is not marked as one."""
+        start = self._take().start
+        token = self._accept(TokenKind.SCHEME)
+        if token is None:
+            fraction = self._fraction()
+        else:
+            pair = SCHEME_PAIR.search(token.text)
+            fraction = (int(pair[1]), int(pair[2])) if pair else None
+        body = self._body()
+        if fraction is None or 0 in fraction:
+            self._report(
+                Severity.ERROR,
+                N_("\\scaleDurations needs a fraction such as 2/3"),
+                self._end(start),
+            )
+            return body
+        return TupletNode(self._end(start), fraction[1], fraction[0], body, hidden=True)
 
     def _grace(self, slashed: bool = False, slurred: bool = False) -> Node | None:
         start = self._take().start
@@ -985,6 +1029,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 _SKIPPERS: dict[str, Callable[[_Parser], None]] = {
     "markup": _Parser._skip_markup,
     "tweak": _Parser._skip_tweak,
+    "shape": _Parser._skip_shape,
 }
 
 _REST_KINDS = {"r": EventKind.REST, "R": EventKind.MEASURE_REST, "s": EventKind.SKIP}
@@ -1009,6 +1054,7 @@ _MUSIC_COMMANDS: dict[str, Callable[[_Parser], Node | None]] = {
     "alternative": _Parser._alternative,
     "tuplet": _Parser._tuplet,
     "times": _Parser._times,
+    "scaleDurations": _Parser._scale_durations,
     "afterGrace": _Parser._after_grace,
     "time": _Parser._time,
     "key": _Parser._key,
