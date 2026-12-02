@@ -6,6 +6,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows: renaming, moving or deleting a piece or category in the Library could fail with
+  "Access is denied", now and then. The Library watches its folders to notice changes made
+  outside the program, and on Windows a watched folder is held open; it lets go of them while
+  it changes one.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

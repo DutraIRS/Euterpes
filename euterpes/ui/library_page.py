@@ -309,6 +309,11 @@ class LibraryPage(QWidget):
     def _change(self, change: Callable[[Library], object]) -> None:
         if self._library is None:
             return
+        # On Windows the watcher holds every watched folder open, and a folder held open cannot
+        # be renamed or moved ("Access is denied"). Let go of them all for the change; the tree
+        # is drawn again, and watched again, just after.
+        if watched := self._watcher.directories() + self._watcher.files():
+            self._watcher.removePaths(watched)
         try:
             change(self._library)
         except (OSError, ValueError) as error:
