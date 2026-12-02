@@ -57,7 +57,7 @@ from euterpes.core.model import EventKind, Score
 from euterpes.core.pitch import Pitch
 from euterpes.core.text import N_
 
-SPANS = ("hairpin", "legato", "ottava")
+SPANS = ("hairpin", "legato", "ottava", "line", "twin")
 """The command words that mark a run of notes, from its first note to its last."""
 
 STEPS = {"up": 1, "down": -1, "octave up": 7, "octave down": -7}
