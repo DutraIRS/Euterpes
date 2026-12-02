@@ -2842,7 +2842,7 @@
  "its folder holds no LilyPond file": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:412"
+   "euterpes/ui/library_page.py:417"
   ]
  },
  "Just for fun: playful sounds, not made for every piece": {
@@ -3538,7 +3538,7 @@
  "Move {name} to the bin, with its folder and every file in it?": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:355"
+   "euterpes/ui/library_page.py:360"
   ]
  },
  "Move, the hand on the Write tab, is chosen for you. Put a finger on a notehead, slide it up or down and let go. Undo puts it back.": {
@@ -3628,8 +3628,8 @@
  "Name": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:366",
-   "euterpes/ui/library_page.py:372",
+   "euterpes/ui/library_page.py:371",
+   "euterpes/ui/library_page.py:377",
    "euterpes/ui/replay.py:404"
   ]
  },
@@ -3672,13 +3672,13 @@
  "New category": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:366"
+   "euterpes/ui/library_page.py:371"
   ]
  },
  "New category…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:325"
+   "euterpes/ui/library_page.py:330"
   ]
  },
  "Next problem": {
@@ -4075,7 +4075,7 @@
  "Opening {name}… a big piece takes a moment.": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:425"
+   "euterpes/ui/library_page.py:430"
   ]
  },
  "Option pages": {
@@ -4717,7 +4717,7 @@
  "Remove category": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:337"
+   "euterpes/ui/library_page.py:342"
   ]
  },
  "Remove from list": {
@@ -4729,13 +4729,13 @@
  "Remove piece": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:354"
+   "euterpes/ui/library_page.py:359"
   ]
  },
  "Remove piece…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:342"
+   "euterpes/ui/library_page.py:347"
   ]
  },
  "Remove {name} from this list? The file itself is not touched.": {
@@ -4747,25 +4747,25 @@
  "Rename category": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:372"
+   "euterpes/ui/library_page.py:377"
   ]
  },
  "Rename category…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:336"
+   "euterpes/ui/library_page.py:341"
   ]
  },
  "Rename piece": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:347"
+   "euterpes/ui/library_page.py:352"
   ]
  },
  "Rename piece…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:341"
+   "euterpes/ui/library_page.py:346"
   ]
  },
  "Rename the recording": {
@@ -5187,7 +5187,7 @@
  "Show in folder": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:344"
+   "euterpes/ui/library_page.py:349"
   ]
  },
  "Show note lengths as bars": {
@@ -6016,7 +6016,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/library_controller.py:169",
-   "euterpes/ui/library_page.py:316"
+   "euterpes/ui/library_page.py:321"
   ]
  },
  "The library is ready": {
@@ -6761,7 +6761,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/library_add_dialog.py:59",
-   "euterpes/ui/library_page.py:347",
+   "euterpes/ui/library_page.py:352",
    "euterpes/ui/titles_dialog.py:16"
   ]
  },
@@ -7502,7 +7502,7 @@
  "{name} could not be opened: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_page.py:418"
+   "euterpes/ui/library_page.py:423"
   ]
  },
  "{name} could not be read": {
