@@ -327,6 +327,8 @@ class _PartState:
             self.spacer_hairpins.add(staff)
         elif ended or self.pending_hairpin.get(staff):
             self.spacer_hairpins.discard(staff)
+            if not spacer:
+                self.spacer_hairpin_voice.pop(staff, None)
         dashed = staff in self.dashed
         self.dashed.discard(staff)
         return _Marks(
@@ -505,6 +507,8 @@ class _Reader:
             staff in state.spacer_hairpins
             and staff in state.pending_hairpin_end
             and staff not in state.pending_voice  # a named voice says where it ends
+            # A note of the voice the hairpin began in takes its end, as the source has it.
+            and state.spacer_hairpin_voice.get(staff, "") != voice
         )
         if at is not None and (at < onset or (at == onset and ends_spacer_hairpin)):
             self._to_spacer(part, staff, state)
