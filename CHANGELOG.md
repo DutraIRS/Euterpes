@@ -63,6 +63,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Writing an imported score as LilyPond text keeps a clef, key or time change that falls on a note
+  inside a triplet or other tuplet group, where it moved to after the group.
+- MusicXML import puts the end of a hairpin written on spacer rests in the voice its start is in,
+  so the text, which pairs them within a voice, no longer loses both.
 - A transposition that changes inside a part (the horns of Beethoven's Third Piano Concerto, from E flat
   to C) sounds from where it is written, instead of the last one applying to the whole staff.
 - `\musicglyph #"scripts.ufermata"` in a mark is read as a fermata, as the quoted spelling is.
