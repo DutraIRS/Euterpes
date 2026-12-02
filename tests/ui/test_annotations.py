@@ -157,6 +157,16 @@ def test_a_pen_click_makes_a_selectable_dot(window):
     assert view._annotation_at(point) == 0
 
 
+def test_double_clicking_annotation_outside_sheet_does_not_reach_score(window, monkeypatch):
+    view = window._view
+    view.set_annotations([Annotation(0, "text", ((1, 1),), "Words")])
+    view.set_annotation_mode("select")
+    monkeypatch.setattr(view, "_annotation_at", lambda _point: 0)
+    monkeypatch.setattr(view, "_annotation_place", lambda _point: None)
+
+    assert view._annotation_double_clicked(QPointF(1, 1))
+
+
 def test_scribble_and_multiline_text_can_be_placed_moved_and_deleted(window, qt, monkeypatch):
     view = window._view
     window._toolbar.tabs.setCurrentIndex(0)

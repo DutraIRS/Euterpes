@@ -130,7 +130,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   piece, and put mobile session data under one owner. The module-boundary refactor is in progress.
   Left: a durable review write-up and verification of the remaining fixes.
 - [ ] **Mobile module boundaries.** Split the Qt-free JSON facade by domain and review
-  `note_edits.py` and `score_view.py` for cohesive extractions.
+  `note_edits.py` and `score_view.py` for cohesive extractions. Note-edit indexes and
+  score-view geometry and annotation handling have been extracted; the mobile split is
+  being verified.
 - [x] **Faster large-score edits.** Reuse document-level event and start-position indexes. One
   Beethoven concerto pitch edit took 1.30 s rather than 1.37 s on the desktop (median of three);
   this includes parsing and repair but not drawing.
