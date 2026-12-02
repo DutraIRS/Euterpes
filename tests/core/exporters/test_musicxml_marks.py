@@ -61,16 +61,8 @@ def test_every_note_comes_back_through_musicxml_and_through_text(path):
 
 
 @pytest.mark.parametrize("path", CORPUS, ids=lambda path: path.stem)
-def test_the_marks_come_back(path, request):
+def test_the_marks_come_back(path):
     """Slurs, hairpins, pedal, lyrics and words, on spacers too: every mark comes back (D8)."""
-    if path.stem == "beethoven-piano-concerto-no-3-i-allegro-con-brio":
-        request.applymarker(
-            pytest.mark.xfail(
-                reason="writing a score as text drops 7 hairpin marks on spacer voices that begin "
-                "late in a staff (the XML leg loses none)",
-                strict=True,
-            )
-        )
     original, through, back = _both_ways(path.read_text(encoding="utf-8"))
     marks = _marks(original)
     for result in (through, back):

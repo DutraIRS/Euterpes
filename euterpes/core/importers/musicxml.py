@@ -300,6 +300,9 @@ class _PartState:
     """The staves whose waiting hairpin is dashed: ``cresc.`` and a line."""
     spacer_hairpins: set[int] = field(default_factory=set)
     """The staves whose running hairpin began on a spacer rest: it ends on one too."""
+    spacer_hairpin_voice: dict[int, str] = field(default_factory=dict)
+    """The voice a staff's running spacer hairpin began in; its end goes there too, since
+    LilyPond pairs a hairpin's start and end within one voice."""
     pending_trill: dict[int, list[str]] = field(default_factory=dict)
     ottava: dict[int, int] = field(default_factory=dict)
 
@@ -478,7 +481,14 @@ class _Reader:
         """Hang the marks waiting for a staff on a spacer rest where they stand."""
         at = state.pending_at[staff]
         voice = state.pending_voice.get(staff, "")
+        running = state.spacer_hairpin_voice.get(staff, "")
         taken = state.take(staff, spacer=True)
+        if taken.hairpin_end and not voice:
+            voice = running  # the end stands in the voice its hairpin began in
+        if taken.hairpin_start:
+            state.spacer_hairpin_voice[staff] = voice
+        elif taken.hairpin_end:
+            state.spacer_hairpin_voice.pop(staff, None)
         self._spacers.setdefault((part, staff), []).append((at, taken, voice))
 
     def _marks_at(
@@ -764,6 +774,11 @@ class _Reader:
             for at, taken, voice in sorted(marks, key=lambda item: item[0]):
                 lane = self._events.get((part, staff, voice), [])
                 until = _gap_end(lane, at) if voice else None
+                later = [
+                    other for other, _marks, other_voice in marks if other_voice == voice and other > at
+                ]
+                if until is not None and later:
+                    until = min(until, min(later))  # the next mark there begins where this ends
                 if until is None:
                     apart.append((at, taken))
                 else:
