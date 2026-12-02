@@ -36,6 +36,26 @@ The rules behind them:
 - British spelling in interface text ("colour"), except "practice", spelled so as noun and verb.
 - Tests for everything in `core`, `dsp` and `services`; UI flows are tested offscreen.
 
+## PDF import accuracy
+
+The public-domain Mutopia corpus in `scratch/mutopia/p/` contains the reference LilyPond
+sources and PDFs, with attribution and licensing information in the originals. The
+five-piece training and three-piece held-out splits are in `tools/accuracy/omr_mutopia_split.json`.
+Use the training split for development and reserve the test split for evaluation.
+
+```
+python tools/accuracy/omr_accuracy.py
+python tools/accuracy/omr_accuracy.py --split test
+python tools/accuracy/omr_accuracy.py --cached
+python -m pytest tools/accuracy/check_accuracy.py
+```
+
+By default the benchmark runs the PDF importer, requiring Audiveris. `--cached` scores the
+saved `.read.ly` files instead. It reports recall for pitches and for pitches with exact
+durations, including dots and tuplets; unmatched recognised notes are reported separately.
+Notes are matched by bar rather than staff or position, and grace notes are counted by pitch
+only. The benchmark checks are run explicitly, not as part of the default pytest suite.
+
 ## What is welcome
 
 - Fixes and tests around the LilyPond subset, the live engraver, timing and practice.

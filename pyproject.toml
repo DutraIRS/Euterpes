@@ -114,6 +114,7 @@ max-complexity = 10
 [tool.ruff.lint.per-file-ignores]
 # A test is documented by its name and its module docstring.
 "tests/**" = ["D", "N802", "N806"]
+"tools/accuracy/check_accuracy.py" = ["D", "N802", "N806"]
 "packaging/*.spec" = ["D", "F821", "N"]
 
 [tool.coverage.run]

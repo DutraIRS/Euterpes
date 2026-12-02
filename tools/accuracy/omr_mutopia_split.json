@@ -1,0 +1,14 @@
+{
+  "train": [
+    "03-gavotte",
+    "09-menueti",
+    "LullabyBrahms-C",
+    "Scriabin_prelude_op11no1",
+    "waltz-op39-15"
+  ],
+  "test": [
+    "SchumannOp15No01",
+    "SchumannOp15No07",
+    "brahms-vals3"
+  ]
+}
