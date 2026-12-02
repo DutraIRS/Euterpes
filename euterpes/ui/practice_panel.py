@@ -61,8 +61,12 @@ def staff_labels(score: Score) -> list[str]:
     for staff in score.staves:
         clef = _(_CLEF_NAMES.get(staff.clefs[0].clef, N_("staff")))
         default = _("Staff {number} ({clef})").format(number=staff.number + 1, clef=clef)
-        labels.append(hands.get(staff.number) or staff.name or default)
-    return labels
+        labels.append(hands.get(staff.number) or staff.instrument or staff.name or default)
+    # Two staves of one instrument ("Horn in F") are told apart by their number.
+    return [
+        f"{label} {staff.number + 1}" if labels.count(label) > 1 and staff.instrument == label else label
+        for label, staff in zip(labels, score.staves, strict=True)
+    ]
 
 
 def _caption(text: str) -> QLabel:
