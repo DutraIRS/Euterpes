@@ -115,14 +115,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
 - [x] **The stable release on the Snap Store:** the snap is of stable grade and goes to the
   stable channel; the README, the site, the FAQ and the package metadata no longer call Euterpes beta.
-- [ ] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
+- [x] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
   concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
   on the emulator and bring every view of the large library pieces to a few seconds.
   Done: views are cached (switching back takes under 0.1 ms), engraving and sound are prepared
-  together, and only the visible part of a follow or scroll view is drawn. Left: timing the new
-  build on the emulator.
-- [ ] **Android: use the app as a player would**, on the emulator, and fix what turns up
-  (including the copyright footers).
+  together, and only the visible part of a follow or scroll view is drawn; tried on the emulator.
+- [x] **Android: use the app as a player would**, on the emulator, and fix what turns up
+  (including the copyright footers): the footer is kept in the follow view, and the player no
+  longer stops responding when a score is replaced while it loads.
 - [x] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
   practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
   in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state. Also look for possible performance optimizations (important!).

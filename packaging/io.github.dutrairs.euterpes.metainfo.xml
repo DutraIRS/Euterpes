@@ -64,6 +64,11 @@
     <keyword>lilypond</keyword>
   </keywords>
   <releases>
+    <release version="1.1.0" date="2026-12-02" type="stable">
+      <description>
+        <p>Large orchestral scores on about as many pages as LilyPond, a printed score size, abbreviated instrument names, page numbers, header and footer (also on Android), two-page and landscape views, playful soundfonts, and faster large scores on Android.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-02" type="stable">
       <description>
         <p>The first stable release, for Windows, Linux and Android.</p>
