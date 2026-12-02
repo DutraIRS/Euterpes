@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QByteArray, QMimeData, QPoint, QSize, Qt
+from PySide6.QtCore import QByteArray, QMimeData, QPoint, QRect, QSize, Qt
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -31,7 +31,14 @@ from PySide6.QtWidgets import (
 from euterpes.i18n import _
 from euterpes.ui import icons
 from euterpes.ui.editor import LilyPondEditor
-from euterpes.ui.ribbon import FINE_ICON, Ribbon, RibbonGroup, RibbonPage
+from euterpes.ui.ribbon import (
+    FINE_ICON,
+    ICON_LABEL_GAP,
+    Ribbon,
+    RibbonGroup,
+    RibbonPage,
+    set_spaced_icon,
+)
 from euterpes.ui.score_view import SYMBOL_MIME
 from euterpes.ui.theme import readable_on
 from euterpes.ui.window_parts import Parts
@@ -78,6 +85,10 @@ class _DraggableToolButton(QToolButton):
         drag = QDrag(self)
         drag.setMimeData(data)
         pixmap = self.icon().pixmap(self.iconSize())
+        if self.property("ribbonIconSpaced"):
+            gap = round(ICON_LABEL_GAP * pixmap.devicePixelRatioF())
+            x = gap if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else 0
+            pixmap = pixmap.copy(QRect(x, 0, pixmap.width() - gap, pixmap.height()))
         drag.setPixmap(pixmap)
         drag.setHotSpot(QPoint(pixmap.width() // 2, pixmap.height() // 2))
         drag.exec(Qt.DropAction.CopyAction)
@@ -133,6 +144,10 @@ class WindowRibbon:
         self._practice_groups(pages["practice"])
         self.ribbon.set_tab_shown(PRACTICE_TAB, False)  # it shows on the Practice page only
         self._view_groups(pages["view"])
+        self.ribbon.space_tool_labels()
+        pen_width = self.pen_colour_button.width()
+        self.pen_width.setFixedWidth(pen_width)
+        self.pen_opacity.setFixedWidth(pen_width)
 
     def _quick_tools(self) -> None:
         """New, Open, Save, Undo and Redo after the tabs; Import, Record and Export far right."""
@@ -368,6 +383,7 @@ class WindowRibbon:
         """Add the freehand pen's colour, thickness and opacity controls."""
         self.pen_colour = QColor("#202020")
         colour_button = QToolButton()
+        self.pen_colour_button = colour_button
         colour_button.setText(_("Pen colour"))
         colour_button.setAccessibleName(_("Pen colour"))
         colour_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -396,7 +412,7 @@ class WindowRibbon:
             painter.setPen(QColor(readable_on(self.pen_colour.name())))
             painter.drawRect(0, 0, swatch.width() - 1, swatch.height() - 1)
             painter.end()
-            colour_button.setIcon(QIcon(swatch))
+            set_spaced_icon(colour_button, QIcon(swatch))
             self._parts.view.set_annotation_pen(
                 self.pen_colour.name(), self.pen_width.value(), self.pen_opacity.value() / 100
             )

@@ -72,7 +72,7 @@ def test_pen_colour_swatch_has_a_contrasting_border(window, qt, monkeypatch, cho
     colour = next(b for b in group.findChildren(QToolButton) if b.text() == "Pen colour")
     window.arm_annotation("ink")
     QTest.mouseClick(colour, Qt.MouseButton.LeftButton)
-    image = colour.icon().pixmap(16, 16).toImage()
+    image = colour.icon().pixmap(colour.iconSize()).toImage()
     assert image.pixelColor(0, 8) == QColor(border)
     assert image.pixelColor(8, 8) == QColor(chosen)
 

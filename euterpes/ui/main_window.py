@@ -47,6 +47,7 @@ from euterpes.ui.file_controller import Files, FileScreen, Writers
 from euterpes.ui.instrument_controller import StaffActions, StaffScreen
 from euterpes.ui.nav_rail import LIBRARY, METRONOME, PRACTICE, TUNER, WRITE
 from euterpes.ui.replay import ReplayWindow
+from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_display import ScoreDisplay
 from euterpes.ui.side_pane import Panel, PianoFold, SidePane
 from euterpes.ui.single_instance import valid_token
@@ -438,9 +439,11 @@ class MainWindow(QMainWindow):
         self._bar.refresh_icons()
         for button, glyph in self.ribbon.buttons:
             if glyph == "latex":
-                button.setIcon(icons.icon(glyph, size=18, width=button.iconSize().width()))
+                set_spaced_icon(
+                    button, icons.icon(glyph, size=18, width=icon_content_size(button).width())
+                )
             else:
-                button.setIcon(icons.icon(glyph))
+                set_spaced_icon(button, icons.icon(glyph))
         self._editor.refresh_colours()
         self._palette.refresh_icons()
         self.tutorial.card.restyle()  # its own stylesheet holds the old theme's colours

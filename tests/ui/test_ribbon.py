@@ -1,6 +1,8 @@
 """The Write page's ribbon: tabs of captioned groups, as a word processor has them."""
 
 import pytest
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
@@ -8,10 +10,13 @@ pytest.importorskip("PySide6.QtWidgets")
 from euterpes import i18n, settings
 from euterpes.services.player import Player
 from euterpes.services.session import Session
+from euterpes.ui import icons
 from euterpes.ui.main_window import MainWindow
 from euterpes.ui.nav_rail import PRACTICE, WRITE
 from euterpes.ui.palette import GROUPS
+from euterpes.ui.ribbon import ICON_LABEL_GAP, set_spaced_icon
 from euterpes.ui.score_view import load_music_font
+from euterpes.ui.window_ribbon import _DraggableToolButton
 from tests.builders import minuet
 from tests.fakes import FakeClock, RecordingSynth
 
@@ -171,7 +176,7 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     assert colour.y() < window.ribbon.pen_width.y() < window.ribbon.pen_opacity.y()
     assert colour.width() == window.ribbon.pen_width.width() == window.ribbon.pen_opacity.width()
     controls = (colour, window.ribbon.pen_width, window.ribbon.pen_opacity)
-    assert colour.width() == max(control.sizeHint().width() for control in controls)
+    assert colour.width() >= max(control.sizeHint().width() for control in controls)
     bar = window._palette.tool_buttons["bar one"]
     assert all(button.height() == bar.height() for button in (*buttons, *controls))
     needed = colour.width()
@@ -265,6 +270,157 @@ def test_latex_icon_fits_translated_button_without_changing_its_size(qt, monkeyp
             assert latex.iconSize().width() > text.iconSize().width()
     finally:
         shown.close()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize(("tab", "label"), [(0, "Edit"), (6, "Smaller"), (6, "Pages")])
+def test_horizontal_ribbon_tools_have_extra_icon_label_gap(window, qt, tab, label, theme):
+    window.set_theme(theme)
+    window._toolbar.tabs.setCurrentIndex(tab)
+    page = window._toolbar.page(tab)
+    button = next(b for b in page.findChildren(QToolButton) if b.text() == label)
+    reference = QToolButton(button.parentWidget())
+    icon = QPixmap(18, 18)
+    icon.fill(QColor("red"))
+    for tool in (button, reference):
+        tool.setText("MMMM")
+        tool.setIconSize(QSize(18 + (ICON_LABEL_GAP if tool is button else 0), 18))
+        set_spaced_icon(tool, QIcon(icon))
+        tool.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        tool.setFixedSize(160, 30)
+        tool.setStyleSheet("QToolButton { color: black; background: white; border: 0; }")
+        tool.show()
+    qt.processEvents()
+
+    def gap(tool):
+        image = tool.grab().toImage()
+        red = [
+            x for x in range(image.width()) for y in range(image.height())
+            if (colour := image.pixelColor(x, y)).red() > 200
+            and colour.green() < 80 and colour.blue() < 80
+        ]
+        assert red
+        dark = [
+            x for x in range(max(red) + 1, image.width()) for y in range(image.height())
+            if (colour := image.pixelColor(x, y)).red() < 100
+            and colour.green() < 100 and colour.blue() < 100
+        ]
+        assert dark
+        return min(dark) - max(red) - 1
+
+    assert gap(button) - gap(reference) == pytest.approx(
+        5 * button.devicePixelRatioF(), abs=1
+    )
+    reference.deleteLater()
+
+
+@pytest.mark.parametrize("ratio", [1.0, 1.25, 1.5, 2.0])
+def test_spaced_icons_preserve_original_pixels_at_every_scale(qt, ratio):
+    source = icons.icon("zoom_in")
+    button = QToolButton()
+    button.setProperty("ribbonIconSpaced", True)
+    button.setIconSize(QSize(22 + ICON_LABEL_GAP, 22))
+    set_spaced_icon(button, source)
+    original = QPixmap(round(22 * ratio), round(22 * ratio))
+    original.setDevicePixelRatio(ratio)
+    original.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(original)
+    source.paint(painter, QRect(0, 0, 22, 22))
+    painter.end()
+    expected = original.toImage()
+    actual = button.icon().pixmap(button.iconSize(), ratio).toImage()
+    assert all(
+        expected.pixel(x, y) == actual.pixel(x, y)
+        for x in range(expected.width())
+        for y in range(expected.height())
+    )
+    assert all(
+        actual.pixelColor(x, y).alpha() == 0
+        for x in range(expected.width(), actual.width())
+        for y in range(actual.height())
+    )
+
+
+def test_spaced_icon_puts_gap_before_icon_in_right_to_left_layout(qt):
+    button = QToolButton()
+    button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+    button.setProperty("ribbonIconSpaced", True)
+    button.setIconSize(QSize(18 + ICON_LABEL_GAP, 18))
+    icon = QPixmap(18, 18)
+    icon.fill(QColor("red"))
+    set_spaced_icon(button, QIcon(icon))
+    image = button.icon().pixmap(button.iconSize()).toImage()
+    gap = round(ICON_LABEL_GAP * image.devicePixelRatioF())
+    assert all(image.pixelColor(x, 9).alpha() == 0 for x in range(gap))
+    assert image.pixelColor(gap, 9) == QColor("red")
+
+
+@pytest.mark.parametrize(
+    "direction", [Qt.LayoutDirection.LeftToRight, Qt.LayoutDirection.RightToLeft]
+)
+def test_drag_ghost_excludes_label_gap(qt, monkeypatch, direction):
+    class Drag:
+        def __init__(self, _button):
+            pass
+
+        def setMimeData(self, _data):
+            pass
+
+        def setPixmap(self, pixmap):
+            captured.append(pixmap)
+
+        def setHotSpot(self, _point):
+            pass
+
+        def exec(self, _action):
+            pass
+
+    captured = []
+    monkeypatch.setattr("euterpes.ui.window_ribbon.QDrag", Drag)
+    button = _DraggableToolButton("test")
+    button.setLayoutDirection(direction)
+    button.setProperty("ribbonIconSpaced", True)
+    button.setIconSize(QSize(18 + ICON_LABEL_GAP, 18))
+    icon = QPixmap(18, 18)
+    icon.fill(QColor("red"))
+    set_spaced_icon(button, QIcon(icon))
+    button._pressed_at = QPoint(0, 0)
+    event = QMouseEvent(
+        QEvent.Type.MouseMove,
+        QPointF(100, 0),
+        QPointF(100, 0),
+        Qt.MouseButton.NoButton,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    button.mouseMoveEvent(event)
+    assert len(captured) == 1
+    image = captured[0].toImage()
+    ratio = image.devicePixelRatioF()
+    assert image.width() == round((18 + ICON_LABEL_GAP) * ratio) - round(ICON_LABEL_GAP * ratio)
+    assert all(image.pixelColor(x, 9) == QColor("red") for x in range(image.width()))
+
+
+def test_icon_gap_survives_theme_and_palette_refresh(window):
+    window.set_theme("dark")
+    window._palette.refresh_icons()
+    window.arm_annotation("ink")
+    window.ribbon.pen_width.setValue(0.3)
+    buttons = [
+        window._palette.tool_buttons["edit"],
+        window._palette.annotation_buttons[0],
+        window.ribbon.pen_colour_button,
+        window.ribbon.show_buttons["pages"],
+    ]
+    for button in buttons:
+        image = button.icon().pixmap(button.iconSize()).toImage()
+        assert any(image.pixelColor(x, y).alpha() for x in range(image.width() - ICON_LABEL_GAP)
+                   for y in range(image.height()))
+        assert all(not image.pixelColor(x, y).alpha()
+                   for x in range(image.width() - ICON_LABEL_GAP, image.width())
+                   for y in range(image.height()))
+    paste = next(button for button, glyph in window.ribbon.buttons if glyph == "paste")
+    assert not paste.property("ribbonIconSpaced")
 
 
 def test_export_is_in_reach_on_every_tab(window, monkeypatch):

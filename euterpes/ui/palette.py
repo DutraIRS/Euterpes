@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 from euterpes.core.symbols import GROUPS, KEYS, Symbol, SymbolGroup
 from euterpes.i18n import _
 from euterpes.ui import icons, theme
+from euterpes.ui.ribbon import icon_content_size, set_spaced_icon
 from euterpes.ui.score_view import SYMBOL_MIME
 from euterpes.ui.symbol_picker import SYMBOL_SETS, SymbolPicker, TextMarkDialog
 from euterpes.ui.tempo_dialog import TempoDialog
@@ -498,14 +499,16 @@ class Palette(QObject):
             labelled = button.symbol.command in ("text", "emoji") and (
                 button.toolButtonStyle() == Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             )
-            pixels = button.iconSize().width() if labelled else ICON_PIXELS
+            pixels = icon_content_size(button).width() if labelled else ICON_PIXELS
             pixmap = symbol_pixmap(
                 self._music_font, button.symbol, pixels, ratio, font_scale=1.0 if labelled else 0.72
             )
-            button.setIcon(QIcon(pixmap))
+            set_spaced_icon(button, QIcon(pixmap))
         for tool_id, button in self.tool_buttons.items():
             width = 36 if tool_id in ("bar one", "bar all") else None
-            button.setIcon(icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width))
+            set_spaced_icon(
+                button, icons.icon(str(button.property("glyph")), size=ICON_PIXELS, width=width)
+            )
 
     def _dialog_parent(self) -> QWidget | None:
         """The window the palette's buttons are in, to own its dialogs."""
