@@ -192,7 +192,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   so stepping the *Printed score size* 5 % at a time lays a large score out again at every step.
   Options gets the usual OK, Cancel and Apply: nothing changes until Apply or OK, Cancel throws
   the changes away, and Apply is greyed out until something has changed.
-- [ ] **The repeat tools armed like the others.** *Repeat the selected bars* and *Repeat with two
+- [x] **The repeat tools armed like the others.** *Repeat the selected bars* and *Repeat with two
   endings* act at once on the bars already selected, and say only "Click a note first" when
   none are. Like the span tools (slurs, hairpins), they should arm on a click, then take the
   note the repeat starts on and the one it ends on.

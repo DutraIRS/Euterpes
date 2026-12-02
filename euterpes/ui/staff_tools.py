@@ -8,6 +8,7 @@ from euterpes.core.editing.tools import (
     Edit,
     armable,
     click_edit,
+    is_span,
     marking_edit,
     span_edit,
     stamp_edit,
@@ -30,7 +31,7 @@ def hint(command: str) -> str:
             "Placing notes: click a place to write, or a note to rewrite its length "
             "(Esc or the icon to stop)"
         )
-    if command.partition(" ")[0] in SPANS:
+    if is_span(command):
         return _("Click the note it starts on, then the one it ends on (Esc to cancel)")
     return _("Armed: {tool} — click notes to apply (Esc or the icon to stop)").format(tool=command)
 
@@ -42,6 +43,7 @@ __all__ = [
     "armable",
     "click_edit",
     "hint",
+    "is_span",
     "marking_edit",
     "span_edit",
     "stamp_edit",

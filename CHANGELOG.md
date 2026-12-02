@@ -10,6 +10,9 @@ All notable changes to Euterpes are documented here. The format follows
 
 - Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
   C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
+- *Repeat* and *Repeat with two endings* arm like the other tools: click one, then the note the
+  repeat starts on and the one it ends on (or sweep across the bars). They used to act at once
+  on the bars already selected, and only said "Click a note first" when none were.
 
 ### Fixed
 
