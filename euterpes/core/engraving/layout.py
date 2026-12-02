@@ -765,7 +765,13 @@ def _footer(score: Score, left: float, width: float, top: float) -> tuple[list[T
         (score.header_field("copyright"), TextStyle.REGULAR),
         (score.header_field("footer"), TextStyle.REGULAR),
     ]
-    written = [(text, style) for text, style in lines if text]
+    # A copyright of several lines (Mutopia's) is drawn line by line; one that already names the
+    # footer's reference is not followed by it.
+    reference = score.header_field("footer")
+    copyright_lines = score.header_field("copyright").splitlines()
+    if reference and any(line.endswith(reference) for line in copyright_lines):
+        lines = lines[:1]
+    written = [(line, style) for text, style in lines for line in text.splitlines() if line.strip()]
     if not written:
         return [], top
     middle = left + width / 2

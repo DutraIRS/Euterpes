@@ -8,7 +8,7 @@ the music alone, not on the width of the page.
 from __future__ import annotations
 
 import math
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from fractions import Fraction
@@ -106,6 +106,40 @@ class Analysis:
     placed: list[Placed] = field(default_factory=list)
     """Every event, with its staff and voice."""
     _by_bar: tuple[int, dict[int, list[Placed]]] | None = field(default=None, repr=False)
+    _verses: tuple[int, dict[int, int]] | None = field(default=None, repr=False)
+    _timed: tuple[int, dict[int, tuple[list[Placed], list[Fraction]]]] | None = field(
+        default=None, repr=False
+    )
+
+    def events_between(self, staff: int, start: Fraction, end: Fraction) -> list[Placed]:
+        """The events of a staff that start from ``start`` up to ``end``, by onset.
+
+        Found by bisecting a list sorted once for the whole score, however many lines ask.
+        """
+        if self._timed is None or self._timed[0] != len(self.placed):
+            grouped: dict[int, list[Placed]] = {}
+            for item in sorted(self.placed, key=lambda each: each.event.onset):
+                grouped.setdefault(item.staff.number, []).append(item)
+            self._timed = (
+                len(self.placed),
+                {
+                    number: (items, [item.event.onset for item in items])
+                    for number, items in grouped.items()
+                },
+            )
+        items, onsets = self._timed[1].get(staff, ([], []))
+        return items[bisect_left(onsets, start) : bisect_left(onsets, end)]
+
+    def verses(self) -> dict[int, int]:
+        """How many verses of lyrics each staff has, by its number, over the whole score."""
+        if self._verses is None or self._verses[0] != len(self.placed):
+            found: dict[int, int] = {}
+            for item in self.placed:
+                for syllable in item.event.lyrics:
+                    number = item.staff.number
+                    found[number] = max(found.get(number, 0), syllable.verse + 1)
+            self._verses = (len(self.placed), found)
+        return self._verses[1]
 
     def events_in(self, bar: Bar) -> Iterator[Placed]:
         """The events that start in a bar, staff by staff."""

@@ -162,8 +162,6 @@ class SystemDrawer:
         self._extra = extra or {}
         """More room under a staff, by its number, found from the ink of a first drawing."""
         self._analysis = analysis
-        self._by_staff: dict[int, list[Placed]] | None = None
-        self._onsets: dict[int, list[Fraction]] = {}
         self._score = analysis.score
         self._plan = plan
         self._first = first
@@ -189,7 +187,8 @@ class SystemDrawer:
         """Which event draws each head that voices share: one with an accidental, if any."""
         owners: dict[_HeadKey, int] = {}
         marked: set[_HeadKey] = set()
-        for item in self._analysis.placed:
+        # Only this line's events are drawn, and a head is shared only at one onset.
+        for item in (each for staff in self._shown for each in self._events_between(staff.number)):
             if item.event.kind is not EventKind.NOTE or item.event.grace:
                 continue
             for index in range(len(item.event.notes)):
@@ -211,15 +210,11 @@ class SystemDrawer:
         Verses of lyrics need more, and so do two staves whose notes reach into each other,
         or leave a dynamic or words no room between them.
         """
-        verses: dict[int, int] = {}
-        for item in self._analysis.placed:
-            for syllable in item.event.lyrics:
-                number = item.staff.number
-                verses[number] = max(verses.get(number, 0), syllable.verse + 1)
+        verses = self._analysis.verses()
         pedalled = {
-            item.staff.number
-            for item in self._analysis.placed
-            if item.event.pedal and self._start <= item.event.onset < self._end
+            staff.number
+            for staff in self._score.staves
+            if any(item.event.pedal for item in self._events_between(staff.number))
         }
         tops: dict[int, float] = {}
         y = 0.0
@@ -268,18 +263,8 @@ class SystemDrawer:
         return room
 
     def _events_between(self, staff: int) -> list[Placed]:
-        """The events of a staff that start in this line, found by bisecting a sorted list."""
-        if self._by_staff is None:
-            grouped: dict[int, list[Placed]] = {}
-            for item in sorted(self._analysis.placed, key=lambda each: each.event.onset):
-                grouped.setdefault(item.staff.number, []).append(item)
-            self._by_staff = grouped
-            self._onsets = {
-                number: [item.event.onset for item in items] for number, items in grouped.items()
-            }
-        items = self._by_staff.get(staff, [])
-        onsets = self._onsets[staff] if items else []
-        return items[bisect_left(onsets, self._start) : bisect_left(onsets, self._end)]
+        """The events of a staff that start in this line."""
+        return self._analysis.events_between(staff, self._start, self._end)
 
     def _reach(self, item: Placed) -> tuple[float, float]:
         """How high and how low a note reaches with its stem, from its staff's top line."""
@@ -302,9 +287,9 @@ class SystemDrawer:
         if not hide or len(staves) < 2:
             return staves
         sounding = {
-            item.staff.number
-            for item in self._analysis.placed
-            if item.event.kind is EventKind.NOTE and self._start <= item.event.onset < self._end
+            staff.number
+            for staff in staves
+            if any(item.event.kind is EventKind.NOTE for item in self._events_between(staff.number))
         }
         shown = [
             staff

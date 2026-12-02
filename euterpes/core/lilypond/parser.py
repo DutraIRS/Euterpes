@@ -22,6 +22,7 @@ from euterpes.core.lilypond.lexer import Token, TokenKind
 from euterpes.core.lilypond.lyric_reader import LyricReader
 from euterpes.core.lilypond.mark_reader import MarkCollector, MarkReader
 from euterpes.core.lilypond.markup_reader import PATH_COMMANDS, image_of, unquoted, url_of
+from euterpes.core.lilypond.mutopia import copyright_lines
 from euterpes.core.lilypond.names import DUTCH, language_named, language_of_include, note_name
 from euterpes.core.lilypond.syntax import (
     BarCheckNode,
@@ -371,7 +372,10 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             found = self._markup_words()
             self._index = end
             if found is not None:
-                target[name] = found[0]
+                mutopia = copyright_lines(
+                    found[0], target.get("maintainer", ""), target.get("footer", "")
+                )
+                target[name] = mutopia or found[0]
         elif self._peek() is not None:
             self._take()
 
