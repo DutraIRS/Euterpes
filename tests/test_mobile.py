@@ -1053,3 +1053,21 @@ def test_a_rendering_is_encoded_as_an_mp3(tmp_path):
     written = target.read_bytes()
     assert written[0] == 0xFF and written[1] & 0xE0 == 0xE0, "an MPEG audio frame"
     assert 0 < len(written) < 100_000
+
+
+def test_a_piece_the_user_deleted_stays_deleted_and_a_new_one_is_added(home):
+    mobile.library_tree()
+    shelf = mobile.library()
+    folder = shelf.find("seikilos-epitaph")
+    import shutil
+
+    shutil.rmtree(folder)
+    assert mobile.seed_library(shelf) == 0 and shelf.find("seikilos-epitaph") is None
+
+    record = shelf.root.parent / mobile.OFFERED_FILE
+    offered = json.loads(record.read_text(encoding="utf-8"))
+    record.write_text(json.dumps([s for s in offered if s != "petzold-minuet-in-g"]))
+    shutil.rmtree(shelf.find("petzold-minuet-in-g"))
+    assert mobile.seed_library(shelf) == 1
+    assert shelf.find("petzold-minuet-in-g") is not None
+    assert shelf.find("seikilos-epitaph") is None

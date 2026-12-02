@@ -115,6 +115,7 @@ from euterpes.core.tuning import (
 from euterpes.paths import (
     default_library_dir,
     default_takes_dir,
+    ensure_dir,
     local_data_dir,
     resource_path,
     set_android_home,
@@ -136,6 +137,8 @@ STRIP_RIM = 2.0
 """The room around the music in scroll and follow, in staff spaces."""
 
 SEED_DIR = "library_seed"
+OFFERED_FILE = "offered-pieces.json"
+"""Beside the library: the bundled pieces already offered to it."""
 SEED_FORMATS = ("ly", "mid", "pdf")
 """What of each bundled piece goes into a new library. Audio is left out: the phone plays the
 MIDI with the system's own synthesiser instead of rendering a recording."""
@@ -197,21 +200,31 @@ def bootstrap(files_dir: str) -> str:
 
 
 def library() -> Library:
-    """The library in the app's storage, filled with the bundled pieces the first time."""
+    """The library in the app's storage, with each bundled piece it was never offered added."""
     shelf = Library(default_library_dir())
-    if not shelf.root.is_dir():
-        seed_library(shelf)
+    seed_library(shelf)
     return shelf
 
 
 def seed_library(shelf: Library) -> int:
-    """Copy each bundled piece the library lacks under its era and author. Returns how many."""
+    """Copy each bundled piece the library lacks under its era and author. Returns how many.
+
+    A piece offered before is not added again, so one the user deleted stays deleted; a newer
+    version's new pieces are added the first time it runs.
+    """
     manifest = resource_path(SEED_DIR, "manifest.json")
     entries: list[dict[str, Any]] = json.loads(manifest.read_text(encoding="utf-8"))
+    record = shelf.root.parent / OFFERED_FILE
+    try:
+        offered = set(json.loads(record.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        offered = set()
+    if all(entry["slug"] in offered for entry in entries):
+        return 0
     added = 0
     for entry in entries:
         piece = LibraryPiece.from_mapping(entry)
-        if shelf.has_piece(piece.slug):
+        if piece.slug in offered or shelf.has_piece(piece.slug):
             continue
         folder = resource_path(SEED_DIR, piece.slug)
         files = {
@@ -222,6 +235,8 @@ def seed_library(shelf: Library) -> int:
         under = "/".join(slugify(str(entry[key])) for key in ("era", "author") if entry.get(key))
         shelf.add_piece(piece, files, under=under, extras=sorted(folder.glob("*.png")))
         added += 1
+    ensure_dir(record.parent)
+    record.write_text(json.dumps([entry["slug"] for entry in entries]), encoding="utf-8")
     return added
 
 
