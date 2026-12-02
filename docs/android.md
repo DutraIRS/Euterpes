@@ -153,13 +153,41 @@ scans and recordings, translations, and a phone on its side laid out for landsca
 
 The Gradle project lives in `android/`.
 
-- Open `android/` in Android Studio, or run `gradlew assembleDebug` there with a JDK 17 or newer
-  and the Android SDK (API 36). On Windows, for example:
-  `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` then `gradlew assembleDebug`.
+- Install the Android SDK (API 36 and build-tools 36.0.0), NDK 30.0.16248370, JDK 17 or
+  newer, Python 3.13, Bash, and GNU make. First build the local LAME wheels from the repository
+  root (replace the NDK path):
+  `python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"`.
+  On Windows use Git Bash and GNU make, and pass their executable paths using `--bash`, `--shell`
+  and `--make` if they are not on PATH. The shell path must have a space-free short path.
+  Then open `android/` in Android Studio or run `gradlew assembleDebug` there.
 - The app's version is the program's, read from `euterpes/__init__.py`.
-- Chaquopy's `pip` installs LAME (`lameenc`) while building, which downloads its small wheel
-  once, and needs Python 3.13 on the computer to match the app. Where the default `python` is
+- Chaquopy installs `lameenc` and the rebuilt LAME library only from `android/build/lame-wheels`;
+  it cannot silently fall back to the old 4 KB-aligned library on the package index. The wheel
+  builder verifies pinned source and upstream wheel hashes, uses the NDK to link LAME with
+  16 KB alignment, and removes the unused old command-line executable. These wheels are private
+  to this app: the rebuilt library targets API 26 although its inherited wheel tag says API 21;
+  the Gradle build enforces API 26 or higher. The builder needs network access for its pinned inputs.
+  Chaquopy needs Python 3.13 on the computer to match the app. Where the default `python` is
   another, set `euterpes.buildPython=<path to a python>` in `android/local.properties`.
+- LAME 3.100's library source is LGPL version 2 or later; the `lameenc` 1.7.0 wheel declares
+  LGPL version 3. Their license files remain in the packaged requirements. The builder uses the
+  unmodified [LAME source archive](https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz)
+  and the [Chaquopy encoder wheel](https://chaquo.com/pypi-13.1/lameenc/), based on
+  [lameenc 1.7.0](https://github.com/chrisstaite/lameenc/tree/v1.7.0) with
+  [Chaquopy's build patch](https://github.com/chaquo/chaquopy/blob/0438424bfc4cb582e4b214bbabfcd4bdf1152bb5/server/pypi/packages/lameenc/patches/chaquopy.patch).
+  The binding wheel includes the LGPLv3 text but not the GPLv3 text that it incorporates.
+  Distributors must assess the applicable GPL/LGPL texts, source, notice, replacement and
+  installation requirements; retaining the wheel's license files alone does not establish
+  compliance.
+- The source, input wheel hashes, NDK revision and build flags are pinned. The rebuilt wheel's
+  archive timestamps are fixed; identical bytes across different hosts or toolchains are not
+  guaranteed.
+- After building, run `python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk`
+  and the same command with `android/app/build/outputs/bundle/release/app-release.aab` after
+  `bundleRelease`. These check ELF load segments, including Chaquopy's nested archives, not ZIP
+  alignment. Check the APK separately with SDK `zipalign -c -P 16 4 <apk>`. A release bundle
+  also requires signing, Play's generated APK alignment check, and testing on a 16 KB-page
+  Android device or emulator before publication.
 - The build copies the repository's `euterpes` package into the app, without `ui/`, the desktop
   adapters and the command line, and the Bravura font and the icon as Android resources.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` puts it on a device or

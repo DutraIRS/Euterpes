@@ -35,11 +35,14 @@ Android で未対応：楽譜上のタイトル編集、パート抽出、譜表
 
 ## ビルド
 
+ビルド前に NDK 30.0.16248370 で LAME の wheel を作成する必要があります。
+[最新のビルド手順](../../android.md#building)を参照してください。
+
 Gradle プロジェクトは `android/` にあります。
 
 - Android Studio で `android/` を開くか、そこから JDK 17 以降と Android SDK（API 36）を使って `gradlew assembleDebug` を実行します。Windows の例：`set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` の後に `gradlew assembleDebug`。
 - アプリのバージョンはプログラムと同じで、`euterpes/__init__.py` から読み取ります。
-- Chaquopy の `pip` はビルド中に LAME（`lameenc`）をインストールし、小さな wheel を 1 度ダウンロードします。アプリと同じ Python 3.13 がコンピューターに必要です。既定の `python` が別バージョンなら、`android/local.properties` に `euterpes.buildPython=<python へのパス>` を設定します。
+- Chaquopy の `pip` はビルド中にローカルの LAME wheel をインストールします。アプリと同じ Python 3.13 がコンピューターに必要です。既定の `python` が別バージョンなら、`android/local.properties` に `euterpes.buildPython=<python へのパス>` を設定します。
 - ビルドはリポジトリの `euterpes` パッケージをアプリへコピーしますが、`ui/`、デスクトップアダプター、コマンドラインは除外し、Bravura フォントとアイコンは Android リソースとしてコピーします。
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` で端末またはエミュレーターにインストールします。スマートフォンエミュレーターでタブレットレイアウトを試すには `adb shell wm size 2560x1600` と `adb shell wm density 320` を実行します（アプリ実行中に `wm size reset` と `wm density reset` で元に戻せます）。
 

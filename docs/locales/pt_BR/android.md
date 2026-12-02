@@ -158,6 +158,9 @@ digitalizações e gravações, traduções e layout paisagem para telefone deit
 
 ## Compilar
 
+Antes de compilar, gere os wheels do LAME com o NDK 30.0.16248370. Veja as
+[instruções atuais de compilação](../../android.md#building).
+
 O projeto Gradle fica em `android/`.
 
 - Abra `android/` no Android Studio, ou execute `gradlew assembleDebug` ali com JDK 17 ou mais novo
@@ -165,8 +168,8 @@ O projeto Gradle fica em `android/`.
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` e depois
   `gradlew assembleDebug`.
 - A versão do aplicativo é a do programa, lida em `euterpes/__init__.py`.
-- O `pip` do Chaquopy instala o LAME (`lameenc`) durante a compilação, baixando uma vez o pequeno
-  wheel, e precisa do Python 3.13 no computador, igual ao do aplicativo. Se o `python` padrão for outro, defina
+- O `pip` do Chaquopy instala os wheels locais do LAME durante a compilação e precisa do
+  Python 3.13 no computador, igual ao do aplicativo. Se o `python` padrão for outro, defina
   `euterpes.buildPython=<caminho para um python>` em `android/local.properties`.
 - A compilação copia o pacote `euterpes` do repositório para o aplicativo, sem `ui/`, adaptadores do
   desktop e linha de comando, além da fonte Bravura e do ícone como recursos Android.

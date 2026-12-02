@@ -88,11 +88,23 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Kotlin unit tests and debug build
+      - name: Build 16 KB-aligned LAME wheels
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
+          python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"
+          python -m unittest discover -s android -p test_verify_16k.py
+      - name: Kotlin unit tests, debug APK and release bundle
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleDebug -Peuterpes.buildPython="$(which python)" --console=plain
+          ./gradlew testDebugUnitTest assembleDebug bundleRelease -Peuterpes.buildPython="$(which python)" --console=plain
+          python verify_16k.py app/build/outputs/apk/debug/app-debug.apk
+          python verify_16k.py app/build/outputs/bundle/release/app-release.aab
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 app/build/outputs/apk/debug/app-debug.apk
+          curl -fsSL -o build/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  build/bundletool.jar" | sha256sum -c -
+          java -jar build/bundletool.jar validate --bundle=app/build/outputs/bundle/release/app-release.aab
+          java -jar build/bundletool.jar dump config --bundle=app/build/outputs/bundle/release/app-release.aab | grep '"alignment": "PAGE_ALIGNMENT_16K"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

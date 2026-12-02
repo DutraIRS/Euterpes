@@ -35,12 +35,15 @@ Noch nicht auf Android: Titel in der Partitur bearbeiten, Stimmen herauslösen, 
 
 ## Bauen
 
+Vor dem Bauen müssen die LAME-Wheels mit NDK 30.0.16248370 erstellt werden. Siehe die
+[aktuelle Bauanleitung](../../android.md#building).
+
 Das Gradle-Projekt liegt in `android/`.
 
 - Öffne `android/` in Android Studio oder starte dort `gradlew assembleDebug` mit JDK 17 oder neuer und Android SDK (API 36). Unter Windows etwa: `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` und dann `gradlew assembleDebug`.
 - Die App-Version ist die des Programms und wird aus `euterpes/__init__.py` gelesen.
-- Chaquopys `pip` installiert LAME (`lameenc`) beim Bauen; dessen kleines Wheel wird einmal
-  heruntergeladen und mit Python 3.13 auf dem Computer ausgeführt, passend zur App. Falls
+- Chaquopys `pip` installiert beim Bauen die lokalen LAME-Wheels und benötigt Python 3.13
+  auf dem Computer, passend zur App. Falls
   `python` auf eine andere Version zeigt, setze `euterpes.buildPython=<Pfad zu Python>` in
   `android/local.properties`.
 - Der Build kopiert das Paket `euterpes` ohne `ui/`, Desktop-Adapter und Kommandozeile sowie die Schrift Bravura und das Symbol als Android-Ressourcen.

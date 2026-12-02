@@ -55,6 +55,9 @@ android {
 }
 
 val repoRoot = layout.projectDirectory.dir("../..")
+val lameWheels = rootProject.layout.buildDirectory.dir("lame-wheels")
+// The private rebuilt LAME wheel retains Chaquopy's android_21 tag but targets API 26.
+require((android.defaultConfig.minSdk ?: 0) >= 26) { "The rebuilt LAME library requires API 26" }
 
 // Bundle the repository's Python package into the APK, without the desktop interface (Qt) and
 // the adapters for desktop audio, MIDI and programs, which have no Android builds. It is copied
@@ -104,8 +107,12 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         buildPythonPath?.let { buildPython(it) }
-        // LAME, for MP3 export: Chaquopy's index has it built for Android.
-        pip { install("lameenc==1.7.0") }
+        // Use the locally rebuilt 16 KB-aligned LAME wheel, not the older index wheel.
+        pip {
+            options("--no-index", "--find-links", lameWheels.get().asFile.absolutePath)
+            install("lameenc==1.7.0")
+            install("chaquopy-lame==3.100")
+        }
         // The bundled resources (seed library, SMuFL metrics, pictures) are read as files.
         extractPackages("euterpes")
     }
@@ -120,6 +127,8 @@ afterEvaluate {
     tasks.matching { it.name.endsWith("PythonSources") }.configureEach {
         dependsOn(bundlePython)
     }
+    tasks.matching { it.name.startsWith("install") && it.name.endsWith("PythonRequirements") }
+        .configureEach { inputs.dir(lameWheels) }
 }
 
 dependencies {

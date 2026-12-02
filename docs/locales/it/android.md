@@ -35,11 +35,14 @@ Non ancora disponibili su Android: modifica dei titoli sul rigo, estrazione dell
 
 ## Compilazione
 
+Prima della compilazione occorre generare i wheel LAME con NDK 30.0.16248370. Vedi le
+[istruzioni di compilazione aggiornate](../../android.md#building).
+
 Il progetto Gradle è in `android/`.
 
 - Aprilo in Android Studio oppure esegui `gradlew assembleDebug` con JDK 17 o successivo e SDK Android API 36. Su Windows imposta per esempio `JAVA_HOME` alla cartella Eclipse Adoptium e poi esegui il comando.
 - La versione dell'app è quella del programma, letta da `euterpes/__init__.py`.
-- Il `pip` di Chaquopy installa LAME (`lameenc`) durante la compilazione, scaricandone una volta il piccolo wheel, e richiede Python 3.13 sul computer, come nell'app. Se `python` predefinito è un'altra versione, imposta `euterpes.buildPython=<percorso di python>` in `android/local.properties`.
+- Il `pip` di Chaquopy installa i wheel LAME locali durante la compilazione e richiede Python 3.13 sul computer, come nell'app. Se `python` predefinito è un'altra versione, imposta `euterpes.buildPython=<percorso di python>` in `android/local.properties`.
 - La compilazione copia il pacchetto `euterpes` senza `ui/`, adattatori desktop e riga di comando; Bravura e icona diventano risorse Android.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` installa l'app. Per simulare un tablet su telefono: `adb shell wm size 2560x1600` e `adb shell wm density 320`; ripristina con `wm size reset` e `wm density reset`.
 

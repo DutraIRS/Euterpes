@@ -35,11 +35,14 @@ Ne sont pas encore disponibles sur Android : modifier les titres sur la portée,
 
 ## Compilation
 
+Avant la compilation, les wheels LAME doivent être créés avec le NDK 30.0.16248370. Voir les
+[instructions de compilation actuelles](../../android.md#building).
+
 Le projet Gradle se trouve dans `android/`.
 
 - Ouvrez `android/` dans Android Studio, ou lancez `gradlew assembleDebug` avec JDK 17 ou plus récent et le SDK Android (API 36). Sous Windows, par exemple : `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…`, puis `gradlew assembleDebug`.
 - La version de l'application est celle du programme, lue dans `euterpes/__init__.py`.
-- Le `pip` de Chaquopy installe LAME (`lameenc`) pendant la compilation, télécharge une fois sa petite archive compilée et utilise Python 3.13 sur l'ordinateur, comme l'application. Si `python` désigne une autre version par défaut, définissez `euterpes.buildPython=<chemin vers un python>` dans `android/local.properties`.
+- Le `pip` de Chaquopy installe les wheels LAME locaux pendant la compilation et utilise Python 3.13 sur l'ordinateur, comme l'application. Si `python` désigne une autre version par défaut, définissez `euterpes.buildPython=<chemin vers un python>` dans `android/local.properties`.
 - La compilation copie le paquet `euterpes` du dépôt dans l'application, sans `ui/`, les adaptateurs de bureau ni la ligne de commande, avec la police Bravura et l'icône comme ressources Android.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` installe l'application sur un appareil ou un émulateur. Pour tester la disposition tablette sur un émulateur téléphone : `adb shell wm size 2560x1600` et `adb shell wm density 320` (annulation avec `wm size reset` et `wm density reset`, ce qui rétablit la disposition téléphone pendant l'exécution).
 
