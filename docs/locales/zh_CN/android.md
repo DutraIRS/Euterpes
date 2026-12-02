@@ -37,9 +37,9 @@ Android 尚未提供：在谱表上编辑标题，提取分谱，命名、排序
 
 Gradle 项目位于 `android/`。
 
-- 在 Android Studio 打开 `android/`，或使用 JDK 17+ 和 Android SDK（API 35）在其中运行 `gradlew assembleDebug`。Windows 可先执行 `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…`，再运行 `gradlew assembleDebug`。
+- 在 Android Studio 打开 `android/`，或使用 JDK 17+ 和 Android SDK（API 36）在其中运行 `gradlew assembleDebug`。Windows 可先执行 `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…`，再运行 `gradlew assembleDebug`。
 - 应用版本与程序版本相同，读取自 `euterpes/__init__.py`。
-- 构建时 Chaquopy 的 `pip` 会安装 LAME（`lameenc`），只需下载一次小型 wheel，并在电脑的 Python 3.9 至 3.13 上运行。如果默认 `python` 不是所需版本，请在 `android/local.properties` 中设置 `euterpes.buildPython=<path to a python>`。
+- 构建时 Chaquopy 的 `pip` 会安装 LAME（`lameenc`），只需下载一次小型 wheel，并需要电脑上的 Python 3.13 与应用一致。如果默认 `python` 不是所需版本，请在 `android/local.properties` 中设置 `euterpes.buildPython=<path to a python>`。
 - 构建会把仓库的 `euterpes` 包复制到应用中，排除 `ui/`、桌面适配器和命令行，并将 Bravura 字体和图标作为 Android 资源复制。
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` 可安装到设备或模拟器。若在手机模拟器上试平板布局，使用 `adb shell wm size 2560x1600` 和 `adb shell wm density 320`（运行 `wm size reset`、`wm density reset` 可恢复，应用运行时即切回手机布局）。
 

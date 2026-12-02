@@ -154,11 +154,11 @@ scans and recordings, translations, and a phone on its side laid out for landsca
 The Gradle project lives in `android/`.
 
 - Open `android/` in Android Studio, or run `gradlew assembleDebug` there with a JDK 17 or newer
-  and the Android SDK (API 35). On Windows, for example:
+  and the Android SDK (API 36). On Windows, for example:
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` then `gradlew assembleDebug`.
 - The app's version is the program's, read from `euterpes/__init__.py`.
 - Chaquopy's `pip` installs LAME (`lameenc`) while building, which downloads its small wheel
-  once, and runs on a Python of the computer's, 3.9 to 3.13. Where the default `python` is
+  once, and needs Python 3.13 on the computer to match the app. Where the default `python` is
   another, set `euterpes.buildPython=<path to a python>` in `android/local.properties`.
 - The build copies the repository's `euterpes` package into the app, without `ui/`, the desktop
   adapters and the command line, and the Bravura font and the icon as Android resources.

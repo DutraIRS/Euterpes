@@ -147,12 +147,12 @@ General MIDI في Android، ونغمة الضابط بسيطة)، والاستي
 يقع مشروع Gradle في `android/`.
 
 - افتح `android/` في Android Studio، أو شغّل `gradlew assembleDebug` فيه مع JDK 17
-  أو أحدث وAndroid SDK (API 35). على Windows مثلًا:
+  أو أحدث وAndroid SDK (API 36). على Windows مثلًا:
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` ثم
   `gradlew assembleDebug`.
 - نسخة التطبيق هي نسخة البرنامج، تُقرأ من `euterpes/__init__.py`.
 - يثبّت `pip` في Chaquopy برنامج LAME (`lameenc`) أثناء البناء، فينزّل العجلة الصغيرة
-  مرة، ويعمل على Python في الحاسوب من 3.9 إلى 3.13. إن كان `python` الافتراضي غير
+  مرة، ويحتاج إلى Python 3.13 على الحاسوب، كما في التطبيق. إن كان `python` الافتراضي غير
   ذلك، عيّن `euterpes.buildPython=<path to a python>` في `android/local.properties`.
 - ينسخ البناء حزمة `euterpes` في المستودع إلى التطبيق من دون `ui/` ومهايئات سطح المكتب
   وسطر الأوامر، ومع خط Bravura والأيقونة كموارد Android.

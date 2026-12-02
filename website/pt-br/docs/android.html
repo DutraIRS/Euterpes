@@ -156,12 +156,12 @@ digitalizações e gravações, traduções e layout paisagem para telefone deit
 <p>O projeto Gradle fica em <code>android/</code>.</p>
 <ul>
 <li>Abra <code>android/</code> no Android Studio, ou execute <code>gradlew assembleDebug</code> ali com JDK 17 ou mais novo
-e Android SDK (API 35). No Windows, por exemplo:
+e Android SDK (API 36). No Windows, por exemplo:
 <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> e depois
 <code>gradlew assembleDebug</code>.</li>
 <li>A versão do aplicativo é a do programa, lida em <code>euterpes/__init__.py</code>.</li>
 <li>O <code>pip</code> do Chaquopy instala o LAME (<code>lameenc</code>) durante a compilação, baixando uma vez o pequeno
-wheel, e roda num Python do computador, versões 3.9 a 3.13. Se o <code>python</code> padrão for outro, defina
+wheel, e precisa do Python 3.13 no computador, igual ao do aplicativo. Se o <code>python</code> padrão for outro, defina
 <code>euterpes.buildPython=&lt;caminho para um python&gt;</code> em <code>android/local.properties</code>.</li>
 <li>A compilação copia o pacote <code>euterpes</code> do repositório para o aplicativo, sem <code>ui/</code>, adaptadores do
 desktop e linha de comando, além da fonte Bravura e do ícone como recursos Android.</li>

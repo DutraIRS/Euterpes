@@ -32,9 +32,9 @@
 <h2 id="compilazione">Compilazione</h2>
 <p>Il progetto Gradle è in <code>android/</code>.</p>
 <ul>
-<li>Aprilo in Android Studio oppure esegui <code>gradlew assembleDebug</code> con JDK 17 o successivo e SDK Android API 35. Su Windows imposta per esempio <code>JAVA_HOME</code> alla cartella Eclipse Adoptium e poi esegui il comando.</li>
+<li>Aprilo in Android Studio oppure esegui <code>gradlew assembleDebug</code> con JDK 17 o successivo e SDK Android API 36. Su Windows imposta per esempio <code>JAVA_HOME</code> alla cartella Eclipse Adoptium e poi esegui il comando.</li>
 <li>La versione dell'app è quella del programma, letta da <code>euterpes/__init__.py</code>.</li>
-<li>Il <code>pip</code> di Chaquopy installa LAME (<code>lameenc</code>) durante la compilazione, scaricandone una volta il piccolo wheel, e usa un Python del computer dalla 3.9 alla 3.13. Se <code>python</code> predefinito è un'altra versione, imposta <code>euterpes.buildPython=&lt;percorso di python&gt;</code> in <code>android/local.properties</code>.</li>
+<li>Il <code>pip</code> di Chaquopy installa LAME (<code>lameenc</code>) durante la compilazione, scaricandone una volta il piccolo wheel, e richiede Python 3.13 sul computer, come nell'app. Se <code>python</code> predefinito è un'altra versione, imposta <code>euterpes.buildPython=&lt;percorso di python&gt;</code> in <code>android/local.properties</code>.</li>
 <li>La compilazione copia il pacchetto <code>euterpes</code> senza <code>ui/</code>, adattatori desktop e riga di comando; Bravura e icona diventano risorse Android.</li>
 <li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> installa l'app. Per simulare un tablet su telefono: <code>adb shell wm size 2560x1600</code> e <code>adb shell wm density 320</code>; ripristina con <code>wm size reset</code> e <code>wm density reset</code>.</li>
 </ul>

@@ -9,13 +9,13 @@ plugins {
 
 android {
     namespace = "io.github.dutrairs.euterpes"
-    compileSdk = 35
+    compileSdk = 36
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "io.github.dutrairs.euterpes"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         // The program's one version, from euterpes/__init__.py: 0.9.0 is code 900, 1.2.3 is 10203.
         val version = Regex("""__version__ = "([^"]+)"""")
             .find(rootDir.resolve("../euterpes/__init__.py").readText())!!.groupValues[1]
@@ -91,8 +91,8 @@ val bundleResources by tasks.registering(Sync::class) {
 }
 tasks.named("preBuild") { dependsOn(bundleResources) }
 
-// Chaquopy's pip runs on a Python of the computer's, 3.9 to 3.13. Where the default `python`
-// is another, say which in android/local.properties (euterpes.buildPython=...) or with
+// Chaquopy requires the build Python to match the app's Python version. Where the default
+// Python is another, say which in android/local.properties (euterpes.buildPython=...) or with
 // -Peuterpes.buildPython=...
 val localProperties = Properties().apply {
     rootDir.resolve("local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
@@ -102,7 +102,7 @@ val buildPythonPath = (findProperty("euterpes.buildPython") as String?)
 
 chaquopy {
     defaultConfig {
-        version = "3.12"
+        version = "3.13"
         buildPythonPath?.let { buildPython(it) }
         // LAME, for MP3 export: Chaquopy's index has it built for Android.
         pip { install("lameenc==1.7.0") }

@@ -32,9 +32,9 @@
 <h2 id="ヒルト">ビルド</h2>
 <p>Gradle プロジェクトは <code>android/</code> にあります。</p>
 <ul>
-<li>Android Studio で <code>android/</code> を開くか、そこから JDK 17 以降と Android SDK（API 35）を使って <code>gradlew assembleDebug</code> を実行します。Windows の例：<code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> の後に <code>gradlew assembleDebug</code>。</li>
+<li>Android Studio で <code>android/</code> を開くか、そこから JDK 17 以降と Android SDK（API 36）を使って <code>gradlew assembleDebug</code> を実行します。Windows の例：<code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> の後に <code>gradlew assembleDebug</code>。</li>
 <li>アプリのバージョンはプログラムと同じで、<code>euterpes/__init__.py</code> から読み取ります。</li>
-<li>Chaquopy の <code>pip</code> はビルド中に LAME（<code>lameenc</code>）をインストールし、小さな wheel を 1 度ダウンロードします。コンピューター上の Python 3.9～3.13 で動作します。既定の <code>python</code> が別バージョンなら、<code>android/local.properties</code> に <code>euterpes.buildPython=&lt;python へのパス&gt;</code> を設定します。</li>
+<li>Chaquopy の <code>pip</code> はビルド中に LAME（<code>lameenc</code>）をインストールし、小さな wheel を 1 度ダウンロードします。アプリと同じ Python 3.13 がコンピューターに必要です。既定の <code>python</code> が別バージョンなら、<code>android/local.properties</code> に <code>euterpes.buildPython=&lt;python へのパス&gt;</code> を設定します。</li>
 <li>ビルドはリポジトリの <code>euterpes</code> パッケージをアプリへコピーしますが、<code>ui/</code>、デスクトップアダプター、コマンドラインは除外し、Bravura フォントとアイコンは Android リソースとしてコピーします。</li>
 <li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> で端末またはエミュレーターにインストールします。スマートフォンエミュレーターでタブレットレイアウトを試すには <code>adb shell wm size 2560x1600</code> と <code>adb shell wm density 320</code> を実行します（アプリ実行中に <code>wm size reset</code> と <code>wm density reset</code> で元に戻せます）。</li>
 </ul>

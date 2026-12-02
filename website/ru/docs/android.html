@@ -140,10 +140,10 @@ General MIDI Android, а тюнер — простой тон), импорт н�
 <p>Проект Gradle живет в <code>android/</code>.</p>
 <ul>
 <li>Откройте <code>android/</code> в Android Studio или запустите <code>gradlew assembleDebug</code> там с JDK 17 или новее
-Android SDK (API 35). На Windows, например: <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>, затем <code>gradlew assembleDebug</code>.</li>
+Android SDK (API 36). На Windows, например: <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>, затем <code>gradlew assembleDebug</code>.</li>
 <li>Версия приложения совпадает с версией программы и считывается из <code>euterpes/__init__.py</code>.</li>
 <li>Во время сборки <code>pip</code> Chaquopy устанавливает LAME (<code>lameenc</code>), однократно скачивая небольшой wheel,
-и выполняется под Python компьютера версий 3.9–3.13. Если <code>python</code> по умолчанию другой, задайте
+и требует Python 3.13 на компьютере, как и в приложении. Если <code>python</code> по умолчанию другой, задайте
 <code>euterpes.buildPython=&lt;путь к python&gt;</code> в <code>android/local.properties</code>.</li>
 <li>Сборка копирует пакет репозитория <code>euterpes</code> в приложение без <code>ui/</code>, рабочего стола.
 Адаптеры и командная строка, а также шрифт Bravura и значок в качестве ресурсов Android.</li>

@@ -32,10 +32,10 @@
 <h2 id="bauen">Bauen</h2>
 <p>Das Gradle-Projekt liegt in <code>android/</code>.</p>
 <ul>
-<li>Öffne <code>android/</code> in Android Studio oder starte dort <code>gradlew assembleDebug</code> mit JDK 17 oder neuer und Android SDK (API 35). Unter Windows etwa: <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> und dann <code>gradlew assembleDebug</code>.</li>
+<li>Öffne <code>android/</code> in Android Studio oder starte dort <code>gradlew assembleDebug</code> mit JDK 17 oder neuer und Android SDK (API 36). Unter Windows etwa: <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> und dann <code>gradlew assembleDebug</code>.</li>
 <li>Die App-Version ist die des Programms und wird aus <code>euterpes/__init__.py</code> gelesen.</li>
 <li>Chaquopys <code>pip</code> installiert LAME (<code>lameenc</code>) beim Bauen; dessen kleines Wheel wird einmal
-heruntergeladen und auf einer Python-Version des Computers von 3.9 bis 3.13 ausgeführt. Falls
+heruntergeladen und mit Python 3.13 auf dem Computer ausgeführt, passend zur App. Falls
 <code>python</code> auf eine andere Version zeigt, setze <code>euterpes.buildPython=&lt;Pfad zu Python&gt;</code> in
 <code>android/local.properties</code>.</li>
 <li>Der Build kopiert das Paket <code>euterpes</code> ohne <code>ui/</code>, Desktop-Adapter und Kommandozeile sowie die Schrift Bravura und das Symbol als Android-Ressourcen.</li>

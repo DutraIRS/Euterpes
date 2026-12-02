@@ -37,9 +37,9 @@ Non ancora disponibili su Android: modifica dei titoli sul rigo, estrazione dell
 
 Il progetto Gradle è in `android/`.
 
-- Aprilo in Android Studio oppure esegui `gradlew assembleDebug` con JDK 17 o successivo e SDK Android API 35. Su Windows imposta per esempio `JAVA_HOME` alla cartella Eclipse Adoptium e poi esegui il comando.
+- Aprilo in Android Studio oppure esegui `gradlew assembleDebug` con JDK 17 o successivo e SDK Android API 36. Su Windows imposta per esempio `JAVA_HOME` alla cartella Eclipse Adoptium e poi esegui il comando.
 - La versione dell'app è quella del programma, letta da `euterpes/__init__.py`.
-- Il `pip` di Chaquopy installa LAME (`lameenc`) durante la compilazione, scaricandone una volta il piccolo wheel, e usa un Python del computer dalla 3.9 alla 3.13. Se `python` predefinito è un'altra versione, imposta `euterpes.buildPython=<percorso di python>` in `android/local.properties`.
+- Il `pip` di Chaquopy installa LAME (`lameenc`) durante la compilazione, scaricandone una volta il piccolo wheel, e richiede Python 3.13 sul computer, come nell'app. Se `python` predefinito è un'altra versione, imposta `euterpes.buildPython=<percorso di python>` in `android/local.properties`.
 - La compilazione copia il pacchetto `euterpes` senza `ui/`, adattatori desktop e riga di comando; Bravura e icona diventano risorse Android.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk` installa l'app. Per simulare un tablet su telefono: `adb shell wm size 2560x1600` e `adb shell wm density 320`; ripristina con `wm size reset` e `wm density reset`.
 

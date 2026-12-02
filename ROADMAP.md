@@ -104,10 +104,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 ## 1.1.0
 
 - [ ] **Microsoft Store.**
-- [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages
-  (check Chaquopy's support first; upgrade the build and check the libraries' alignment).
-  The current build uses AGP 8.7.3, Chaquopy 16.0 and SDK 35 (target 35).
-  Left: upgrade and verify the build, release signing, the AAB and the 16 KB alignment check.
+- [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages.
+  AGP 8.10.1, Chaquopy 17.2, Python 3.13 and SDK 36 build successfully; Android unit
+  tests pass and an unsigned release bundle is produced. The debug APK passes 16 KB ZIP
+  alignment, but the bundled LAME library has 4 KB ELF segment alignment on both
+  architectures. Left: replace or rebuild LAME for 16 KB pages, verify release bundle
+  alignment and a 16 KB device, configure signing, and publish.
 - [x] Fixes from the 1.0.0 test: half-screen snapping on Windows, the language change offering a
   restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
   MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.

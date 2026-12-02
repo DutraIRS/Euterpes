@@ -32,9 +32,9 @@
 <h2 id="构建">构建</h2>
 <p>Gradle 项目位于 <code>android/</code>。</p>
 <ul>
-<li>在 Android Studio 打开 <code>android/</code>，或使用 JDK 17+ 和 Android SDK（API 35）在其中运行 <code>gradlew assembleDebug</code>。Windows 可先执行 <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>，再运行 <code>gradlew assembleDebug</code>。</li>
+<li>在 Android Studio 打开 <code>android/</code>，或使用 JDK 17+ 和 Android SDK（API 36）在其中运行 <code>gradlew assembleDebug</code>。Windows 可先执行 <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>，再运行 <code>gradlew assembleDebug</code>。</li>
 <li>应用版本与程序版本相同，读取自 <code>euterpes/__init__.py</code>。</li>
-<li>构建时 Chaquopy 的 <code>pip</code> 会安装 LAME（<code>lameenc</code>），只需下载一次小型 wheel，并在电脑的 Python 3.9 至 3.13 上运行。如果默认 <code>python</code> 不是所需版本，请在 <code>android/local.properties</code> 中设置 <code>euterpes.buildPython=&lt;path to a python&gt;</code>。</li>
+<li>构建时 Chaquopy 的 <code>pip</code> 会安装 LAME（<code>lameenc</code>），只需下载一次小型 wheel，并需要电脑上的 Python 3.13 与应用一致。如果默认 <code>python</code> 不是所需版本，请在 <code>android/local.properties</code> 中设置 <code>euterpes.buildPython=&lt;path to a python&gt;</code>。</li>
 <li>构建会把仓库的 <code>euterpes</code> 包复制到应用中，排除 <code>ui/</code>、桌面适配器和命令行，并将 Bravura 字体和图标作为 Android 资源复制。</li>
 <li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> 可安装到设备或模拟器。若在手机模拟器上试平板布局，使用 <code>adb shell wm size 2560x1600</code> 和 <code>adb shell wm density 320</code>（运行 <code>wm size reset</code>、<code>wm density reset</code> 可恢复，应用运行时即切回手机布局）。</li>
 </ul>

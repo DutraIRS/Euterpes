@@ -32,9 +32,9 @@
 <h2 id="compilation">Compilation</h2>
 <p>Le projet Gradle se trouve dans <code>android/</code>.</p>
 <ul>
-<li>Ouvrez <code>android/</code> dans Android Studio, ou lancez <code>gradlew assembleDebug</code> avec JDK 17 ou plus récent et le SDK Android (API 35). Sous Windows, par exemple : <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>, puis <code>gradlew assembleDebug</code>.</li>
+<li>Ouvrez <code>android/</code> dans Android Studio, ou lancez <code>gradlew assembleDebug</code> avec JDK 17 ou plus récent et le SDK Android (API 36). Sous Windows, par exemple : <code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code>, puis <code>gradlew assembleDebug</code>.</li>
 <li>La version de l'application est celle du programme, lue dans <code>euterpes/__init__.py</code>.</li>
-<li>Le <code>pip</code> de Chaquopy installe LAME (<code>lameenc</code>) pendant la compilation, télécharge une fois sa petite archive compilée et s'exécute dans un Python de l'ordinateur, des versions 3.9 à 3.13. Si <code>python</code> désigne une autre version par défaut, définissez <code>euterpes.buildPython=&lt;chemin vers un python&gt;</code> dans <code>android/local.properties</code>.</li>
+<li>Le <code>pip</code> de Chaquopy installe LAME (<code>lameenc</code>) pendant la compilation, télécharge une fois sa petite archive compilée et utilise Python 3.13 sur l'ordinateur, comme l'application. Si <code>python</code> désigne une autre version par défaut, définissez <code>euterpes.buildPython=&lt;chemin vers un python&gt;</code> dans <code>android/local.properties</code>.</li>
 <li>La compilation copie le paquet <code>euterpes</code> du dépôt dans l'application, sans <code>ui/</code>, les adaptateurs de bureau ni la ligne de commande, avec la police Bravura et l'icône comme ressources Android.</li>
 <li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> installe l'application sur un appareil ou un émulateur. Pour tester la disposition tablette sur un émulateur téléphone : <code>adb shell wm size 2560x1600</code> et <code>adb shell wm density 320</code> (annulation avec <code>wm size reset</code> et <code>wm density reset</code>, ce qui rétablit la disposition téléphone pendant l'exécution).</li>
 </ul>

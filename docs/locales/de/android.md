@@ -37,10 +37,10 @@ Noch nicht auf Android: Titel in der Partitur bearbeiten, Stimmen herauslösen, 
 
 Das Gradle-Projekt liegt in `android/`.
 
-- Öffne `android/` in Android Studio oder starte dort `gradlew assembleDebug` mit JDK 17 oder neuer und Android SDK (API 35). Unter Windows etwa: `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` und dann `gradlew assembleDebug`.
+- Öffne `android/` in Android Studio oder starte dort `gradlew assembleDebug` mit JDK 17 oder neuer und Android SDK (API 36). Unter Windows etwa: `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` und dann `gradlew assembleDebug`.
 - Die App-Version ist die des Programms und wird aus `euterpes/__init__.py` gelesen.
 - Chaquopys `pip` installiert LAME (`lameenc`) beim Bauen; dessen kleines Wheel wird einmal
-  heruntergeladen und auf einer Python-Version des Computers von 3.9 bis 3.13 ausgeführt. Falls
+  heruntergeladen und mit Python 3.13 auf dem Computer ausgeführt, passend zur App. Falls
   `python` auf eine andere Version zeigt, setze `euterpes.buildPython=<Pfad zu Python>` in
   `android/local.properties`.
 - Der Build kopiert das Paket `euterpes` ohne `ui/`, Desktop-Adapter und Kommandozeile sowie die Schrift Bravura und das Symbol als Android-Ressourcen.

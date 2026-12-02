@@ -172,11 +172,11 @@ horizontal con diseño para paisaje.
 El proyecto Gradle vive en `android/`.
 
 - Abra `android/` en Android Studio o ejecute `gradlew assembleDebug` allí con un JDK 17 o posterior
-  y el SDK Android (API 35). En Windows, por ejemplo:
+  y el SDK Android (API 36). En Windows, por ejemplo:
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` luego `gradlew assembleDebug`.
 - La versión de la aplicación es la del programa, leída de `euterpes/__init__.py`.
 - El `pip` de Chaquopy instala LAME (`lameenc`) durante la compilación, descarga una vez su
-  paquete wheel pequeño y funciona con un Python de la computadora de 3.9 a 3.13. Si el `python`
+  paquete wheel pequeño y necesita Python 3.13 en la computadora, igual que la aplicación. Si el `python`
   predeterminado es otro, establece `euterpes.buildPython=<path to a python>` en
   `android/local.properties`.
 - La compilación copia el paquete `euterpes` del repositorio en la aplicación, sin `ui/`, el escritorio.

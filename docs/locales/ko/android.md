@@ -39,10 +39,10 @@ Euterpes는 Python을 일반 Android 앱에 내장하는 **Chaquopy**를 통해 
 
 Gradle 프로젝트는 `android/`에 있습니다.
 
-- Android Studio에서 `android/`를 열거나 JDK 17 이상과 Android SDK(API 35)를 설치한 뒤 해당 위치에서 `gradlew assembleDebug`를 실행합니다. 예를 들어 Windows에서는
+- Android Studio에서 `android/`를 열거나 JDK 17 이상과 Android SDK(API 36)를 설치한 뒤 해당 위치에서 `gradlew assembleDebug`를 실행합니다. 예를 들어 Windows에서는
   `set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…` 뒤에 `gradlew assembleDebug`를 실행합니다.
 - 앱 버전은 `euterpes/__init__.py`에서 읽는 프로그램 버전과 같습니다.
-- 빌드 중 Chaquopy의 `pip`가 LAME(`lameenc`)을 설치하며 작은 wheel을 한 번 내려받아 컴퓨터의 Python 3.9~3.13에서 실행합니다. 기본 `python`이 다르면 `android/local.properties`에 `euterpes.buildPython=<Python 경로>`를 설정합니다.
+- 빌드 중 Chaquopy의 `pip`가 LAME(`lameenc`)을 설치하며 작은 wheel을 한 번 내려받습니다. 컴퓨터에는 앱과 같은 Python 3.13이 필요합니다. 기본 `python`이 다르면 `android/local.properties`에 `euterpes.buildPython=<Python 경로>`를 설정합니다.
 - 빌드는 저장소의 `euterpes` 패키지를 앱으로 복사하되 `ui/`, 데스크톱 어댑터, 명령줄은 제외하며 Bravura 글꼴과 아이콘은 Android 리소스로 추가합니다.
 - `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`로 기기나 에뮬레이터에 설치합니다. 휴대전화 에뮬레이터에서 태블릿 레이아웃을 시험하려면 `adb shell wm size 2560x1600`과
   `adb shell wm density 320`을 실행합니다. `wm size reset`과 `wm density reset`으로 되돌리면 앱이 실행 중인 동안 휴대전화 레이아웃으로 돌아갑니다.
