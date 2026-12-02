@@ -4,7 +4,10 @@ An engine reads the music's symbols, not always the page. Two things it leaves o
 can be put right from the words a PDF holds as text:
 
 - the titles at the head of the page: title, subtitle, composer and catalogue number;
-- a dashed line after ``cresc.`` or ``dim.``, whose dashes are read as tenuto marks.
+- a dashed line after ``cresc.`` or ``dim.``, whose dashes are read as tenuto marks;
+- staccato dots, which an engine also finds in the ends of slurs and in other specks: one stands
+  alone only rarely on a page, so a staccato with none beside it is dropped;
+- a fermata under the note, which an engine reads as a caesura.
 
 It also calls a part it cannot name "Voice", which no one wrote, and misses the small 8 under a
 guitar's treble clef.
@@ -184,10 +187,37 @@ def _tidy_staff(staff: Staff, kinds: Sequence[str]) -> Staff:
     if kinds:  # the page has dashed lines: tenuto marks in a row are their dashes
         only = kinds[0] if len(kinds) == 1 else ""
         voices = tuple(_without_dashes(voice, only) for voice in voices)
+    voices = tuple(_without_stray_marks(voice) for voice in voices)
     name = "" if staff.instrument in UNNAMED else staff.instrument
     name = re.sub(r" 11(?=\.?$)", " II", name)  # a Roman two read as figures
     staff = replace(staff, instrument=name, voices=voices)
     return _an_octave_down(staff) if _is_guitar(staff) else staff
+
+
+def _without_stray_marks(voice: Voice) -> Voice:
+    """A voice whose lone staccato dots are gone and whose caesuras are the fermatas they are.
+
+    Staccato comes in runs: of the dots an engine read from the Mutopia test pages, most of those
+    standing alone were the ends of slurs. The few real ones that stand alone are lost with them.
+    """
+    events = list(voice.events)
+    notes = [index for index, event in enumerate(events) if event.kind is EventKind.NOTE]
+    dotted = ["staccato" in events[index].articulations for index in notes]
+    for place, index in enumerate(notes):
+        event = events[index]
+        marks = list(event.articulations)
+        if dotted[place]:
+            beside = (place > 0 and dotted[place - 1]) or (place + 1 < len(notes) and dotted[place + 1])
+            if not beside:
+                marks.remove("staccato")
+        marks = ["fermata" if mark == "caesura" else mark for mark in marks]
+        if tuple(marks) != event.articulations:
+            events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
+    for index, event in enumerate(events):
+        if event.kind is not EventKind.NOTE and "caesura" in event.articulations:
+            marks = ("fermata" if mark == "caesura" else mark for mark in event.articulations)
+            events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
+    return replace(voice, events=tuple(events))
 
 
 def _is_guitar(staff: Staff) -> bool:

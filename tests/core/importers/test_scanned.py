@@ -99,3 +99,34 @@ def test_a_name_that_goes_on_from_the_staff_above_is_joined_to_it():
     ).score
     names = [staff.instrument for staff in tidy(scanned, []).staves]
     assert names == ["3 Tromboni e Tuba.", "", "Timpani"]
+
+
+def _marks(score):
+    return [event.articulations for event in score.events() if event.notes]
+
+
+def test_a_staccato_dot_standing_alone_is_dropped_and_a_run_of_them_stays():
+    scanned = parse(r"{ c'4-. d' e'-. f'-. g'-. a' b'-. c'' }").score
+    tidied = tidy(scanned, [])
+    assert _marks(tidied) == [
+        (),
+        (),
+        ("staccato",),
+        ("staccato",),
+        ("staccato",),
+        (),
+        (),
+        (),
+    ]
+
+
+def test_a_fermata_read_as_a_caesura_is_a_fermata():
+    scanned = parse(r"{ c'4 d'4\fermata e'1 }").score
+    from dataclasses import replace
+
+    staff = scanned.staves[0]
+    events = list(staff.voices[0].events)
+    events[2] = replace(events[2], articulations=("caesura",))
+    voice = replace(staff.voices[0], events=tuple(events))
+    scanned = replace(scanned, staves=(replace(staff, voices=(voice,)),))
+    assert _marks(tidy(scanned, [])) == [(), ("fermata",), ("fermata",)]
