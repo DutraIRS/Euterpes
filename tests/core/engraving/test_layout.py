@@ -67,6 +67,55 @@ def test_every_line_carries_the_instrument_names():
     assert named == [1] * len(layout.systems)
 
 
+LINE_BREAK = chr(10)
+
+
+def _measure(words, size):
+    return len(words) * 0.6 * size
+
+
+def _named_score(*names):
+    staves = " ".join(
+        rf'\new Staff \with {{ instrumentName = "{name}" }} {{ c\'1 d\'1 }}' for name in names
+    )
+    return parse(f"<< {staves} >>").score
+
+
+def test_a_name_of_several_words_goes_on_two_lines_when_that_narrows_the_column():
+    """A long multi-word name is split at the word break that narrows the column most."""
+    from euterpes.core.engraving.layout import instrument_names
+
+    score = _named_score("Clarinet in B flat", "Piano", "Violoncello")
+    names = {
+        name.replace(LINE_BREAK, " "): (name, width)
+        for _, name, width in instrument_names(score, LayoutOptions(width=90, text_width=_measure))
+    }
+    assert names["Clarinet in B flat"][0] == f"Clarinet{LINE_BREAK}in B flat"
+    assert names["Piano"][0] == "Piano", "a single word is never split"
+    assert names["Violoncello"][0] == "Violoncello"
+    assert names["Clarinet in B flat"][1] < _measure("Clarinet in B flat", 1.7)
+
+
+def test_a_name_that_split_would_not_narrow_stays_on_one_line():
+    from euterpes.core.engraving.layout import instrument_names
+
+    score = _named_score("Horn F")
+    [(_, name, _width)] = instrument_names(score, LayoutOptions(width=90, text_width=_measure))
+    assert name == "Horn F"
+
+
+def test_every_name_is_drawn_inside_the_column_it_was_given():
+    """The names end before the staff starts, whatever their length (2026-12-01)."""
+    score = _named_score("Violoncello e Contrabasso", "Flute")
+    options = LayoutOptions(width=90, text_width=_measure)
+    layout = layout_score(score, options)
+    for system in layout.systems:
+        names = [item for item in system.items if isinstance(item, Text) and item.size == 1.7]
+        assert {item.text for item in names} == {"Flute", "Violoncello", "e Contrabasso"}
+        for item in names:
+            assert item.x - _measure(item.text, item.size) >= 0, "no name runs off the page"
+
+
 def test_copyright_and_footer_are_drawn_under_the_music():
     score = parse(
         r'\header { copyright = "Public domain" footer = "Euterpes" }'

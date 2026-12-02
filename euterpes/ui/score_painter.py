@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -316,14 +317,24 @@ def _draw_link(painter: QPainter, text: Text, baseline: QPointF) -> None:
     layout.draw(painter, QPointF(baseline.x(), baseline.y() - line.ascent()))
 
 
-_MEASURED_PIXELS = 100
+_MEASURED_PIXELS = (10, 16, 28, 100)
+"""The pixel sizes words are measured at: hinting makes small text wider than its scaled-down large
+form, and a score is drawn at any zoom, so the widest of them is taken."""
 
 
+@lru_cache(maxsize=4096)
 def text_width(text: str, size: float) -> float:
-    """How wide words of a size (staff spaces) are in the score's text font, in staff spaces."""
-    font = QFont(TEXT_FAMILY)
-    font.setPixelSize(_MEASURED_PIXELS)
-    return QFontMetricsF(font).horizontalAdvance(text) * size / _MEASURED_PIXELS
+    """How wide words of a size (staff spaces) are in the score's text font, in staff spaces.
+
+    The widest over several pixel sizes, so a name set to fit its column is not cut off at a zoom
+    where the font's hinting makes it wider.
+    """
+    widest = 0.0
+    for pixels in _MEASURED_PIXELS:
+        font = QFont(TEXT_FAMILY)
+        font.setPixelSize(pixels)
+        widest = max(widest, QFontMetricsF(font).horizontalAdvance(text) / pixels)
+    return widest * size
 
 
 def picture_ratio(written: str) -> float:
