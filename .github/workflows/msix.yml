@@ -20,8 +20,8 @@ jobs:
   msix:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install -r requirements.txt -r requirements-dev.txt
@@ -39,7 +39,7 @@ jobs:
           } else {
             ./packaging/make_msix.ps1
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: microsoft-store-package
           path: dist/msix/*.msix
