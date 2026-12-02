@@ -35,6 +35,8 @@ from euterpes.ui.score_painter import (
 
 PDF_DPI = 300
 MARGIN_MM = 20.0
+PAGE_ROOM = 4.0
+"""Staff spaces kept free at the foot of a page, for its number."""
 """The blank rim of a printed page, unless another is chosen."""
 LINE_SPACE = 8.0
 """The free room between two lines of music, in staff spaces, unless another is chosen."""
@@ -121,7 +123,11 @@ def export_pdf(
     right = annotation_right if annotation_right is not None else layout.width
     extent = _extent(layout, annotations, right)
     zoom = min(zoom, area.width() / extent.width())
-    page_height = area.height() / zoom - 4.0
+    # A system never splits, so one taller than the page would run off it and under its number:
+    # a score of many staves is drawn smaller, until its tallest line fits with room to spare.
+    tallest = max((system.bottom - system.top for system in layout.systems), default=0.0)
+    zoom = min(zoom, area.height() / (tallest + PAGE_ROOM + 2.0))
+    page_height = area.height() / zoom - PAGE_ROOM
     pages = page_breaks(layout, page_height)
     painter = QPainter()
     if not painter.begin(writer):
