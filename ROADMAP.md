@@ -9,9 +9,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Practice offers each staff under its instrument (Flute, Horn in F), not as "Staff 4 (bass clef)".
   - [x] Every tool of the palette is tested: armed on a note, on a run, and on two notes side by side.
     Only Text, Emoji, Tempo (a box or a picker) and the unfinished Scribble are left out.
-- [ ] **Practice mode: notes played ahead of time.** Keys pressed before their turn, even wrong
-  ones (found playing the bassoons of Beethoven's Fifth), make the next note stop waiting for the
-  player: in "Wait for me" it must wait for the right note whatever came before it.
+- [x] **Practice mode: notes played ahead of time.** In "Wait for me", keys struck before the music
+  gets to a note (even a smash of wrong ones, found on the bassoons of Beethoven's Fifth) no longer
+  play the notes after it for the player nor mark them failed: the music waits at each note.
 - [ ] **Microsoft Store.**
 - [x] **Large scores.**
   - [x] An edit to a seventeen-staff score (the Rachmaninoff concerto) takes 1 s to appear, not 2 s
@@ -20,9 +20,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     730 MB): the decoded samples kept in memory are capped at 64 MB, and notes share them in
     place of copying. Rendering the concerto's first three and a half minutes peaks 207 MB lower.
     The program alone, without a soundfont, holds 146 MB for the concerto.
-- [ ] **Engraving, compared with LilyPond.**
-  - [ ] Review the remaining pages of the large library pieces against LilyPond: the Chopin
-    nocturne, the Debussy, and the two Beethoven orchestral pieces.
+- [x] **Engraving, compared with LilyPond.**
+  - [x] Review the remaining pages of the large library pieces against LilyPond: the Chopin
+    nocturne, the Debussy, and the two Beethoven orchestral pieces. Late and middle pages of each
+    were compared with LilyPond's; what they showed is fixed: an octave sign drawn once for each
+    voice, a line of twelve staves running off the page and under its number, and instrument
+    names touching the brace.
   - [x] Beam eighth notes in 3/4 as LilyPond does.
   - [x] Space staves from the shapes drawn, in place of the present estimate: a line is drawn,
     the ink of each staff is compared with the staff under it, and a line whose ink met is drawn
@@ -119,6 +122,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - **Android, import of recordings** (the desktop's transcription, on the phone).
 - **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
+- **Engraving, found in the page review:** the Beethoven pieces take about twice the pages of
+  LilyPond's (smaller staves for a large score, and more bars to a line); the Debussy has a long thin
+  slur rising to "a Tempo" where LilyPond has none; and a trailing empty bar after a final fermata.
 - **Engraving:** the words a slur still crosses (four tempo words in the Debussy), the slur that
   runs through a turn with accidentals, and tighter line spacing.
 - **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,

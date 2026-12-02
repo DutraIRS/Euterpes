@@ -57,6 +57,13 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A PDF of a score of many staves (Beethoven's Fifth) is drawn smaller so each line fits its page
+  and clears the page number, instead of running off the foot of the page.
+- Instrument names stand clear of the braces and brackets before the staves.
+- An octave sign over several voices of one staff is drawn once, as LilyPond does.
+- **Practice, Wait for me:** keys struck before the music gets to a note no longer count for
+  it, right or wrong. A run of keys struck ahead used to play the next notes for you, so the
+  music stopped waiting, and to mark them failed.
 - Practice offers each staff under its instrument name (Flute, Horn in F), as the score names it,
   not as "Staff 4 (bass clef)"; two staves of one instrument are told apart by their number.
 - Instrument names are measured at several sizes, so none is cut off at any zoom; a name of
