@@ -90,7 +90,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build 16 KB-aligned LAME wheels
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
+          # The runner's sdkmanager is not on the PATH.
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370"
           python android/build_lame_wheels.py --ndk "$ANDROID_HOME/ndk/30.0.16248370"
           python -m unittest discover -s android -p test_verify_16k.py
       - name: Kotlin unit tests, debug APK and release bundle
