@@ -7,7 +7,9 @@ MusicXML it writes. Nothing leaves the computer.
 
 The pages of a file are read side by side, which about halves the time. Audiveris 5.7 now and
 then fails on a page that way; what it saved is then given back to it, and it reads the pages
-left over one at a time.
+left over one at a time. If a page still crashes it (it does, on some scans), or a page it cannot
+use keeps it from writing anything, the file is read again a picture to a page: see
+:mod:`euterpes.adapters.omr_pages`.
 """
 
 from __future__ import annotations
@@ -22,8 +24,10 @@ import sys
 import threading
 import time
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from euterpes.adapters.omr_pages import PAGE_DPI, PAGE_SCALES, draw_pages, join_pages
 from euterpes.core.ports import Watch
 
 TIMEOUT_SECONDS = 600
@@ -48,6 +52,9 @@ def _candidates() -> list[Path]:
     found += [Path("/opt/audiveris/bin/Audiveris"), Path("/usr/bin/audiveris")]
     return found
 
+
+PAGE_WORKERS = 2
+"""How many pages are read at once when a file is read a page at a time."""
 
 SWITCHES = ("smallHeads", "smallBeams")
 """What Audiveris reads only when asked; without these, grace notes come out wrong."""
@@ -110,10 +117,57 @@ class AudiverisEngine:
             # What was saved will not do: all of it again, a page at a time.
             code = reading.run(_command(program, page, out_dir / "again"))
         written = _written(out_dir)
+        if (reading.crashed or not written) and page.suffix.lower() == ".pdf":
+            joined = self._page_by_page(program, page, out_dir / "pages", watch or Watch())
+            if joined is not None:
+                return joined
         if not written:
             detail = reading.last[-1] if reading.last else ""
             raise RuntimeError(f"Audiveris found no music ({code}) {detail}")
         return written[0]
+
+    def _page_by_page(self, program: Path, pdf: Path, out_dir: Path, watch: Watch) -> Path | None:
+        """Read a PDF a page at a time, as pictures, and join what could be read.
+
+        A page that fails is drawn again at another size, which Audiveris takes differently.
+        Returns the joined MusicXML file, or None when no page could be read.
+        """
+        try:
+            pictures = draw_pages(pdf, out_dir)
+        except (ImportError, OSError, RuntimeError, ValueError):
+            return None
+        environment = self._environment()
+        finished = 0
+        lock = threading.Lock()
+
+        def read_one(number: int) -> Path | None:
+            nonlocal finished
+            found: list[Path] = []
+            for scale in PAGE_SCALES:
+                if watch.stopped.is_set():
+                    break
+                picture = pictures[number]
+                if scale != 1.0:
+                    picture = draw_pages(pdf, out_dir / f"x{scale}", PAGE_DPI * scale, number)[
+                        number
+                    ]
+                folder = out_dir / f"page{number}-{scale}"
+                own = Watch()  # its progress is not the whole file's
+                own.stopped = watch.stopped
+                _Reading(own, environment).run(_command(program, picture, folder))
+                watch.words_unread = watch.words_unread or own.words_unread
+                found = _written(folder)
+                if found:
+                    break
+            with lock:
+                finished += 1
+                watch.reached(min(finished / len(pictures), 0.99))
+            return found[0] if found else None
+
+        with ThreadPoolExecutor(max_workers=PAGE_WORKERS) as pool:
+            results = list(pool.map(read_one, sorted(pictures)))
+        files = [path for path in results if path is not None]
+        return join_pages(files, out_dir / "joined.musicxml") if files else None
 
     def _environment(self) -> dict[str, str] | None:
         """The program's environment: pointed at the shipped text data, when there is some.
@@ -157,6 +211,8 @@ class _Reading:
         self.done: set[tuple[str, str]] = set()
         self.last: deque[str] = deque(maxlen=5)
         """The last lines the program said, for the reason it failed."""
+        self.crashed = False
+        """Whether it failed in the middle of a page, which another way of reading may not."""
 
     def run(self, command: list[str]) -> int:
         """Run the program to its end, following it. Returns its exit code.
@@ -212,6 +268,8 @@ class _Reading:
         if not line:
             return
         self.last.append(line)
+        if "Error in performing" in line or "Could not export since" in line:
+            self.crashed = True
         pages = _PAGES.search(line)
         if pages:
             self.pages = max(int(pages.group(1)), 1)
