@@ -6,6 +6,8 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+
 ### Added
 
 - **Android:** Practice, with the on-screen piano: your part, waiting for you or keeping tempo,
@@ -54,6 +56,10 @@ All notable changes to Euterpes are documented here. The format follows
   of the session. The Metronome clicks with the score while it plays, and has a count-in.
 - **Android:** the Library is the desktop's, with search, a preview of each piece, categories to
   make, rename, move and remove, and *Add a piece…* for LilyPond, MusicXML, MIDI and LaTeX files.
+- 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
+  MusicXML keeps the choice both ways.
+- Plain eighth notes are beamed together across a whole bar of 3/4 and half a bar of 4/4, as
+  LilyPond beams them.
 
 ### Fixed
 
@@ -94,9 +100,6 @@ All notable changes to Euterpes are documented here. The format follows
 - Tools that draw a pedal line or a trill line from one note to another.
 - *rit.*, *rall.*, *accel.* and *stringendo* change the tempo of playback gradually; the metronome
   and practice follow.
-
-### Fixed
-
 - A guitar part imported from a PDF sounds at its true pitch, no longer an octave high.
 - LilyPond files whose chord names are held in a variable beside the notes open again.
 - LilyPond files that use `\scaleDurations` open with their notes in the right bars.
@@ -125,12 +128,15 @@ All notable changes to Euterpes are documented here. The format follows
 - A turn with its accidentals (the Chopin gruppetto) is drawn as the stack the page shows; a turn
   set as a sign in a markup is the turn ornament.
 
-### Changed
+### Known limitations
 
-- 4/4 and 2/2 print as C and ¢, as LilyPond prints them; `\numericTimeSignature` keeps numbers.
-  MusicXML keeps the choice both ways.
-- Plain eighth notes are beamed together across a whole bar of 3/4 and half a bar of 4/4, as
-  LilyPond beams them.
+- The built-in engraver spaces and breaks lines differently from LilyPond: large scores take more
+  pages, and a few rarer constructs are left out.
+- Printed music read from a scan needs checking. On a test set of fifteen pieces about two notes
+  in three come out right; two-staff pieces are read almost perfectly, dense orchestral and piano
+  pages much less.
+- Android is an alpha: it has no import of scans or recordings, no soundfonts, and no LaTeX text
+  blocks.
 
 ## [0.9.0] - 2026-12-01
 
