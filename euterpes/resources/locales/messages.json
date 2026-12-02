@@ -1146,7 +1146,7 @@
  "Choose your part and press Start.": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:411"
+   "euterpes/ui/practice_panel.py:412"
   ]
  },
  "Chord": {
@@ -1909,7 +1909,7 @@
  "Each note gets a bar as long as it lasts, as in a piano roll": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:262"
+   "euterpes/ui/practice_panel.py:263"
   ]
  },
  "each time": {
@@ -1921,14 +1921,14 @@
  "early": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:423",
+   "euterpes/ui/practice_panel.py:424",
    "euterpes/ui/replay.py:66"
   ]
  },
  "Early by {ms} ms": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:443"
+   "euterpes/ui/practice_panel.py:444"
   ]
  },
  "Edit": {
@@ -2599,7 +2599,7 @@
  "How it went": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:272"
+   "euterpes/ui/practice_panel.py:273"
   ]
  },
  "How long the cursor and the pendulum wait for the sound to be heard.": {
@@ -2859,14 +2859,14 @@
  "late": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:424",
+   "euterpes/ui/practice_panel.py:425",
    "euterpes/ui/replay.py:67"
   ]
  },
  "Late by {ms} ms": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:444"
+   "euterpes/ui/practice_panel.py:445"
   ]
  },
  "LaTeX annotation": {
@@ -3080,7 +3080,7 @@
  "Look for MIDI keyboards again": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:240"
+   "euterpes/ui/practice_panel.py:241"
   ]
  },
  "Look in the usual places": {
@@ -3225,7 +3225,7 @@
  "Measure the input delay, so judgement is not fooled by it": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:242"
+   "euterpes/ui/practice_panel.py:243"
   ]
  },
  "Metre": {
@@ -3266,7 +3266,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:124",
-   "euterpes/ui/practice_panel.py:369",
+   "euterpes/ui/practice_panel.py:370",
    "euterpes/ui/recording_dialog.py:137"
   ]
  },
@@ -3297,7 +3297,7 @@
  "MIDI: {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:368",
+   "euterpes/ui/practice_panel.py:369",
    "euterpes/ui/recording_dialog.py:136"
   ]
  },
@@ -3347,14 +3347,14 @@
  "missed": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:426",
+   "euterpes/ui/practice_panel.py:427",
    "euterpes/ui/replay.py:69"
   ]
  },
  "Missed a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:446"
+   "euterpes/ui/practice_panel.py:447"
   ]
  },
  "Mordent": {
@@ -3621,7 +3621,7 @@
  "Not that note": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:445"
+   "euterpes/ui/practice_panel.py:446"
   ]
  },
  "Note": {
@@ -3734,7 +3734,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:123",
-   "euterpes/ui/practice_panel.py:366",
+   "euterpes/ui/practice_panel.py:367",
    "euterpes/ui/recording_dialog.py:134"
   ]
  },
@@ -4675,13 +4675,13 @@
  "right": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:422"
+   "euterpes/ui/practice_panel.py:423"
   ]
  },
  "Right": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:442"
+   "euterpes/ui/practice_panel.py:443"
   ]
  },
  "Right hand": {
@@ -5278,7 +5278,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:117",
-   "euterpes/ui/practice_panel.py:404"
+   "euterpes/ui/practice_panel.py:405"
   ]
  },
  "Start slower, then speed up": {
@@ -5315,7 +5315,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/metronome_page.py:306",
-   "euterpes/ui/practice_panel.py:404"
+   "euterpes/ui/practice_panel.py:405"
   ]
  },
  "Stop and go back to the start (Ctrl+.)": {
@@ -6764,7 +6764,7 @@
  "Useful with the microphone, or for a voice an octave away": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:248"
+   "euterpes/ui/practice_panel.py:249"
   ]
  },
  "Vertical bar": {
@@ -6966,7 +6966,7 @@
  "wrong": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:425",
+   "euterpes/ui/practice_panel.py:426",
    "euterpes/ui/replay.py:68"
   ]
  },
@@ -6991,7 +6991,7 @@
  "Your notes are drawn faintly at the pitch and moment you played": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:260"
+   "euterpes/ui/practice_panel.py:261"
   ]
  },
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": {
@@ -7093,7 +7093,7 @@
  "{found} of {expected} notes · on time {on_time} %": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:416"
+   "euterpes/ui/practice_panel.py:417"
   ]
  },
  "{megabytes:.0f} MB": {

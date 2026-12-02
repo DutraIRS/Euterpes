@@ -1,9 +1,11 @@
 """The Write page's ribbon: tabs of captioned groups, as a word processor has them."""
 
+from itertools import pairwise
+
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPixmap
-from PySide6.QtWidgets import QMenuBar, QToolButton
+from PySide6.QtWidgets import QAbstractButton, QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
 
@@ -17,7 +19,7 @@ from euterpes.ui.palette import GROUPS
 from euterpes.ui.ribbon import ICON_LABEL_GAP, set_spaced_icon
 from euterpes.ui.score_view import load_music_font
 from euterpes.ui.window_ribbon import _DraggableToolButton
-from tests.builders import minuet
+from tests.builders import minuet, score, staff
 from tests.fakes import FakeClock, RecordingSynth
 
 
@@ -445,6 +447,31 @@ def test_practicing_puts_the_editing_tabs_away_and_writing_brings_them_back(wind
     window.show_page(WRITE)
     assert [ribbon.tabs.isTabVisible(i) for i in range(7)] == [True] * 5 + [False, True]
     assert ribbon.tabs.currentIndex() == 0
+
+
+def test_practice_controls_have_space_between_rows_and_fit_the_ribbon(window, qt):
+    window._panel.set_score(score(staff(), staff(), staff()))
+    window.show_page(PRACTICE)
+    qt.processEvents()
+    panel = window._panel
+    columns = (
+        panel._boxes,
+        (panel._wait, panel._tempo),
+        (panel._hear, panel._octave),
+        (panel._shadow, panel._pulse, panel._bars),
+    )
+    for column in columns:
+        for upper, lower in pairwise(column):
+            bottom = upper.mapTo(window, upper.rect().bottomLeft()).y()
+            top = lower.mapTo(window, lower.rect().topLeft()).y()
+            assert top - bottom - 1 >= 5
+    bottom = panel._calibrate.mapTo(window, panel._calibrate.rect().bottomLeft()).y()
+    top = panel._hear.mapTo(window, panel._hear.rect().topLeft()).y()
+    assert top - bottom - 1 >= 5
+    for group in window._toolbar.page(5).groups:
+        caption_top = group.caption.mapTo(window, group.caption.rect().topLeft()).y()
+        for button in group.findChildren(QAbstractButton):
+            assert button.mapTo(window, button.rect().bottomLeft()).y() < caption_top
 
 
 def test_the_ribbon_folds_away_to_its_tabs_and_remembers_it(window):
