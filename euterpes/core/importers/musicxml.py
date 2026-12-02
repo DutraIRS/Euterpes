@@ -779,7 +779,9 @@ class _Reader:
                 lane = self._events.get((part, staff, voice), [])
                 until = _gap_end(lane, at) if voice else None
                 later = [
-                    other for other, _marks, other_voice in marks if other_voice == voice and other > at
+                    other
+                    for other, _marks, other_voice in marks
+                    if other_voice == voice and other > at
                 ]
                 if until is not None and later:
                     until = min(until, min(later))  # the next mark there begins where this ends

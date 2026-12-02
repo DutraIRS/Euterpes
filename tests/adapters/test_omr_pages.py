@@ -10,7 +10,10 @@ from euterpes.adapters.omr_pages import draw_pages, join_pages, png, score_of
 def _page(measures: int, parts: int = 1) -> str:
     body = "".join(
         f'<part id="P{p}">'
-        + "".join(f'<measure number="{m}"><note><rest/></note></measure>' for m in range(1, measures + 1))
+        + "".join(
+            f'<measure number="{m}"><note><rest/></note></measure>'
+            for m in range(1, measures + 1)
+        )
         + "</part>"
         for p in range(1, parts + 1)
     )

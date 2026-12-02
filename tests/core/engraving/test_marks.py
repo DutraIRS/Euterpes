@@ -5,8 +5,8 @@ import itertools
 import pytest
 
 from euterpes.core.engraving import Curve, Glyph, LayoutOptions, Line, layout_score
-from euterpes.core.engraving.primitives import Text
 from euterpes.core.engraving.notation import y_of
+from euterpes.core.engraving.primitives import Text
 from euterpes.core.lilypond import parse
 
 
@@ -481,7 +481,8 @@ def test_a_turn_with_accidentals_stacks_them_above_the_note_in_order():
     stack = [
         i
         for i in items
-        if isinstance(i, Glyph) and i.name in ("accidentalFlat", "ornamentTurn", "accidentalNatural")
+        if isinstance(i, Glyph)
+        and i.name in ("accidentalFlat", "ornamentTurn", "accidentalNatural")
     ]
     assert [i.name for i in sorted(stack, key=lambda g: g.y)] == [
         "accidentalFlat",
@@ -538,7 +539,7 @@ def test_words_are_moved_out_of_the_way_of_a_slur_drawn_over_them():
 
 
 def test_an_octave_sign_over_two_voices_of_one_staff_is_drawn_once():
-    r"""\ottava belongs to the staff, so both voices carry it; LilyPond brackets it once (2026-12-01)."""
+    r"""\ottava belongs to the staff; LilyPond brackets both voices' signs once (2026-12-01)."""
     score = parse(
         r"\new Staff << \new Voice { \voiceOne \ottava #1 c'''4 d''' e''' f''' \ottava #0 c'4 }"
         r" \new Voice { \voiceTwo \ottava #1 e''4 d'' c'' b' \ottava #0 c'4 } >>"

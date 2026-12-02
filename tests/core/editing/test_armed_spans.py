@@ -21,7 +21,10 @@ def _tap(command, first, last, text=MELODY):
 
 @pytest.mark.parametrize(
     ("command", "on", "off"),
-    [("line trill", r"\startTrillSpan", r"\stopTrillSpan"), ("line pedal", r"\sustainOn", r"\sustainOff")],
+    [
+        ("line trill", r"\startTrillSpan", r"\stopTrillSpan"),
+        ("line pedal", r"\sustainOn", r"\sustainOff"),
+    ],
 )
 def test_a_line_runs_from_the_first_tapped_note_to_the_last(command, on, off):
     done = _tap(command, 0, 3)

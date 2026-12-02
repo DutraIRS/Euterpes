@@ -207,7 +207,9 @@ def _without_stray_marks(voice: Voice) -> Voice:
         event = events[index]
         marks = list(event.articulations)
         if dotted[place]:
-            beside = (place > 0 and dotted[place - 1]) or (place + 1 < len(notes) and dotted[place + 1])
+            beside = (place > 0 and dotted[place - 1]) or (
+                place + 1 < len(notes) and dotted[place + 1]
+            )
             if not beside:
                 marks.remove("staccato")
         marks = ["fermata" if mark == "caesura" else mark for mark in marks]

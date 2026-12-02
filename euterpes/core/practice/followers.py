@@ -89,7 +89,7 @@ class WaitFollower:
         return self._chords[self._index] if self._index < len(self._chords) else None
 
     def play(self, attempt: Attempt) -> list[Judgement]:
-        """Count a note of the awaited chord, or call it wrong; a note struck too early is ignored."""
+        """Count an awaited-chord note, call it wrong, or ignore a note struck too early."""
         chord = self.awaited()
         if chord is None or attempt.position < chord.start - self._window * self.rate:
             return []

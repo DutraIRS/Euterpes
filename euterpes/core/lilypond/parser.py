@@ -127,7 +127,13 @@ LAYOUT_ONLY = frozenset(
     | {"tupletDown", "tupletNeutral", "slurDashed"}
     | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn"}
     | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
-    | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures", "compressFullBarRests"}
+    | {
+        "pointAndClickOff",
+        "pointAndClickOn",
+        "compressMMRests",
+        "compressEmptyMeasures",
+        "compressFullBarRests",
+    }
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
     | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
     | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}

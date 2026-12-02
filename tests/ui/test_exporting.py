@@ -104,7 +104,9 @@ def test_a_file_that_cannot_be_written_is_reported(tmp_path, font, minuet):
 def test_a_line_of_many_staves_fits_its_page_and_clears_the_page_number(tmp_path, font):
     """Sixteen staves are drawn smaller, not off the page and over its number (2026-12-01)."""
     pdfium = pytest.importorskip("pypdfium2")
-    staves = " ".join(rf'\new Staff {{ \repeat unfold 24 {{ c\'4 d\'4 e\'4 f\'4 }} }}' for _ in range(16))
+    pytest.importorskip("PIL")
+    staff = r"\new Staff { \repeat unfold 24 { c'4 d'4 e'4 f'4 } }"
+    staves = " ".join(staff for _ in range(16))
     score = parse(rf"\new StaffGroup << {staves} >>").score
     path = tmp_path / "orchestra.pdf"
     pages = export_pdf(path, score, font, "A4")

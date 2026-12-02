@@ -852,37 +852,43 @@ def _clear_words(lines: list[Drawn]) -> None:
             continue
         points = [point for curve in curves for point in _along(curve)]
         for index, item in enumerate(line.items):
-            if not isinstance(item, Text) or item.event_id is None:
+            if isinstance(item, Text) and item.event_id is not None:
+                _clear_word(line, index, item, points)
+
+
+def _clear_word(
+    line: Drawn, index: int, item: Text, points: list[tuple[float, float]]
+) -> None:
+    box = ink_box(item)
+    if box is None or not _touches(box, 0.0, points):
+        return
+    others = [
+        ink
+        for other in line.items
+        if other is not item and not isinstance(other, Curve)
+        if (ink := ink_box(other))
+    ]
+    away = 1.0 if item.y < min(line.staff_tops, default=0.0) else -1.0
+    if line.staff_tops and item.y > line.staff_tops[-1] + 2:
+        away = 1.0  # under the last staff: further down
+    elif line.staff_tops:
+        nearest = min(line.staff_tops, key=lambda top: abs(top + 2 - item.y))
+        away = -1.0 if item.y < nearest + 2 else 1.0
+    for step in range(1, int(_WORD_MOST / _WORD_STEP) + 1):
+        for sign in (away, -away):
+            shift = sign * step * _WORD_STEP
+            moved = (box[0], box[1], box[2] + shift, box[3] + shift)
+            if _touches(moved, 0.0, points) or any(_overlap(moved, ink) for ink in others):
                 continue
-            box = ink_box(item)
-            if box is None or not _touches(box, 0.0, points):
-                continue
-            others = [
-                ink_box(other)
-                for other in line.items
-                if other is not item and not isinstance(other, Curve) and ink_box(other)
-            ]
-            away = 1.0 if item.y < min(line.staff_tops, default=0.0) else -1.0
-            if line.staff_tops and item.y > line.staff_tops[-1] + 2:
-                away = 1.0  # under the last staff: further down
-            elif line.staff_tops:
-                nearest = min(line.staff_tops, key=lambda top: abs(top + 2 - item.y))
-                away = -1.0 if item.y < nearest + 2 else 1.0
-            for step in range(1, int(_WORD_MOST / _WORD_STEP) + 1):
-                for sign in (away, -away):
-                    shift = sign * step * _WORD_STEP
-                    moved = (box[0], box[1], box[2] + shift, box[3] + shift)
-                    if _touches(moved, 0.0, points) or any(_overlap(moved, o) for o in others):
-                        continue
-                    line.items[index] = replace(item, y=item.y + shift)
-                    break
-                else:
-                    continue
-                break
+            line.items[index] = replace(item, y=item.y + shift)
+            return
 
 
 def _touches(box: tuple[float, float, float, float], pad: float, points) -> bool:
-    return any(box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad for x, y in points)
+    return any(
+        box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad
+        for x, y in points
+    )
 
 
 def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:

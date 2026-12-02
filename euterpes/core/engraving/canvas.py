@@ -67,8 +67,10 @@ class Drawn:
 
 
 def ink_box(item: Primitive) -> tuple[float, float, float, float] | None:
-    """The left, right, top and bottom of what a primitive blackens, or None if it is not ink
-    to be cleared (a curve; a line of a staff; a barline, which things cross)."""
+    """Return the bounds of the ink a primitive draws, or None for non-ink.
+
+    Curves, staff lines and barlines are things other objects cross rather than ink to clear.
+    """
     if isinstance(item, Glyph):
         box = metrics.box(item.name)
         return (

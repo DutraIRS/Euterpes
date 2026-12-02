@@ -635,7 +635,11 @@ def test_note_names_put_the_plain_spelling_first():
 def test_instrument_names_stay_on_a_narrow_sheet():
     mobile.open_text(r'\new Staff \with { instrumentName = "Double Bass" } { c1 }')
     items = json.loads(mobile.engrave(100.0, 170.0, 6.0))["pages"][0]["items"]
-    lines = [item for item in items if item[0] == "t" and item[3] in ("Double Bass", "Double", "Bass")]
+    lines = [
+        item
+        for item in items
+        if item[0] == "t" and item[3] in ("Double Bass", "Double", "Bass")
+    ]
     assert lines and "".join(item[3].replace(" ", "") for item in lines) == "DoubleBass"
     for name in lines:
         assert name[5] == "r"  # set right: its words end at x and begin their width before it

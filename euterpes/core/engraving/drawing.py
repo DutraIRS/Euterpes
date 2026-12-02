@@ -10,7 +10,7 @@ from __future__ import annotations
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from fractions import Fraction
-from itertools import zip_longest
+from itertools import pairwise, zip_longest
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
@@ -364,7 +364,7 @@ class SystemDrawer:
                 boxes.setdefault(owner[event_id], []).append(box)
         needed: dict[int, float] = {}
         shown = [staff.number for staff in self._shown]
-        for upper, lower in zip(shown, shown[1:], strict=False):
+        for upper, lower in pairwise(shown):
             worst = 0.0
             for left, right, _top, bottom in boxes.get(upper, ()):
                 for left2, right2, top2, _bottom2 in boxes.get(lower, ()):
