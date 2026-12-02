@@ -11,8 +11,7 @@ def _page(measures: int, parts: int = 1) -> str:
     body = "".join(
         f'<part id="P{p}">'
         + "".join(
-            f'<measure number="{m}"><note><rest/></note></measure>'
-            for m in range(1, measures + 1)
+            f'<measure number="{m}"><note><rest/></note></measure>' for m in range(1, measures + 1)
         )
         + "</part>"
         for p in range(1, parts + 1)

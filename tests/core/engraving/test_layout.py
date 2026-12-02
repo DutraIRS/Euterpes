@@ -119,7 +119,7 @@ def test_every_name_is_drawn_inside_the_column_it_was_given():
 def test_copyright_and_footer_are_drawn_under_the_music():
     score = parse(
         r'\header { copyright = "Public domain" footer = "Euterpes" }'
-        r' \new Staff { c1 }'
+        r" \new Staff { c1 }"
     ).score
     layout = layout_score(score, LayoutOptions(width=45))
     metadata = [
@@ -321,7 +321,7 @@ def test_tuplet_bracket_drawn_when_beam_is_broken_or_unbeamed():
 
 @pytest.mark.parametrize("group", ["PianoStaff", "StaffGroup"])
 def test_instrument_names_stand_clear_of_a_brace_or_bracket(group):
-    """"Violino I" once ran into the brace of the strings (2026-12-01)."""
+    """ "Violino I" once ran into the brace of the strings (2026-12-01)."""
     from euterpes.core.engraving import Glyph
 
     staves = " ".join(

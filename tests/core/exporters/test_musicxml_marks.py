@@ -42,9 +42,7 @@ def _marks(score: Score) -> set:
                     event.pedal,
                     tuple((s.text, s.verse, s.hyphen, s.extender) for s in event.lyrics),
                     tuple(
-                        (" ".join(t.text.split()), t.below)
-                        for t in event.texts
-                        if t.text.strip()
+                        (" ".join(t.text.split()), t.below) for t in event.texts if t.text.strip()
                     ),
                 )
                 if any(mark):

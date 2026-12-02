@@ -96,9 +96,7 @@ def _path(item: Annotation, zoom: float) -> QPainterPath:
     return path
 
 
-def contains(
-    item: Annotation, point: QPointF, zoom: float, right: float | None = None
-) -> bool:
+def contains(item: Annotation, point: QPointF, zoom: float, right: float | None = None) -> bool:
     """Whether a layout-pixel point hits the ink or block."""
     if not item.points:
         return False

@@ -473,9 +473,7 @@ def save_score(text: str, annotations_json: str | None = None) -> str:
     return json.dumps({"slug": folder.name})
 
 
-def save_new(
-    text: str, title: str, folder: str = "", annotations_json: str | None = None
-) -> str:
+def save_new(text: str, title: str, folder: str = "", annotations_json: str | None = None) -> str:
     """Save the text as a new piece of the library, in ``folder`` or at its top.
 
     ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
@@ -728,7 +726,8 @@ def _anchor_on_page(item: Annotation, layout: Layout, sheets: Sheets, page: int)
     top = starts[page]
     bottom = starts[page + 1] if page + 1 < len(starts) else float("inf")
     boxes = {
-        number: box for number, box in layout.boxes.items()
+        number: box
+        for number, box in layout.boxes.items()
         if top <= (box.top + box.bottom) / 2 < bottom
     }
     item = replace(item, pane=page, anchor=None, origin=(0.0, 0.0))
@@ -752,16 +751,18 @@ def annotation_create(
     if page < 0 or page >= len(sheets.pages):
         raise ValueError("the annotation's page is not displayed")
     points = json.loads(points_json)
-    item = Annotation.from_json({
-        "number": number,
-        "kind": kind,
-        "points": [[float(x) - sheets.dx, float(y) - sheets.dy(page)] for x, y in points],
-        "text": text,
-        "pane": page,
-        "colour": colour,
-        "width": width,
-        "opacity": opacity,
-    })
+    item = Annotation.from_json(
+        {
+            "number": number,
+            "kind": kind,
+            "points": [[float(x) - sheets.dx, float(y) - sheets.dy(page)] for x, y in points],
+            "text": text,
+            "pane": page,
+            "colour": colour,
+            "width": width,
+            "opacity": opacity,
+        }
+    )
     return json.dumps(_anchor_on_page(item, layout, sheets, page).json())
 
 
@@ -779,8 +780,7 @@ def annotation_move(
     item = positioned(Annotation.from_json(json.loads(item_json)), layout)
     moved = replace(item, points=tuple((x + dx, y + dy) for x, y in item.points))
     result = (
-        _anchor_on_page(moved, layout, sheets, to_page)
-        if to_page >= 0 else anchored(moved, layout)
+        _anchor_on_page(moved, layout, sheets, to_page) if to_page >= 0 else anchored(moved, layout)
     )
     return json.dumps(result.json())
 
@@ -1267,9 +1267,11 @@ def instruments() -> str:
             "instrument": staff.instrument,
             "range": (
                 None
-                if not (instrument := next(
-                    (item for item in INSTRUMENTS if item.name == staff.instrument), None
-                ))
+                if not (
+                    instrument := next(
+                        (item for item in INSTRUMENTS if item.name == staff.instrument), None
+                    )
+                )
                 else {
                     "lowest": str(instrument.lowest),
                     "highest": str(instrument.highest),

@@ -129,8 +129,7 @@ def test_pen_controls_are_enabled_only_for_freehand(window):
     for mode in ("ink", "text", "ink", "latex", "ink", "select", "ink", "ink"):
         window.arm_annotation(mode)
         assert all(
-            control.isEnabled() == (window._view._annotation_mode == "ink")
-            for control in controls
+            control.isEnabled() == (window._view._annotation_mode == "ink") for control in controls
         )
 
 
@@ -138,9 +137,7 @@ def test_pen_colour_width_and_opacity_are_rendered(qt):
     image = QImage(220, 220, QImage.Format.Format_RGB32)
     image.fill(Qt.GlobalColor.white)
     painter = QPainter(image)
-    item = Annotation(
-        0, "ink", ((2, 10), (18, 10)), colour="#ff0000", width=1.0, opacity=0.5
-    )
+    item = Annotation(0, "ink", ((2, 10), (18, 10)), colour="#ff0000", width=1.0, opacity=0.5)
     paint(painter, item, 10, QColor("black"))
     painter.end()
     centre = image.pixelColor(100, 100)
@@ -285,8 +282,11 @@ def test_text_near_page_edge_does_not_paint_past_it(qt):
     paint(painter, item, 10, QColor("black"), right=10)
     painter.end()
     assert bounds(item, 10, 10).right() <= 100
-    assert all(image.pixelColor(x, y) == QColor("white") for x in range(100, 140)
-               for y in range(image.height()))
+    assert all(
+        image.pixelColor(x, y) == QColor("white")
+        for x in range(100, 140)
+        for y in range(image.height())
+    )
     assert not contains(replace(item, points=((10, 1),)), QPointF(100, 10), 10, 10)
 
 

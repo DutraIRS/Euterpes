@@ -476,10 +476,12 @@ def test_a_new_score_saved_under_a_title_joins_the_library_at_its_top_and_saves_
 
 def test_annotations_are_saved_reopened_and_follow_a_library_rename(home):
     mobile.new_score()
-    marks = json.dumps([
-        {"number": 1, "kind": "ink", "points": [[4, 5], [6, 7]], "width": 0.2},
-        {"number": 2, "kind": "text", "points": [[8, 9]], "text": "first\nsecond"},
-    ])
+    marks = json.dumps(
+        [
+            {"number": 1, "kind": "ink", "points": [[4, 5], [6, 7]], "width": 0.2},
+            {"number": 2, "kind": "text", "points": [[8, 9]], "text": "first\nsecond"},
+        ]
+    )
     mobile.save_new("{ c'1 }", "Song", "", marks)
     opened = json.loads(mobile.open_piece("song"))
     assert [item["kind"] for item in opened["annotations"]] == ["ink", "text"]
@@ -511,9 +513,9 @@ def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
     shown = json.loads(mobile.engrave(140, 297, 10, None, "pages", 0, False, True, items))
     mark = shown["annotations"][0]
     moved = json.loads(mobile.annotation_move(json.dumps(item), 3, 2))
-    after = json.loads(mobile.engrave(
-        140, 297, 10, None, "pages", 0, False, True, json.dumps([moved])
-    ))["annotations"][0]
+    after = json.loads(
+        mobile.engrave(140, 297, 10, None, "pages", 0, False, True, json.dumps([moved]))
+    )["annotations"][0]
     assert after["points"][0][0] == pytest.approx(mark["points"][0][0] + 3, abs=0.01)
     assert after["points"][0][1] == pytest.approx(mark["points"][0][1] + 2, abs=0.01)
     assert len(json.loads(mobile.engrave_picture(None, items))["annotations"]) == 1
@@ -521,13 +523,19 @@ def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
 
 def test_picture_and_svg_include_annotations_outside_the_score(home):
     mobile.open_text("{ c'1 }")
-    annotations = json.dumps([
-        {
-            "number": 1, "kind": "ink", "points": [[-5, -4], [-2, -3]],
-            "colour": "#ff0000", "width": 0.4, "opacity": 0.5,
-        },
-        {"number": 2, "kind": "text", "points": [[2, 3]], "text": "a & b\nsecond"},
-    ])
+    annotations = json.dumps(
+        [
+            {
+                "number": 1,
+                "kind": "ink",
+                "points": [[-5, -4], [-2, -3]],
+                "colour": "#ff0000",
+                "width": 0.4,
+                "opacity": 0.5,
+            },
+            {"number": 2, "kind": "text", "points": [[2, 3]], "text": "a & b\nsecond"},
+        ]
+    )
     picture = json.loads(mobile.engrave_picture(None, annotations))
     mark = picture["annotations"][0]
     assert mark["points"][0][0] > 0 and mark["points"][0][1] > 0
@@ -636,9 +644,7 @@ def test_instrument_names_stay_on_a_narrow_sheet():
     mobile.open_text(r'\new Staff \with { instrumentName = "Double Bass" } { c1 }')
     items = json.loads(mobile.engrave(100.0, 170.0, 6.0))["pages"][0]["items"]
     lines = [
-        item
-        for item in items
-        if item[0] == "t" and item[3] in ("Double Bass", "Double", "Bass")
+        item for item in items if item[0] == "t" and item[3] in ("Double Bass", "Double", "Bass")
     ]
     assert lines and "".join(item[3].replace(" ", "") for item in lines) == "DoubleBass"
     for name in lines:
@@ -989,15 +995,15 @@ def test_annotations_in_margins_stay_on_their_page_and_move_between_pages():
     assert len(initial["pages"]) > 1
     item = json.loads(mobile.annotation_create(1, "ink", 1, "[[3, 1]]"))
     assert item["anchor"] is not None
-    shown = json.loads(mobile.engrave(
-        100, 100, 5, None, "pages", 0, False, True, json.dumps([item])
-    ))["annotations"][0]
+    shown = json.loads(
+        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([item]))
+    )["annotations"][0]
     assert shown["pane"] == 1
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
     moved = json.loads(mobile.annotation_move(json.dumps(item), 0, 0, 1, 0))
-    shown = json.loads(mobile.engrave(
-        100, 100, 5, None, "pages", 0, False, True, json.dumps([moved])
-    ))["annotations"][0]
+    shown = json.loads(
+        mobile.engrave(100, 100, 5, None, "pages", 0, False, True, json.dumps([moved]))
+    )["annotations"][0]
     assert shown["pane"] == 0
     assert shown["points"][0] == pytest.approx([3, 1], abs=0.01)
 

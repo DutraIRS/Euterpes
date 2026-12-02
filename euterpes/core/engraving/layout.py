@@ -759,9 +759,7 @@ def _paragraphs(
     return items, y + PARAGRAPH_SIZE * DESCENT
 
 
-def _footer(
-    score: Score, left: float, width: float, top: float
-) -> tuple[list[Text], float]:
+def _footer(score: Score, left: float, width: float, top: float) -> tuple[list[Text], float]:
     """The copyright and footer lines written under the last system."""
     lines = [
         (score.header_field("copyright"), TextStyle.REGULAR),
@@ -856,9 +854,7 @@ def _clear_words(lines: list[Drawn]) -> None:
                 _clear_word(line, index, item, points)
 
 
-def _clear_word(
-    line: Drawn, index: int, item: Text, points: list[tuple[float, float]]
-) -> None:
+def _clear_word(line: Drawn, index: int, item: Text, points: list[tuple[float, float]]) -> None:
     box = ink_box(item)
     if box is None or not _touches(box, 0.0, points):
         return
@@ -886,8 +882,7 @@ def _clear_word(
 
 def _touches(box: tuple[float, float, float, float], pad: float, points) -> bool:
     return any(
-        box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad
-        for x, y in points
+        box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad for x, y in points
     )
 
 

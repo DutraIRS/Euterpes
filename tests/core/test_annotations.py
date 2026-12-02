@@ -8,7 +8,7 @@ from euterpes.services.session import Session
 
 def test_annotation_round_trip_with_score(tmp_path):
     score = tmp_path / "score.ly"
-    session = Session("\\version \"2.24.0\"\n{ c' }\n")
+    session = Session('\\version "2.24.0"\n{ c\' }\n')
     session.annotations = [Annotation(0, "text", ((4.0, 8.0),), "hello")]
     session.save(score)
 

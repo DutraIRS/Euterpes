@@ -68,9 +68,7 @@ class _SpacedIcon(QIconEngine):
     def clone(self) -> QIconEngine:
         return _SpacedIcon(self._icon, self._right_to_left)
 
-    def paint(
-        self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State
-    ) -> None:
+    def paint(self, painter: QPainter, rect: QRect, mode: QIcon.Mode, state: QIcon.State) -> None:
         content = rect.adjusted(
             ICON_LABEL_GAP if self._right_to_left else 0,
             0,

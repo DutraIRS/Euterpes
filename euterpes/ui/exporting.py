@@ -179,8 +179,12 @@ def _extent(layout: Layout, annotations: tuple[Annotation, ...], right: float) -
 
 
 def export_svg(
-    path: Path, score: Score, music_font: str, look: Look = USUAL,
-    annotations: tuple[Annotation, ...] = (), layout: Layout | None = None,
+    path: Path,
+    score: Score,
+    music_font: str,
+    look: Look = USUAL,
+    annotations: tuple[Annotation, ...] = (),
+    layout: Layout | None = None,
     annotation_right: float | None = None,
 ) -> None:
     """Write the whole score as one SVG picture.
@@ -262,8 +266,12 @@ def export_png(
 
 
 def export_jpg(
-    path: Path, score: Score, music_font: str, zoom: float = 20.0,
-    annotations: tuple[Annotation, ...] = (), layout: Layout | None = None,
+    path: Path,
+    score: Score,
+    music_font: str,
+    zoom: float = 20.0,
+    annotations: tuple[Annotation, ...] = (),
+    layout: Layout | None = None,
     annotation_right: float | None = None,
 ) -> QSize:
     """Write the whole score as one JPEG picture, ``zoom`` pixels per staff space.
@@ -272,7 +280,13 @@ def export_jpg(
         OSError: If the file cannot be written.
     """
     return export_png(
-        path, score, music_font, zoom, kind=JPEG, annotations=annotations, layout=layout,
+        path,
+        score,
+        music_font,
+        zoom,
+        kind=JPEG,
+        annotations=annotations,
+        layout=layout,
         annotation_right=annotation_right,
     )
 

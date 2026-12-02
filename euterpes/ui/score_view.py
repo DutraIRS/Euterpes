@@ -251,8 +251,12 @@ class ScoreView(QWidget):
         self._pen_colour, self._pen_width, self._pen_opacity = colour, width, opacity
 
     def add_text_annotation(
-        self, point: tuple[float, float], text: str, pane: int = 0,
-        kind: str = "text", image: str = "",
+        self,
+        point: tuple[float, float],
+        text: str,
+        pane: int = 0,
+        kind: str = "text",
+        image: str = "",
     ) -> None:
         """Add a text annotation after its words have been entered."""
         if not text.strip():
@@ -272,9 +276,7 @@ class ScoreView(QWidget):
             self._annotations = [item for item in self._annotations if item.number != number]
         else:
             self._annotations = [
-                replace(item, text=text, image=image)
-                if item.number == number
-                else item
+                replace(item, text=text, image=image) if item.number == number else item
                 for item in self._annotations
             ]
         self.annotations_changed.emit(list(self._annotations))
@@ -923,8 +925,12 @@ class ScoreView(QWidget):
             and pane_number == self._annotation_pane
         ):
             preview = Annotation(
-                -1, "ink", tuple(self._annotation_points), colour=self._pen_colour,
-                width=self._pen_width, opacity=self._pen_opacity,
+                -1,
+                "ink",
+                tuple(self._annotation_points),
+                colour=self._pen_colour,
+                width=self._pen_width,
+                opacity=self._pen_opacity,
             )
             annotation_painter.paint(painter, preview, self._zoom, QColor(self._pen_colour))
         painter.restore()
@@ -1425,8 +1431,13 @@ class ScoreView(QWidget):
         if self._annotation_mode == "ink" and self._annotation_points:
             number = max((item.number for item in self._annotations), default=-1) + 1
             item = Annotation(
-                number, "ink", tuple(self._annotation_points), pane=self._annotation_pane,
-                colour=self._pen_colour, width=self._pen_width, opacity=self._pen_opacity,
+                number,
+                "ink",
+                tuple(self._annotation_points),
+                pane=self._annotation_pane,
+                colour=self._pen_colour,
+                width=self._pen_width,
+                opacity=self._pen_opacity,
             )
             if self._layout is not None:
                 item = anchored(item, self._layout)
@@ -1522,9 +1533,7 @@ class ScoreView(QWidget):
         ):
             if self._annotation_selected is not None:
                 self._annotations = [
-                    item
-                    for item in self._annotations
-                    if item.number != self._annotation_selected
+                    item for item in self._annotations if item.number != self._annotation_selected
                 ]
                 self._annotation_selected = None
                 self.annotations_changed.emit(list(self._annotations))

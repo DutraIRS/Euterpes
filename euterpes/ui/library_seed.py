@@ -74,9 +74,7 @@ def seed_slugs() -> list[str]:
     return [str(entry["slug"]) for entry in _manifest_entries()]
 
 
-def seed_default_library(
-    library: Library, offered: Collection[str] = ()
-) -> list[LibraryPiece]:
+def seed_default_library(library: Library, offered: Collection[str] = ()) -> list[LibraryPiece]:
     """Add every bundled piece the library does not already have. Returns what was added.
 
     A piece named in ``offered`` was given to this library before: if it is gone, the user

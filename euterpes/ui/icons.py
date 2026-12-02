@@ -280,8 +280,11 @@ def _latex(painter: QPainter, size: int) -> None:
     path = QPainterPath()
     x = 0.0
     for letter, face, shift in (
-        ("L", font, 0), ("A", small, -4), ("T", font, 0),
-        ("E", font, 3), ("X", font, 0),
+        ("L", font, 0),
+        ("A", small, -4),
+        ("T", font, 0),
+        ("E", font, 3),
+        ("X", font, 0),
     ):
         path.addText(QPointF(x, 16 + shift), face, letter)
         x += QFontMetricsF(face).horizontalAdvance(letter) + 1

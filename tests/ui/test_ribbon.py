@@ -102,9 +102,9 @@ def test_every_symbol_sits_in_its_group_on_its_tab(window):
         assert len(buttons) == sum(symbol.command != "scribble" for symbol in group)
         for button in buttons:
             assert page.isAncestorOf(button), f"{button.symbol.command} is not on its tab"
-    assert sum(
-        symbol.command != "scribble" for group in GROUPS for symbol in group
-    ) == len(window._palette._buttons)
+    assert sum(symbol.command != "scribble" for group in GROUPS for symbol in group) == len(
+        window._palette._buttons
+    )
 
 
 def test_caesura_and_breath_are_in_their_new_groups(window, qt):
@@ -224,11 +224,14 @@ def test_text_and_latex_blocks_have_distinct_visible_icons(window):
         button, glyph = tools[label]
         assert glyph == expected
         image = button.icon().pixmap(button.iconSize()).toImage()
-        assert sum(
-            image.pixelColor(x, y).alpha() > 0
-            for x in range(image.width())
-            for y in range(image.height())
-        ) > 10
+        assert (
+            sum(
+                image.pixelColor(x, y).alpha() > 0
+                for x in range(image.width())
+                for y in range(image.height())
+            )
+            > 10
+        )
 
 
 def test_latex_icon_is_legible_without_enlarging_buttons(window):
@@ -297,22 +300,26 @@ def test_horizontal_ribbon_tools_have_extra_icon_label_gap(window, qt, tab, labe
     def gap(tool):
         image = tool.grab().toImage()
         red = [
-            x for x in range(image.width()) for y in range(image.height())
+            x
+            for x in range(image.width())
+            for y in range(image.height())
             if (colour := image.pixelColor(x, y)).red() > 200
-            and colour.green() < 80 and colour.blue() < 80
+            and colour.green() < 80
+            and colour.blue() < 80
         ]
         assert red
         dark = [
-            x for x in range(max(red) + 1, image.width()) for y in range(image.height())
+            x
+            for x in range(max(red) + 1, image.width())
+            for y in range(image.height())
             if (colour := image.pixelColor(x, y)).red() < 100
-            and colour.green() < 100 and colour.blue() < 100
+            and colour.green() < 100
+            and colour.blue() < 100
         ]
         assert dark
         return min(dark) - max(red) - 1
 
-    assert gap(button) - gap(reference) == pytest.approx(
-        5 * button.devicePixelRatioF(), abs=1
-    )
+    assert gap(button) - gap(reference) == pytest.approx(5 * button.devicePixelRatioF(), abs=1)
     reference.deleteLater()
 
 
@@ -416,11 +423,16 @@ def test_icon_gap_survives_theme_and_palette_refresh(window):
     ]
     for button in buttons:
         image = button.icon().pixmap(button.iconSize()).toImage()
-        assert any(image.pixelColor(x, y).alpha() for x in range(image.width() - ICON_LABEL_GAP)
-                   for y in range(image.height()))
-        assert all(not image.pixelColor(x, y).alpha()
-                   for x in range(image.width() - ICON_LABEL_GAP, image.width())
-                   for y in range(image.height()))
+        assert any(
+            image.pixelColor(x, y).alpha()
+            for x in range(image.width() - ICON_LABEL_GAP)
+            for y in range(image.height())
+        )
+        assert all(
+            not image.pixelColor(x, y).alpha()
+            for x in range(image.width() - ICON_LABEL_GAP, image.width())
+            for y in range(image.height())
+        )
     paste = next(button for button, glyph in window.ribbon.buttons if glyph == "paste")
     assert not paste.property("ribbonIconSpaced")
 

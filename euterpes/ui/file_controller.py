@@ -303,7 +303,12 @@ class Files(QObject):
         if layout is not None:
             annotations = tuple(positioned(item, layout) for item in annotations)
         return Exported(
-            self._host.document().score, text, self._player.notes, name, annotations, layout,
+            self._host.document().score,
+            text,
+            self._player.notes,
+            name,
+            annotations,
+            layout,
             self._parts.view.annotation_right() if annotations else None,
         )
 

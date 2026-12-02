@@ -254,9 +254,7 @@ def _bar_by_bar_rests(score: Score) -> Score:
                 events.append(replace(event, length=bars[0].end - bars[0].start))
                 for bar in bars[1:]:
                     events.append(
-                        Event(
-                            next_id, event.kind, bar.start, bar.end - bar.start, event.duration
-                        )
+                        Event(next_id, event.kind, bar.start, bar.end - bar.start, event.duration)
                     )
                     next_id += 1
             voices.append(replace(voice, events=tuple(events)))
