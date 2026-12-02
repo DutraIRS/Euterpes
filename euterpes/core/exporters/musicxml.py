@@ -24,6 +24,7 @@ from math import lcm
 from xml.etree.ElementTree import Element, SubElement, indent, tostring
 
 from euterpes.core.duration import Duration
+from euterpes.core.general_midi import NAMES
 from euterpes.core.model import (
     Barline,
     Clef,
@@ -137,6 +138,15 @@ def write_musicxml(score: Score) -> str:
         name = _text(entry, "part-name", first.instrument or first.name or f"Part {number}")
         if not first.instrument:
             name.set("print-object", "no")  # a name for the staff, not printed beside it
+        if first.program is not None:  # the sound it plays, 1 to 128 as MusicXML counts
+            identifier = f"P{number}-I1"
+            sound = SubElement(entry, "score-instrument", id=identifier)
+            _text(sound, "instrument-name", NAMES[first.program])
+            _text(
+                SubElement(entry, "midi-instrument", id=identifier),
+                "midi-program",
+                first.program + 1,
+            )
     for number, staves in enumerate(parts, 1):
         writer = _Part(score, staves, measures, divisions, number == 1)
         root.append(writer.element(f"P{number}"))

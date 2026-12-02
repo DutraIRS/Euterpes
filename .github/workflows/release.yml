@@ -155,7 +155,17 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1
       - name: Build the Microsoft Store package
-        run: powershell -ExecutionPolicy Bypass -File packaging/make_msix.ps1
+        # The Store takes only a package made for the publisher Partner Center gives under
+        # Product identity: set it as the repository variable MSIX_PUBLISHER ("CN=...").
+        env:
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+        shell: pwsh
+        run: |
+          if ($env:MSIX_PUBLISHER) {
+            ./packaging/make_msix.ps1 -Publisher $env:MSIX_PUBLISHER
+          } else {
+            ./packaging/make_msix.ps1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: microsoft-store-package

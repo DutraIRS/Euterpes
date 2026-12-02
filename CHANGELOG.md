@@ -18,6 +18,11 @@ All notable changes to Euterpes are documented here. The format follows
   buttons, their tips and the *Another key…* list).
 - Piano and forte sound closer together: the gap between *pp* and *ff* was 21 dB with a
   soundfont and 16 dB with the built-in sound; it is now 15 and 12.
+- An instrument keeps its sound when a score goes through MusicXML or MIDI: a violin part saved
+  and opened again played as the piano, because neither format carried the sound. MusicXML now
+  has it (`midi-program`) and MIDI's program changes are read; a part named for an instrument
+  (*Violino I.*, *Flauti*, *Corni in Es.*, *Basso.*) in a MusicXML file or a scan plays that
+  instrument.
 - Importing a scanned PDF: music in triplets with the sign only on the first bar (the nine
   eighths of each bar of *Jesu, Joy of Man's Desiring*) lost the last three notes of every bar,
   because Audiveris leaves them out of its MusicXML; they are put back from the sheet it saves
