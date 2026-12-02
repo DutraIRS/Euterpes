@@ -344,6 +344,10 @@ class WindowRibbon:
         width = max(button.sizeHint().width() for button in buttons)
         for button in buttons:
             button.setFixedWidth(width)
+        latex = next(button for mode, button in annotation_buttons if mode == "latex")
+        icon_width = min(27, 18 + width - latex.sizeHint().width())
+        latex.setIconSize(QSize(icon_width, 18))
+        latex.setIcon(icons.icon("latex", size=18, width=icon_width))
         for _mode, button in annotation_buttons:
             if _mode == "select":
                 button.setAccessibleName(_("Select, move or delete annotations"))

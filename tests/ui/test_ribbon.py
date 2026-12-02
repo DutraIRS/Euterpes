@@ -224,6 +224,49 @@ def test_text_and_latex_blocks_have_distinct_visible_icons(window):
         ) > 10
 
 
+def test_latex_icon_is_legible_without_enlarging_buttons(window):
+    tools = {button.text(): button for button, _glyph in window.ribbon.buttons}
+    latex = tools["LaTeX block"]
+    assert latex.size() == tools["Text block"].size()
+    try:
+        for theme in ("light", "dark"):
+            window.set_theme(theme)
+            image = latex.icon().pixmap(latex.iconSize()).toImage()
+            pixels = [
+                (x, y)
+                for x in range(image.width())
+                for y in range(image.height())
+                if image.pixelColor(x, y).alpha() >= 128
+            ]
+            assert pixels
+            assert max(x for x, _y in pixels) - min(x for x, _y in pixels) + 1 >= 20
+            assert max(y for _x, y in pixels) - min(y for _x, y in pixels) + 1 >= 10
+            assert len(pixels) >= 45
+    finally:
+        window.set_theme("light")
+
+
+@pytest.mark.parametrize("language", ["pt_BR", "ja"])
+def test_latex_icon_fits_translated_button_without_changing_its_size(qt, monkeypatch, language):
+    monkeypatch.setattr(i18n, "_catalogue", i18n._catalogue.copy())
+    monkeypatch.setattr(i18n, "_language", i18n.language())
+    i18n.load(language)
+    shown = MainWindow(
+        Session(minuet()), Player(FakeClock(10.0), RecordingSynth()), load_music_font()
+    )
+    shown.show()
+    qt.processEvents()
+    try:
+        latex = next(button for button, glyph in shown.ribbon.buttons if glyph == "latex")
+        text = next(button for button, glyph in shown.ribbon.buttons if glyph == "text_cursor")
+        assert latex.size() == text.size()
+        assert latex.sizeHint().width() <= latex.width()
+        if language == "pt_BR":
+            assert latex.iconSize().width() > text.iconSize().width()
+    finally:
+        shown.close()
+
+
 def test_export_is_in_reach_on_every_tab(window, monkeypatch):
     ribbon = window._toolbar
     export = window.tool_button("export")

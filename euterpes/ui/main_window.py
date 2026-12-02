@@ -437,7 +437,10 @@ class MainWindow(QMainWindow):
         self._nav.refresh_icons()
         self._bar.refresh_icons()
         for button, glyph in self.ribbon.buttons:
-            button.setIcon(icons.icon(glyph))
+            if glyph == "latex":
+                button.setIcon(icons.icon(glyph, size=18, width=button.iconSize().width()))
+            else:
+                button.setIcon(icons.icon(glyph))
         self._editor.refresh_colours()
         self._palette.refresh_icons()
         self.tutorial.card.restyle()  # its own stylesheet holds the old theme's colours

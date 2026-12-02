@@ -274,6 +274,7 @@ def _text_cursor(painter: QPainter, size: int) -> None:
 def _latex(painter: QPainter, size: int) -> None:
     font = QFont("Times New Roman")
     font.setPixelSize(16)
+    font.setBold(True)
     small = QFont(font)
     small.setPixelSize(11)
     path = QPainterPath()
@@ -283,11 +284,12 @@ def _latex(painter: QPainter, size: int) -> None:
         ("E", font, 3), ("X", font, 0),
     ):
         path.addText(QPointF(x, 16 + shift), face, letter)
-        x += QFontMetricsF(face).horizontalAdvance(letter) - 1
+        x += QFontMetricsF(face).horizontalAdvance(letter) + 1
     rect = path.boundingRect()
-    scale = min(size * 0.9 / rect.width(), size * 0.8 / rect.height())
-    painter.translate(size / 2, size / 2)
-    painter.scale(scale, scale)
+    device = painter.device()
+    width = device.width() / device.devicePixelRatio() if device is not None else float(size)
+    painter.translate(width / 2, size / 2)
+    painter.scale(width * 0.92 / rect.width(), size * 0.65 / rect.height())
     painter.translate(-rect.center())
     painter.setBrush(painter.pen().color())
     painter.setPen(Qt.PenStyle.NoPen)
