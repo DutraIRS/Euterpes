@@ -3,7 +3,7 @@
 <p><img loading="lazy" src="../../assets/screenshots/library-light.png" alt="La página de la biblioteca" /></p>
 <h2 id="elige-donde-vive">Elige dónde vive</h2>
 <p>El instalador de Windows pregunta en su página <em>Biblioteca</em>; la ubicación sugerida es <em>Documentos\Euterpes\Library</em>, o la carpeta que usaste anteriormente. Puedes elegir cualquier carpeta. Reinstalar conserva la ubicación sin añadir nada. Con el ZIP portátil y en Linux, donde no hay instalador, Euterpes pregunta la primera vez <strong>¿Dónde debe estar la biblioteca?</strong> Puedes cambiarla después con <strong>Cambiar ubicación de la biblioteca…</strong> en la página Biblioteca; <strong>Elegir una biblioteca…</strong> aparece cuando aún no existe ninguna.</p>
-<p>Una biblioteca nueva está llena de ocho piezas para probar, ordenadas en carpetas por época y luego por autor (<code>antiquity/seikilos/seikilos-epitaph/</code>, <code>romantic/chopin/…</code>):</p>
+<p>Una biblioteca nueva está llena de diez piezas para probar, ordenadas en carpetas por época y luego por autor (<code>antiquity/seikilos/seikilos-epitaph/</code>, <code>romantic/chopin/…</code>):</p>
 <ul>
 <li>Seikilos, <em>El epitafio de Seikilos</em>, bajo <em>Antigüedad</em> (la partitura con la que abre Euterpes, con su dibujo de Seikilos)</li>
 <li>Bach, <em>Polonesa en fa mayor</em></li>
@@ -13,7 +13,14 @@
 <li>Chopin, <em>Nocturno op. 9 núm. 2</em></li>
 <li>Debussy, <em>Claro de luna</em></li>
 <li>Rachmaninov, <em>Preludio op. 3 núm. 2</em></li>
+<li>Beethoven, <em>Sinfonía núm. 5, I. Allegro con brio</em>, y <em>Concierto para piano núm. 3,
+I. Allegro con brio</em>: primeros movimientos completos, partituras íntegras de doce y
+diecisiete pentagramas, con instrumentos transpositores y un sonido para cada uno, para
+probar la disposición y la reproducción de una orquesta. Están compuestos a partir de
+las fuentes LilyPond del Mutopia Project, que Euterpes abre tal como están escritas.</li>
 </ul>
+<p>Una biblioteca creada por una versión anterior recibe, una sola vez, las piezas que
+incluyen las versiones más nuevas; una pieza que elimines no se vuelve a añadir.</p>
 <p>La preparación de la biblioteca y el renderizado de audio se realizan en segundo plano, y la página muestra su progreso.</p>
 <h2 id="navegar-y-abrir">Navegar y abrir</h2>
 <p>Abre <strong>Biblioteca</strong> (<strong>Ctrl+5</strong>). <strong>Buscar</strong>, sobre el árbol, conserva las piezas en cuyo título, compositor, número de catálogo, año, carácter, fuente o carpeta aparecen todas las palabras que escribes; no distingue mayúsculas ni acentos. El árbol refleja exactamente las carpetas de la biblioteca: cada carpeta es una categoría y cada pieza, una hoja. Los nombres se guardan en kebab-case (<code>late-romantic</code>) y se muestran con espacios y mayúsculas (<em>Late Romantic</em>); cada pieza muestra su título. Al hacer clic, aparecen compositor, número de catálogo, año, carácter, fuente y licencia. Si la carpeta contiene un PDF, se muestran sus primeras doce páginas junto a los detalles.</p>

@@ -17,9 +17,10 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 </code></pre>
 <h2 id="الاوامر">الأوامر</h2>
 <ul>
-<li><strong>check</strong> يقرأ كل مقطوعة ويسرد ما تعذّر فهمه، مع السطر والعمود. ما يحتفظ به
-القارئ لكنه لا يرسمه ليس مشكلة. والأمر غير المعروف تحذير، إلا إذا كان الملف
-يضم ملفًا آخر بـ <code>\include</code> قد يعرّفه.</li>
+<li><strong>check</strong> يقرأ كل مقطوعة ويسرد ما تعذّر فهمه، مع السطر والعمود. ومع <code>--left-out</code>
+يسرد أيضًا، كملاحظات لا تجعل الفحص يفشل، الإعدادات والأوامر التي يحتفظ بها النص
+لكن المقطوعة لا تعرضها ولا تشغّلها. ما يحتفظ به القارئ لكنه لا يرسمه ليس مشكلة.
+والأمر غير المعروف تحذير، إلا إذا كان الملف يضم ملفًا آخر بـ <code>\include</code> قد يعرّفه.</li>
 <li><strong>convert</strong> يستورد ملفًا من نوع آخر ويكتب نص LilyPond إلى <code>-o</code> أو إلى المخرج
 القياسي. حين يعيّن <code>-o</code> صيغة أخرى (<code>.musicxml</code>، <code>.mid</code>، <code>.pdf</code>، <code>.mp3</code>، أو أي
 شيء يكتبه <code>export</code>)، تنتقل الموسيقى إليه. يختار <code>--piece N</code> مقطوعة من ملف LaTeX

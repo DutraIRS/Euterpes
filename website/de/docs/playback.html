@@ -3,6 +3,13 @@
 <h2 id="wiedergabe">Wiedergabe</h2>
 <p>Verbinde vor dem Start der Wiedergabe ein Audioausgabegerät. Die Anwendung plant synthetisierte Noten anhand der Uhr des Audiostreams, sodass hörbare Ausgabe und Partitur-Cursor dieselbe Zeitreferenz nutzen. Die verfügbaren Instrumentklänge werden synthetisiert; es handelt sich nicht um eine gesampelte Orchesterbibliothek.</p>
 <p>Die aktuelle Implementierung unterliegt Einschränkungen des Partitur-Parsers und des Wiedergabemodells. Nicht unterstützte Partitursyntax, Artikulationen, Dynamik oder Instrumentdetails klingen möglicherweise nicht wie erwartet. Verwende die Quellpartitur und die LilyPond-Ausgabe als maßgebliche Notation, wenn die Live-Darstellung davon abweicht.</p>
+<p>Tempowörter werden wiedergegeben: <em>rit.</em>, <em>rall.</em> und <em>ritardando</em> verlangsamen, <em>accel.</em> und
+<em>stringendo</em> beschleunigen allmählich von ihrer Note bis zu <em>a tempo</em>, dem nächsten Tempowechsel
+oder solchen Wort, einem Doppel-, Schluss- oder Wiederholungstaktstrich oder dem Ende. <em>poco</em>
+macht die Änderung geringer, <em>molto</em> größer. Metronom und Üben folgen mit.</p>
+<p><strong>Wiedergabe ▸ Solo</strong> spielt nur ein Notensystem, etwa eine Hand eines Klavierstücks; <strong>Alle
+Stimmen</strong> blendet die anderen wieder ein, ebenso wie das Öffnen eines anderen Stücks. Exportiertes
+Audio enthält stets alle Notensysteme.</p>
 <h2 id="metronom">Metronom</h2>
 <p>Das Metronom kann Klicks anhand des Partitur-Timings erzeugen oder unabhängig mit einem gewählten Tempo laufen. Die Timing-Engine verarbeitet metrumgerechte Schläge, gruppierte Schläge, Auftakte und Einzähl-Zeitpläne. Die in der aktuellen Anwendung verfügbaren Bedienelemente können weniger Möglichkeiten bieten als die Fähigkeiten der Core-Timing-Engine.</p>
 <h2 id="noch-keine-ubungsplattform">Noch keine Übungsplattform</h2>

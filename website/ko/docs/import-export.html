@@ -42,11 +42,13 @@
 </tr>
 </tbody>
 </table></div>
-<p>Euterpes가 내보낸 파일은 형식과 관계없이 <strong>손실 없이</strong> 열립니다. <a href="#모든-파일-속-악보-사본">모든 파일 속 악보 사본</a>을 참고하세요.</p>
+<p>내보낸 파일은 다시 열 수 있도록 악보 텍스트를 함께 담을 수 있습니다. <a href="#모든-파일-속-악보-사본">모든 파일 속 악보 사본</a>을 참고하세요. 별도의 주석은 이 사본에 포함되지 않습니다.</p>
 <h3 id="스캔과-audiveris실험">스캔과 Audiveris(실험)</h3>
 <p>인쇄 악보는 무료 AGPL 프로그램 <strong>Audiveris</strong>로 읽습니다. Euterpes에 포함되어 있으며 그가 읽는 영어 단어 데이터도 있으므로 설치나 업로드가 없습니다. 소스에서 실행할 때 <code>python tools/fetch_engines.py</code>가 둘을 받으며, 컴퓨터에 설치된 Audiveris가 있으면 대신 씁니다.</p>
 <p>창에서 읽기 진행률을 보여 줍니다. <strong>Continue in the background</strong>는 하단 바로 옮기고 중지할 수 있게 하며, 완료 시 <strong>Open</strong>이 기다립니다. 열려 있는 악보는 묻지 않고 교체되지 않습니다. 여러 페이지를 함께 읽습니다. 한 페이지는 수 초, 오케스트라 악보 몇 페이지는 약 1~2분이 걸립니다.</p>
-<p>글자가 텍스트로 있는 PDF에서는 제목, 부제, 작곡가, 작품 번호도 읽습니다. tenuto 표기로 잘못 읽은 점선 *cresc.*나 <em>dim.</em> 선도 복원합니다.</p>
+<p>글자가 텍스트로 있는 PDF에서는 제목, 부제, 작곡가, 작품 번호도 읽습니다. tenuto 표기로 잘못 읽은 점선 *cresc.*나 <em>dim.</em> 선도 복원합니다.
+기타용으로 이름 붙은 파트에는 작은 8이 붙은 높은음자리표를 사용합니다. 기타 악보는 쓰인 음보다 한 옥타브 낮게 울리기 때문입니다.</p>
+<p>Audiveris가 특정 페이지에서 멈추거나 사용할 수 없는 PDF는 페이지별로 읽습니다. 실패한 페이지를 다른 크기로 다시 그리고, 읽은 페이지를 합쳐 한 페이지의 문제로 곡 전체를 잃지 않습니다. 홀로 있는 스타카토 점은 얼룩으로 보고 버리며, 음표 아래의 페르마타는 페르마타로 유지합니다.</p>
 <p>인식은 특히 총보에서 완벽하지 않습니다. 각 마디는 박자표에 맞춰 제한하므로 잘못 읽은 음가는 다른 마디가 아니라 그 마디에만 영향을 줍니다. 넘치는 내용은 버리고 빠진 부분은 쉼표로 채웁니다. 페이지와 비교하고 텍스트에서 고친 뒤(<a href="writing.html">음악 쓰기</a>) 재생해 오류를 들어 보세요.</p>
 <h3 id="녹음실험">녹음(실험)</h3>
 <p>튜너가 마이크를 듣듯 녹음을 듣고 들은 단성부를 기보합니다. 각 음의 음높이, 시작, 길이뿐 아니라 음이 떨어지는 위치에서 템포, 음에서 조성을 찾습니다. 길고 큰 음이 3박마다 오면 3/4, 아니면 4/4이며 첫 음부터 셉니다(못갖춘마디로 시작하면 마디를 이동해야 함). 다시 친 음은 어택으로 지속음과 구분합니다. 한 번에 악기나 가수 하나일 때 가장 정확하며 화음이나 여러 악기는 한 줄로 나옵니다. 이 컴퓨터의 백그라운드에서 처리합니다. MP3, FLAC, Ogg는 프로그램에 포함된 miniaudio(MIT)로 디코드합니다.</p>
@@ -101,6 +103,7 @@
 </tbody>
 </table></div>
 <p>LilyPond가 설치되면 <em>Export as PDF/PNG/SVG with LilyPond</em>와 인쇄 미리 보기도 있습니다. <a href="lilypond.html">LilyPond 조판</a>을 참고하세요.</p>
+<p>일반 PDF, PNG, JPEG, SVG 내보내기에는 보이는 주석이 포함됩니다. LilyPond 내보내기와 미리 보기에는 포함되지 않으며, Euterpes는 주석을 빼기 전에 경고합니다. 다른 형식과 내장 악보 사본도 주석을 보존하지 않습니다. 다시 편집하려면 악보의 <code>.annotations.json</code> 부속 파일을 보관하세요. Android에서는 보이는 주석과 편집 가능한 주석을 구분해 경고하며 내보내기 옵션에서 경고를 끌 수 있습니다.</p>
 <h3 id="오디오">오디오</h3>
 <p>WAV와 MP3는 내장 합성기 또는 선택한 <a href="soundfonts.html">soundfont</a>로 진행률과 함께 백그라운드에서 렌더링합니다. MP3는 프로그램에 포함된 <code>lameenc</code>를 통한 LAME로 인코드합니다(LGPL, <code>THIRD_PARTY_NOTICES.md</code> 수록). 없으면 메뉴에 이유를 표시합니다.</p>
 <h3 id="musicxml">MusicXML</h3>
@@ -110,6 +113,7 @@
 <p>악보 전체를 담을 수 없는 형식으로 쓰기 전에 Euterpes는 이번 악보에서 잃을 내용을 나열합니다. MusicXML에서는 음악 아래 문구, MIDI에서는 슬러와 음자리표, 녹음에서는 기보 전체입니다. 계속하려면 <strong>Export</strong>, 중지하려면 <strong>Cancel</strong>을 누릅니다. <em>Do not tell me again</em>을 선택하면 목록을 끄며 <em>Options ▸ General ▸ Say what a format cannot hold before exporting to it</em>로 되돌릴 수 있습니다.</p>
 <h3 id="모든-파일-속-악보-사본">모든 파일 속 악보 사본</h3>
 <p>Euterpes가 내보낸 각 파일에는 형식이 사유 데이터를 지원하는 곳에 LilyPond 악보 텍스트 사본이 함께 들어가고 다른 프로그램은 무시합니다. PDF의 <code>score.ly</code> 첨부(PDF reader에서 저장 가능), PNG의 텍스트 청크, JPEG/MusicXML/SVG의 주석, MIDI의 추가 트랙, WAV의 청크, MP3의 태그입니다. 이런 파일을 가져오면 주석까지 정확히 복원하며, 형식 간 변환 사슬(MIDI 내보내기, 열기, MP3 내보내기, 다시 열기)도 유지됩니다.</p>
+<p>Android에서 PDF 내보내기는 내장 악보 텍스트를 담지 않습니다. 어느 플랫폼의 내장 사본도 주석을 포함하지 않습니다.</p>
 <p>사본에는 파일 나머지의 지문이 있습니다. 다른 프로그램이 파일을 바꾸면 사본이 일치하지 않아 Euterpes가 일반 방식으로 읽으므로 다른 곳의 편집을 덮어쓰지 않습니다. 파일을 보내면 사본도 받습니다. <em>Options ▸ General ▸ Keep a copy of the score inside exported files</em> 또는 명령줄 <code>--no-copy</code>로 끌 수 있습니다.</p>
 <h3 id="스크립트에서">스크립트에서</h3>
 <p>같은 가져오기와 내보내기를 창 없이도 사용할 수 있습니다. <a href="command-line.html">명령줄</a>을 참고하세요.</p>

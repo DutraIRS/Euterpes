@@ -2,7 +2,7 @@
 <p>In Euterpes una partitura è un file di testo LilyPond <code>.ly</code>. Puoi scriverla in due modi affiancati nella pagina <strong>Scrivi</strong>: nel testo e sul rigo. Entrambi modificano lo stesso testo.</p>
 <p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="La pagina Scrivi" /></p>
 <h2 id="il-testo-fa-fede">Il testo fa fede</h2>
-<p>Euterpes non conserva una seconda versione. Quando fai clic o trascini sul rigo, applica una piccola modifica al testo, come se l'avessi digitata. Commenti, spazi e comandi ignoti restano invariati. <strong>Ctrl+Z</strong> annulla quindi una modifica grafica come una digitazione; <strong>Ripeti</strong> è accanto.</p>
+<p>Euterpes non conserva una seconda versione della musica. Quando fai clic o trascini sul rigo, applica una piccola modifica al testo, come se l'avessi digitata. Commenti, spazi e comandi ignoti restano invariati. Le annotazioni a mano libera e di testo sono un'eccezione: vengono conservate in un file separato. <strong>Ctrl+Z</strong> annulla quindi una modifica grafica come una digitazione; <strong>Ripeti</strong> è accanto.</p>
 <h2 id="scrivere-nel-testo">Scrivere nel testo</h2>
 <p>Digita LilyPond, per esempio:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -31,17 +31,24 @@
 </ul>
 <p>In Lettura, con musica ferma o in pausa, il clic sul rigo posiziona la riproduzione. In Modifica seleziona. Il puntatore distingue scrittura da selezione.</p>
 <h3 id="spostare">Spostare</h3>
-<p>Trascina verticalmente per cambiare altezza; con più note selezionate si spostano insieme. <strong>Su/Giù</strong> cambiano di un grado, <strong>Ctrl+Su/Giù</strong> di un'ottava. Trascinare lateralmente porta una nota al posto di un elemento della stessa durata nella propria voce; il posto precedente diventa pausa. Un solo Annulla ripristina tutto.</p>
+<p>Trascina verticalmente per cambiare altezza; con più note selezionate si spostano insieme. <strong>Su/Giù</strong> cambiano di un grado, <strong>Ctrl+Su/Giù</strong> di un'ottava. Trascina lateralmente una nota su un altro battito della propria voce e nello stesso movimento in alto o in basso per cambiarne l'altezza. Se fa parte di più note selezionate consecutive, si spostano insieme: prendono il posto delle note o pause della stessa durata e il vecchio posto diventa una pausa, così la misura resta completa. Un solo Annulla ripristina tutto. Uno spostamento nel tempo richiede un trascinamento di più della larghezza di una nota; uno prevalentemente verticale cambia soltanto l'altezza.</p>
 <h3 id="tavolozza">Tavolozza</h3>
 <p>La barra contiene le schede:</p>
 <ul>
-<li><strong>Scrivi</strong>: modalità, valori, pause, alterazioni, appunti e testo.</li>
+<li><strong>Scrivi</strong>: modalità del mouse, misure, annotazioni, appunti e testo.</li>
+<li><strong>Note</strong>: valori, pause e alterazioni (su Android restano in Scrivi).</li>
 <li><strong>Segni</strong>: articolazioni, abbellimenti, dinamiche, espressione, tempo, ritornelli e pedali.</li>
 <li><strong>Partitura</strong>: chiavi, armature, metro, misure e titoli.</li>
 <li><strong>Strumenti</strong>: aggiunta righi, estensioni, parti e trasposizione.</li>
 <li><strong>Vista</strong>: zoom, modalità pagina e pannello testo.</li>
 </ul>
 <p>Nuovo, Apri, Salva, Annulla e Ripeti precedono Importa, Registra ed Esporta. Scegli un simbolo, poi fai clic o trascinalo sulle note; lo stesso segno ripetuto lo rimuove. Le alterazioni valgono per la singola nota dell'accordo cliccata. <strong>Testo vocale</strong> e <strong>Accordo</strong> aprono un campo dopo il clic.</p>
+<h3 id="annotazioni">Annotazioni</h3>
+<p>Nella scheda <strong>Scrivi</strong> scegli <strong>Mano libera</strong> in <strong>Annotazioni</strong> e trascina per disegnare, oppure scegli <strong>Blocco di testo</strong> e fai clic per inserire più righe. I blocchi di testo vanno a capo al margine destro della pagina. <strong>Blocco LaTeX</strong> accetta un frammento di testo LaTeX, compresa matematica come <code>$x^2$</code>; per crearlo o modificarlo è necessario avere <code>pdflatex</code> installato localmente. Seleziona <strong>Sposta annot.</strong> per trascinare un segno, fai doppio clic su un blocco di testo o LaTeX per modificarlo, oppure selezionalo e premi Canc per rimuoverlo. Il clic destro o Esc disattiva lo strumento.</p>
+<p>Scegli <strong>Mano libera</strong> per abilitare i controlli del colore, della larghezza (in spazi del rigo) e dell'opacità della penna in <strong>Scrivi ▸ Annotazioni</strong>. La larghezza predefinita è 0,2; le frecce cambiano la larghezza di 0,1 e l'opacità del 10%. Ogni tratto conserva le proprie impostazioni, anche nelle esportazioni renderizzate.</p>
+<p><strong>Testo sulla nota</strong> ed <strong>Emoji sulla nota</strong>, nello stesso gruppo, aggiungono segni sopra una nota invece di inserire liberamente blocchi nella pagina.</p>
+<p>Su Android usa <strong>Scrivi ▸ Annotazioni</strong> per disegnare o inserire un blocco di testo. Scegli <strong>Sposta annotazioni</strong> per selezionare e trascinare un segno; usa i controlli di modifica ed eliminazione per il segno selezionato. La finestra <strong>Penna</strong> imposta colore, larghezza e opacità. I blocchi LaTeX esistenti vengono visualizzati ed esportati, ma crearli e modificarli è disponibile soltanto sul desktop.</p>
+<p>Le annotazioni vengono salvate separatamente accanto alla partitura come <code>&lt;nome del file della partitura&gt;.annotations.json</code>; conserva i due file insieme. Non sono testo LilyPond e non partecipano all'Annulla del testo della partitura. Vedi le <a href="import-export.html#esportare">esportazioni</a> per sapere quali formati le includono.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -72,11 +79,15 @@
 </tr>
 <tr>
 <td>Abbellimenti</td>
-<td>trillo, mordente, pralltriller, gruppetto, arpeggio</td>
+<td>trillo, mordente, pralltriller, gruppetto, arpeggio e cesura. La riproduzione esegue le note degli abbellimenti. Un gruppetto scritto con alterazioni viene disegnato con tali alterazioni.</td>
+</tr>
+<tr>
+<td>Linea di trillo</td>
+<td><strong>tr~</strong> richiede una prima e un'ultima nota (fai clic sulla prima, poi sull'ultima): <em>tr</em> sopra la prima e una linea ondulata fino all'ultima.</td>
 </tr>
 <tr>
 <td>Archi/fiati</td>
-<td>arcata su/giù, armonico, pizzicato secco, stoppato, aperto</td>
+<td>arcata su/giù, armonico, pizzicato secco, stoppato, aperto e respiro</td>
 </tr>
 <tr>
 <td>Ottava</td>
@@ -100,7 +111,15 @@
 </tr>
 <tr>
 <td>Pedali</td>
-<td>risonanza, cambio, sollevamento, sostenuto e una/tre corde</td>
+<td>risonanza, cambio, sollevamento, sostenuto e una/tre corde. Lo strumento linea del pedale lo disegna dalla prima nota cliccata all'ultima.</td>
+</tr>
+<tr>
+<td>Tremolo a due note</td>
+<td><strong>a~b</strong> richiede due note consecutive della stessa durata (fai clic sulla prima, poi sulla seconda) e le scrive come tremolo fra loro con <code>\repeat tremolo</code>; ripetendo su quelle due note lo rimuove. È disegnato come un solo elemento e riprodotto alternando le due note.</td>
+</tr>
+<tr>
+<td>Seconda voce</td>
+<td><strong>2ª</strong> divide in due voci la misura della nota cliccata: la misura resta com'era e una seconda voce, con gambi verso il basso, contiene una pausa su cui puoi fare clic per scrivervi le note.</td>
 </tr>
 <tr>
 <td>Gruppi/abbellimenti</td>
@@ -112,7 +131,7 @@
 </tr>
 <tr>
 <td>Glissando/tremolo</td>
-<td>scivolo o ripetizioni rapide</td>
+<td>scivolo o ripetizioni rapide in crome, semicrome o biscrome. Il tremolo tra due note è quello a due note sopra descritto.</td>
 </tr>
 <tr>
 <td>Cesura/respiro</td>
@@ -169,6 +188,7 @@
 <p>Trascina chiave o metro su una nota. Le armature si scelgono nella scheda Partitura e si applicano all'inizio della misura e a tutti i righi, con trasposizione automatica per gli strumenti; le chiavi valgono invece sul solo rigo.</p>
 <h2 id="riprodurre-durante-la-scrittura">Riprodurre durante la scrittura</h2>
 <p>Premi <strong>Ctrl+Spazio</strong> in qualunque momento. I righi privi di note su una linea non vengono mostrati su quella linea.</p>
+<p>Le linee della partitura vengono spaziate in base a ciò che è disegnato: dove note, segni o parole di un rigo toccano quelli del rigo sottostante, la linea viene impaginata di nuovo con lo spazio necessario. Il nome di uno strumento compare a sinistra di ogni linea, fuori dalle parentesi; un nome di più parole va su due righe quando ciò restringe la colonna. Una parola che sarebbe attraversata da una legatura di portamento viene spostata e un segno d'ottava su più voci dello stesso rigo viene disegnato una sola volta.</p>
 <h2 id="pagine-della-partitura">Pagine della partitura</h2>
 <p>La partitura può essere mostrata una pagina alla volta (<strong>Ctrl+Shift+P</strong>, paginazione con Ctrl+frecce) oppure seguire il cursore su una linea. In Opzioni scegli formato, orientamento, dimensioni e margini; le interruzioni rispettano le stanghette. La pagina a schermo anticipa l'esportazione PDF.</p>
 <h2 id="incisione-di-qualita-tipografica">Incisione di qualità tipografica</h2>

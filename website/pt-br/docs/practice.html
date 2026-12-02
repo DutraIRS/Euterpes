@@ -10,11 +10,14 @@ praticar depois</strong>. A aba na divisão o recolhe e expande, e arrastar a di
 ambos são lembrados.</p>
 <h2 id="comecar-uma-sessao">Começar uma sessão</h2>
 <ol>
-<li><strong>Sua parte.</strong> Escolha a pauta que toca: <em>Mão direita</em>, <em>Mão esquerda</em> ou uma pauta pelo número e
-clave. Uma voz por vez.</li>
+<li><strong>Sua parte.</strong> Escolha a pauta que toca: <em>Mão direita</em>, <em>Mão esquerda</em>, uma pauta pelo nome do
+instrumento (<em>Flauta</em>, <em>Trompa em fá</em>) ou, se não houver nome, pelo número e clave. Uma voz por
+vez.</li>
 <li><strong>A música.</strong> Escolha seu comportamento:
 <ul>
-<li><strong>Espere por mim</strong> para em cada nota até você tocá-la.</li>
+<li><strong>Espere por mim</strong> para em cada nota até você tocá-la. Teclas pressionadas antes de a música
+chegar a uma nota não contam para ela, certas ou erradas: a música espera em cada nota, por mais
+teclas que você aperte antes.</li>
 <li><strong>Manter o andamento</strong> segue no andamento da barra inferior. Cada nota é julgada como <em>certa</em>,
 <em>antecipada</em>, <em>atrasada</em>, <em>errada</em> ou <em>perdida</em>.</li>
 </ul>
@@ -114,13 +117,16 @@ baixa e o botão fica cinza sem ele.</li>
 partitura como estava, notas e marcas) e, com microfone, <code>microphone.wav</code>.</p>
 <h2 id="o-que-praticar-depois">O que praticar depois</h2>
 <p>Cada sessão encerrada acrescenta a um pequeno histórico onde as notas deram errado. O painel cria
-até três sugestões: uma mão e compassos que continuam falhando (com <strong>Repetir estes compassos</strong>) ou
-um tipo de nota que falha mais que o restante: saltos de sexta ou mais, notas com acidentes, ritmos
-pontuados ou sincopados, passagens rápidas, notas em linhas suplementares, acordes ou armadura.</p>
-<p>Notas antecipadas e atrasadas não contam, só erradas e perdidas. Um deslize isolado não é padrão: um
-tipo de nota precisa de pelo menos 8 tentativas e 3 erros, e um compasso deve falhar em duas
-sessões. Até haver dados suficientes, o painel diz “Continue praticando e as sugestões aparecerão
-aqui”.</p>
+até três sugestões: uma mão e compassos que continuam falhando (com <strong>Repetir estes compassos</strong>);
+uma parte que falha muito mais que as demais (pratique-a sozinha primeiro); o hábito de tocar antes
+ou depois (pratique com o metrônomo); ou um tipo de nota que falha mais que o restante: saltos de
+sexta ou mais, notas com acidentes, ritmos pontuados ou sincopados, passagens rápidas, notas em
+linhas suplementares, acordes ou armadura.</p>
+<p>Notas antecipadas e atrasadas não contam como erros, só as erradas e perdidas; são contadas à parte
+para indicar se você tende a apressar ou atrasar (pelo menos 5 notas antecipadas ou atrasadas, um
+quarto das tocadas). Um deslize isolado não é padrão: um tipo de nota precisa de pelo menos 8
+tentativas e 3 erros, e um compasso deve falhar em duas sessões. Até haver dados suficientes, o
+painel diz “Continue praticando e as sugestões aparecerão aqui”.</p>
 <p>Somente contagens são mantidas: nunca as notas tocadas ou o nome da peça (uma peça é distinguida por
 um hash de suas notas). Contagens antigas perdem peso, e no máximo 200 peças são lembradas. Elas ficam
 em <code>practice-progress.json</code> na pasta de dados local. <strong>Esquecer meu histórico</strong> exclui o arquivo.</p>

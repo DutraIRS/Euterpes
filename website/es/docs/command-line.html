@@ -18,7 +18,9 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 <h2 id="comandos">Comandos</h2>
 <ul>
 <li>
-<p><strong>check</strong> lee cada partitura y enumera lo que no pudo entender, con línea y columna.
+<p><strong>check</strong> lee cada partitura y enumera lo que no pudo entender, con línea y columna. Con
+<code>--left-out</code> también enumera, como notas que no hacen fallar la comprobación, los ajustes y
+comandos que el texto conserva, pero que la partitura ni muestra ni reproduce.
 Las cosas que el lector guarda pero no dibuja no son problemas. Un comando que no conoce es un
 Advertencia, a menos que el archivo <code>\include</code>s tenga otro que pueda definirlo.</p>
 </li>
