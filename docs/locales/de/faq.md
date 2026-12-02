@@ -6,7 +6,7 @@ Ja. Es ist kostenlos und quelloffen und als Gemeingut unter [der Unlicense](http
 
 ### Ist es für den Alltag bereit?
 
-Es ist Beta-Software. Es funktioniert, und die Tests sind gründlich, aber es gibt noch keine stabile Version. Sichere Partituren, die dir wichtig sind.
+Ja. Euterpes 1.0 ist die stabile Version und die Tests sind gründlich. Sichere Partituren, die dir wichtig sind.
 
 ### Braucht es Internet?
 

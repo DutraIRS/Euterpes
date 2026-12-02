@@ -20,4 +20,4 @@ open a public issue for a vulnerability. You will hear back within 14 days.
 
 ## Supported versions
 
-The latest release. Euterpes is beta software; fixes arrive in new releases.
+The latest stable release. Security fixes arrive in new releases.

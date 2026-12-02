@@ -141,18 +141,14 @@ def _settle(
 
 def _repair(old: Document, new: Document, edits: list[_Edit], touched: set[int]) -> _Edit | None:
     """A repair for the first untouched note the edits disturbed, or None if there is none."""
-    by_start: dict[int, list[Event]] = defaultdict(list)
-    for event in new.score.events():
-        if event.span is not None:
-            by_start[event.span.start].append(event)
     seen: dict[int, int] = defaultdict(int)
-    for event in sorted(old.score.events(), key=lambda item: item.id):
+    for event in old.events_in_id_order():
         span = event.span
         if span is None or event.id in touched or _touched(span.start, span.end, edits):
             continue
         index = seen[span.start]
         seen[span.start] += 1
-        twins = by_start.get(_moved(span.start, edits), [])
+        twins = new.events_at_start(_moved(span.start, edits))
         if index >= len(twins):
             raise EditError(N_("This change would move other notes; make it in the text instead"))
         fix = _difference(old, event, twins[index])
@@ -193,7 +189,7 @@ def _marks_text(marks: int) -> str:
 
 
 def _event(document: Document, event_id: int) -> tuple[Event, NoteSyntax, Span]:
-    event = next((item for item in document.score.events() if item.id == event_id), None)
+    event = document.event_by_id(event_id)
     syntax = document.syntax_of(event_id)
     if event is None or syntax is None or event.span is None:
         raise EditError(N_("This note is not written in the text on its own"))
@@ -437,7 +433,8 @@ def _bar_note_words(
     span = event.span
     assert span is not None
     twins = sorted(
-        (e for e in document.score.events() if e.span == event.span), key=lambda e: e.onset
+        (e for e in document.events_at_start(span.start) if e.span == span),
+        key=lambda e: e.onset,
     )
     index = twins.index(event)
     each = event.duration
@@ -717,7 +714,7 @@ def to_rest(document: Document, event_id: int) -> TextEdit:
     if event.kind is EventKind.NOTE:
         edit = (span.start, syntax.duration_at, "r")
         return _settle(document, [edit], {event_id}, span.start)
-    twins = [e for e in document.score.events() if e.span == event.span]
+    twins = [e for e in document.events_at_start(span.start) if e.span == span]
     if event.kind is EventKind.MEASURE_REST and len(twins) > 1:
         each = event.duration
         fewer = Duration(each.log2, each.dots, each.multiplier * (len(twins) - 1))

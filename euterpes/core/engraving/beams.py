@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import groupby
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import Placed
@@ -63,18 +64,25 @@ class BeamDrawer:
             self._twins.append((event, x, near))
         elif event.tremolo:
             self._trembling.append((event, x, near))
+        stem = _Stem(x, start, near, beam_count(event.duration))
         if event.id in self._canvas.analysis.beamed:
-            self._stems[event.id] = _Stem(x, start, near, beam_count(event.duration))
+            self._stems[event.id] = stem
             return
+        self._single_stem(event, stem, up, top)
+
+    def _single_stem(self, event: Event, stem: _Stem, up: bool, top: float) -> None:
+        """Draw an unbeamed stem and its flag."""
         middle = y_of(0, top)
-        length = STEM_LENGTH + max(beam_count(event.duration) - 1, 0) * 0.5
-        end = min(near - length, middle) if up else max(near + length, middle)
-        self._canvas.add(Line(x, start, x, end, STEM_THICKNESS, event.id))
+        length = STEM_LENGTH + max(stem.beams - 1, 0) * 0.5
+        end = min(stem.near - length, middle) if up else max(stem.near + length, middle)
+        self._canvas.add(Line(stem.x, stem.start, stem.x, end, STEM_THICKNESS, event.id))
         self._ends[event.id] = end
         flag = flag_glyph(event.duration, up)
         if flag is not None:
             ax, ay = metrics.anchor(flag, "stemUpNW" if up else "stemDownSW")
-            self._canvas.add(Glyph(x - STEM_THICKNESS / 2 - ax, end - ay, flag, event_id=event.id))
+            self._canvas.add(
+                Glyph(stem.x - STEM_THICKNESS / 2 - ax, end - ay, flag, event_id=event.id)
+            )
 
     def whole_tremolo(self, event: Event, centre: float, highest: float) -> None:
         """The strokes of a trembled note that has no stem: above its highest head."""
@@ -89,10 +97,24 @@ class BeamDrawer:
     def beams(self) -> None:
         """Every beam of the line whose stems have all been given, and the tremolo strokes."""
         for staff, group in self._canvas.analysis.beams:
-            stems = [self._stems.get(event.id) for event in group]
-            if any(stem is None for stem in stems):
-                continue
-            self._beam(staff, group, [stem for stem in stems if stem is not None])
+            for hidden, events in groupby(group, key=lambda event: event.hidden):
+                if hidden:
+                    continue
+                visible = list(events)
+                stems = [self._stems.get(event.id) for event in visible]
+                if any(stem is None for stem in stems):
+                    continue
+                present = [stem for stem in stems if stem is not None]
+                if len(visible) == 1:
+                    event = visible[0]
+                    self._single_stem(
+                        event,
+                        present[0],
+                        self._canvas.analysis.up[event.id],
+                        self._canvas.top(staff),
+                    )
+                else:
+                    self._beam(staff, visible, present)
         for event, x, near in self._trembling:
             self._strokes(event, x, (near + self._ends.get(event.id, near)) / 2)
         for (first, x1, near1), (second, x2, near2) in zip(

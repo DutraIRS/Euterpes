@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish to the Snap Store's beta channel
+        description: Publish to the Snap Store's stable channel
         type: boolean
         default: false
 
@@ -83,11 +83,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.ref_name }}" "${{ steps.snapcraft.outputs.snap }}" --clobber
-      - name: Publish to the Snap Store's beta channel
+      - name: Publish to the Snap Store's stable channel
         if: inputs.publish
         uses: snapcore/action-publish@v1
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         with:
           snap: ${{ steps.snapcraft.outputs.snap }}
-          release: beta # a snap of grade devel cannot go to stable
+          release: stable

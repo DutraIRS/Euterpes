@@ -8,7 +8,7 @@ pytest.importorskip("PySide6.QtWidgets")
 
 from PySide6.QtWidgets import QApplication, QLabel
 
-from euterpes import SOUNDFONT_DOWNLOADS, settings
+from euterpes import PLAYFUL_SOUNDFONT_DOWNLOADS, SOUNDFONT_DOWNLOADS, settings
 from euterpes.adapters.downloads import DownloadCancelledError, DownloadError
 from euterpes.ui import soundfont_downloads, soundfonts
 from euterpes.ui.background import wait_for_background
@@ -51,9 +51,12 @@ def settle(qt):
 
 def test_the_three_are_offered_lightest_first_with_pinned_hashes(sound):
     names = [offer.name for offer in soundfont_downloads.OFFERS]
-    assert names[0].startswith("Light") and names[-1].startswith("Best")
-    assert all(len(entry[-1]) == 64 for entry in SOUNDFONT_DOWNLOADS)
-    assert all(entry[5].startswith("https://") for entry in SOUNDFONT_DOWNLOADS)
+    assert names[0].startswith("Light") and names[len(SOUNDFONT_DOWNLOADS) - 1].startswith("Best")
+    assert len(names) == len(SOUNDFONT_DOWNLOADS) + len(PLAYFUL_SOUNDFONT_DOWNLOADS)
+    everything = (*SOUNDFONT_DOWNLOADS, *PLAYFUL_SOUNDFONT_DOWNLOADS)
+    assert all(len(entry[-1]) == 64 for entry in everything)
+    assert all(entry[5].startswith("https://") for entry in everything)
+    assert len({entry[0] for entry in everything}) == len(everything)
     for key, button in sound.downloads.action_buttons.items():
         assert button.text() == "Download", key
         assert not sound.downloads.delete_buttons[key].isEnabled()

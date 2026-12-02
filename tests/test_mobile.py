@@ -36,8 +36,7 @@ from tests.builders import minuet, simple_score
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """The app's private folder in a temporary place, and no score open."""
-    monkeypatch.setattr(mobile, "_open", None)
-    monkeypatch.setattr(mobile, "_own", None)
+    monkeypatch.setattr(mobile, "_state", mobile._MobileState())
     names = json.loads(mobile.bootstrap(str(tmp_path)))
     assert names["name"] == "Euterpes"
     yield tmp_path
@@ -47,6 +46,16 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 def test_bootstrap_puts_the_library_in_the_private_folder(home):
     assert paths.default_library_dir() == home / "Euterpes" / "Library"
     assert paths.local_data_dir() == home / "Local"
+
+
+def test_extracted_domains_share_the_facade_state(home):
+    from euterpes.mobile_runtime import state
+
+    assert state() is mobile._state
+    mobile.open_text(minuet())
+    assert state().opened is mobile._state.opened
+    mobile.engrave()
+    assert state().laid is mobile._state.laid
 
 
 def test_the_first_library_holds_the_seed_in_title_case_folders(home):
@@ -104,6 +113,15 @@ def test_an_a4_sheet_holds_the_music_inside_its_margins(home):
     assert all(margin - 2 <= item[1] <= 120 - margin for item in glyphs)  # a brace pokes out
     assert all(0 < item[2] < sheets["height"] for item in glyphs)
     assert codepoint("gClef") in {item[3] for item in glyphs}
+
+
+def test_engraved_pages_carry_dress_metadata_for_the_open_score(home):
+    mobile.open_text('\\header { title = "A song" composer = "Ada" } { c\'1 }')
+    sheets = json.loads(mobile.engrave(148, 210, 12))
+    assert (sheets["title"], sheets["composer"], sheets["margin_mm"]) == ("A song", "Ada", 12)
+    mobile.open_text("{ c'1 }")
+    blank = json.loads(mobile.engrave(148, 210, 7))
+    assert (blank["title"], blank["composer"], blank["margin_mm"]) == ("", "", 7)
 
 
 def test_the_measurer_sets_the_width_of_words(home):
@@ -199,7 +217,7 @@ def test_a_picture_is_found_beside_the_score_or_left_out(tmp_path):
 
 
 def test_tap_tempo_and_its_word(monkeypatch):
-    monkeypatch.setattr(mobile, "_taps", mobile.TapTempo())
+    monkeypatch.setattr(mobile._state, "taps", mobile.TapTempo())
     assert mobile.tap(10.0) == 0.0
     assert mobile.tap(10.5) == pytest.approx(120.0)
     assert mobile.tempo_word(120) == "Allegro"
@@ -242,7 +260,7 @@ class _Words:
 @pytest.fixture
 def staff(monkeypatch):
     """A score of four notes and a rest, engraved, with nothing armed; and taps on it."""
-    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    monkeypatch.setattr(mobile._state, "tools", ArmedTools())
     return _Staff(r"\relative c' { c4 d e f | g2 r2 }")
 
 
@@ -253,7 +271,7 @@ class _Staff:
 
     def spot(self, index, line=None):
         """Where on the sheet an event's head is; ``line`` half spaces up from its middle."""
-        layout, sheets = mobile._laid
+        layout, sheets = mobile._state.laid
         event = list(mobile._current().score.events())[index]
         box = next(box for box, event_id, _note in layout.targets if event_id == event.id)
         x = (box.left + box.right) / 2 + sheets.dx
@@ -362,7 +380,7 @@ def test_pitch_and_letter_tools_arm_and_change_the_note_tapped_not_the_one_chose
 def test_a_repeat_tool_takes_the_bars_from_the_first_note_tapped_to_the_last(
     monkeypatch, command, word
 ):
-    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    monkeypatch.setattr(mobile._state, "tools", ArmedTools())
     held = _Staff(r"\relative c' { c1 | d | e | }")
     assert held.tool(command)["armed"] == command
     assert held.tap(0)["waiting"]
@@ -370,7 +388,7 @@ def test_a_repeat_tool_takes_the_bars_from_the_first_note_tapped_to_the_last(
 
 
 def _bars(monkeypatch):
-    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    monkeypatch.setattr(mobile._state, "tools", ArmedTools())
     held = _Staff(r"\relative c' { c1 | d | e | }")
     held.tool("bar all")
     return held
@@ -503,7 +521,7 @@ def test_invalid_annotations_do_not_replace_the_score(home):
 def test_mobile_annotations_follow_reflow_and_can_be_moved(home):
     mobile.open_text(minuet())
     mobile.engrave(210, 297, 20)
-    layout, sheets = mobile._laid
+    layout, sheets = mobile._state.laid
     box = next(iter(layout.boxes.values()))
     x = (box.left + box.right) / 2 + sheets.dx
     y = (box.top + box.bottom) / 2 + sheets.dy(0)
@@ -559,6 +577,34 @@ def test_the_library_is_the_player_s_own_so_a_piece_saves_back(home):
     path = mobile.library().path_of("seikilos-epitaph", "ly")
     assert path.read_text(encoding="utf-8").endswith("% mine\n")
     assert (path.parent / "seikilos.png").is_file()  # its picture stays beside it
+
+
+def test_opening_new_text_does_not_save_over_a_library_piece(home):
+    path = mobile.library().path_of("seikilos-epitaph", "ly")
+    original = path.read_text(encoding="utf-8")
+    mobile.open_piece("seikilos-epitaph")
+
+    mobile.open_text("{ c'1 }")
+
+    with pytest.raises(RuntimeError, match="not in the library"):
+        mobile.save_score("{ d'1 }")
+    assert path.read_text(encoding="utf-8") == original
+
+
+def test_editing_a_library_piece_keeps_its_save_target_but_not_its_old_layout(home):
+    opened = json.loads(mobile.open_piece("seikilos-epitaph"))
+    mobile.engrave()
+    assert mobile._state.laid is not None
+
+    mobile.set_text(opened["text"] + "% changed\n")
+
+    assert mobile._state.owner is not None
+    assert mobile._state.laid is None
+    mobile.save_score(mobile._current().text)
+    assert (
+        mobile.library().path_of("seikilos-epitaph", "ly").read_text(encoding="utf-8")
+        == mobile._current().text
+    )
 
 
 def test_a_new_score_cannot_be_saved_back_before_it_has_a_title(home):
@@ -722,7 +768,7 @@ def practice(home, monkeypatch):
     """A practice session on a clock the test moves, over two staves of one bar each."""
     clock = _Clock()
     session = app_practice.Session(home, home / "takes", clock)
-    monkeypatch.setattr(mobile, "_practice", session)
+    monkeypatch.setattr(mobile._state, "practice", session)
     mobile.open_text(
         r"<< \new Staff { \tempo 4 = 60 c'4 d' e' f' } \new Staff { \clef bass c1 } >>"
     )
@@ -896,7 +942,7 @@ def test_an_exported_file_carries_the_score_and_says_what_it_loses(tmp_path: Pat
 
 
 def _sung(monkeypatch, written):
-    monkeypatch.setattr(mobile, "_tools", ArmedTools())
+    monkeypatch.setattr(mobile._state, "tools", ArmedTools())
     return _Staff(written)
 
 
@@ -948,6 +994,27 @@ def test_the_adventure_is_offered_once_and_keeps_its_progress():
     assert begun["card"]["chapter"] == "silence" and begun["under_way"]
     again = _quest("load", json.dumps(begun["saved"]))
     assert again["card"]["chapter"] == "silence", "one under way comes back by itself"
+
+
+def test_the_adventure_speaks_the_phone_language(home):
+    """Bootstrap takes the app's locale; the cards come back translated, with no mojibake."""
+    try:
+        mobile.bootstrap(str(home), "it_IT")
+        offer = _quest("load")["card"]
+        assert offer["kicker"] == "Un'avventura opzionale · circa 10 minuti"
+        assert offer["primary"][0] == "Inizia l'avventura"
+        chapter = _quest("begin")["card"]
+        assert chapter["kicker"] == "Capitolo 1 di 11" or "11" in chapter["kicker"]
+        assert chapter["task"] != quest_words_english(chapter["chapter"])
+        assert not any("Â" in text or "â" in text for text in (offer["kicker"], chapter["hint"]))
+    finally:
+        mobile.bootstrap(str(home), "en")
+
+
+def quest_words_english(chapter):
+    from euterpes.mobile_quest import QUEST_WORDS
+
+    return QUEST_WORDS[chapter][0]
 
 
 def test_every_chapter_of_the_adventure_has_words_and_can_be_solved():
@@ -1050,9 +1117,9 @@ def test_constant_speed_gives_equal_times_equal_room():
 def test_engraving_for_a_file_leaves_the_sheets_shown_alone():
     mobile.open_text(LONG)
     mobile.engrave(100.0, 400.0, 5.0, view="follow")
-    shown = mobile._laid
+    shown = mobile._state.laid
     mobile.engrave(210.0, 297.0, 20.0, keep=False)
-    assert mobile._laid is shown
+    assert mobile._state.laid is shown
     with pytest.raises(ValueError, match="no such view"):
         mobile.engrave(view="spiral")
 

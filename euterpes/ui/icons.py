@@ -182,6 +182,21 @@ def _pages(painter: QPainter, size: int) -> None:
         painter.drawLine(QPointF(8.5 * s, y * s), QPointF(14.5 * s, y * s))
 
 
+def _two_pages(painter: QPainter, size: int) -> None:
+    s = size / 20
+    for left in (2.5, 10.5):
+        painter.drawRect(QRectF(left * s, 3.5 * s, 7 * s, 13 * s))
+        for y in (6.5, 9.0, 11.5):
+            painter.drawLine(QPointF((left + 1.8) * s, y * s), QPointF((left + 5.2) * s, y * s))
+
+
+def _landscape(painter: QPainter, size: int) -> None:
+    s = size / 20
+    painter.drawRect(QRectF(2.5 * s, 4.5 * s, 15 * s, 11 * s))
+    for y in (7.5, 10.0, 12.5):
+        painter.drawLine(QPointF(5.0 * s, y * s), QPointF(15.0 * s, y * s))
+
+
 def _scroll(painter: QPainter, size: int) -> None:
     s = size / 20
     painter.drawRect(QRectF(4.5 * s, 2.5 * s, 9 * s, 15 * s))
@@ -388,6 +403,8 @@ DRAWN: dict[str, Callable[[QPainter, int], None]] = {
     "text_cursor": _text_cursor,
     "latex": _latex,
     "pages": _pages,
+    "two_pages": _two_pages,
+    "landscape": _landscape,
     "scroll": _scroll,
     "follow": _follow,
     "select": _select,

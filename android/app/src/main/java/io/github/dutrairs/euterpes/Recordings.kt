@@ -179,8 +179,7 @@ class Recordings(
                 val json = JSONObject(Core.call("recording_sound", take.folder))
                 val file = File(context.cacheDir, "take.wav")
                 withContext(Dispatchers.Default) { file.writeBytes(Renderer.wav(takeSound(json))) }
-                withContext(Dispatchers.IO) { sound.load(file) }
-                ready = take.folder
+                if (withContext(Dispatchers.IO) { sound.load(file) }) ready = take.folder
             }
             preparing = false
             if (ready == chosen?.folder && open) play()

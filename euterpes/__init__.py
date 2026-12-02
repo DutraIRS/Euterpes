@@ -6,7 +6,7 @@ This module is the single place for the program's names and addresses. Everythin
 including the packaging scripts and the website, reads them from here.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 APP_NAME = "Euterpes"
 ORG_NAME = "Euterpes"
@@ -63,3 +63,36 @@ SOUNDFONT_DOWNLOADS = (
 """The free General MIDI soundfonts Options offers to download, lightest first: key, name, size
 in MB, licence, file name, pinned address and SHA-256. The installer offers the same three
 (packaging/installer.iss keeps its own copy of this list: Inno Setup cannot read Python)."""
+
+PLAYFUL_SOUNDFONT_DOWNLOADS = (
+    (
+        "chip",
+        "Chiptune: THV bChipFreak",
+        1,
+        "CC BY 4.0, Jayvee Enaguas",
+        "bchipfreak-0.1.wip20230424.sf2",
+        "https://archive.org/download/soundfont-bchipfreak/bchipfreak-0.1.wip20230424.sf2",
+        "958082f3a29ac72b098a18fb42efe454a7a8a2c73dd94d1572d7a760beaea55f",
+    ),
+    (
+        "toy",
+        "Toy keyboard: Hi-Fi Toy Keyboard",
+        9,
+        "CC0",
+        "Hi-Fi Toy Keyboard.sf2",
+        "https://raw.githubusercontent.com/NeoSoundFonts/Hi-Fi-Toy-Keyboard/"
+        "29ac153af175e015b4626eed8e82145425158e9a/Hi-Fi%20Toy%20Keyboard.sf2",
+        "72fb178fded7a1195392fe961708c8559ea33b92ba0f0d623a0bdbe8a9f79ec8",
+    ),
+    (
+        "cartoon",
+        "Cartoon: LibreAnimals",
+        1,
+        "CC0",
+        "LibreAnimals.sf2",
+        "https://raw.githubusercontent.com/NeoSoundFonts/LibreAnimals/"
+        "129c64e3c7b4d3bd16082c86059a45e0040082dc/LibreAnimals.sf2",
+        "f1d2917567b52776ce7059e1799da2d99eed7b6378a4eb53f61f95b3f0938ddd",
+    ),
+)
+"""Playful soundfonts Options also offers, for fun, in the same form; the installer does not."""

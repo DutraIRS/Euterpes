@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">Die Anmerkungen erscheinen im Bild, können nach dem erneuten Öffnen aber nicht bearbeitet werden.</string>
     <string name="annotation_export_omitted">Diese Datei enthält keine Anmerkungen.</string>
     <string name="loses_but_kept_annotations">Die eingebettete Kopie enthält den Partiturtext, aber keine Anmerkungen. Zum Bearbeiten die Originalpartitur und ihre Anmerkungsdatei behalten.</string>
+    <string name="page_typesetting">Seitengestaltung</string>
+    <string name="page_number_position">Position der Seitenzahl</string>
+    <string name="page_numbers_off">Aus</string>
+    <string name="page_numbers_top_right">Oben rechts</string>
+    <string name="page_numbers_top_center">Oben mittig</string>
+    <string name="page_numbers_bottom_center">Unten mittig</string>
+    <string name="page_numbers_bottom_right">Unten rechts</string>
+    <string name="page_number_first">Erste Seite nummerieren</string>
+    <string name="page_number_start">Nummer der ersten Seite</string>
+    <string name="page_running_header">Laufende Kopfzeile</string>
+    <string name="page_running_footer">Fußzeile</string>
+    <string name="page_templates_hint">Verwenden Sie {title}, {composer}, {page} und {pages}. Die Kopfzeile beginnt auf der zweiten Seite.</string>
+    <string name="abbreviate_instruments">Instrumentnamen nach der ersten Seite abkürzen</string>
+    <string name="printed_score_size">Druckgröße der Partitur</string>
+    <string name="printed_score_size_hint">Prozentsatz der automatischen Notensystemgröße auf gedruckten Seiten und im PDF. Größere Noten können mehr Seiten brauchen; sehr hohe Systeme werden passend verkleinert.</string>
 </resources>

@@ -28,10 +28,15 @@ MAX_LAYERS = 64
 FADE_SECONDS = 0.01
 """How long :meth:`SoundfontSynth.silence` takes to quieten what is sounding: no pop."""
 
-_VOICE_GAIN = 2.6
+_VOICE_GAIN = 1.97
 """The level of one note at full velocity. Measured on the installer's three soundfonts, a
-middle C then has about the loudness of the built-in sound's (0.5 left them some 15 dB softer,
+middle C at mf then has about the loudness of the built-in sound's (it was left some 15 dB softer,
 heard as next to silence); the mix's soft clipping keeps chords in bounds."""
+
+_VELOCITY_CURVE = 1.4
+"""How loudness follows velocity. The General MIDI curve (a square) puts pp 21 dB under ff, and
+without the filters that make a soft note mellow as well as quiet, that is too wide to listen
+to: pp was lost and ff sharp. At 1.4 it is 15 dB, with mf as loud as before."""
 _SILENT = 6.9  # exp(-6.9) is a fall of 60 dB
 
 Interpolation = Literal["cubic", "linear"]
@@ -101,7 +106,7 @@ class SoundfontSynth:
         A sample that cannot be read leaves that layer silent; it never raises.
         """
         velocity = min(max(velocity, 1), 127)
-        gain = _VOICE_GAIN * (velocity / 127.0) ** 2
+        gain = _VOICE_GAIN * (velocity / 127.0) ** _VELOCITY_CURVE
         layers = []
         preset = self._channel_presets.get(channel, self._preset)
         for region in self._font.find(preset, pitch, velocity):

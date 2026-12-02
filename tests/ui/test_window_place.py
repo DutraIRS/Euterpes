@@ -78,3 +78,26 @@ def test_until_zoomed_by_hand_a_sheet_fits_the_view(qt):
         assert settings.has(settings.SCORE_ZOOM)
     finally:
         shown.close()
+
+
+HALF_A_SMALL_SCREEN = 640
+"""Half of a 1280-pixel-wide screen: what Windows' snapping gives at 1920 pixels and 150 %."""
+
+
+@pytest.mark.parametrize("page", range(5))
+def test_every_page_fits_in_half_of_a_small_screen(qt, page):
+    from PySide6.QtWidgets import QApplication
+
+    from euterpes.ui.theme import apply_theme
+
+    apply_theme(
+        QApplication.instance(), "dark"
+    )  # the program's own style, wider than Qt's plain one
+    window = _window()
+    window.show()
+    window.show_page(page)
+    qt.processEvents()
+    try:
+        assert window.minimumSizeHint().width() <= HALF_A_SMALL_SCREEN - 16  # the frame's share
+    finally:
+        window.close()

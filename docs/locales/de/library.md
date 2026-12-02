@@ -32,7 +32,7 @@ Einrichtung und Audioberechnung laufen im Hintergrund; die Seite zeigt den Forts
 
 Ein Rechtsklick auf den Baum bietet **Neue Kategorie…**, **Kategorie umbenennen…** und **Kategorie entfernen** (nur leere). Bei einem Stück vergibt **Stück umbenennen…** einen neuen Titel; Ordner und Dateien (`.ly`, `.pdf`, `.wav`, `.mid`) erhalten den passenden Namen. **Stück entfernen…** fragt nach und verschiebt den Ordner danach in den Papierkorb, aus dem er wiederhergestellt werden kann. **Im Ordner anzeigen** öffnet den Stück- oder Kategorieordner im Dateimanager. Ziehe Stück oder Kategorie auf eine andere Kategorie oder in den leeren Bereich für die oberste Ebene. Jede Änderung wirkt sofort auf die Ordner auf der Platte, sodass Ordner und Seite übereinstimmen. Umgekehrt erscheinen von Hand erstellte, umbenannte, verschobene oder gelöschte Ordner sowie Änderungen an `metadata.json` nach einem Moment in der Seite. Bibliotheken älterer Versionen mit Stücken direkt in Epochenordnern werden beim nächsten Öffnen nach Epoche und Autor geordnet; anderswo abgelegte Stücke bleiben.
 
-**Zum Üben öffnen** öffnet eine **neue, ungespeicherte** Partitur auf der Seite „Schreiben“. Ein Doppelklick im Baum öffnet sie sofort ohne Schaltfläche. Die Bibliothek selbst bleibt beim Bearbeiten dieser Kopie unverändert. Speichere Änderungen mit **Strg+S**.
+**Dieses Stück öffnen** öffnet eine **neue, ungespeicherte** Partitur auf der Seite „Schreiben“. Ein Doppelklick im Baum öffnet sie sofort ohne Schaltfläche. Die Bibliothek selbst bleibt beim Bearbeiten dieser Kopie unverändert. Speichere Änderungen mit **Strg+S**.
 
 ## Ein Stück hinzufügen
 

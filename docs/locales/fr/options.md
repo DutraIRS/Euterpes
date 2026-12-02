@@ -18,6 +18,9 @@
 
 - **Thème de la partition** : couleurs du papier et de l'encre, séparées de celles du programme.
 - **Papier**, portrait ou paysage ou taille personnalisée ; **marges** ; **espace entre les systèmes**, **entre les portées**, **entre titre et sous-titre** et **au-dessus du compositeur**. La vue de page et l'export PDF les respectent.
+- **Taille de la partition imprimée** change la taille réelle de la musique sur le papier et dans le PDF, indépendamment du zoom de l'écran. 100 % correspond à la taille automatique ; un pourcentage plus grand peut demander plus de pages. Un système trop haut pour la feuille choisie est réduit pour tenir.
+- **Numéros de page, en-tête et pied de page** : position du numéro (en haut à droite, en haut ou en bas au centre, en bas à droite, ou aucun), numéro de la première page et présence ou non d'un numéro sur celle-ci, un **en-tête** pour les pages après la première et un **pied de page** pour toutes. Dans l'en-tête et le pied de page, `{title}`, `{composer}` et `{page}` remplacent le titre, le compositeur et le numéro de la page.
+- **Abréger les noms des instruments après la première page**, désactivé au départ : utilise le `shortInstrumentName` entre guillemets du bloc `\with` d'une portée ou un `\set Staff.shortInstrumentName` initial sur les pages suivantes, dans la vue en pages et dans le PDF. Tous les systèmes de la première page gardent le `instrumentName` complet, de même qu'une portée sans nom court.
 - Affichage en **long défilement**, **pages séparées** ou **une ligne** dont la musique passe devant le curseur.
 - **Espacer les notes selon le temps**, pour une vitesse constante du curseur.
 - **Colorer les notes** : *Colorer les dièses et bémols* colore chaque note altérée avec la couleur correspondante ; *Colorer chaque note selon son nom* donne une couleur propre à chaque Do, Ré, etc. Dans un accord, chaque tête garde sa couleur sauf si toutes sont identiques. Chaque couleur se règle par une pastille.

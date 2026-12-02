@@ -14,6 +14,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -27,6 +29,18 @@ import java.io.File
 enum class Page { WRITE, PRACTICE, TOOLS, LIBRARY, OPTIONS }
 
 data class AnnotationEntry(val page: Int, val point: Offset, val number: Int? = null, val text: String = "")
+
+private data class EngravingRequest(
+    val textVersion: Int,
+    val width: Double,
+    val height: Double,
+    val margin: Double,
+    val look: String,
+    val view: String,
+    val line: Double,
+    val constant: Boolean,
+    val annotations: String,
+)
 
 /** A folder of the library, as the facade gives it: Title Case name, folders, pieces. */
 class LibraryFolder(
@@ -585,8 +599,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         chosen = emptyList()
         problems = opened.getInt("problems")
         if (showWrite) page = Page.WRITE
-        engrave()
-        prepareMidi()
+        prepareScore()
         if (problems > 0) flash(context.getString(R.string.problems, problems))
     }
 
@@ -784,11 +797,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             }
             ExportKind.PDF -> {
                 val (width, height, margin) = options.sheet
+                Core.call("score_look", options.look())
                 val json = Core.call(
                     "engrave", width, height, margin, measurer, PAGES, 0.0, false, false,
                     annotationJson(annotationData),
                 )
-                withContext(Dispatchers.Default) { SheetWriter(music).pdf(Sheets.parse(json)) }
+                val sheets = Sheets.parse(json)
+                val dress = options.pageDress(sheets)
+                withContext(Dispatchers.Default) { SheetWriter(music).pdf(sheets, dress) }
             }
             ExportKind.PNG, ExportKind.JPEG -> {
                 val json = Core.call("engrave_picture", measurer, annotationJson(annotationData))
@@ -837,42 +853,51 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
      * A tablet shows A4 sheets, as the desktop; a phone a narrow strip of paper, so the staff
      * keeps a readable size and the music reflows to the screen.
      */
+    private var shownEngraving: EngravingRequest? = null
+
     private suspend fun engrave(keepView: Boolean = false) {
         engraving = true
-        var paper: Boolean
-        do {
-            paper = compact
-            val (width, height, margin) = if (paper) PHONE_PAPER else options.sheet
-            val json = guarded {
-                Core.call(
-                    "engrave", width, height, margin, measurer, options.view, lineFor(width),
-                    options.constantSpeed, true, annotationJson(annotationData),
+        try {
+            var paper: Boolean
+            do {
+                paper = compact
+                val (width, height, margin) = if (paper) PHONE_PAPER else options.sheet
+                val line = lineFor()
+                val annotations = annotationJson(annotationData)
+                val request = EngravingRequest(
+                    textVersion, width, height, margin, options.look(), options.view,
+                    kotlin.math.round(line * 4) / 4, options.constantSpeed, annotations,
                 )
-            }
-            if (json != null) {
-                sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
-                if (!keepView || paper != compact) {
-                    view.fitting = true
-                    view.scrollX = 0f
-                    view.scrollY = 0f
+                if (request == shownEngraving) continue
+                val json = guarded {
+                    Core.call(
+                        "engrave", width, height, margin, measurer, options.view, line,
+                        options.constantSpeed, true, annotations,
+                    )
                 }
-            }
-        } while (paper != compact) // the screen changed size while engraving
-        engraving = false
+                if (json != null) {
+                    sheets = withContext(Dispatchers.Default) { Sheets.parse(json) }
+                    shownEngraving = request
+                    if (!keepView || paper != compact) {
+                        view.fitting = true
+                        view.scrollX = 0f
+                        view.scrollY = 0f
+                    }
+                }
+            } while (paper != compact) // the screen changed size while engraving
+        } finally {
+            engraving = false
+        }
     }
 
     /**
      * How wide a scroll's lines are, in staff spaces: the view's width at the zoom the score will
-     * have, less the music's room round it. Before the view is measured, the paper's.
+     * have, less the music's room round it. Before fitting a new score, Python chooses the line.
      */
-    private fun lineFor(paperMm: Double): Double {
-        val spaces = paperMm / STAFF_SPACE_MM
-        val zoom = when {
-            view.width <= 0 -> return spaces - 4
-            view.fitting -> view.width / spaces
-            else -> view.zoom.toDouble()
-        }
-        return view.width / zoom - 4
+    private fun lineFor(): Double {
+        // Python knows the new score's physical scale; let it choose the fitted line.
+        if (view.width <= 0 || (view.fitting && shownEngraving?.textVersion != textVersion)) return 0.0
+        return view.width / view.zoom.toDouble() - 4
     }
 
     /** A scroll whose width or zoom changed: lay its lines out again to the new width. */
@@ -1338,8 +1363,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         scoreText = read.getString("text")
         textVersion++
         problems = read.getInt("problems")
-        engrave(keepView = true)
-        prepareMidi()
+        prepareScore(keepView = true)
     }
 
     fun undo() = step(undone, redone)
@@ -1370,12 +1394,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val read = guarded { JSONObject(Core.call("set_text", text)) } ?: return@launch
             chosen = emptyList()
             problems = read.getInt("problems")
-            engrave(keepView = true)
-            prepareMidi()
+            prepareScore(keepView = true)
         }
     }
 
     // Playback ------------------------------------------------------------------------------
+
+    /** Parse the engraved JSON while the Python thread writes the MIDI, instead of doing both serially. */
+    private suspend fun prepareScore(keepView: Boolean = false) = coroutineScope {
+        val picture = async { engrave(keepView) }
+        val sound = async { prepareMidi() }
+        picture.await()
+        sound.await()
+    }
 
     /** Write the score as it is to be heard (tempo, metronome, count-in) and load it. */
     private suspend fun prepareMidi() = loading.withLock {
@@ -1385,7 +1416,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val made = JSONObject(
                 Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn),
             )
-            withContext(Dispatchers.IO) { player.load(file) }
+            if (!withContext(Dispatchers.IO) { player.load(file) }) return@guarded
             lead = made.getDouble("lead").toFloat()
             val rows = made.getJSONArray("clicks")
             scoreClicks = (0 until rows.length()).map {
@@ -1797,8 +1828,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         /** The ribbon's View tab, shown first. */
         const val VIEW_TAB = 4
 
-        /** A staff space on paper, in millimetres (euterpes/mobile.py). */
-        const val STAFF_SPACE_MM = 1.75
 
         /** Tuner readings gathered before the core is given them. */
         const val READINGS_AT_ONCE = 4

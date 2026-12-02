@@ -424,6 +424,8 @@
     <string name="custom_height">Custom height</string>
     <string name="paper_sideways">Lay the page out sideways</string>
     <string name="page_margins">Page margins</string>
+    <string name="printed_score_size">Printed score size</string>
+    <string name="printed_score_size_hint">Percentage of the automatic staff size on physical pages and PDF. Larger music may need more pages; very tall systems are reduced to fit.</string>
     <string name="paper_hint">A tablet shows these sheets, and a PDF is printed on them. A phone lays the music out to its own width.</string>
     <string name="spacing_title">Spacing</string>
     <string name="line_space">Space between lines of music</string>
@@ -457,4 +459,17 @@
     <string name="quest_hint">Need a hint?</string>
     <string name="quest_fold">Show only the task</string>
     <string name="quest_unfold">Show the story</string>
+    <string name="page_typesetting">Page typesetting</string>
+    <string name="abbreviate_instruments">Abbreviate instrument names after the first page</string>
+    <string name="page_number_position">Page number position</string>
+    <string name="page_numbers_off">Off</string>
+    <string name="page_numbers_top_right">Top right</string>
+    <string name="page_numbers_top_center">Top center</string>
+    <string name="page_numbers_bottom_center">Bottom center</string>
+    <string name="page_numbers_bottom_right">Bottom right</string>
+    <string name="page_number_first">Number the first page</string>
+    <string name="page_number_start">Number of the first page</string>
+    <string name="page_running_header">Running header</string>
+    <string name="page_running_footer">Footer</string>
+    <string name="page_templates_hint">Use {title}, {composer}, {page}, and {pages}. The header starts on the second page.</string>
 </resources>

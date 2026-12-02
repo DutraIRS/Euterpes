@@ -107,7 +107,7 @@ extrema direita, em todas as abas.
 Na aba **Escrever**, escolha **Mão livre** em **Anotações** e arraste para desenhar, ou escolha
 **Bloco de texto** e clique para inserir várias linhas. Os blocos de texto quebram na borda direita
 da página. **Bloco LaTeX** aceita um fragmento de texto em LaTeX, inclusive fórmulas como `$x^2$`;
-criar ou editar um exige o `pdflatex` instalado localmente. Escolha **Mover anot.** para arrastar
+criar ou editar um exige o `pdflatex` instalado localmente. O Euterpes usa o programa LaTeX indicado em Opções (Geral ▸ LaTeX), senão o `pdflatex` ou o `xelatex`, se instalados; sem nenhum, o Euterpes no Windows oferece baixar um pequeno (Tectonic), só se você aceitar, que na primeira vez busca na internet os pacotes TeX de que o bloco precisa. Escolha **Mover anot.** para arrastar
 uma marca, clique duas vezes num bloco de texto ou LaTeX para editá-lo, ou selecione-o e pressione
 Delete para removê-lo. Clique com o botão direito ou pressione Escape para parar a ferramenta.
 

@@ -317,7 +317,21 @@ private fun ViewOptions(state: AppState) {
                 state.lookChanged()
             }
         }
+        Labelled(R.string.printed_score_size) {
+            Number("${options.pageScale}%") {
+                options.pageScale = (options.pageScale + 5 * it).coerceIn(50, 200)
+                state.lookChanged(refit = true)
+            }
+        }
+        Hint(R.string.printed_score_size_hint)
         Hint(R.string.paper_hint)
+    }
+    Section(stringResource(R.string.page_typesetting)) {
+        CheckRow(stringResource(R.string.abbreviate_instruments), options.abbreviateInstruments, {
+            options.abbreviateInstruments = it
+            state.lookChanged()
+        })
+        PageDressOptions(options)
     }
     Section(stringResource(R.string.spacing_title)) {
         Space(R.string.line_space, options.lineSpace, 20..240, 5) { options.lineSpace = it; state.lookChanged() }
@@ -338,6 +352,36 @@ private fun ViewOptions(state: AppState) {
         NoteColours(state)
         Hint(R.string.colour_notes_hint)
     }
+}
+
+@Composable
+internal fun PageDressOptions(options: ScoreOptions) {
+    val positions = listOf(
+        R.string.page_numbers_off, R.string.page_numbers_top_right, R.string.page_numbers_top_center,
+        R.string.page_numbers_bottom_center, R.string.page_numbers_bottom_right,
+    ).map { stringResource(it) }
+    Labelled(R.string.page_number_position) {
+        Choice(positions, PageNumberPositions.indexOf(options.pageNumbers).coerceAtLeast(0), {
+            options.pageNumbers = PageNumberPositions[it]
+        })
+    }
+    CheckRow(stringResource(R.string.page_number_first), options.pageNumberOnFirst, {
+        options.pageNumberOnFirst = it
+    })
+    Labelled(R.string.page_number_start) {
+        Number(options.pageNumberStart.toString()) {
+            options.pageNumberStart = (options.pageNumberStart + it).coerceIn(-99, 9999)
+        }
+    }
+    OutlinedTextField(
+        options.pageHeader, { options.pageHeader = it }, Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.page_running_header)) }, singleLine = true,
+    )
+    OutlinedTextField(
+        options.pageFooter, { options.pageFooter = it }, Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.page_running_footer)) }, singleLine = true,
+    )
+    Hint(R.string.page_templates_hint)
 }
 
 /** A space of the engraving, kept in tenths of a staff space. */

@@ -1,0 +1,394 @@
+"""Android score library, imports, and saving."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__, i18n
+from euterpes.core.annotations import (
+    parse_annotations,
+    read_annotations,
+    write_annotations,
+)
+from euterpes.core.library import (
+    LibraryNode,
+    LibraryPiece,
+    display_name,
+    group_tree,
+    matches,
+    slug_for,
+    slugify,
+)
+from euterpes.core.lilypond import Severity, parse
+from euterpes.core.lilypond.blank import BLANK_SCORE
+from euterpes.core.midifile import write_midi
+from euterpes.core.playback import performance
+from euterpes.core.timing import Timeline
+from euterpes.mobile_runtime import state
+from euterpes.mobile_score import Measurer, Paper, _engraved, _Open
+from euterpes.paths import (
+    default_library_dir,
+    ensure_dir,
+    resource_path,
+    set_android_home,
+)
+from euterpes.services.importing import FileKind, Importer, ImportFailedError, kind_of
+from euterpes.services.library import METADATA_FILE, Library, file_in
+
+SEED_DIR = "library_seed"
+OFFERED_FILE = "offered-pieces.json"
+SEED_FORMATS = ("ly", "mid", "pdf")
+_DIGITS = 3
+
+
+def bootstrap(files_dir: str, language: str = "en") -> str:
+    """Start the facade with the app's private files folder. Returns names and addresses.
+
+    ``language`` is the locale the app's own words are shown in, such as ``it_IT`` or
+    ``pt_BR``: the core's words (the adventure, messages) are given back in it.
+    """
+    set_android_home(files_dir)
+    i18n.load(i18n.resolve(None, language))
+    return json.dumps(
+        {"name": APP_NAME, "version": __version__, "sponsor": SPONSOR_URL, "docs": DOCS_URL}
+    )
+
+
+def library() -> Library:
+    """The library in the app's storage, with each bundled piece it was never offered added."""
+    shelf = Library(default_library_dir())
+    seed_library(shelf)
+    return shelf
+
+
+def seed_library(shelf: Library) -> int:
+    """Copy each bundled piece the library lacks under its era and author. Returns how many.
+
+    A piece offered before is not added again, so one the user deleted stays deleted; a newer
+    version's new pieces are added the first time it runs.
+    """
+    manifest = resource_path(SEED_DIR, "manifest.json")
+    entries: list[dict[str, Any]] = json.loads(manifest.read_text(encoding="utf-8"))
+    record = shelf.root.parent / OFFERED_FILE
+    try:
+        offered = set(json.loads(record.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        offered = set()
+    if all(entry["slug"] in offered for entry in entries):
+        return 0
+    added = 0
+    for entry in entries:
+        piece = LibraryPiece.from_mapping(entry)
+        if piece.slug in offered or shelf.has_piece(piece.slug):
+            continue
+        folder = resource_path(SEED_DIR, piece.slug)
+        files = {
+            suffix: folder / f"{piece.slug}.{suffix}"
+            for suffix in SEED_FORMATS
+            if (folder / f"{piece.slug}.{suffix}").is_file()
+        }
+        under = "/".join(slugify(str(entry[key])) for key in ("era", "author") if entry.get(key))
+        shelf.add_piece(piece, files, under=under, extras=sorted(folder.glob("*.png")))
+        added += 1
+    ensure_dir(record.parent)
+    record.write_text(json.dumps([entry["slug"] for entry in entries]), encoding="utf-8")
+    return added
+
+
+def library_tree(query: str = "") -> str:
+    """The library's folders and pieces as one JSON tree, folders in Title Case as on desktop.
+
+    With a ``query``, only the pieces the desktop's search would find, in their folders.
+    """
+    shelf = library()
+    entries = shelf.entries()
+    folders = shelf.folders()
+    if query.strip():
+        entries = [(parts, piece) for parts, piece in entries if matches(piece, parts, query)]
+        folders = []
+    return json.dumps(_node(shelf, group_tree(entries, folders=folders), ()))
+
+
+def _node(shelf: Library, node: LibraryNode, parts: tuple[str, ...]) -> dict[str, Any]:
+    return {
+        "name": display_name(node.name),
+        "path": list(parts),
+        "folders": [_node(shelf, folder, (*parts, folder.name)) for folder in node.folders],
+        "pieces": [_piece(shelf, piece, parts) for piece in node.pieces],
+    }
+
+
+def _piece(shelf: Library, piece: LibraryPiece, parts: tuple[str, ...]) -> dict[str, Any]:
+    details = [piece.composer, piece.catalogue, piece.year, ", ".join(piece.character)]
+    details += [piece.source, piece.licence]
+    pdf = file_in(shelf.root.joinpath(*parts, piece.slug), "pdf")
+    return {
+        "slug": piece.slug,
+        "path": "/".join((*parts, piece.slug)),
+        "title": piece.title or display_name(piece.slug),
+        "composer": piece.composer,
+        "details": [line for line in details if line],
+        "pdf": "" if pdf is None else str(pdf),
+    }
+
+
+def _folder_of(shelf: Library, key: str) -> Path | None:
+    """The folder of a piece, by its path from the library's root or by its slug alone."""
+    named = shelf.root / key
+    return named if (named / METADATA_FILE).is_file() else shelf.find(key)
+
+
+def _score_of(shelf: Library, key: str) -> Path:
+    folder = _folder_of(shelf, key)
+    path = None if folder is None else file_in(folder, "ly")
+    if path is None:
+        raise FileNotFoundError(f"the library has no score for {key}")
+    return path
+
+
+def open_piece(key: str) -> str:
+    """Open a library piece's LilyPond text, as :func:`open_text` does.
+
+    ``key`` is the piece's path from the library's root, or its slug alone. The library is the
+    player's own, the pieces it began with included: a piece opened from it is saved back where
+    it is. (The desktop opens a copy instead, since its Save can write anywhere on the computer;
+    a phone keeps its scores in the library.) The JSON says so, as ``own``.
+
+    Raises:
+        FileNotFoundError: If the library has no LilyPond text for the piece.
+    """
+    shelf = library()
+    path = _score_of(shelf, key)
+    annotations = read_annotations(path)
+    shown = json.loads(open_text(path.read_text(encoding="utf-8"), str(path.parent)))
+    state().owner = path.parent.relative_to(shelf.root).as_posix()
+    return json.dumps({**shown, "own": True, "annotations": [item.json() for item in annotations]})
+
+
+def preview_piece(key: str, measurer: Measurer | None = None) -> str:
+    """A library piece engraved on A4 sheets, as :func:`engrave` does, for the page's preview.
+
+    For a piece without a PDF; the score shown on the Write page is left alone.
+    """
+    path = _score_of(library(), key)
+    text = path.read_text(encoding="utf-8")
+    score = parse(text).score
+    return _engraved(_Open(text, score, Timeline(score), path.parent), Paper(), measurer)[0]
+
+
+def library_change(action: str, path: str, argument: str = "") -> str:
+    """Change the library's folders, as the desktop's page does.
+
+    ``action`` is ``new category`` (inside ``path``, named ``argument``), ``rename category``,
+    ``remove category`` (an empty one), ``rename piece`` (``argument`` its new title),
+    ``remove piece`` (deleted with every file in it) or ``move`` (into the category
+    ``argument``). Paths are from the library's root. Returns JSON with an ``error``, empty when
+    it was done.
+    """
+    shelf = library()
+    parts = tuple(part for part in path.split("/") if part)
+    folder = shelf.root.joinpath(*parts)
+    try:
+        if action == "new category":
+            shelf.make_folder(parts, argument)
+        elif action == "rename category":
+            _followed(parts, shelf.rename_folder(parts, argument))
+        elif action == "remove category":
+            shelf.remove_folder(parts)
+        elif action == "rename piece":
+            new = shelf.rename_piece(parts[-1], argument, folder)
+            _followed(parts, (*parts[:-1], new))
+        elif action == "remove piece":
+            if not (folder / METADATA_FILE).is_file():
+                raise FileNotFoundError(path)
+            shutil.rmtree(folder)
+            _followed(parts, None)
+        elif action == "move":
+            into = tuple(part for part in argument.split("/") if part)
+            _followed(parts, shelf.move(parts, into))
+        else:
+            raise ValueError(f"unknown change: {action}")
+    except FileExistsError:
+        return json.dumps({"error": "A folder of that name is already there."})
+    except (OSError, ValueError) as error:
+        return json.dumps({"error": f"The library could not be changed: {error}"})
+    return json.dumps({"error": ""})
+
+
+def _followed(old: tuple[str, ...], new: tuple[str, ...] | None) -> None:
+    """Keep Save pointing at the open piece when it, or a folder holding it, moves or goes."""
+    mobile = state()
+    if mobile.owner is None:
+        return
+    own = tuple(mobile.owner.split("/"))
+    if own[: len(old)] != old:
+        return
+    if new is None:
+        mobile.owner = None
+        return
+    shelf = library()
+    if len(own) == len(old) and old[-1] != new[-1]:  # a renamed piece
+        mobile.owner = "/".join(new)
+    else:
+        mobile.owner = "/".join((*new, *own[len(old) :]))
+    if mobile.opened is not None:
+        mobile.opened = replace(mobile.opened, folder=shelf.root / mobile.owner)
+
+
+def read_import(path: str) -> str:
+    """Read a file of music to add to the library: LilyPond, MusicXML, MIDI or LaTeX.
+
+    Returns JSON with its ``text`` and a first guess at its ``title`` and ``composer`` for the
+    player to put right, or an ``error``.
+    """
+    file = Path(path)
+    if kind_of(file) not in (FileKind.LILYPOND, FileKind.MUSICXML, FileKind.MIDI, FileKind.TEX):
+        return json.dumps(
+            {"error": "Android reads LilyPond, MusicXML, MIDI and LaTeX files for now."}
+        )
+    try:
+        text = Importer().read(file).texts[0]
+    except (ImportFailedError, OSError) as error:
+        return json.dumps({"error": str(error)})
+    score = parse(text).score
+    return json.dumps(
+        {
+            "error": "",
+            "text": text,
+            "title": score.title or file.stem,
+            "composer": score.header_field("composer"),
+        }
+    )
+
+
+def add_piece(text: str, details: str, folder: str = "") -> str:
+    """Add a piece to the library, with the details the player gave (JSON), under ``folder``.
+
+    ``details`` holds ``title``, ``composer``, ``catalogue``, ``year``, ``character`` (words
+    separated by commas), ``source`` and ``licence``. The piece keeps its LilyPond text and its
+    MIDI. Returns JSON with its ``path`` and ``title``.
+    """
+    given = {key: str(value).strip() for key, value in json.loads(details).items()}
+    shelf = library()
+    title = given.get("title") or "Score"
+    composer = given.get("composer", "")
+    piece = LibraryPiece(
+        slug=shelf.unique_slug(slug_for(composer, title)),
+        title=title,
+        composer=composer,
+        catalogue=given.get("catalogue", ""),
+        year=given.get("year", ""),
+        character=tuple(
+            word.strip() for word in given.get("character", "").split(",") if word.strip()
+        ),
+        source=given.get("source", ""),
+        licence=given.get("licence", ""),
+    )
+    under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
+    score = parse(text).score
+    with tempfile.TemporaryDirectory(prefix="euterpes-add-") as scratch:
+        written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
+        written.write_text(text, encoding="utf-8")
+        sound = Path(scratch) / f"{piece.slug}.mid"
+        with sound.open("wb") as target:
+            write_midi(performance(score, Timeline(score)), target, score=score)
+        shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written, "mid": sound}, under)
+    kept = f"{under}/{piece.slug}" if under else piece.slug
+    return json.dumps({"path": kept, "title": title})
+
+
+def new_score() -> str:
+    """Start a new score from the desktop's own, as :func:`open_text` does."""
+    state().owner = None
+    return open_text(BLANK_SCORE)
+
+
+def save_score(text: str, annotations_json: str | None = None) -> str:
+    """Save the text over the library piece that is open. Returns JSON with its slug.
+
+    A PDF of the piece shows it as it was, so it goes; the preview engraves the score instead.
+
+    Raises:
+        RuntimeError: If the score is new: it needs :func:`save_new` first.
+    """
+    shelf = library()
+    owner = state().owner
+    folder = shelf.root / owner if owner else None
+    path = file_in(folder, SCORE_SUFFIX.lstrip(".")) if folder and folder.is_dir() else None
+    if folder is None or path is None:
+        raise RuntimeError("the score is not in the library yet")
+    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    annotations_changed = annotations is not None and annotations != read_annotations(path)
+    if path.read_text(encoding="utf-8") != text or annotations_changed:
+        (folder / f"{folder.name}.pdf").unlink(missing_ok=True)
+    path.write_text(text, encoding="utf-8")
+    if annotations is not None:
+        write_annotations(path, annotations)
+    return json.dumps({"slug": folder.name})
+
+
+def save_new(text: str, title: str, folder: str = "", annotations_json: str | None = None) -> str:
+    """Save the text as a new piece of the library, in ``folder`` or at its top.
+
+    ``folder`` is a path of the library's folders, as the desktop's "add to library" asks for it
+    (``romantic/chopin``); each part is made kebab-case. Pictures beside the score come too.
+    Later saves go to the new piece. Returns JSON with its slug and title.
+    """
+    shelf = library()
+    annotations = parse_annotations(annotations_json) if annotations_json is not None else None
+    name = title.strip() or "Score"
+    piece = LibraryPiece(
+        slug=shelf.unique_slug(slugify(name) or "score"),
+        title=name,
+        composer=parse(text).score.header_field("composer"),
+    )
+    opened = state().opened
+    beside = opened.folder if opened is not None else None
+    pictures = sorted(beside.glob("*.png")) if beside is not None else []
+    under = "/".join(slugify(part) for part in folder.split("/") if part.strip())
+    with tempfile.TemporaryDirectory(prefix="euterpes-save-") as scratch:
+        written = Path(scratch) / f"{piece.slug}{SCORE_SUFFIX}"
+        written.write_text(text, encoding="utf-8")
+        shelf.add_piece(piece, {SCORE_SUFFIX.lstrip("."): written}, under, pictures)
+    if annotations is not None:
+        write_annotations(shelf.root / under / piece.slug / written.name, annotations)
+    owner = f"{under}/{piece.slug}" if under else piece.slug
+    state().owner = owner
+    if opened is not None:  # its pictures are now looked for in the new piece's folder
+        state().opened = replace(opened, folder=shelf.root / owner)
+    return json.dumps({"slug": piece.slug, "title": name})
+
+
+def open_text(text: str, folder: str = "") -> str:
+    """Read LilyPond text and make it the score shown. Returns what the screen shows of it.
+
+    ``folder`` is where pictures the score names are looked for.
+    """
+    document = parse(text)
+    score = document.score
+    opened = _Open(text, score, Timeline(score), Path(folder) if folder else None)
+    state().opened = opened
+    state().owner = None
+    state().laid = None
+    problems = sum(1 for item in document.diagnostics if item.severity is Severity.ERROR)
+    return json.dumps(
+        {
+            "title": score.title,
+            "composer": score.header_field("composer"),
+            "seconds": round(opened.timeline.duration, _DIGITS),
+            "problems": problems,
+            "text": text,
+        }
+    )
+
+
+def _current() -> _Open:
+    opened = state().opened
+    if opened is None:
+        raise RuntimeError("no score is open")
+    return opened

@@ -99,10 +99,12 @@ class SpanDrawer:
             if event.hairpin_text:
                 words = "cresc." if event.hairpin_start == "cresc" else "dim."
                 left -= 0.6
+                label = len(canvas.drawn.items)
                 canvas.add(
                     Text(left, y + 0.5, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, event.id)
                 )
                 self._dashes(left + text_width(words) + 0.4, right - gap, y, event.id)
+                self._remember_word_line(label)
                 continue
             for offset in (-spread, spread):
                 if event.hairpin_start == "cresc":  # a point at the left, open at the right
@@ -130,6 +132,10 @@ class SpanDrawer:
         while left < right:
             self._canvas.add(Line(left, y, min(left + DASH, right), y, THIN_LINE, event_id))
             left += DASH + DASH_GAP
+
+    def _remember_word_line(self, label: int) -> None:
+        drawn = self._canvas.drawn
+        drawn.word_lines[label] = tuple(range(label + 1, len(drawn.items)))
 
     # Octave signs -----------------------------------------------------------------------------
 
@@ -169,12 +175,14 @@ class SpanDrawer:
         end = max(right, left + text_width(words) + 0.3 + DASH)
         if above:  # over the words and notes already there, not through them
             y = canvas.clear_upwards(left, end, 1.0, 0.8, y)
+        label = len(canvas.drawn.items)
         canvas.add(
             Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
         )
         start = left + text_width(words) + 0.3
         self._dashes(start, end, y, first.event.id)
         canvas.add(Line(end, y, end, y + (0.8 if above else -0.8), THIN_LINE, first.event.id))
+        self._remember_word_line(label)
 
     # Trill lines ------------------------------------------------------------------------------
 
@@ -263,11 +271,13 @@ class SpanDrawer:
         reach = plan.centres.get(last.event.onset, plan.right) if last is not None else plan.right
         right = max(reach + 0.4, left + text_width(words) + 0.3 + DASH)
         y = canvas.clear_upwards(left, right, 1.0, 0.8, y)
+        label = len(canvas.drawn.items)
         canvas.add(
             Text(left, y + 0.4, words, TEXT_SIZE, Anchor.LEFT, TextStyle.ITALIC, first.event.id)
         )
         self._dashes(left + text_width(words) + 0.3, right, y, first.event.id)
         canvas.add(Line(right, y, right, y + 0.8, THIN_LINE, first.event.id))
+        self._remember_word_line(label)
 
     # Glissandos -------------------------------------------------------------------------------
 

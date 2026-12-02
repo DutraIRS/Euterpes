@@ -15,6 +15,7 @@ use keeps it from writing anything, the file is read again a picture to a page: 
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import re
 import shutil
@@ -28,7 +29,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from euterpes.adapters.omr_pages import PAGE_DPI, PAGE_SCALES, draw_pages, join_pages
+from euterpes.adapters.omr_repair import repaired, repaired_archive
 from euterpes.core.ports import Watch
+
+log = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 600
 """How long one page may take before it is given up."""
@@ -124,7 +128,7 @@ class AudiverisEngine:
         if not written:
             detail = reading.last[-1] if reading.last else ""
             raise RuntimeError(f"Audiveris found no music ({code}) {detail}")
-        return written[0]
+        return _with_notes_put_back(written[0])
 
     def _page_by_page(self, program: Path, pdf: Path, out_dir: Path, watch: Watch) -> Path | None:
         """Read a PDF a page at a time, as pictures, and join what could be read.
@@ -187,6 +191,29 @@ class AudiverisEngine:
                 extra[f"XDG_{name}_HOME"] = f"{home}/{folder}"
             extra["XDG_DATA_HOME"] = f"{home}/.local/share"
         return {**os.environ, **extra} if extra else None
+
+
+def _with_notes_put_back(written: Path) -> Path:
+    """The MusicXML file, rewritten with the notes Audiveris left out of it, if it left any.
+
+    They are found in the ``.omr`` book Audiveris saves beside its MusicXML (see
+    :mod:`euterpes.adapters.omr_repair`). The file is only rewritten when something was put back.
+    """
+    book = written.with_suffix(".omr")
+    if not book.is_file():
+        return written
+    try:
+        data = written.read_bytes()
+        mended = (
+            repaired_archive(data, book.read_bytes())
+            if written.suffix == ".mxl"
+            else repaired(data, book.read_bytes())
+        )
+        if mended is not None:
+            written.write_bytes(mended)
+    except (OSError, ValueError):
+        log.warning("could not put back the notes Audiveris left out", exc_info=True)
+    return written
 
 
 def _command(program: Path, source: Path, out_dir: Path, settings: tuple[str, ...] = ()) -> list:

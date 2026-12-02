@@ -137,7 +137,7 @@
     <string name="metronome_hint">Drag the stick to start and to set the tempo; tap it to stop.</string>
     <string name="beat_view_hint">Tap the view, or Start, to start and stop; set the tempo with the slider or Tap.</string>
     <string name="show_beat">Vista</string>
-    <string name="view_pendulum">Pendulo</string>
+    <string name="view_pendulum">Pendolo</string>
     <string name="view_bar">Barra di battiti</string>
     <string name="view_ball">Sfera oscillante</string>
     <string name="view_circle">Circle</string>
@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">Le annotazioni appaiono nel risultato, ma non possono essere modificate alla riapertura.</string>
     <string name="annotation_export_omitted">Le annotazioni non sono incluse in questo file.</string>
     <string name="loses_but_kept_annotations">La copia incorporata contiene il testo della partitura, non le annotazioni. Conserva la partitura originale e il relativo file di annotazioni per modificarle.</string>
+    <string name="page_typesetting">Impaginazione</string>
+    <string name="page_number_position">Posizione del numero di pagina</string>
+    <string name="page_numbers_off">Disattivato</string>
+    <string name="page_numbers_top_right">In alto a destra</string>
+    <string name="page_numbers_top_center">In alto al centro</string>
+    <string name="page_numbers_bottom_center">In basso al centro</string>
+    <string name="page_numbers_bottom_right">In basso a destra</string>
+    <string name="page_number_first">Numera la prima pagina</string>
+    <string name="page_number_start">Numero della prima pagina</string>
+    <string name="page_running_header">Intestazione corrente</string>
+    <string name="page_running_footer">Piè di pagina</string>
+    <string name="page_templates_hint">Usa {title}, {composer}, {page} e {pages}. L’intestazione inizia dalla seconda pagina.</string>
+    <string name="abbreviate_instruments">Abbrevia i nomi degli strumenti dopo la prima pagina</string>
+    <string name="printed_score_size">Dimensione della partitura stampata</string>
+    <string name="printed_score_size_hint">Percentuale della dimensione automatica del pentagramma sulle pagine stampate e nel PDF. Una musica più grande può richiedere più pagine; i sistemi molto alti vengono ridotti per entrare.</string>
 </resources>

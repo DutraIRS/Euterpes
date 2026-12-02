@@ -75,7 +75,7 @@ Dans l'onglet **Écrire**, choisissez **Main levée** dans **Annotations** puis 
 dessiner, ou choisissez **Bloc de texte** puis cliquez pour saisir plusieurs lignes. Les blocs de
 texte reviennent à la ligne au bord droit de la page. **Bloc LaTeX** accepte un fragment de texte
 LaTeX, y compris une formule comme `$x^2$` ; sa création ou sa modification exige que `pdflatex`
-soit installé localement. Sélectionnez **Déplacer annot.** pour faire glisser une marque,
+soit installé localement. Euterpes utilise le programme LaTeX indiqué dans Options (Général ▸ LaTeX), sinon `pdflatex` ou `xelatex` s'ils sont installés ; à défaut, Euterpes sous Windows propose de télécharger un petit programme (Tectonic), seulement si vous acceptez, qui va chercher sur internet, la première fois, les paquets TeX dont un bloc a besoin. Sélectionnez **Déplacer annot.** pour faire glisser une marque,
 double-cliquez sur un bloc de texte ou LaTeX pour le modifier, ou sélectionnez-le puis appuyez sur
 Suppr pour le retirer. Cliquez avec le bouton droit ou appuyez sur Échap pour arrêter l'outil.
 

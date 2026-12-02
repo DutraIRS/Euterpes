@@ -62,7 +62,7 @@ e a página mostra a alteração pouco depois. Uma biblioteca de versão anterio
 sob a pasta de um período, é reorganizada por período e autor na próxima abertura; peças colocadas
 em outros lugares permanecem ali.
 
-**Abrir para praticar** abre a peça na página Escrever como uma partitura **nova, não salva**. Um
+**Abrir esta peça** abre a peça na página Escrever como uma partitura **nova, não salva**. Um
 duplo clique na peça da árvore a abre imediatamente, sem passar pelo botão. A biblioteca nunca é
 alterada pelo que você faz nessa cópia. Salve para manter suas edições (**Ctrl+S**).
 

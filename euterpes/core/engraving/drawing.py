@@ -7,10 +7,11 @@ and says in which order the marks, spans, stems and beams are drawn around them.
 
 from __future__ import annotations
 
+import heapq
 from bisect import bisect_left, bisect_right
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from fractions import Fraction
-from itertools import pairwise, zip_longest
+from itertools import groupby, pairwise, zip_longest
 
 from euterpes.core.engraving import metrics
 from euterpes.core.engraving.analysis import (
@@ -162,8 +163,6 @@ class SystemDrawer:
         self._extra = extra or {}
         """More room under a staff, by its number, found from the ink of a first drawing."""
         self._analysis = analysis
-        self._by_staff: dict[int, list[Placed]] | None = None
-        self._onsets: dict[int, list[Fraction]] = {}
         self._score = analysis.score
         self._plan = plan
         self._first = first
@@ -189,7 +188,8 @@ class SystemDrawer:
         """Which event draws each head that voices share: one with an accidental, if any."""
         owners: dict[_HeadKey, int] = {}
         marked: set[_HeadKey] = set()
-        for item in self._analysis.placed:
+        # Only this line's events are drawn, and a head is shared only at one onset.
+        for item in (each for staff in self._shown for each in self._events_between(staff.number)):
             if item.event.kind is not EventKind.NOTE or item.event.grace:
                 continue
             for index in range(len(item.event.notes)):
@@ -211,15 +211,11 @@ class SystemDrawer:
         Verses of lyrics need more, and so do two staves whose notes reach into each other,
         or leave a dynamic or words no room between them.
         """
-        verses: dict[int, int] = {}
-        for item in self._analysis.placed:
-            for syllable in item.event.lyrics:
-                number = item.staff.number
-                verses[number] = max(verses.get(number, 0), syllable.verse + 1)
+        verses = self._analysis.verses()
         pedalled = {
-            item.staff.number
-            for item in self._analysis.placed
-            if item.event.pedal and self._start <= item.event.onset < self._end
+            staff.number
+            for staff in self._score.staves
+            if any(item.event.pedal for item in self._events_between(staff.number))
         }
         tops: dict[int, float] = {}
         y = 0.0
@@ -268,18 +264,8 @@ class SystemDrawer:
         return room
 
     def _events_between(self, staff: int) -> list[Placed]:
-        """The events of a staff that start in this line, found by bisecting a sorted list."""
-        if self._by_staff is None:
-            grouped: dict[int, list[Placed]] = {}
-            for item in sorted(self._analysis.placed, key=lambda each: each.event.onset):
-                grouped.setdefault(item.staff.number, []).append(item)
-            self._by_staff = grouped
-            self._onsets = {
-                number: [item.event.onset for item in items] for number, items in grouped.items()
-            }
-        items = self._by_staff.get(staff, [])
-        onsets = self._onsets[staff] if items else []
-        return items[bisect_left(onsets, self._start) : bisect_left(onsets, self._end)]
+        """The events of a staff that start in this line."""
+        return self._analysis.events_between(staff, self._start, self._end)
 
     def _reach(self, item: Placed) -> tuple[float, float]:
         """How high and how low a note reaches with its stem, from its staff's top line."""
@@ -302,9 +288,9 @@ class SystemDrawer:
         if not hide or len(staves) < 2:
             return staves
         sounding = {
-            item.staff.number
-            for item in self._analysis.placed
-            if item.event.kind is EventKind.NOTE and self._start <= item.event.onset < self._end
+            staff.number
+            for staff in staves
+            if any(item.event.kind is EventKind.NOTE for item in self._events_between(staff.number))
         }
         shown = [
             staff
@@ -365,14 +351,47 @@ class SystemDrawer:
         needed: dict[int, float] = {}
         shown = [staff.number for staff in self._shown]
         for upper, lower in pairwise(shown):
-            worst = 0.0
-            for left, right, _top, bottom in boxes.get(upper, ()):
-                for left2, right2, top2, _bottom2 in boxes.get(lower, ()):
-                    if right2 > left and left2 < right:
-                        worst = max(worst, bottom - top2 + _CROWDED_AIR)
+            worst = self._crowding_between(boxes.get(upper, ()), boxes.get(lower, ()))
             if worst > 0:
                 needed[upper] = min(worst, _MOST_CROWDING)
         return needed
+
+    @staticmethod
+    def _crowding_between(
+        upper: Iterable[tuple[float, float, float, float]],
+        lower: Iterable[tuple[float, float, float, float]],
+    ) -> float:
+        """The greatest overlap while sweeping two staff's boxes from left to right."""
+        starts = sorted(
+            [(left, 0, right, bottom) for left, right, _top, bottom in upper]
+            + [(left, 1, right, top) for left, right, top, _bottom in lower]
+        )
+        high: list[tuple[float, float]] = []
+        low: list[tuple[float, float]] = []
+        worst = 0.0
+        for x, side in groupby(starts, key=lambda item: item[0]):
+            while high and high[0][1] <= x:
+                heapq.heappop(high)
+            while low and low[0][1] <= x:
+                heapq.heappop(low)
+            batch = list(side)
+            # Zero-width ink overlaps only boxes that strictly span its position.
+            for _at, which, right, reach in batch:
+                if right != x:
+                    continue
+                other = low if which == 0 else high
+                if other:
+                    gap = reach - other[0][0] if which == 0 else -other[0][0] - reach
+                    worst = max(worst, gap + _CROWDED_AIR)
+            for _at, which, right, reach in batch:
+                if right == x:
+                    continue
+                heapq.heappush(
+                    high if which == 0 else low, (-reach if which == 0 else reach, right)
+                )
+            if high and low:
+                worst = max(worst, -high[0][0] - low[0][0] + _CROWDED_AIR)
+        return worst
 
     def _add(self, item: Primitive) -> None:
         self._canvas.add(item)
@@ -519,6 +538,8 @@ class SystemDrawer:
 
     def _event(self, item: Placed) -> None:
         event = item.event
+        if event.hidden:
+            return
         centre = self._plan.centres.get(event.onset)
         if centre is None:
             return
@@ -825,15 +846,7 @@ class SystemDrawer:
         """
         event = item.event
         end = event.onset + event.length
-        sounding = [
-            other.event
-            for other in self._canvas.placed_on(item.staff.number)
-            if other.voice is not item.voice
-            and other.event.kind is EventKind.NOTE
-            and not other.event.grace
-            and other.event.onset < end
-            and other.event.onset + other.event.length > event.onset
-        ]
+        sounding = self._canvas.notes_during(item.staff.number, item.voice, event.onset, end)
         if not sounding:
             return shift
         heads = [place for other in sounding for place in positions(other, item.staff)]
@@ -896,7 +909,7 @@ def opening_signs(
 
 def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
     """The braces and brackets before a line, for the staves drawn in it (``tops`` by number)."""
-    items: list[Primitive] = []
+    groups: list[tuple[float, float, list[Primitive]]] = []
     for group in score.groups:
         members = [number for number in group.staves if number in tops]
         if not members or (group.kind is GroupKind.BRACE and len(members) < 2):
@@ -905,12 +918,40 @@ def group_signs(score: Score, tops: Mapping[int, float]) -> list[Primitive]:
         bottom = tops[members[-1]] + 4
         if group.kind is GroupKind.BRACE:
             scale = (bottom - top) / 4
-            width = metrics.box("brace").width * scale
-            items.append(Glyph(-0.35 - width, bottom, "brace", scale))
+            brace_box = metrics.box("brace")
+            x = -0.35 - brace_box.width * scale
+            signs: list[Primitive] = [Glyph(x, bottom, "brace", scale)]
         else:
-            items.append(Line(-0.7, top - 0.6, -0.7, bottom + 0.6, _THICK))
-            items.append(Glyph(-0.95, top - 0.6, "bracketTop"))
-            items.append(Glyph(-0.95, bottom + 0.6, "bracketBottom"))
+            signs = [
+                Line(-0.7, top - 0.6, -0.7, bottom + 0.6, _THICK),
+                Glyph(-0.95, top - 0.6, "bracketTop"),
+                Glyph(-0.95, bottom + 0.6, "bracketBottom"),
+            ]
+        groups.append((top, bottom, signs))
+
+    placed: list[tuple[float, float, float, float]] = []
+    items: list[Primitive] = []
+    for _top, _bottom, signs in sorted(groups, key=lambda group: group[1] - group[0], reverse=True):
+        boxes: list[tuple[float, float, float, float]] = []
+        for item in signs:
+            if isinstance(item, Glyph):
+                ink = ink_box(item)
+                if ink is not None:
+                    boxes.append(ink)
+            elif isinstance(item, Line):
+                boxes.append((item.x1 - item.width / 2, item.x1 + item.width / 2, item.y1, item.y2))
+        shift = min(
+            (
+                other_left - 0.5 - right
+                for _left, right, y1, y2 in boxes
+                for other_left, _other_right, a, b in placed
+                if y1 < b and a < y2
+            ),
+            default=0.0,
+        )
+        shift = min(shift, 0.0)
+        items.extend(item.moved(shift, 0.0) for item in signs)
+        placed.extend((left + shift, right + shift, y1, y2) for left, right, y1, y2 in boxes)
     return items
 
 

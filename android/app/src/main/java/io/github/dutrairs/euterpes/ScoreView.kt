@@ -405,6 +405,7 @@ fun ScoreView(
         Painter(ResourcesCompat.getFont(context, R.font.bravura) ?: Typeface.DEFAULT)
     }
     val annotationPainter = remember { AnnotationPainter() }
+    val dressPainter = remember { PageDressPainter() }
     var annotationPreview by remember { mutableStateOf<AnnotationMark?>(null) }
     val density = LocalDensity.current
     var box by remember { mutableStateOf<Pair<Offset, Offset>?>(null) }
@@ -418,6 +419,7 @@ fun ScoreView(
     }
     // The score has its own theme, light by default whatever the program's, as on the desktop.
     val options = state.options
+    val dress = sheets?.let(options::pageDress)
     val score = if (options.scoreTheme == "match") colours else paletteOf(options.scoreTheme, false)
     val inks = Inks(
         score.paper.toArgb(), score.ink.toArgb(), darker(score.paper).toArgb(),
@@ -524,7 +526,7 @@ fun ScoreView(
             if (sheets != null) {
                 val marked = overlay?.colours?.invoke()?.mapValues { it.value.toArgb() }
                     ?: state.chosen.associateWith { inks.chosen }
-                drawSheets(painter, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
+                drawSheets(painter, dressPainter, dress!!, view, sheets, inks, marked, overlay?.moved?.invoke().orEmpty())
                 drawIntoCanvas { canvas ->
                     val native = canvas.nativeCanvas
                     for (mark in sheets.annotations) {
@@ -847,6 +849,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.pinch(
 
 private fun DrawScope.drawSheets(
     painter: Painter,
+    dressPainter: PageDressPainter,
+    dress: PageDress,
     view: ScoreViewState,
     sheets: Sheets,
     inks: Inks,
@@ -882,8 +886,10 @@ private fun DrawScope.drawSheets(
             val seenRight = (size.width - left) / z + SEEN
             val seenTop = -top / z - SEEN
             val seenBottom = (size.height - top) / z + SEEN
-            for (item in items) {
-                if (!sheeted && !reaches(item, seenLeft, seenRight, seenTop, seenBottom)) continue
+            val drawn = if (sheeted) items else sheets.visible(
+                index, seenLeft, seenRight, seenTop, seenBottom, sheets.view == FOLLOW,
+            )
+            for (item in drawn) {
                 // The chosen notes, or the judged ones, in their colours.
                 val mine = (if (marked.isEmpty()) null else marked[eventOf(item)])
                     ?: aidOf(sheets, inks, item)
@@ -905,6 +911,7 @@ private fun DrawScope.drawSheets(
                 }
                 if (mine != null) painter.ink(inks.ink)
             }
+            if (sheeted) dressPainter.draw(native, sheets, dress, index, left, top, z, inks.ink)
             native.restore()
         }
     }
@@ -912,40 +919,6 @@ private fun DrawScope.drawSheets(
 
 /** How far past the view's edge, in staff spaces, an item may begin and still be drawn. */
 private const val SEEN = 6f
-
-/** Whether an item may show in the part of the sheet seen, in staff spaces. */
-private fun reaches(item: Primitive, left: Float, right: Float, top: Float, bottom: Float): Boolean {
-    val (x1, x2, y1, y2) = when (item) {
-        is GlyphItem -> floatArrayOf(item.x - 1f, item.x + 8f, item.y - 8f, item.y + 8f)
-        is LineItem -> floatArrayOf(
-            min(item.x1, item.x2), max(item.x1, item.x2), min(item.y1, item.y2), max(item.y1, item.y2),
-        )
-        is PolygonItem -> extent(item.points)
-        is CurveItem -> extent(item.points)
-        is TextItem -> {
-            val long = item.text.length * item.size
-            floatArrayOf(item.x - long, item.x + long, item.y - item.size, item.y + item.size)
-        }
-        is PictureItem -> floatArrayOf(item.x - 2 * item.height, item.x + 2 * item.height, item.y, item.y + item.height)
-    }
-    return x2 >= left && x1 <= right && y2 >= top && y1 <= bottom
-}
-
-private operator fun FloatArray.component4() = this[3]
-
-private fun extent(points: FloatArray): FloatArray {
-    var x1 = Float.MAX_VALUE
-    var x2 = -Float.MAX_VALUE
-    var y1 = Float.MAX_VALUE
-    var y2 = -Float.MAX_VALUE
-    var i = 0
-    while (i + 1 < points.size) {
-        x1 = min(x1, points[i]); x2 = max(x2, points[i])
-        y1 = min(y1, points[i + 1]); y2 = max(y2, points[i + 1])
-        i += 2
-    }
-    return floatArrayOf(x1, x2, y1, y2)
-}
 
 /**
  * Follow: the clefs, keys and time held still at the left over the bars that slide under them,

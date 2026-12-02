@@ -11,6 +11,11 @@ Set-Location $root
 $venvPython = Join-Path $root ".venv\Scripts\python.exe"
 if (-not (Test-Path $venvPython)) { $venvPython = "python" }
 
+# The list of interface messages is generated from the code; bring it up to date before the tests
+# compare it (the translations themselves are still written by hand: `tools\i18n.py check`).
+& $venvPython tools\i18n.py extract
+if ($LASTEXITCODE -ne 0) { throw "could not update the message list" }
+
 # Run the test suite first: a broken build is worse than no build.
 & $venvPython -m pytest -q
 if ($LASTEXITCODE -ne 0) { throw "tests failed; aborting build" }

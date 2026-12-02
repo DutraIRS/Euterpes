@@ -68,3 +68,19 @@ def test_options_chooses_the_names_and_labels_follow_at_once(qt):
     assert heard == ["solfege"]
     assert [label.text() for label in labels] == ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"]
     assert settings.get(settings.NOTE_NAMES) == "solfege"
+
+
+def test_the_key_group_of_the_ribbon_names_its_tonics_in_solfege(qt):
+    from euterpes.core.symbols import GROUPS
+    from euterpes.ui.palette import symbol_glyph, symbol_tip
+
+    keys = next(s for g in GROUPS for s in g.symbols if s.command == r"key g \major")
+    assert symbol_glyph(keys) == "G"
+    _solfege()
+    assert symbol_glyph(keys) == "Sol"
+    assert symbol_tip(keys).startswith("Sol major or Mi minor")
+    flat = next(s for g in GROUPS for s in g.symbols if s.command == r"key bes \major")
+    assert symbol_glyph(flat) == "Si♭"
+    assert symbol_tip(flat).startswith("Si♭ major or Sol minor")
+    other = next(s for g in GROUPS for s in g.symbols if s.command == "key other")
+    assert symbol_glyph(other) == "…"

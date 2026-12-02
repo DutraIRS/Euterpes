@@ -18,6 +18,9 @@
 
 - **Partiturdesign**: Papier- und Tintenfarbe unabhängig vom Programm.
 - **Papier**, quer oder nicht, oder **benutzerdefinierte** Größe; **Seitenränder**; Abstände **zwischen Zeilen**, **Notensystemen**, **Titel und Untertitel** sowie **über dem Komponisten**. Seitenansicht und PDF folgen diesen Werten.
+- **Druckgröße der Partitur** ändert die tatsächliche Größe der Musik auf Papier und im PDF, unabhängig vom Bildschirmzoom. 100 % ist die automatische Größe; ein größerer Prozentsatz kann mehr Seiten brauchen. Ein System, das zu hoch für das gewählte Blatt ist, wird passend verkleinert.
+- **Seitenzahlen, Kopf- und Fußzeile**: wo die Seitenzahl steht (oben rechts, oben oder unten in der Mitte, unten rechts oder keine), die Nummer der ersten Seite und ob diese eine trägt, eine **Kopfzeile** für die Seiten nach der ersten und eine **Fußzeile** für jede Seite. In Kopf- und Fußzeile stehen `{title}`, `{composer}` und `{page}` für Titel, Komponist und Seitenzahl.
+- **Instrumentnamen nach der ersten Seite abkürzen**, anfangs aus: nutzt auf späteren Seiten den in Anführungszeichen gesetzten `shortInstrumentName` aus dem `\with`-Block eines Systems oder ein `\set Staff.shortInstrumentName` am Anfang, in der Seitenansicht und im PDF. Jedes System der ersten Seite behält den vollen `instrumentName`; ein Notensystem ohne Kurznamen behält seinen vollen Namen.
 - Anzeige als langer Durchlauf, einzelne Seiten oder eine Zeile, die am Cursor vorbeizieht.
 - **Noten nach Zeit verteilen**, sodass der Cursor gleichmäßig läuft.
 - **Noten zum Lesen einfärben**: *Kreuze und Bs* färbt jede veränderte Note einschließlich Kopf, Vorzeichen, Hals, Fähnchen, Punkt und Balkenabschnitt; *Noten nach Namen färben* gibt jedem C, D usw. eine eigene Farbe. Im Akkord bleibt die Farbe am einzelnen Kopf, sofern nicht alle Köpfe dieselbe Farbe haben. Jede Farbe lässt sich ändern.

@@ -10,6 +10,7 @@ each note remembers where it was written (:class:`Span`), so an edit can go back
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -203,7 +204,7 @@ class TextMark:
 
 @dataclass(frozen=True, slots=True)
 class Event:
-    """Something that happens in a voice at one moment: a note, a chord or a rest.
+    r"""Something that happens in a voice at one moment: a note, a chord or a rest.
 
     Attributes:
         id: Unique within its score. It is stable for one reading of the text, not across edits.
@@ -225,6 +226,7 @@ class Event:
         articulations: Names such as ``"staccato"``, ``"accent"`` and ``"fermata"``.
         dynamic: A dynamic that starts here, such as ``"p"`` or ``"mf"``. Empty if none.
         span: Where the whole event is written, duration included.
+        hidden: Whether ``\hideNotes`` makes the event invisible without silencing it.
     """
 
     id: int
@@ -274,6 +276,7 @@ class Event:
     stem: int = 0
     r"""The stem direction the text asks for: 1 for ``\stemUp``, -1 for ``\stemDown``, 0 to
     let the voice and the pitch decide."""
+    hidden: bool = False
 
     def __post_init__(self) -> None:
         if (self.kind is EventKind.NOTE) != bool(self.notes):
@@ -434,6 +437,8 @@ class Staff:
     program: int | None = None
     """The General MIDI sound the source asks for (``midiInstrument``), numbered from 0; None
     when it asks for none, and the chosen sound plays."""
+    short_instrument: str = ""
+    """The source's abbreviated instrument name (``shortInstrumentName``), or empty."""
 
     def __post_init__(self) -> None:
         if not self.clefs or self.clefs[0].position != 0:
@@ -604,6 +609,10 @@ class Score:
 
     def bar_at(self, position: Fraction) -> Bar | None:
         """The bar that contains a written position, or None outside the piece."""
+        # The bars are in order and touch: the one that starts last at or before the position.
+        index = bisect_right(self.bars, position, key=lambda bar: bar.start) - 1
+        if index >= 0 and position < self.bars[index].end:
+            return self.bars[index]
         return next((bar for bar in self.bars if bar.start <= position < bar.end), None)
 
 
@@ -611,9 +620,7 @@ def change_at[T: (ClefChange, KeyChange, TimeChange)](
     changes: Sequence[T], position: Fraction
 ) -> T:
     """The last change at or before ``position``. ``changes`` is sorted and starts at 0."""
-    current = changes[0]
-    for change in changes:
-        if change.position > position:
-            break
-        current = change
-    return current
+    if len(changes) == 1:  # most staves keep one clef and one key all through
+        return changes[0]
+    index = bisect_right(changes, position, key=lambda change: change.position) - 1
+    return changes[max(index, 0)]
