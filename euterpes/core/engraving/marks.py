@@ -135,6 +135,12 @@ DYNAMICS = {
 TEXT_GAP = 0.8
 """The room between words and a dynamic set on their line, in staff spaces."""
 
+STACK_STEP = 1.5
+"""How far apart the signs of a stack (a turn with its accidentals) stand, in staff spaces."""
+
+STACK_SMALL = 0.7
+"""The scale of an accidental stacked with a turn."""
+
 
 def dynamic_glyphs(name: str) -> tuple[str, ...]:
     """The SMuFL glyphs that make one written dynamic."""
@@ -429,7 +435,9 @@ class MarkDrawer:
             )
             left = centre - 0.6
             sign = dynamic_width(mark.dynamic) + TEXT_GAP if mark.dynamic else 0.0
-            right = left + text_width(mark.text) + sign
+            stack = () if mark.below else mark.glyphs
+            rise = STACK_STEP * len(stack)  # the signs stand under the words, nearest the notes
+            right = left + max(text_width(mark.text) + sign, 1.6 if stack else 0.0)
             line = self._canvas.free_line((staff, mark.below), left, right)
             y = low + line * TEXT_LINE if mark.below else high - 0.3 - line * TEXT_LINE
             if mark.boxed and not mark.below:
@@ -439,9 +447,19 @@ class MarkDrawer:
                 lower = self._clear_of_ink(left, right, letters, y)
                 y = lower if lower - y <= TEXT_DROP else y  # but not far from its note
             else:
-                y = self._canvas.clear_upwards(left, right, TEXT_CAP, 0.1, y)
+                height = TEXT_CAP + rise if mark.text else rise + 0.4
+                y = self._canvas.clear_upwards(left, right, height, 0.1, y)
+            for place, name in enumerate(stack):
+                small = STACK_SMALL if "ornamentTurn" in stack and name != "ornamentTurn" else 1.0
+                x = centre - 0.5 * metrics.advance(name) * small
+                lift = STACK_STEP * (len(stack) - 1 - place)
+                self._canvas.add(Glyph(x, y - lift, name, small, event.id))
+            y -= rise
             words_at = left + (sign if mark.dynamic_first else 0.0)
-            self._canvas.add(Text(words_at, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id))
+            if mark.text:
+                self._canvas.add(
+                    Text(words_at, y, mark.text, TEXT_SIZE, Anchor.LEFT, style, event.id)
+                )
             if mark.dynamic:
                 x = left if mark.dynamic_first else left + text_width(mark.text) + TEXT_GAP
                 for glyph in dynamic_glyphs(mark.dynamic):

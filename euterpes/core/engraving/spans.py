@@ -32,6 +32,28 @@ SLIDE_LINE = 0.16
 """The thickness of a glissando's line."""
 
 
+def _one_sign_per_staff(runs: list[list[Placed]]) -> list[list[Placed]]:
+    """Octave-sign runs with those of one staff and shift that overlap made into one.
+
+    An octave sign belongs to its staff, so every voice in it carries it; one bracket is drawn, as
+    LilyPond does, and not one for each voice.
+    """
+    merged: list[list[Placed]] = []
+    for run in sorted(runs, key=lambda r: (r[0].staff.number, r[0].event.ottava, r[0].event.onset)):
+        last = merged[-1] if merged else None
+        if (
+            last is not None
+            and last[0].staff.number == run[0].staff.number
+            and last[0].event.ottava == run[0].event.ottava
+            and run[0].event.onset <= max(member.event.onset for member in last)
+        ):
+            last.extend(run)
+            last.sort(key=lambda member: member.event.onset)
+        else:
+            merged.append(run)
+    return merged
+
+
 class SpanDrawer:
     """Draws the spans of one line of music, after its notes and their marks."""
 
@@ -126,7 +148,7 @@ class SpanDrawer:
                     run = open_runs[key] = []
                     runs.append(run)
                 run.append(item)
-        for run in runs:
+        for run in _one_sign_per_staff(runs):
             self._ottava_sign(run)
 
     def _ottava_sign(self, run: list[Placed]) -> None:

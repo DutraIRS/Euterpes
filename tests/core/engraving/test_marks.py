@@ -5,6 +5,7 @@ import itertools
 import pytest
 
 from euterpes.core.engraving import Curve, Glyph, LayoutOptions, Line, layout_score
+from euterpes.core.engraving.primitives import Text
 from euterpes.core.engraving.notation import y_of
 from euterpes.core.lilypond import parse
 
@@ -467,3 +468,86 @@ def test_accidentals_of_two_voices_that_sound_together_do_not_overlap():
     signs = [g for g in items if isinstance(g, Glyph) and g.name.startswith("accidental")]
     first, second = sorted(signs, key=lambda g: g.x)
     assert second.x - first.x > 0.8
+
+
+def test_a_turn_with_accidentals_stacks_them_above_the_note_in_order():
+    text = (
+        r"{ c'4^\markup { \column { \finger 12121 \tiny \flat "
+        r"\musicglyph #"
+        '"scripts.turn"'
+        r" \tiny \natural } } d' e' f' }"
+    )
+    items = _items(text)
+    stack = [
+        i
+        for i in items
+        if isinstance(i, Glyph) and i.name in ("accidentalFlat", "ornamentTurn", "accidentalNatural")
+    ]
+    assert [i.name for i in sorted(stack, key=lambda g: g.y)] == [
+        "accidentalFlat",
+        "ornamentTurn",
+        "accidentalNatural",
+    ], "the flat above the turn, the natural below it, as the page sets them"
+    heads = [i for i in items if isinstance(i, Glyph) and "notehead" in i.name]
+    assert max(i.y for i in stack) < min(i.y for i in heads)  # all of it over the note
+
+
+def test_a_turn_set_as_a_sign_in_a_markup_is_the_turn_ornament():
+    plain = _glyphs(_items(r"{ c'4\turn d' e' f' }"))
+    marked = _glyphs(_items(r"{ c'4^\markup { \musicglyph #" '"scripts.turn"' r" } d' e' f' }"))
+    assert "ornamentTurn" in marked and marked.count("ornamentTurn") == plain.count("ornamentTurn")
+
+
+def _collisions(text):
+    from euterpes.core.engraving.canvas import ink_box
+    from euterpes.core.engraving.primitives import Text
+
+    layout = layout_score(parse(text).score, LayoutOptions(width=120.0, title=False))
+    found = 0
+    for system in layout.systems:
+        curves = [i for i in system.items if isinstance(i, Curve)]
+        for item in system.items:
+            if not isinstance(item, Text) or not item.text.strip():
+                continue
+            x1, x2, y1, y2 = ink_box(item)
+            for curve in curves:
+                for step in range(15):
+                    t = step / 14
+                    a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t**3
+                    x = (
+                        a * curve.start[0]
+                        + b * curve.control1[0]
+                        + c * curve.control2[0]
+                        + d * curve.end[0]
+                    )
+                    y = (
+                        a * curve.start[1]
+                        + b * curve.control1[1]
+                        + c * curve.control2[1]
+                        + d * curve.end[1]
+                    )
+                    if x1 < x < x2 and y1 < y < y2:
+                        found += 1
+                        break
+    return found
+
+
+def test_words_are_moved_out_of_the_way_of_a_slur_drawn_over_them():
+    text = r"{ \stemDown c''''4^\markup { dolce con molto espressivo }( d'''' e'''' f'''') }"
+    assert _collisions(text) == 0
+
+
+def test_an_octave_sign_over_two_voices_of_one_staff_is_drawn_once():
+    r"""\ottava belongs to the staff, so both voices carry it; LilyPond brackets it once (2026-12-01)."""
+    score = parse(
+        r"\new Staff << \new Voice { \voiceOne \ottava #1 c'''4 d''' e''' f''' \ottava #0 c'4 }"
+        r" \new Voice { \voiceTwo \ottava #1 e''4 d'' c'' b' \ottava #0 c'4 } >>"
+    ).score
+    layout = layout_score(score, LayoutOptions(width=90))
+    signs = [
+        item
+        for system in layout.systems
+        for item in system.items
+        if isinstance(item, Text) and item.text == "8va"
+    ]
+    assert len(signs) == 1

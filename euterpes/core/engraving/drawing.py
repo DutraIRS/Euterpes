@@ -25,7 +25,14 @@ from euterpes.core.engraving.analysis import (
     positions,
 )
 from euterpes.core.engraving.beams import BEAM_STEP, BEAM_THICKNESS, BeamDrawer
-from euterpes.core.engraving.canvas import STEM_THICKNESS, THIN_LINE, Canvas, Drawn, Head
+from euterpes.core.engraving.canvas import (
+    STEM_THICKNESS,
+    THIN_LINE,
+    Canvas,
+    Drawn,
+    Head,
+    ink_box,
+)
 from euterpes.core.engraving.marks import MarkDrawer
 from euterpes.core.engraving.metrics import Box
 from euterpes.core.engraving.notation import (
@@ -117,6 +124,8 @@ _NEAR = Fraction(1, 8)  # how long after a note another is close enough to meet 
 _STAFF_AIR = 1.0  # between the lowest ink of a staff and the highest of the next
 _DYNAMIC_ROOM = 6.0  # a dynamic's height, the marks on the notes and the air around it
 _MOST_ROOM = 14.0  # the staves are never pushed further apart than this for a dynamic
+_CROWDED_AIR = 0.4  # kept between two staves' ink where a first drawing had them touch
+_MOST_CROWDING = 8.0  # the most one staff is moved on for what it touches
 _STEM_ROOM = 3.0
 _STRETCH = 4.0
 """The width of the stretches heads are sorted into, wider than any head."""
@@ -142,7 +151,16 @@ def _covers(first: Box, second: Box) -> bool:
 class SystemDrawer:
     """Draws one line of music from its plan."""
 
-    def __init__(self, analysis: Analysis, plan: Plan, options: LayoutOptions, first: bool) -> None:
+    def __init__(
+        self,
+        analysis: Analysis,
+        plan: Plan,
+        options: LayoutOptions,
+        first: bool,
+        extra: dict[int, float] | None = None,
+    ) -> None:
+        self._extra = extra or {}
+        """More room under a staff, by its number, found from the ink of a first drawing."""
         self._analysis = analysis
         self._by_staff: dict[int, list[Placed]] | None = None
         self._onsets: dict[int, list[Fraction]] = {}
@@ -213,7 +231,7 @@ class SystemDrawer:
                 under += PEDAL_ROOM
             if following is not None:
                 under = max(under, self._room_between(staff, following))
-            y += max(stride, under)
+            y += max(stride, under) + self._extra.get(staff.number, 0.0)
         return tops
 
     def _room_between(self, upper: Staff, lower: Staff) -> float:
@@ -329,6 +347,32 @@ class SystemDrawer:
             for column in self._analysis.columns[bar.index]
         ] + [(self._end, self._plan.final_x)]
         return self._drawn
+
+    def crowding(self) -> dict[int, float]:
+        """How far each staff must move from the one below it, from what was drawn.
+
+        The ink of a staff (its notes, marks, words, dynamics) is compared with the ink of the
+        staff under it: where they meet, the lower staff needs that much room more. Only what the
+        height estimate missed shows here, so a line that was spaced well asks for nothing.
+        """
+        owner = {item.event.id: item.staff.number for item in self._canvas.placed()}
+        boxes: dict[int, list[tuple[float, float, float, float]]] = {}
+        for item in self._drawn.items:
+            event_id = getattr(item, "event_id", None)
+            box = ink_box(item)
+            if box is not None and event_id in owner:
+                boxes.setdefault(owner[event_id], []).append(box)
+        needed: dict[int, float] = {}
+        shown = [staff.number for staff in self._shown]
+        for upper, lower in zip(shown, shown[1:], strict=False):
+            worst = 0.0
+            for left, right, _top, bottom in boxes.get(upper, ()):
+                for left2, right2, top2, _bottom2 in boxes.get(lower, ()):
+                    if right2 > left and left2 < right:
+                        worst = max(worst, bottom - top2 + _CROWDED_AIR)
+            if worst > 0:
+                needed[upper] = min(worst, _MOST_CROWDING)
+        return needed
 
     def _add(self, item: Primitive) -> None:
         self._canvas.add(item)
