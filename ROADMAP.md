@@ -125,13 +125,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   and bisected lookups made layout and the follow view several times faster. The review found that
   opening new text on mobile could leave a previous library piece's Save target and engraved layout
   alive. Working changes clear both for new scores, keep the Save target for edits of an owned
-  piece, and put mobile session data under one owner. The module-boundary refactor and indexed
-  editing of large scores are in progress. Left: a durable review write-up and verification of
-  the remaining fixes.
+  piece, and put mobile session data under one owner. The module-boundary refactor is in progress.
+  Left: a durable review write-up and verification of the remaining fixes.
 - [ ] **Mobile module boundaries.** Split the Qt-free JSON facade by domain and review
   `note_edits.py` and `score_view.py` for cohesive extractions.
-- [ ] **Faster large-score edits.** Reuse document-level event and start-position indexes, and
-  measure the improvement on a large score.
+- [x] **Faster large-score edits.** Reuse document-level event and start-position indexes. One
+  Beethoven concerto pitch edit took 1.30 s rather than 1.37 s on the desktop (median of three);
+  this includes parsing and repair but not drawing.
 
 - [x] **Two-page and horizontal page views.** Under *Page x of y* in the View tab's Pages group,
   options to show two pages side by side (a book's spread) and to turn the pages sideways, to
