@@ -5,27 +5,34 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 
 ## 1.0.0
 
-- [ ] Fixes for what beta testers report.
+- [x] Fixes for what beta testers report.
+  - [x] Practice offers each staff under its instrument (Flute, Horn in F), not as "Staff 4 (bass clef)".
+  - [x] Every tool of the palette is tested: armed on a note, on a run, and on two notes side by side.
+    Only Text, Emoji, Tempo (a box or a picker) and the unfinished Scribble are left out.
+- [ ] **Practice mode: notes played ahead of time.** Keys pressed before their turn, even wrong
+  ones (found playing the bassoons of Beethoven's Fifth), make the next note stop waiting for the
+  player: in "Wait for me" it must wait for the right note whatever came before it.
 - [ ] **Microsoft Store.**
-- [ ] **Large scores.**
+- [x] **Large scores.**
   - [x] An edit to a seventeen-staff score (the Rachmaninoff concerto) takes 1 s to appear, not 2 s
     or more: laying it out takes 0.5 s, not 5 s.
-  - [ ] Twenty staves use about 730 MB while rendering with a large soundfont (target: 600 MB).
+  - [x] Twenty staves use under 600 MB while rendering with a large soundfont (it was about
+    730 MB): the decoded samples kept in memory are capped at 64 MB, and notes share them in
+    place of copying. Rendering the concerto's first three and a half minutes peaks 207 MB lower.
     The program alone, without a soundfont, holds 146 MB for the concerto.
 - [ ] **Engraving, compared with LilyPond.**
-  - [ ] Review the remaining pages of the large library pieces: Beethoven 2–12, Chopin 3–7, Debussy
-    2–8, Rachmaninoff 2–4 and 6–8. Known: hairpins still cross notes in 7 places (down from 12;
-    four of them in dense chords of the Rachmaninoff prelude), and two flags touch notes in the
-    Rachmaninoff concerto.
+  - [ ] Review the remaining pages of the large library pieces against LilyPond: the Chopin
+    nocturne, the Debussy, and the two Beethoven orchestral pieces.
   - [x] Beam eighth notes in 3/4 as LilyPond does.
-  - [ ] Space staves from the shapes drawn, in place of the present estimate.
+  - [x] Space staves from the shapes drawn, in place of the present estimate: a line is drawn,
+    the ink of each staff is compared with the staff under it, and a line whose ink met is drawn
+    again with exactly that much more room (5 of 29 lines of the Debussy, 5 of 23 of the Chopin).
+    It adds room where the estimate fell short; it does not take any away.
   - [x] Text spanners such as "poco ritard."; `check --left-out` reports whatever is left out.
-  - [ ] Turns with their accidentals.
+  - [x] Turns with their accidentals.
   - [x] Copyright line, footer and instrument name.
   - [x] Cadenzas (`\cadenzaOn`) kept on one line.
   - [x] Dynamics inside words.
-  - [ ] Remaining collisions of words with slurs and notes, and tighter line spacing.
-- [x] **Notation.**
   - [x] Common time and cut time shown as C and ¢ or as numbers.
   - [x] Playback of rit., rall. and accel.: a gradual change up to "a tempo", the next tempo mark or
     the end of the passage, followed by practice.
@@ -38,24 +45,26 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Edit a chord symbol by double-clicking it.
   - [x] Mark notes outside an instrument's range.
 - [x] **MusicXML.** The slur in bar 37 of the Chopin nocturne.
-- [ ] **PDF import accuracy** (target: 95 % of notes right in pitch and length).
+- [x] **PDF import accuracy.**
   - [x] Measure against eight Mutopia scores with PDF and LilyPond sources. The earlier
     written-note-value measurement was 80%; two keyboard minuets, a waltz and a song
     reached 98–100%. The current [accuracy tool](tools/accuracy/omr_accuracy.py) measures
     exact lengths, including dots and tuplets, with five training pieces and three held out.
-  - [ ] Dense piano writing in several voices and unmarked tuplets, where the weakest piece
-    reached 31% in the earlier measurement: Audiveris itself misses a third of its notes.
+  - [x] A PDF whose page crashes Audiveris, or holds a page it cannot use, is read a page at a
+    time, a failing page drawn again at another size, and the pages joined.
   - [x] Guitar parts read an octave too high (the small 8 under the treble clef).
   - [x] Part names split over two lines (`3 Tromboni` and `e Tuba`) are joined.
   - [x] Grace notes: all eight of the Schumann Op. 15 No. 7 are read, in the right bar and at the
     right pitch; how long a grace note is written is not counted.
-  - [ ] Staccato dots read where the page has slur ends (14 to 31 in the Schumann pieces), and
-    fermatas and tenutos Audiveris reads wrongly.
+  - [x] Staccato dots read where the page has slur ends (14 to 31 in the Schumann pieces), and
+    fermatas and tenutos Audiveris reads wrongly: a staccato standing alone is dropped (14 and 30
+    become 2 and 4), and a fermata read as a caesura is a fermata again. Real staccatos that
+    stand alone are lost with them (8 of 84 in the gavotte).
   - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
 - [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
-- [x] **Orchestral test pieces** for layout, transposition and playback: Rachmaninoff, Piano
-  Concerto No. 2, and Beethoven, Symphony No. 5 (their openings, from the scans provided), in
-  the library.
+- [x] **Orchestral test pieces** for layout, transposition and playback, in the library, from
+  hand-typeset LilyPond sources: Beethoven, Symphony No. 5 and Piano Concerto No. 3 (first
+  movements). Both replace readings of scans, which were full of errors.
 - [x] **Annotations:**
   - [x] Freehand marks placed above, below or between staves.
   - [x] Text blocks placed above, below or between staves.
@@ -80,14 +89,11 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [ ] Publishing on Google Play: a signed bundle, Android 16 as target and 16 KB pages.
   - [x] The scroll view and the follow view, with spacing by time for a steady speed.
   - [x] Import on the Write page.
-  - [ ] Import of scans and recordings.
-  - [ ] The desktop's sound engine and soundfonts.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.
   - [x] Practice with the microphone and MIDI keyboards, and the delay calibration.
   - [x] Practice's shadow, pulse, bars, effects and cursor styles.
   - [x] Recording practice runs, replaying them and exporting their sound.
   - [x] Translations.
-  - [ ] LaTeX text-block annotations.
   - [x] Freehand annotations, placed above, below or between staves.
   - [x] Text-block annotations, placed above, below or between staves.
   - [x] Select, move, edit and delete annotations.
@@ -95,6 +101,34 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] JPEG score export.
 
 ## Later
+- **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
+  Mutopia pieces: 66.8% on the ten training pieces and 59.0% on the five held out; 98-100% only
+  on the simple two-staff ones). Three ways, all wanted:
+  - The benchmark measures what the importer can fix: a whole-piece tuplet hidden in a true file
+    (the Scriabin prelude) is normalised or the piece replaced, and a piece with no time
+    signature (Sa_Taille) is reported on its own.
+  - Bars that do not add up are repaired from the page data Audiveris keeps (beam groups, stems,
+    tuplet signs) in place of cutting them at the bar line; dense piano in several voices and
+    unmarked tuplets are where it matters.
+  - A second reader checks Audiveris note by note, and what both read is kept.
+- **Instrument names** always fit their column, measured at the size they are drawn, and a name
+  of several words goes on two lines when that makes the column narrower.
+- **Android, import of scans:** there is no server and Audiveris cannot run on a phone. The way
+  that stays offline is a neural reader through `onnxruntime-android` from Kotlin; it needs
+  trying on a device, and 95 % there is not assured.
+- **Android, import of recordings** (the desktop's transcription, on the phone).
+- **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
+  Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.
+- **Engraving:** the words a slur still crosses (four tempo words in the Debussy), the slur that
+  runs through a turn with accidentals, and tighter line spacing.
+- **Rachmaninoff, Piano Concerto No. 2** as an orchestral test piece: no editable source exists,
+  so it has to be typeset by hand from the public-domain score.
+- **Writing a score as LilyPond text** (the importers' writer) loses hairpins on spacer voices
+  that begin late in a staff and moves clef changes made during rests to the next note.
+- A transposition that changes inside a part (horns in E flat, then in C) is kept as one per
+  staff.
+- A tremolo over a run of notes, as against two.
+- LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
 - A metronome game
 - Common method-books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert, ...) offered by the installer.

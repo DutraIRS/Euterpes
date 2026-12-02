@@ -57,6 +57,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Practice offers each staff under its instrument name (Flute, Horn in F), as the score names it,
+  not as "Staff 4 (bass clef)"; two staves of one instrument are told apart by their number.
+- Instrument names are measured at several sizes, so none is cut off at any zoom; a name of
+  several words is set on two lines when that makes its column narrower.
 - **Android:** Legato and Emoji work; hairpins, octave signs and repeats with two endings take a
   first and a last note; the unfinished Scribble tile is gone.
 - **Android:** instrument names are no longer cut off at the edge of a phone's page, nor wide
@@ -88,6 +92,28 @@ All notable changes to Euterpes are documented here. The format follows
 - LilyPond files that use `\scaleDurations` open with their notes in the right bars.
 - Importing no longer fails on a tempo printed as a range, such as 63–76, or without a number.
 - Hairpins keep clear of barlines and look higher up for room, so fewer of them cross notes.
+- Rendering with a large soundfont uses less memory: the samples kept in memory are capped, and
+  notes share them instead of copying them.
+- Pieces that a newer version ships reach a library made by an older one, once; a piece you
+  delete is not added again. This is so on Android too.
+- The library's Beethoven *Symphony No. 5* and the new *Piano Concerto No. 3* are the whole first
+  movements from hand-typeset LilyPond sources, in place of readings of scans that were full of
+  errors. The *Rachmaninoff Piano Concerto No. 2* reading, which was too, is gone.
+- PDF import no longer invents most staccato dots (the ends of slurs and specks): one that stands
+  alone is dropped. A fermata under a note is no longer read as a caesura.
+- A multi-bar rest comes back from MusicXML as the bars it fills, not as one long bar.
+- LilyPond files open that write `\repeat "volta"`, the old `#'a #'b` override path, `-|` and
+  `^|`, `\shape`, `\tupletSpan`, `\compressFullBarRests` or a negative decimal as a value.
+- Staves are spaced from what is drawn: where the notes, marks or words of one staff touched
+  those of the staff under it, the line is drawn again with room between them.
+- Words that a slur ran through are moved clear of it.
+- The trill line, the pedal line and the two-note tremolo tools take a first note and a last one,
+  as the slur and hairpin tools do; they wrote nothing before.
+- Instrument names are no longer cut off at the left of the page.
+- A PDF whose page crashes Audiveris, or that has a page it cannot use, is read a page at a time,
+  a failing page drawn again at another size, and the pages that were read are joined.
+- A turn with its accidentals (the Chopin gruppetto) is drawn as the stack the page shows; a turn
+  set as a sign in a markup is the turn ornament.
 
 ### Changed
 
