@@ -29,8 +29,8 @@ jobs:
     # The oldest Linux the packages must run on is the one they are built on (glibc 2.39).
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - name: System packages
@@ -61,7 +61,7 @@ jobs:
         run: |
           sudo apt-get install -y ./dist/Euterpes-Linux-amd64.deb
           xvfb-run -a euterpes --self-test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-packages
           path: |
@@ -78,8 +78,8 @@ jobs:
       image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
       options: --privileged
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: linux-packages
           path: dist
@@ -92,7 +92,7 @@ jobs:
           # --runtime-repo: installing the bundle fetches the runtime from Flathub.
           flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
             build/repo Euterpes-Linux-x86_64.flatpak io.github.dutrairs.euterpes
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak-bundle
           path: Euterpes-Linux-x86_64.flatpak
@@ -103,7 +103,7 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [flatpak]
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: flatpak-bundle
       - name: It installs and passes its self-test
@@ -136,8 +136,8 @@ jobs:
     runs-on: windows-latest
     needs: [linux, flatpak, flatpak-check]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install -r requirements.txt -r requirements-dev.txt
@@ -156,14 +156,14 @@ jobs:
         run: powershell -ExecutionPolicy Bypass -File packaging/build.ps1
       - name: Build the Microsoft Store package
         run: powershell -ExecutionPolicy Bypass -File packaging/make_msix.ps1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: microsoft-store-package
           path: dist/msix/*.msix
           if-no-files-found: error
           retention-days: 90
       - name: Get the Linux packages and the Flatpak bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: linux-downloads
           merge-multiple: true
@@ -180,7 +180,7 @@ jobs:
           $sums | Set-Content dist/SHA256SUMS.txt -Encoding ascii
       - name: Keep the downloads (dry run)
         if: github.event_name != 'push'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-downloads
           path: |
