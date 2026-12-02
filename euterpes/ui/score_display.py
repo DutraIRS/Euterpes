@@ -34,6 +34,7 @@ class ScoreDisplay(QObject):
         """Take what the view and the bar ask."""
         self._view.zoom_requested.connect(self.zoom)
         self._view.page_changed.connect(self.update_page_label)
+        self._view.physical_scale_changed.connect(self.refit)
         self._scroll.verticalScrollBar().valueChanged.connect(self.update_page_label)
         self._bar.constant_speed_toggled.connect(self.set_constant_speed)
 
@@ -87,7 +88,7 @@ class ScoreDisplay(QObject):
 
     def fit_sheet(self) -> None:
         """Zoom so the width of a sheet of the chosen paper fits the view."""
-        width, _height = self.paper_spaces()
+        width, _height = self._view.physical_sheet()
         bar = self._scroll.verticalScrollBar()
         # The sheets are taller than the view, so leave room for the scroll bar they bring.
         room = self._scroll.viewport().width() - (0 if bar.isVisible() else bar.sizeHint().width())
@@ -193,6 +194,8 @@ class ScoreDisplay(QObject):
             settings.get(settings.SCORE_LINE_SPACE),
             settings.get(settings.SCORE_STAFF_SPACE),
             title_gaps(),
+            settings.get(settings.SCORE_PAGE_SCALE),
+            settings.get(settings.SCORE_ABBREVIATE_INSTRUMENTS),
         )
 
     def set_constant_speed(self, enabled: bool) -> None:

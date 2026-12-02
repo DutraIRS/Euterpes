@@ -126,10 +126,7 @@
  "Augmented fourth": "Augmented quarto",
  "Auto-break lines to fit the panel": "Linee di interruzione automatica per adattarsi al pannello",
  "Automatic ({ms} ms)": "Automatico ({ms} ms)",
- "bar": [
-  "barra",
-  "barre"
- ],
+ "bar": ["barra", "barre"],
  "Bar actions": "Azioni barra",
  "Bar check failed: the bar is not full here": "Controllo bar non riuscito: la barra non è piena qui",
  "Bar of beats": "Barra di battiti",
@@ -1124,10 +1121,7 @@
  "wrong": "sbagliato",
  "Year": "Anno",
  "You can start the adventure any time from Help ▸ {title}.": "È possibile iniziare l'avventura in qualsiasi momento da Aiuto {title}.",
- "You learned {n} skill of {total}": [
-  "Hai imparato {n} abilità su {total}",
-  "Hai imparato {n} abilità su {total}"
- ],
+ "You learned {n} skill of {total}": ["Hai imparato {n} abilità su {total}", "Hai imparato {n} abilità su {total}"],
  "Your notes are drawn faintly at the pitch and moment you played": "Le tue note sono disegnate in modo debole al lancio e al momento in cui hai suonato",
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": "Il tuo punteggio è testo semplice e non è perso: salvalo per essere sicuro. Per aiutarti a risolvere questo problema, copia il report qui sotto e invialo su GitHub.",
  "Your soundfonts": "I tuoi soundfonts",
@@ -1137,10 +1131,7 @@
  "Zoom in": "Ingrandisci",
  "Zoom out": "Riduci ingrandimento",
  "Zoom the score in or out (Ctrl+plus / Ctrl+minus).": "Ingrandire o diminuire il punteggio (Ctrl+plus / Ctrl+minus).",
- "{bars} bar": [
-  "Barra {bars}",
-  "Barre {bars}"
- ],
+ "{bars} bar": ["Barra {bars}", "Barre {bars}"],
  "{cents} ¢ at {time}": "{cents} ¢ a {time}",
  "{count} notes fall outside {instrument}'s range. Click one to see it.": "Le note {count} non rientrano nella gamma {instrument}. Clicca su una per vederla.",
  "{count} notes selected": "Scegliere le note {count}",
@@ -1228,5 +1219,9 @@
  "Horizontal": "Orizzontale",
  "Show two pages side by side, as a book's spread": "Mostra due pagine affiancate, come un libro aperto",
  "Turn the pages sideways, to landscape": "Ruota le pagine in orizzontale",
- "Width ":"Spessore "
+ "Width ": "Spessore ",
+ "Abbreviate instrument names after the first page": "Abbrevia i nomi degli strumenti dopo la prima pagina",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "Percentuale della dimensione automatica del pentagramma sulle pagine stampate e nel PDF; una musica più grande può richiedere più pagine. I sistemi molto alti vengono ridotti per entrare.",
+ "Printed score size": "Dimensione della partitura stampata",
+ "Use the score's short instrument names on later pages when provided.": "Usa i nomi brevi degli strumenti della partitura nelle pagine successive, se presenti."
 }

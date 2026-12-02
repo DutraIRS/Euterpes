@@ -1219,5 +1219,9 @@
  "Horizontal": "Horizontal",
  "Show two pages side by side, as a book's spread": "Zwei Seiten nebeneinander zeigen, wie eine Buchdoppelseite",
  "Turn the pages sideways, to landscape": "Die Seiten ins Querformat drehen",
- "Width ":"Stärke "
+ "Width ": "Stärke ",
+ "Abbreviate instrument names after the first page": "Instrumentnamen nach der ersten Seite abkürzen",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "Prozentsatz der automatischen Notensystemgröße auf gedruckten Seiten und im PDF; größere Noten können mehr Seiten erfordern. Sehr hohe Systeme werden passend verkleinert.",
+ "Printed score size": "Druckgröße der Partitur",
+ "Use the score's short instrument names on later pages when provided.": "Auf späteren Seiten die kurzen Instrumentnamen der Partitur verwenden, sofern vorhanden."
 }

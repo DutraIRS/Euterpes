@@ -126,11 +126,7 @@
  "Augmented fourth": "Дополненный четвертый",
  "Auto-break lines to fit the panel": "Линии автоматического разрыва, чтобы соответствовать панели",
  "Automatic ({ms} ms)": "Автоматический ({ms} ms)",
- "bar": [
-  "такт",
-  "такта",
-  "тактов"
- ],
+ "bar": ["такт", "такта", "тактов"],
  "Bar actions": "Барные действия",
  "Bar check failed: the bar is not full here": "Проверка бара провалилась: такт здесь не полный",
  "Bar of beats": "такт битов",
@@ -1125,11 +1121,7 @@
  "wrong": "неправильно",
  "Year": "Год",
  "You can start the adventure any time from Help ▸ {title}.": "Вы можете начать приключение в любое время с Help 😉 {title}.",
- "You learned {n} skill of {total}": [
-  "Вы освоили {n} навык из {total}",
-  "Вы освоили {n} навыка из {total}",
-  "Вы освоили {n} навыков из {total}"
- ],
+ "You learned {n} skill of {total}": ["Вы освоили {n} навык из {total}", "Вы освоили {n} навыка из {total}", "Вы освоили {n} навыков из {total}"],
  "Your notes are drawn faintly at the pitch and moment you played": "Ваши ноты нарисованы слабо на поле и момент, когда вы играли",
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": "Ваш партитура является простым текстом и не теряется: сохраните его, чтобы быть в безопасности. Чтобы исправить это, скопируйте отчет ниже и отправьте его на GitHub.",
  "Your soundfonts": "Ваши звуковые шрифты",
@@ -1139,11 +1131,7 @@
  "Zoom in": "Заранее.",
  "Zoom out": "Умереть",
  "Zoom the score in or out (Ctrl+plus / Ctrl+minus).": "Увеличьте партитура в или вне (Ctrl + плюс / Ctrl + минус).",
- "{bars} bar": [
-  "{bars} такт",
-  "{bars} такта",
-  "{bars} тактов"
- ],
+ "{bars} bar": ["{bars} такт", "{bars} такта", "{bars} тактов"],
  "{cents} ¢ at {time}": "{cents} ¢ в {time}",
  "{count} notes fall outside {instrument}'s range. Click one to see it.": "Ноты {count} выходят за пределы диапазона {instrument}. Нажмите один, чтобы увидеть его.",
  "{count} notes selected": "ноты {count} выбранные",
@@ -1231,5 +1219,9 @@
  "Horizontal": "По горизонтали",
  "Show two pages side by side, as a book's spread": "Показывать две страницы рядом, как разворот книги",
  "Turn the pages sideways, to landscape": "Повернуть страницы в альбомную ориентацию",
- "Width ":"Толщина "
+ "Width ": "Толщина ",
+ "Abbreviate instrument names after the first page": "Сокращать названия инструментов после первой страницы",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "Процент от автоматического размера нотного стана на печатных страницах и в PDF; более крупные ноты могут занять больше страниц. Слишком высокие системы уменьшаются, чтобы поместиться.",
+ "Printed score size": "Размер печатной партитуры",
+ "Use the score's short instrument names on later pages when provided.": "Использовать короткие названия инструментов из партитуры на следующих страницах, если они есть."
 }

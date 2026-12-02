@@ -218,6 +218,8 @@ class ExportController(QObject):
             settings.get(settings.SCORE_LINE_SPACE),
             settings.get(settings.SCORE_STAFF_SPACE),
             title_gaps(),
+            page_scale=settings.get(settings.SCORE_PAGE_SCALE),
+            abbreviate_instrument_names=settings.get(settings.SCORE_ABBREVIATE_INSTRUMENTS),
         )
         margin = settings.get(settings.SCORE_MARGIN)
         export_pdf(

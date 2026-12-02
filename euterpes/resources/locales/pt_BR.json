@@ -126,10 +126,7 @@
  "Augmented fourth": "Quarta aumentada",
  "Auto-break lines to fit the panel": "Quebrar linhas automaticamente para caber no painel",
  "Automatic ({ms} ms)": "Automático ({ms} ms)",
- "bar": [
-  "compasso",
-  "compassos"
- ],
+ "bar": ["compasso", "compassos"],
  "Bar actions": "Ações de compasso",
  "Bar check failed: the bar is not full here": "A verificação de compasso falhou: o compasso não está completo aqui",
  "Bar of beats": "Barra de tempos",
@@ -1124,10 +1121,7 @@
  "wrong": "errada",
  "Year": "Ano",
  "You can start the adventure any time from Help ▸ {title}.": "Você pode começar a aventura quando quiser em Ajuda ▸ {title}.",
- "You learned {n} skill of {total}": [
-  "Você aprendeu {n} habilidade de {total}",
-  "Você aprendeu {n} habilidades de {total}"
- ],
+ "You learned {n} skill of {total}": ["Você aprendeu {n} habilidade de {total}", "Você aprendeu {n} habilidades de {total}"],
  "Your notes are drawn faintly at the pitch and moment you played": "Suas notas são desenhadas de leve na altura e no momento em que você tocou",
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": "Sua partitura é texto simples e não se perdeu: salve-a por segurança. Para ajudar a corrigir isto, copie o relatório abaixo e envie no GitHub.",
  "Your soundfonts": "Seus soundfonts",
@@ -1137,10 +1131,7 @@
  "Zoom in": "Aproximar",
  "Zoom out": "Afastar",
  "Zoom the score in or out (Ctrl+plus / Ctrl+minus).": "Aproxime ou afaste a partitura (Ctrl+mais / Ctrl+menos).",
- "{bars} bar": [
-  "{bars} compasso",
-  "{bars} compassos"
- ],
+ "{bars} bar": ["{bars} compasso", "{bars} compassos"],
  "{cents} ¢ at {time}": "{cents} ¢ às {time}",
  "{count} notes fall outside {instrument}'s range. Click one to see it.": "{count} notas ficam fora da extensão de {instrument}. Clique numa para vê-la.",
  "{count} notes selected": "{count} notas selecionadas",
@@ -1228,5 +1219,9 @@
  "Horizontal": "Horizontal",
  "Show two pages side by side, as a book's spread": "Mostrar duas páginas lado a lado, como um livro aberto",
  "Turn the pages sideways, to landscape": "Girar as páginas para a horizontal (paisagem)",
- "Width ":"Espessura "
+ "Width ": "Espessura ",
+ "Abbreviate instrument names after the first page": "Abreviar os nomes dos instrumentos depois da primeira página",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "Porcentagem do tamanho automático da pauta nas páginas impressas e no PDF; uma música maior pode precisar de mais páginas. Sistemas muito altos são reduzidos para caber.",
+ "Printed score size": "Tamanho da partitura impressa",
+ "Use the score's short instrument names on later pages when provided.": "Usar os nomes curtos dos instrumentos da partitura nas páginas seguintes, quando houver."
 }

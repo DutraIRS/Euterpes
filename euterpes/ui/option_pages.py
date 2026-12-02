@@ -373,6 +373,20 @@ _VIEW: tuple[Row, ...] = (
                 suffix=" mm",
                 then=_spaced,
             ),
+            Whole(
+                name="page_scale",
+                key=settings.SCORE_PAGE_SCALE,
+                label=N_("Printed score size"),
+                tip=N_(
+                    "Percentage of the automatic staff size on physical pages and PDF; "
+                    "larger music can require more pages. Very tall systems are reduced to fit."
+                ),
+                low=50,
+                high=200,
+                step=5,
+                suffix=" %",
+                then=_spaced,
+            ),
         ),
         form="paper_form",
         then=lambda dialog: dialog.show_custom_paper(),
@@ -380,6 +394,14 @@ _VIEW: tuple[Row, ...] = (
     Group(
         N_("Page numbers, header and footer"),
         (
+            Switch(
+                name="abbreviate_instruments",
+                key=settings.SCORE_ABBREVIATE_INSTRUMENTS,
+                label=N_("Abbreviate instrument names after the first page"),
+                tip=N_("Use the score's short instrument names on later pages when provided."),
+                in_form=True,
+                then=_spaced,
+            ),
             Choice(
                 name="page_numbers",
                 key=settings.PAGE_NUMBERS,

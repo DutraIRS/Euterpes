@@ -126,10 +126,7 @@
  "Augmented fourth": "Quarte augmentée",
  "Auto-break lines to fit the panel": "Passer automatiquement les lignes à la largeur du panneau",
  "Automatic ({ms} ms)": "Automatique ({ms} ms)",
- "bar": [
-  "mesure",
-  "mesures"
- ],
+ "bar": ["mesure", "mesures"],
  "Bar actions": "Actions sur la mesure",
  "Bar check failed: the bar is not full here": "Échec de la mesure : elle n'est pas complète ici",
  "Bar of beats": "Mesure de temps",
@@ -1124,10 +1121,7 @@
  "wrong": "incorrect",
  "Year": "Année",
  "You can start the adventure any time from Help ▸ {title}.": "Vous pouvez commencer l'aventure à tout moment depuis Aide ▸ {title}.",
- "You learned {n} skill of {total}": [
-  "Vous avez acquis {n} compétence sur {total}",
-  "Vous avez acquis {n} compétences sur {total}"
- ],
+ "You learned {n} skill of {total}": ["Vous avez acquis {n} compétence sur {total}", "Vous avez acquis {n} compétences sur {total}"],
  "Your notes are drawn faintly at the pitch and moment you played": "Vos notes sont dessinées en transparence à la hauteur et à l'instant où vous les avez jouées",
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": "Votre partition est du texte simple et n'est pas perdue : enregistrez-la par précaution. Pour aider à corriger cela, copiez le rapport ci-dessous et envoyez-le sur GitHub.",
  "Your soundfonts": "Vos soundfonts",
@@ -1137,10 +1131,7 @@
  "Zoom in": "Zoom avant",
  "Zoom out": "Zoom arrière",
  "Zoom the score in or out (Ctrl+plus / Ctrl+minus).": "Effectuez un zoom avant ou arrière sur la partition (Ctrl+plus / Ctrl+moins).",
- "{bars} bar": [
-  "{bars} mesure",
-  "{bars} mesures"
- ],
+ "{bars} bar": ["{bars} mesure", "{bars} mesures"],
  "{cents} ¢ at {time}": "{cents} ¢ à {time}",
  "{count} notes fall outside {instrument}'s range. Click one to see it.": "{count} notes dépassent l'étendue de {instrument}. Cliquez sur l'une d'elles pour la voir.",
  "{count} notes selected": "{count} notes sélectionnées",
@@ -1228,5 +1219,9 @@
  "Horizontal": "Horizontal",
  "Show two pages side by side, as a book's spread": "Afficher deux pages côte à côte, comme un livre ouvert",
  "Turn the pages sideways, to landscape": "Tourner les pages en mode paysage",
- "Width ":"Épaisseur "
+ "Width ": "Épaisseur ",
+ "Abbreviate instrument names after the first page": "Abréger les noms des instruments après la première page",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "Pourcentage de la taille automatique de la portée sur les pages imprimées et dans le PDF ; une musique plus grande peut demander plus de pages. Les systèmes très hauts sont réduits pour tenir.",
+ "Printed score size": "Taille de la partition imprimée",
+ "Use the score's short instrument names on later pages when provided.": "Utiliser les noms courts des instruments de la partition sur les pages suivantes, s'ils existent."
 }

@@ -173,15 +173,13 @@ def test_annotation_on_later_page_stays_visible_and_exports_on_that_page(paged, 
     shown, _clock = paged
     view = shown._view
     from euterpes.ui.export_controller import export_paper
-    from euterpes.ui.exporting import STAFF_SPACE_MM
+    from euterpes.ui.exporting import Look, _page_layout
     from euterpes.ui.score_painter import page_breaks
 
     paper = export_paper()
-    width_mm, height_mm = paper.size_mm()
     margin = settings.get(settings.SCORE_MARGIN)
-    width = (width_mm - 2 * margin) / STAFF_SPACE_MM
-    zoom_factor = min(1.0, width / view.layout.width)
-    height = (height_mm - 2 * margin) / STAFF_SPACE_MM / zoom_factor - 4
+    space, _layout = _page_layout(shown._document.score, paper, margin, Look(), view.layout)
+    height = (paper.size_mm()[1] - 2 * margin) / space
     system = page_breaks(view.layout, height)[1][0]
     pane = next(pane for pane in view._panes if pane.holds(system.index))
     x, y = system.left + 10, system.staff_tops[0] - 2

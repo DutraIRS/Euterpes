@@ -145,11 +145,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   first number), a running header, a footer text; in the screen's pages and in the PDF. Not
   yet complete: the Android implementation and its Score tab controls have passed focused
   tests and a debug build, but still need device and rendered-PDF verification and a commit.
-- [ ] **Printed score size:** an adjustable percentage in desktop and Android page settings is
-  implemented and tested; finish page-fit error handling and integration before committing.
-- [ ] **Instrument-name abbreviations:** optional short names after the first physical page are
-  implemented and tested for quoted names, including Beethoven's Fifth; finish integration and
-  commit. LilyPond markup names are not yet supported.
+- [x] **Printed score size:** a percentage of the automatic staff size in Options (Score view),
+  for the page view and the PDF, apart from the screen's zoom; a system too tall for the sheet is
+  made smaller to fit, and a page that cannot hold the score says so in place of failing. On
+  the desktop; Android with the next item.
+- [x] **Instrument-name abbreviations:** an option to use a staff's short name
+  (`shortInstrumentName`, quoted) on the pages after the first, in the page view and the PDF.
+  LilyPond markup names are not yet supported.
 - [x] **Instrument names** always fit their column, measured at the size they are drawn, and a
   name of several words goes on two lines when that makes the column narrower.
 - [x] **Braced staff names:** separately named staves keep their own vertical alignment;

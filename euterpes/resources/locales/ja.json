@@ -126,9 +126,7 @@
  "Augmented fourth": "拡張4",
  "Auto-break lines to fit the panel": "パネルに合う自動壊れ目ライン",
  "Automatic ({ms} ms)": "自動({ms} ms)",
- "bar": [
-  "バーバー"
- ],
+ "bar": ["バーバー"],
  "Bar actions": "バーアクション",
  "Bar check failed: the bar is not full here": "棒のチェックが失敗しました: 棒はここに完全ではないです",
  "Bar of beats": "ビートのバー",
@@ -1123,9 +1121,7 @@
  "wrong": "エラー",
  "Year": "年間行事",
  "You can start the adventure any time from Help ▸ {title}.": "Help ▸ {title} からいつでも冒険を始めることができます。",
- "You learned {n} skill of {total}": [
-  "{total} の {n} スキルを学習"
- ],
+ "You learned {n} skill of {total}": ["{total} の {n} スキルを学習"],
  "Your notes are drawn faintly at the pitch and moment you played": "メモは、演じたピッチと瞬間に非常に強く描画されます",
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": "あなたのスコアは、テキストを平らにし、失われません:安全に保存します。 これを修正するには、下のレポートをコピーしてGitHubに送信してください。",
  "Your soundfonts": "あなたのサウンドフォント",
@@ -1135,9 +1131,7 @@
  "Zoom in": "ズームイン",
  "Zoom out": "ズームアウト",
  "Zoom the score in or out (Ctrl+plus / Ctrl+minus).": "スコアをズームアウト(Ctrl+plus/Ctrl+minus)。",
- "{bars} bar": [
-  "{bars}バー"
- ],
+ "{bars} bar": ["{bars}バー"],
  "{cents} ¢ at {time}": "{time}で{cents} ¢",
  "{count} notes fall outside {instrument}'s range. Click one to see it.": "{count} のノートは {instrument} の範囲の外で落ちます。 クリックして表示します。",
  "{count} notes selected": "{count} のノート 選択",
@@ -1225,5 +1219,9 @@
  "Horizontal": "横並び",
  "Show two pages side by side, as a book's spread": "本の見開きのように2ページを並べて表示します",
  "Turn the pages sideways, to landscape": "ページを横向きにします",
- "Width ":"太さ "
+ "Width ": "太さ ",
+ "Abbreviate instrument names after the first page": "最初のページ以降は楽器名を略す",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "印刷ページとPDFでの自動の譜表サイズに対する割合です。大きくすると必要なページが増えることがあります。高すぎる段は収まるように縮小されます。",
+ "Printed score size": "印刷する楽譜のサイズ",
+ "Use the score's short instrument names on later pages when provided.": "楽譜に短い楽器名があれば、2ページ目以降でそれを使います。"
 }

@@ -27,6 +27,12 @@ All notable changes to Euterpes are documented here. The format follows
   8-bit chiptune one, a toy keyboard and a cartoon set, all freely licensed.
 - Page margins: the instrument names of a score stand inside the sheet's left margin, where they
   used to hang over its edge (and were cut off) while the lines stopped short on the right.
+- **Printed score size**, in Options (Score view): how large the music is on paper and in the
+  PDF, as a percentage of the automatic size, apart from the zoom of the screen. A larger size
+  can need more pages; a line of music too tall for the sheet is made smaller to fit.
+- **Abbreviate instrument names after the first page**, in Options (Score view), off at first:
+  the pages after the first name each staff by its short name (`shortInstrumentName`), as
+  printed orchestral scores do.
 
 ### Changed
 

@@ -39,6 +39,9 @@ na aba Exibir — são a mesma configuração: alterá-las em um lugar atualiza 
 - **Papel**, de pé ou deitado, ou tamanho **personalizado**; **margens da página**; **espaço entre
   linhas**, **entre pautas**, **entre título e subtítulo** e **acima do compositor**. A exibição em
   páginas e a exportação PDF seguem esses ajustes.
+- **Tamanho da partitura impressa** muda o tamanho físico da música no papel e no PDF, independentemente do zoom da tela. 100% é o tamanho automático; uma porcentagem maior pode precisar de mais páginas. Um sistema alto demais para a folha escolhida é reduzido para caber.
+- **Números de página, cabeçalho e rodapé**: onde fica o número da página (em cima à direita, em cima ou embaixo no centro, embaixo à direita, ou nenhum), o número da primeira página e se ela tem um, um **cabeçalho** para as páginas depois da primeira e um **rodapé** para todas. Neles, `{title}`, `{composer}` e `{page}` representam o título, o compositor e o número da página.
+- **Abreviar os nomes dos instrumentos depois da primeira página**, desligado no início: usa o `shortInstrumentName` entre aspas do bloco `\with` de uma pauta ou um `\set Staff.shortInstrumentName` inicial nas páginas seguintes, na exibição de páginas e no PDF. Todos os sistemas da primeira página mantêm o `instrumentName` completo, assim como uma pauta sem nome curto.
 - **Mostrar a partitura como** uma rolagem longa, páginas uma de cada vez ou uma linha com a música
   passando pelo cursor.
 - **Espaçar as notas pelo tempo**, para o cursor se mover a uma velocidade constante.

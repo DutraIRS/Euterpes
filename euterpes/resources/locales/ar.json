@@ -126,14 +126,7 @@
  "Augmented fourth": "الرابع",
  "Auto-break lines to fit the panel": "خطوط الكسر الآلي لتناسب اللوحة",
  "Automatic ({ms} ms)": "Automatic ({ms} ms)",
- "bar": [
-  "صفر موازير",
-  "مازورة واحدة",
-  "مازورتان",
-  "موازير",
-  "مازورةً",
-  "مازورة"
- ],
+ "bar": ["صفر موازير", "مازورة واحدة", "مازورتان", "موازير", "مازورةً", "مازورة"],
  "Bar actions": "أعمال المحامين",
  "Bar check failed: the bar is not full here": "لقد فشل الشيك في الحانة ليست كاملة هنا",
  "Bar of beats": "بار من الضربات",
@@ -1128,14 +1121,7 @@
  "wrong": "خطأ",
  "Year": "السنة",
  "You can start the adventure any time from Help ▸ {title}.": "يمكنك بدء المغامرة في أي وقت من المساعدة ◂ {title}.",
- "You learned {n} skill of {total}": [
-  "لم تتعلّم أي مهارة من {total}",
-  "تعلّمت مهارة واحدة من {total}",
-  "تعلّمت مهارتين من {total}",
-  "تعلّمت {n} مهارات من {total}",
-  "تعلّمت {n} مهارةً من {total}",
-  "تعلّمت {n} مهارة من {total}"
- ],
+ "You learned {n} skill of {total}": ["لم تتعلّم أي مهارة من {total}", "تعلّمت مهارة واحدة من {total}", "تعلّمت مهارتين من {total}", "تعلّمت {n} مهارات من {total}", "تعلّمت {n} مهارةً من {total}", "تعلّمت {n} مهارة من {total}"],
  "Your notes are drawn faintly at the pitch and moment you played": "ملاحظاتك تُسحب بشكل خاطئ في الملعب ولحظة لعبك",
  "Your score is plain text and is not lost: save it to be safe. To help fix this, copy the report below and send it on GitHub.": "نتيجتك هي رسالة واضحة ولا تضيع: وللمساعدة في إصلاح هذا، نُسخ التقرير الوارد أدناه ونرسله إلى منطقة GitHub.",
  "Your soundfonts": "صوتك",
@@ -1145,14 +1131,7 @@
  "Zoom in": "زوم",
  "Zoom out": "زوم",
  "Zoom the score in or out (Ctrl+plus / Ctrl+minus).": "(ج) أن تُحدِّد النتيجة في أو خارجها (Ctrl+plus / Ctrl+minus).",
- "{bars} bar": [
-  "{bars} مازورة",
-  "مازورة واحدة",
-  "مازورتان",
-  "{bars} موازير",
-  "{bars} مازورةً",
-  "{bars} مازورة"
- ],
+ "{bars} bar": ["{bars} مازورة", "مازورة واحدة", "مازورتان", "{bars} موازير", "{bars} مازورةً", "{bars} مازورة"],
  "{cents} ¢ at {time}": "{cents} ¢ في {time}",
  "{count} notes fall outside {instrument}'s range. Click one to see it.": "ملاحظات (كيو زي كيز) تقع خارج نطاق (كوزك1QZ) اضغطي واحدة لرؤيتها",
  "{count} notes selected": "ملاحظة مختارة",
@@ -1240,5 +1219,9 @@
  "Horizontal": "أفقي",
  "Show two pages side by side, as a book's spread": "اعرض صفحتين جنبًا إلى جنب، كصفحتي كتاب مفتوح",
  "Turn the pages sideways, to landscape": "أدِر الصفحات إلى الوضع الأفقي",
- "Width ":"السماكة "
+ "Width ": "السماكة ",
+ "Abbreviate instrument names after the first page": "اختصار أسماء الآلات بعد الصفحة الأولى",
+ "Percentage of the automatic staff size on physical pages and PDF; larger music can require more pages. Very tall systems are reduced to fit.": "نسبة مئوية من حجم المدرج التلقائي على الصفحات المطبوعة وفي PDF؛ قد تتطلب الموسيقى الأكبر صفحات أكثر. تُصغَّر الأنظمة الطويلة جدًا لتتسع.",
+ "Printed score size": "حجم المدونة المطبوعة",
+ "Use the score's short instrument names on later pages when provided.": "استخدام الأسماء المختصرة للآلات في المدونة على الصفحات التالية إن وُجدت."
 }

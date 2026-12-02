@@ -59,6 +59,12 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.instruments import unplayable_notes
 from euterpes.core.model import Score
+from euterpes.core.page_scale import (
+    DEFAULT_SPACE_MM,
+    PageLayoutError,
+    fit_page_layout,
+    staff_space_mm,
+)
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
 from euterpes.ui import (
@@ -88,7 +94,7 @@ FIT_MARGIN_SPACES = 2.5
 FIT_MARGIN_SHARE = 0.06
 """The most a sheet that fits the window gives its rim: this share of its width."""
 
-STAFF_SPACE_MM = 1.75
+STAFF_SPACE_MM = DEFAULT_SPACE_MM
 """A staff space on paper, as the printed page has it: the page margin's unit."""
 
 REVEAL_MARGIN = 24
@@ -147,6 +153,7 @@ class ScoreView(ScoreAnnotations):
     bar_dragged = Signal(int, int, int)
     """A bar was dragged with a Bar tool: its index, where it was let go, and the staff."""
     page_changed = Signal()
+    physical_scale_changed = Signal()
     titles_requested = Signal()
     chord_double_clicked = Signal(int)
     """The titles at the head of the score were double-clicked: change them."""
@@ -163,6 +170,7 @@ class ScoreView(ScoreAnnotations):
         self._score: Score | None = None
         self._seconds_at: Callable[[Fraction], float] | None = None
         self._layout: Layout | None = None
+        self._layout_error: str | None = None
         self._zoom = 9.0
         self._spacing = Spacing.ENGRAVED
         self._watched: QWidget | None = None
@@ -187,14 +195,17 @@ class ScoreView(ScoreAnnotations):
         self._pages: list[list[System]] = []
         self._page_width = 0.0
         self._page_height = 0.0
+        self._page_space_mm = STAFF_SPACE_MM
         self._dress: page_dress.PageDress | None = None
         self._together = 1
         """How many sheets stand side by side in page mode: two make a book's spread."""
         self._follow = False
         self._x_shift = 0.0
         self._margin_mm = 20.0
-        self._line_space = 8.0
+        self._page_scale = 100
+        self._line_space = 6.0
         self._staff_space = 7.0
+        self._abbreviate_instruments = False
         self._title_gaps = (1.2, 0.6)
         self._pinned: tuple[tuple[Primitive, ...], float] = ((), 0.0)
         self._pinned_bar: int | None = None
@@ -557,24 +568,55 @@ class ScoreView(ScoreAnnotations):
         """Lay the score out again for the mode, the width and the zoom, then place it."""
         if self._score is None:
             self._layout = None
+            self._layout_error = None
             self._panes = ()
             self._pages = []
             self.update()
             return
-        options = LayoutOptions(
-            width=self._line_width(),
-            spacing=self._spacing,
-            title=not self._follow,
-            single_line=self._follow,
-            system_distance=self._line_space,
-            staff_distance=self._staff_space,
-            title_gap=self._title_gaps[0],
-            subtitle_gap=self._title_gaps[1],
-            picture_ratio=picture_ratio,
-            text_width=text_width,
-        )
-        self._layout = layout_score(self._score, options, self._seconds_at)
+        score = self._score
+        old_space = self._physical_space()
+
+        def layout_at(space_mm: float) -> Layout:
+            self._page_space_mm = space_mm
+            options = LayoutOptions(
+                width=self._line_width(),
+                spacing=self._spacing,
+                title=not self._follow,
+                single_line=self._follow,
+                system_distance=self._line_space,
+                staff_distance=self._staff_space,
+                abbreviate_instrument_names=self._abbreviate_instruments,
+                title_gap=self._title_gaps[0],
+                subtitle_gap=self._title_gaps[1],
+                picture_ratio=picture_ratio,
+                text_width=text_width,
+            )
+            return layout_score(score, options, self._seconds_at)
+
+        try:
+            if self._page_mode and self._fixed_paper():
+                self._page_space_mm, self._layout = fit_page_layout(
+                    staff_space_mm(score, self._page_scale),
+                    self._page_height * STAFF_SPACE_MM,
+                    self._margin_mm,
+                    layout_at,
+                )
+            else:
+                self._layout = layout_at(staff_space_mm(score, self._page_scale))
+        except PageLayoutError as error:
+            self._page_space_mm = old_space
+            self._layout_error = str(error)
+            self._layout = None
+            self._panes = ()
+            self._pages = []
+            self.setMinimumSize(320, 200)
+            self.page_changed.emit()
+            self.update()
+            return
+        self._layout_error = None
         self._arrange()
+        if self._physical_space() != old_space:
+            self.physical_scale_changed.emit()
 
     def _room(self) -> QSize:
         """The room the window gives the score, the same whether scroll bars show or not."""
@@ -591,7 +633,8 @@ class ScoreView(ScoreAnnotations):
     def _sheet(self) -> tuple[float, float]:
         """The sheet of page mode, width and height in staff spaces."""
         if self._fixed_paper():
-            return self._page_width, self._page_height
+            scale = STAFF_SPACE_MM / self._physical_space()
+            return self._page_width * scale, self._page_height * scale
         room = self._room()
         z = self._zoom
         gaps = (self._together + 1) * SHEET_GAP
@@ -606,11 +649,18 @@ class ScoreView(ScoreAnnotations):
         A sheet that fits the window keeps a narrower rim, so a small window still has room
         for the music.
         """
-        margin = self._margin_mm / STAFF_SPACE_MM
+        margin = self._margin_mm / self._physical_space()
         if self._fixed_paper():
             return margin
         room = self._room().width() / self._zoom
         return max(FIT_MARGIN_SPACES, min(margin, room * FIT_MARGIN_SHARE))
+
+    def _physical_space(self) -> float:
+        return self._page_space_mm if self._fixed_paper() else STAFF_SPACE_MM
+
+    def physical_sheet(self) -> tuple[float, float]:
+        """The selected physical sheet in the current score's staff spaces."""
+        return self._sheet() if self._fixed_paper() else (0.0, 0.0)
 
     def set_layout_spacing(
         self,
@@ -618,15 +668,38 @@ class ScoreView(ScoreAnnotations):
         line_space: float,
         staff_space: float,
         title_gaps: tuple[float, float] = (1.2, 0.6),
+        page_scale: int = 100,
+        abbreviate_instruments: bool = False,
     ) -> None:
         """Choose the page margin and the room between lines, staves and title lines.
 
         The margin is in millimetres, the rest in staff spaces; ``title_gaps`` is the room under
         the title and the room above the composer.
         """
-        spacing = (margin_mm, line_space, staff_space, title_gaps)
-        if spacing != (self._margin_mm, self._line_space, self._staff_space, self._title_gaps):
-            self._margin_mm, self._line_space, self._staff_space, self._title_gaps = spacing
+        spacing = (
+            margin_mm,
+            line_space,
+            staff_space,
+            title_gaps,
+            page_scale,
+            abbreviate_instruments,
+        )
+        if spacing != (
+            self._margin_mm,
+            self._line_space,
+            self._staff_space,
+            self._title_gaps,
+            self._page_scale,
+            self._abbreviate_instruments,
+        ):
+            (
+                self._margin_mm,
+                self._line_space,
+                self._staff_space,
+                self._title_gaps,
+                self._page_scale,
+                self._abbreviate_instruments,
+            ) = spacing
             self._relayout()
 
     def _line_width(self) -> float:
@@ -761,6 +834,13 @@ class ScoreView(ScoreAnnotations):
                 ):
                     self._paint_pane(painter, pane, exposed, colours)
             self._paint_pinned(painter, colours)
+        elif self._layout_error:
+            painter.setPen(colours.ink)
+            painter.drawText(
+                self.rect().adjusted(20, 20, -20, -20),
+                Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
+                self._layout_error,
+            )
         self._paint_band(painter)
         self._paint_miniature(painter)
         painter.end()
@@ -792,7 +872,7 @@ class ScoreView(ScoreAnnotations):
         if self._dress is None:
             self._dress = page_dress.current(self._score)
         index = self._panes.index(pane)
-        points = self._zoom / (STAFF_SPACE_MM / 25.4 * 72)  # pixels in a printed point
+        points = self._zoom / (self._physical_space() / 25.4 * 72)
         page_dress.paint(
             painter,
             pane.sheet,
