@@ -128,7 +128,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   opening new text on mobile could leave a previous library piece's Save target and engraved layout
   alive. Working changes clear both for new scores, keep the Save target for edits of an owned
   piece, and put mobile session data under one owner. The module-boundary refactor is in progress.
-  Left: a durable review write-up and verification of the remaining fixes.
+  Findings and remaining risks are recorded in [the review](docs/code-review.md).
+  Left: verification and commits for the remaining fixes.
 - [ ] **Mobile module boundaries.** Split the Qt-free JSON facade by domain and review
   `note_edits.py` and `score_view.py` for cohesive extractions. Note-edit indexes and
   score-view geometry and annotation handling have been extracted; the mobile split is
@@ -142,7 +143,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   landscape; on the desktop and on Android.
 - [x] **A few simple typesetting options**, in Options: page numbers (shown or not, where, and the
   first number), a running header, a footer text; in the screen's pages and in the PDF. Not
-  yet: the same in the Android app, and a place for them on the Score tab.
+  yet complete: the Android implementation and its Score tab controls have passed focused
+  tests and a debug build, but still need device and rendered-PDF verification and a commit.
+- [ ] **Printed score size:** an adjustable percentage in desktop and Android page settings is
+  implemented and tested; finish page-fit error handling and integration before committing.
+- [ ] **Instrument-name abbreviations:** optional short names after the first physical page are
+  implemented and tested for quoted names, including Beethoven's Fifth; finish integration and
+  commit. LilyPond markup names are not yet supported.
 - [x] **Instrument names** always fit their column, measured at the size they are drawn, and a
   name of several words goes on two lines when that makes the column narrower.
 - [x] **Braced staff names:** separately named staves keep their own vertical alignment;
