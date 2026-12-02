@@ -317,3 +317,21 @@ def test_tuplet_bracket_drawn_when_beam_is_broken_or_unbeamed():
         if isinstance(item, Line) and abs(item.y1 - tuplet_y_broken) < 0.1
     ]
     assert len(bracket_lines_broken) > 0  # Bracket is drawn!
+
+
+@pytest.mark.parametrize("group", ["PianoStaff", "StaffGroup"])
+def test_instrument_names_stand_clear_of_a_brace_or_bracket(group):
+    """"Violino I" once ran into the brace of the strings (2026-12-01)."""
+    from euterpes.core.engraving import Glyph
+
+    staves = " ".join(
+        rf'\new Staff \with {{ instrumentName = "{name}" }} {{ c\'1 }}'
+        for name in ("Violino I", "Violino II")
+    )
+    score = parse(rf"\new {group} << {staves} >>").score
+    layout = layout_score(score, LayoutOptions(width=90, text_width=_measure))
+    items = layout.systems[0].items
+    signs = [i.x for i in items if isinstance(i, Glyph) and i.name in ("brace", "bracketTop")]
+    names = [i.x for i in items if isinstance(i, Text) and i.size == 1.7]
+    assert signs and names
+    assert min(signs) - max(names) >= 0.5, "a name ends before the brace or bracket begins"

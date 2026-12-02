@@ -29,7 +29,7 @@ from euterpes.core.engraving.primitives import (
     Text,
     TextStyle,
 )
-from euterpes.core.model import Event, EventKind, Score, grace_slurs
+from euterpes.core.model import Event, EventKind, GroupKind, Score, grace_slurs
 
 TOP_MARGIN = 1.5
 _ARC_GAP = 0.9
@@ -325,7 +325,8 @@ def layout_score(
         )
     analysis = analyse(score)
     names = [] if options.single_line else instrument_names(score, options)
-    indent = max((width for _staff, _name, width in names), default=-NAME_GAP) + NAME_GAP
+    gap = max(NAME_GAP, _group_reach(score, options) + NAME_CLEAR)
+    indent = max((width for _staff, _name, width in names), default=-gap) + gap
     plans = Planner(analysis, options, seconds_at, indent).plans()
     drawn = [_drawn(analysis, plan, options, number == 0) for number, plan in enumerate(plans)]
     _ties(analysis, drawn)
@@ -341,7 +342,7 @@ def layout_score(
         dx = margin + indent
         system = _system(number, plan, lines, analysis, (dx, dy))
         if names:
-            system = _named(system, names, dx - NAME_GAP)
+            system = _named(system, names, dx - gap)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
@@ -394,6 +395,9 @@ NAME_GAP = 1.5
 """The room between an instrument's name and the start of its staff, in staff spaces."""
 
 
+NAME_CLEAR = 0.6
+"""The room kept between an instrument's name and a brace or bracket before the staves."""
+
 NAME_SPLIT = 0.8
 """A name of several words is set on two lines when that makes its column this much narrower, or
 less, than one line would."""
@@ -422,6 +426,23 @@ def _split_name(name: str, width: Callable[[str], float]) -> tuple[list[str], fl
     if len(best[1]) > 1 and best[0] <= whole * NAME_SPLIT and whole - best[0] >= NAME_SAVES:
         return best[1], best[0]
     return [name], whole
+
+
+def _group_reach(score: Score, options: LayoutOptions) -> float:
+    """How far left of the staves the widest brace or bracket of the score reaches, in spaces.
+
+    A brace grows with the staves it joins, so its width is found from their number and the room
+    between them; a bracket stands a fixed way out.
+    """
+    reach = 0.0
+    for group in score.groups:
+        count = len(group.staves)
+        if group.kind is GroupKind.BRACE and count >= 2:
+            height = 4 + (count - 1) * (4 + options.staff_distance)
+            reach = max(reach, 0.35 + metrics.box("brace").width * height / 4)
+        elif group.kind is not GroupKind.BRACE:
+            reach = max(reach, 0.95)
+    return reach
 
 
 def instrument_names(score: Score, options: LayoutOptions) -> list[tuple[int, str, float]]:
