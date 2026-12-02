@@ -2,7 +2,7 @@ name: euterpes
 base: core24
 adopt-info: euterpes # version, summary and description come from the AppStream metainfo
 title: Euterpes
-grade: devel # beta: stable once there is a stable release
+grade: stable
 confinement: strict
 website: https://dutrairs.github.io/Euterpes/
 contact: https://github.com/DutraIRS/Euterpes/issues

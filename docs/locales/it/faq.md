@@ -6,7 +6,7 @@ Sì. È gratuito e open source, rilasciato nel pubblico dominio con [la Unlicens
 
 ### È pronto per l'uso quotidiano?
 
-È software beta. Funziona e i suoi test sono accurati, ma non esiste ancora una versione stabile. Tieni una copia delle partiture a cui tieni.
+Sì. Euterpes 1.0 è la versione stabile e i suoi test sono accurati. Tieni una copia delle partiture a cui tieni.
 
 ### Serve internet?
 

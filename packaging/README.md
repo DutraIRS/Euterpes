@@ -10,7 +10,7 @@
 ## Snap Store
 
 The release workflow builds a snap after the other release jobs pass. On a tag push it
-attaches the snap to the GitHub release and publishes to the Snap Store's `beta` channel
+attaches the snap to the GitHub release and publishes to the Snap Store's `stable` channel
 when the `SNAPCRAFT_STORE_CREDENTIALS` repository secret exists. A manual run builds the
 snap without publishing it.
 
@@ -24,7 +24,7 @@ the following in a terminal authenticated with `gh` and the Snap Store account t
   key_dir="$(mktemp -d)"
   key="$key_dir/snap-key.txt"
   trap 'rm -f "$key"; rmdir "$key_dir"' EXIT
-  snapcraft export-login --snaps euterpes --channels beta \
+  snapcraft export-login --snaps euterpes --channels stable \
     --acls package_access,package_push,package_release "$key" &&
     gh secret set SNAPCRAFT_STORE_CREDENTIALS -R DutraIRS/Euterpes < "$key"
 )

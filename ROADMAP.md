@@ -12,7 +12,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **Practice mode: notes played ahead of time.** In "Wait for me", keys struck before the music
   gets to a note (even a smash of wrong ones, found on the bassoons of Beethoven's Fifth) no longer
   play the notes after it for the player nor mark them failed: the music waits at each note.
-- [ ] **Microsoft Store.**
 - [x] **Large scores.**
   - [x] An edit to a seventeen-staff score (the Rachmaninoff concerto) takes 1 s to appear, not 2 s
     or more: laying it out takes 0.5 s, not 5 s.
@@ -89,7 +88,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] The Library as the desktop's: search, preview, categories and adding files.
   - [x] Options as the desktop's, for what the app can do.
   - [x] *Orpheus' Journey*, the adventure that teaches the program.
-  - [ ] Publishing on Google Play: a signed bundle, Android 16 as target and 16 KB pages.
   - [x] The scroll view and the follow view, with spacing by time for a steady speed.
   - [x] Import on the Write page.
   - [x] Practice with the on-screen piano: parts, both modes, loops, results and suggestions.
@@ -105,13 +103,16 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 
 ## 1.1.0
 
-- [x] Fixes from the 1.0.0 test: half-screen snapping on Windows, the language change offering a
-  restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
-  MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
+- [ ] **Microsoft Store.**
 - [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages
   (check Chaquopy's support first; upgrade the build and check the libraries' alignment).
   Done: the build is on AGP 8.9.3, Chaquopy 17.2, Python 3.13 and SDK 36 (target 36) and builds.
   Left: the release signing, the AAB and the 16 KB alignment check.
+- [x] Fixes from the 1.0.0 test: half-screen snapping on Windows, the language change offering a
+  restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
+  MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
+- [x] **The stable release on the Snap Store:** the snap is of stable grade and goes to the
+  stable channel; the README, the site, the FAQ and the package metadata no longer call Euterpes beta.
 - [ ] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
   concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
   on the emulator and bring every view of the large library pieces to a few seconds.

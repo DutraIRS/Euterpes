@@ -28,6 +28,12 @@ All notable changes to Euterpes are documented here. The format follows
 - Page margins: the instrument names of a score stand inside the sheet's left margin, where they
   used to hang over its edge (and were cut off) while the lines stopped short on the right.
 
+### Changed
+
+- **The Snap Store gets the stable release**: the snap is built at stable grade and published to
+  the `stable` channel, no longer `beta`. The README, the website, the FAQ and the package
+  metadata no longer call Euterpes beta software.
+
 ### Fixed
 
 - A cadenza (`\cadenzaOn` … `\cadenzaOff`) with a spacer after it, as in the library's Beethoven
