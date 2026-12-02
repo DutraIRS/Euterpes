@@ -118,22 +118,23 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [ ] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
   concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
   on the emulator and bring every view of the large library pieces to a few seconds.
+  Done: views are cached (switching back takes under 0.1 ms), engraving and sound are prepared
+  together, and only the visible part of a follow or scroll view is drawn. Left: timing the new
+  build on the emulator.
 - [ ] **Android: use the app as a player would**, on the emulator, and fix what turns up
   (including the copyright footers).
-- [ ] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
+- [x] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
   practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
   in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state. Also look for possible performance optimizations (important!).
   Done so far: strict mypy runs in CI and covers the parser (its errors fixed); a hit-test index
   and bisected lookups made layout and the follow view several times faster. The review found that
   opening new text on mobile could leave a previous library piece's Save target and engraved layout
   alive. Working changes clear both for new scores, keep the Save target for edits of an owned
-  piece, and put mobile session data under one owner. The module-boundary refactor is in progress.
-  Findings and remaining risks are recorded in [the review](docs/code-review.md).
-  Left: verification and commits for the remaining fixes.
-- [ ] **Mobile module boundaries.** Split the Qt-free JSON facade by domain and review
-  `note_edits.py` and `score_view.py` for cohesive extractions. Note-edit indexes and
-  score-view geometry and annotation handling have been extracted; the mobile split is
-  being verified.
+  piece, and put mobile session data under one owner. Findings and remaining risks are recorded
+  in [the review](docs/code-review.md).
+- [x] **Mobile module boundaries.** The Qt-free JSON facade is split by domain (library, score,
+  editing, practice, tools, quest), `mobile.py` keeping the same functions for Kotlin; note-edit
+  indexes and the score view's geometry and annotation handling are their own modules.
 - [x] **Faster large-score edits.** Reuse document-level event and start-position indexes. One
   Beethoven concerto pitch edit took 1.30 s rather than 1.37 s on the desktop (median of three);
   this includes parsing and repair but not drawing.
@@ -142,9 +143,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   options to show two pages side by side (a book's spread) and to turn the pages sideways, to
   landscape; on the desktop and on Android.
 - [x] **A few simple typesetting options**, in Options: page numbers (shown or not, where, and the
-  first number), a running header, a footer text; in the screen's pages and in the PDF. Not
-  yet complete: the Android implementation and its Score tab controls have passed focused
-  tests and a debug build, but still need device and rendered-PDF verification and a commit.
+  first number), a running header, a footer text; in the screen's pages and in the PDF. On
+  Android too, in Options and on the Write page's Score tab, with the printed score size and the
+  abbreviated names; its PDF takes the size of the chosen paper.
 - [x] **Printed score size:** a percentage of the automatic staff size in Options (Score view),
   for the page view and the PDF, apart from the screen's zoom; a system too tall for the sheet is
   made smaller to fit, and a page that cannot hold the score says so in place of failing. On

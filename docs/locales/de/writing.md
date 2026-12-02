@@ -74,7 +74,7 @@ Neu, Öffnen, Speichern, Rückgängig und Wiederholen stehen nach den Tabs; Impo
 Wähle auf dem Tab **Schreiben** in **Anmerkungen** **Freihand** und ziehe, um zu zeichnen, oder
 **Textblock** und klicke, um mehrere Zeilen einzugeben. Textblöcke umbrechen am rechten
 Seitenrand. **LaTeX-Block** akzeptiert ein LaTeX-Textfragment, auch Formeln wie `$x^2$`; zum
-Anlegen oder Bearbeiten muss `pdflatex` lokal installiert sein. Wähle **Anmerk. verschieben**, um
+Anlegen oder Bearbeiten muss `pdflatex` lokal installiert sein. Euterpes nutzt das LaTeX-Programm aus den Optionen (Allgemein ▸ LaTeX), sonst `pdflatex` oder `xelatex`, wenn installiert; fehlt beides, bietet Euterpes unter Windows an, ein kleines (Tectonic) herunterzuladen, nur wenn du zustimmst. Es holt beim ersten Mal die TeX-Pakete, die ein Block braucht, aus dem Internet. Wähle **Anmerk. verschieben**, um
 eine Markierung zu ziehen, doppelklicke einen Text- oder LaTeX-Block, um ihn zu bearbeiten, oder
 wähle ihn aus und drücke Entf, um ihn zu entfernen. Mit Rechtsklick oder Escape beendest du das
 Werkzeug.

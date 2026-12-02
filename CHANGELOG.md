@@ -30,6 +30,9 @@ All notable changes to Euterpes are documented here. The format follows
 - **Printed score size**, in Options (Score view): how large the music is on paper and in the
   PDF, as a percentage of the automatic size, apart from the zoom of the screen. A larger size
   can need more pages; a line of music too tall for the sheet is made smaller to fit.
+- **On Android**: page numbers, a running header and footer, the printed score size and the
+  abbreviated names, in Options and on the Write page's Score tab; a PDF takes the size of the
+  paper chosen, no longer always A4.
 - **Abbreviate instrument names after the first page**, in Options (Score view), off at first:
   the pages after the first name each staff by its short name (`shortInstrumentName`), as
   printed orchestral scores do.
@@ -56,6 +59,10 @@ All notable changes to Euterpes are documented here. The format follows
   takes 52 A4 pages (LilyPond's 49) and the concerto 103 (LilyPond's 102).
 - Slurs and ties bend round the accidentals and turns under them, tempo words and their dashed
   lines move clear of slurs, and lines of music stand a little closer together.
+- Android: switching back to a view of a large score is immediate (each view is kept), the
+  score is laid out while its sound is prepared, and a follow or scroll view draws only what is
+  on screen. Opening new text no longer keeps the previous library piece's Save target, which
+  could have saved the new score over it.
 - Notes hidden with `\hideNotes` are no longer drawn, nor the slurs and beams that reach them; a
   slur around them is kept whole.
 - Brackets end in curved hooks, and a brace inside a bracket stands to its left without touching

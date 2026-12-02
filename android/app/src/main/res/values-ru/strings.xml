@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">Аннотации видны на изображении, но после повторного открытия их нельзя редактировать.</string>
     <string name="annotation_export_omitted">Аннотации не включены в этот файл.</string>
     <string name="loses_but_kept_annotations">Встроенная копия содержит текст партитуры, но не аннотации. Сохраните исходную партитуру и её файл аннотаций для редактирования.</string>
+    <string name="page_typesetting">Оформление страниц</string>
+    <string name="page_number_position">Положение номера страницы</string>
+    <string name="page_numbers_off">Выключено</string>
+    <string name="page_numbers_top_right">Вверху справа</string>
+    <string name="page_numbers_top_center">Вверху по центру</string>
+    <string name="page_numbers_bottom_center">Внизу по центру</string>
+    <string name="page_numbers_bottom_right">Внизу справа</string>
+    <string name="page_number_first">Нумеровать первую страницу</string>
+    <string name="page_number_start">Номер первой страницы</string>
+    <string name="page_running_header">Верхний колонтитул</string>
+    <string name="page_running_footer">Нижний колонтитул</string>
+    <string name="page_templates_hint">Используйте {title}, {composer}, {page} и {pages}. Верхний колонтитул начинается со второй страницы.</string>
+    <string name="abbreviate_instruments">Сокращать названия инструментов после первой страницы</string>
+    <string name="printed_score_size">Размер печатной партитуры</string>
+    <string name="printed_score_size_hint">Процент от автоматического размера нотного стана на печатных страницах и в PDF. Более крупные ноты могут занять больше страниц; слишком высокие системы уменьшаются, чтобы поместиться.</string>
 </resources>

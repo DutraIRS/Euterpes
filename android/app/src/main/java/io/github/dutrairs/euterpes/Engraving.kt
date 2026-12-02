@@ -3,6 +3,9 @@ package io.github.dutrairs.euterpes
 import androidx.compose.ui.geometry.Offset
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The score as Euterpes' own engraver laid it out, read from `euterpes.mobile.engrave`: sheets
@@ -78,6 +81,84 @@ class Head(val page: Int, val x: Float, val y: Float)
  */
 class HeldSigns(val from: Float, val right: Float, val items: List<Primitive>)
 
+/**
+ * An index of primitives along one axis.  A follow view can contain tens of thousands of
+ * primitives, while only a short window is on screen.  Ordinary items live in the tile(s) they
+ * touch; very long staff lines are retained separately so they cannot create thousands of
+ * duplicate entries.
+ */
+internal class PrimitiveIndex(private val items: List<Primitive>, private val byX: Boolean) {
+    private val buckets = HashMap<Int, MutableList<Int>>()
+    private val spanning = ArrayList<Int>()
+
+    init {
+        items.forEachIndexed { index, item ->
+            val bounds = item.bounds()
+            val first = floor((if (byX) bounds.left else bounds.top) / TILE).toInt()
+            val last = floor((if (byX) bounds.right else bounds.bottom) / TILE).toInt()
+            if (last - first > MAX_TILES) {
+                spanning += index
+            } else {
+                for (tile in first..last) buckets.getOrPut(tile) { ArrayList() }.add(index)
+            }
+        }
+    }
+
+    /** The items intersecting [from] to [to], in their original drawing order. */
+    fun visible(from: Float, to: Float): List<Primitive> {
+        val first = floor(from / TILE).toInt()
+        val last = floor(to / TILE).toInt()
+        val found = HashSet<Int>(spanning.size + 32)
+        found.addAll(spanning)
+        for (tile in first..last) buckets[tile]?.let(found::addAll)
+        return found.sorted().map { items[it] }.filter { item ->
+            val bounds = item.bounds()
+            if (byX) bounds.right >= from && bounds.left <= to
+            else bounds.bottom >= from && bounds.top <= to
+        }
+    }
+
+    private companion object {
+        const val TILE = 32f
+        const val MAX_TILES = 8
+    }
+}
+
+private data class PrimitiveBounds(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
+private fun Primitive.bounds(): PrimitiveBounds = when (this) {
+    is GlyphItem -> PrimitiveBounds(x - 1f, y - 8f, x + 8f, y + 8f)
+    is LineItem -> PrimitiveBounds(min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+    is PolygonItem -> points.bounds()
+    is CurveItem -> points.bounds()
+    is TextItem -> {
+        val reach = text.length * size
+        PrimitiveBounds(x - reach, y - size, x + reach, y + size)
+    }
+    is PictureItem -> PrimitiveBounds(
+        x - 2f * height, y, x + 2f * height, y + height,
+    )
+}
+
+private fun FloatArray.bounds(): PrimitiveBounds {
+    var left = Float.POSITIVE_INFINITY
+    var right = Float.NEGATIVE_INFINITY
+    var top = Float.POSITIVE_INFINITY
+    var bottom = Float.NEGATIVE_INFINITY
+    var index = 0
+    while (index + 1 < size) {
+        left = min(left, this[index]); right = max(right, this[index])
+        top = min(top, this[index + 1]); bottom = max(bottom, this[index + 1])
+        index += 2
+    }
+    return PrimitiveBounds(left, top, right, bottom)
+}
+
 /** The three ways to show a score, as the desktop's. */
 const val PAGES = "pages"
 const val SCROLL = "scroll"
@@ -103,7 +184,21 @@ class Sheets(
     val line: Float = 0f,
     val signs: List<HeldSigns> = emptyList(),
     val annotations: List<AnnotationMark> = emptyList(),
+    /** Millimetres per staff space, retained for physical PDF dimensions. */
+    val spaceMm: Float = 1.75f,
+    val marginMm: Float = 20f,
+    val title: String = "",
+    val composer: String = "",
 ) {
+    private val horizontal by lazy { pages.map { PrimitiveIndex(it, byX = true) } }
+    private val vertical by lazy { pages.map { PrimitiveIndex(it, byX = false) } }
+
+    /** Primitives in a visible strip of a page, in drawing order. */
+    fun visible(page: Int, left: Float, right: Float, top: Float, bottom: Float, follow: Boolean) =
+        (if (follow) horizontal else vertical)[page].let { index ->
+            if (follow) index.visible(left, right) else index.visible(top, bottom)
+        }
+
     /** The signs held where the music is at [x] staff spaces along the sheet, or null. */
     fun signsAt(x: Float): HeldSigns? = signs.lastOrNull { it.from <= x } ?: signs.firstOrNull()
 
@@ -141,7 +236,13 @@ class Sheets(
 
     /** How high a bouncing cursor is at [seconds]: 0 on a note's onset, 1 between two notes. */
     fun riseAt(seconds: Float): Float {
-        val index = cursor.indexOfLast { it.seconds <= seconds }
+        var low = 0
+        var high = cursor.size - 1
+        while (low < high) {
+            val middle = (low + high + 1) / 2
+            if (cursor[middle].seconds <= seconds) low = middle else high = middle - 1
+        }
+        val index = if (cursor.isEmpty()) -1 else low
         val before = cursor.getOrNull(index) ?: return 0f
         val after = cursor.getOrNull(index + 1) ?: return 0f
         if (after.line != before.line || after.seconds <= before.seconds) return 0f
@@ -253,6 +354,9 @@ class Sheets(
                 root.optString("view", PAGES), root.optDouble("paper", width.toDouble()).toFloat(),
                 root.optDouble("line", 0.0).toFloat(), held,
                 AnnotationMark.readAll(root.optJSONArray("annotations")),
+                root.optDouble("space_mm", 1.75).toFloat(),
+                root.optDouble("margin_mm", 20.0).toFloat(),
+                root.optString("title", ""), root.optString("composer", ""),
             )
         }
 

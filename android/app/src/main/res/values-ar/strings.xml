@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">تظهر التعليقات في الصورة، لكن لا يمكن تعديلها بعد إعادة فتحها.</string>
     <string name="annotation_export_omitted">لا يتضمن هذا الملف التعليقات.</string>
     <string name="loses_but_kept_annotations">تحتوي النسخة المضمنة على نص المدونة دون التعليقات. احتفظ بالمدونة الأصلية وملف التعليقات لتعديلها.</string>
+    <string name="page_typesetting">تنسيق الصفحة</string>
+    <string name="page_number_position">موضع رقم الصفحة</string>
+    <string name="page_numbers_off">إيقاف</string>
+    <string name="page_numbers_top_right">أعلى اليمين</string>
+    <string name="page_numbers_top_center">أعلى الوسط</string>
+    <string name="page_numbers_bottom_center">أسفل الوسط</string>
+    <string name="page_numbers_bottom_right">أسفل اليمين</string>
+    <string name="page_number_first">ترقيم الصفحة الأولى</string>
+    <string name="page_number_start">رقم الصفحة الأولى</string>
+    <string name="page_running_header">الترويسة</string>
+    <string name="page_running_footer">التذييل</string>
+    <string name="page_templates_hint">استخدم {title} و{composer} و{page} و{pages}. تبدأ الترويسة من الصفحة الثانية.</string>
+    <string name="abbreviate_instruments">اختصار أسماء الآلات بعد الصفحة الأولى</string>
+    <string name="printed_score_size">حجم المدونة المطبوعة</string>
+    <string name="printed_score_size_hint">نسبة مئوية من حجم المدرج التلقائي على الصفحات المطبوعة وفي PDF. قد تحتاج الموسيقى الأكبر إلى صفحات أكثر؛ تُصغَّر الأنظمة الطويلة جدًا لتتسع.</string>
 </resources>

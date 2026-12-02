@@ -18,6 +18,7 @@ addresses. ``euterpes.mobile``, the Android app's facade, may import core, dsp, 
 from __future__ import annotations
 
 import ast
+import subprocess
 import sys
 from pathlib import Path
 
@@ -86,9 +87,18 @@ def violations(package_root: Path) -> list[str]:
 
 
 def _allowed(layer: str, stem: str, top: str, target_layer: str | None, internal: bool) -> bool:
+    if (
+        internal
+        and layer == ""
+        and (stem == "mobile" or stem.startswith("mobile_"))
+        and target_layer
+        and target_layer.startswith("mobile_")
+    ):
+        return True
     if internal and target_layer == "ui":
         return layer == "ui" or (layer == "" and stem in MAY_IMPORT_UI)
-    rules = MODULE_RULES.get(stem) if layer == "" else RULES.get(layer)
+    facade_rule = "mobile" if layer == "" and stem.startswith("mobile_") else stem
+    rules = MODULE_RULES.get(facade_rule) if layer == "" else RULES.get(layer)
     if rules is None:
         return True  # ui and the modules at the root of the package may import anything else
     layers, third_party = rules
@@ -104,6 +114,18 @@ def test_the_package_follows_its_layering_rules():
 def test_every_layer_exists():
     for layer in [*RULES, "ui"]:
         assert (PACKAGE / layer).is_dir(), f"missing layer: {layer}"
+
+
+def test_mobile_facade_imports_without_qt():
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import euterpes.mobile; "
+            "assert not any(m == 'PySide6' or m.startswith('PySide6.') for m in sys.modules)",
+        ],
+        check=True,
+    )
 
 
 def _write(root: Path, relative: str, source: str) -> None:
@@ -147,6 +169,9 @@ def test_the_check_catches_each_kind_of_forbidden_import(tmp_path):
         "from euterpes.ui import theme\nimport PySide6.QtCore\nfrom euterpes import settings\n"
         "from euterpes.adapters import audio\n",
     )
+    _write(package, "mobile_score.py", "import euterpes.mobile_runtime\nimport PySide6\n")
+    _write(package, "mobile_runtime.py", "")
+    _write(package, "core/mobile_helper.py", "import euterpes.mobile_runtime\n")
 
     found = {problem.replace("\\", "/") for problem in violations(package)}
 
@@ -165,4 +190,6 @@ def test_the_check_catches_each_kind_of_forbidden_import(tmp_path):
         "euterpes/mobile.py: imports PySide6.QtCore",
         "euterpes/mobile.py: imports euterpes.settings",
         "euterpes/mobile.py: imports euterpes.adapters",
+        "euterpes/mobile_score.py: imports PySide6",
+        "euterpes/core/mobile_helper.py: imports euterpes.mobile_runtime",
     }

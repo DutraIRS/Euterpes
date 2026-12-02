@@ -37,7 +37,7 @@ Abre **Biblioteca** (**Ctrl+5**). **Buscar**, sobre el árbol, conserva las piez
 
 Haz clic derecho en el árbol para **Nueva categoría…**, **Cambiar nombre de categoría…** y **Eliminar categoría** (solo si está vacía). En una pieza, **Renombrar pieza…** cambia el título y, a la vez, el nombre de su carpeta y de los archivos correspondientes (`.ly`, `.pdf`, `.wav`, `.mid`); **Quitar pieza…** pide confirmación y mueve la carpeta a la papelera, desde donde puede restaurarse. **Mostrar en carpeta** abre una pieza o categoría en el explorador de archivos. Arrastra una pieza o categoría a otra categoría para moverla, o al espacio vacío para llevarla al nivel superior. Cada acción modifica también las carpetas del disco, de modo que la biblioteca y la página no divergen. También funciona al revés: crea, renombra, mueve o elimina carpetas en el explorador, o edita el `metadata.json` de una pieza; la página muestra el cambio poco después. Una biblioteca creada por una versión anterior, con las piezas directamente debajo de una época, se reorganiza por época y autor la próxima vez que se abra; las piezas colocadas en otro sitio permanecen allí.
 
-**Abrir para practicar** abre la pieza en la página Escribir como una partitura **nueva y sin guardar**. Un doble clic en el árbol hace lo mismo. La biblioteca no cambia por lo que hagas con la copia. Guarda para conservar tus ediciones (**Ctrl+S**).
+**Abrir esta pieza** abre la pieza en la página Escribir como una partitura **nueva y sin guardar**. Un doble clic en el árbol hace lo mismo. La biblioteca no cambia por lo que hagas con la copia. Guarda para conservar tus ediciones (**Ctrl+S**).
 
 ## Agrega una pieza
 

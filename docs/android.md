@@ -65,9 +65,9 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   under *My Scores* in the library (its pictures with it), and later saves write back there. A
   star before the title marks unsaved changes, and New or opening a piece asks first whether to
   save them.
-- **Export**, the desktop's list, each asking where with Android's file picker: PDF on A4
-  sheets with 2 cm margins and page numbers, one tall PNG or SVG picture (the SVG carries the
-  music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
+- **Export**, the desktop's list, each asking where with Android's file picker: PDF on the chosen
+  paper with page numbers and running header and footer, one tall PNG or SVG picture (the SVG
+  carries the music glyphs as outlines and the pictures inside it, so it needs no font), MIDI, WAV (the
   desktop's additive synthesiser, carried into Kotlin in `Rendering.kt`), MP3 (the same sound,
   at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
   MusicXML and a copy of the LilyPond text.
@@ -114,12 +114,23 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
   what a format cannot hold, Donate. *Appearance*: the themes, accent, text and selection
   colours of one's own, the score's theme, the text editor's size and line breaks. *Score view*:
-  paper, orientation, margins and spacing (a tablet's sheets and the PDF; a phone lays the
+  paper, orientation, margins, printed score size and spacing (a tablet's sheets and the PDF; a phone lays the
   music out to its width), and notes coloured to read them. *Practice*: the run's mode, input
   and switches, the slow loop, the input delay, effects and cursor. *Sound*: silence, the
   microphone's mute, count-in, the pitch of A4, and the picture's delay behind the sound (0 to
   500 ms, set by ear with the metronome ticking). The desktop's language, library folder,
   update check, microphone choice and soundfonts are not here.
+- **Printed score size** is a percentage of the automatic physical staff size, separate from
+  screen zoom. A larger value may need more PDF pages; a system too tall for a sheet is reduced
+  to fit. On phones the on-screen sheet is narrower than the paper chosen for PDF.
+- **Abbreviate instrument names after the first page**, off initially, uses a staff's quoted
+  `shortInstrumentName` in its `\with` block or initial `\set Staff.shortInstrumentName` on later
+  physical pages of the view and PDF. All systems on the first page and staves without a short name
+  keep the full name.
+- **Page decorations**, in *Options ▸ Score view* and the Write page's Score tab, apply to the
+  on-screen page view and PDF export. Choose page-number position or turn numbers off, whether to
+  number the first page, and the first number. Running header and footer templates accept `{title}`,
+  `{composer}`, `{page}` and `{pages}`; the header starts on the second page.
 - **Orpheus' Journey**, the desktop's adventure, offered once at the first start and kept under
   *Options ▸ General* (resume, restart). The story, the order of its eleven chapters and what
   solves each are the core's (`euterpes/core/quest.py`), shared with the desktop; the app words

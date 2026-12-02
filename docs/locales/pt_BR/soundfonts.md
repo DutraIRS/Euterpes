@@ -29,6 +29,16 @@ Uma instalação silenciosa não baixa nada sem pedido: `/SOUNDFONT=light`, `sta
 Abra Opções e vá a Som. Em *Soundfonts gratuitas para baixar* estão as três do instalador (Leve,
 Padrão e Melhor, como na tabela), cada uma com tamanho e licença.
 
+Abaixo delas, em *Só por diversão*, há outras brincalhonas que o instalador não oferece:
+
+| Soundfont | Tamanho | Licença | O que é |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | cerca de 1 MB | CC BY 4.0, Jayvee Enaguas | estilo 8 bits, todo instrumento General MIDI em ondas quadradas, dente de serra e ruído (em desenvolvimento) |
+| Toy keyboard: Hi-Fi Toy Keyboard | cerca de 9 MB | CC0 | harpa, acordeão, flauta, celesta e mais, de brinquedo |
+| Cartoon: LibreAnimals | cerca de 1 MB | CC0 | alguns sons de jogos de desenho animado: piano, marimba, harpa submarina, coro |
+
+Não servem para qualquer peça (a de desenho animado tem quatro instrumentos, e as outras deixam de fora alguns instrumentos General MIDI, que então tocam como piano).
+
 - **Baixar** obtém o arquivo, com barra de progresso e **Cancelar**, no mesmo endereço fixo do
   instalador, e só o mantém se o checksum SHA-256 estiver correto. Ele toca a música imediatamente
   (com o piano de cauda); o botão passa a dizer *Em uso*.

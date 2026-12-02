@@ -69,14 +69,13 @@ novembro de 2026:
   *Minhas partituras* na biblioteca (com as imagens); salvamentos posteriores escrevem ali. Uma
   estrela antes do título marca alterações não salvas, e Novo ou abrir peça pergunta antes se devem
   ser salvas.
-- **Exportar**, com a lista do desktop; cada opção pergunta onde pelo seletor Android: PDF em folhas
-  A4 com margens de 2 cm e números de página; uma imagem PNG ou SVG alta (o SVG traz glifos
+- **Exportar**, com a lista do desktop; cada opção pergunta onde pelo seletor Android: PDF no papel escolhido, com números de página, cabeçalho e rodapé; uma imagem PNG ou SVG alta (o SVG traz glifos
   musicais em contorno e imagens incorporadas, sem depender de fonte); MIDI, WAV (sintetizador aditivo
   do desktop, levado ao Kotlin em `Rendering.kt`), MP3 (o mesmo som a 192 kbit/s pelo LAME:
   `lameenc`, cuja versão o índice de pacotes do Chaquopy compilou para Android), MusicXML e cópia do
   texto LilyPond.
 - **Biblioteca**, como no desktop: campo de busca (título, compositor, número ou pasta), árvore de
-  pastas, detalhes da peça escolhida com *Abrir para praticar* e suas páginas (até doze, obtidas do
+  pastas, detalhes da peça escolhida com *Abrir esta peça* e suas páginas (até doze, obtidas do
   PDF ou gravadas pelo núcleo na ausência dele). Um toque longo cria, renomeia, move (*Mover para…*,
   em vez de arrastar) ou remove categorias e peças; remover uma peça exclui seus arquivos, pois o
   Android não tem lixeira. *Adicionar peça…* lê um arquivo LilyPond, MusicXML, MIDI ou LaTeX e pede
@@ -127,6 +126,9 @@ novembro de 2026:
   altura do Lá4 e atraso da imagem em relação ao som (0 a 500 ms, ajustado de ouvido com o
   metrônomo). Idioma, pasta da biblioteca, verificação de atualizações, escolha de microfone e
   soundfonts do desktop não estão aqui.
+- **Tamanho da partitura impressa** é uma porcentagem do tamanho físico automático da pauta, separado do zoom da tela. Um valor maior pode precisar de mais páginas de PDF; um sistema alto demais para uma folha é reduzido para caber. No telefone, a folha na tela é mais estreita que o papel escolhido para o PDF.
+- **Abreviar os nomes dos instrumentos depois da primeira página**, desligado no início: usa o `shortInstrumentName` entre aspas de uma pauta nas páginas seguintes da exibição e do PDF; os sistemas da primeira página e as pautas sem nome curto mantêm o nome completo.
+- **Decoração das páginas**, em *Opções ▸ Exibição da partitura* e na aba Partitura da página Escrever, vale para a exibição de páginas e a exportação PDF: posição do número da página ou nenhum, se a primeira página é numerada e o primeiro número. Os modelos de cabeçalho e rodapé aceitam `{title}`, `{composer}`, `{page}` e `{pages}`; o cabeçalho começa na segunda página.
 - **Jornada de Orfeu**, a aventura do desktop, oferecida uma vez no primeiro início e mantida em
   *Opções ▸ Geral* (continuar, recomeçar). A história, a ordem dos onze capítulos e a solução de
   cada um pertencem ao núcleo (`euterpes/core/quest.py`), compartilhado com o desktop; o aplicativo

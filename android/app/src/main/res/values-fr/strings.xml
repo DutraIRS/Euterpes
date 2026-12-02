@@ -456,4 +456,19 @@
     <string name="annotation_export_visible">Les annotations apparaissent dans le rendu, mais ne peuvent pas être modifiées après sa réouverture.</string>
     <string name="annotation_export_omitted">Les annotations ne sont pas incluses dans ce fichier.</string>
     <string name="loses_but_kept_annotations">La copie intégrée contient le texte de la partition, pas les annotations. Conservez la partition originale et son fichier annexe d’annotations pour les modifier.</string>
+    <string name="page_typesetting">Mise en page</string>
+    <string name="page_number_position">Position du numéro de page</string>
+    <string name="page_numbers_off">Désactivé</string>
+    <string name="page_numbers_top_right">En haut à droite</string>
+    <string name="page_numbers_top_center">En haut au centre</string>
+    <string name="page_numbers_bottom_center">En bas au centre</string>
+    <string name="page_numbers_bottom_right">En bas à droite</string>
+    <string name="page_number_first">Numéroter la première page</string>
+    <string name="page_number_start">Numéro de la première page</string>
+    <string name="page_running_header">En-tête courant</string>
+    <string name="page_running_footer">Pied de page</string>
+    <string name="page_templates_hint">Utilisez {title}, {composer}, {page} et {pages}. L’en-tête commence à la deuxième page.</string>
+    <string name="abbreviate_instruments">Abréger les noms des instruments après la première page</string>
+    <string name="printed_score_size">Taille de la partition imprimée</string>
+    <string name="printed_score_size_hint">Pourcentage de la taille automatique de la portée sur les pages imprimées et dans le PDF. Une musique plus grande peut demander plus de pages ; les systèmes très hauts sont réduits pour tenir.</string>
 </resources>

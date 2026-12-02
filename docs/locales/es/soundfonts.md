@@ -21,6 +21,16 @@ Una instalación silenciosa no descarga nada salvo que se solicite: `/SOUNDFONT=
 
 Abre Opciones y busca Sonido. En *Fuentes de sonido gratuitas para descargar* aparecen las tres opciones del instalador (Light, Standard y Best, como en la tabla anterior), cada una con su tamaño y licencia.
 
+Debajo, en *Solo por diversión*, hay otras de juego que el instalador no ofrece:
+
+| Fuente de sonido | Tamaño | Licencia | Qué es |
+|---|---|---|---|
+| Chiptune: THV bChipFreak | unos 1 MB | CC BY 4.0, Jayvee Enaguas | estilo 8 bits, cada instrumento General MIDI como ondas cuadradas, de sierra y de ruido (en desarrollo) |
+| Toy keyboard: Hi-Fi Toy Keyboard | unos 9 MB | CC0 | un arpa, acordeón, flauta, celesta y más de juguete |
+| Cartoon: LibreAnimals | unos 1 MB | CC0 | unos pocos sonidos de juegos de dibujos: piano, marimba, arpa submarina, coro |
+
+No sirven para cualquier pieza (la de dibujos tiene cuatro instrumentos y las otras omiten algunos instrumentos General MIDI, que entonces suenan como piano).
+
 - **Descargar** la obtiene, con una barra de progreso y un botón **Cancelar**, desde la misma dirección fija del instalador; solo la conserva si su suma SHA-256 es correcta. Empieza a usarla de inmediato para la música (su piano de cola) y el botón pasa a mostrar *En uso*.
 - **Usar** vuelve a una fuente descargada anteriormente sin descargarla de nuevo. Cambiar de fuente nunca elimina las demás.
 - **Eliminar** la quita del equipo, previa confirmación. Si estaba en uso, el sintetizador incorporado toma el relevo.

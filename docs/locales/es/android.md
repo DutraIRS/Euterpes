@@ -71,14 +71,14 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   en *Mis partituras* en la biblioteca (sus imágenes con ellas), y luego guarda y escribe allí. un
   estrella antes del título marca los cambios no guardados, y Nuevo o al abrir una pieza pregunta primero si desea
   salvarlos.
-- **Exportar**, la lista del escritorio, cada uno pregunta dónde con el selector de archivos de Android: PDF en A4
-  hojas con márgenes de 2 cm y números de página, una imagen alta PNG o SVG (la SVG lleva el
+- **Exportar**, la lista del escritorio, cada uno pregunta dónde con el selector de archivos de Android: PDF en el
+  papel elegido con números de página, encabezado y pie de página, una imagen alta PNG o SVG (la SVG lleva el
   glifos musicales como contornos y las imágenes dentro de ellos, por lo que no necesita fuente), MIDI, WAV (el
 sintetizador aditivo del escritorio, llevado a Kotlin en `Rendering.kt`), MP3 (el mismo
   sonido, a 192 kbit/s, mediante LAME: `lameenc`, cuya rueda Chaquopy ha compilado para
   Android), MusicXML y una copia del texto LilyPond.
 - **Biblioteca**, como la del escritorio: un cuadro de búsqueda (título, compositor, número o
-  carpeta), el árbol de carpetas, los detalles de la pieza elegida con *Abrir para practicar*
+  carpeta), el árbol de carpetas, los detalles de la pieza elegida con *Abrir esta pieza*
   y sus páginas (hasta doce, tomadas de su PDF o grabadas por el núcleo si no existe). Una
   pulsación larga crea, cambia el nombre, mueve (*Mover a…*, en vez de arrastrar) o elimina
   categorías y piezas; eliminar una pieza borra sus archivos porque Android no tiene
@@ -134,6 +134,9 @@ sintetizador aditivo del escritorio, llevado a Kotlin en `Rendering.kt`), MP3 (e
   La4 y retraso de la imagen respecto al sonido (de 0 a 500 ms, ajustado de oído con el
   metrónomo). Aquí no están el idioma, la carpeta de biblioteca, la comprobación de
   actualizaciones, la elección del micrófono ni las fuentes de sonido del escritorio.
+- **Tamaño de la partitura impresa** es un porcentaje del tamaño físico automático del pentagrama, aparte del zoom de la pantalla. Un valor mayor puede necesitar más páginas de PDF; un sistema demasiado alto para una hoja se reduce para que quepa. En un teléfono, la hoja en pantalla es más estrecha que el papel elegido para el PDF.
+- **Abreviar los nombres de los instrumentos después de la primera página**, desactivado al principio: usa el `shortInstrumentName` entre comillas de un pentagrama en las páginas siguientes de la vista y del PDF; los sistemas de la primera página y los pentagramas sin nombre corto conservan el nombre completo.
+- **Decoración de página**, en *Opciones ▸ Vista de la partitura* y en la pestaña Partitura de la página Escribir, se aplica a la vista de páginas y al PDF: la posición del número de página o ninguno, si se numera la primera página y el primer número. Las plantillas de encabezado y pie aceptan `{title}`, `{composer}`, `{page}` y `{pages}`; el encabezado empieza en la segunda página.
 - **El viaje de Orfeo**, la aventura del escritorio, ofrecida una vez al primer inicio y
   guardada en *Opciones ▸ General* (reanudar, reiniciar). La historia, el orden de sus once
   capítulos y lo que resuelve cada uno están en el núcleo (`euterpes/core/quest.py`), compartido
