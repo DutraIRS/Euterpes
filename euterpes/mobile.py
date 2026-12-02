@@ -1081,6 +1081,7 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
     if found is None or end is None or hit is None or hit.note is None:
         return _staff(lambda held: None) if drop else "{}"
     layout = found[0]
+    note = hit.note
     start = layout.place_at(found[2], found[3])
     across, down = x2 - x1, y2 - y1
     steps = round(-down * 2)
@@ -1101,8 +1102,8 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
             if place is None:
                 return _staff(lambda held: None)
             kept = pitch_steps(True, down, steps)
-            return _staff(lambda held: held.shift(hit.event_id, place.position, hit.note, kept))
-        if place is None:
+            return _staff(lambda held: held.shift(hit.event_id, place.position, note, kept))
+        if place is None or start is None:
             return "{}"
         at = layout.cursor(place.position)
         if at is None:
@@ -1111,7 +1112,7 @@ def staff_drag(page: int, x1: float, y1: float, x2: float, y2: float, drop: bool
         y = found[3] + system.staff_tops[0] - layout.systems[start.system].staff_tops[0]
         return _ghost(at.system, at.x, y, "", None)
     if drop:
-        return _staff(lambda held: held.drag(hit.event_id, hit.note, steps, cross))
+        return _staff(lambda held: held.drag(hit.event_id, note, steps, cross))
     if start is None:
         return "{}"
     system = layout.systems[start.system]

@@ -39,7 +39,7 @@ from euterpes.core.lilypond.note_edits import (
 from euterpes.core.lilypond.twin_edits import span_twin
 from euterpes.core.lilypond.voice_edits import add_voice
 
-type Edit = tuple[Callable[..., TextEdit], tuple]
+type Edit = tuple[Callable[..., TextEdit], tuple[object, ...]]
 """A function of :mod:`note_edits` and the arguments it takes after the document and the note."""
 
 _ALTERS = frozenset({"sharp", "flat", "double sharp", "double flat", "natural"})
@@ -62,7 +62,9 @@ _STAMP_SINGLE: dict[str, Edit] = {
 }
 """The armed tools of one word: the edit they make on a clicked note."""
 
-_STAMP_WORDS: dict[str, tuple[Callable[..., TextEdit], Callable[[str, str], tuple]]] = {
+_STAMP_WORDS: dict[
+    str, tuple[Callable[..., TextEdit], Callable[[str, str], tuple[object, ...]]]
+] = {
     "value": (set_duration, lambda _w, a: (Duration(int(a)),)),
     "rest": (rest_of, lambda _w, a: (Duration(int(a)),)),
     "clef": (insert_command, lambda w, a: (f"\\{w} {a}",)),

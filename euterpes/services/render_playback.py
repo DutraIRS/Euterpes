@@ -288,6 +288,11 @@ class RenderPlayer(Player):
         return block
 
     @property
+    def waiting_for_sound(self) -> bool:
+        """Whether playing is held while the sound at the playhead is still being rendered."""
+        return self._waiting and self.state is TransportState.PLAYING
+
+    @property
     def dropouts(self) -> int:
         """How many frames were served as silence where a sounding stem was not ready."""
         return self._dropouts

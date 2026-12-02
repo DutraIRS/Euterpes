@@ -192,6 +192,8 @@ class Ribbon(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._narrowest = 0
+        self._with_words = 0
         self.setObjectName("Ribbon")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         column = QVBoxLayout(self)
@@ -245,9 +247,40 @@ class Ribbon(QWidget):
             self._scroll.setVisible(not collapsed)
             self.collapsed_changed.emit(collapsed)
 
+    def _corner_words(self, shown: bool) -> None:
+        """Show the corner tools' names beside their icons, or only the icons."""
+        style = (
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+            if shown
+            else Qt.ToolButtonStyle.ToolButtonIconOnly
+        )
+        for index in range(self._corner.count()):
+            button = self._corner.itemAt(index).widget()
+            if isinstance(button, QToolButton):
+                if button.property("fullWidth") is None:
+                    button.setProperty("fullWidth", button.minimumWidth())
+                button.setMinimumWidth(button.property("fullWidth") if shown else 0)
+                button.setToolButtonStyle(style)
+                button.updateGeometry()
+        self._corner.invalidate()
+        self.layout().invalidate()
+        self.layout().activate()  # so that its smallest size is measured with the new styles
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """As narrow as the ribbon can go: the corner tools down to their icons."""
+        if self._narrowest == 0:
+            self._corner_words(True)
+            self._with_words = self.layout().minimumSize().width()
+            self._corner_words(False)
+            self._narrowest = self.layout().minimumSize().width()
+            self._corner_words(True)
+        return QSize(self._narrowest, super().minimumSizeHint().height())
+
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
         """Keep the groups whole: room for a scroll bar under them only when they need it."""
         super().resizeEvent(event)
+        self.minimumSizeHint()  # measured once, the corner tools' names shown
+        self._corner_words(event.size().width() >= self._with_words)
         self._fit()
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name
@@ -307,6 +340,7 @@ class Ribbon(QWidget):
     def add_corner(self, widget: QWidget) -> None:
         """Put a tool at the far right, shown whichever tab is chosen."""
         self._place(self._corner, widget)
+        self._narrowest = 0  # measured again with this tool in
 
     def add_leading(self, widget: QWidget) -> None:
         """Put a tool just after the tabs, with room between, shown whichever tab is chosen."""

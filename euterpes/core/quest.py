@@ -208,8 +208,8 @@ def solved(rule: str, before: Any, peak: Any, now: Any) -> bool:
     if rule == GREW:
         if now is None or before is None or peak is None:
             return False
-        return peak > before and now <= before
-    return now != before
+        return bool(peak > before and now <= before)
+    return bool(now != before)
 
 
 @dataclass

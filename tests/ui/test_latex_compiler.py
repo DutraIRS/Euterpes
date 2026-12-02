@@ -1,0 +1,40 @@
+"""Finding a LaTeX compiler for annotation blocks: the one named, the PATH, then our own."""
+
+import shutil
+
+from euterpes import settings
+from euterpes.ui import latex_compiler as latex
+
+
+def test_pdflatex_on_the_path_is_found(monkeypatch):
+    monkeypatch.setattr(
+        shutil, "which", lambda name: "/bin/pdflatex" if name == "pdflatex" else None
+    )
+    found = latex.find_compiler()
+    assert found == latex.Compiler("/bin/pdflatex", False)
+    assert "-no-shell-escape" in found.command("block.tex")
+
+
+def test_the_program_named_in_options_comes_first(monkeypatch):
+    settings.put(settings.LATEX_PATH, "tectonic")
+    try:
+        monkeypatch.setattr(shutil, "which", lambda name: f"/opt/{name}")
+        found = latex.find_compiler()
+        assert found == latex.Compiler("/opt/tectonic", True)
+        assert "--untrusted" in found.command("block.tex")
+    finally:
+        settings.put(settings.LATEX_PATH, "")
+
+
+def test_our_own_tectonic_is_used_last(monkeypatch, tmp_path):
+    own = tmp_path / "tectonic.exe"
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    monkeypatch.setattr(latex, "own_tectonic", lambda: own)
+    assert latex.find_compiler() is None
+    own.write_bytes(b"")
+    assert latex.find_compiler() == latex.Compiler(str(own), True)
+
+
+def test_nothing_is_offered_without_a_checksum(monkeypatch):
+    monkeypatch.setattr(latex, "TECTONIC_SHA256", "")
+    assert not latex.can_offer()

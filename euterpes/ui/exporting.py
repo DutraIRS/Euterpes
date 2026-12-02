@@ -14,19 +14,18 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QFont, QImage, QPageLayout, QPainter, QPdfWriter
+from PySide6.QtCore import QMarginsF, QRect, QRectF, QSize
+from PySide6.QtGui import QImage, QPageLayout, QPainter, QPdfWriter
 from PySide6.QtSvg import QSvgGenerator
 
 from euterpes import APP_NAME
 from euterpes.core.annotations import Annotation
 from euterpes.core.engraving import Layout, LayoutOptions, Spacing, layout_score
 from euterpes.core.model import Score
-from euterpes.ui import annotation_painter
+from euterpes.ui import annotation_painter, page_dress
 from euterpes.ui.papers import FIT, STAFF_SPACE_MM, Paper, by_key
 from euterpes.ui.score_painter import (
     PRINT,
-    TEXT_FAMILY,
     ScorePainter,
     page_breaks,
     picture_ratio,
@@ -129,6 +128,7 @@ def export_pdf(
     zoom = min(zoom, area.height() / (tallest + PAGE_ROOM + 2.0))
     page_height = area.height() / zoom - PAGE_ROOM
     pages = page_breaks(layout, page_height)
+    dress = page_dress.current(score)
     painter = QPainter()
     if not painter.begin(writer):
         raise OSError(f"cannot write {path}")
@@ -149,22 +149,14 @@ def export_pdf(
             ):
                 annotation_painter.paint(painter, item, zoom, PRINT.ink, right=right)
         painter.restore()
-        if number > 1:
-            _page_number(painter, number, area.width(), area.height())
+        # The page number, header and footer stand in the margins, outside the music's area.
+        rim = margin_mm / 25.4 * PDF_DPI
+        sheet = QRectF(-rim, -rim, area.width() + 2 * rim, area.height() + 2 * rim)
+        page_dress.paint(
+            painter, sheet, rim, dress, number - 1, len(pages), PDF_DPI / 72, PRINT.ink
+        )
     painter.end()
     return len(pages)
-
-
-def _page_number(painter: QPainter, number: int, width: float, height: float) -> None:
-    font = QFont(TEXT_FAMILY)
-    font.setPixelSize(round(PDF_DPI * 9 / 72))
-    painter.setFont(font)
-    painter.setPen(PRINT.ink)
-    painter.drawText(
-        QRectF(0, height - font.pixelSize() * 1.5, width, font.pixelSize() * 1.5),
-        Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom,
-        str(number),
-    )
 
 
 def _extent(layout: Layout, annotations: tuple[Annotation, ...], right: float) -> QRectF:

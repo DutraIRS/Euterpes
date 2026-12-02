@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -13,6 +12,8 @@ import pypdfium2 as pdfium
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImage
 
+from euterpes.ui.latex_compiler import find_compiler
+
 
 def render_latex(text: str) -> str:
     """Compile a one-page LaTeX fragment and return its PNG as base64.
@@ -20,9 +21,9 @@ def render_latex(text: str) -> str:
     Raises:
         ValueError: If LaTeX is missing, invalid, empty, or exceeds one page.
     """
-    compiler = shutil.which("pdflatex")
+    compiler = find_compiler()
     if compiler is None:
-        raise ValueError("LaTeX annotations require pdflatex to be installed.")
+        raise ValueError("LaTeX annotations need a LaTeX program (see Options).")
     source = (
         "\\documentclass{article}\n\\pagestyle{empty}\n\\begin{document}\n\\noindent\n"
         + text
@@ -33,13 +34,7 @@ def render_latex(text: str) -> str:
         (root / "block.tex").write_text(source, encoding="utf-8")
         try:
             result = subprocess.run(
-                [
-                    compiler,
-                    "-no-shell-escape",
-                    "-interaction=nonstopmode",
-                    "-halt-on-error",
-                    "block.tex",
-                ],
+                compiler.command("block.tex"),
                 cwd=root,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,

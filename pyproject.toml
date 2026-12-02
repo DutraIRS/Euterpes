@@ -137,5 +137,5 @@ strict = true
 files = ["euterpes/core", "euterpes/services", "euterpes/mobile.py"]
 
 [[tool.mypy.overrides]]
-module = "euterpes.core.lilypond.parser"
-ignore_errors = true
+module = "lameenc"
+ignore_missing_imports = true  # the MP3 encoder has no stubs, and only Android's build has it

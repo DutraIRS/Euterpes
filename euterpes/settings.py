@@ -38,6 +38,13 @@ SCORE_PAPER_LANDSCAPE = "score/paperLandscape"  # lay the sheet out sideways
 SCORE_PAPER_WIDTH = "score/paperWidth"  # a custom sheet's width, in millimetres
 SCORE_PAPER_HEIGHT = "score/paperHeight"  # a custom sheet's height, in millimetres
 SCORE_FOLLOW = "score/follow"  # one system on show, the bars moving past a fixed cursor
+LATEX_PATH = "latex/program"  # the LaTeX program for annotation blocks, when not found by itself
+PAGE_NUMBERS = "score/pageNumbers"  # off, top-right, top-center, bottom-center or bottom-right
+PAGE_NUMBER_START = "score/pageNumberStart"  # the number of the first page
+PAGE_NUMBER_ON_FIRST = "score/pageNumberOnFirst"  # number the first page too
+PAGE_HEADER = "score/pageHeader"  # the running header, from the second page on
+PAGE_FOOTER = "score/pageFooter"  # the footer of every page
+SCORE_TWO_PAGES = "score/twoPages"  # page mode: two sheets side by side, as a book's spread
 SCORE_MARGIN = "score/marginMm"  # the blank rim of a printed page, in millimetres
 SCORE_LINE_SPACE = "score/lineSpace"  # free room between lines of music, in staff spaces
 SCORE_STAFF_SPACE = "score/staffSpace"  # free room between the staves of a line, in staff spaces
@@ -127,6 +134,13 @@ DEFAULTS: dict[str, Any] = {
     SCORE_PAPER_WIDTH: 210.0,
     SCORE_PAPER_HEIGHT: 297.0,
     SCORE_FOLLOW: False,
+    LATEX_PATH: "",
+    PAGE_NUMBERS: "bottom-center",
+    PAGE_NUMBER_START: 1,
+    PAGE_NUMBER_ON_FIRST: False,
+    PAGE_HEADER: "",
+    PAGE_FOOTER: "",
+    SCORE_TWO_PAGES: False,
     SCORE_MARGIN: 20.0,
     SCORE_LINE_SPACE: 8.0,
     SCORE_STAFF_SPACE: 7.0,

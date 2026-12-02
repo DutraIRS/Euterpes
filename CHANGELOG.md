@@ -6,7 +6,38 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Two pages and horizontal pages**, under *Page x of y* in the View tab's Pages group: two
+  sheets side by side, as a book's spread (the arrows turn both at once), and the sheets turned
+  sideways, to landscape. They combine, and the choice is kept. On the desktop and on Android.
+- **Page numbers, a header and a footer**, in Options (View): where the number stands (or none),
+  the number of the first page, whether the first page has one, a header from the second page on
+  and a footer on every page, where `{title}`, `{composer}` and `{page}` stand for the score's own
+  words. They show on the screen's sheets and in the PDF. Page numbers now show on the screen too,
+  and a PDF numbers its pages in the margin.
+- **LaTeX text blocks find their program**: the one named in Options (General ▸ LaTeX), then
+  `pdflatex` or `xelatex` on the PATH, then a small engine (Tectonic) the program can download
+  when you ask, as soundfonts are; nothing is downloaded otherwise.
+- Freehand scribbles and moving them switch from View to Edit, and Undo and Redo take them back
+  and do them again, in order with the edits of the text.
+- The name of a piano (two braced staves) stands in the middle of its two staves.
+- While the sound is prepared before playing, the mouse shows the wait cursor.
+- **Playful soundfonts to download**, under *Just for fun* in Options (not in the installer): an
+  8-bit chiptune one, a toy keyboard and a cartoon set, all freely licensed.
+- Page margins: the instrument names of a score stand inside the sheet's left margin, where they
+  used to hang over its edge (and were cut off) while the lines stopped short on the right.
+
 ### Fixed
+
+- A cadenza (`\cadenzaOn` … `\cadenzaOff`) with a spacer after it, as in the library's Beethoven
+  symphony, drew an empty bar after it in every staff. LilyPond puts no bar line there until a
+  whole bar has gone by, so the spacer belongs to the cadenza's bar; Euterpes now does the same
+  (unless the score asks for a bar line with `\bar`).
+- Large scores engrave much faster (the symphony's pages 5.4 s to 3.8 s and its follow view
+  66 s to 9 s on the desktop; the concerto's pages 36 s to 8 s); Mutopia's two-line copyright
+  block shows as two lines in the footer.
+- The strict type check now runs in CI and covers the LilyPond parser too.
 
 - The window can be snapped to half of a small screen on Windows: its smallest width was 784
   pixels, wider than half of a 1280-pixel screen; now 588. The ribbon's tabs scroll under

@@ -17,6 +17,18 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
 
+  types:
+    # Strict typing of the core, the services and the Android facade (see [tool.mypy]).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev  # python-rtmidi builds from source
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: mypy
+
   audit:
     runs-on: ubuntu-latest
     steps:

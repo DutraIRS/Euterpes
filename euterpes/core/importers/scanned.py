@@ -230,8 +230,8 @@ def _without_stray_marks(voice: Voice) -> Voice:
             events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
     for index, event in enumerate(events):
         if event.kind is not EventKind.NOTE and "caesura" in event.articulations:
-            marks = ("fermata" if mark == "caesura" else mark for mark in event.articulations)
-            events[index] = replace(event, articulations=tuple(dict.fromkeys(marks)))
+            swapped = ("fermata" if mark == "caesura" else mark for mark in event.articulations)
+            events[index] = replace(event, articulations=tuple(dict.fromkeys(swapped)))
     return replace(voice, events=tuple(events))
 
 

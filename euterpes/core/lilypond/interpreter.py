@@ -9,7 +9,7 @@ which voice a note belongs to, where repeats and bars fall.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 from typing import Any
@@ -85,6 +85,7 @@ from euterpes.core.model import (
     Tuplet,
     Voice,
     Volta,
+    change_at,
 )
 from euterpes.core.pitch import C_MAJOR, STEPS_PER_OCTAVE, Interval, Key, Pitch
 from euterpes.core.repeats import Repeat, joined
@@ -845,12 +846,13 @@ class _Interpreter:
         )
         times = self._time_changes()
         sections, straight, voltas, signs = self._repeat_structure(length)
+        lines = {**signs, **self._barlines}
         bars = build_bars(
             times,
             length,
             self._pickup,
-            {**signs, **self._barlines},
-            _cadenza_spans(self._cadenzas, length),
+            lines,
+            _cadenza_spans(self._cadenzas, length, times, lines),
         )
         self._check_bars(bars, length)
         events = [event for staff in built for voice in staff.voices for event in voice.events]
@@ -952,16 +954,26 @@ def _absolute(written: PitchSyntax) -> Pitch:
 
 
 def _cadenza_spans(
-    marks: dict[Fraction, bool], length: Fraction
+    marks: dict[Fraction, bool],
+    length: Fraction,
+    times: Sequence[TimeChange],
+    lines: Mapping[Fraction, Barline],
 ) -> list[tuple[Fraction, Fraction]]:
-    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``; one left on lasts to the end."""
+    r"""The stretches between ``\cadenzaOn`` and ``\cadenzaOff``; one left on lasts to the end.
+
+    As in LilyPond, with no bar line asked for where a cadenza is turned off, the first bar line
+    comes a whole bar later: that bar, often a spacer, belongs to the cadenza's.
+    """
     spans: list[tuple[Fraction, Fraction]] = []
     began: Fraction | None = None
     for position in sorted(marks):
         if marks[position] and began is None:
             began = position
         elif not marks[position] and began is not None:
-            spans.append((began, position))
+            stopped = position
+            if position not in lines:
+                stopped += change_at(times, position).time.bar_length
+            spans.append((began, stopped))
             began = None
     if began is not None:
         spans.append((began, length))

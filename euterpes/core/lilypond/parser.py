@@ -262,10 +262,11 @@ class _Parser(MarkReader, LyricReader, ValueReader):
         ahead = 1
         while (
             (dash := self._peek(ahead)) is not None
+            and (before := self._peek(ahead - 1)) is not None
             and dash.text == "-"
             and (word := self._peek(ahead + 1)) is not None
             and word.kind is TokenKind.WORD
-            and dash.start == self._peek(ahead - 1).end
+            and dash.start == before.end
             and word.start == dash.end
         ):
             ahead += 2
@@ -294,9 +295,9 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             self._variables[name] = None
         elif self._at_command("markup"):
             self._take()
-            start = self._index
+            first = self._index
             self._markup_variables[name] = self._read_markup()
-            self._index = start
+            self._index = first
             self._skip_markup()
             self._variables[name] = None
         else:

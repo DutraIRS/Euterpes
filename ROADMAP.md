@@ -110,6 +110,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
 - [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages
   (check Chaquopy's support first; upgrade the build and check the libraries' alignment).
+  Done: the build is on AGP 8.9.3, Chaquopy 17.2, Python 3.13 and SDK 36 (target 36) and builds.
+  Left: the release signing, the AAB and the 16 KB alignment check.
 - [ ] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
   concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
   on the emulator and bring every view of the large library pieces to a few seconds.
@@ -117,7 +119,27 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   (including the copyright footers).
 - [ ] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
   practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
-  in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state.
+  in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state. Also look for possible performance optimizations (important!).
+  Done so far: strict mypy runs in CI and covers the parser (its errors fixed); a hit-test index
+  and bisected lookups made layout and the follow view several times faster. Left: the write-up,
+  `mobile.py`'s global state, the oversized modules.
+
+- [x] **Two-page and horizontal page views.** Under *Page x of y* in the View tab's Pages group,
+  options to show two pages side by side (a book's spread) and to turn the pages sideways, to
+  landscape; on the desktop and on Android.
+- [x] **A few simple typesetting options**, in Options: page numbers (shown or not, where, and the
+  first number), a running header, a footer text; in the screen's pages and in the PDF. Not
+  yet: the same in the Android app, and a place for them on the Score tab.
+- [x] **LaTeX annotations on the desktop: optional, on request.** A block looks for its program in
+  Options, then `pdflatex`/`xelatex` on the PATH, then a Tectonic kept in the program's data
+  folder; with none, it offers to download Tectonic 0.17.0 (pinned address, SHA-256 checked), as
+  soundfonts are. **Left to do:** put the SHA-256 of the pinned zip in
+  `euterpes/ui/latex_compiler.py` (`TECTONIC_SHA256`); until then the download is not offered and the
+  block says to install a LaTeX program. Android: no LaTeX blocks for now.
+- [x] **More soundfonts to download, for fun:** a chiptune, a toy keyboard and a cartoon set,
+  freely licensed, under *Just for fun* in Options (not offered by the installer). Still wanted: a
+  second chiptune with drums and a Mario Paint-like set with a clear free licence (LibrePlumber
+  is GPL 3 but one of its sample sets has an unclear redistribution licence: check first).
 
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen

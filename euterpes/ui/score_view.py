@@ -63,7 +63,14 @@ from euterpes.core.instruments import unplayable_notes
 from euterpes.core.model import Score
 from euterpes.core.practice import Verdict
 from euterpes.paths import resource_path
-from euterpes.ui import annotation_painter, bar_handles, score_overlays, score_panes, theme
+from euterpes.ui import (
+    annotation_painter,
+    bar_handles,
+    page_dress,
+    score_overlays,
+    score_panes,
+    theme,
+)
 from euterpes.ui.practice_display import PracticeDisplay
 from euterpes.ui.score_drag import NoteDrag, drag_target
 from euterpes.ui.score_keys import key_command, page_step
@@ -193,6 +200,9 @@ class ScoreView(QWidget):
         self._pages: list[list[System]] = []
         self._page_width = 0.0
         self._page_height = 0.0
+        self._dress: page_dress.PageDress | None = None
+        self._together = 1
+        """How many sheets stand side by side in page mode: two make a book's spread."""
         self._follow = False
         self._x_shift = 0.0
         self._margin_mm = 20.0
@@ -319,6 +329,7 @@ class ScoreView(QWidget):
     def set_score(self, score: Score, seconds_at: Callable[[Fraction], float]) -> None:
         """Show a score. ``seconds_at`` gives seconds of written positions, for constant speed."""
         self._score = score
+        self._dress = None
         self._seconds_at = seconds_at
         self.practice.set_score(score, seconds_at)
         self._pinned_bar = None
@@ -368,7 +379,7 @@ class ScoreView(QWidget):
 
     def set_zoom(self, zoom: float) -> None:
         """Change the size of the score: pixels per staff space."""
-        self._zoom = min(max(zoom, 4.0), 24.0)
+        self._zoom = min(max(zoom, 2.5), 24.0)
         self._relayout()
 
     def set_cursor(self, position: Fraction | None) -> None:
@@ -448,12 +459,32 @@ class ScoreView(QWidget):
                 return index
         return len(self._panes) - 1
 
+    @property
+    def pages_together(self) -> int:
+        """How many sheets stand side by side: 2 for a book's spread."""
+        return self._together
+
+    def set_pages_together(self, together: int) -> None:
+        """Show the sheets ``together`` at a time: 1, or 2 for a book's spread."""
+        together = 2 if together >= 2 else 1
+        if together == self._together:
+            return
+        self._together = together
+        if self._page_mode:
+            self._relayout()
+
     def turn_page(self, step: int) -> None:
-        """Go ``step`` sheets on, staying within the score."""
+        """Go ``step`` sheets on (a spread's pair at once, when two show), staying in the score."""
         if not self._page_mode or not self._panes:
             return
         self.note_hand_scroll()
-        page = min(max(self.page + step, 0), len(self._panes) - 1)
+        together = self._together
+        page = (
+            self.page // together * together + step * together
+            if abs(step) == 1
+            else (self.page + step)
+        )
+        page = min(max(page, 0), len(self._panes) - 1)
         sheet = self._panes[page].sheet
         if sheet is not None:
             self._scroll_to(int(sheet.top() - SHEET_GAP / 2))
@@ -683,8 +714,9 @@ class ScoreView(QWidget):
             return self._page_width, self._page_height
         room = self._room()
         z = self._zoom
+        gaps = (self._together + 1) * SHEET_GAP
         return (
-            max((room.width() - 2 * SHEET_GAP) / z, 30.0),
+            max((room.width() - gaps) / self._together / z, 30.0),
             max((room.height() - 2 * SHEET_GAP) / z, 24.0),
         )
 
@@ -746,7 +778,7 @@ class ScoreView(QWidget):
         width, height = self._sheet()
         paper = Paper(width, height, self.sheet_margin(), self._fixed_paper())
         self._pages, self._panes, room = score_panes.sheet_panes(
-            self._layout, paper, self._zoom, self.width()
+            self._layout, paper, self._zoom, self.width(), self._together
         )
         self.setMinimumSize(room)
 
@@ -868,6 +900,30 @@ class ScoreView(QWidget):
         size = QPointF(pixmap.width(), pixmap.height()) / pixmap.devicePixelRatio()
         painter.drawPixmap(self._pointer_at - size / 2, pixmap)
 
+    def refresh_page_dress(self) -> None:
+        """The page numbers, header or footer were changed in Options: draw them again."""
+        self._dress = None
+        self.update()
+
+    def _paint_dress(self, painter: QPainter, pane: Pane, colours: Colours) -> None:
+        """The sheet's page number, header and footer, in its margins."""
+        if self._score is None or pane.sheet is None:
+            return
+        if self._dress is None:
+            self._dress = page_dress.current(self._score)
+        index = self._panes.index(pane)
+        points = self._zoom / (STAFF_SPACE_MM / 25.4 * 72)  # pixels in a printed point
+        page_dress.paint(
+            painter,
+            pane.sheet,
+            self.sheet_margin() * self._zoom,
+            self._dress,
+            index,
+            len(self._panes),
+            points,
+            colours.ink,
+        )
+
     def _paint_pane(self, painter: QPainter, pane: Pane, exposed: QRectF, colours: Colours) -> None:
         assert self._layout is not None
         z = self._zoom
@@ -876,6 +932,7 @@ class ScoreView(QWidget):
             shadow.setAlpha(70)
             painter.fillRect(pane.sheet.adjusted(3.0, 3.0, 3.0, 3.0), shadow)
             painter.fillRect(pane.sheet, colours.paper)
+            self._paint_dress(painter, pane, colours)
         shown = pane.clip.intersected(exposed)
         top = max((shown.top() - pane.dy) / z, pane.top) * z
         bottom = min((shown.bottom() - pane.dy) / z, pane.bottom) * z

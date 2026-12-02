@@ -66,6 +66,10 @@ class Drawn:
     """The top of the fingerings over an event, which a slur above it must clear."""
 
 
+INK_COLUMN = 8.0
+"""The width of the columns ink is sorted into to find what is near a place, in staff spaces."""
+
+
 def ink_box(item: Primitive) -> tuple[float, float, float, float] | None:
     """Return the bounds of the ink a primitive draws, or None for non-ink.
 
@@ -129,6 +133,12 @@ class Canvas:
         self.drawn = Drawn(
             staff_tops=list(tops.values()), staff_numbers=[staff.number for staff in shown]
         )
+        self._inks: list[tuple[float, float, float, float]] = []
+        """The bounds of the ink drawn, in the order of :attr:`drawn`'s items (those with ink)."""
+        self._columns: dict[int, list[int]] = {}
+        """The ink by the columns of the line it reaches into: indexes into ``_inks``."""
+        self._indexed = 0
+        """How many of the drawn items are in ``_inks``."""
         self._lanes: dict[tuple[int, bool], list[tuple[float, float, int]]] = {}
         self._placed: list[Placed] | None = None
         self._by_staff: dict[int, list[Placed]] | None = None
@@ -174,15 +184,32 @@ class Canvas:
 
     def ink_hits(self, left: float, right: float, top: float, bottom: float) -> int:
         """How many things drawn so far between two x reach between two y."""
+        self._index_ink()
+        near: set[int] = set()
+        for column in range(int(left // INK_COLUMN), int(right // INK_COLUMN) + 1):
+            near.update(self._columns.get(column, ()))
         hits = 0
-        for item in self.drawn.items:
-            box = ink_box(item)
-            if box is None:
-                continue
-            x1, x2, y1, y2 = box
+        for index in near:
+            x1, x2, y1, y2 = self._inks[index]
             if x2 > left and x1 < right and y2 > top and y1 < bottom:
                 hits += 1
         return hits
+
+    def _index_ink(self) -> None:
+        """Sort what was drawn since the last time into columns.
+
+        A question about the ink at one place then looks only at what is near it, not at the
+        whole line drawn so far.
+        """
+        items = self.drawn.items
+        for number in range(self._indexed, len(items)):
+            box = ink_box(items[number])
+            if box is None:
+                continue
+            self._inks.append(box)
+            for column in range(int(box[0] // INK_COLUMN), int(box[1] // INK_COLUMN) + 1):
+                self._columns.setdefault(column, []).append(len(self._inks) - 1)
+        self._indexed = len(items)
 
     def clear_upwards(
         self, left: float, right: float, rise: float, drop: float, baseline: float

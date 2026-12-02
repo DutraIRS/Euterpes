@@ -80,7 +80,10 @@ New, Open, Save, Undo and Redo stand just after the tabs, and Import, Record and
 On the **Write** tab, choose **Freehand** in **Annotations** and drag to draw,
 or choose **Text block** and click to enter multiple lines. Text blocks wrap at the page's right
 edge. **LaTeX block** accepts a LaTeX text fragment, including math such as
-`$x^2$`; creating or editing one requires `pdflatex` installed locally. Select **Move annot.**
+`$x^2$`; creating or editing one needs a LaTeX program: the one named in Options (General ▸
+LaTeX), else `pdflatex` or `xelatex` if installed. With none, Euterpes offers to download a small
+one (Tectonic), only if you say yes; it fetches the TeX packages a block needs from the internet
+the first time. Arming a tool here leaves View for Edit, and Undo takes a mark back. Select **Move annot.**
 to drag a mark, double-click a text or LaTeX block to edit it, or select and
 press Delete to remove it. Right-click or press Escape to stop the tool.
 

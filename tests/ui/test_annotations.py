@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pypdfium2 as pdfium
@@ -340,5 +341,23 @@ def test_annotation_follows_its_anchor_when_the_layout_changes(window, qt):
 
 def test_missing_latex_is_reported(monkeypatch):
     monkeypatch.setattr(shutil, "which", lambda _name: None)
-    with pytest.raises(ValueError, match="pdflatex"):
+    monkeypatch.setattr("euterpes.ui.latex_compiler.own_tectonic", lambda: Path("/nonexistent/t"))
+    with pytest.raises(ValueError, match="LaTeX program"):
         render_latex("text")
+
+
+def test_a_scribble_leaves_view_for_edit_and_undo_and_redo_take_it(window, qt):
+    from euterpes.core.selection import ScoreState
+
+    assert window.score_state is ScoreState.READ
+    window.arm_annotation("ink")
+    assert window.score_state is ScoreState.EDIT
+    assert window._view._annotation_mode == "ink"
+    QTest.mousePress(window._view, Qt.MouseButton.LeftButton, pos=QPoint(150, 100))
+    QTest.mouseMove(window._view, QPoint(190, 110))
+    QTest.mouseRelease(window._view, Qt.MouseButton.LeftButton, pos=QPoint(190, 110))
+    assert len(window._session.annotations) == 1
+    window._editor.undo()
+    assert window._session.annotations == []
+    window._editor.redo()
+    assert len(window._session.annotations) == 1

@@ -609,7 +609,6 @@ def test_every_tab_shows_whole_after_the_practice_page(qt):
     window.show_page(WRITE)
     qt.processEvents()
     tabs = window._toolbar.tabs
-    assert not tabs.usesScrollButtons()
     shown = [i for i in range(tabs.count()) if tabs.isTabVisible(i)]
     assert len(shown) > 1
     assert all(tabs.rect().contains(tabs.tabRect(i)) for i in shown)

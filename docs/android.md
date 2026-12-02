@@ -72,7 +72,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   at 192 kbit/s, through LAME: `lameenc`, which Chaquopy's package index has built for Android),
   MusicXML and a copy of the LilyPond text.
 - **Library**, as the desktop's: a search box (title, composer, number or folder), the folder
-  tree, the chosen piece's details with *Open to practice*, and its pages (up to twelve, from its
+  tree, the chosen piece's details with *Open this piece*, and its pages (up to twelve, from its
   PDF, or engraved by the core without one). A long press makes, renames, moves (*Move to…*, in
   place of dragging) or removes categories and pieces; removing a piece deletes its files, since
   Android has no bin. *Add a piece…* reads a LilyPond, MusicXML, MIDI or LaTeX file and asks for

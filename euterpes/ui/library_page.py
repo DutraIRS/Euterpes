@@ -18,6 +18,7 @@ from PySide6.QtCore import QFile, QFileSystemWatcher, QPoint, Qt, QTimer, QUrl, 
 from PySide6.QtGui import QDesktopServices, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -137,7 +138,7 @@ class LibraryPage(QWidget):
 
     def _make_buttons(self) -> None:
         """The search box and the page's buttons."""
-        self._open_button = QPushButton(_("Open to practice"))
+        self._open_button = QPushButton(_("Open this piece"))
         self._open_button.setEnabled(False)
         self._open_button.hide()
         self._open_button.clicked.connect(self._open_chosen)
@@ -419,7 +420,20 @@ class LibraryPage(QWidget):
                 ),
             )
             return
-        self.open_requested.emit(text, self._piece.title, str(path.parent))
+        # A big piece takes a while to read and engrave: say so before the window goes quiet.
+        title = self._piece.title
+        self.set_busy(_("Opening {name}… a big piece takes a moment.").format(name=title))
+        self._tree.setEnabled(False)
+        self._open_button.setEnabled(False)
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        QApplication.processEvents()
+        try:
+            self.open_requested.emit(text, title, str(path.parent))
+        finally:
+            QApplication.restoreOverrideCursor()
+            self._tree.setEnabled(True)
+            self._open_button.setEnabled(self._piece is not None)
+            self.set_busy("")
 
 
 def _piece_lines(piece: LibraryPiece | None) -> str:

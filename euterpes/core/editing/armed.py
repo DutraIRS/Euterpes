@@ -492,7 +492,7 @@ class ArmedTools:
             if found.cut_short:
                 self._message = CUT_SHORT
 
-    def _make(self, make: Callable[..., object], *arguments: object) -> bool:
+    def _make(self, make: Callable[..., TextEdit], *arguments: object) -> bool:
         """Make one edit of the text; False, saying why, when it is refused."""
         try:
             self._take(once(self._text, make, *arguments))

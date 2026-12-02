@@ -278,7 +278,7 @@ class Handle:
 
 def handles(layout: Layout, bars: Sequence[Bar], per_staff: bool) -> list[Handle]:
     """The ⊕ signs of a layout: above each bar line, once, or once for each staff."""
-    found = []
+    found: list[Handle] = []
     for index, system_index, x in layout.barlines([bar.start for bar in bars]):
         system = layout.systems[system_index]
         if per_staff:

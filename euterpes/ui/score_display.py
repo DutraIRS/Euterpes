@@ -49,6 +49,7 @@ class ScoreDisplay(QObject):
         self.apply_reading_aids()
         self._view.set_page_size(*self.paper_spaces())
         self.spacing_changed()
+        self._apply_page_layout()
         if settings.get(settings.SCORE_PAGE_MODE):
             self._view.set_page_mode(True)
         if settings.get(settings.SCORE_FOLLOW):
@@ -64,6 +65,7 @@ class ScoreDisplay(QObject):
         constant = settings.get(settings.CONSTANT_SPEED)
         self.set_constant_speed(constant)
         self._bar.show_constant_speed(constant)
+        self._apply_page_layout()  # Options has the paper's turn too
 
     # Zoom ---------------------------------------------------------------------------------------
 
@@ -89,6 +91,7 @@ class ScoreDisplay(QObject):
         bar = self._scroll.verticalScrollBar()
         # The sheets are taller than the view, so leave room for the scroll bar they bring.
         room = self._scroll.viewport().width() - (0 if bar.isVisible() else bar.sizeHint().width())
+        width *= self._view.pages_together  # a spread's two sheets share the view's width
         if width > 0 and room > 0:
             self._view.set_zoom(room * SHEET_FILL / width)  # within the view's own limits
 
@@ -107,6 +110,22 @@ class ScoreDisplay(QObject):
     def toggle_page_mode(self) -> None:
         """Show the score one page at a time, or as one long scroll again."""
         self.set_page_mode(not self._view.page_mode)
+
+    def toggle_page_layout(self, key: str) -> None:
+        """Turn two pages side by side, or the sheet's landscape turn, on or off; keep it."""
+        settings.put(key, not settings.get(key))
+        self._apply_page_layout()
+        self.refit()
+
+    def _apply_page_layout(self) -> None:
+        """Give the view what the settings say of two pages and the paper's turn.
+
+        The ribbon's toggles are checked to match.
+        """
+        self._view.set_pages_together(2 if settings.get(settings.SCORE_TWO_PAGES) else 1)
+        self.page_size_changed(0)
+        for key, button in self._ribbon.layout_buttons.items():
+            button.setChecked(bool(settings.get(key)))
 
     def toggle_follow_mode(self) -> None:
         """Hold the cursor still on one line and move the bars, or scroll as usual."""

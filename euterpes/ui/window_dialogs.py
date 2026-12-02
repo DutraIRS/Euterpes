@@ -133,6 +133,7 @@ class Dialogs(QObject):
         dialog.paper_height.valueChanged.connect(display.page_size_changed)
         dialog.landscape.toggled.connect(display.page_size_changed)
         dialog.spacing_changed.connect(display.spacing_changed)
+        dialog.page_dress_changed.connect(parts.view.refresh_page_dress)
         dialog.cursor_changed.connect(display.apply_cursor_style)
         dialog.note_colours_changed.connect(display.apply_reading_aids)
         dialog.note_names_changed.connect(display.note_names_changed)

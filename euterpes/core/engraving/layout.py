@@ -342,7 +342,12 @@ def layout_score(
         dx = margin + indent
         system = _system(number, plan, lines, analysis, (dx, dy))
         if names:
-            system = _named(system, names, dx - gap)
+            braces = {
+                group.staves[0]: group.staves[-1]
+                for group in score.groups
+                if group.kind is GroupKind.BRACE and len(group.staves) >= 2
+            }
+            system = _named(system, names, dx - gap, braces)
         systems.append(system)
         targets.extend((box.moved(dx, dy), event_id, note) for box, event_id, note in lines.targets)
         boxes.update({event_id: box.moved(dx, dy) for event_id, box in lines.boxes.items()})
@@ -465,15 +470,27 @@ def instrument_names(score: Score, options: LayoutOptions) -> list[tuple[int, st
     return found
 
 
-def _named(system: System, names: list[tuple[int, str, float]], right: float) -> System:
-    """A first line with each shown staff's instrument name before it, set right."""
+def _named(
+    system: System,
+    names: list[tuple[int, str, float]],
+    right: float,
+    braces: dict[int, int] | None = None,
+) -> System:
+    """A first line with each shown staff's instrument name before it, set right.
+
+    The name of a braced pair of staves (a piano) stands in the middle of the pair.
+    """
     tops = dict(zip(system.staff_numbers, system.staff_tops, strict=False))
     words = []
     for number, name, _width in names:
         if number not in tops:
             continue
         lines = name.split("\n")
-        first = tops[number] + 2.6 - NAME_LINE * (len(lines) - 1)
+        middle = tops[number] + 2.6
+        last = (braces or {}).get(number)
+        if last in tops:
+            middle = (middle + tops[last] + 2.6) / 2
+        first = middle - NAME_LINE * (len(lines) - 1)
         words += [
             Text(right, first + NAME_LINE * 2 * place, line, NAME_SIZE, Anchor.RIGHT)
             for place, line in enumerate(lines)
@@ -886,7 +903,9 @@ def _clear_word(line: Drawn, index: int, item: Text, points: list[tuple[float, f
             return
 
 
-def _touches(box: tuple[float, float, float, float], pad: float, points) -> bool:
+def _touches(
+    box: tuple[float, float, float, float], pad: float, points: Iterable[tuple[float, float]]
+) -> bool:
     return any(
         box[0] - pad < x < box[1] + pad and box[2] - pad < y < box[3] + pad for x, y in points
     )
