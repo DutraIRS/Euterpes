@@ -197,6 +197,8 @@ class TextMark:
     """A dynamic set in the words, on their line: ``sempre pp``; the event also has it."""
     dynamic_first: bool = False
     """Whether that dynamic stands before the words."""
+    glyphs: tuple[str, ...] = ()
+    """SMuFL signs stacked under the words, top to bottom: the turn with its accidentals."""
 
 
 @dataclass(frozen=True, slots=True)

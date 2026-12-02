@@ -36,6 +36,7 @@ SHORTHANDS = {
     "_": "portato",
     "!": "staccatissimo",
     "+": "stopped",
+    "|": "staccatissimo",  # -| : the short spelling of a staccatissimo
 }
 PEDALS = {
     "sustainOn": "down",
@@ -71,8 +72,27 @@ _FINGERS = 5
 """The highest finger number shown; 0 is the thumb of some books, or an open string."""
 
 
-_Markup = tuple[str, str, bool, bool, bool]
-"""A markup as read: the dynamic in it, its words, and whether italic, bold and boxed."""
+_Markup = tuple[str, str, bool, bool, bool, tuple[str, ...]]
+"""A markup as read: the dynamic in it, its words, whether italic, bold and boxed, and the signs
+(a turn, accidentals) it stacks."""
+
+_SIGN_COMMANDS = {
+    "flat": "accidentalFlat",
+    "sharp": "accidentalSharp",
+    "natural": "accidentalNatural",
+    "doubleflat": "accidentalDoubleFlat",
+    "doublesharp": "accidentalDoubleSharp",
+}
+_SIGN_GLYPHS = {
+    "scripts.turn": "ornamentTurn",
+    "scripts.reverseturn": "ornamentTurnInverted",
+    "accidentals.flat": "accidentalFlat",
+    "accidentals.sharp": "accidentalSharp",
+    "accidentals.natural": "accidentalNatural",
+    "accidentals.flatflat": "accidentalDoubleFlat",
+    "accidentals.doublesharp": "accidentalDoubleSharp",
+}
+r"""What ``\flat`` and ``\musicglyph #"scripts.turn"`` set in a markup, as SMuFL names."""
 
 
 @dataclass
@@ -141,7 +161,7 @@ class MarkCollector:
 
     def markup(self, read: _Markup, below: bool) -> None:
         """Take a markup: a dynamic in it is drawn as the sign, other words stay words."""
-        dynamic, words, italic, bold, boxed = read
+        dynamic, words, italic, bold, boxed, signs = read
         inline = ""
         first = False
         if dynamic in DYNAMICS:
@@ -152,9 +172,11 @@ class MarkCollector:
             words = " ".join(rest.split()).replace("( ", "(").replace(" )", ")")
             if words == "()":
                 words = ""
-        if words:
+        if signs == ("ornamentTurn",) and not words:
+            self.articulations.append("turn")  # a turn set as a sign: the turn itself
+        elif words or signs:
             inline = dynamic if dynamic in DYNAMICS else ""
-            self.texts.append(TextMark(words, below, italic, bold, boxed, inline, first))
+            self.texts.append(TextMark(words, below, italic, bold, boxed, inline, first, signs))
 
     def louder(self, name: str) -> None:
         """Read a dynamic, which ends a hairpin begun on the same note."""
@@ -314,9 +336,27 @@ class MarkReader(MarkupReader):
     def _read_markup(self) -> _Markup:
         r"""Read what follows ``\markup``: the dynamic in it, and its words."""
         dynamic = self._markup_command_string("dynamic")
+        start = self._index
         found = self._markup_words()
+        signs = self._signs_between(start, self._index)
         words, italic, bold, boxed = found or ("", False, False, False)
-        return dynamic, words, italic, bold, boxed
+        return dynamic, words, italic, bold, boxed, signs
+
+    def _signs_between(self, start: int, end: int) -> tuple[str, ...]:
+        r"""The turn and accidentals a markup stacks, top to bottom: ``\flat``, ``\musicglyph``."""
+        found: list[str] = []
+        tokens = [t for t in self._tokens[start:end] if t.kind is not TokenKind.SPACE]
+        for index, token in enumerate(tokens):
+            if token.kind is not TokenKind.COMMAND:
+                continue
+            name = token.text[1:]
+            if name in _SIGN_COMMANDS:
+                found.append(_SIGN_COMMANDS[name])
+            elif name == "musicglyph" and index + 1 < len(tokens):
+                glyph = _SIGN_GLYPHS.get(unquoted(tokens[index + 1].text.lstrip("#")))
+                if glyph:
+                    found.append(glyph)
+        return tuple(found)
 
     def _command_mark(self, name: str, collected: MarkCollector) -> bool:
         if name in self._mark_variables:

@@ -305,21 +305,45 @@ class MarkupReader(TokenReader):
             self._skip_markup()
         elif self._at(TokenKind.OPEN_BRACE):
             self._skip_block()
+        elif self._at(TokenKind.DIRECTION, "-") or self._at(TokenKind.NUMBER):
+            self._skip_number()
         elif self._peek() is not None:
+            self._take()
+
+    def _skip_number(self) -> None:
+        """Skip a number such as ``-1.7`` written as an assigned value."""
+        self._accept(TokenKind.DIRECTION, "-")
+        whole = self._accept(TokenKind.NUMBER)
+        point = self._peek()
+        if (
+            whole is not None
+            and point is not None
+            and point.text == "."
+            and point.start == whole.end
+            and (digits := self._peek(1)) is not None
+            and digits.kind is TokenKind.NUMBER
+            and digits.start == point.end
+        ):
+            self._take()
             self._take()
 
     def _skip_path_and_value(self, assigns: bool, command: str = "") -> None:
         """Skip ``Staff.TimeSignature.stencil = ##f`` and the like, noting how tempos print."""
         start = self._index
         self._skip_path()
-        if self._at(TokenKind.SCHEME):
-            self._take()  # the old #'property spelling
+        while self._at(TokenKind.SCHEME):
+            self._take()  # the old #'property #'subproperty spelling
         if assigns and self._accept(TokenKind.PUNCTUATION, "="):
             self._skip_argument()
         written = "".join(token.text for token in self._tokens[start : self._index])
         shown = tempo_display(command, written)
         if shown is not None:
             self.result.tempo_shown = shown
+
+    def _skip_shape(self) -> None:
+        r"""Skip ``\shape #'((0 . 1)) Slur``: the offsets, then the kind of curve."""
+        self._skip_argument()
+        self._skip_path()
 
     def _skip_tweak(self) -> None:
         self._skip_path()

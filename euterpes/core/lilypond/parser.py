@@ -127,7 +127,7 @@ LAYOUT_ONLY = frozenset(
     | {"tupletDown", "tupletNeutral", "slurDashed"}
     | {"slurDotted", "slurSolid", "autoBeamOff", "autoBeamOn"}
     | {"defaultTimeSignature", "fine", "segno", "coda", "default"}
-    | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures"}
+    | {"pointAndClickOff", "pointAndClickOn", "compressMMRests", "compressEmptyMeasures", "compressFullBarRests"}
     | {"expandEmptyMeasures", "shiftOn", "shiftOff", "shiftOnn", "shiftOnnn", "hideNotes"}
     | {"unHideNotes", "mergeDifferentlyHeadedOn", "mergeDifferentlyDottedOn", "once"}
     | {"temporary", "undo", "major", "minor", "sustainOn", "sustainOff", "arpeggio"}
@@ -139,7 +139,9 @@ KEPT_BLOCKS = frozenset(
     {"lyricmode", "lyrics", "addlyrics", "chordmode", "chords", "drummode", "drums"}
     | {"figuremode", "figures", "notemode", "markuplist"}
 )
-ONE_ARGUMENT = frozenset({"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck"})
+ONE_ARGUMENT = frozenset(
+    {"mark", "textMark", "sectionLabel", "jump", "tag", "barNumberCheck", "tupletSpan"}
+)
 REMINDER_STYLES = frozenset({"piano", "piano-cautionary", "modern", "modern-cautionary"})
 r"""The ``\accidentalStyle`` names that print reminders; the others are left to the usual rule."""
 VOICE_NUMBERS = {"oneVoice": 0, "voiceOne": 1, "voiceTwo": 2, "voiceThree": 3, "voiceFour": 4}
@@ -845,7 +847,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 
     def _repeat(self) -> Node | None:
         start = self._take().start
-        kind = self._accept(TokenKind.WORD)
+        kind = self._accept(TokenKind.WORD) or self._accept(TokenKind.STRING)
         count = self._accept(TokenKind.NUMBER)
         body = self._body()
         alternatives: list[Node] = []
@@ -854,7 +856,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
             if self._accept(TokenKind.OPEN_BRACE):
                 alternatives = self._items_until(TokenKind.CLOSE_BRACE)
                 self._accept(TokenKind.CLOSE_BRACE)
-        written = kind.text if kind else "volta"
+        written = kind.text.strip('"') if kind else "volta"
         if written == "percent":
             self._report(Severity.INFO, N_("This repeat is shown written out"), self._end(start))
         times = max(int(count.text), 1) if count else 2
@@ -1021,6 +1023,7 @@ class _Parser(MarkReader, LyricReader, ValueReader):
 _SKIPPERS: dict[str, Callable[[_Parser], None]] = {
     "markup": _Parser._skip_markup,
     "tweak": _Parser._skip_tweak,
+    "shape": _Parser._skip_shape,
 }
 
 _REST_KINDS = {"r": EventKind.REST, "R": EventKind.MEASURE_REST, "s": EventKind.SKIP}
