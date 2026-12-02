@@ -65,6 +65,10 @@ All notable changes to Euterpes are documented here. The format follows
   score is laid out while its sound is prepared, and a follow or scroll view draws only what is
   on screen. Opening new text no longer keeps the previous library piece's Save target, which
   could have saved the new score over it.
+- Android: *Orpheus' Journey* speaks the phone's language (it was English in every language),
+  and shows "·", "−" and "⋮" where it showed "Â·", "â" and "â‹®". A drop-down list keeps its
+  width whichever item is chosen, so the Metronome's controls no longer jump to another line
+  when its view changes. Italian: "Pendolo", not "Pendulo".
 - Notes hidden with `\hideNotes` are no longer drawn, nor the slurs and beams that reach them; a
   slur around them is kept whole.
 - Brackets end in curved hooks, and a brace inside a bracket stands to its left without touching

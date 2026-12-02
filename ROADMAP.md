@@ -174,6 +174,18 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   second chiptune with drums and a Mario Paint-like set with a clear free licence (LibrePlumber
   is GPL 3 but one of its sample sets has an unclear redistribution licence: check first).
 
+## 1.1.1
+
+- [ ] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
+  and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
+  di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in
+  Japanese "ログイン" (log in) for Write and "ニュース" (news) for View; Portuguese words in the
+  Spanish catalogue; Russian "Варианты" for Options. Review every catalogue
+  (`euterpes/resources/locales`) and every Android `strings.xml` in context, the same word for
+  the same control on both, and translate the 130 to 180 Android strings per language still in
+  English ("Names", "Starting up", "Tools", "Strike", "a minute", "Accent the first beat").
+  Then the translated guides (`docs/locales`), several still partly English.
+
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
   Mutopia pieces: 66.8% on the ten training pieces and 59.0% on the five held out; 98-100% only

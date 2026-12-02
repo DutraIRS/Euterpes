@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -34,6 +35,7 @@ import android.graphics.Typeface
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -283,7 +285,21 @@ fun Choice(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(items.getOrElse(chosen) { "" }, color = palette.text, fontSize = 14.sp)
+            // As wide as the widest item, whichever is chosen, so the controls around it do not
+            // move (or wrap onto another line) when the choice changes. The others are laid out
+            // unseen and hidden from screen readers.
+            Box {
+                items.forEachIndexed { index, item ->
+                    val shown = index == chosen
+                    Text(
+                        item,
+                        if (shown) Modifier else Modifier.alpha(0f).clearAndSetSemantics {},
+                        color = palette.text,
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                    )
+                }
+            }
             DropArrow(palette.textSecondary, Modifier.padding(start = 10.dp))
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
