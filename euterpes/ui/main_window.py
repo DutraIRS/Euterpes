@@ -333,6 +333,7 @@ class MainWindow(QMainWindow):
                     _("Hide the text of the score (Ctrl+T), or drag to resize it"),
                     _("Show the text of the score (Ctrl+T)"),
                 ),
+                minimum=140,
             ),
         )
         side.add_panel(
