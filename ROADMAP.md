@@ -103,6 +103,22 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Save annotations with scores and include them in rendered exports.
   - [x] JPEG score export.
 
+## 1.1.0
+
+- [x] Fixes from the 1.0.0 test: half-screen snapping on Windows, the language change offering a
+  restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
+  MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
+- [ ] **Google Play:** a signed Android App Bundle, Android 16 as target and 16 KB pages
+  (check Chaquopy's support first; upgrade the build and check the libraries' alignment).
+- [ ] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
+  concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
+  on the emulator and bring every view of the large library pieces to a few seconds.
+- [ ] **Android: use the app as a player would**, on the emulator, and fix what turns up
+  (including the copyright footers).
+- [ ] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
+  practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
+  in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state.
+
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
   Mutopia pieces: 66.8% on the ten training pieces and 59.0% on the five held out; 98-100% only
