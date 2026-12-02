@@ -183,7 +183,7 @@ class Practice:
         if follower is None:
             self._take_inbox()
             return []
-        if isinstance(follower, TempoFollower):
+        if isinstance(follower, (TempoFollower, WaitFollower)):
             follower.rate = self._player.rate
         found: list[Judgement] = []
         for pitch, at, pressed in self._take_inbox():

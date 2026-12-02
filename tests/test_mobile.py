@@ -775,7 +775,7 @@ def test_notes_sung_into_the_microphone_are_judged(practice):
 
     def sing(hertz):
         frames = [[0.2 - step * 0.02, hertz, 0.2] for step in range(5)]
-        practice.time += 0.5
+        practice.time += 1.1  # the music has got to the note: notes struck before are ignored
         return json.loads(mobile.practice_tick("[]", json.dumps(frames)))
 
     sing(130.8)  # C3: any octave counts
@@ -807,12 +807,13 @@ def test_a_recorded_run_is_kept_watched_and_deleted(practice, tmp_path):
     record = {"title": "Two staves", "text": mobile._current().text, "microphone": True}
     _run(record=record)
     for pitch in (60, 61, 62):
-        practice.time += 0.5
+        practice.time += 1.1  # each note is struck once the music has got to it
         mobile.practice_tick(f"[[{pitch}, 90, 0]]")
     mobile.practice_stop()
     sound = tmp_path / "heard.wav"
     sound.write_bytes(b"RIFF")
-    assert json.loads(mobile.practice_keep(str(sound), 1.5)) is True
+    # The recording is as long as the run: three notes, 1.1 s each.
+    assert json.loads(mobile.practice_keep(str(sound), 3.3)) is True
     assert not sound.exists()  # moved beside the take
 
     (found,) = json.loads(mobile.recordings())
@@ -823,7 +824,7 @@ def test_a_recorded_run_is_kept_watched_and_deleted(practice, tmp_path):
     assert "correct" in later["marks"].values() or "wrong" in later["marks"].values()
     assert later["judged"] and later["shadow"]
     heard = json.loads(mobile.recording_sound(found["folder"]))
-    assert heard["microphone"].endswith("microphone.wav") and heard["offset"] == 0
+    assert heard["microphone"].endswith("microphone.wav") and heard["offset"] == pytest.approx(0)
     mobile.recording_rename(found["folder"], "My best")
     assert json.loads(mobile.recordings())[0]["name"] == "My best"
     mobile.recording_delete(found["folder"])

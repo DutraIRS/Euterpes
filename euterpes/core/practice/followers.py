@@ -57,11 +57,20 @@ class WaitFollower:
     Notes match by pitch alone: the music waits, so timing does not matter. A pitch the awaited
     chord does not have is wrong and does not count. Playing a note of the chord again does no
     harm. With ``octave_free`` a note matches in any octave, which suits the microphone.
+
+    A note counts only once the music has got to the awaited chord, or within :data:`WINDOW` of
+    it: notes played while the music is still on its way are neither right nor wrong, so a run
+    of keys struck ahead does not play the chords after this one for the player, nor fail them.
     """
 
-    def __init__(self, chords: Sequence[Chord], octave_free: bool = False) -> None:
+    def __init__(
+        self, chords: Sequence[Chord], octave_free: bool = False, window: float = WINDOW
+    ) -> None:
         self._chords = tuple(chords)
         self._octave_free = octave_free
+        self._window = window
+        self.rate = 1.0
+        """Performance seconds per second of real time: the speed the music is played at."""
         self._index = 0
         self._left = self._keys(0)
 
@@ -80,9 +89,9 @@ class WaitFollower:
         return self._chords[self._index] if self._index < len(self._chords) else None
 
     def play(self, attempt: Attempt) -> list[Judgement]:
-        """Count a note of the awaited chord, or call it wrong."""
+        """Count a note of the awaited chord, or call it wrong; a note struck too early is ignored."""
         chord = self.awaited()
-        if chord is None:
+        if chord is None or attempt.position < chord.start - self._window * self.rate:
             return []
         key = _key(attempt.pitch, self._octave_free)
         if key not in self._left:
