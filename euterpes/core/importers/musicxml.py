@@ -21,6 +21,7 @@ from euterpes.core.bars import build_bars
 from euterpes.core.duration import Duration
 from euterpes.core.importers.fit import Grid, fitted, grid
 from euterpes.core.importers.notate import pieces
+from euterpes.core.importers.tempo_text import metronome_words
 from euterpes.core.lilypond.mark_reader import ARTICULATIONS, DYNAMICS
 from euterpes.core.model import (
     DEFAULT_TIME,
@@ -668,6 +669,9 @@ class _Reader:
             unit = _TYPES.get(metronome.findtext("beat-unit") or "quarter", 2)
             beat = Duration(unit, 1 if metronome.find("beat-unit-dot") is not None else 0).length
             self._tempo(position, _first_number(metronome.findtext("per-minute")), beat, tempo_word)
+        elif self._grid is not None and (written := metronome_words(word)) is not None:
+            # A scan: its engine reads a drawn "♩ = 120" as the letters of a word.
+            self._tempo(position, written.per_minute, written.beat, written.words)
         elif sound is not None and sound.get("tempo") and position not in self._tempos:
             speed = _first_number(sound.get("tempo"))
             self._tempo(position, speed, Fraction(1, 4), tempo_word)

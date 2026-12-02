@@ -39,7 +39,10 @@ MAX_VOICES = 48
 """The most notes that sound together. Beyond it the oldest is dropped."""
 
 _PARTIALS = (1.0, 0.5, 0.3, 0.18, 0.1, 0.05)
-_VOICE_GAIN = 0.3
+_VOICE_GAIN = 0.26
+_VELOCITY_CURVE = 1.2
+"""How loudness follows velocity: pp about 12 dB under ff, which a small speaker keeps audible
+(a power of 1.5 put it 16 dB under)."""
 _NYQUIST_SHARE = 0.45
 _SILENT = 6.9  # exp(-6.9) is a fall of 60 dB
 _A4_MIDI, _A4_HERTZ = 69, 440.0
@@ -88,7 +91,7 @@ class AdditiveSynth:
 
     def note_on(self, pitch: int, velocity: int, channel: int, at: float) -> None:
         """Start a note at stream time ``at``. A time in the past means now."""
-        gain = _VOICE_GAIN * (min(max(velocity, 1), 127) / 127.0) ** 1.5
+        gain = _VOICE_GAIN * (min(max(velocity, 1), 127) / 127.0) ** _VELOCITY_CURVE
         with self._lock:
             if len(self._voices) >= MAX_VOICES:
                 del self._voices[0]

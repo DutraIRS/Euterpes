@@ -203,8 +203,9 @@ class Ribbon(QWidget):
         self.tabs = QTabBar()
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
-        # Every tab always shows whole: no scroll arrows, so the bar asks for all their width.
-        self.tabs.setUsesScrollButtons(False)
+        # The tabs show whole while there is room; in a window as narrow as half a small screen
+        # they scroll under arrows, so that the window can be that narrow.
+        self.tabs.setUsesScrollButtons(True)
         top.addWidget(self.tabs)
         top.addSpacing(LEADING_GAP)
         self._leading = QHBoxLayout()

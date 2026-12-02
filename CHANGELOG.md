@@ -6,6 +6,24 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The window can be snapped to half of a small screen on Windows: its smallest width was 784
+  pixels, wider than half of a 1280-pixel screen; now 588. The ribbon's tabs scroll under
+  arrows when there is no room, and the bar at the bottom drops its *Tempo* caption, its
+  *Constant speed* box (still in Options) and the metronome's name, in that order.
+- Choosing another language in Options offers to start Euterpes again, which uses it; the
+  choice used to be kept and seemed to do nothing until the next start.
+- The Key group of the ribbon names its keys in solfège when Options says so (Sol, Si♭, in the
+  buttons, their tips and the *Another key…* list).
+- Piano and forte sound closer together: the gap between *pp* and *ff* was 21 dB with a
+  soundfont and 16 dB with the built-in sound; it is now 15 and 12.
+- Importing a scanned PDF: music in triplets with the sign only on the first bar (the nine
+  eighths of each bar of *Jesu, Joy of Man's Desiring*) lost the last three notes of every bar,
+  because Audiveris leaves them out of its MusicXML; they are put back from the sheet it saves
+  and the bar's notes are made triplets. A tempo mark such as "♩ = 120", which the engine reads
+  as the word "J 120", is a tempo, and one above the first bar plays from the start.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

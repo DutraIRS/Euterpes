@@ -1205,5 +1205,6 @@
  "Text annotation": "Текстовая аннотация",
  "Text block": "Текстовый блок",
  "Text:": "Текст:",
- "Width ": "Толщина "
+ "The new language is used from the next start. Start Euterpes again now?": "Новый язык будет использован при следующем запуске. Перезапустить Euterpes сейчас?",
+ "Width ":"Толщина "
 }

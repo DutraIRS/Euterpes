@@ -18,8 +18,9 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from fractions import Fraction
 
-from euterpes.core.model import Clef, Event, EventKind, Score, Staff, Voice
+from euterpes.core.model import Clef, Event, EventKind, Score, Staff, TempoMark, Voice
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
 """What a part for guitar is called on a page."""
@@ -157,7 +158,19 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
     staves = _joined_names(tuple(_tidy_staff(staff, kinds) for staff in score.staves))
-    return replace(score, header=tuple(header.items()), staves=staves)
+    return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
+
+
+def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:
+    """The tempos, the first one put at the start if it stands inside the first bar.
+
+    A mark above the first bar is the piece's tempo; an engine places it at the note under its
+    first letter, which can be after a note or inside a triplet.
+    """
+    tempos = score.tempos
+    if tempos and score.bars and 0 < tempos[0].position < score.bars[0].end:
+        return (replace(tempos[0], position=Fraction(0)), *tempos[1:])
+    return tempos
 
 
 _CONJUNCTION = re.compile(r"^(e|and|et|und|y|ed)\s+(\S.*)$", re.IGNORECASE)

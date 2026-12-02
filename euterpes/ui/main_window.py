@@ -153,6 +153,8 @@ class MainWindow(QMainWindow):
         """Whether a practice run is going, whose end stops the metronome."""
         self._page = WRITE
         self._show_pendulum = settings.get(settings.SHOW_PENDULUM)
+        self.restarting = False
+        """Whether the window is closing so that the program starts again (a new language)."""
         self.note_click_count = 0
         """Notes clicked in the score, which the tutorial watches for."""
         self.staff_edit_count = 0
@@ -796,6 +798,17 @@ class MainWindow(QMainWindow):
     def save_count(self) -> int:
         """Scores saved, which the tutorial watches for."""
         return self.files.save_count
+
+    def restart(self) -> None:
+        """Close the window so that the program starts again, unless unsaved work is kept."""
+        self.restarting = True
+        self.close()
+        self.restarting = self.isHidden()  # a refused close leaves the window up
+
+    @property
+    def open_file(self) -> Path | None:
+        """The file of the score being written, if it has one."""
+        return self._session.path
 
     def offer_library_setup(self) -> None:
         """Ask where the piece library lives, the first time.

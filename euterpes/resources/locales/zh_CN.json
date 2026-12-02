@@ -1199,5 +1199,6 @@
  "Text annotation": "文本注释",
  "Text block": "文本块",
  "Text:": "文本：",
- "Width ": "粗细 "
+ "The new language is used from the next start. Start Euterpes again now?": "新语言将在下次启动时生效。现在重新启动 Euterpes 吗？",
+ "Width ":"粗细 "
 }
