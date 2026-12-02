@@ -249,7 +249,7 @@ def test_painting_with_an_unknown_effect_is_quiet():
     assert display.scales(Fraction(1, 16), frozenset()) == {}
 
 
-def test_an_effect_switched_in_options_applies_at_once_on_the_practice_page(qt):
+def test_an_effect_switched_in_options_applies_on_apply_on_the_practice_page(qt):
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication
 
@@ -272,6 +272,7 @@ def test_an_effect_switched_in_options_applies_at_once_on_the_practice_page(qt):
     def switch():
         dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, OptionsDialog))
         dialog._effect_boxes["stars"].setChecked(True)
+        dialog.apply_button.click()
         seen.append(set(window._view.practice.effects))
         dialog.accept()
 

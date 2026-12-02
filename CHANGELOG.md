@@ -10,6 +10,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 - Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
   C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
+- **Options has OK, Cancel and Apply**, as Windows' own settings windows: a change waits for
+  Apply (greyed out until something changes) or OK, and Cancel forgets it. Stepping the
+  *Printed score size* used to lay a large score out again at every 5 %; it now does so once,
+  on Apply. Buttons that act on files (soundfonts, the library's folder) still act at once.
 - *Repeat* and *Repeat with two endings* arm like the other tools: click one, then the note the
   repeat starts on and the one it ends on (or sweep across the bars). They used to act at once
   on the bars already selected, and only said "Click a note first" when none were.

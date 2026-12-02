@@ -121,10 +121,11 @@ class SoundOptions(QGroupBox):
         old = settings.get(settings.SOUNDFONT_PATH)
         if old and Path(old) != kept:
             soundfonts.forget(Path(old))
-        settings.put(settings.SOUNDFONT_PATH, str(kept))
+        # Files were copied or forgotten just now: stored at once, not on Apply (see put_now).
+        settings.put_now(settings.SOUNDFONT_PATH, str(kept))
         self._remember(kept)
         first = soundfonts.preset_key(soundfonts.first_choice(font))
-        settings.put(settings.SOUNDFONT_PLAYBACK, first)
+        settings.put_now(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
         self._changed()
         return True
@@ -134,12 +135,12 @@ class SoundOptions(QGroupBox):
         """Keep a file the user added in the list, even while another sound plays."""
         known = list(settings.get(settings.SOUNDFONT_KNOWN))
         if str(path) not in known:
-            settings.put(settings.SOUNDFONT_KNOWN, [*known, str(path)])
+            settings.put_now(settings.SOUNDFONT_KNOWN, [*known, str(path)])
 
     def use_builtin(self) -> None:
         """Play the built-in sound: the soundfont stays on the disk, unused."""
         for key in (settings.SOUNDFONT_PATH, settings.SOUNDFONT_PLAYBACK, settings.SOUNDFONT_TUNER):
-            settings.put(key, "")
+            settings.put_now(key, "")
         self._changed()
 
     def delete_font(self, path: Path) -> None:
@@ -163,7 +164,7 @@ class SoundOptions(QGroupBox):
             soundfonts.forget(path)
         else:
             known = [p for p in settings.get(settings.SOUNDFONT_KNOWN) if p != str(path)]
-            settings.put(settings.SOUNDFONT_KNOWN, known)
+            settings.put_now(settings.SOUNDFONT_KNOWN, known)
         if playing:
             self.use_builtin()
         else:
@@ -180,10 +181,11 @@ class SoundOptions(QGroupBox):
         except SoundfontError as error:
             self.status.setText(_("Could not use this file: {reason}").format(reason=error))
             return
-        settings.put(settings.SOUNDFONT_PATH, str(path))
+        # A button: it takes effect at once, as Add and Delete do (see settings.put_now).
+        settings.put_now(settings.SOUNDFONT_PATH, str(path))
         self._remember(path)
         first = soundfonts.preset_key(soundfonts.first_choice(font))
-        settings.put(settings.SOUNDFONT_PLAYBACK, first)
+        settings.put_now(settings.SOUNDFONT_PLAYBACK, first)
         self._keep_tuner_preset(font)
         self._changed()
 
@@ -195,7 +197,7 @@ class SoundOptions(QGroupBox):
                 settings.SOUNDFONT_PLAYBACK,
                 settings.SOUNDFONT_TUNER,
             ):
-                settings.put(key, "")
+                settings.put_now(key, "")
         self._changed()
 
     def _open_folder(self) -> None:
@@ -212,7 +214,7 @@ class SoundOptions(QGroupBox):
         chosen = settings.get(settings.SOUNDFONT_TUNER)
         if chosen and soundfonts.choose_preset(font, chosen) is not None:
             return
-        settings.put(settings.SOUNDFONT_TUNER, settings.get(settings.SOUNDFONT_PLAYBACK))
+        settings.put_now(settings.SOUNDFONT_TUNER, settings.get(settings.SOUNDFONT_PLAYBACK))
 
     def _changed(self) -> None:
         self.refresh()

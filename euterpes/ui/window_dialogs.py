@@ -86,7 +86,9 @@ class Dialogs(QObject):
             microphones=self._microphones(),
         )
         self._follow(dialog)
+        dialog.hold()  # changes wait for Apply or OK; Cancel forgets them
         dialog.exec()
+        dialog.release()  # however it closed: changes are kept at once again
         if self._offer_new_language():
             return  # the program starts again: nothing of this one is kept
         window.apply_preferences()
@@ -122,24 +124,27 @@ class Dialogs(QObject):
         return self._window.restarting
 
     def _follow(self, dialog: OptionsDialog) -> None:
-        """Show at once what is chosen in the options."""
+        """Show what is chosen in the options, on Apply or OK (the dialog's ``later``)."""
         window, parts, display = self._window, self._parts, self._window.display
-        dialog.picture_delay_changed.connect(window.apply_picture_delay)
-        dialog.theme_changed.connect(window.set_theme)
-        dialog.score_theme_changed.connect(window.set_score_theme)
-        dialog.font_size_changed.connect(parts.editor.set_font_size)
-        dialog.paper.currentIndexChanged.connect(display.page_size_changed)
-        dialog.paper_width.valueChanged.connect(display.page_size_changed)
-        dialog.paper_height.valueChanged.connect(display.page_size_changed)
-        dialog.landscape.toggled.connect(display.page_size_changed)
-        dialog.spacing_changed.connect(display.spacing_changed)
-        dialog.page_dress_changed.connect(parts.view.refresh_page_dress)
-        dialog.cursor_changed.connect(display.apply_cursor_style)
-        dialog.note_colours_changed.connect(display.apply_reading_aids)
-        dialog.note_names_changed.connect(display.note_names_changed)
-        dialog.note_names_changed.connect(parts.palette.refresh_icons)  # the Key group's tonics
-        dialog.effects_changed.connect(parts.practice.refresh_display)
-        dialog.effects_changed.connect(display.apply_effect_palette)
+        on_apply = dialog.later
+        dialog.picture_delay_changed.connect(on_apply(window.apply_picture_delay))
+        dialog.theme_changed.connect(on_apply(window.set_theme))
+        dialog.score_theme_changed.connect(on_apply(window.set_score_theme))
+        dialog.font_size_changed.connect(on_apply(parts.editor.set_font_size))
+        page_size = on_apply(display.page_size_changed)
+        dialog.paper.currentIndexChanged.connect(page_size)
+        dialog.paper_width.valueChanged.connect(page_size)
+        dialog.paper_height.valueChanged.connect(page_size)
+        dialog.landscape.toggled.connect(page_size)
+        dialog.spacing_changed.connect(on_apply(display.spacing_changed))
+        dialog.page_dress_changed.connect(on_apply(parts.view.refresh_page_dress))
+        dialog.cursor_changed.connect(on_apply(display.apply_cursor_style))
+        dialog.note_colours_changed.connect(on_apply(display.apply_reading_aids))
+        dialog.note_names_changed.connect(on_apply(display.note_names_changed))
+        dialog.note_names_changed.connect(on_apply(parts.palette.refresh_icons))  # Key tonics
+        dialog.effects_changed.connect(on_apply(parts.practice.refresh_display))
+        dialog.effects_changed.connect(on_apply(display.apply_effect_palette))
+        # Choosing where the library lives is a button that moves it there and then.
         dialog.library_requested.connect(parts.library.choose_location)
 
     def next_problem(self) -> None:

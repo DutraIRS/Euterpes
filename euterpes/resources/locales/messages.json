@@ -368,7 +368,7 @@
  "A microphone plugged in later is listed after the program starts again.": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:282"
+   "euterpes/ui/settings_dialog.py:348"
   ]
  },
  "A note crosses the start or end of the repeat": {
@@ -519,7 +519,7 @@
  "About {name}": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:191"
+   "euterpes/ui/window_dialogs.py:196"
   ]
  },
  "Accelerando: speeding up": {
@@ -634,20 +634,20 @@
  "Added {name} to the library": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:149"
+   "euterpes/ui/library_controller.py:150"
   ]
  },
  "Adding the pieces Euterpes comes with…": {
   "plural": null,
   "where": [
    "euterpes/ui/library_controller.py:86",
-   "euterpes/ui/library_controller.py:119"
+   "euterpes/ui/library_controller.py:120"
   ]
  },
  "Adding {name}…": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:146"
+   "euterpes/ui/library_controller.py:147"
   ]
  },
  "Agitato: agitated": {
@@ -816,7 +816,7 @@
  "Automatic ({ms} ms)": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:369"
+   "euterpes/ui/settings_dialog.py:435"
   ]
  },
  "bar": {
@@ -1024,8 +1024,8 @@
  "Built-in synthesizer": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:282",
-   "euterpes/ui/sound_options.py:238"
+   "euterpes/ui/sound_options.py:284",
+   "euterpes/ui/sound_options.py:240"
   ]
  },
  "Bursts from each note you hit": {
@@ -1137,7 +1137,7 @@
  "Change…": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:193"
+   "euterpes/ui/settings_dialog.py:259"
   ]
  },
  "Chapter {n} of {total}": {
@@ -1345,7 +1345,7 @@
  "Colour {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:261"
+   "euterpes/ui/settings_dialog.py:327"
   ]
  },
  "Composer": {
@@ -1480,10 +1480,10 @@
  "Could not use this file: {reason}": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:221",
+   "euterpes/ui/sound_options.py:223",
    "euterpes/ui/sound_options.py:115",
-   "euterpes/ui/sound_options.py:181",
-   "euterpes/ui/sound_options.py:258"
+   "euterpes/ui/sound_options.py:182",
+   "euterpes/ui/sound_options.py:260"
   ]
  },
  "Could not write {name}: {error}": {
@@ -1662,7 +1662,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/replay.py:248",
-   "euterpes/ui/sound_options.py:309",
+   "euterpes/ui/sound_options.py:311",
    "euterpes/ui/soundfont_downloads.py:115"
   ]
  },
@@ -1711,7 +1711,7 @@
  "Delete the soundfont": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:157",
+   "euterpes/ui/sound_options.py:158",
    "euterpes/ui/soundfont_downloads.py:232"
   ]
  },
@@ -1730,7 +1730,7 @@
  "Delete {name} from the program's folder? Your original file is not touched.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:152"
+   "euterpes/ui/sound_options.py:153"
   ]
  },
  "Demisemiquavers (1/32)": {
@@ -1790,7 +1790,7 @@
  "Donate on Ko-fi": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:199"
+   "euterpes/ui/window_dialogs.py:204"
   ]
  },
  "Dot (.)": {
@@ -2470,7 +2470,7 @@
  "Free and public domain (Unlicense). Your music stays on this computer.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:197"
+   "euterpes/ui/window_dialogs.py:202"
   ]
  },
  "Free General MIDI soundfonts, for a fuller sound than the built-in one. They are downloaded only when you ask, and checked before they are kept.": {
@@ -2748,7 +2748,7 @@
  "In use": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:299",
+   "euterpes/ui/sound_options.py:301",
    "euterpes/ui/soundfont_downloads.py:146"
   ]
  },
@@ -3027,7 +3027,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:18",
-   "euterpes/ui/settings_dialog.py:198"
+   "euterpes/ui/settings_dialog.py:264"
   ]
  },
  "Licence": {
@@ -3365,7 +3365,7 @@
  "Microphone": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:287"
+   "euterpes/ui/settings_dialog.py:353"
   ]
  },
  "Microphone (one voice)": {
@@ -3708,7 +3708,7 @@
  "No soundfont: the built-in synthesizer plays. You can add a soundfont of your own.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:233"
+   "euterpes/ui/sound_options.py:235"
   ]
  },
  "None": {
@@ -3726,8 +3726,8 @@
  "Not chosen yet": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:191",
-   "euterpes/ui/settings_dialog.py:301"
+   "euterpes/ui/settings_dialog.py:257",
+   "euterpes/ui/settings_dialog.py:367"
   ]
  },
  "Not now": {
@@ -4081,7 +4081,7 @@
  "Option pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/settings_dialog.py:137"
+   "euterpes/ui/settings_dialog.py:145"
   ]
  },
  "optional, for instance romantic/chopin": {
@@ -4094,7 +4094,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/nav_rail.py:59",
-   "euterpes/ui/settings_dialog.py:130"
+   "euterpes/ui/settings_dialog.py:138"
   ]
  },
  "Options (Ctrl+,)": {
@@ -4347,7 +4347,7 @@
  "Plain tuning tone": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:239",
+   "euterpes/ui/sound_options.py:241",
    "euterpes/ui/tuner.py:393"
   ]
  },
@@ -4723,7 +4723,7 @@
  "Remove from list": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:309"
+   "euterpes/ui/sound_options.py:311"
   ]
  },
  "Remove piece": {
@@ -4741,7 +4741,7 @@
  "Remove {name} from this list? The file itself is not touched.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:154"
+   "euterpes/ui/sound_options.py:155"
   ]
  },
  "Rename category": {
@@ -6015,14 +6015,14 @@
  "The library could not be changed: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:169",
+   "euterpes/ui/library_controller.py:170",
    "euterpes/ui/library_page.py:321"
   ]
  },
  "The library is ready": {
   "plural": null,
   "where": [
-   "euterpes/ui/library_controller.py:123"
+   "euterpes/ui/library_controller.py:124"
   ]
  },
  "the lyrics": {
@@ -6108,7 +6108,7 @@
  "The new language is used from the next start. Start Euterpes again now?": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:117"
+   "euterpes/ui/window_dialogs.py:119"
   ]
  },
  "The next page (Ctrl+Right)": {
@@ -6241,7 +6241,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:113",
-   "euterpes/ui/settings_dialog.py:275"
+   "euterpes/ui/settings_dialog.py:341"
   ]
  },
  "The score": {
@@ -7086,7 +7086,7 @@
  "Use": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:299",
+   "euterpes/ui/sound_options.py:301",
    "euterpes/ui/soundfont_downloads.py:148"
   ]
  },
@@ -7320,7 +7320,7 @@
  "Write, hear and practice music.": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_dialogs.py:195"
+   "euterpes/ui/window_dialogs.py:200"
   ]
  },
  "Writing {name}…": {
@@ -7484,13 +7484,13 @@
  "{name} (bank {bank}, program {program})": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:252"
+   "euterpes/ui/sound_options.py:254"
   ]
  },
  "{name} ({megabytes:.0f} MB)": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:292"
+   "euterpes/ui/sound_options.py:294"
   ]
  },
  "{name} could not be moved to the bin": {
@@ -7598,7 +7598,7 @@
  "{presets} presets, {instruments} instruments.": {
   "plural": null,
   "where": [
-   "euterpes/ui/sound_options.py:246"
+   "euterpes/ui/sound_options.py:248"
   ]
  },
  "{tempo} a minute": {

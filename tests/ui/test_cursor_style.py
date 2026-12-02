@@ -38,23 +38,28 @@ def test_a_stored_style_shows_from_the_start(qt):
         shown.close()
 
 
-def test_each_style_chosen_in_options_shows_at_once_on_the_write_page(qt):
+def test_each_style_chosen_in_options_shows_on_the_write_page_on_apply(qt):
     shown, _clock = _window(qt)
     seen = []
+    before = []
 
     def choose():
         dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, OptionsDialog))
+        dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("dot"))
+        before.append(shown._view._cursor_style)  # chosen, not applied yet
         for style in ("dot", "bounce", "emoji", "bar"):
             dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData(style))
+            dialog.apply_button.click()
             seen.append(shown._view._cursor_style)
         dialog.cursor_emoji.setCurrentText("🔥")
-        seen.append(shown._view._cursor_emoji)
-        dialog.accept()
+        dialog.accept()  # OK applies too
 
     try:
         QTimer.singleShot(0, choose)
         shown.show_options()
-        assert seen == ["dot", "bounce", "emoji", "bar", "🔥"]
+        assert before != ["dot"], "a choice waits for Apply"
+        assert seen == ["dot", "bounce", "emoji", "bar"]
+        assert shown._view._cursor_emoji == "🔥"
     finally:
         shown.close()
 
@@ -73,16 +78,18 @@ def test_the_practice_page_keeps_the_chosen_style(qt):
         shown.close()
 
 
-def test_the_size_chosen_in_options_applies_at_once_and_the_bouncing_emoji_is_offered(qt):
+def test_the_size_chosen_in_options_applies_on_apply_and_the_bouncing_emoji_is_offered(qt):
     shown, _clock = _window(qt)
     seen = []
 
     def choose():
         dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, OptionsDialog))
         dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("bounce_emoji"))
+        dialog.apply_button.click()
         seen.append(shown._view._cursor_style)
         seen.append(dialog._cursor_form.isRowVisible(dialog.cursor_size))
         dialog.cursor_size.setValue(180)
+        dialog.apply_button.click()
         seen.append(shown._view._cursor_size)
         dialog.cursor_style.setCurrentIndex(dialog.cursor_style.findData("bar"))
         seen.append(dialog._cursor_form.isRowVisible(dialog.cursor_size))
