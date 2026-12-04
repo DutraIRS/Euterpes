@@ -80,6 +80,24 @@ def test_the_tabs_hold_their_captioned_groups(window):
     assert _captions(ribbon, 6) == ["Zoom", "Show the score", "Pages", "Text"]
 
 
+def test_a_tab_s_hint_counts_the_padding_the_theme_paints(window, qt):
+    """The stylesheet pads each tab, and Qt's own hint never counts it: without the
+    extra width the bar asks for less than its tabs paint and the last name is cut,
+    in a window with room to spare as much as in a narrow one."""
+    from euterpes.ui.theme import RIBBON_TAB_PAD_X
+
+    window.resize(1800, 800)
+    qt.processEvents()
+    bar = window._toolbar.tabs
+    for index in range(bar.count()):
+        if not bar.isTabVisible(index):
+            continue
+        text = bar.tabText(index)
+        painted_least = bar.fontMetrics().horizontalAdvance(text) + 2 * RIBBON_TAB_PAD_X
+        assert bar.tabRect(index).width() >= painted_least, text
+    assert bar.width() >= bar.sizeHint().width()
+
+
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
     """However many rows of tools a group has, its caption is at the foot, level with the rest."""
     ribbon = window._toolbar

@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from euterpes.i18n import _
+from euterpes.ui.theme import RIBBON_TAB_PAD_X
 
 LEADING_GAP = 28
 """Pixels between the last tab and the file and history tools after it."""
@@ -100,6 +101,20 @@ def set_spaced_icon(button: QToolButton, icon: QIcon) -> None:
     button.setIcon(
         QIcon(_SpacedIcon(icon, button.layoutDirection() == Qt.LayoutDirection.RightToLeft))
     )
+
+
+class RibbonTabs(QTabBar):
+    """The ribbon's tabs: a hint that counts the padding the theme paints.
+
+    A stylesheet's ``QTabBar::tab`` padding never enters Qt's own tab hint, so
+    the bar asked for less than its tabs paint and the last name was cut — in a
+    window with room to spare as much as in a narrow one.
+    """
+
+    def tabSizeHint(self, index: int) -> QSize:  # noqa: N802 - Qt's name
+        """A tab's width with the padding the theme paints around its text."""
+        hint = super().tabSizeHint(index)
+        return QSize(hint.width() + 2 * RIBBON_TAB_PAD_X, hint.height())
 
 
 class RibbonGroup(QFrame):
@@ -202,11 +217,11 @@ class Ribbon(QWidget):
         top = QHBoxLayout()
         top.setContentsMargins(6, 0, 6, 0)
         top.setSpacing(2)
-        self.tabs = QTabBar()
+        self.tabs = RibbonTabs()
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
-        # The tabs show whole while there is room; in a window as narrow as half a small screen
-        # they scroll under arrows, so that the window can be that narrow.
+        # In a window too short for every name the bar scrolls under an arrow;
+        # a cut name is that window's business, not the bar's.
         self.tabs.setUsesScrollButtons(True)
         top.addWidget(self.tabs)
         top.addSpacing(LEADING_GAP)
@@ -317,14 +332,6 @@ class Ribbon(QWidget):
 
     def space_tool_labels(self) -> None:
         """Add a small icon-to-label gap to horizontal tools across the ribbon."""
-        # The tabs hold their whole names however narrow the window: the bar keeps one tab's
-        # width at least, and narrower windows scroll the tabs under arrows rather than
-        # ever cut a name to "Es…".
-        widest = max(
-            (self.tabs.tabRect(index).width() for index in range(self.tabs.count())),
-            default=0,
-        )
-        self.tabs.setMinimumWidth(widest)
         for button in self.findChildren(QToolButton):
             if (
                 button.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonTextBesideIcon

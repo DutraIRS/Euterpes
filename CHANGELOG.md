@@ -31,9 +31,10 @@ All notable changes to Euterpes are documented here. The format follows
 - The keyboard shows all 88 keys, A0 to C8, instead of five octaves.
 - A wheel's zoom bursts lay the score out once, at the zoom they reach, so turning it
   no longer relays the whole engraving once per step.
-- The ribbon's tabs keep their whole names however narrow the window: a name is never
-  cut to "Es…" — narrower windows scroll the tabs under arrows instead, and the window
-  itself stays as small as the pages allow.
+- The ribbon's tabs ask for the width their names really paint: the theme pads every
+  tab, Qt's own hint never counted it, and the last name was cut in two even in a
+  window with room to spare. A short window still scrolls the tabs under an arrow —
+  the window itself keeps shrinking as far as the pages allow.
 - A scanned page whose key signature the engine missed at the start no longer reads in
   C major until the bar where it finally declared it: one late declaration on a staff
   that opens in the plain key is that key from the first bar. The Elgar cut-out of the
