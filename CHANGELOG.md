@@ -31,6 +31,18 @@ All notable changes to Euterpes are documented here. The format follows
 - The keyboard shows all 88 keys, A0 to C8, instead of five octaves.
 - A wheel's zoom bursts lay the score out once, at the zoom they reach, so turning it
   no longer relays the whole engraving once per step.
+- A scanned page whose key signature the engine missed at the start no longer reads in
+  C major until the bar where it finally declared it: one late declaration on a staff
+  that opens in the plain key is that key from the first bar. The Elgar cut-out of the
+  1.1.1 report now reads in D major from the first note, sharps and all.
+- Double-clicking words at a note above the first line of music edits them, instead of
+  opening the titles, which their height used to be taken for. The credit line of a
+  scanned page ("91. Edward Elgar, Pomp and Circumstance") is such a text block: click
+  its note twice, or select the note and arm *Text*, and the words are yours to change.
+- The notes Audiveris leaves out of a measure it numbered with a letter ("4C") are put
+  back; the letter used to stop the whole repair.
+- A MusicXML file that keeps time with 0 divisions is refused with a reason, not
+  "Fraction(1, 0)".
 - The SVG export draws its words and glyphs as filled outlines, so a viewer without
   the fonts shows the score instead of empty squares.
 - The bar below shows, while a sound export renders, how far it has gone.

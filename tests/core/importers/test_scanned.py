@@ -1,7 +1,12 @@
 """A scanned page put right: its titles read from the words, its dashed lines from tenuto."""
 
+from dataclasses import replace
+from fractions import Fraction
+
 from euterpes.core.importers.scanned import PageLine, tidy, titles
 from euterpes.core.lilypond import parse
+from euterpes.core.model import KeyChange
+from euterpes.core.pitch import C_MAJOR, Key
 
 HEAD = [
     PageLine("flutetunes.com", 10.4, 0.44, 0.56, 0.07),
@@ -99,6 +104,29 @@ def test_a_name_that_goes_on_from_the_staff_above_is_joined_to_it():
     ).score
     names = [staff.instrument for staff in tidy(scanned, []).staves]
     assert names == ["3 Tromboni e Tuba.", "", "Timpani"]
+
+
+def test_a_key_declared_only_late_is_the_key_from_the_first_bar():
+    scanned = parse(r"{ c'1 d'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), C_MAJOR), KeyChange(Fraction(8), Key(2, "major"))),
+    )
+    keys = tidy(replace(scanned, staves=(staff,)), []).staves[0].keys
+    assert keys == (KeyChange(Fraction(0), Key(2, "major")),)
+
+
+def test_a_real_key_change_stays_where_it_is():
+    scanned = parse(r"{ c'1 d'1 }").score
+    staff = replace(
+        scanned.staves[0],
+        keys=(KeyChange(Fraction(0), Key(1, "major")), KeyChange(Fraction(8), Key(2, "major"))),
+    )
+    keys = tidy(replace(scanned, staves=(staff,)), []).staves[0].keys
+    assert keys == (
+        KeyChange(Fraction(0), Key(1, "major")),
+        KeyChange(Fraction(8), Key(2, "major")),
+    )
 
 
 def _marks(score):

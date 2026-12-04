@@ -100,6 +100,19 @@ def test_a_measure_that_is_not_abnormal_or_has_nothing_dropped_is_left_alone():
     assert repaired(full, _book(places)) is None
 
 
+def test_an_abnormal_measure_numbered_with_a_letter_is_followed_all_the_same():
+    six = _musicxml("".join(_note(*p) for p in [("G", 4)] * 6))
+    places = [(100 + 60 * i, pitch) for i, pitch in enumerate([2, 2, 2, 2, 2, 2, 3, 3, 3])]
+    sheet = _sheet(places).replace('abnormal="true" id="1"', 'abnormal="true" id="1C"')
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as book:
+        book.writestr("sheet#1/sheet#1.xml", sheet)
+    fixed = repaired(six, out.getvalue())
+    assert fixed is not None
+    notes = ElementTree.fromstring(fixed).findall("part/measure/note")
+    assert [n.findtext("pitch/step") for n in notes] == list("GGGGGGFFF")
+
+
 def test_notes_that_are_not_where_the_sheet_has_them_are_left_alone():
     six = _musicxml("".join(_note("C", 4) for _ in range(6)))
     assert repaired(six, _book(NINE)) is None

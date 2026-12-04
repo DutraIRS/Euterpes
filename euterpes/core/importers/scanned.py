@@ -20,7 +20,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
 
-from euterpes.core.model import Clef, Event, EventKind, Score, Staff, TempoMark, Voice
+from euterpes.core.model import Clef, Event, EventKind, KeyChange, Score, Staff, TempoMark, Voice
+from euterpes.core.pitch import C_MAJOR
 
 GUITARS = ("guitar", "guitare", "gitarre", "gitaar", "chitarra", "guitarra", "violão")
 """What a part for guitar is called on a page."""
@@ -157,8 +158,30 @@ def tidy(score: Score, lines: Sequence[PageLine]) -> Score:
         header = {**found, **header}
     written = " ".join(line.text for line in lines).lower()
     kinds = [kind for kind in ("cresc", "dim") if kind in written]
-    staves = _joined_names(tuple(_tidy_staff(staff, kinds) for staff in score.staves))
+    tidied = tuple(_tidy_staff(staff, kinds) for staff in score.staves)
+    staves = _opening_keys(_joined_names(tidied))
     return replace(score, header=tuple(header.items()), staves=staves, tempos=_opening_tempo(score))
+
+
+def _opening_keys(staves: tuple[Staff, ...]) -> tuple[Staff, ...]:
+    """The staves with a key an engine missed at the start put back.
+
+    An engine often misses the key signature at the head of the page and declares it only
+    where it finally spots it, mid-page. One such late change on a staff whose first key is
+    the plain default is the piece's key from the first bar, and the change itself nothing.
+    """
+    return tuple(_opening_key(staff) for staff in staves)
+
+
+def _opening_key(staff: Staff) -> Staff:
+    if (
+        len(staff.keys) == 2
+        and staff.keys[0].position == 0
+        and staff.keys[0].key == C_MAJOR
+        and staff.keys[1].position > 0
+    ):
+        return replace(staff, keys=(KeyChange(Fraction(0), staff.keys[1].key),))
+    return staff
 
 
 def _opening_tempo(score: Score) -> tuple[TempoMark, ...]:

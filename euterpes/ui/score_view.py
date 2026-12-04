@@ -1148,10 +1148,10 @@ class ScoreView(ScoreAnnotations):
         found = self._to_layout(event.position())
         if found is None:
             return
-        if self._layout.header and found[1] < self._layout.systems[0].top:
-            self.titles_requested.emit()
-        elif (chord := self._chord_name_at(*found)) is not None:
+        if (chord := self._chord_name_at(*found)) is not None:
             self.chord_double_clicked.emit(chord)
+        elif self._layout.header and found[1] < self._layout.systems[0].top:
+            self.titles_requested.emit()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:  # noqa: N802 - Qt's name
         """Move an annotation or handle an ordinary score drag."""

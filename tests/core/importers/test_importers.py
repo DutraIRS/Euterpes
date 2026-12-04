@@ -225,6 +225,17 @@ def test_unreadable_musicxml_is_refused_with_a_reason(data, message):
         read_musicxml(data)
 
 
+def test_a_file_that_keeps_no_time_is_refused_with_a_reason():
+    hostile = (
+        b"<score-partwise><part-list/><part id=\"P1\"><measure number=\"1\"><attributes>"
+        b"<divisions>0</divisions></attributes>"
+        b"<note><pitch><step>C</step><octave>4</octave></pitch>"
+        b"<duration>1</duration></note></measure></part></score-partwise>"
+    )
+    with pytest.raises(MusicXmlError, match="0 divisions"):
+        read_musicxml(hostile)
+
+
 def test_entities_are_never_expanded():
     hostile = b'<?xml version="1.0"?><!DOCTYPE s [<!ENTITY e SYSTEM "file:///c:/windows/win.ini">]><score-partwise>&e;</score-partwise>'
     with pytest.raises(MusicXmlError):

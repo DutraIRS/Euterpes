@@ -225,7 +225,9 @@ def _repair_part(
     first_staff = min((int(s.get("id", "1")) for s in sheet_part.findall("staff")), default=1)
     changed = False
     for measure in sheet_part.findall("measure"):
-        written = by_number.get(str(first_number + int(measure.get("id", "0"))))
+        # An abnormal measure keeps its number with a letter at the end, such as "4C".
+        numbered = re.fullmatch(r"(\d+)[^\d]*", measure.get("id", ""))
+        written = by_number.get(str(first_number + int(numbered.group(1)))) if numbered else None
         if measure.get("abnormal") != "true" or written is None:
             continue
         chords = [

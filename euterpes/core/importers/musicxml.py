@@ -549,7 +549,10 @@ class _Reader:
     def _attributes(
         self, part: int, element: ElementTree.Element, position: Fraction, state: _PartState
     ) -> None:
-        state.divisions = int(element.findtext("divisions") or state.divisions)
+        divisions = int(element.findtext("divisions") or state.divisions)
+        if divisions <= 0:
+            raise MusicXmlError(f"the file keeps time with {divisions} divisions")
+        state.divisions = divisions
         state.staves = max(state.staves, int(element.findtext("staves") or 1))
         for key in element.findall("key"):
             fifths = int(key.findtext("fifths") or 0)
