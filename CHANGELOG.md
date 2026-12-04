@@ -17,6 +17,8 @@ All notable changes to Euterpes are documented here. The format follows
 - *Repeat* and *Repeat with two endings* arm like the other tools: click one, then the note the
   repeat starts on and the one it ends on (or sweep across the bars). They used to act at once
   on the bars already selected, and only said "Click a note first" when none were.
+- Android: *Two pages* and *Horizontal* join the View tab's Pages group, as on the desktop;
+  practice's bars, shadows, bursts and word boxes follow the spread of two sheets.
 
 ### Fixed
 

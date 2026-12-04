@@ -83,6 +83,8 @@ fun iconOf(name: String): Int = when (name) {
     "tools" -> R.drawable.ic_tools
     "clear" -> R.drawable.ic_clear
     "pages" -> R.drawable.ic_pages
+    "two_pages" -> R.drawable.ic_two_pages
+    "landscape" -> R.drawable.ic_landscape
     "scroll" -> R.drawable.ic_scroll
     "follow" -> R.drawable.ic_follow
     "transpose" -> R.drawable.ic_transpose

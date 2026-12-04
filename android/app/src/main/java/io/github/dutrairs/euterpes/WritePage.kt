@@ -839,6 +839,20 @@ private fun ViewTab(state: AppState) {
             fontSize = 14.sp,
         )
         BigButton("forward", "", { sheets?.let { view.turnPage(it, 1) } }, enabled = turning, width = 44.dp)
+        // How the sheets stand: two at a time, as a book's spread, and in one row that scrolls sideways.
+        val options = state.options
+        BigButton(
+            "two_pages", stringResource(R.string.two_pages),
+            { options.twoPages = !options.twoPages }, enabled = shown == PAGES, checked = options.twoPages,
+        )
+        BigButton(
+            "landscape", stringResource(R.string.pages_across),
+            {
+                options.landscape = !options.landscape
+                state.lookChanged(refit = true)
+            },
+            enabled = shown == PAGES, checked = options.landscape,
+        )
     }
     Group(stringResource(R.string.group_text)) {
         Box(Modifier.questTarget(state, "text_button")) {

@@ -60,6 +60,9 @@ class ScoreOptions(context: Context) {
     /** How the score is shown: on `pages`, as one `scroll`, or one line that `follow`s. */
     var view by word("score view", PAGES)
 
+    /** In pages: two sheets side by side, as a book's spread. */
+    var twoPages by flag("two pages", false)
+
     /** Notes spaced by time, so the cursor moves at one speed. */
     var constantSpeed by flag("constant speed", false)
 

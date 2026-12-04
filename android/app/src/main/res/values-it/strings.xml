@@ -50,6 +50,8 @@
     <string name="show_pages">Pagine</string>
     <string name="show_scroll">Scorri</string>
     <string name="show_follow">Segui</string>
+    <string name="two_pages">Due pagine</string>
+    <string name="pages_across">Orizzontale</string>
     <string name="text">Testo</string>
     <string name="page_of">%1$d of %2$d</string>
     <string name="editing_later">Editing comes to Android in a later version: for now, read and hear.</string>
