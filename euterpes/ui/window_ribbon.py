@@ -155,7 +155,7 @@ class WindowRibbon:
         self.pen_opacity.setFixedWidth(pen_width)
 
     def _quick_tools(self) -> None:
-        """New, Open, Save, Undo and Redo after the tabs; Import, Record and Export far right."""
+        """New, Open, Save, Undo and Redo at the far left, before the tabs; Import and kin right."""
         window = self._window
         editor = self._parts.editor
         undo_key = QKeySequence(QKeySequence.StandardKey.Undo).toString()

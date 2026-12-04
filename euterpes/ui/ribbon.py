@@ -2,8 +2,8 @@
 
 Each tab holds groups side by side, each group with a caption under it, large buttons with
 their name under the icon and small ones in rows. On a window narrower than a tab's groups
-they scroll sideways instead of pushing the window wider. Tools that matter on every tab sit
-at the right of the tabs.
+they scroll sideways instead of pushing the window wider. Tools that matter on every tab
+stand at the far left, before the tabs, as a word processor's quick tools do.
 """
 
 from __future__ import annotations
@@ -200,7 +200,7 @@ class RibbonPage(QWidget):
 
 
 class Ribbon(QWidget):
-    """Tabs of tool groups, with the tools that matter on every tab at the right of the tabs."""
+    """Tabs of tool groups, with the tools that matter on every tab at the far left."""
 
     tab_changed = Signal(int)
     """Another tab was chosen: its index."""
@@ -209,6 +209,8 @@ class Ribbon(QWidget):
         super().__init__(parent)
         self._narrowest = 0
         self._with_words = 0
+        self._with_leading_words = 0
+        self._names = 0
         self.setObjectName("Ribbon")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         column = QVBoxLayout(self)
@@ -223,11 +225,12 @@ class Ribbon(QWidget):
         # In a window too short for every name the bar scrolls under an arrow;
         # a cut name is that window's business, not the bar's.
         self.tabs.setUsesScrollButtons(True)
-        top.addWidget(self.tabs)
-        top.addSpacing(LEADING_GAP)
+        # The quick tools stand at the far left, before the tabs, as a word processor's do.
         self._leading = QHBoxLayout()
         self._leading.setSpacing(2)
         top.addLayout(self._leading)
+        top.addSpacing(LEADING_GAP)
+        top.addWidget(self.tabs)
         top.addStretch(1)
         self._corner = QHBoxLayout()
         self._corner.setSpacing(2)
@@ -264,38 +267,60 @@ class Ribbon(QWidget):
 
     def _corner_words(self, shown: bool) -> None:
         """Show the corner tools' names beside their icons, or only the icons."""
+        self._words(self._corner, shown)
+
+    def _leading_words(self, shown: bool) -> None:
+        """Show the quick tools' names beside their icons, or only the icons."""
+        self._words(self._leading, shown)
+
+    def _words(self, row: QHBoxLayout, shown: bool) -> None:
+        """Show a row of quick tools' names beside their icons, or only the icons."""
         style = (
             Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             if shown
             else Qt.ToolButtonStyle.ToolButtonIconOnly
         )
-        for index in range(self._corner.count()):
-            button = self._corner.itemAt(index).widget()
+        for index in range(row.count()):
+            button = row.itemAt(index).widget()
             if isinstance(button, QToolButton):
                 if button.property("fullWidth") is None:
                     button.setProperty("fullWidth", button.minimumWidth())
                 button.setMinimumWidth(button.property("fullWidth") if shown else 0)
                 button.setToolButtonStyle(style)
                 button.updateGeometry()
-        self._corner.invalidate()
+        row.invalidate()
         self.layout().invalidate()
         self.layout().activate()  # so that its smallest size is measured with the new styles
 
+    def _measured(self) -> None:
+        """The widths from which each row of tools may keep its names, the tabs keeping theirs."""
+        extra = max(self.tabs.sizeHint().width() - self.tabs.minimumSizeHint().width(), 0)
+        self._corner_words(True)
+        self._leading_words(True)
+        self._with_words = self.layout().minimumSize().width() + extra
+        self._corner_words(False)
+        self._with_leading_words = self.layout().minimumSize().width() + extra
+        self._leading_words(False)
+        self._narrowest = self.layout().minimumSize().width()
+        self._leading_words(True)
+        self._corner_words(True)
+        self._names = self.tabs.sizeHint().width()
+
     def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt's name
-        """As narrow as the ribbon can go: the corner tools down to their icons."""
-        if self._narrowest == 0:
-            self._corner_words(True)
-            self._with_words = self.layout().minimumSize().width()
-            self._corner_words(False)
-            self._narrowest = self.layout().minimumSize().width()
-            self._corner_words(True)
+        """As narrow as the ribbon can go: every tool down to its icon."""
+        if self._narrowest == 0 or self._names != self.tabs.sizeHint().width():
+            self._measured()
         return QSize(self._narrowest, super().minimumSizeHint().height())
 
     def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt's name
         """Keep the groups whole: room for a scroll bar under them only when they need it."""
         super().resizeEvent(event)
-        self.minimumSizeHint()  # measured once, the corner tools' names shown
-        self._corner_words(event.size().width() >= self._with_words)
+        self.minimumSizeHint()  # measured again when the tabs' names change size
+        width = event.size().width()
+        # The corner tools give their names up first, the quick ones second;
+        # the tabs keep theirs while the row can still hold them.
+        self._corner_words(width >= self._with_words)
+        self._leading_words(width >= self._with_leading_words)
         self._fit()
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt's name

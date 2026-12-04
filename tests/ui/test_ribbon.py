@@ -660,8 +660,10 @@ def test_the_pedal_group_is_no_taller_than_the_groups_beside_it(window, qt):
     pytest.fail("no Pedal group on any tab")
 
 
-def test_new_open_save_undo_and_redo_follow_the_tabs_apart_from_import_record_export(window, qt):
-    """The file and history tools stand just after the tabs; the rest keep the far right."""
+def test_new_open_save_undo_and_redo_stand_before_the_tabs_apart_from_import_record_export(
+    window, qt
+):
+    """The file and history tools stand at the far left, before the tabs; the rest the right."""
     from PySide6.QtWidgets import QToolButton
 
     ribbon = window._toolbar
@@ -671,15 +673,16 @@ def test_new_open_save_undo_and_redo_follow_the_tabs_apart_from_import_record_ex
         button = next(b for b in buttons if b.toolTip().startswith(prefix))
         return button.mapTo(ribbon, button.rect().topLeft()).x(), button
 
-    tabs_end = ribbon.tabs.mapTo(ribbon, ribbon.tabs.tabRect(ribbon.tabs.count() - 1).topRight())
+    tabs_start = ribbon.tabs.mapTo(ribbon, ribbon.tabs.rect().topLeft()).x()
     leading = [
         find(tip)[0]
         for tip in ("Start a new score", "Open a score", "Save the score", "Undo", "Redo")
     ]
-    assert all(x > tabs_end.x() + 10 for x in leading), "room after the tabs"
+    assert leading[0] < 20, "the quick tools begin at the window's left edge"
+    assert all(x < tabs_start - 10 for x in leading), "room before the tabs"
     assert leading == sorted(leading), "in the order new, open, save, undo, redo"
     import_x, _button = find("Bring in MusicXML")
     export_x, export = find("Save as PDF")
-    assert import_x > leading[-1] + 150, "import, record and export are not beside them"
+    assert import_x > tabs_start + ribbon.tabs.width(), "import, record and export stand apart"
     assert export_x > import_x
     assert export_x + export.width() >= ribbon.width() - 20, "and they stay at the far right"
