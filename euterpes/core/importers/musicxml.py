@@ -131,9 +131,10 @@ def read_musicxml(data: bytes, fit_bars: bool = False) -> Score:
     reader = _Reader(
         _part_names(root), grid(root.findall("part")) if fit_bars else None, _part_sounds(root)
     )
+    header = _header(root)  # first: a caption it takes leaves the measure before it is read
     for part in root.findall("part"):
         reader.read_part(part)
-    return reader.score(_header(root))
+    return reader.score(header)
 
 
 def _root(data: bytes) -> ElementTree.Element:
@@ -192,9 +193,23 @@ _NUMBERED = re.compile(r"(Part|P)\s*\d+", re.IGNORECASE)
 
 def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
     found = {"title": root.findtext("work/work-title") or root.findtext("movement-title") or ""}
-    for credit in root.findall("credit"):
-        if credit.findtext("credit-type") == "subtitle":
-            found.setdefault("subtitle", credit.findtext("credit-words") or "")
+    lines = [
+        line
+        for line in (
+            (credit.findtext("credit-words") or "").strip()
+            for credit in sorted(root.findall("credit"), key=_from_the_top, reverse=True)
+            if credit.findtext("credit-type") in (None, "title", "subtitle")
+        )
+        if line
+    ]
+    # An engine that read the page copies one line of its credits into the movement's title:
+    # the whole block, top line first, says more than that one line.
+    if lines and found["title"] in lines:
+        found["title"] = lines[0]
+        if len(lines) > 1:
+            found.setdefault("subtitle", lines[1])
+    if not found["title"]:
+        found["title"] = _caption(root)
     for creator in root.findall("identification/creator"):
         field_name = _CREATOR_FIELDS.get(creator.get("type", ""))
         if field_name:
@@ -209,6 +224,38 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
     first = ("title", "subtitle", "composer", "poet", "arranger")
     order = [*first, *(name for name in found if name not in first)]
     return tuple((name, found[name].strip()) for name in order if found.get(name, "").strip())
+
+
+def _from_the_top(credit: ElementTree.Element) -> float:
+    """Where a credit line stands, highest first: its ``default-y``, missing ones last."""
+    words = credit.find("credit-words")
+    try:
+        return float(words.get("default-y", "0")) if words is not None else 0.0
+    except ValueError:
+        return 0.0
+
+
+def _caption(root: ElementTree.Element) -> str:
+    """The words standing before the first note of a page, taken for the title, and removed.
+
+    A tunebook prints its line above the first system of a piece with no other title, and
+    the engine leaves it as words at the first note. A tempo carries a sound with it, and
+    stays where it is.
+    """
+    part = root.find("part")
+    first = part.find("measure") if part is not None else None
+    if first is None:
+        return ""
+    words: list[str] = []
+    for child in list(first):
+        if child.tag == "note":
+            break
+        if child.tag == "direction" and child.find("sound") is None:
+            text = " ".join(each.text or "" for each in child.findall("direction-type/words"))
+            if len(re.findall(r"[A-Za-z]+", text)) >= 3:
+                words.append(" ".join(text.split()))
+                first.remove(child)
+    return " ".join(words)
 
 
 def _part_names(root: ElementTree.Element) -> dict[str, tuple[str, bool]]:

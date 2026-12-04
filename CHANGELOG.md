@@ -45,10 +45,13 @@ All notable changes to Euterpes are documented here. The format follows
   of grace notes before the first note, are taken out again: a piece declaring a key
   later, with none at its opening, has no ornament there. The Elgar cut-out opens on
   its half note, not on a chord that is not on the page.
+- The words of a scanned page are the titles they are, not a mark on the first note. A
+  tunebook's line above the first system ("91. Edward Elgar, Pomp and Circumstance"),
+  where the page has no other title, is the score's title; the credit lines a page
+  prints at its head, which the engine cut to one sentence, are read whole, the first
+  as the title and the one under it as the subtitle.
 - Double-clicking words at a note above the first line of music edits them, instead of
-  opening the titles, which their height used to be taken for. The credit line of a
-  scanned page ("91. Edward Elgar, Pomp and Circumstance") is such a text block: click
-  its note twice, or select the note and arm *Text*, and the words are yours to change.
+  opening the titles, which their height used to be taken for.
 - The notes Audiveris leaves out of a measure it numbered with a letter ("4C") are put
   back; the letter used to stop the whole repair.
 - A MusicXML file that keeps time with 0 divisions is refused with a reason, not

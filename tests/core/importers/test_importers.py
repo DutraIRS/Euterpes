@@ -242,6 +242,54 @@ def test_entities_are_never_expanded():
         read_musicxml(hostile)
 
 
+def _page(head: str, before_the_note: str = "") -> bytes:
+    return (
+        "<score-partwise><part-list/>"
+        f"{head}"
+        '<part id="P1"><measure number="1"><attributes><divisions>1</divisions>'
+        "<time><beats>1</beats><beat-type>4</beat-type></time></attributes>"
+        f"{before_the_note}"
+        "<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>"
+        "<type>quarter</type></note></measure></part></score-partwise>"
+    ).encode()
+
+
+FIRST_LINE = "Chopin, Préludio, Op. 28, Nº 7 - Não faça essa bela peça de forma mecânica"
+SECOND_LINE = "procure se expressar de forma sentimental. Fique atento à correta leitura."
+
+
+def test_the_credit_lines_of_a_page_are_its_title_and_subtitle():
+    head = (
+        f"<movement-title>{SECOND_LINE}</movement-title>"
+        f'<credit page="1"><credit-words default-y="401">{SECOND_LINE}</credit-words></credit>'
+        f'<credit page="1"><credit-words default-y="427">{FIRST_LINE}</credit-words></credit>'
+    )
+    header = dict(read_musicxml(_page(head)).header)
+    assert header["title"] == FIRST_LINE
+    assert header["subtitle"] == SECOND_LINE
+
+
+def test_a_caption_standing_before_the_first_note_is_the_title_not_a_mark_on_the_note():
+    caption = (
+        "<direction><direction-type>"
+        "<words>91. Edward Elgar, Pomp and Circumstance</words>"
+        "</direction-type></direction>"
+    )
+    score = read_musicxml(_page("", caption))
+    assert dict(score.header)["title"] == "91. Edward Elgar, Pomp and Circumstance"
+    assert "markup" not in write_score(score)
+
+
+def test_a_tempo_before_the_first_note_stays_a_tempo():
+    tempo = (
+        "<direction><direction-type><words>Allegro con brio</words></direction-type>"
+        '<sound tempo="132"/></direction>'
+    )
+    score = read_musicxml(_page("", tempo))
+    assert "title" not in dict(score.header)
+    assert score.tempos
+
+
 # MIDI ---------------------------------------------------------------------------------------------
 
 
