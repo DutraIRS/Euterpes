@@ -174,7 +174,10 @@ def _do_the_task(shown, key):
         "feather": lambda: shown._editor.setPlainText(text + "\n% tuned\n"),
         "pulse": lambda: shown._bar.metronome_button.click(),
         "tempo": lambda: shown._bar.tempo_box.setValue(80),
-        "glass": lambda: shown.tool_button("zoom_in").click(),
+        "glass": lambda: (
+            shown.tool_button("zoom_in").click(),
+            shown.display.settle(),  # a wheel's burst lands when the wheel rests
+        ),
     }
     if key == "eye":
         shown.note_click_count += 1

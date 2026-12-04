@@ -317,9 +317,14 @@ class Ribbon(QWidget):
 
     def space_tool_labels(self) -> None:
         """Add a small icon-to-label gap to horizontal tools across the ribbon."""
-        # The tabs hold their whole names: the row squeezes the corner tools and the
-        # groups scroll before a tab is ever cut to "Es…".
-        self.tabs.setMinimumWidth(self.tabs.sizeHint().width())
+        # The tabs hold their whole names however narrow the window: the bar keeps one tab's
+        # width at least, and narrower windows scroll the tabs under arrows rather than
+        # ever cut a name to "Es…".
+        widest = max(
+            (self.tabs.tabRect(index).width() for index in range(self.tabs.count())),
+            default=0,
+        )
+        self.tabs.setMinimumWidth(widest)
         for button in self.findChildren(QToolButton):
             if (
                 button.toolButtonStyle() != Qt.ToolButtonStyle.ToolButtonTextBesideIcon
