@@ -22,6 +22,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- A picture cut out of a book at a few hundred pixels, whose staff lines stand 6 or 7 pixels
+  apart and grey enough to vanish when the picture is binarised, reads again. After the direct
+  attempts fail, the picture is drawn again bigger with bilinear smoothing, binarised so the
+  grey lines count as ink, and given to Audiveris once more. The Chopin prelude and Elgar
+  cut-outs of the 1.1.1 report, which came back as "found no music" whatever the attempt,
+  now export their notes.
 - Windows: renaming, moving or deleting a piece or category in the Library could fail with
   "Access is denied", now and then. The Library watches its folders to notice changes made
   outside the program, and on Windows a watched folder is held open; it lets go of them while

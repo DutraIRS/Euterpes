@@ -6,10 +6,12 @@ one file at a time without a shell, follows what it says to know how far it is, 
 MusicXML it writes. Nothing leaves the computer.
 
 The pages of a file are read side by side, which about halves the time. Audiveris 5.7 now and
-then fails on a page that way; what it saved is then given back to it, and it reads the pages
-left over one at a time. If a page still crashes it (it does, on some scans), or a page it cannot
+then fails on a page that way; what it saved is given back to it, and it reads the pages left over
+one at a time. If a page still crashes it (it does, on some scans), or a page it cannot
 use keeps it from writing anything, the file is read again a picture to a page: see
-:mod:`euterpes.adapters.omr_pages`.
+:mod:`euterpes.adapters.omr_pages`. A picture file that fails is drawn again bigger and
+binarised, which reads the small cut-out pictures nothing else can: see
+:mod:`euterpes.adapters.omr_rescue`.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ from pathlib import Path
 
 from euterpes.adapters.omr_pages import PAGE_DPI, PAGE_SCALES, draw_pages, join_pages
 from euterpes.adapters.omr_repair import repaired, repaired_archive
+from euterpes.adapters.omr_rescue import rescues
 from euterpes.core.ports import Watch
 
 log = logging.getLogger(__name__)
@@ -125,6 +128,12 @@ class AudiverisEngine:
             joined = self._page_by_page(program, page, out_dir / "pages", watch or Watch())
             if joined is not None:
                 return joined
+        if not written and page.suffix.lower() != ".pdf":
+            for rescue in _rescues(page, out_dir):
+                reading.run(_command(program, rescue, out_dir / rescue.stem))
+                written = _written(out_dir)
+                if written:
+                    break
         if not written:
             detail = reading.last[-1] if reading.last else ""
             raise RuntimeError(f"Audiveris found no music ({code}) {detail}")
@@ -226,6 +235,14 @@ def _command(program: Path, source: Path, out_dir: Path, settings: tuple[str, ..
 
 def _written(out_dir: Path) -> list[Path]:
     return sorted(out_dir.rglob("*.mxl")) + sorted(out_dir.rglob("*.musicxml"))
+
+
+def _rescues(page: Path, out_dir: Path) -> list[Path]:
+    """The picture drawn again at a size Audiveris might read, or nothing at all."""
+    try:
+        return rescues(page, out_dir / "rescued")
+    except (OSError, ValueError):
+        return []
 
 
 class _Reading:

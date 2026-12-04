@@ -196,6 +196,16 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   endings* act at once on the bars already selected, and say only "Click a note first" when
   none are. Like the span tools (slurs, hairpins), they should arm on a click, then take the
   note the repeat starts on and the one it ends on.
+- [ ] test homr. let's try using homr/both homr and audiveris on desktop, check accuracy (especially that of marks, not only notes pitchs).
+- ~~[ ](<Captura de tela 2026-12-03 144136.png>) i trie importing this as a png and got ![alt text](<Captura de tela 2026-12-03 144211.png>). the same for ![alt text](<Captura de tela 2026-12-04 033000.png>)~~
+- [ ] ![alt text](image.png) we can expand this a bit in order for it to avoid the <>
+- [ ] zooming in and out are extremely heavy (especially for big pieces)
+- [ ] ![alt text](image-1.png) this is what svg export did
+- [ ] export wav takes a long time but there is no charging bar below
+- [ ] importing a mp3 or wav does nothing?
+- [] maybe make pen color, width and opacity disappear when scribble is not selected
+- [ ] ![alt text](image-3.png) library seed pieces metadata not translated (also seikilos epitaph text)
+- [ ] on android we have the full piano range in the practice page through sliding buttons. lets do the same for desktop
 
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen

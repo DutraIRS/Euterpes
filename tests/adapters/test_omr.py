@@ -154,9 +154,52 @@ def test_how_far_it_is_and_unread_words_are_told(monkeypatch, tmp_path, program)
 
 def test_an_engine_that_writes_nothing_says_why(monkeypatch, tmp_path, program):
     run_as(monkeypatch, FakeProcess(["line one", "no staff found"], code=1))
+    monkeypatch.setattr(omr, "_rescues", lambda page, out: [])
     (tmp_path / "out").mkdir()
     with pytest.raises(RuntimeError, match="no staff found"):
         AudiverisEngine(program).recognise(tmp_path / "page.png", tmp_path / "out")
+
+
+def test_a_picture_that_fails_is_drawn_again_before_the_reading_gives_up(
+    monkeypatch, tmp_path, program
+):
+    out = tmp_path / "out"
+    page = tmp_path / "cut.png"
+    page.write_bytes(staff_picture_of_test())
+    found = out / "rescue6" / "cut.mxl"
+    calls = run_as(
+        monkeypatch,
+        FakeProcess(["no staff found"], code=1),
+        FakeProcess(["no staff found"], code=1),
+        FakeProcess(makes=[found]),
+    )
+    assert AudiverisEngine(program).recognise(page, out) == found
+    assert calls[1][0][-1].endswith("rescue5.png")
+    assert calls[2][0][-1].endswith("rescue6.png")
+
+
+def staff_picture_of_test() -> bytes:
+    """A small picture, so that the rescue really draws it again."""
+    from euterpes.adapters.omr_pages import png
+
+    width, height, spacing = 64, 40, 7
+    grey = bytearray(width * height)
+    for row in range(height):
+        for x in range(width):
+            grey[row * width + x] = 255
+    for line in range(5):
+        for x in range(width):
+            grey[(10 + line * spacing) * width + x] = 150
+    return png(bytes(grey), width, height)
+
+
+def test_a_drawing_that_cannot_be_made_changes_nothing(monkeypatch, tmp_path, program):
+    page = tmp_path / "broken.png"
+    page.write_bytes(b"not a picture")
+    found = tmp_path / "out" / "page.mxl"
+    calls = run_as(monkeypatch, FakeProcess(makes=[found]))
+    assert AudiverisEngine(program).recognise(page, tmp_path / "out") == found
+    assert len(calls) == 1
 
 
 class Endless(FakeProcess):
