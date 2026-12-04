@@ -28,6 +28,12 @@ All notable changes to Euterpes are documented here. The format follows
   grey lines count as ink, and given to Audiveris once more. The Chopin prelude and Elgar
   cut-outs of the 1.1.1 report, which came back as "found no music" whatever the attempt,
   now export their notes.
+- The keyboard shows all 88 keys, A0 to C8, instead of five octaves.
+- A wheel's zoom bursts lay the score out once, at the zoom they reach, so turning it
+  no longer relays the whole engraving once per step.
+- The SVG export draws its words and glyphs as filled outlines, so a viewer without
+  the fonts shows the score instead of empty squares.
+- The bar below shows, while a sound export renders, how far it has gone.
 - Windows: renaming, moving or deleting a piece or category in the Library could fail with
   "Access is denied", now and then. The Library watches its folders to notice changes made
   outside the program, and on Windows a watched folder is held open; it lets go of them while

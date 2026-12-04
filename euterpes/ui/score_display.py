@@ -37,6 +37,11 @@ class ScoreDisplay(QObject):
         self._view.physical_scale_changed.connect(self.refit)
         self._scroll.verticalScrollBar().valueChanged.connect(self.update_page_label)
         self._bar.constant_speed_toggled.connect(self.set_constant_speed)
+        self._wheel = QTimer(self._view)
+        self._wheel.setSingleShot(True)
+        self._wheel.setInterval(120)
+        self._wheel.timeout.connect(self.settle)
+        self._pending = 1.0
 
     def restore(self) -> None:
         """Show the score as it was last shown."""
@@ -71,9 +76,21 @@ class ScoreDisplay(QObject):
     # Zoom ---------------------------------------------------------------------------------------
 
     def zoom(self, factor: float) -> None:
-        """Make the score larger or smaller, and keep that zoom."""
+        """Gather a wheel's bursts and lay the score out once, at the zoom they reach.
+
+        One step of the wheel relays the whole engraving, so a burst of steps laid out
+        once per step and a wheel felt slow. The last zoom of a quiet moment applies.
+        """
         self.fitting = False
-        self._view.set_zoom(self._view.zoom * factor)
+        self._pending *= factor
+        self._wheel.start()
+
+    def settle(self) -> None:
+        """Apply the zoom a wheel burst asked for."""
+        if self._pending == 1.0:
+            return
+        self._view.set_zoom(self._view.zoom * self._pending)
+        self._pending = 1.0
         settings.put(settings.SCORE_ZOOM, self._view.zoom)
 
     def follow_the_window(self) -> None:
