@@ -591,6 +591,7 @@ def _css_values(theme: Theme) -> dict[str, str]:
     } | {
         "tab": str(TAB_PAD_X),
         "ribbon_tab": str(RIBBON_TAB_PAD_X),
+        "tab_chosen_weight": str(TAB_CHOSEN_WEIGHT),
     }
 
 
@@ -599,6 +600,9 @@ TAB_PAD_X = 14
 
 RIBBON_TAB_PAD_X = 12
 """The stylesheet paints this many pixels either side of a ribbon tab's text."""
+
+TAB_CHOSEN_WEIGHT = 600
+"""The weight the stylesheet gives a chosen tab's text, which makes it a little wider."""
 
 
 _QSS = """
@@ -726,7 +730,8 @@ QDockWidget {{ titlebar-close-icon: none; }}
 QDockWidget::title {{ background: {window}; padding: 6px; }}
 QTabBar::tab {{ background: transparent; border: none; padding: 7px {tab}px;
     color: {text_secondary}; }}
-QTabBar::tab:selected {{ color: {text}; border-bottom: 2px solid {accent}; font-weight: 600; }}
+QTabBar::tab:selected {{ color: {text}; border-bottom: 2px solid {accent};
+    font-weight: {tab_chosen_weight}; }}
 """
 
 

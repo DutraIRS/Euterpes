@@ -4,7 +4,7 @@ from itertools import pairwise
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QMouseEvent, QPainter, QPixmap
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QMouseEvent, QPainter, QPixmap
 from PySide6.QtWidgets import QAbstractButton, QMenuBar, QToolButton
 
 pytest.importorskip("PySide6.QtWidgets")
@@ -96,6 +96,39 @@ def test_a_tab_s_hint_counts_the_padding_the_theme_paints(window, qt):
         painted_least = bar.fontMetrics().horizontalAdvance(text) + 2 * RIBBON_TAB_PAD_X
         assert bar.tabRect(index).width() >= painted_least, text
     assert bar.width() >= bar.sizeHint().width()
+
+
+def test_choosing_a_tab_moves_nothing(window, qt):
+    """A chosen tab is painted heavier; every tab reserves that width, so choosing one
+    neither grows the bar nor pushes the tools beside it, and no arrow appears."""
+    from euterpes.ui.theme import RIBBON_TAB_PAD_X, TAB_CHOSEN_WEIGHT
+
+    window.resize(1024, 700)
+    qt.processEvents()
+    ribbon = window._toolbar
+    bar = ribbon.tabs
+    first = ribbon._leading.itemAt(0).widget()
+    widths, places = set(), set()
+    for index in range(bar.count()):
+        if not bar.isTabVisible(index):
+            continue
+        heavier = QFontMetrics(_weighted(bar, TAB_CHOSEN_WEIGHT)).horizontalAdvance(
+            bar.tabText(index)
+        )
+        bar.setCurrentIndex(index)
+        qt.processEvents()
+        assert bar.tabRect(index).width() >= heavier + 2 * RIBBON_TAB_PAD_X, bar.tabText(index)
+        widths.add(bar.sizeHint().width())
+        places.add(first.geometry().x())
+    assert len(widths) == 1, widths
+    assert len(places) == 1, places
+    assert not any(b.isVisible() for b in bar.findChildren(QToolButton)), "a chevron"
+
+
+def _weighted(bar, weight: int) -> QFont:
+    font = QFont(bar.font())
+    font.setWeight(QFont.Weight(weight))
+    return font
 
 
 def test_every_caption_of_a_tab_sits_on_one_line(window, qt):
@@ -681,6 +714,9 @@ def test_new_open_save_undo_and_redo_stand_before_the_tabs_apart_from_import_rec
     assert leading[0] < 20, "the quick tools begin at the window's left edge"
     assert all(x < tabs_start - 10 for x in leading), "room before the tabs"
     assert leading == sorted(leading), "in the order new, open, save, undo, redo"
+    squares = [b for b in buttons if b.toolTip().startswith(("Start a new", "Open a score"))]
+    assert all(b.toolButtonStyle() is Qt.ToolButtonStyle.ToolButtonIconOnly for b in squares)
+    assert all(b.sizeHint().width() <= 40 for b in squares), "square icons, as the marks tools"
     import_x, _button = find("Bring in MusicXML")
     export_x, export = find("Save as PDF")
     assert import_x > tabs_start + ribbon.tabs.width(), "import, record and export stand apart"
