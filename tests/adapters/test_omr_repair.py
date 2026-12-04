@@ -140,3 +140,59 @@ def test_a_compressed_file_is_repaired_whole():
         assert (
             len(ElementTree.fromstring(archive.read("score.xml")).findall("part/measure/note")) == 9
         )
+
+
+def _score(first: str, second: str, first_key: bool) -> bytes:
+    return (
+        '<score-partwise><part-list/><part id="P1">'
+        '<measure number="1"><attributes>'
+        f"<divisions>{DIVISIONS}</divisions>"
+        + ("<key><fifths>2</fifths></key>" if first_key else "")
+        + '<time><beats>2</beats><beat-type>4</beat-type></time>'
+        f"<clef><sign>G</sign><line>2</line></clef></attributes>{first}</measure>"
+        '<measure number="2"><attributes>'
+        '<key><fifths>2</fifths></key></attributes>'
+        f"{second}</measure></part></score-partwise>"
+    ).encode()
+
+
+GRACE_CHORD = (
+    "<note><grace/><pitch><step>B</step><octave>4</octave></pitch>"
+    "<voice>1</voice><type>quarter</type></note>"
+    "<note><chord/><pitch><step>C</step><alter>1</alter><octave>5</octave></pitch>"
+    f"<duration>{EIGHTH}</duration><voice>1</voice><type>quarter</type>"
+    "<accidental>sharp</accidental></note>"
+)
+
+
+def test_a_grace_chord_standing_for_a_key_signature_the_engine_missed_is_dropped():
+    bar = GRACE_CHORD + _note("F", 4) + _note("D", 5) + _note("D", 5)
+    score = _score(bar, _note("B", 4), False)
+    fixed = repaired(score, _book([]))
+    assert fixed is not None
+    root = ElementTree.fromstring(fixed)
+    assert root.findall(".//grace") == []
+    assert [n.findtext("pitch/step") for n in root.findall("part/measure/note")] == [
+        "F",
+        "D",
+        "D",
+        "B",
+    ]
+
+
+def test_an_opening_grace_chord_keeps_its_place_when_the_first_bar_has_a_key():
+    score = _score(GRACE_CHORD + _note("F", 4) + _note("D", 5) + _note("D", 5), _note("B", 4), True)
+    assert repaired(score, _book([])) is None
+
+
+def test_an_opening_grace_chord_keeps_its_place_when_no_key_is_declared():
+    score = (
+        '<score-partwise><part-list/><part id="P1">'
+        '<measure number="1"><attributes>'
+        f"<divisions>{DIVISIONS}</divisions>"
+        '<time><beats>2</beats><beat-type>4</beat-type></time>'
+        f"<clef><sign>G</sign><line>2</line></clef></attributes>"
+        f"{GRACE_CHORD}{_note('F', 4)}{_note('D', 5)}{_note('D', 5)}"
+        "</measure></part></score-partwise>"
+    ).encode()
+    assert repaired(score, _book([])) is None

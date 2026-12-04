@@ -94,6 +94,8 @@ def repaired(musicxml: bytes, book: bytes) -> bytes | None:
     parts = root.findall("part")
     changed = False
     first_number = 0
+    for part in parts:
+        changed |= _dropped_opening_grace(part)
     for sheet in sheets:
         for system in sheet.iter("system"):
             for index, part in enumerate(system.findall("part")):
@@ -212,6 +214,33 @@ class _System:
             dots=len(self.linked(heads[0], "augmentation")),
             alter=alters[0] if alters else None,
         )
+
+
+def _dropped_opening_grace(part: ElementTree.Element) -> bool:
+    """Take out a grace chord the engine read for the key signature it missed.
+
+    Audiveris now and then fails to see a first system's key signature, and reads its
+    accidentals as a chord of grace notes before the first real note: the same part
+    declaring a key later, with none at the opening, marks the chord as that failure.
+    A piece with a real ornament at its head writes its key like any other bar.
+
+    Returns whether the part was changed.
+    """
+    measures = part.findall("measure")
+    if not measures:
+        return False
+    first, notes = measures[0], measures[0].findall("note")
+    if not notes or notes[0].find("grace") is None:
+        return False
+    if first.find("attributes/key/fifths") is not None:
+        return False
+    if not any(each.find("attributes/key/fifths") is not None for each in measures[1:]):
+        return False
+    for note in notes:
+        if note is not notes[0] and note.find("chord") is None:
+            break
+        first.remove(note)
+    return True
 
 
 def _repair_part(

@@ -33,12 +33,18 @@ All notable changes to Euterpes are documented here. The format follows
   no longer relays the whole engraving once per step.
 - The ribbon's tabs ask for the width their names really paint: the theme pads every
   tab, Qt's own hint never counted it, and the last name was cut in two even in a
-  window with room to spare. A short window still scrolls the tabs under an arrow —
-  the window itself keeps shrinking as far as the pages allow.
+  window with room to spare. The quick tools stand at the far left, before the tabs,
+  as a word processor's do, and give their names up when the row runs short, so the
+  tabs keep theirs on any ordinary screen; a short window still scrolls them under an
+  arrow, and the window itself keeps shrinking as far as the pages allow.
 - A scanned page whose key signature the engine missed at the start no longer reads in
   C major until the bar where it finally declared it: one late declaration on a staff
   that opens in the plain key is that key from the first bar. The Elgar cut-out of the
   1.1.1 report now reads in D major from the first note, sharps and all.
+- The two accidentals of such a missed key signature, which the engine read as a chord
+  of grace notes before the first note, are taken out again: a piece declaring a key
+  later, with none at its opening, has no ornament there. The Elgar cut-out opens on
+  its half note, not on a chord that is not on the page.
 - Double-clicking words at a note above the first line of music edits them, instead of
   opening the titles, which their height used to be taken for. The credit line of a
   scanned page ("91. Edward Elgar, Pomp and Circumstance") is such a text block: click
