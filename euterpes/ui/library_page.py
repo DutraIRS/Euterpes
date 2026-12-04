@@ -247,7 +247,7 @@ class LibraryPage(QWidget):
             item.setData(0, PARTS_ROLE, (*parts, folder.name))
             self._fill(item, folder, (*parts, folder.name))
         for piece in node.pieces:
-            title = piece.title or display_name(piece.slug)
+            title = _(piece.title) if piece.title else display_name(piece.slug)
             item = QTreeWidgetItem(parent, [f"\U0001f4c3 {title}"])
             item.setData(0, SLUG_ROLE, piece.slug)
             item.setData(0, PARTS_ROLE, (*parts, piece.slug))
@@ -395,7 +395,7 @@ class LibraryPage(QWidget):
     def _show_details(self, piece: LibraryPiece | None, folder: Path | None = None) -> None:
         self._piece = piece
         self._folder = folder
-        self._title.setText(piece.title if piece else "")
+        self._title.setText(_(piece.title) if piece else "")
         self._details.setText(_piece_lines(piece))
         self._open_button.setEnabled(piece is not None)
         self._open_button.setVisible(piece is not None)  # no greyed-out button over nothing
@@ -442,12 +442,22 @@ class LibraryPage(QWidget):
 
 
 def _piece_lines(piece: LibraryPiece | None) -> str:
-    """The details of a piece, one to a line, or an empty string for none chosen."""
+    """The details of a piece, one to a line, or an empty string for none chosen.
+
+    A seed piece's words go through the catalogue; a piece you added shows its own words.
+    """
     if piece is None:
         return ""
     lines = [piece.composer]
-    lines.extend(part for part in (piece.catalogue, piece.year) if part)
+    lines.extend(part for part in (piece.catalogue, _(piece.year) if piece.year else "") if part)
     if piece.character:
-        lines.append(", ".join(piece.character))
-    lines.extend(part for part in (piece.source, piece.licence) if part)
+        lines.append(", ".join(_(part) for part in piece.character))
+    lines.extend(
+        part
+        for part in (
+            _(piece.source) if piece.source else "",
+            _(piece.licence) if piece.licence else "",
+        )
+        if part
+    )
     return "\n".join(lines)

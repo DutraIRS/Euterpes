@@ -185,6 +185,12 @@
    "euterpes/core/selection.py:75"
   ]
  },
+ "1st or 2nd century": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:80"
+  ]
+ },
  "8va: sounds an octave above (first, last note)": {
   "plural": null,
   "where": [
@@ -579,13 +585,13 @@
  "Add a staff for an instrument, beside the others": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:465"
+   "euterpes/ui/window_ribbon.py:466"
   ]
  },
  "Add an empty bar at the end": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:446"
+   "euterpes/ui/window_ribbon.py:447"
   ]
  },
  "Add an instrument": {
@@ -597,7 +603,7 @@
  "Add instrument": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:464"
+   "euterpes/ui/window_ribbon.py:465"
   ]
  },
  "Add instruments to the score; name, order and take out its staves; see whether each staff fits what its instrument can play; and save one staff as a part of its own. Every change is made in the text, so Undo takes it back.": {
@@ -699,6 +705,12 @@
    "euterpes/ui/tutorial.py:315"
   ]
  },
+ "Ancient": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:46"
+  ]
+ },
  "Annotations": {
   "plural": null,
   "where": [
@@ -715,6 +727,12 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:297"
+  ]
+ },
+ "Antiquity": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:41"
   ]
  },
  "Any note": {
@@ -780,7 +798,7 @@
  "As one long scroll": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:541"
+   "euterpes/ui/window_ribbon.py:542"
   ]
  },
  "At the foot of the stair, under the pale sun of the underworld, a river runs two ways: slow and wide, fast and white.": {
@@ -859,6 +877,12 @@
   "plural": null,
   "where": [
    "euterpes/core/selection.py:68"
+  ]
+ },
+ "Baroque": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:42"
   ]
  },
  "Bars": {
@@ -1106,7 +1130,7 @@
  "Change instrument": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:473"
+   "euterpes/ui/window_ribbon.py:474"
   ]
  },
  "Change library location…": {
@@ -1152,6 +1176,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/library_add_dialog.py:63"
+  ]
+ },
+ "charming": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:47"
   ]
  },
  "Check for updates at startup": {
@@ -1202,6 +1232,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/beat_views.py:24"
+  ]
+ },
+ "Classical": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:43"
   ]
  },
  "Clef": {
@@ -1361,10 +1397,28 @@
    "euterpes/core/symbols.py:200"
   ]
  },
+ "concerto": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:49"
+  ]
+ },
+ "concise": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:48"
+  ]
+ },
  "Constant speed": {
   "plural": null,
   "where": [
    "euterpes/ui/transport_bar.py:105"
+  ]
+ },
+ "contemplative": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:50"
   ]
  },
  "Continue in the background": {
@@ -1525,6 +1579,18 @@
    "euterpes/core/symbols.py:93"
   ]
  },
+ "Creative Commons Attribution-ShareAlike 3.0": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:77"
+  ]
+ },
+ "Creative Commons Attribution-ShareAlike 4.0": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:78"
+  ]
+ },
  "Crescendo": {
   "plural": null,
   "where": [
@@ -1633,6 +1699,12 @@
    "euterpes/core/symbols.py:238"
   ]
  },
+ "dance-like": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:51"
+  ]
+ },
  "Dark": {
   "plural": null,
   "where": [
@@ -1669,7 +1741,7 @@
  "Delete it (Del)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:448"
+   "euterpes/ui/window_ribbon.py:449"
   ]
  },
  "Delete removes it": {
@@ -1896,10 +1968,22 @@
    "euterpes/ui/text_ribbon.py:127"
   ]
  },
+ "dramatic": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:52"
+  ]
+ },
  "Draw a freehand annotation above, below or between staves": {
   "plural": null,
   "where": [
    "euterpes/ui/window_ribbon.py:327"
+  ]
+ },
+ "dreamy": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:53"
   ]
  },
  "Drop it on a note": {
@@ -1941,7 +2025,7 @@
  "Duplicate it (Ctrl+D)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:447"
+   "euterpes/ui/window_ribbon.py:448"
   ]
  },
  "Dynamics": {
@@ -2030,6 +2114,12 @@
    "euterpes/core/symbols.py:77"
   ]
  },
+ "elegant": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:54"
+  ]
+ },
  "Emoji": {
   "plural": null,
   "where": [
@@ -2052,7 +2142,7 @@
  "Empty it: rests": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:449"
+   "euterpes/ui/window_ribbon.py:450"
   ]
  },
  "Engraving with LilyPond…": {
@@ -2240,7 +2330,7 @@
  "Extract part": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:488"
+   "euterpes/ui/window_ribbon.py:489"
   ]
  },
  "Extract this part": {
@@ -2409,7 +2499,7 @@
  "Follow": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:542"
+   "euterpes/ui/window_ribbon.py:543"
   ]
  },
  "Follow the clue": {
@@ -2518,7 +2608,7 @@
  "Give a staff an instrument: its name, sound, clef and transposition": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:474"
+   "euterpes/ui/window_ribbon.py:475"
   ]
  },
  "Glissando: slide to the next note": {
@@ -2567,6 +2657,12 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:66"
+  ]
+ },
+ "graceful": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:55"
   ]
  },
  "Grow and shake the whole note you hit": {
@@ -2663,7 +2759,7 @@
  "Horizontal": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:570"
+   "euterpes/ui/window_ribbon.py:571"
   ]
  },
  "How big the dot or the emoji is; 100 % is the usual size.": {
@@ -2756,7 +2852,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:158",
-   "euterpes/ui/window_ribbon.py:509"
+   "euterpes/ui/window_ribbon.py:510"
   ]
  },
  "Input delay when practicing": {
@@ -2774,7 +2870,7 @@
  "Insert an empty bar before it (Ins)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:445"
+   "euterpes/ui/window_ribbon.py:446"
   ]
  },
  "Insert, duplicate, delete, empty or move the chosen bar": {
@@ -2817,7 +2913,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/instruments_dialog.py:84",
-   "euterpes/ui/window_ribbon.py:460",
+   "euterpes/ui/window_ribbon.py:461",
    "euterpes/ui/window_ribbon.py:140"
   ]
  },
@@ -2830,7 +2926,13 @@
  "Instruments…": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:479"
+   "euterpes/ui/window_ribbon.py:480"
+  ]
+ },
+ "intense": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:56"
   ]
  },
  "Interval": {
@@ -2923,13 +3025,13 @@
  "Larger": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:529"
+   "euterpes/ui/window_ribbon.py:530"
   ]
  },
  "Larger (Ctrl++)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:531"
+   "euterpes/ui/window_ribbon.py:532"
   ]
  },
  "Last session": {
@@ -3207,6 +3309,12 @@
    "euterpes/core/symbols.py:144"
   ]
  },
+ "lyrical": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:57"
+  ]
+ },
  "Lyrics": {
   "plural": null,
   "where": [
@@ -3326,6 +3434,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:251"
+  ]
+ },
+ "Menuet": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:31"
   ]
  },
  "Metre": {
@@ -3450,6 +3564,12 @@
    "euterpes/ui/transpose_dialog.py:31"
   ]
  },
+ "Minuet in G": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:32"
+  ]
+ },
  "missed": {
   "plural": null,
   "where": [
@@ -3461,6 +3581,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:455"
+  ]
+ },
+ "Modern": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:44"
   ]
  },
  "Mordent": {
@@ -3508,13 +3634,13 @@
  "Move it earlier (Alt+Left)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:450"
+   "euterpes/ui/window_ribbon.py:451"
   ]
  },
  "Move it later (Alt+Right)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:451"
+   "euterpes/ui/window_ribbon.py:452"
   ]
  },
  "Move this staff above the one over it": {
@@ -3619,6 +3745,54 @@
    "euterpes/ui/window_menus.py:210"
   ]
  },
+ "Mutopia Project (Stelios Samelis), after Breitkopf & Härtel, 1862-1865": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:64"
+  ]
+ },
+ "Mutopia Project (Stelios Samelis, adapted by Johannes Heinecke), after Breitkopf & Härtel, 1862-1865": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:65"
+  ]
+ },
+ "Mutopia Project, after Bosworth & Co., 1896": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:69"
+  ]
+ },
+ "Mutopia Project, after Breitkopf & Härtel, 1862-1865": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:70"
+  ]
+ },
+ "Mutopia Project, after Breitkopf & Härtel, 1877-1910": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:71"
+  ]
+ },
+ "Mutopia Project, after E. Fromont, 1905": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:72"
+  ]
+ },
+ "Mutopia Project, after G. Schirmer, New York, 1881": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:73"
+  ]
+ },
+ "Mutopia Project, after the Bach-Gesellschaft Ausgabe, 1894": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:74"
+  ]
+ },
  "My own three colours": {
   "plural": null,
   "where": [
@@ -3648,7 +3822,7 @@
  "Name, order and remove the staves, check that each fits its instrument, save one as a part": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:481"
+   "euterpes/ui/window_ribbon.py:482"
   ]
  },
  "Named the staff {name}.": {
@@ -3709,6 +3883,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/sound_options.py:235"
+  ]
+ },
+ "Nocturne": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:33"
   ]
  },
  "None": {
@@ -3840,13 +4020,13 @@
  "On one line that slides past a cursor that stays put": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:542"
+   "euterpes/ui/window_ribbon.py:543"
   ]
  },
  "On sheets of paper, one after another": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:540"
+   "euterpes/ui/window_ribbon.py:541"
   ]
  },
  "On the grey shore, the chill of the river has cracked the arm of the lyre.": {
@@ -3859,7 +4039,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:159",
-   "euterpes/ui/window_ribbon.py:510"
+   "euterpes/ui/window_ribbon.py:511"
   ]
  },
  "On Write, the Text button at the top shows the text. Pause a moment after typing; the score follows.": {
@@ -3967,7 +4147,7 @@
  "Opacity ": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:406"
+   "euterpes/ui/window_ribbon.py:407"
   ]
  },
  "Open a score": {
@@ -4103,6 +4283,12 @@
    "euterpes/ui/nav_rail.py:60"
   ]
  },
+ "orchestral": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:58"
+  ]
+ },
  "Ornaments": {
   "plural": null,
   "where": [
@@ -4174,8 +4360,8 @@
  "Pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:551",
-   "euterpes/ui/window_ribbon.py:540"
+   "euterpes/ui/window_ribbon.py:552",
+   "euterpes/ui/window_ribbon.py:541"
   ]
  },
  "Pages, one at a time": {
@@ -4201,7 +4387,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/practice_panel.py:156",
-   "euterpes/ui/window_ribbon.py:507"
+   "euterpes/ui/window_ribbon.py:508"
   ]
  },
  "Past the gate the air is dead, and the strings of the lyre have gone quiet.": {
@@ -4234,6 +4420,12 @@
    "euterpes/ui/replay.py:454"
   ]
  },
+ "peaceful": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:59"
+  ]
+ },
  "Pedal": {
   "plural": null,
   "where": [
@@ -4249,21 +4441,21 @@
  "Pen colour": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:392",
    "euterpes/ui/window_ribbon.py:393",
-   "euterpes/ui/window_ribbon.py:426"
+   "euterpes/ui/window_ribbon.py:394",
+   "euterpes/ui/window_ribbon.py:427"
   ]
  },
  "Pen opacity": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:408"
+   "euterpes/ui/window_ribbon.py:409"
   ]
  },
  "Pen width in staff spaces": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:401"
+   "euterpes/ui/window_ribbon.py:402"
   ]
  },
  "Pendulum": {
@@ -4306,6 +4498,18 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:137"
+  ]
+ },
+ "Piano Concerto No. 3, I. Allegro con brio": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:34"
+  ]
+ },
+ "Piano Sonata No. 1 in F minor: I. Allegro": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:35"
   ]
  },
  "Piece {number}": {
@@ -4437,6 +4641,12 @@
    "euterpes/ui/transport_bar.py:309"
   ]
  },
+ "Polonaise in F major": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:36"
+  ]
+ },
  "Portato": {
   "plural": null,
   "where": [
@@ -4486,6 +4696,12 @@
   "plural": null,
   "where": [
    "euterpes/core/symbols.py:117"
+  ]
+ },
+ "Prelude in C-sharp minor": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:37"
   ]
  },
  "Preparing the sound…": {
@@ -4560,6 +4776,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/problem_dialog.py:38"
+  ]
+ },
+ "Public domain": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:79"
   ]
  },
  "q has no chord before it to repeat": {
@@ -4919,6 +5141,12 @@
    "euterpes/core/symbols.py:210"
   ]
  },
+ "Romantic": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:45"
+  ]
+ },
  "Round rhythm to": {
   "plural": null,
   "where": [
@@ -4964,7 +5192,7 @@
  "Save one staff as a score of its own": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:489"
+   "euterpes/ui/window_ribbon.py:490"
   ]
  },
  "Save the changes to {name}?": {
@@ -5045,7 +5273,7 @@
  "Scroll": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:541"
+   "euterpes/ui/window_ribbon.py:542"
   ]
  },
  "Search by title, composer, number or folder": {
@@ -5142,6 +5370,12 @@
    "euterpes/ui/theme.py:54"
   ]
  },
+ "serene": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:60"
+  ]
+ },
  "Set as goal note": {
   "plural": null,
   "where": [
@@ -5205,7 +5439,7 @@
  "Show or hide the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:599"
+   "euterpes/ui/window_ribbon.py:600"
   ]
  },
  "Show the &text": {
@@ -5242,7 +5476,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:507",
-   "euterpes/ui/window_ribbon.py:536"
+   "euterpes/ui/window_ribbon.py:537"
   ]
  },
  "Show the text": {
@@ -5260,7 +5494,7 @@
  "Show two pages side by side, as a book's spread": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:565"
+   "euterpes/ui/window_ribbon.py:566"
   ]
  },
  "Show what I played, as a shadow": {
@@ -5317,13 +5551,13 @@
  "Smaller": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:523"
+   "euterpes/ui/window_ribbon.py:524"
   ]
  },
  "Smaller (Ctrl+-)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:525"
+   "euterpes/ui/window_ribbon.py:526"
   ]
  },
  "Smaller and Larger are on the View tab of the ribbon; Ctrl and the mouse wheel work too.": {
@@ -5455,6 +5689,12 @@
    "euterpes/ui/option_pages.py:456"
   ]
  },
+ "spirited": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:61"
+  ]
+ },
  "Spread or pinch two fingers on the score, or double-tap it while Edit is off.": {
   "plural": null,
   "where": [
@@ -5542,6 +5782,12 @@
    "euterpes/ui/option_pages.py:227"
   ]
  },
+ "stately": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:62"
+  ]
+ },
  "steady": {
   "plural": null,
   "where": [
@@ -5623,6 +5869,12 @@
    "euterpes/ui/titles_dialog.py:17"
   ]
  },
+ "Suite bergamasque: Clair de lune": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:38"
+  ]
+ },
  "Swing a pendulum while the music clicks": {
   "plural": null,
   "where": [
@@ -5640,6 +5892,12 @@
   "where": [
    "euterpes/ui/symbol_picker.py:104",
    "euterpes/ui/symbol_picker.py:105"
+  ]
+ },
+ "Symphony No. 5, I. Allegro con brio": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:39"
   ]
  },
  "Syncopated rhythms: {errors} of {notes} notes went wrong. Clap them before you play.": {
@@ -5706,7 +5964,7 @@
    "euterpes/ui/practice_panel.py:157",
    "euterpes/ui/tempo_dialog.py:37",
    "euterpes/ui/transport_bar.py:106",
-   "euterpes/ui/window_ribbon.py:508"
+   "euterpes/ui/window_ribbon.py:509"
   ]
  },
  "Tempo (crotchets a minute)": {
@@ -5755,8 +6013,8 @@
   "plural": null,
   "where": [
    "euterpes/ui/symbol_picker.py:31",
-   "euterpes/ui/window_ribbon.py:592",
-   "euterpes/ui/window_ribbon.py:597"
+   "euterpes/ui/window_ribbon.py:593",
+   "euterpes/ui/window_ribbon.py:598"
   ]
  },
  "Text above the note": {
@@ -5926,6 +6184,12 @@
   "where": [
    "euterpes/mobile_quest.py:179",
    "euterpes/ui/tutorial.py:459"
+  ]
+ },
+ "The Epitaph of Seikilos": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:40"
   ]
  },
  "The Eye of the Ferryman": {
@@ -6114,7 +6378,7 @@
  "The next page (Ctrl+Right)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:554"
+   "euterpes/ui/window_ribbon.py:555"
   ]
  },
  "The note is not in any staff of the score": {
@@ -6139,6 +6403,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/option_pages.py:606"
+  ]
+ },
+ "The opening eight bars, after the Notebook for Anna Magdalena Bach (1725)": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:75"
   ]
  },
  "The other staff has a note at this moment": {
@@ -6168,7 +6438,7 @@
  "The page before (Ctrl+Left)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:552"
+   "euterpes/ui/window_ribbon.py:553"
   ]
  },
  "The paper the partiture's pages and a PDF export are laid out on.": {
@@ -6386,6 +6656,12 @@
   "plural": null,
   "where": [
    "euterpes/ui/colour_choices.py:60"
+  ]
+ },
+ "The tombstone from Tralles, now in the National Museum of Denmark": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:76"
   ]
  },
  "the tremolo strokes": {
@@ -6819,14 +7095,14 @@
   "plural": null,
   "where": [
    "euterpes/ui/transpose_dialog.py:59",
-   "euterpes/ui/window_ribbon.py:494",
-   "euterpes/ui/window_ribbon.py:498"
+   "euterpes/ui/window_ribbon.py:495",
+   "euterpes/ui/window_ribbon.py:499"
   ]
  },
  "Transpose the selection or the whole score (Ctrl+Shift+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:500"
+   "euterpes/ui/window_ribbon.py:501"
   ]
  },
  "Transposing needs more than a double accidental; not transposed": {
@@ -6954,7 +7230,7 @@
  "Turn the pages sideways, to landscape": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:571"
+   "euterpes/ui/window_ribbon.py:572"
   ]
  },
  "Turn the wheel with the mouse, the arrow keys or the buttons": {
@@ -6984,7 +7260,7 @@
  "Two pages": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:564"
+   "euterpes/ui/window_ribbon.py:565"
   ]
  },
  "Type a syllable to sing on this note": {
@@ -7246,7 +7522,7 @@
  "Width ": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:400"
+   "euterpes/ui/window_ribbon.py:401"
   ]
  },
  "With the Move hand, drag a note up or down on the staff to change it.": {
@@ -7379,10 +7655,16 @@
    "euterpes/ui/sound_options.py:86"
   ]
  },
+ "youthful": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/library_seed.py:63"
+  ]
+ },
  "Zoom": {
   "plural": null,
   "where": [
-   "euterpes/ui/window_ribbon.py:518"
+   "euterpes/ui/window_ribbon.py:519"
   ]
  },
  "Zoom &in": {
