@@ -93,6 +93,7 @@ class Files(QObject):
         self.exports = ExportController(
             window, self.exported, host.flash, writers.music_font, writers.mp3
         )
+        self.exports.share.connect(parts.bar.show_render_share)
         place = ExportPlace(
             host.flash,
             self.export_suggestion,
