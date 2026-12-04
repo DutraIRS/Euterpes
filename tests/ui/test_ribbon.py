@@ -155,6 +155,17 @@ def test_annotation_tools_and_pen_settings_are_together_on_write(window, qt):
     symbols = [button for button in window._palette._buttons if group.isAncestorOf(button)]
     assert all(button.symbol.command != "scribble" for button in symbols)
     qt.processEvents()
+    # The pen's colour, width and opacity stand only while the freehand pen is armed.
+    assert not window.ribbon.pen_width.isVisible()
+    assert not window.ribbon.pen_opacity.isVisible()
+    window._parts.view.annotation_mode_changed.emit("ink")
+    qt.processEvents()
+    assert window.ribbon.pen_width.isVisible()
+    window._parts.view.annotation_mode_changed.emit(None)
+    qt.processEvents()
+    assert not window.ribbon.pen_width.isVisible()
+    window._parts.view.annotation_mode_changed.emit("ink")
+    qt.processEvents()
     buttons = []
     for label in ("Freehand", "Text block", "LaTeX block", "Move annot."):
         button = next(button for button, _glyph in window.ribbon.buttons if button.text() == label)

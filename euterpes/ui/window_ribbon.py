@@ -376,8 +376,9 @@ class WindowRibbon:
         def show_annotation_mode(mode: str | None) -> None:
             for key, button in annotation_buttons:
                 button.setChecked(mode == key)
+            # The pen's settings stand only while the pen itself is armed.
             for control in controls:
-                control.setEnabled(mode == "ink")
+                control.setVisible(mode == "ink")
 
         self._parts.view.annotation_mode_changed.connect(show_annotation_mode)
         show_annotation_mode(None)
