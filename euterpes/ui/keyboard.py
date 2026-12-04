@@ -26,8 +26,8 @@ from euterpes.core.tuning import note_name
 from euterpes.i18n import _
 from euterpes.ui import names, theme
 
-LOWEST, HIGHEST = 36, 96
-"""The keys shown: C2 to C7, five octaves."""
+LOWEST, HIGHEST = 21, 108
+"""The keys shown: A0 to C8, the whole piano."""
 
 COMPUTER_KEYS = {
     Qt.Key.Key_A: 0, Qt.Key.Key_W: 1, Qt.Key.Key_S: 2, Qt.Key.Key_E: 3, Qt.Key.Key_D: 4,
