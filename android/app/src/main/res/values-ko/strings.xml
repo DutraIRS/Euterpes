@@ -145,7 +145,7 @@
 
     <!-- The metronome -->
     <string name="per_minute">분당 %1$d</string>
-    <string name="beats_per_bar">마디당 박 수</string>
+    <string name="beats_per_bar">마디당 박자 수</string>
     <string name="accent_first">첫 박에 악센트</string>
     <string name="tap">탭</string>
     <string name="start">시작</string>
@@ -349,7 +349,7 @@
     <string name="metre_prompt">3/4 또는 3+2/8 같은 두 숫자:</string>
     <string name="metre_wrong">3/4 또는 3+2/8 같은 박자를 입력하세요.</string>
     <string name="key_title">조</string>
-    <string name="key_prompt">선택한 음표가 있는 보표의 조:</string>
+    <string name="key_prompt">선택한 음표부터의 조:</string>
     <string name="ok">확인</string>
     <string name="cancel">취소</string>
     <string name="group_clipboard">클립보드</string>
@@ -436,7 +436,7 @@
     <string name="composer_space">작곡가 위 여백</string>
     <string name="spacing_hint">단위는 보표 공백: 보표의 두 줄 사이 간격입니다.</string>
     <string name="colour_notes">음표를 색상으로 구분하여 읽기</string>
-    <string name="colour_accidentals">샤프와 플랫에 색상 표시</string>
+    <string name="colour_accidentals">올림표와 내림표에 색상 표시</string>
     <string name="colour_names">모든 음표를 음이름별 색상으로 표시(모든 C는 같은 색…)</string>
     <string name="colour_notes_hint">변화표가 붙은 음표는 그 변화표 색을, 나머지는 음이름 색을 입습니다.</string>
     <string name="sharps">샤프</string>
@@ -454,7 +454,7 @@
     <!-- The adventure: its cards are worded by the core (euterpes/mobile.py). -->
     <string name="quest_title">오르페우스의 여정</string>
     <string name="quest_hint_options">Euterpes의 기능을 소개하는 짧은 모험입니다.</string>
-    <string name="quest_resume_hint">모험을 마지막으로 진행한 곳에서 이어서 합니다.</string>
+    <string name="quest_resume_hint">중단한 곳에서 모험을 이어서 합니다.</string>
     <string name="quest_play">모험 보기</string>
     <string name="quest_resume">이어서 하기</string>
     <string name="quest_restart">모험 다시 시작</string>
