@@ -193,21 +193,14 @@ _NUMBERED = re.compile(r"(Part|P)\s*\d+", re.IGNORECASE)
 
 def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
     found = {"title": root.findtext("work/work-title") or root.findtext("movement-title") or ""}
-    lines = [
-        line
-        for line in (
-            (credit.findtext("credit-words") or "").strip()
-            for credit in sorted(root.findall("credit"), key=_from_the_top, reverse=True)
-            if credit.findtext("credit-type") in (None, "title", "subtitle")
-        )
-        if line
-    ]
+    lines = _credit_lines(root)
     # An engine that read the page copies one line of its credits into the movement's title:
     # the whole block, top line first, says more than that one line.
     if lines and found["title"] in lines:
         found["title"] = lines[0]
         if len(lines) > 1:
             found.setdefault("subtitle", lines[1])
+    _typed_subtitle(root, found)
     if not found["title"]:
         found["title"] = _caption(root)
     for creator in root.findall("identification/creator"):
@@ -224,6 +217,26 @@ def _header(root: ElementTree.Element) -> tuple[tuple[str, str], ...]:
     first = ("title", "subtitle", "composer", "poet", "arranger")
     order = [*first, *(name for name in found if name not in first)]
     return tuple((name, found[name].strip()) for name in order if found.get(name, "").strip())
+
+
+def _credit_lines(root: ElementTree.Element) -> list[str]:
+    """The words of a page's credit block, top line first: the title lines, not its composer."""
+    return [
+        line
+        for line in (
+            (credit.findtext("credit-words") or "").strip()
+            for credit in sorted(root.findall("credit"), key=_from_the_top, reverse=True)
+            if credit.findtext("credit-type") in (None, "title", "subtitle")
+        )
+        if line
+    ]
+
+
+def _typed_subtitle(root: ElementTree.Element, found: dict[str, str]) -> None:
+    """The subtitle a program wrote as a credit of its own type, where the block left none."""
+    for credit in root.findall("credit"):
+        if credit.findtext("credit-type") == "subtitle":
+            found.setdefault("subtitle", (credit.findtext("credit-words") or "").strip())
 
 
 def _from_the_top(credit: ElementTree.Element) -> float:
