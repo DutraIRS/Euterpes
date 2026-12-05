@@ -58,7 +58,6 @@ GROUPS: tuple[SymbolGroup, ...] = (
             Symbol("value 4", "", N_("Sixteenth note (5)")),  # note16thUp
             Symbol("value 5", "", N_("Thirty-second note (6)")),  # note32ndUp
             Symbol("dot", "", N_("Dot (.)")),  # augmentationDot
-            Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("triplet", "", N_("Triplet: split the note in three")),  # tuplet3
             Symbol("voice", "2nd", N_("Second voice: give the note's bar two voices")),
             # graceNoteAcciaccaturaStemUp, graceNoteAppoggiaturaStemUp
@@ -97,6 +96,7 @@ GROUPS: tuple[SymbolGroup, ...] = (
         N_("Articulations"),
         "marks",
         (
+            Symbol("legato", "", N_("Legato")),  # textTie: the curve, for the slur
             Symbol("mark staccato", "", N_("Staccato")),  # articStaccatoAbove
             Symbol("mark staccatissimo", "", N_("Staccatissimo")),  # articStaccatissimoAbove
             Symbol("mark accent", "", N_("Accent")),  # articAccentAbove
