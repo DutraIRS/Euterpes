@@ -8,6 +8,10 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Changed
 
+- The German, Spanish and Arabic translations (desktop catalogues and Android strings) were
+  hand-reviewed: wrong terms fixed, literalisms rewritten, accents restored; Arabic saw the
+  largest corrections (~261 desktop values).
+
 - Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
   C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
 - **Options has OK, Cancel and Apply**, as Windows' own settings windows: a change waits for
