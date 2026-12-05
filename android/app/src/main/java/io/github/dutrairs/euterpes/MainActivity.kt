@@ -10,11 +10,14 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.lifecycleScope
 
 /**
@@ -32,10 +35,18 @@ class MainActivity : ComponentActivity() {
         state.createFile = ::createFile
         state.chooseFile = ::chooseFile
         state.start()
+        if (savedInstanceState == null) handOver(intent) // not again when Android restores the app
         setContent {
             EuterpesTheme(state.themeName, state.options.accent, state.options.textColour) {
                 LaunchedEffect(Unit) {
-                    while (true) withFrameNanos { state.tick() } // follow playback every frame
+                    while (true) {
+                        // Asleep until something moves; then follow it every frame, and once more
+                        // after it has stopped, so that what is shown settles where it ended.
+                        snapshotFlow { state.moving }.first { it }
+                        do {
+                            withFrameNanos { state.tick() }
+                        } while (state.moving || state.settling)
+                    }
                 }
                 // The screen stays lit while music plays, or while practice is listening.
                 val window = androidx.compose.ui.platform.LocalView.current
@@ -87,6 +98,24 @@ class MainActivity : ComponentActivity() {
     private fun chooseFile(then: (Uri?) -> Unit) {
         opened = then
         chooser.launch(arrayOf("*/*"))
+    }
+
+    /** The app is already open and another app opens a file with it, or shares one to it. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handOver(intent)
+    }
+
+    /** A file another app hands over (Open with, Share): opened as Import opens one. */
+    private fun handOver(intent: Intent?) {
+        if (intent == null) return
+        val uri = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            else -> null
+        } ?: return
+        state.openHandedOver(uri, intent.type)
     }
 
     override fun onStop() {

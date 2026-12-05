@@ -1298,6 +1298,23 @@ def key_interval(origin: Key, target: Key) -> Interval:
     return interval
 
 
+TRANSPOSE_INTERVALS = (
+    (N_("Minor second"), 1, 1),
+    (N_("Major second"), 1, 2),
+    (N_("Minor third"), 2, 3),
+    (N_("Major third"), 2, 4),
+    (N_("Perfect fourth"), 3, 5),
+    (N_("Augmented fourth"), 3, 6),
+    (N_("Perfect fifth"), 4, 7),
+    (N_("Minor sixth"), 5, 8),
+    (N_("Major sixth"), 5, 9),
+    (N_("Minor seventh"), 6, 10),
+    (N_("Major seventh"), 6, 11),
+    (N_("Octave"), 7, 12),
+)
+"""The intervals the Transpose dialog offers: name, diatonic steps and semitones."""
+
+
 # Copy and paste --------------------------------------------------------------------------
 
 

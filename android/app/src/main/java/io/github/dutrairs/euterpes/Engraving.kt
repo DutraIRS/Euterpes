@@ -75,6 +75,9 @@ class CursorRow(
 /** The middle of a note head on a sheet. */
 class Head(val page: Int, val x: Float, val y: Float)
 
+/** The stretch of a line of music a loop covers, in staff spaces of its sheet. */
+class LoopSpan(val page: Int, val line: Int, val left: Float, val right: Float, val top: Float, val bottom: Float)
+
 /**
  * What follow holds still at the left while the music slides under it: the clefs, keys and time
  * in force from [from] on (a place of the sheet, in staff spaces), ending at [right].
@@ -221,6 +224,58 @@ class Sheets(
         )
     }
 
+    /**
+     * The moment the music reaches a point of a sheet, in seconds at the written tempo: on the
+     * line of music nearest the point, the last note struck at or before it, the first time
+     * through. Null when the point is far from any line, in a title or a margin below.
+     */
+    fun secondsAt(page: Int, x: Float, y: Float): Float? {
+        var line = -1
+        var nearest = LINE_REACH
+        for (row in cursor) {
+            if (row.page != page) continue
+            val gap = if (y < row.top) row.top - y else if (y > row.bottom) y - row.bottom else 0f
+            if (gap < nearest || (gap == 0f && line < 0)) {
+                nearest = gap
+                line = row.line
+            }
+        }
+        if (line < 0) return null
+        var found: CursorRow? = null
+        for (row in cursor) {
+            if (row.page != page || row.line != line) {
+                if (found != null) break // the line's first pass is over; a repeat comes back later
+                continue
+            }
+            if (row.x > x) break
+            found = row
+        }
+        return (found ?: cursor.first { it.page == page && it.line == line }).seconds
+    }
+
+    /**
+     * The stretches of the lines a loop covers, from [start] to [end] seconds at the written
+     * tempo: each line's from its first note in the loop to the first after it, or a little past
+     * the last when the loop ends with the line.
+     */
+    fun spans(start: Float, end: Float): List<LoopSpan> {
+        val found = ArrayList<LoopSpan>()
+        var open: LoopSpan? = null
+        for ((index, row) in cursor.withIndex()) {
+            if (row.seconds < start || row.seconds >= end) continue
+            val next = cursor.getOrNull(index + 1)
+            val right = if (next != null && next.page == row.page && next.line == row.line) next.x else row.x + LINE_END
+            val same = open?.takeIf { it.page == row.page && it.line == row.line && it.right <= row.x + 0.01f }
+            open = if (same != null) {
+                found[found.lastIndex] = LoopSpan(row.page, row.line, same.left, right, same.top, same.bottom)
+                found.last()
+            } else {
+                LoopSpan(row.page, row.line, row.x - HEAD_HALF, right, row.top, row.bottom).also(found::add)
+            }
+        }
+        return found
+    }
+
     /** Where each event's first note head is: its sheet, and its middle in staff spaces. */
     val heads: Map<Int, Head> by lazy {
         val found = HashMap<Int, Head>()
@@ -314,6 +369,12 @@ class Sheets(
 
         /** Half a note head's width: a glyph's origin is its left edge. */
         const val HEAD_HALF = 0.6f
+
+        /** How far above or below a line of music a tap still lands on it, in staff spaces. */
+        private const val LINE_REACH = 4f
+
+        /** How far a loop's shading runs past its last note when the loop ends with the line. */
+        private const val LINE_END = 3f
 
         /** Read the facade's JSON. */
         fun parse(json: String): Sheets {

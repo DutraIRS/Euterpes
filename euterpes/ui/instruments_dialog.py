@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from euterpes.core.instruments import INSTRUMENTS, Instrument, by_name, out_of_range_notes
+from euterpes.core.instruments import INSTRUMENTS, by_name, guess_instrument, out_of_range_notes
 from euterpes.core.model import Score, Staff
 from euterpes.i18n import _
 from euterpes.ui import names
@@ -40,19 +40,6 @@ EVENT_ROLE = Qt.ItemDataRole.UserRole
 def staff_label(staff: Staff) -> str:
     """How a staff is named on the page: its instrument, its name, or its number."""
     return staff.instrument or staff.name or _("Staff {number}").format(number=staff.number + 1)
-
-
-def guess_instrument(staff: Staff) -> Instrument | None:
-    """The instrument a staff's name or instrument name speaks of, such as "Violin I", or None."""
-    words = f"{staff.instrument} {staff.name}".lower()
-    return next(
-        (
-            instrument
-            for instrument in sorted(INSTRUMENTS, key=lambda each: -len(each.name))
-            if instrument.name.lower() in words or instrument.name.split()[0].lower() in words
-        ),
-        None,
-    )
 
 
 class InstrumentsDialog(QDialog):

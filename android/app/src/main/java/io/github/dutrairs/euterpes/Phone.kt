@@ -275,7 +275,10 @@ private fun PhoneTransport(state: AppState) {
                     .questTarget(state, "tempo")
                     .clip(if (both) RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp) else RoundedCornerShape(4.dp))
                     .background(if (state.metronomeOn) palette.accentSubtle else Color.Transparent)
-                    .clickable { open = true }
+                    .clickable {
+                        state.loadInstruments() // the staves Solo offers, as they are now
+                        open = true
+                    }
                     .semantics { contentDescription = tempo }
                     .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
                     .padding(horizontal = 8.dp),
@@ -289,14 +292,24 @@ private fun PhoneTransport(state: AppState) {
                         Text(stringResource(R.string.tempo), color = palette.text, fontSize = 14.sp)
                         Stepper(
                             "${state.tempoPercent} %",
-                            { state.changeTempo(state.tempoPercent - 10) },
-                            { state.changeTempo(state.tempoPercent + 10) },
+                            { state.changeTempo(state.tempoPercent - TEMPO_STEP) },
+                            { state.changeTempo(state.tempoPercent + TEMPO_STEP) },
                             stringResource(R.string.slower),
                             stringResource(R.string.faster),
                         )
                     }
                     CheckRow(stringResource(R.string.metronome), state.metronomeOn, state::setMetronome)
                     CheckRow(stringResource(R.string.constant_speed), state.options.constantSpeed, state::setConstantSpeed)
+                    CheckRow(stringResource(R.string.loop), state.loop != null, { state.toggleLoop() }, enabled = state.sheets != null)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.solo_menu), color = palette.text, fontSize = 14.sp)
+                        val staves = state.instruments?.staves.orEmpty()
+                        Choice(
+                            listOf(stringResource(R.string.all_parts)) + staves.map { it.label },
+                            staves.indexOfFirst { it.number == state.solo } + 1,
+                            { state.hearAlone(staves.getOrNull(it - 1)?.number) },
+                        )
+                    }
                 }
             }
         }

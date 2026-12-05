@@ -10,7 +10,14 @@ core the desktop uses through the Qt-free facade [`euterpes.mobile`](../euterpes
 Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 23 November 2026:
 
 - **The window** as the desktop's: the rail of pages (Donate and Options at its foot), the page,
-  and the bottom bar (play, stop, tempo from 25 to 200 %, the metronome, the bar and time, sound).
+  and the bottom bar (play, stop, loop, solo, tempo from 25 to 400 % in steps of 5, the
+  metronome, the bar and time, sound).
+- **Playing**, as on the desktop: out of Edit, a tap on the music puts the cursor on the note
+  there, and Play starts from it. *Loop* repeats the bars of the notes chosen, shaded on the
+  score, until it is switched off; an edit keeps the same bars. *Solo* plays one staff alone, or
+  all parts.
+- **Open with and Share:** a LilyPond, MusicXML, MIDI or LaTeX file opened from a file manager,
+  or shared from another app, opens in Euterpes as a new score.
 - **Write:** the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
   Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
   score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
@@ -35,7 +42,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **Choosing notes:** with nothing armed a tap chooses a note. Press and let go to add one to
   the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
   note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
-  desktop's selection commands: they never arm.
+  desktop's selection commands: they never arm. The Write tab's *Selection* section, as the
+  desktop's keys, chooses every note and moves the chosen notes up or down a step or an octave.
 - **Move:** the hand of the Write tab arms, and a finger put on a note drags it: up or down for
   its pitch (named as it goes), sideways for its beat in its own voice, or onto the other staff
   of a piano. A note of the selection carries the whole selection. Dragging elsewhere still
@@ -46,9 +54,13 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   empties or moves the bars chosen.
 - The tools are the desktop's own (`euterpes/core/editing/`). Undo and Redo stay at the top
   whatever the tab. The text panel is editable too: the score follows once typing pauses.
-- **Instruments**, the tab that took over the Composition page, as on the desktop: add a staff for
-  one of the instruments, or give a staff another (name, sound, clef and transposition). Extract
-  part and Transpose are shown but not yet usable.
+- **Instruments**, the tab that took over the Composition page, as on the desktop. *Instruments…*
+  opens the desktop's window: add a staff for one of the instruments; choose a staff to move up
+  or down, rename, remove or extract as a part of its own; and say who plays it, which checks its
+  range (a note out of range, tapped in the list, is chosen and brought into view) before *Use
+  for this staff* gives it the instrument's name, sound, clef and transposition. *Titles* edits
+  the dedication, title, subtitle, composer and opus as one Undo step. *Transpose* goes by an
+  interval up or down, or to a key the nearest way, for the chosen notes or the whole score.
 - **Three ways to show the score**, as the desktop's, on the View tab: *Pages* (sheets of the
   paper chosen), *Scroll* (one long strip, its lines as wide as the view at the zoom you
   have, laid out again when you zoom) and *Follow* (one endless line without the titles, which
@@ -112,7 +124,8 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
 - **Options**, in the desktop's pages. *General*: note names (letters or solfège), starting on
   the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
-  what a format cannot hold, Donate. *Appearance*: the themes, accent, text and selection
+  what a format cannot hold, Donate, and the desktop's Help menu (*Documentation*, *Report a
+  problem…*, both in the browser). *Appearance*: the themes, accent, text and selection
   colours of one's own, the score's theme, the text editor's size and line breaks. *Score view*:
   paper, orientation, margins, printed score size and spacing (a tablet's sheets and the PDF; a phone lays the
   music out to its width), and notes coloured to read them. *Practice*: the run's mode, input
@@ -154,11 +167,13 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the metronome's switch), the microphone and sound stay in sight. The Library sets the details
   under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.
 
-Not yet on Android: editing titles on the staff, extracting parts, naming, ordering and
-removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
-exporting a recording as video; the desktop's soundfonts (playback uses Android's General
-MIDI synthesiser, and the tuner's tone is the plain one), import on the Write page and of
-scans and recordings, translations, and a phone on its side laid out for landscape.
+Not yet on Android: recording notes into the score from the keys or a MIDI keyboard (*Record*
+is shown but not yet usable); in Practice, choosing loop bars on the score and exporting a
+recording as video; the desktop's soundfonts (playback uses Android's General MIDI
+synthesiser, and the tuner's tone is the plain one), import on the Write page and of scans and
+recordings, and a phone on its side laid out for landscape. A note's ghost under the pointer
+and its ledger lines, which the desktop shows as a mouse hovers, have no place on a touch
+screen.
 
 ## Building
 
@@ -216,6 +231,7 @@ The Gradle project lives in `android/`.
 | The window: rail, bottom bar, Options; which layout | `android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt` |
 | A phone's window: top bar, pages along the bottom, controls | `Phone.kt` |
 | Pages | `WritePage.kt`, `LibraryPage.kt`, `ToolsPage.kt` |
+| The score's windows: Instruments, Titles, Transpose | `ScoreDialogs.kt` |
 | Library | `LibraryDialogs.kt`, `LibraryPreview.kt` |
 | Practice | `PracticePage.kt`, `Practice.kt`, `Piano.kt`, `MidiKeys.kt`; `euterpes/services/app_practice.py` |
 | Tools | `MetronomePage.kt`, `BeatViews.kt`; `TunerPage.kt`, `TunerDial.kt`, `TunerChart.kt` |

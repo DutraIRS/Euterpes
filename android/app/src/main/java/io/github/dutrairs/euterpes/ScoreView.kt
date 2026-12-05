@@ -258,6 +258,16 @@ class ScoreViewState {
         clamp(sheets)
     }
 
+    /** Scroll a point of a sheet (in its staff spaces) into the middle of the view, if it is out of sight. */
+    fun revealPoint(sheets: Sheets, page: Int, x: Float, y: Float) {
+        val across = sheetLeft(sheets, page) + x * zoom
+        val down = sheetTop(sheets, page) + y * zoom
+        val margin = 4 * zoom
+        if (across !in margin..(width - margin)) scrollX += across - width / 2f
+        if (sheets.view != FOLLOW && down !in margin..(height - margin)) scrollY += down - height / 2f
+        clamp(sheets)
+    }
+
     companion object {
         const val MIN_ZOOM = 2f
         const val MAX_ZOOM = 40f
@@ -315,7 +325,7 @@ internal class Painter(music: Typeface) {
     private val italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
     val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif }
     private val path = Path()
-    private val pictures = HashMap<String, Bitmap?>()
+    private val pictures = PictureCache()
 
     fun ink(colour: Int) {
         glyph.color = colour
@@ -400,7 +410,7 @@ internal class Painter(music: Typeface) {
     }
 
     private fun picture(canvas: android.graphics.Canvas, p: PictureItem, left: Float, top: Float, z: Float) {
-        val bitmap = pictures.getOrPut(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
+        val bitmap = pictures.get(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
         val height = p.height * z
         val width = height * bitmap.width / bitmap.height
         val x = left + p.x * z - when (p.anchor) {
@@ -410,6 +420,26 @@ internal class Painter(music: Typeface) {
         }
         val y = top + p.y * z
         canvas.drawBitmap(bitmap, null, RectF(x, y, x + width, y + height), fill)
+    }
+}
+
+/**
+ * Pictures decoded once and kept while they fit in [bytes], the least recently drawn let go
+ * first, so that opening score after score does not pile up the pictures of each. A picture
+ * that cannot be read is remembered too, so that it is not read again at every frame.
+ */
+internal class PictureCache(bytes: Int = 32 * 1024 * 1024) {
+    private val kept = object : android.util.LruCache<String, Bitmap>(bytes) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+    private val unreadable = android.util.LruCache<String, Boolean>(64)
+
+    fun get(key: String, decode: () -> Bitmap?): Bitmap? {
+        kept.get(key)?.let { return it }
+        if (unreadable.get(key) != null) return null
+        val decoded = decode()
+        if (decoded == null) unreadable.put(key, true) else kept.put(key, decoded)
+        return decoded
     }
 }
 
@@ -463,6 +493,9 @@ fun ScoreView(
     LaunchedEffect(sheets, state.armed, state.chosen) {
         if (editing) state.loadBarMarks()
     }
+    // The bars repeated, shaded on the score itself, not on practice's or another's.
+    val loop = state.loop.takeIf { overlay == null && sheets === state.sheets }
+    val loopSpans = remember(sheets, loop) { if (sheets == null || loop == null) emptyList() else sheets.spans(loop.start, loop.end) }
     LaunchedEffect(sheets, view.width, view.height, view.fitting, view.together) {
         if (sheets != null && view.fitting) view.fit(sheets)
         if (sheets != null) view.clamp(sheets)
@@ -549,7 +582,16 @@ fun ScoreView(
                         .pointerInput(sheets, editing) {
                             detectTapGestures(
                                 onDoubleTap = { at -> sheets?.let { view.zoomAt(it, at.x, at.y) } },
-                                onTap = { at -> sheets?.let { view.linkAt(it, at) }?.let { openLink(context, it) } },
+                                onTap = onTap@{ at ->
+                                    val shown = sheets ?: return@onTap
+                                    view.linkAt(shown, at)?.let { return@onTap openLink(context, it) }
+                                    // Elsewhere on the music, Play starts from the note there.
+                                    if (overlay != null || shown !== state.sheets) return@onTap
+                                    if (at.x < view.heldEdge(shown)) return@onTap
+                                    val page = view.pageAt(shown, at) ?: return@onTap
+                                    val on = view.onSheet(shown, page, at)
+                                    state.startFrom(page, on.x, on.y)
+                                },
                             )
                         }
                 },
@@ -588,6 +630,19 @@ fun ScoreView(
                     }
                 }
                 overlay?.over?.invoke(this, view, sheets)
+                if (loopSpans.isNotEmpty()) {
+                    val shade = Color(inks.chosen).copy(alpha = 0.12f)
+                    val z = view.zoom
+                    for (span in loopSpans) {
+                        val left = view.sheetLeft(sheets, span.page)
+                        val top = view.sheetTop(sheets, span.page)
+                        drawRect(
+                            shade,
+                            Offset(left + span.left * z, top + span.top * z),
+                            Size((span.right - span.left) * z, (span.bottom - span.top) * z),
+                        )
+                    }
+                }
                 drawHeld(painter, view, sheets, inks)
                 if (editing) drawBarMarks(state.barMarks, view, sheets, Color(inks.chosen), Color(inks.paper))
                 state.ghost?.let { (page, at) ->

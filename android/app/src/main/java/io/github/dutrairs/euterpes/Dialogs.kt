@@ -98,7 +98,6 @@ fun AskDialog(state: AppState) {
     }
     val (title, prompt) = when (asked) {
         "text", "emoji" -> R.string.text_title to R.string.text_prompt
-        "staff title", "transpose" -> R.string.titles to R.string.text_prompt
         "tempo" -> R.string.tempo_title to R.string.tempo_prompt
         else -> R.string.metre_title to R.string.metre_prompt
     }
@@ -123,17 +122,8 @@ fun AskDialog(state: AppState) {
         confirmButton = {
             TextButton(onClick = {
                 close()
-                if (asked == "staff title") {
-                    val staff = state.namingStaff
-                    state.namingStaff = null
-                    if (staff == null || written.isBlank()) state.flash(wrong)
-                    else state.renameStaff(staff, written.trim())
-                } else if (asked == "transpose") {
-                    state.transpose(written)
-                } else {
-                    val command = commandFor(asked, written)
-                    if (command == null) state.flash(wrong) else state.command(command)
-                }
+                val command = commandFor(asked, written)
+                if (command == null) state.flash(wrong) else state.command(command)
             }) { Text(stringResource(R.string.ok), color = palette.accent) }
         },
         dismissButton = {

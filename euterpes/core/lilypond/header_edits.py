@@ -13,9 +13,19 @@ from collections.abc import Mapping, Sequence
 from euterpes.core.lilypond.editing import TextEdit
 from euterpes.core.lilypond.lexer import Token, TokenKind, significant, tokenize
 from euterpes.core.lilypond.staff_head import quoted
+from euterpes.core.text import N_
 
 TITLE_FIELDS = ("dedication", "title", "subtitle", "composer", "opus")
 """The fields of the header changed from the interface, in the order they are written."""
+
+TITLE_LABELS = {
+    "dedication": N_("Dedication"),
+    "title": N_("Title"),
+    "subtitle": N_("Subtitle"),
+    "composer": N_("Composer"),
+    "opus": N_("Catalogue number (Op., BWV…)"),
+}
+"""What each of :data:`TITLE_FIELDS` is called in the Titles dialog, to be translated."""
 
 
 def set_titles(text: str, fields: Mapping[str, str]) -> TextEdit | None:

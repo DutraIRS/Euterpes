@@ -13,6 +13,20 @@ All notable changes to Euterpes are documented here. The format follows
   file used to do nothing at all.
 - German note names: Options offers German letters beside Letters and Solfège, H for B and B
   for B♭, wherever the program names a note or a key.
+- Android: *Open with* Euterpes, and *Share* to it. A LilyPond, MusicXML, MIDI or LaTeX file
+  from a file manager, a mail or another app comes in as the current, unsaved score, as one
+  imported on the Write page does; unsaved changes are asked about first.
+- Android: the desktop's *Instruments* window: add a staff; move a staff up or down, rename,
+  remove or extract it; check its range against the instrument that plays it (a note out of
+  range, tapped, is chosen and shown) and give it that instrument. *Titles* edits the header
+  as one Undo step, and *Transpose* goes by an interval or to a key, for the chosen notes or the
+  whole score. Extract part and Transpose used to be shown but did nothing.
+- Android: *Loop* repeats the bars of the chosen notes, shaded on the score, and keeps them
+  through edits; *Solo* plays one staff alone; out of Edit, a tap on the music puts the cursor
+  on the note there for Play to start from.
+- Android: the Write tab's *Selection* section, as the desktop's keys: select all notes, and
+  move the chosen ones up or down a step or an octave. *Options ▸ General* opens the
+  documentation and a problem report, as the desktop's Help menu.
 
 ### Changed
 
@@ -73,9 +87,21 @@ All notable changes to Euterpes are documented here. The format follows
   before the click.
 - Android: *Two pages* and *Horizontal* join the View tab's Pages group, as on the desktop;
   practice's bars, shadows, bursts and word boxes follow the spread of two sheets.
+- Android: the app sleeps between the screen's frames while nothing moves (no music, metronome,
+  tone, listening, practice run or replay), where it used to wake at every one of them, 60 to
+  120 times a second, as long as it was open. The text panel colours a large score's text again
+  only when the text changes, not at every move of the cursor.
+- Android: the tempo goes from 25 to 400 % in steps of 5, as on the desktop, where it stopped at
+  200 % and moved by 10.
 
 ### Fixed
 
+- Android: the pictures of scores and of annotations were kept in memory for as long as the app
+  ran, those of every score opened and of every version of a text block; they are kept within
+  32 MB each now, the least recently drawn let go first.
+- Android: the ribbon's section names and the names its long press gives the symbols were in
+  English whatever the language, and so were the messages of the instrument commands; they are
+  translated, and the keys are named in letters or solfège as Options says from the start.
 - A screenshot, or a picture cut out of a book at a few hundred pixels, whose staff lines
   stand under 10 pixels apart and grey enough to vanish when the picture is binarised, reads,
   and reads right. Such a picture is measured first and drawn again at once, with Lanczos

@@ -160,6 +160,13 @@ private fun GeneralOptions(state: AppState) {
             tint = palette.heart,
         )
     }
+    // The desktop's Help menu: the documentation, and a report of a problem, in the browser.
+    Section(stringResource(R.string.group_help)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PushButton(stringResource(R.string.help_docs), { openLink(context, state.docsUrl) }, enabled = state.docsUrl.isNotEmpty())
+            PushButton(stringResource(R.string.help_report), { openLink(context, state.reportUrl) }, enabled = state.reportUrl.isNotEmpty())
+        }
+    }
     Section(stringResource(R.string.about_title)) {
         Text(
             stringResource(R.string.about, stringResource(R.string.app_name), state.version),

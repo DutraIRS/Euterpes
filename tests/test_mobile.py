@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from fractions import Fraction
 from itertools import pairwise
 from pathlib import Path
@@ -670,6 +671,82 @@ def test_instruments_are_added_and_changed():
 
     assert json.loads(mobile.change_instrument(0, "Cello"))["changed"]
     assert json.loads(mobile.instruments())["staves"][0]["instrument"] == "Cello"
+
+
+def test_a_staff_is_taken_out_but_never_the_last():
+    mobile.open_text("<< \\new Staff { c'1 } \\new Staff { e'1 } >>")
+    taken = json.loads(mobile.remove_instrument(1))
+    assert taken["changed"] and "e'1" not in taken["text"]
+    kept = json.loads(mobile.remove_instrument(0))
+    assert not kept["changed"] and kept["message"] == "The score keeps its last staff."
+
+
+def test_the_range_check_lists_the_notes_outside_and_where():
+    mobile.open_text("\\new Staff \\with { instrumentName = \"Flute\" } { c1 c'''1 c1 }")
+    checked = json.loads(mobile.range_check(0))
+    assert checked["instrument"] == "Flute"
+    assert [words for _event, words in checked["notes"]] == ["C3 in bar 1", "C3 in bar 3"]
+    assert "2 notes fall outside Flute's range" in checked["message"]
+    assert json.loads(mobile.range_check(0, "Piano"))["notes"] == []
+
+
+def test_notes_are_chosen_moved_and_all_chosen_at_once():
+    mobile.open_text("\\new Staff { c'4 d' e' f' }")
+    every = json.loads(mobile.staff_command("select all"))["chosen"]
+    assert len(every) == 4
+    one = json.loads(mobile.staff_choose(json.dumps(every[:1])))
+    assert one["chosen"] == every[:1] and one["armed"] is None
+    up = json.loads(mobile.staff_command("up"))
+    assert up["changed"] and "{ d'4 d' e' f' }" in up["text"]
+    assert "{ d4 d' e' f' }" in json.loads(mobile.staff_command("octave down"))["text"]
+
+
+def test_titles_are_read_and_written_as_one_edit():
+    mobile.open_text('\\header { title = "Old" }\n\\new Staff { c\'1 }')
+    rows = json.loads(mobile.titles())
+    assert [row[0] for row in rows] == ["dedication", "title", "subtitle", "composer", "opus"]
+    assert rows[1][1:] == ["Title", "Old"]
+    written = json.loads(mobile.set_score_titles(json.dumps({"title": "New", "composer": "Me"})))
+    assert 'title = "New"' in written["text"] and 'composer = "Me"' in written["text"]
+
+
+def test_solo_leaves_every_other_staff_out(tmp_path):
+    mobile.open_text("<< \\new Staff { c'1 } \\new Staff { \\clef bass c1 } >>")
+    both, alone = tmp_path / "both.mid", tmp_path / "alone.mid"
+    mobile.write_midi_file(str(both))
+    mobile.write_midi_file(str(alone), solo=1)
+
+    def sounds(path, pitch):  # a note-on of the pitch, on whichever channel
+        return re.search(b"[\x90-\x9f]" + bytes([pitch]), path.read_bytes()) is not None
+
+    assert sounds(both, 60) and sounds(both, 48)
+    assert not sounds(alone, 60) and sounds(alone, 48)
+
+
+def test_the_loop_repeats_the_bars_of_the_chosen_notes():
+    mobile.open_text("\\new Staff { \\tempo 4 = 60 c'1 d'1 e'1 f'1 }")
+    ids = json.loads(mobile.staff_command("select all"))["chosen"]
+    looped = json.loads(mobile.play_loop(json.dumps([ids[2], ids[1]])))
+    assert looped == {"first": 2, "last": 3, "start": 4.0, "end": 12.0}
+    assert json.loads(mobile.play_loop("[]")) == {}
+    # After an edit the loop is found again by its bars, wherever they now fall.
+    mobile.open_text("\\new Staff { \\tempo 4 = 60 c'2 c' d'1 e'1 f'1 }")
+    again = json.loads(mobile.play_loop("[]", 3, 2))
+    assert again == {"first": 2, "last": 3, "start": 4.0, "end": 12.0}
+    assert json.loads(mobile.play_loop("[]", 7, 9)) == {}
+
+
+def test_transposing_by_an_interval_or_to_a_key_of_the_selection_or_the_score():
+    mobile.open_text("\\new Staff { \\key c \\major c'4 d' e' f' }")
+    offered = json.loads(mobile.transpose_choices())
+    assert offered["intervals"][3] == ["Major third", 2, 4]
+    assert offered["keys"][offered["key"]][0] == "C major"
+    whole = json.loads(mobile.transpose_by(2, 4))
+    assert "\\key e \\major e'4 fis' gis' a'" in whole["text"]
+    mobile.open_text("\\new Staff { c'4 d' e' f' }")
+    first = json.loads(mobile.staff_command("select all"))["chosen"][:1]
+    to_g = json.loads(mobile.transpose_to(1, json.dumps(first)))  # the nearest way: down a fourth
+    assert "{ g4 d' e' f' }" in to_g["text"]
 
 
 def test_a_tuning_session_is_charted_and_summed_up():

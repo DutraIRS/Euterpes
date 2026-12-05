@@ -67,12 +67,14 @@ class AnnotationPainter {
         strokeJoin = Paint.Join.ROUND
     }
     private val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.SERIF }
-    private val images = mutableMapOf<String, Bitmap>()
+    private val images = PictureCache()
 
-    private fun bitmap(encoded: String): Bitmap = images.getOrPut(encoded) {
-        val bytes = Base64.decode(encoded, Base64.DEFAULT)
-        requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "Invalid annotation image" }
-    }
+    private fun bitmap(encoded: String): Bitmap = requireNotNull(
+        images.get(encoded) {
+            val bytes = Base64.decode(encoded, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        },
+    ) { "Invalid annotation image" }
 
     fun draw(
         canvas: Canvas, mark: AnnotationMark, left: Float, top: Float, zoom: Float, ink: Int,

@@ -71,7 +71,16 @@ from euterpes.mobile_editing import (
     palette as palette,
 )
 from euterpes.mobile_editing import (
+    range_check as range_check,
+)
+from euterpes.mobile_editing import (
+    remove_instrument as remove_instrument,
+)
+from euterpes.mobile_editing import (
     rename_instrument as rename_instrument,
+)
+from euterpes.mobile_editing import (
+    set_score_titles as set_score_titles,
 )
 from euterpes.mobile_editing import (
     set_text as set_text,
@@ -81,6 +90,12 @@ from euterpes.mobile_editing import (
 )
 from euterpes.mobile_editing import (
     staff_box as staff_box,
+)
+from euterpes.mobile_editing import (
+    staff_choose as staff_choose,
+)
+from euterpes.mobile_editing import (
+    staff_command as staff_command,
 )
 from euterpes.mobile_editing import (
     staff_drag as staff_drag,
@@ -104,7 +119,19 @@ from euterpes.mobile_editing import (
     staff_word as staff_word,
 )
 from euterpes.mobile_editing import (
+    titles as titles,
+)
+from euterpes.mobile_editing import (
+    transpose_by as transpose_by,
+)
+from euterpes.mobile_editing import (
+    transpose_choices as transpose_choices,
+)
+from euterpes.mobile_editing import (
     transpose_score as transpose_score,
+)
+from euterpes.mobile_editing import (
+    transpose_to as transpose_to,
 )
 from euterpes.mobile_library import (
     OFFERED_FILE as OFFERED_FILE,
@@ -186,6 +213,9 @@ from euterpes.mobile_practice import (
 )
 from euterpes.mobile_practice import (
     _take_folder as _take_folder,
+)
+from euterpes.mobile_practice import (
+    play_loop as play_loop,
 )
 from euterpes.mobile_practice import (
     practice_about as practice_about,

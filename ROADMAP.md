@@ -6,9 +6,10 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 ## 1.0.0
 
 - [x] Fixes for what beta testers report.
-  - [x] Practice offers each staff under its instrument (Flute, Horn in F), not as "Staff 4 (bass clef)".
-  - [x] Every tool of the palette is tested: armed on a note, on a run, and on two notes side by side.
-    Only Text, Emoji, Tempo (a box or a picker) and the unfinished Scribble are left out.
+  - [x] Practice offers each staff under its instrument (Flute, Horn in F), not as "Staff 4
+    (bass clef)".
+  - [x] Every tool of the palette is tested: armed on a note, on a run, and on two notes side by
+    side. Only Text, Emoji, Tempo (a box or a picker) and the unfinished Scribble are left out.
 - [x] **Practice mode: notes played ahead of time.** In "Wait for me", keys struck before the music
   gets to a note (even a smash of wrong ones, found on the bassoons of Beethoven's Fifth) no longer
   play the notes after it for the player nor mark them failed: the music waits at each note.
@@ -63,7 +64,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     become 2 and 4), and a fermata read as a caesura is a fermata again. Real staccatos that
     stand alone are lost with them (8 of 84 in the gavotte).
   - [x] Opening LilyPond files that put `\chordmode` and notes in one variable.
-- [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and dragging.
+- [x] **Practice.** Better suggestions for what to practice next: a part that lags, rushing and
+  dragging.
 - [x] **Orchestral test pieces** for layout, transposition and playback, in the library, from
   hand-typeset LilyPond sources: Beethoven, Symphony No. 5 and Piano Concerto No. 3 (first
   movements). Both replace readings of scans, which were full of errors.
@@ -75,7 +77,7 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] Save annotations beside the score.
   - [x] Include annotations in the app's PDF, PNG, JPEG and SVG exports.
 
-- **Android**, catching up with 0.9.0:
+- [x] **Android**, catching up with 0.9.0:
   - [x] The program's version, the tuner's range, and every palette symbol working.
   - [x] The Tuner and the Metronome as the desktop's, together on a Tools page.
   - [x] Adding and changing instruments, on an Instruments tab in place of the Composition page.
@@ -114,7 +116,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   restart, solfège in the ribbon's Key group, softer dynamics, an instrument's sound kept through
   MusicXML and MIDI, Mutopia copyright blocks, unmarked triplets and tempo text in scanned PDFs.
 - [x] **The stable release on the Snap Store:** the snap is of stable grade and goes to the
-  stable channel; the README, the site, the FAQ and the package metadata no longer call Euterpes beta.
+  stable channel; the README, the site, the FAQ and the package metadata no longer call Euterpes
+  beta.
 - [x] **Android, big pieces open fast.** Layout is already 4x quicker on the desktop (the
   concerto's pages 36 s to 8 s); the follow view still takes 66 to 171 s. Rebuild the app, time it
   on the emulator and bring every view of the large library pieces to a few seconds.
@@ -125,12 +128,13 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   longer stops responding when a score is replaced while it loads.
 - [x] **A code review as a grumpy senior's:** SOLID, DRY and KISS violations and other bad
   practice, written up and the worst of it fixed. Known so far: strict mypy is set up but not run
-  in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global state. Also look for possible performance optimizations (important!).
-  Done so far: strict mypy runs in CI and covers the parser (its errors fixed); a hit-test index
-  and bisected lookups made layout and the follow view several times faster. The review found that
-  opening new text on mobile could leave a previous library piece's Save target and engraved layout
-  alive. Working changes clear both for new scores, keep the Save target for edits of an owned
-  piece, and put mobile session data under one owner. Findings and remaining risks are recorded
+  in CI, the LilyPond parser is left out of it, and `mobile.py` is 2158 lines with global
+  state. Also look for possible performance optimizations (important!). Done so far: strict
+  mypy runs in CI and covers the parser (its errors fixed); a hit-test index and bisected lookups
+  made layout and the follow view several times faster. The review found that opening new text
+  on mobile could leave a previous library piece's Save target and engraved layout alive.
+  Working changes clear both for new scores, keep the Save target for edits of an owned piece,
+  and put mobile session data under one owner. Findings and remaining risks are recorded
   in [the review](docs/code-review.md).
 - [x] **Mobile module boundaries.** The Qt-free JSON facade is split by domain (library, score,
   editing, practice, tools, quest), `mobile.py` keeping the same functions for Kotlin; note-edit
@@ -138,7 +142,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [x] **Faster large-score edits.** Reuse document-level event and start-position indexes. One
   Beethoven concerto pitch edit took 1.30 s rather than 1.37 s on the desktop (median of three);
   this includes parsing and repair but not drawing.
-
 - [x] **Two-page and horizontal page views.** Under *Page x of y* in the View tab's Pages group,
   options to show two pages side by side (a book's spread) and to turn the pages sideways, to
   landscape; on the desktop and on Android.
@@ -176,17 +179,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 
 ## 1.1.1
 
-- [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
-  and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
-  di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in
-  Japanese "ログイン" (log in) for Write and "ニュース" (news) for View; Portuguese words in the
-  Spanish catalogue; Russian "Варианты" for Options. Review every catalogue
-  (`euterpes/resources/locales`) and every Android `strings.xml` in context, the same word for
-  the same control on both, and translate the 130 to 180 Android strings per language still in
-  English ("Names", "Starting up", "Tools", "Strike", "a minute", "Accent the first beat").
-  Then the translated guides (`docs/locales`), several still partly English. Done in two passes:
-  the catalogues and Android strings first, then every locale's guides, website and Android
-  strings again with the app's labels side by side.
 - [ ] **Translations to 99 % and over.** A sample of 734 units found 98.8 % correct (95 %
   interval 97.7–99.4 %), about 280 wrong of some 23,600. Review again in smaller batches, each
   string beside the code that shows it and the app's own labels, starting with the guide
@@ -200,15 +192,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   which the ribbon names otherwise; the ▸ of menu paths pointing the wrong way in Arabic. In the
   catalogues: Japanese words the hit and throb effects two ways, and Brazilian Portuguese names
   the clefs two ways.
-- [x] **German note names, and the tuner's A4 named as chosen.** Options offers German letters
-  beside Letters and Solfège: H for B, B for B♭ (the keys of Transpose, the ribbon's key tips,
-  the tuner's wheel, the piano). The tuner's "A4 =", its Long tone tip and Options' *Pitch of A4
-  for the tuner* said A4 in every system; they name the note as chosen (La4, and so on), and
-  Transpose writes its keys with ♭ and ♯, not "flat" and "sharp".
-- [ ] **Android: German note names and the A4 labels.** The app has letters and solfège only
-  (`ScoreOptions.solfege`): make it three-way as on the desktop (the Options choice, `Listening`
-  and the piano's labels), and give `a4`, `a4_lower`, `a4_higher` and `pitch_of_a4` a placeholder
-  for the note's name, translated in every `strings.xml`.
 - [ ] **An Accessibility page in Options.** What there is today is scattered: the High contrast
   and Black themes, the editor's text size, the cursor's size, the reading colours of the notes,
   a switch for each practice effect, about fifty accessible names. Missing, and wanted on one
@@ -221,57 +204,6 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   program's theme and the score's); a ring on the control the keys act on (only the text fields
   show focus now), in the stylesheet; and a caption pointing at the themes and the reading aids.
   Then a test that every focusable button of the main window has an accessible name.
-- [x] **Android: the whole piano.** The on-screen piano of Practice stops at the desktop's five
-  octaves (C2 to C7), but a phone already moves along it with its arrows, so nothing keeps it
-  from the full 88 keys, A0 to C8; a tablet gets the same arrows. The desktop keeps its keyboard.
-- [x] **Options take effect on Apply.** Each change in Options is applied the moment it is made,
-  so stepping the *Printed score size* 5 % at a time lays a large score out again at every step.
-  Options gets the usual OK, Cancel and Apply: nothing changes until Apply or OK, Cancel throws
-  the changes away, and Apply is greyed out until something has changed.
-- [x] **The repeat tools armed like the others.** *Repeat the selected bars* and *Repeat with two
-  endings* act at once on the bars already selected, and say only "Click a note first" when
-  none are. Like the span tools (slurs, hairpins), they should arm on a click, then take the
-  note the repeat starts on and the one it ends on.
-- [x] **homr reads scans, Audiveris is gone.** Tested first (homr 0.7.1 beside Audiveris 5.7.1,
-  the 15 Mutopia pieces, outside the program). Test split (5 pieces, 2,138 notes, 555 marks):
-
-  | Engine | Pitch | Pitch and length | Marks found | Marks read right | Time |
-  |---|---|---|---|---|---|
-  | Audiveris (as the importer runs it) | 77.9 % | 64.1 % | 58.9 % | 80.7 % | 222 s |
-  | homr | 80.6 % | 73.2 % | 39.6 % | 82.7 % | 144 s |
-  | Both, keeping the page whose bars add up | 80.5 % | 72.9 % | 40.9 % | 81.4 % | 406 s (262 s side by side) |
-
-  Train split (10 pieces): pitch and length 68.8 % Audiveris, 71.6 % homr, 71.4 % both; marks found 68.1 %,
-  71.3 %, 69.5 %. So homr reads notes better and a third faster, but on the test pieces it finds far fewer
-  marks (the Chopin nocturne: 161 of 473 against 258). Picking one whole page from either engine is not worth
-  its doubled time: it never beat homr alone, and its bar-sum test chose the wrong engine on brahms-vals3.
-  Both engines can also collapse on one piece (homr read 15 of 153 notes of brahms-vals3; Audiveris 138).
-  Decided: homr alone. It runs as `euterpes.omr_worker`, a process of its own (the packaged
-  `euterpes-cli --read-music`), with its fp32 models in `engines/homr` (157 MB, where Audiveris
-  and its data took 229 MB); its title reader (rapidocr, which downloads its models on first
-  use) is kept from loading, so it reads no words. The packaged self-test reads the Seikilos
-  PDF with it. Int8-quantised models read the same but ten times slower on x86 (126 s against
-  13 s on BWV 510), so fp32 ships; phones may differ.
-- [x] **Slurs are heard, and the tools stand where they belong.** Staccato, staccatissimo and
-  portato already shortened their notes; a slur changed nothing. Its notes now sound on into the
-  next, as legato does, and its last note lets go on time. Legato stands with the Articulations
-  under Marks. Every one of the 120 palette tools was armed in the real window, carried its
-  icon at the pointer and changed the score where it was clicked.
-- [x] **Ledger lines at the pointer.** With a note value armed, the ledger lines the note would
-  stand on where the pointer is are drawn faintly under its icon.
-- [x] **Screenshots and small cut-outs import.** A picture whose staff lines stand under 10
-  pixels apart is drawn again with Lanczos resampling at two sizes and read at both, the reading
-  whose bars add up more often kept: the Chopin prelude of the 1.1.1 report reads 37 of its 48
-  notes right, not 15, the Elgar 57 of 65, not 44, in 15 s, not 40 s; pages of six Mutopia
-  pieces drawn at 96 and 120 DPI, of which none read before, read. The notes before a key
-  signature Audiveris missed take its sharps, and an instruction printed over the music comes
-  in as a text block, not as a title running off the page.
-- [x] **Files dropped on the window, and recordings that show they are being heard.** Dragging
-  a file from Explorer onto the window did nothing at all, whatever the file: it now opens a
-  LilyPond score and imports anything else (a recording, a scan, MusicXML, MIDI). A recording
-  being listened to shows how far it has got, and Stop stops it.
-- [x] **Russian: the Write page no longer reads as "Recording".** Both were "Запись"; the page
-  is «Ноты» now, on the desktop and on Android.
 - [ ] **Words of a scanned picture.** homr reads no words, so a picture's title and the
   instruction over its music are lost (a PDF's text still gives them). An offline text reader
   that downloads nothing, run on the lines above the first staff, would bring them back; run
@@ -285,11 +217,119 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.
+- [ ] **Android, polished and level with the desktop.** The desktop's features were listed
+  against the app's; what a player or a writer would miss is brought over, and the app made
+  lighter on the phone.
+  - [ ] Record notes into the score from the keys or a MIDI keyboard, as the desktop's *Record*.
+  - [ ] Measured on a phone: opening, scrolling and playing a large score stay smooth.
+  - [ ] Tried on a device: the Instruments, Titles and Transpose windows, Loop (its shading and
+    its jump back at the end of the bars), Solo, a tap to start from, the Selection keys, Help,
+    and Open with and Share from a file manager. They are built and their core is tested, but
+    no one has used them on a screen yet.
+  - [ ] Android lint passes: a light navigation bar needs API 27 while the app starts at 26 (on
+    Android 8.0 its buttons may vanish on the light theme), and the Arabic plural of "bars"
+    lacks its zero, two, few and many forms. CI does not run lint yet; it could.
+  - [ ] The strings the ribbon no longer uses (`add_instrument`, `change_instrument`,
+    `extract_part`, `not_yet`, `editing_later`, `group_history`, `group_marks`) leave the eleven
+    `strings.xml` files.
+  - [ ] The translated guides' Android page (`docs/locales/*/android.md`) tells of the new
+    windows, Loop, Solo and Help, as the English one does.
+  - [ ] German note names and the tuner's A4, as on the desktop. The app has letters and
+    solfège only (`ScoreOptions.solfege`): make it three-way (the Options choice, `Listening`
+    and the piano's labels); give `a4`, `a4_lower`, `a4_higher` and `pitch_of_a4` a
+    placeholder for the note's name in every `strings.xml`; and let the Transpose window's keys
+    (`mobile_editing._key_name`, which mirrors the desktop's old `key_name`) take ♭ and ♯ and
+    the chosen names, with the "C major" assertion of `tests/test_mobile.py`.
+  - [ ] Still to bring over, from the comparison with the desktop: Undo for annotations, the
+    emoji and tempo pickers, a choice among the pieces of a file with several, a text pane
+    that can be resized, the link colour, the text and the score following each other's
+    cursor, the list of problems, and opening and saving a `.ly` file in place.
+  - [x] Open with Euterpes and Share to it: a score from a file manager, a mail or another
+    app is imported, as a file dropped on the desktop's window.
+  - [x] The app sleeps between frames when nothing moves, in place of waking at every one of
+    the screen's; the pictures of scores and annotations are kept within 32 MB each; the text
+    panel colours a large score again only when its text changes.
+  - [x] The score's windows, Instruments, Titles and Transpose, as the desktop's: staves
+    moved, renamed, removed and extracted, ranges checked, the header edited, the music
+    transposed by an interval or to a key.
+  - [x] Playing as on the desktop: Loop over the chosen bars, Solo, a tap on the music to
+    start from, the tempo from 25 to 400 % in steps of 5.
+  - [x] The Selection keys and Help: select all, up or down a step or an octave; the
+    documentation and a problem report from Options.
+- [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
+  and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
+  di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in
+  Japanese "ログイン" (log in) for Write and "ニュース" (news) for View; Portuguese words in the
+  Spanish catalogue; Russian "Варианты" for Options. Review every catalogue
+  (`euterpes/resources/locales`) and every Android `strings.xml` in context, the same word for
+  the same control on both, and translate the 130 to 180 Android strings per language still in
+  English ("Names", "Starting up", "Tools", "Strike", "a minute", "Accent the first beat").
+  Then the translated guides (`docs/locales`), several still partly English. Done in two passes:
+  the catalogues and Android strings first, then every locale's guides, website and Android
+  strings again with the app's labels side by side.
+- [x] **Russian: the Write page no longer reads as "Recording".** Both were "Запись"; the page
+  is «Ноты» now, on the desktop and on Android.
+- [x] **German note names, and the tuner's A4 named as chosen.** Options offers German letters
+  beside Letters and Solfège: H for B, B for B♭ (the keys of Transpose, the ribbon's key tips,
+  the tuner's wheel, the piano). The tuner's "A4 =", its Long tone tip and Options' *Pitch of A4
+  for the tuner* said A4 in every system; they name the note as chosen (La4, and so on), and
+  Transpose writes its keys with ♭ and ♯, not "flat" and "sharp".
+- [x] **Options take effect on Apply.** Each change in Options was applied the moment it was
+  made, so stepping the *Printed score size* 5 % at a time laid a large score out again at
+  every step. Options has the usual OK, Cancel and Apply: nothing changes until Apply or OK,
+  Cancel throws the changes away, and Apply is greyed out until something has changed.
+- [x] **The repeat tools armed like the others.** *Repeat the selected bars* and *Repeat with
+  two endings* acted at once on the bars already selected. Like the span tools (slurs,
+  hairpins), they arm on a click, then take the note the repeat starts on and the one it ends
+  on.
+- [x] **Slurs are heard, and the tools stand where they belong.** Staccato, staccatissimo and
+  portato already shortened their notes; a slur changed nothing. Its notes now sound on into the
+  next, as legato does, and its last note lets go on time. Legato stands with the Articulations
+  under Marks. Every one of the 120 palette tools was armed in the real window, carried its
+  icon at the pointer and changed the score where it was clicked.
+- [x] **Ledger lines at the pointer.** With a note value armed, the ledger lines the note would
+  stand on where the pointer is are drawn faintly under its icon.
+- [x] **Files dropped on the window, and recordings that show they are being heard.** Dragging
+  a file from Explorer onto the window did nothing at all, whatever the file: it now opens a
+  LilyPond score and imports anything else (a recording, a scan, MusicXML, MIDI). A recording
+  being listened to shows how far it has got, and Stop stops it.
+- [x] **homr reads scans, Audiveris is gone.** Tested first (homr 0.7.1 beside Audiveris 5.7.1,
+  the 15 Mutopia pieces, outside the program). Test split (5 pieces, 2,138 notes, 555 marks):
+
+  | Engine | Pitch | Pitch and length | Marks found | Marks read right | Time |
+  |---|---|---|---|---|---|
+  | Audiveris (as the importer runs it) | 77.9 % | 64.1 % | 58.9 % | 80.7 % | 222 s |
+  | homr | 80.6 % | 73.2 % | 39.6 % | 82.7 % | 144 s |
+  | Both, keeping the page whose bars add up | 80.5 % | 72.9 % | 40.9 % | 81.4 % | 406 s (262 s side by side) |
+
+  Train split (10 pieces): pitch and length 68.8 % Audiveris, 71.6 % homr, 71.4 % both; marks
+  found 68.1 %, 71.3 %, 69.5 %. So homr reads notes better and a third faster, but on the test
+  pieces it finds far fewer marks (the Chopin nocturne: 161 of 473 against 258). Picking one
+  whole page from either engine is not worth its doubled time: it never beat homr alone, and
+  its bar-sum test chose the wrong engine on brahms-vals3. Both engines can also collapse on one
+  piece (homr read 15 of 153 notes of brahms-vals3; Audiveris 138). Decided: homr alone. It
+  runs as `euterpes.omr_worker`, a process of its own (the packaged `euterpes-cli
+  --read-music`), with its fp32 models in `engines/homr` (157 MB, where Audiveris and its data
+  took 229 MB); its title reader (rapidocr, which downloads its models on first use) is kept
+  from loading, so it reads no words. The packaged self-test reads the Seikilos PDF with it.
+  Int8-quantised models read the same but ten times slower on x86 (126 s against 13 s on
+  BWV 510), so fp32 ships; phones may differ.
+- [x] **Screenshots and small cut-outs import.** A picture whose staff lines stand under 10
+  pixels apart is drawn again with Lanczos resampling at two sizes and read at both, the reading
+  whose bars add up more often kept: the Chopin prelude of the 1.1.1 report reads 37 of its 48
+  notes right, not 15, the Elgar 57 of 65, not 44, in 15 s, not 40 s; pages of six Mutopia
+  pieces drawn at 96 and 120 DPI, of which none read before, read. The notes before a key
+  signature Audiveris missed take its sharps, and an instruction printed over the music comes
+  in as a text block, not as a title running off the page.
+- [x] **Android: the whole piano.** The on-screen piano of Practice stopped at the desktop's
+  five octaves (C2 to C7), but a phone already moves along it with its arrows, so it has the
+  full 88 keys, A0 to C8; a tablet gets the same arrows. The desktop keeps its keyboard.
 
 ## Later
+
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
   Mutopia pieces: 66.8% on the ten training pieces and 59.0% on the five held out; 98-100% only
-  on the simple two-staff ones). Three ways, all wanted:
+  on the simple two-staff ones). Two ways, both wanted:
   - The benchmark measures what the importer can fix: a whole-piece tuplet hidden in a true file
     (the Scriabin prelude) is normalised or the piece replaced, and a piece with no time
     signature (Sa_Taille) is reported on its own.
@@ -304,6 +344,8 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - A tremolo over a run of notes, as against two.
 - LaTeX text blocks on Android: a TeX installation is too large to bundle on a phone.
 - **More formats:** MEI, ABC, SVG import, FLAC and Ogg export.
-- A rythm mini-game: maybe a new tab on practice page. generates a (few) random bar(s) with random time that needs to be played correctly. Also a sight-reading training mini-game, but this needs to be better discussed.
-- Common method-books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert, ...) offered by the installer.
+- A rhythm mini-game, perhaps a new tab of the Practice page: a few random bars in a random
+  time signature, to be played correctly. Also a sight-reading game, still to be discussed.
+- Common method books and exercises (Hanon, Wohlfahrt, Taffanel & Gaubert…) offered by the
+  installer.
 - Tutorial videos for the main workflows.

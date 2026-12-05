@@ -94,6 +94,11 @@ fun iconOf(name: String): Int = when (name) {
     "lyrics" -> R.drawable.ic_lyrics
     "more" -> R.drawable.ic_more
     "menu" -> R.drawable.ic_menu
+    "step_up" -> R.drawable.ic_step_up
+    "step_down" -> R.drawable.ic_step_down
+    "octave_up" -> R.drawable.ic_octave_up
+    "octave_down" -> R.drawable.ic_octave_down
+    "select_all" -> R.drawable.ic_select_all
     else -> R.drawable.ic_help
 }
 
