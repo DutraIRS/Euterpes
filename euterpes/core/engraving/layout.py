@@ -673,6 +673,45 @@ DEDICATION_SIZE = 1.6
 DEDICATION_BASELINE = 1.4
 """Where the dedication's baseline stands under the top of the header, in staff spaces."""
 
+LINE_STEP = 1.2
+"""From one line of a wrapped title to the next, in multiples of its size."""
+
+BOLD = 1.08
+"""How much wider bold letters are than the plain ones their width is measured at."""
+
+BOLD_STYLE = TextStyle.BOLD
+"""The title is set in bold."""
+
+
+def _wrapped(text: str, size: float, available: float) -> list[str]:
+    """The words of a header line, cut where they would run past ``available``, in staff spaces."""
+    lines: list[str] = []
+    words: list[str] = []
+    for word in text.split():
+        if words and text_width(" ".join([*words, word])) * size / TEXT_SIZE > available:
+            lines.append(" ".join(words))
+            words = [word]
+        else:
+            words.append(word)
+    return [*lines, " ".join(words)] if words else lines
+
+
+def _centred(
+    items: list[Primitive],
+    text: str,
+    size: float,
+    available: float,
+    middle: float,
+    y: float,
+    style: TextStyle,
+) -> float:
+    """Set a header line on as many centred lines as the page is wide; the last one's baseline."""
+    for index, line in enumerate(_wrapped(text, size, available)):
+        if index:
+            y += size * LINE_STEP
+        items.append(Text(middle, y, line, size, Anchor.CENTRE, style))
+    return y
+
 
 def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primitive]:
     """The title, the subtitle under it and the composer's name on the right, under both.
@@ -691,13 +730,13 @@ def _titles(score: Score, options: LayoutOptions, middle: float) -> list[Primiti
             y = y + size * DESCENT + options.title_gap + TITLE_SIZE * ASCENT
         else:
             y = TITLE_BASELINE
+        y = _centred(items, score.title, TITLE_SIZE, options.width / BOLD, middle, y, BOLD_STYLE)
         size = TITLE_SIZE
-        items.append(Text(middle, y, score.title, TITLE_SIZE, Anchor.CENTRE, TextStyle.BOLD))
     subtitle = score.header_field("subtitle")
     if subtitle:
         y = y + size * DESCENT + options.title_gap + SUBTITLE_SIZE * ASCENT
+        y = _centred(items, subtitle, SUBTITLE_SIZE, options.width, middle, y, TextStyle.REGULAR)
         size = SUBTITLE_SIZE
-        items.append(Text(middle, y, subtitle, SUBTITLE_SIZE, Anchor.CENTRE))
     composer, opus = score.header_field("composer"), score.header_field("opus")
     right = options.width + (GROUP_MARGIN if score.groups else LEFT_MARGIN)
     if composer:

@@ -54,6 +54,8 @@ All notable changes to Euterpes are documented here. The format follows
   where the page has no other title, is the score's title; the credit lines a page
   prints at its head, which the engine cut to one sentence, are read whole, the first
   as the title and the one under it as the subtitle.
+- A title or subtitle wider than the page is set on as many lines as it takes, centred
+  one under the other, instead of running off both edges of the sheet.
 - Double-clicking words at a note above the first line of music edits them, instead of
   opening the titles, which their height used to be taken for.
 - The notes Audiveris leaves out of a measure it numbered with a letter ("4C") are put
