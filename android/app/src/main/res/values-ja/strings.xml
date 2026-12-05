@@ -76,7 +76,7 @@
     <string name="annotation_changed">描画中にスコアが変更されました。もう一度お試しください。</string>
     <string name="annotation_export_visible">注釈は画像の中に表示されますが、開き直しても編集はできません。</string>
     <string name="annotation_export_omitted">このファイルには注釈は含まれません。</string>
-    <string name="loses_but_kept_annotations">埋め込まれたコピーにはスコアのテキストのみが含まれ、注釈は含まれません。編集するには、元のスコアと注釈のサイドカーファイルを残してください。</string>
+    <string name="loses_but_kept_annotations">埋め込みコピーにはスコアのテキストのみが入り、注釈は入りません。編集するには、元のスコアと注釈のサイドカーファイルを残してください。</string>
     <string name="export_svg">SVG 画像としてエクスポート…</string>
     <string name="export_midi">MIDI としてエクスポート…</string>
     <string name="export_wav">WAV としてエクスポート…</string>
@@ -195,8 +195,8 @@
     <string name="session_text">%1$s: %2$.1f 分、調律 %3$d%%、%4$s</string>
     <string name="this_session">このセッション</string>
     <string name="last_session">前回のセッション</string>
-    <string name="going_flat">1 分に %1$.0f ¢ フラットへずれる</string>
-    <string name="going_sharp">1 分に %1$.0f ¢ シャープへずれる</string>
+    <string name="going_flat">1 分間に %1$.0f ¢ ずつフラット側へずれる</string>
+    <string name="going_sharp">1 分間に %1$.0f ¢ ずつシャープ側へずれる</string>
     <string name="steady">安定</string>
     <string name="tuner_private">チューナーが聴いている間、この端末上で音を解析します。保存は一切しません。</string>
     <string name="stop_listening">聴くのを止める</string>
@@ -233,7 +233,7 @@
     <string name="note_you_hit">弾いた音符</string>
     <string name="effect_head">弾いた音符の符頭を脈動させます</string>
     <string name="effect_shake">弾いた音符全体を膨らませて揺らします</string>
-    <string name="effect_halo">広がるハローリング</string>
+    <string name="effect_halo">広がる光の輪</string>
     <string name="effect_glow">光るオーラ</string>
     <string name="effect_sparks">飛び散る火花</string>
     <string name="effect_stars">きらめく星</string>
@@ -271,7 +271,7 @@
     <string name="try_again">もう一度やり直す</string>
     <string name="hear_my_part">自分のパートも聞く</string>
     <string name="sound_my_notes">弾いた音符を鳴らします</string>
-    <string name="any_octave">どのオクターブでも数えます</string>
+    <string name="any_octave">オクターブは問いません</string>
     <string name="repeat_bars">繰り返す小節</string>
     <string name="from_bar">先頭の小節</string>
     <string name="to_bar">末尾の小節</string>
@@ -325,7 +325,7 @@
     <string name="discard">保存しない</string>
     <string name="about_title">このアプリについて</string>
     <string name="sound">サウンド</string>
-    <string name="picture_delay">音より遅れる画像</string>
+    <string name="picture_delay">音に遅れて表示される画像</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">音符やクリックの音が、カーソルや振り子が通り過ぎた後に聞こえる場合は、一致するまでこの値を上げてください: メトロノームを開始し、下のバーの振り子を見ながら動かして調整します。</string>
     <string name="try_metronome">試すにはメトロノームを開始します</string>
@@ -376,7 +376,7 @@
     <string name="options_general">全般</string>
     <string name="options_appearance">外観</string>
     <string name="keeps_on_device">Euterpes はこの端末にあなたのスコアと設定を保持します。マイクはチューナーや練習が聴いている間だけ開きます。</string>
-    <string name="a_practice_run">練習の記録</string>
+    <string name="a_practice_run">通し練習</string>
     <string name="practice_mode">練習モード</string>
     <string name="play_with">一緒に演奏</string>
     <string name="a_slow_loop">遅いループ</string>
@@ -386,7 +386,7 @@
     <string name="input_delay_hint">時間どおりに弾いた音符が遅いと判定される場合は、この値を上げてください。</string>
     <string name="effects_title">効果とカーソル</string>
     <string name="silence_all">プログラム全体を消音します</string>
-    <string name="keep_mic_closed">何が要求しても、マイクは閉じたままにします</string>
+    <string name="keep_mic_closed">どんな要求があってもマイクを閉じておきます</string>
     <string name="count_in_bars">再生前のカウントイン（小節）</string>
     <string name="pitch_of_a4">チューナーの A4 のピッチ</string>
     <string name="theme_black">ブラック</string>
