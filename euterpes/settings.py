@@ -25,7 +25,7 @@ THEME_COLOURS = ("accent", "text", "link", "highlight")
 """The colours a person may choose over any theme (G22, G24)."""
 UI_LANGUAGE = "ui/language"  # system, or a code from i18n.LANGUAGES
 LAST_FOLDER = "files/lastFolder"  # where the file dialogs open
-NOTE_NAMES = "interface/noteNames"  # letters (C D E) | solfege (Do Re Mi)
+NOTE_NAMES = "interface/noteNames"  # letters (C D E) | german (C D E … H) | solfege (Do Re Mi)
 OPEN_LAST_PIECE = "startup/openLastPiece"  # start on the piece that was open when it closed
 LAST_PIECE = "startup/lastPiece"  # "file:<path>", "library:<folder>\n<name>", or ""
 RECENT_FILES = "files/recent"

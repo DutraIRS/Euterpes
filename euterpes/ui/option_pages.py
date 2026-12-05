@@ -216,6 +216,7 @@ _GENERAL: tuple[Row, ...] = (
                 ),
                 choices=_fixed(
                     (naming.LETTERS, N_("Letters: C D E F G A B")),
+                    (naming.GERMAN, N_("German letters: C D E F G A H, and B for B♭")),
                     (naming.SOLFEGE, N_("Solfège: Do Re Mi Fa Sol La Si")),
                 ),
                 then=lambda dialog, _value: dialog.show_note_names(),
@@ -683,7 +684,7 @@ _SOUND: tuple[Row, ...] = (
     Measure(
         name="reference",
         key=settings.TUNER_REFERENCE,
-        label=N_("Pitch of A4 for the tuner"),
+        label=N_("Pitch of {note} for the tuner"),
         low=400.0,
         high=480.0,
         suffix=" Hz",

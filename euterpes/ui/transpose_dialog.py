@@ -43,12 +43,16 @@ INTERVALS = (
 
 
 def key_name(key: Key) -> str:
-    """A key's name for a list: ``G major``, ``E flat minor``."""
+    """A key's name for a list: ``G major``, ``E♭ minor``.
+
+    The tonic's sign is the symbol, which reads the same in every language, and goes with the
+    letter, so German letters can call B♭ B.
+    """
     tonic = tonic_of(key)
     letter = "CDEFGAB"[tonic.step]
-    sign = {-2: " double flat", -1: " flat", 0: "", 1: " sharp", 2: " double sharp"}[tonic.alter]
+    sign = {-2: "𝄫", -1: "♭", 0: "", 1: "♯", 2: "𝄪"}[tonic.alter]
     mode = _("minor") if key.mode == "minor" else _("major")
-    return names.display(f"{letter}{_(sign) if sign else ''} {mode}")
+    return f"{names.display(letter + sign)} {mode}"
 
 
 class TransposeDialog(QDialog):

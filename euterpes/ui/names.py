@@ -16,7 +16,7 @@ def refresh() -> None:
 
 
 def system() -> str:
-    """The naming system now in use: ``letters`` or ``solfege``."""
+    """The naming system now in use: ``letters``, ``german`` or ``solfege``."""
     return _system
 
 

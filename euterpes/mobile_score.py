@@ -123,7 +123,7 @@ class ScoreLook:
 
     Spaces are free room in staff spaces, with the desktop's usual values; ``accidentals`` and
     ``names`` are the reading aids that colour notes; ``spelling`` is how notes are named
-    (``letters`` or ``solfege``).
+    (``letters``, ``german`` or ``solfege``).
     """
 
     line_space: float = 6.0

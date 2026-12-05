@@ -197,7 +197,30 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   and *Record* each one msgid for two meanings (key signature and keyboard key; to record and
   a record); the " ms" suffix added outside the catalogue; Ctrl+Plus written two ways;
   `android.md` saying the Android app is not translated; `composition.md`'s Instruments group,
-  which the ribbon names otherwise; the ▸ of menu paths pointing the wrong way in Arabic.
+  which the ribbon names otherwise; the ▸ of menu paths pointing the wrong way in Arabic. In the
+  catalogues: Japanese words the hit and throb effects two ways, and Brazilian Portuguese names
+  the clefs two ways.
+- [x] **German note names, and the tuner's A4 named as chosen.** Options offers German letters
+  beside Letters and Solfège: H for B, B for B♭ (the keys of Transpose, the ribbon's key tips,
+  the tuner's wheel, the piano). The tuner's "A4 =", its Long tone tip and Options' *Pitch of A4
+  for the tuner* said A4 in every system; they name the note as chosen (La4, and so on), and
+  Transpose writes its keys with ♭ and ♯, not "flat" and "sharp".
+- [ ] **Android: German note names and the A4 labels.** The app has letters and solfège only
+  (`ScoreOptions.solfege`): make it three-way as on the desktop (the Options choice, `Listening`
+  and the piano's labels), and give `a4`, `a4_lower`, `a4_higher` and `pitch_of_a4` a placeholder
+  for the note's name, translated in every `strings.xml`.
+- [ ] **An Accessibility page in Options.** What there is today is scattered: the High contrast
+  and Black themes, the editor's text size, the cursor's size, the reading colours of the notes,
+  a switch for each practice effect, about fifty accessible names. Missing, and wanted on one
+  page: the size of the whole program (100 to 200 %, through `QT_SCALE_FACTOR` before the
+  application is made, from the next start, offered like a new language; a scale the person set
+  in the environment wins); *Calm motion*, one switch that stops the throb, the awaited chord's
+  breathing, the shake, the bursts, the fireworks, the bouncing cursors (they stand as dot and
+  emoji) and the tutorial spotlight's pulse; verdict colours that do not set red against green
+  (blue in time, yellow or ochre early and late, orange wrong, a light and a dark set, over the
+  program's theme and the score's); a ring on the control the keys act on (only the text fields
+  show focus now), in the stylesheet; and a caption pointing at the themes and the reading aids.
+  Then a test that every focusable button of the main window has an accessible name.
 - [x] **Android: the whole piano.** The on-screen piano of Practice stops at the desktop's five
   octaves (C2 to C7), but a phone already moves along it with its arrows, so nothing keeps it
   from the full 88 keys, A0 to C8; a tablet gets the same arrows. The desktop keeps its keyboard.
@@ -251,7 +274,12 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   is «Ноты» now, on the desktop and on Android.
 - [ ] **Words of a scanned picture.** homr reads no words, so a picture's title and the
   instruction over its music are lost (a PDF's text still gives them). An offline text reader
-  that downloads nothing, run on the lines above the first staff, would bring them back.
+  that downloads nothing, run on the lines above the first staff, would bring them back; run
+  over the page, beside the staves, it would bring back the expression words too (dolce,
+  espressivo, cresc., rit., the tempo words), written as MusicXML `<words>` directions at the
+  note below them. homr already depends on rapidocr, which fetches its models on first use:
+  ship them in `engines/homr`, pinned and checked by `tools/fetch_engines.py`, point rapidocr
+  at them, and let homr's title detection load again.
 - [ ] **Marks from scans.** homr finds fewer articulations and dynamics than Audiveris did
   (40 % against 59 % of the test pieces' marks).
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,

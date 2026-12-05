@@ -86,6 +86,7 @@ class TunerPage(QWidget):
         self._steps: list[StepButton] = []
         self._fixed = QCheckBox(_("Set as goal note"))
         self._reference = QDoubleSpinBox()
+        self._reference_label = QLabel()
         self._instrument = QComboBox()
         self._strings = QWidget()
         self._play = QPushButton(_("Long tone"))
@@ -98,7 +99,7 @@ class TunerPage(QWidget):
         self._listening = False
         self._target = int(settings.get(settings.TUNER_TONE))
         self._build()
-        self._show_strings()
+        self.refresh_names()
         self._wheel.show_note(self._target)
         self._lock(self._fixed.isChecked())
         settings.store().remove(OLD_HISTORY)  # the history of sessions is no more
@@ -168,7 +169,7 @@ class TunerPage(QWidget):
         grid.addWidget(self._fixed, 1, 0, Qt.AlignmentFlag.AlignCenter)
         tuning = QHBoxLayout()
         tuning.addStretch(1)
-        tuning.addWidget(QLabel(_("A4 =")))
+        tuning.addWidget(self._reference_label)
         self._reference.setRange(400.0, 480.0)
         self._reference.setDecimals(1)
         self._reference.setSingleStep(1.0)
@@ -192,7 +193,6 @@ class TunerPage(QWidget):
         self._sound.activated.connect(self._sound_chosen)
         grid.addWidget(self._sound, 1, 0, 1, 2)
         self._play.setCheckable(True)
-        self._play.setToolTip(_("Hold the note on the wheel at the tuning of A4"))
         self._play.toggled.connect(self._play_toggled)
         self._strike.setToolTip(_("Sound the note on the wheel once, dying away"))
         self._strike.clicked.connect(self.strike)
@@ -284,6 +284,10 @@ class TunerPage(QWidget):
         """Show the notes again in the naming system Options now chooses."""
         self._show_strings()
         self._wheel.update()
+        a4 = names.display("A4")
+        self._reference_label.setText(_("{note} =").format(note=a4))
+        hold = _("Hold the note on the wheel at the tuning of {note}")
+        self._play.setToolTip(hold.format(note=a4))
 
     def _show_strings(self) -> None:
         """A button for each string of the instrument; the wheel alone for any note."""

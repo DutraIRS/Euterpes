@@ -27,6 +27,10 @@ from PySide6.QtWidgets import (
 
 from euterpes import settings
 from euterpes.i18n import _
+from euterpes.ui import names
+
+A4 = "A4"
+"""The note a caption's ``{note}`` names: the tuner's reference, shown as Options names notes."""
 
 Then = Callable[[Any, Any], None]
 """What to do, given the dialog and the new value, once a choice has been kept."""
@@ -49,7 +53,7 @@ class Column:
         self.form = None
         self.layout.addLayout(layout)
 
-    def row(self, label: str, field: QWidget | QLayout) -> None:
+    def row(self, label: str | QWidget, field: QWidget | QLayout) -> None:
         """Put a captioned field in the form that is being filled."""
         if self.form is None:
             self.form = QFormLayout()
@@ -94,8 +98,18 @@ class Option:
             self.then(dialog, value)
 
     def place(self, dialog: Any, column: Column) -> None:
-        """Add the option as a captioned row."""
-        column.row(_(self.label), self.build(dialog))
+        """Add the option as a captioned row.
+
+        A caption that names a note (``{note}``, the tuner's A4) names it as Options chooses, and
+        again whenever that choice changes.
+        """
+        caption = _(self.label)
+        if "{note}" not in caption:
+            column.row(caption, self.build(dialog))
+            return
+        label = QLabel(caption.format(note=names.display(A4)))
+        dialog.name_caption(label, caption)
+        column.row(label, self.build(dialog))
 
 
 @dataclass(frozen=True, kw_only=True)

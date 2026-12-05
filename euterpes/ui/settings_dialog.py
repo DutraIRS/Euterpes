@@ -48,7 +48,7 @@ from euterpes.ui.option_pages import (
     PRACTICE_SWITCHES,
     VIEW_MODES,
 )
-from euterpes.ui.option_rows import Column, Row, Switch
+from euterpes.ui.option_rows import A4, Column, Row, Switch
 from euterpes.ui.sound_options import SoundOptions
 
 KEPT_ELSEWHERE: dict[str, str] = {
@@ -130,6 +130,8 @@ class OptionsDialog(QDialog):
         self._microphones = tuple(microphones)
         self._name_labels: list[tuple[QLabel, str]] = []
         """The labels that name a note, to show again when the naming system changes."""
+        self._name_captions: list[tuple[QLabel, str]] = []
+        """Captions with a ``{note}`` in them, and their translated text, to name it again."""
         self._effect_boxes: dict[str, QCheckBox] = {}
         self._holding = False
         """Whether changes wait for Apply or OK (see hold); otherwise they apply at once."""
@@ -377,7 +379,13 @@ class OptionsDialog(QDialog):
         names.refresh()
         for label, letter in self._name_labels:
             label.setText(names.display(letter))
+        for label, caption in self._name_captions:
+            label.setText(caption.format(note=names.display(A4)))
         self.note_names_changed.emit()
+
+    def name_caption(self, label: QLabel, caption: str) -> None:
+        """Keep a caption that names a note, to name it again when the naming system changes."""
+        self._name_captions.append((label, caption))
 
     def _colour_chosen(self, name: str, value: str) -> None:
         """Keep a colour chosen over the theme, and show the theme with it at once."""

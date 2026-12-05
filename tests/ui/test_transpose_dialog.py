@@ -16,7 +16,7 @@ def test_to_a_key_takes_the_nearest_way(qt):
     dialog = TransposeDialog(Key(0), has_selection=False)
     dialog._to_key.setChecked(True)
     names = [dialog._key.itemText(i) for i in range(dialog._key.count())]
-    assert "G major" in names and "E flat major" in names
+    assert "G major" in names and "E♭ major" in names
     dialog._key.setCurrentIndex(names.index("G major"))
     assert dialog.interval() in (Interval(4, 7), Interval(-3, -5))
     assert dialog.whole_score()  # nothing is selected, so the whole score

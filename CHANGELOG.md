@@ -11,6 +11,8 @@ All notable changes to Euterpes are documented here. The format follows
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.
+- German note names: Options offers German letters beside Letters and Solfège, H for B and B
+  for B♭, wherever the program names a note or a key.
 
 ### Changed
 
@@ -24,6 +26,9 @@ All notable changes to Euterpes are documented here. The format follows
   left out and the others kept. The *Get Audiveris* window is gone with it.
 
 - A recording being imported shows how much of it has been listened to, and Stop stops it.
+- The tuner's "A4 =", its Long tone tip and Options' pitch of A4 name the note as Options
+  chooses (La4 in Solfège); they said A4 whatever was chosen. Transpose writes its keys with ♭
+  and ♯ (E♭ major), not "flat" and "sharp".
 - Russian: the Write page is «Ноты»: it was «Запись», as Record and Recording are.
 
 - The German, Spanish and Arabic translations (desktop catalogues and Android strings) were

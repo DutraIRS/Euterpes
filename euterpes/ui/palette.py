@@ -67,8 +67,9 @@ BAR_AND_MOVE = ("move", "bar one", "bar all")
 
 _TIME_DIGITS = {str(digit): chr(0xE080 + digit) for digit in range(10)}
 
-_KEY_LETTER = re.compile(r"(?<![A-Za-z])[A-G](?![A-Za-z])")
-"""A note letter standing alone in a key's tip: the C of "C major or A minor"."""
+_KEY_LETTER = re.compile(r"(?<![A-Za-z])[A-G][♭♯]?(?![A-Za-z])")
+"""A note standing alone in a key's tip, with its sign: the C of "C major or A minor", the B♭
+of "B♭ major" (German letters name it B, so the sign goes with the letter)."""
 
 
 def _is_key(symbol: Symbol) -> bool:
