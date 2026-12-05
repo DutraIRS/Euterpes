@@ -219,7 +219,7 @@
     <string name="length_bars">Afficher la durée des notes sous forme de barres</string>
     <string name="note_you_hit">La note que vous avez jouée</string>
     <string name="effect_head">Faire battre la tête de chaque note jouée</string>
-    <string name="effect_shake">Faire grandir et trembler la note entière jouée</string>
+    <string name="effect_shake">Faire grandir et trembler la note que vous jouez</string>
     <string name="effect_halo">Anneau de halo en expansion</string>
     <string name="effect_glow">Halo lumineux</string>
     <string name="effect_sparks">Étincelles volantes</string>
@@ -233,7 +233,7 @@
     <string name="palette_cool">Froide : bleus, turquoises et violets</string>
     <string name="palette_pastel">Pastel : couleurs douces</string>
     <string name="palette_gold">Or</string>
-    <string name="palette_custom">Mes trois couleurs</string>
+    <string name="palette_custom">Mes trois couleurs personnelles</string>
     <string name="the_cursor">Le curseur</string>
     <string name="cursor_bar">Barre verticale</string>
     <string name="cursor_dot">Point au-dessus de la portée</string>
