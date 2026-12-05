@@ -125,7 +125,7 @@
     <string name="field_folder">Папка (необязательно, например romantic/chopin)</string>
     <string name="added_piece">Добавлено в библиотеку: %1$s</string>
     <string name="preview">Предпросмотр</string>
-    <string name="no_preview">Показать это произведение нечего.</string>
+    <string name="no_preview">Показать его нечего.</string>
     <string name="not_read">Файл не удалось прочитать</string>
     <string name="library_empty">Библиотека пуста.</string>
 
@@ -148,7 +148,9 @@
     <string name="off">Выкл</string>
     <plurals name="bars">
         <item quantity="one">%1$d такт</item>
-        <item quantity="other">%1$d тактов</item>
+        <item quantity="few">%1$d такта</item>
+        <item quantity="many">%1$d тактов</item>
+        <item quantity="other">%1$d такта</item>
     </plurals>
     <string name="fewer_bars">Меньше тактов отсчёта</string>
     <string name="more_bars">Больше тактов отсчёта</string>
@@ -181,7 +183,7 @@
     <string name="in_tune_band">в строе, ±%1$d ¢</string>
     <string name="session_text">%1$s: %2$.1f мин, в строе %3$d%%, %4$s</string>
     <string name="this_session">Это занятие</string>
-    <string name="last_session">Прошлый запуск</string>
+    <string name="last_session">Прошлое занятие</string>
     <string name="going_flat">занижается на %1$.0f ¢ в минуту</string>
     <string name="going_sharp">завышается на %1$.0f ¢ в минуту</string>
     <string name="steady">ровно</string>
@@ -290,7 +292,7 @@
     <string name="practice_next">Что практиковать дальше</string>
     <string name="no_suggestions">Продолжайте заниматься — здесь появятся советы.</string>
     <string name="loop_these">Повторять эти такты</string>
-    <string name="forget_history">Забыть мою историю</string>
+    <string name="forget_history">Забыть историю</string>
 
     <!-- Options -->
     <string name="theme">Тема</string>
@@ -363,11 +365,11 @@
     <string name="options_general">Общие</string>
     <string name="options_appearance">Оформление</string>
     <string name="keeps_on_device">Euterpes хранит ваши партитуры и настройки на этом устройстве. Микрофон открывается, только когда слушают тюнер или практика.</string>
-    <string name="a_practice_run">Занятие практики</string>
+    <string name="a_practice_run">Занятие</string>
     <string name="practice_mode">Режим практики</string>
     <string name="play_with">Играть с помощью</string>
     <string name="a_slow_loop">Медленный цикл</string>
-    <string name="faster_by_each">за каждый проход</string>
+    <string name="faster_by_each">Ускорение на каждый проход</string>
     <string name="timing">Точность во времени</string>
     <string name="input_delay">Задержка ввода при практике</string>
     <string name="input_delay_hint">Увеличьте его, если ноты, сыгранные вовремя, считаются поздними.</string>
