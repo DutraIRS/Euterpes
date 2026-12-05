@@ -24,18 +24,13 @@
     <string name="tab_instruments">악기</string>
     <string name="tab_view">보기</string>
     <string name="group_instruments">악기</string>
-    <string name="add_instrument">악기 추가</string>
-    <string name="change_instrument">악기 변경</string>
-    <string name="extract_part">파트 추출</string>
     <string name="no_staff">이 악보에는 아직 보표가 없습니다</string>
     <string name="group_words">가사</string>
-    <string name="group_history">기록</string>
     <string name="group_titles">제목 정보</string>
     <string name="group_transpose">조옮김</string>
     <string name="group_zoom">확대/축소</string>
     <string name="group_show">악보 표시</string>
     <string name="group_text">텍스트</string>
-    <string name="group_marks">기호</string>
     <string name="paste">붙여넣기</string>
     <string name="cut">잘라내기</string>
     <string name="copy">복사</string>
@@ -55,14 +50,12 @@
     <string name="pages_across">가로</string>
     <string name="text">텍스트</string>
     <string name="page_of">%1$d / %2$d</string>
-    <string name="editing_later">편집 기능은 다음 버전의 안드로이드에서 제공될 예정입니다. 지금은 악보를 읽고 들을 수 있습니다.</string>
     <string name="new_score">새 악보</string>
     <string name="open_score">열기</string>
     <string name="save_score">저장</string>
     <string name="import_score">가져오기</string>
     <string name="record">녹음</string>
     <string name="export">내보내기</string>
-    <string name="not_yet">아직 안드로이드에서는 사용할 수 없습니다</string>
     <string name="export_pdf">PDF로 내보내기…</string>
     <string name="export_png">PNG 그림으로 내보내기…</string>
     <string name="export_jpeg">JPEG 그림으로 내보내기…</string>
@@ -170,7 +163,7 @@
 
     <!-- The tuner -->
     <string name="listen">듣기</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">긴 음</string>
     <string name="stop_tone">기준음 정지</string>
@@ -188,8 +181,8 @@
     <string name="semitone_down">반음 내리기</string>
     <string name="semitone_up">반음 올리기</string>
     <string name="octave_up_step">한 옥타브 올리기</string>
-    <string name="a4_lower">A4 낮추기</string>
-    <string name="a4_higher">A4 높이기</string>
+    <string name="a4_lower">%1$s 낮추기</string>
+    <string name="a4_higher">%1$s 높이기</string>
     <string name="tuning_evolution">음정 변화</string>
     <string name="chart_empty">차트를 시작하려면 음을 연주하세요</string>
     <string name="in_tune_band">음정이 맞음, ±%1$d ¢</string>
@@ -389,13 +382,14 @@
     <string name="silence_all">프로그램 전체 소리 끄기</string>
     <string name="keep_mic_closed">무엇이 요청하더라도 마이크를 닫은 상태로 유지</string>
     <string name="count_in_bars">재생 전 박자 세기(마디 수)</string>
-    <string name="pitch_of_a4">튜너의 A4 음높이</string>
+    <string name="pitch_of_a4">튜너의 %1$s 음높이</string>
     <string name="theme_black">검정</string>
     <string name="theme_match">프로그램 설정 따름</string>
     <string name="options_view">악보 보기</string>
     <string name="names_title">이름</string>
     <string name="note_names_choice">음 이름</string>
     <string name="names_letters">문자: C D E F G A B</string>
+    <string name="names_german">독일식 문자: C D E F G A H, B♭은 B</string>
     <string name="names_solfege">솔페지: 도 레 미 파 솔 라 시</string>
     <string name="note_names_hint">화면에서 음표 이름을 정하는 방식입니다. 악보 텍스트는 LilyPond의 이름을 그대로 사용합니다.</string>
     <string name="starting_up">시작</string>

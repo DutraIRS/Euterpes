@@ -136,13 +136,14 @@ private fun DialCard(state: AppState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.a4), color = palette.text, fontSize = 14.sp)
+                val a4 = named("A4", state.options.noteNames)
+                Text(stringResource(R.string.a4, a4), color = palette.text, fontSize = 14.sp)
                 Stepper(
                     stringResource(R.string.hz, state.reference),
                     { state.changeReference(state.reference.roundToInt() - 1f) },
                     { state.changeReference(state.reference.roundToInt() + 1f) },
-                    stringResource(R.string.a4_lower),
-                    stringResource(R.string.a4_higher),
+                    stringResource(R.string.a4_lower, a4),
+                    stringResource(R.string.a4_higher, a4),
                     width = 80.dp,
                 )
             }

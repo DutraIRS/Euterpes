@@ -1,6 +1,6 @@
 # Composizione: strumenti, estensioni e parti
 
-Il gruppo **Strumenti** della scheda **Partitura** aggiunge strumenti, controlla che i righi siano adatti alle rispettive estensioni e salva un rigo come parte separata. Ogni modifica avviene nel testo, quindi **Ctrl+Z** la annulla. (Prima questi strumenti avevano una pagina tutta loro; ora stanno con gli altri strumenti di scrittura.)
+La scheda **Strumenti** aggiunge strumenti, controlla che i righi siano adatti alle rispettive estensioni e salva un rigo come parte separata. Ogni modifica avviene nel testo, quindi **Ctrl+Z** la annulla. (Prima questi strumenti avevano una pagina tutta loro; ora stanno con gli altri strumenti di scrittura.)
 
 ## Aggiungere uno strumento
 

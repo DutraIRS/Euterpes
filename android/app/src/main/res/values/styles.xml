@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Android 8.0 (API 26) cannot draw the navigation bar's buttons dark, so the bar stays
+         black there; from API 27 it takes the window's colour (values-v27). -->
     <style name="Theme.Euterpes" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window</item>
         <item name="android:statusBarColor">@color/window</item>
-        <item name="android:navigationBarColor">@color/window</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

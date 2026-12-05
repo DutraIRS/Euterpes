@@ -1,6 +1,6 @@
 # Composición: instrumentos, registros y partes
 
-El grupo **Instrumentos** de la pestaña **Partitura** añade instrumentos a una partitura, comprueba si cada pentagrama se ajusta al registro de su instrumento y guarda un pentagrama como parte independiente. Cada cambio se realiza en el texto, por lo que **Ctrl+Z** puede deshacerlo. (Estas herramientas tenían una página propia; ahora están junto a las demás herramientas de escritura).
+La pestaña **Instrumentos** añade instrumentos a una partitura, comprueba si cada pentagrama se ajusta al registro de su instrumento y guarda un pentagrama como parte independiente. Cada cambio se realiza en el texto, por lo que **Ctrl+Z** puede deshacerlo. (Estas herramientas tenían una página propia; ahora están junto a las demás herramientas de escritura).
 
 ## Añadir un instrumento
 

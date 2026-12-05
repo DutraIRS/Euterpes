@@ -12,7 +12,8 @@ All notable changes to Euterpes are documented here. The format follows
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.
 - German note names: Options offers German letters beside Letters and Solfège, H for B and B
-  for B♭, wherever the program names a note or a key.
+  for B♭, wherever the program names a note or a key; on Android too (the tuner, the piano,
+  the colours of the note names), where the tuner's A4 and *Pitch of A4* are named as chosen.
 - Android: *Open with* Euterpes, and *Share* to it. A LilyPond, MusicXML, MIDI or LaTeX file
   from a file manager, a mail or another app comes in as the current, unsaved score, as one
   imported on the Write page does; unsaved changes are asked about first.
@@ -96,6 +97,12 @@ All notable changes to Euterpes are documented here. The format follows
 
 ### Fixed
 
+- Android 8.0: the light theme's navigation bar could hide its own buttons, as a light bar
+  needs Android 8.1; there it is black now.
+- In Arabic, the arrows of a menu path point from right to left (◂), as the text reads; they
+  pointed the other way (▸), in the program and in the guides.
+- The translated guides tell of Android's new windows, Loop, Solo, Help and German note names,
+  and their Composition page names the Instruments tab.
 - Android: the pictures of scores and of annotations were kept in memory for as long as the app
   ran, those of every score opened and of every version of a text block; they are kept within
   32 MB each now, the least recently drawn let go first.

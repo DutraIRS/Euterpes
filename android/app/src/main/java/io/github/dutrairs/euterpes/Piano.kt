@@ -140,7 +140,7 @@ private fun Keys(practice: PracticeRun, from: Int, to: Int, modifier: Modifier) 
             drawRoundRect(Color(0xFF6B6B70), corner0, extent, corner, Stroke(1f))
             if (pitch % 12 == 0) {
                 label.textSize = min(box.width * 0.42f, 14.dp.toPx())
-                drawContext.canvas.nativeCanvas.drawText("${if (Solfege) Syllables.getValue('C') else "C"}${pitch / 12 - 1}", box.center.x, box.bottom - 6.dp.toPx(), label)
+                drawContext.canvas.nativeCanvas.drawText("${named("C")}${pitch / 12 - 1}",box.center.x, box.bottom - 6.dp.toPx(), label)
             }
         }
         drawLine(palette.border.copy(alpha = 1f), Offset(0f, 0f), Offset(size.width, 0f), 1f)

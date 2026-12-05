@@ -23,18 +23,13 @@
     <string name="tab_instruments">楽器</string>
     <string name="tab_view">表示</string>
     <string name="group_instruments">楽器</string>
-    <string name="add_instrument">楽器の追加</string>
-    <string name="change_instrument">楽器の変更</string>
-    <string name="extract_part">パートを取り出し</string>
     <string name="no_staff">このスコアにはまだ譜がありません</string>
     <string name="group_words">言葉</string>
-    <string name="group_history">履歴</string>
     <string name="group_titles">タイトル</string>
     <string name="group_transpose">移調</string>
     <string name="group_zoom">ズーム</string>
     <string name="group_show">スコアを表示</string>
     <string name="group_text">テキスト</string>
-    <string name="group_marks">記号</string>
     <string name="paste">貼り付け</string>
     <string name="cut">切り取り</string>
     <string name="copy">コピー</string>
@@ -54,14 +49,12 @@
     <string name="pages_across">横向き</string>
     <string name="text">テキスト</string>
     <string name="page_of">%1$d / %2$d</string>
-    <string name="editing_later">編集は Android では今後のバージョンで提供されます。今は閲覧と聴取のみです。</string>
     <string name="new_score">新規</string>
     <string name="open_score">開く</string>
     <string name="save_score">保存</string>
     <string name="import_score">インポート</string>
     <string name="record">録音</string>
     <string name="export">エクスポート</string>
-    <string name="not_yet">Android ではまだ提供されていません</string>
     <string name="export_pdf">PDF としてエクスポート…</string>
     <string name="export_png">PNG 画像としてエクスポート…</string>
     <string name="export_jpeg">JPEG 画像としてエクスポート…</string>
@@ -169,7 +162,7 @@
 
     <!-- The tuner -->
     <string name="listen">聴く</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">ロングトーン</string>
     <string name="stop_tone">トーンを停止</string>
@@ -187,8 +180,8 @@
     <string name="semitone_down">半音下げる</string>
     <string name="semitone_up">半音上げる</string>
     <string name="octave_up_step">1 オクターブ上げる</string>
-    <string name="a4_lower">A4 を下げる</string>
-    <string name="a4_higher">A4 を上げる</string>
+    <string name="a4_lower">%1$s を下げる</string>
+    <string name="a4_higher">%1$s を上げる</string>
     <string name="tuning_evolution">調律の推移</string>
     <string name="chart_empty">音符を弾くとチャートが始まります</string>
     <string name="in_tune_band">調律が合う範囲 ±%1$d ¢</string>
@@ -388,13 +381,14 @@
     <string name="silence_all">プログラム全体を消音します</string>
     <string name="keep_mic_closed">どんな要求があってもマイクを閉じておきます</string>
     <string name="count_in_bars">再生前のカウントイン（小節数）</string>
-    <string name="pitch_of_a4">チューナーの A4 のピッチ</string>
+    <string name="pitch_of_a4">チューナーの %1$s のピッチ</string>
     <string name="theme_black">ブラック</string>
     <string name="theme_match">プログラムに合わせる</string>
     <string name="options_view">スコアビュー</string>
     <string name="names_title">名前</string>
     <string name="note_names_choice">音名</string>
     <string name="names_letters">文字: C D E F G A B</string>
+    <string name="names_german">ドイツ式の文字: C D E F G A H(B♭ は B)</string>
     <string name="names_solfege">ソルフェージュ: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">画面上での音符の名前の表し方です。スコアのテキストは LilyPond の名前を保ちます。</string>
     <string name="starting_up">起動</string>

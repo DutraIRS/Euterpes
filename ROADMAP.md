@@ -226,20 +226,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     its jump back at the end of the bars), Solo, a tap to start from, the Selection keys, Help,
     and Open with and Share from a file manager. They are built and their core is tested, but
     no one has used them on a screen yet.
-  - [ ] Android lint passes: a light navigation bar needs API 27 while the app starts at 26 (on
-    Android 8.0 its buttons may vanish on the light theme), and the Arabic plural of "bars"
-    lacks its zero, two, few and many forms. CI does not run lint yet; it could.
-  - [ ] The strings the ribbon no longer uses (`add_instrument`, `change_instrument`,
-    `extract_part`, `not_yet`, `editing_later`, `group_history`, `group_marks`) leave the eleven
-    `strings.xml` files.
-  - [ ] The translated guides' Android page (`docs/locales/*/android.md`) tells of the new
-    windows, Loop, Solo and Help, as the English one does.
-  - [ ] German note names and the tuner's A4, as on the desktop. The app has letters and
-    solfège only (`ScoreOptions.solfege`): make it three-way (the Options choice, `Listening`
-    and the piano's labels); give `a4`, `a4_lower`, `a4_higher` and `pitch_of_a4` a
-    placeholder for the note's name in every `strings.xml`; and let the Transpose window's keys
-    (`mobile_editing._key_name`, which mirrors the desktop's old `key_name`) take ♭ and ♯ and
-    the chosen names, with the "C major" assertion of `tests/test_mobile.py`.
+  - [ ] The Transpose window's keys (`mobile_editing._key_name`, which mirrors the desktop's
+    old `key_name`) take ♭ and ♯ and the chosen names, with the "C major" assertion of
+    `tests/test_mobile.py`.
   - [ ] Still to bring over, from the comparison with the desktop: Undo for annotations, the
     emoji and tempo pickers, a choice among the pieces of a file with several, a text pane
     that can be resized, the link colour, the text and the score following each other's
@@ -256,6 +245,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
     start from, the tempo from 25 to 400 % in steps of 5.
   - [x] The Selection keys and Help: select all, up or down a step or an octave; the
     documentation and a problem report from Options.
+  - [x] German note names and the tuner's A4, as on the desktop: three ways of naming in
+    Options, the tuner and the piano; `a4`, `a4_lower`, `a4_higher` and `pitch_of_a4` take the
+    note's name in every `strings.xml`.
+  - [x] The strings the ribbon no longer uses left the eleven `strings.xml` files.
+  - [x] Android lint passes: the light navigation bar is kept for Android 8.1 and later (black
+    on 8.0, where a light bar may hide its buttons). CI does not run lint yet; it could.
+  - [x] The translated guides' Android page tells of the new windows, Loop, Solo and Help, as
+    the English one does.
 - [x] **Translations, reviewed by hand.** Many were machine-made without context, on the desktop
   and on Android alike, and some are wrong or comic: in Italian "Metro TOP" (metronome), "Vista
   di terrore" (score view), "Memorie per bar" (beats per bar), a score as "punteggio"; in

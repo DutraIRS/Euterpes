@@ -1,6 +1,6 @@
 # Composição: instrumentos, extensões e partes
 
-O grupo **Instrumentos** da aba **Partitura** adiciona instrumentos a uma partitura, verifica se
+A aba **Instrumentos** adiciona instrumentos a uma partitura, verifica se
 cada pauta cabe no que seu instrumento consegue tocar e salva uma pauta como uma parte separada.
 Cada alteração é feita no texto, então **Ctrl+Z** a desfaz. (Antes essas ferramentas tinham uma
 página própria; agora ficam com as outras ferramentas de escrita.)

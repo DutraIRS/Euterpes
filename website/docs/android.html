@@ -7,7 +7,14 @@ core the desktop uses through the Qt-free facade <a href="https://github.com/Dut
 <p>Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 23 November 2026:</p>
 <ul>
 <li><strong>The window</strong> as the desktop's: the rail of pages (Donate and Options at its foot), the page,
-and the bottom bar (play, stop, tempo from 25 to 200 %, the metronome, the bar and time, sound).</li>
+and the bottom bar (play, stop, loop, solo, tempo from 25 to 400 % in steps of 5, the
+metronome, the bar and time, sound).</li>
+<li><strong>Playing</strong>, as on the desktop: out of Edit, a tap on the music puts the cursor on the note
+there, and Play starts from it. <em>Loop</em> repeats the bars of the notes chosen, shaded on the
+score, until it is switched off; an edit keeps the same bars. <em>Solo</em> plays one staff alone, or
+all parts.</li>
+<li><strong>Open with and Share:</strong> a LilyPond, MusicXML, MIDI or LaTeX file opened from a file manager,
+or shared from another app, opens in Euterpes as a new score.</li>
 <li><strong>Write:</strong> the ribbon (Write, Marks, Score, Instruments and View tabs; New, Open, Save, Import,
 Record and Export at its right), the LilyPond text coloured as on the desktop with its slide tab, and the
 score engraved by Euterpes' own engraver on A4 sheets with 2 cm margins: pinch to zoom, drag to
@@ -32,7 +39,8 @@ bars while the box is open.</li>
 <li><strong>Choosing notes:</strong> with nothing armed a tap chooses a note. Press and let go to add one to
 the selection; press, hold and drag to draw a box (with a tool armed, the box gives it every
 note inside). Only Cut, Copy, Paste, Delete and Duplicate act on what is chosen, as the
-desktop's selection commands: they never arm.</li>
+desktop's selection commands: they never arm. The Write tab's <em>Selection</em> section, as the
+desktop's keys, chooses every note and moves the chosen notes up or down a step or an octave.</li>
 <li><strong>Move:</strong> the hand of the Write tab arms, and a finger put on a note drags it: up or down for
 its pitch (named as it goes), sideways for its beat in its own voice, or onto the other staff
 of a piano. A note of the selection carries the whole selection. Dragging elsewhere still
@@ -43,9 +51,13 @@ a bar sideways onto another to move it. The <em>Bar actions</em> menu inserts, d
 empties or moves the bars chosen.</li>
 <li>The tools are the desktop's own (<code>euterpes/core/editing/</code>). Undo and Redo stay at the top
 whatever the tab. The text panel is editable too: the score follows once typing pauses.</li>
-<li><strong>Instruments</strong>, the tab that took over the Composition page, as on the desktop: add a staff for
-one of the instruments, or give a staff another (name, sound, clef and transposition). Extract
-part and Transpose are shown but not yet usable.</li>
+<li><strong>Instruments</strong>, the tab that took over the Composition page, as on the desktop. <em>Instruments…</em>
+opens the desktop's window: add a staff for one of the instruments; choose a staff to move up
+or down, rename, remove or extract as a part of its own; and say who plays it, which checks its
+range (a note out of range, tapped in the list, is chosen and brought into view) before <em>Use
+for this staff</em> gives it the instrument's name, sound, clef and transposition. <em>Titles</em> edits
+the dedication, title, subtitle, composer and opus as one Undo step. <em>Transpose</em> goes by an
+interval up or down, or to a key the nearest way, for the chosen notes or the whole score.</li>
 <li><strong>Three ways to show the score</strong>, as the desktop's, on the View tab: <em>Pages</em> (sheets of the
 paper chosen), <em>Scroll</em> (one long strip, its lines as wide as the view at the zoom you
 have, laid out again when you zoom) and <em>Follow</em> (one endless line without the titles, which
@@ -107,9 +119,10 @@ note; and the chart and summary of the session. The YIN pitch tracker
 the session. Leaving the tuner stops listening and the tone. Android asks for the microphone the
 first time; nothing heard is kept.</li>
 <li><strong>The microphone's global mute</strong> in the bottom bar, as on the desktop: muted, nothing listens.</li>
-<li><strong>Options</strong>, in the desktop's pages. <em>General</em>: note names (letters or solfège), starting on
+<li><strong>Options</strong>, in the desktop's pages. <em>General</em>: note names (letters, German letters or solfège), starting on
 the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
-what a format cannot hold, Donate. <em>Appearance</em>: the themes, accent, text and selection
+what a format cannot hold, Donate, and the desktop's Help menu (<em>Documentation</em>, <em>Report a
+problem…</em>, both in the browser). <em>Appearance</em>: the themes, accent, text and selection
 colours of one's own, the score's theme, the text editor's size and line breaks. <em>Score view</em>:
 paper, orientation, margins, printed score size and spacing (a tablet's sheets and the PDF; a phone lays the
 music out to its width), and notes coloured to read them. <em>Practice</em>: the run's mode, input
@@ -151,11 +164,13 @@ the screen. Play, stop, where the music is, the Tuner, the Metronome, the tempo 
 the metronome's switch), the microphone and sound stay in sight. The Library sets the details
 under the tree; the Metronome's controls wrap, and the Tuner's cards scroll.</li>
 </ul>
-<p>Not yet on Android: editing titles on the staff, extracting parts, naming, ordering and
-removing staves, range checks and transposing; in Practice, choosing loop bars on the score and
-exporting a recording as video; the desktop's soundfonts (playback uses Android's General
-MIDI synthesiser, and the tuner's tone is the plain one), import on the Write page and of
-scans and recordings, translations, and a phone on its side laid out for landscape.</p>
+<p>Not yet on Android: recording notes into the score from the keys or a MIDI keyboard (<em>Record</em>
+is shown but not yet usable); in Practice, choosing loop bars on the score and exporting a
+recording as video; the desktop's soundfonts (playback uses Android's General MIDI
+synthesiser, and the tuner's tone is the plain one), import on the Write page and of scans and
+recordings, and a phone on its side laid out for landscape. A note's ghost under the pointer
+and its ledger lines, which the desktop shows as a mouse hovers, have no place on a touch
+screen.</p>
 <h2 id="building">Building</h2>
 <p>The Gradle project lives in <code>android/</code>.</p>
 <ul>
@@ -233,6 +248,10 @@ back the phone's layout while the app runs).</li>
 <tr>
 <td>Pages</td>
 <td><code>WritePage.kt</code>, <code>LibraryPage.kt</code>, <code>ToolsPage.kt</code></td>
+</tr>
+<tr>
+<td>The score's windows: Instruments, Titles, Transpose</td>
+<td><code>ScoreDialogs.kt</code></td>
 </tr>
 <tr>
 <td>Library</td>

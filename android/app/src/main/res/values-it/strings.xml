@@ -23,18 +23,13 @@
     <string name="tab_instruments">Strumenti</string>
     <string name="tab_view">Vista</string>
     <string name="group_instruments">Strumenti</string>
-    <string name="add_instrument">Aggiungi strumento</string>
-    <string name="change_instrument">Cambia strumento</string>
-    <string name="extract_part">Estrai parte</string>
     <string name="no_staff">Questa partitura non ha ancora righi</string>
     <string name="group_words">Parole</string>
-    <string name="group_history">Cronologia</string>
     <string name="group_titles">Titoli</string>
     <string name="group_transpose">Trasporta</string>
     <string name="group_zoom">Ingrandimento</string>
     <string name="group_show">Mostra la partitura</string>
     <string name="group_text">Testo</string>
-    <string name="group_marks">Segni</string>
     <string name="paste">Incolla</string>
     <string name="cut">Taglia</string>
     <string name="copy">Copia</string>
@@ -54,14 +49,12 @@
     <string name="pages_across">Orizzontale</string>
     <string name="text">Testo</string>
     <string name="page_of">%1$d di %2$d</string>
-    <string name="editing_later">La modifica arriva su Android in una versione successiva: per ora, leggi e ascolta.</string>
     <string name="new_score">Nuova</string>
     <string name="open_score">Apri</string>
     <string name="save_score">Salva</string>
     <string name="import_score">Importa</string>
     <string name="record">Registra</string>
     <string name="export">Esporta</string>
-    <string name="not_yet">Non ancora su Android</string>
     <string name="export_pdf">Esporta come PDF…</string>
     <string name="export_png">Esporta come immagine PNG…</string>
     <string name="export_svg">Esporta come immagine SVG…</string>
@@ -156,7 +149,7 @@
 
     <!-- The tuner -->
     <string name="listen">Ascolta</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Nota tenuta</string>
     <string name="stop_tone">Ferma la nota</string>
@@ -174,8 +167,8 @@
     <string name="semitone_down">Giù di un semitono</string>
     <string name="semitone_up">Su di un semitono</string>
     <string name="octave_up_step">Su di un\'ottava</string>
-    <string name="a4_lower">Abbassa l\'A4</string>
-    <string name="a4_higher">Alza l\'A4</string>
+    <string name="a4_lower">Abbassa %1$s</string>
+    <string name="a4_higher">Alza %1$s</string>
     <string name="tuning_evolution">Evoluzione dell\'accordatura</string>
     <string name="chart_empty">Suona una nota per avviare il grafico</string>
     <string name="in_tune_band">intonato, ±%1$d ¢</string>
@@ -375,13 +368,14 @@
     <string name="silence_all">Silenzia l\'intero programma</string>
     <string name="keep_mic_closed">Tieni il microfono chiuso, qualsiasi cosa lo chieda</string>
     <string name="count_in_bars">Conteggio prima della riproduzione, in battute</string>
-    <string name="pitch_of_a4">Frequenza dell\'A4 per l\'accordatore</string>
+    <string name="pitch_of_a4">Frequenza di %1$s per l\'accordatore</string>
     <string name="theme_black">Nero</string>
     <string name="theme_match">Come il programma</string>
     <string name="options_view">Vista della partitura</string>
     <string name="names_title">Nomi</string>
     <string name="note_names_choice">Nomi delle note</string>
     <string name="names_letters">Lettere: C D E F G A B</string>
+    <string name="names_german">Lettere tedesche: C D E F G A H, e B per B♭</string>
     <string name="names_solfege">Solfeggio: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">Come sono chiamate le note sullo schermo. Il testo della partitura conserva i nomi di LilyPond.</string>
     <string name="starting_up">Avvio</string>

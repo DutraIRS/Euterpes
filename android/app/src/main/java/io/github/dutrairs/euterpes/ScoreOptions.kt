@@ -110,7 +110,8 @@ class ScoreOptions(context: Context) {
         chosenColours[key]?.value = colour
     }
 
-    var solfege by flag("solfege", false)
+    /** How notes are named: [LETTERS], [GERMAN] or [SOLFEGE]; once a flag kept as "solfege". */
+    var noteNames by word("note names", if (preferences.getBoolean("solfege", false)) SOLFEGE else LETTERS)
 
     // The program's colours and the score's.
     var scoreTheme by word("score theme", "light")
@@ -138,7 +139,7 @@ class ScoreOptions(context: Context) {
         .put("subtitle_gap", subtitleGap / 10.0)
         .put("accidentals", colourAccidentals)
         .put("names", colourNames)
-        .put("spelling", if (solfege) "solfege" else "letters")
+        .put("spelling", noteNames)
         .toString()
 }
 

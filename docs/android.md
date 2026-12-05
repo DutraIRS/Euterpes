@@ -122,7 +122,7 @@ Checked on a tablet-sized emulator (1280 × 800 dp, landscape), light and dark, 
   the session. Leaving the tuner stops listening and the tone. Android asks for the microphone the
   first time; nothing heard is kept.
 - **The microphone's global mute** in the bottom bar, as on the desktop: muted, nothing listens.
-- **Options**, in the desktop's pages. *General*: note names (letters or solfège), starting on
+- **Options**, in the desktop's pages. *General*: note names (letters, German letters or solfège), starting on
   the last piece, the copy of the score kept in exported files (not in a PDF) and the warning of
   what a format cannot hold, Donate, and the desktop's Help menu (*Documentation*, *Report a
   problem…*, both in the browser). *Appearance*: the themes, accent, text and selection

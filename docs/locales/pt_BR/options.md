@@ -22,9 +22,9 @@ são a mesma configuração: alterá-las em um lugar atualiza o outro.
   trocar o tema. **Usar a cor do tema** restaura a cor original. Texto sobre o destaque e a seleção fica preto
   ou branco, conforme a melhor leitura.
 - **Idioma** da interface. Vale a partir da próxima abertura.
-- **Nomes das notas**: **Letras** (C D E F G A B) ou **Solfejo** (Dó Ré Mi Fá Sol Lá Si, com Dó
-  sempre sendo C). Muda os nomes exibidos — por exemplo, a nota arrastada, as teclas da
-  janela Transpor, o afinador e as listas de notas fora da extensão. O texto próprio da partitura
+- **Nomes das notas**: **Letras** (C D E F G A B), **Letras alemãs** (C D E F G A H, com B para
+  B♭) ou **Solfejo** (Dó Ré Mi Fá Sol Lá Si, com Dó sempre sendo C). Muda os nomes exibidos — por
+  exemplo, a nota arrastada, as teclas da janela Transpor, o afinador (inclusive o seu Lá4) e as listas de notas fora da extensão. O texto próprio da partitura
   mantém os nomes do LilyPond.
 - **Biblioteca**: onde ficam suas peças. **Mudar…** a move para outra pasta (veja [A
   biblioteca](library.md)).

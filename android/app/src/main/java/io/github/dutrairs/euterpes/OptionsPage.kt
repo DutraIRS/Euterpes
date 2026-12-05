@@ -118,10 +118,14 @@ private fun GeneralOptions(state: AppState) {
     Section(stringResource(R.string.names_title)) {
         Labelled(R.string.note_names_choice) {
             Choice(
-                listOf(stringResource(R.string.names_letters), stringResource(R.string.names_solfege)),
-                if (options.solfege) 1 else 0,
+                listOf(
+                    stringResource(R.string.names_letters),
+                    stringResource(R.string.names_german),
+                    stringResource(R.string.names_solfege),
+                ),
+                NamingSystems.indexOf(options.noteNames).coerceAtLeast(0),
                 {
-                    options.solfege = it == 1
+                    options.noteNames = NamingSystems[it]
                     state.lookChanged()
                 },
             )
@@ -419,7 +423,7 @@ private fun NoteColours(state: AppState) {
                     "sharp" -> sharps
                     "flat" -> flats
                     else -> key.substringAfter(':').let { letter ->
-                        if (options.solfege) Syllables.getValue(letter[0]) else letter
+                        named(letter, options.noteNames)
                     }
                 }
                 Text(name, color = colours.textSecondary, fontSize = 13.sp)
@@ -498,7 +502,7 @@ private fun SoundOptions(state: AppState) {
         Labelled(R.string.count_in_bars) {
             Number("${state.countIn}") { state.changeCountIn(state.countIn + it) }
         }
-        Labelled(R.string.pitch_of_a4) {
+        Labelled(stringResource(R.string.pitch_of_a4, named("A4", state.options.noteNames))) {
             Number("${state.reference.roundToInt()} Hz") { state.changeReference(state.reference + it) }
         }
     }
@@ -537,15 +541,21 @@ private fun SoundOptions(state: AppState) {
 
 /** An option's name, with what chooses it at its right; a long name breaks beside it. */
 @Composable
-private fun Labelled(label: Int, content: @Composable () -> Unit) {
+private fun Labelled(label: Int, content: @Composable () -> Unit) = Labelled(stringResource(label), content)
+
+@Composable
+private fun Labelled(label: String, content: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(label), Modifier.weight(1f).padding(end = 12.dp), color = colours.text, fontSize = 15.sp)
+        Text(label, Modifier.weight(1f).padding(end = 12.dp), color = colours.text, fontSize = 15.sp)
         content()
     }
 }
+
+/** The naming systems in the order Options lists them. */
+private val NamingSystems = listOf(LETTERS, GERMAN, SOLFEGE)
 
 /** A number with − and +: [change] is told which way, −1 or 1. */
 @Composable

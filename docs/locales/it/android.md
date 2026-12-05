@@ -7,7 +7,13 @@ Euterpes funziona su tablet e telefoni Android tramite **Chaquopy**, che integra
 Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzontale, con tema chiaro e scuro:
 
 - **La finestra** come quella del desktop: la barra laterale delle pagine (Dona e Opzioni in fondo), la pagina,
-  e la barra in basso (riproduci, ferma, tempo da 25 a 200 %, il metronomo, la battuta e il tempo trascorso, il suono).
+  e la barra in basso (riproduci, ferma, ciclo, solo, tempo da 25 a 400 % a passi di 5, il metronomo, la battuta e il tempo trascorso, il suono).
+- **Riprodurre**, come sul desktop: fuori da Modifica, un tocco sulla musica mette il cursore sulla nota
+  che si trova lì, e Riproduci parte da essa. *Ciclo* ripete le battute delle note scelte, ombreggiate sulla
+  partitura, finché non lo si disattiva; una modifica mantiene le stesse battute. *Solo* fa suonare un rigo da solo,
+  oppure tutte le parti.
+- **Apri con e Condividi:** un file LilyPond, MusicXML, MIDI o LaTeX aperto da un gestore di file,
+  o condiviso da un'altra app, si apre in Euterpes come nuova partitura.
 - **Scrivi:** il nastro (schede Scrivi, Segni, Partitura, Strumenti e Vista; Nuovo, Apri, Salva, Importa,
   Registra ed Esporta alla sua destra), il testo LilyPond colorato come sul desktop con la sua linguetta, e la
   partitura incisa dall'incisore di Euterpes su fogli A4 con margini di 2 cm: avvicina le dita per ingrandire, trascina per
@@ -30,7 +36,8 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
 - **Scegliere le note:** senza nulla di armato un tocco sceglie una nota. Premi e rilascia per aggiungerne una
   alla selezione; premi, tieni e trascina per tracciare un riquadro (con uno strumento armato, il riquadro lo dà a ogni
   nota al suo interno). Solo Taglia, Copia, Incolla, Elimina e Duplica agiscono su ciò che è scelto, come i
-  comandi di selezione del desktop: non armano mai.
+  comandi di selezione del desktop: non armano mai. La sezione *Selezione* della scheda Scrivi, come i
+  tasti del desktop, sceglie tutte le note e sposta le note scelte in su o in giù di un grado o di un'ottava.
 - **Sposta:** la mano della scheda Scrivi si arma, e un dito appoggiato su una nota la trascina: in su o in giù per
   la sua altezza (nominata mentre si sposta), in orizzontale per il suo battito nella sua voce, oppure sull'altro rigo
   di un pianoforte. Una nota della selezione porta con sé tutta la selezione. Trascinare altrove continua a
@@ -41,9 +48,13 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   svuota o sposta le battute scelte.
 - Gli strumenti sono quelli del desktop (`euterpes/core/editing/`). Annulla e Ripeti restano in alto
   qualunque sia la scheda. Anche il pannello del testo è modificabile: la partitura segue quando la digitazione si ferma.
-- **Strumenti**, la scheda che ha preso il posto della pagina Composizione, come sul desktop: aggiungi un rigo per
-  uno degli strumenti, o dai a un rigo un altro strumento (nome, suono, chiave e trasposizione). Estrai
-  parte e Trasporta sono mostrati ma non ancora utilizzabili.
+- **Strumenti**, la scheda che ha preso il posto della pagina Composizione, come sul desktop. *Strumenti…*
+  apre la finestra del desktop: aggiungi un rigo per uno degli strumenti; scegli un rigo da spostare in su
+  o in giù, rinominare, rimuovere o estrarre come parte a sé; e indica chi lo suona, così da controllarne
+  l'estensione (una nota fuori estensione, toccata nell'elenco, viene scelta e portata in vista) prima che *Usa
+  per questo rigo* gli dia nome, suono, chiave e trasposizione dello strumento. *Titoli* modifica
+  dedica, titolo, sottotitolo, compositore e opus in un solo passo di Annulla. *Trasporta* sposta di un
+  intervallo in su o in giù, o a una tonalità per la via più vicina, le note scelte o l'intera partitura.
 - **Tre modi di mostrare la partitura**, come sul desktop, nella scheda Vista: *Pagine* (fogli della
   carta scelta), *Scorrimento* (un'unica lunga striscia, con righe larghe quanto la vista all'ingrandimento che
   hai, reimpaginate quando ingrandisci) e *Segui* (un'unica riga infinita senza titoli, che
@@ -102,9 +113,10 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   A4 da 400 a 480 Hz; il tono di riferimento, tenuto o pizzicato, per le corde di ogni strumento o per qualsiasi
   nota; e il grafico e il riepilogo della sessione. Il rilevatore YIN (`euterpes/dsp/pitch.py`, portato in `Listening.kt`) ascolta da 40 a 4300 Hz; il nucleo conserva la sessione. Lasciare l'accordatore interrompe l'ascolto e il tono. Android chiede il microfono al primo uso e nulla di quanto ascoltato viene conservato.
 - **La disattivazione globale del microfono** nella barra in basso, come sul desktop: disattivato, nulla ascolta.
-- **Opzioni**, nelle pagine del desktop. *Generale*: nomi delle note (lettere o solfeggio), partire
+- **Opzioni**, nelle pagine del desktop. *Generale*: nomi delle note (lettere, lettere tedesche o solfeggio), partire
   dall'ultimo pezzo, la copia della partitura conservata nei file esportati (non in un PDF) e l'avviso di
-  ciò che un formato non può contenere, Dona. *Aspetto*: i temi, i colori d'accento, del testo e di selezione
+  ciò che un formato non può contenere, Dona, e il menu Aiuto del desktop (*Documentazione*, *Segnala un
+  problema…*, entrambi nel browser). *Aspetto*: i temi, i colori d'accento, del testo e di selezione
   scelti da te, il tema della partitura, la dimensione e gli a capo dell'editor di testo. *Vista della partitura*:
   carta, orientamento, margini, dimensione della partitura stampata e spaziatura (i fogli di un tablet e il PDF; un telefono dispone la
   musica alla sua larghezza), e note colorate per leggerle. *Pratica*: la modalità della prova, l'input
@@ -141,11 +153,13 @@ Verificato il 23 novembre 2026 su emulatore tablet da 1280 × 800 dp, in orizzon
   l'interruttore del metronomo), il microfono e il suono restano in vista. La Libreria mette i dettagli
   sotto l'albero; i controlli del Metronomo vanno a capo, e le schede dell'Accordatore scorrono.
 
-Non ancora su Android: modificare i titoli sul rigo, estrarre parti, nominare, ordinare e
-rimuovere righi, controllare le estensioni e trasportare; nella Pratica, scegliere le battute del ciclo sulla partitura ed
+Non ancora su Android: registrare note nella partitura dai tasti o da una tastiera MIDI (*Registra*
+è mostrato ma non ancora utilizzabile); nella Pratica, scegliere le battute del ciclo sulla partitura ed
 esportare una registrazione come video; i soundfont del desktop (la riproduzione usa il sintetizzatore General
 MIDI di Android, e il tono dell'accordatore è quello puro), l'importazione nella pagina Scrivi e quella di
-scansioni e registrazioni, le traduzioni, e un telefono di lato con una disposizione orizzontale.
+scansioni e registrazioni, e un telefono di lato con una disposizione orizzontale. L'ombra di una nota sotto il puntatore
+e i suoi tagli addizionali, che il desktop mostra al passaggio del mouse, non hanno posto su uno schermo
+tattile.
 
 ## Compilazione
 

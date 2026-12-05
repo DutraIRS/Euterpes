@@ -23,18 +23,13 @@
     <string name="tab_instruments">الآلات</string>
     <string name="tab_view">العرض</string>
     <string name="group_instruments">الآلات</string>
-    <string name="add_instrument">أضف آلة</string>
-    <string name="change_instrument">غيّر الآلة</string>
-    <string name="extract_part">استخرج جزءًا</string>
     <string name="no_staff">هذه المدونة بلا مدرج بعد</string>
     <string name="group_words">الكلمات</string>
-    <string name="group_history">السجل</string>
     <string name="group_titles">العناوين</string>
     <string name="group_transpose">النقل</string>
     <string name="group_zoom">التكبير</string>
     <string name="group_show">عرض المدونة</string>
     <string name="group_text">النص</string>
-    <string name="group_marks">العلامات</string>
     <string name="paste">لصق</string>
     <string name="cut">قص</string>
     <string name="copy">نسخ</string>
@@ -54,14 +49,12 @@
     <string name="pages_across">أفقي</string>
     <string name="text">النص</string>
     <string name="page_of">%1$d من %2$d</string>
-    <string name="editing_later">يأتي التحرير إلى أندرويد في إصدار لاحق: اقرأ واسمع في هذه الأثناء.</string>
     <string name="new_score">جديد</string>
     <string name="open_score">افتح</string>
     <string name="save_score">احفظ</string>
     <string name="import_score">استيراد</string>
     <string name="record">سجّل</string>
     <string name="export">تصدير</string>
-    <string name="not_yet">غير متاح على أندرويد بعد</string>
     <string name="export_pdf">تصدير كملف PDF…</string>
     <string name="export_png">تصدير كصورة PNG…</string>
     <string name="export_svg">تصدير كصورة SVG…</string>
@@ -160,7 +153,7 @@
 
     <!-- The tuner -->
     <string name="listen">استمع</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">نغمة طويلة</string>
     <string name="stop_tone">أوقف النغمة</string>
@@ -178,8 +171,8 @@
     <string name="semitone_down">أنزل نصف نغمة</string>
     <string name="semitone_up">ارفع نصف نغمة</string>
     <string name="octave_up_step">ارفع أوكتافًا</string>
-    <string name="a4_lower">أنزل A4</string>
-    <string name="a4_higher">ارفع A4</string>
+    <string name="a4_lower">أنزل %1$s</string>
+    <string name="a4_higher">ارفع %1$s</string>
     <string name="tuning_evolution">تطوّر الضبط</string>
     <string name="chart_empty">اعزف نوتة لبدء المخطط</string>
     <string name="in_tune_band">مضبوط، ±%1$d ¢</string>
@@ -379,13 +372,14 @@
     <string name="silence_all">اكتم صوت البرنامج كله</string>
     <string name="keep_mic_closed">أبقِ الميكروفون مغلقًا مهما طُلب ذلك</string>
     <string name="count_in_bars">العدّ التمهيدي قبل التشغيل، بالمازورات</string>
-    <string name="pitch_of_a4">طبقة A4 للموالف</string>
+    <string name="pitch_of_a4">طبقة %1$s للموالف</string>
     <string name="theme_black">أسود</string>
     <string name="theme_match">مطابقة البرنامج</string>
     <string name="options_view">عرض المدونة</string>
     <string name="names_title">الأسماء</string>
     <string name="note_names_choice">أسماء النوتات</string>
     <string name="names_letters">حروف: C D E F G A B</string>
+    <string name="names_german">الأحرف الألمانية: C D E F G A H، وB بدل B♭</string>
     <string name="names_solfege">صولفيج: دو ري مي فا صول لا سي</string>
     <string name="note_names_hint">كيف تُسمّى النوتات على الشاشة. نص المدونة يحتفظ بأسماء LilyPond.</string>
     <string name="starting_up">عند بدء التشغيل</string>

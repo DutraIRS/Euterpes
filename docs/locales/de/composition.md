@@ -1,6 +1,6 @@
 # Komposition: Instrumente, Tonumfänge und Einzelstimmen
 
-Die Gruppe **Instrumente** im Reiter **Partitur** fügt Instrumente zu einer Partitur hinzu, prüft, ob jedes Notensystem zu den Möglichkeiten seines Instruments passt, und speichert ein Notensystem als eigene Stimme. Jede Änderung erfolgt im Text, daher kann **Strg+Z** sie zurücknehmen. (Diese Werkzeuge hatten früher eine eigene Seite; jetzt stehen sie bei den anderen Schreibwerkzeugen.)
+Der Reiter **Instrumente** fügt Instrumente zu einer Partitur hinzu, prüft, ob jedes Notensystem zu den Möglichkeiten seines Instruments passt, und speichert ein Notensystem als eigene Stimme. Jede Änderung erfolgt im Text, daher kann **Strg+Z** sie zurücknehmen. (Diese Werkzeuge hatten früher eine eigene Seite; jetzt stehen sie bei den anderen Schreibwerkzeugen.)
 
 ## Ein Instrument hinzufügen
 

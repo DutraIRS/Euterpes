@@ -23,18 +23,13 @@
     <string name="tab_instruments">乐器</string>
     <string name="tab_view">视图</string>
     <string name="group_instruments">乐器</string>
-    <string name="add_instrument">添加乐器</string>
-    <string name="change_instrument">更换乐器</string>
-    <string name="extract_part">提取分谱</string>
     <string name="no_staff">此乐谱尚无谱表</string>
     <string name="group_words">文字</string>
-    <string name="group_history">历史</string>
     <string name="group_titles">标题信息</string>
     <string name="group_transpose">移调</string>
     <string name="group_zoom">缩放</string>
     <string name="group_show">显示乐谱</string>
     <string name="group_text">文本</string>
-    <string name="group_marks">记号</string>
     <string name="paste">粘贴</string>
     <string name="cut">剪切</string>
     <string name="copy">复制</string>
@@ -54,14 +49,12 @@
     <string name="pages_across">横向</string>
     <string name="text">文本</string>
     <string name="page_of">%1$d / %2$d</string>
-    <string name="editing_later">编辑功能将在之后的版本中登陆 Android：目前可以阅读和聆听。</string>
     <string name="new_score">新建</string>
     <string name="open_score">打开</string>
     <string name="save_score">保存</string>
     <string name="import_score">导入</string>
     <string name="record">录制</string>
     <string name="export">导出</string>
-    <string name="not_yet">Android 版暂不支持</string>
     <string name="export_pdf">导出为 PDF…</string>
     <string name="export_png">导出为 PNG 图片…</string>
     <string name="export_svg">导出为 SVG 图片…</string>
@@ -156,7 +149,7 @@
 
     <!-- The tuner -->
     <string name="listen">聆听</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">长音</string>
     <string name="stop_tone">停止参考音</string>
@@ -174,8 +167,8 @@
     <string name="semitone_down">降低半音</string>
     <string name="semitone_up">升高半音</string>
     <string name="octave_up_step">升高八度</string>
-    <string name="a4_lower">降低 A4</string>
-    <string name="a4_higher">升高 A4</string>
+    <string name="a4_lower">降低 %1$s</string>
+    <string name="a4_higher">升高 %1$s</string>
     <string name="tuning_evolution">音准变化</string>
     <string name="chart_empty">演奏一个音符以开始绘制图表</string>
     <string name="in_tune_band">音准准确，±%1$d 音分</string>
@@ -375,13 +368,14 @@
     <string name="silence_all">静音整个程序</string>
     <string name="keep_mic_closed">始终关闭麦克风，不论哪个程序请求使用</string>
     <string name="count_in_bars">播放前的预备拍小节数</string>
-    <string name="pitch_of_a4">调音器的 A4 音高</string>
+    <string name="pitch_of_a4">调音器的 %1$s 音高</string>
     <string name="theme_black">黑色</string>
     <string name="theme_match">跟随程序</string>
     <string name="options_view">乐谱视图</string>
     <string name="names_title">名称</string>
     <string name="note_names_choice">音名</string>
     <string name="names_letters">字母：C D E F G A B</string>
+    <string name="names_german">德式字母：C D E F G A H，B♭ 记作 B</string>
     <string name="names_solfege">唱名：Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">屏幕上音符的命名方式。乐谱文本仍保留 LilyPond 的名称。</string>
     <string name="starting_up">启动</string>

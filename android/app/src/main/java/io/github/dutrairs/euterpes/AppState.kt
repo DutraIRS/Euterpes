@@ -369,7 +369,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private var relook: Job? = null
 
     private suspend fun applyLook() {
-        Solfege = options.solfege
+        Naming = options.noteNames
         guarded { Core.call("score_look", options.look()) }
     }
 

@@ -23,18 +23,13 @@
     <string name="tab_instruments">Instrumentos</string>
     <string name="tab_view">Vista</string>
     <string name="group_instruments">Instrumentos</string>
-    <string name="add_instrument">Añadir instrumento</string>
-    <string name="change_instrument">Cambiar instrumento</string>
-    <string name="extract_part">Extraer parte</string>
     <string name="no_staff">Esta partitura aún no tiene pentagrama</string>
     <string name="group_words">Palabras</string>
-    <string name="group_history">Historial</string>
     <string name="group_titles">Títulos</string>
     <string name="group_transpose">Transponer</string>
     <string name="group_zoom">Zoom</string>
     <string name="group_show">Mostrar la partitura</string>
     <string name="group_text">Texto</string>
-    <string name="group_marks">Marcas</string>
     <string name="paste">Pegar</string>
     <string name="cut">Cortar</string>
     <string name="copy">Copiar</string>
@@ -54,14 +49,12 @@
     <string name="pages_across">Horizontal</string>
     <string name="text">Texto</string>
     <string name="page_of">%1$d de %2$d</string>
-    <string name="editing_later">La edición llegará a Android en una versión posterior: por ahora, lee y escucha.</string>
     <string name="new_score">Nuevo</string>
     <string name="open_score">Abrir</string>
     <string name="save_score">Guardar</string>
     <string name="import_score">Importar</string>
     <string name="record">Grabar</string>
     <string name="export">Exportar</string>
-    <string name="not_yet">Aún no disponible en Android</string>
     <string name="export_pdf">Exportar como PDF…</string>
     <string name="export_png">Exportar como imagen PNG…</string>
     <string name="export_svg">Exportar como imagen SVG…</string>
@@ -156,7 +149,7 @@
 
     <!-- The tuner -->
     <string name="listen">Escuchar</string>
-    <string name="a4">La4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Tono largo</string>
     <string name="stop_tone">Detener el tono</string>
@@ -174,8 +167,8 @@
     <string name="semitone_down">Bajar un semitono</string>
     <string name="semitone_up">Subir un semitono</string>
     <string name="octave_up_step">Subir una octava</string>
-    <string name="a4_lower">Bajar La4</string>
-    <string name="a4_higher">Subir La4</string>
+    <string name="a4_lower">Bajar %1$s</string>
+    <string name="a4_higher">Subir %1$s</string>
     <string name="tuning_evolution">Evolución de la afinación</string>
     <string name="chart_empty">Toca una nota para empezar el gráfico</string>
     <string name="in_tune_band">afinado, ±%1$d ¢</string>
@@ -375,13 +368,14 @@
     <string name="silence_all">Silenciar todo el programa</string>
     <string name="keep_mic_closed">Mantener el micrófono cerrado, lo pida quien lo pida</string>
     <string name="count_in_bars">Cuenta previa antes de tocar, en compases</string>
-    <string name="pitch_of_a4">Altura del La4 para el afinador</string>
+    <string name="pitch_of_a4">Altura del %1$s para el afinador</string>
     <string name="theme_black">Negro</string>
     <string name="theme_match">Igualar al programa</string>
     <string name="options_view">Vista de la partitura</string>
     <string name="names_title">Nombres</string>
     <string name="note_names_choice">Nombres de las notas</string>
     <string name="names_letters">Letras: C D E F G A B</string>
+    <string name="names_german">Letras alemanas: C D E F G A H, y B para B♭</string>
     <string name="names_solfege">Solfeo: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">Cómo se llaman las notas en pantalla. El texto de la partitura conserva los nombres de LilyPond.</string>
     <string name="starting_up">Al iniciar</string>

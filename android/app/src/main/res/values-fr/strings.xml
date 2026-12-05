@@ -23,18 +23,13 @@
     <string name="tab_instruments">Instruments</string>
     <string name="tab_view">Affichage</string>
     <string name="group_instruments">Instruments</string>
-    <string name="add_instrument">Ajouter un instrument</string>
-    <string name="change_instrument">Modifier l’instrument</string>
-    <string name="extract_part">Extraire la partie</string>
     <string name="no_staff">Cette partition n’a pas encore de portée</string>
     <string name="group_words">Mots</string>
-    <string name="group_history">Historique</string>
     <string name="group_titles">Titres</string>
     <string name="group_transpose">Transposer</string>
     <string name="group_zoom">Zoom</string>
     <string name="group_show">Afficher la partition</string>
     <string name="group_text">Texte</string>
-    <string name="group_marks">Signes</string>
     <string name="paste">Coller</string>
     <string name="cut">Couper</string>
     <string name="copy">Copier</string>
@@ -54,14 +49,12 @@
     <string name="pages_across">Horizontal</string>
     <string name="text">Texte</string>
     <string name="page_of">%1$d sur %2$d</string>
-    <string name="editing_later">L’édition arrivera sur Android dans une version ultérieure : pour l’instant, lisez et écoutez.</string>
     <string name="new_score">Nouveau</string>
     <string name="open_score">Ouvrir</string>
     <string name="save_score">Sauvegarder</string>
     <string name="import_score">Importer</string>
     <string name="record">Enregistrer</string>
     <string name="export">Exporter</string>
-    <string name="not_yet">Pas encore sur Android</string>
     <string name="export_pdf">Exporter en PDF…</string>
     <string name="export_png">Exporter en image PNG…</string>
     <string name="export_svg">Exporter en image SVG…</string>
@@ -156,7 +149,7 @@
 
     <!-- The tuner -->
     <string name="listen">Écouter</string>
-    <string name="a4">La4 =</string>
+    <string name="a4">%1$s =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Son long</string>
     <string name="stop_tone">Arrêter le son</string>
@@ -174,8 +167,8 @@
     <string name="semitone_down">Un demi-ton plus bas</string>
     <string name="semitone_up">Un demi-ton plus haut</string>
     <string name="octave_up_step">Une octave plus haut</string>
-    <string name="a4_lower">Baisser le La4</string>
-    <string name="a4_higher">Monter le La4</string>
+    <string name="a4_lower">Baisser le %1$s</string>
+    <string name="a4_higher">Monter le %1$s</string>
     <string name="tuning_evolution">Évolution de l\'accordage</string>
     <string name="chart_empty">Jouez une note pour commencer le graphique</string>
     <string name="in_tune_band">accordé, ±%1$d ¢</string>
@@ -375,13 +368,14 @@
     <string name="silence_all">Couper le son de tout le programme</string>
     <string name="keep_mic_closed">Garder le microphone fermé, quelle que soit la demande</string>
     <string name="count_in_bars">Décompte avant la lecture, en mesures</string>
-    <string name="pitch_of_a4">Hauteur du La4 pour l\'accordeur</string>
+    <string name="pitch_of_a4">Hauteur du %1$s pour l\'accordeur</string>
     <string name="theme_black">Noir</string>
     <string name="theme_match">Correspondre au programme</string>
     <string name="options_view">Vue partition</string>
     <string name="names_title">Noms</string>
     <string name="note_names_choice">Noms des notes</string>
     <string name="names_letters">Lettres : C D E F G A B</string>
+    <string name="names_german">Lettres allemandes : C D E F G A H, et B pour B♭</string>
     <string name="names_solfege">Solfège : Do Ré Mi Fa Sol La Si</string>
     <string name="note_names_hint">Façon dont les notes sont nommées à l’écran. Le texte de la partition conserve les noms de LilyPond.</string>
     <string name="starting_up">Démarrage</string>

@@ -10,7 +10,14 @@ que usa el escritorio a través de la fachada sin Qt [`euterpes.mobile`](../../.
 Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal), claro y oscuro, 23 de noviembre de 2026:
 
 - **La ventana** como la del escritorio: la barra de páginas de la izquierda (Donar y Opciones al pie), la página,
-  y la barra inferior (reproducir, detener, tempo de 25 a 200 %, el metrónomo, el compás y el tiempo, el sonido).
+  y la barra inferior (reproducir, detener, bucle, solo, tempo de 25 a 400 % en pasos de 5, el
+  metrónomo, el compás y el tiempo, el sonido).
+- **Reproducción**, como en el escritorio: fuera de Editar, un toque en la música pone el cursor
+  en la nota que hay allí, y Reproducir empieza desde ella. *Bucle* repite los compases de las
+  notas elegidas, sombreados en la partitura, hasta que se desactiva; una edición conserva los
+  mismos compases. *Solo* reproduce un solo pentagrama, o todas las partes.
+- **Abrir con y Compartir:** un archivo LilyPond, MusicXML, MIDI o LaTeX abierto desde un gestor
+  de archivos, o compartido desde otra aplicación, se abre en Euterpes como una partitura nueva.
 - **Escribir:** la cinta (pestañas Escribir, Marcas, Partitura, Instrumentos y Vista; Nuevo, Abrir,
   Guardar, Importar, Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante, y la
   partitura dibujada por el motor de grabado propio de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
@@ -38,7 +45,8 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   añadir una nota a la selección; mantén pulsado y arrastra para trazar un rectángulo (con una
   herramienta armada, el rectángulo aplica la herramienta a cada nota interior). Solo Cortar,
   Copiar, Pegar, Borrar y Duplicar actúan sobre lo elegido, como los comandos de selección del
-  escritorio: nunca se arman.
+  escritorio: nunca se arman. La sección *Selección* de la pestaña Escribir, como las teclas del
+  escritorio, elige todas las notas y sube o baja las elegidas un grado o una octava.
 - **Mover:** la mano de la pestaña Escribir se arma y un dedo sobre una nota la arrastra: arriba
   o abajo para cambiar la altura (que se indica mientras la mueves), a los lados para su
   posición temporal en su propia voz, o al otro pentagrama de un piano. Una nota de la
@@ -52,9 +60,15 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
 - Las herramientas son las del escritorio (`euterpes/core/editing/`). Deshacer y Rehacer
   permanecen arriba sea cual sea la pestaña. El panel de texto también se puede editar: la
   partitura sigue los cambios cuando se pausa la escritura.
-- **Instrumentos**, la pestaña que sustituyó a la página Composición, como en el escritorio:
-  añade un pentagrama para uno de los instrumentos o cambia el de un pentagrama (nombre, sonido,
-  clave y transposición). Extraer parte y Transponer aparecen, pero aún no se pueden usar.
+- **Instrumentos**, la pestaña que sustituyó a la página Composición, como en el escritorio.
+  *Instrumentos…* abre la ventana del escritorio: añade un pentagrama para uno de los
+  instrumentos; elige un pentagrama para subirlo o bajarlo, cambiarle el nombre, eliminarlo o
+  extraerlo como parte independiente; e indica quién lo toca, lo que comprueba su registro (una
+  nota fuera de registro, pulsada en la lista, se elige y se muestra en pantalla) antes de que
+  *Usar en este pentagrama* le dé el nombre, el sonido, la clave y la transposición del
+  instrumento. *Títulos* edita la dedicatoria, el título, el subtítulo, el compositor y el opus
+  en un solo paso de Deshacer. *Transponer* lleva las notas elegidas o toda la partitura un
+  intervalo arriba o abajo, o a una tonalidad por el camino más corto.
 - **Tres formas de mostrar la partitura**, como en el escritorio, en la pestaña Vista: *Páginas*
   (hojas del papel elegido), *Desplazamiento* (una tira larga, cuyas líneas ocupan el ancho de la
   vista con el zoom actual y se vuelven a disponer al ampliar o reducir) y *Seguimiento* (una línea
@@ -123,9 +137,11 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   escucha de 40 a 4300 Hz; el núcleo guarda la sesión. Salir del afinador detiene la escucha y el
   tono. Android solicita el micrófono la primera vez; no se guarda nada de lo escuchado.
 - **El silencio general del micrófono** en la barra inferior, como en el escritorio: silenciado, no escucha nada.
-- **Opciones**, en las páginas del escritorio. *General*: nombres de notas (letras o solfeo),
-  empezar con la última pieza, la copia de la partitura guardada en los archivos exportados
-  (no en PDF) y el aviso de lo que no puede contener un formato, Donar. *Apariencia*: temas,
+- **Opciones**, en las páginas del escritorio. *General*: nombres de notas (letras, letras
+  alemanas o solfeo), empezar con la última pieza, la copia de la partitura guardada en los
+  archivos exportados (no en PDF) y el aviso de lo que no puede contener un formato, Donar, y el
+  menú Ayuda del escritorio (*Documentación*, *Informar de un problema…*, ambos en el
+  navegador). *Apariencia*: temas,
   acento, colores propios para texto y selección, tema de la partitura, tamaño y saltos de
   línea del editor. *Vista de la partitura*: papel, orientación, márgenes, tamaño de la partitura
   impresa y espaciado (las hojas de una tableta y el PDF; un teléfono adapta la música a su ancho), y notas coloreadas para
@@ -161,12 +177,13 @@ Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal
   el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
   debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.
 
-Todavía no en Android: editar títulos en la partitura, extraer partes, nombrar, ordenar y
-eliminar pentagramas, comprobar registros y transponer; en Práctica, elegir compases de bucle
-en la partitura y exportar una grabación como vídeo; los soundfonts del escritorio (la
-reproducción usa el sintetizador General MIDI de Android y el tono del afinador es el sencillo),
-importar en la página Escribir y desde escaneos y grabaciones, traducciones, y un diseño
-horizontal para un teléfono girado.
+Todavía no en Android: grabar notas en la partitura desde las teclas o un teclado MIDI (*Grabar*
+aparece, pero aún no se puede usar); en Práctica, elegir compases de bucle en la partitura y
+exportar una grabación como vídeo; los soundfonts del escritorio (la reproducción usa el
+sintetizador General MIDI de Android y el tono del afinador es el sencillo), importar en la
+página Escribir y desde escaneos y grabaciones, y un diseño horizontal para un teléfono girado.
+La sombra de una nota bajo el puntero y sus líneas adicionales, que el escritorio muestra al
+pasar el ratón, no tienen sentido en una pantalla táctil.
 
 ## Compilación
 

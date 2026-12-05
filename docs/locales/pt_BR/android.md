@@ -11,7 +11,14 @@ Verificado num emulador de tablet (1280 × 800 dp, paisagem), nos temas claro e 
 novembro de 2026:
 
 - **A janela**, como no desktop: a barra lateral de páginas (Doar e Opções no pé), a página e a
-  barra inferior (tocar, parar, andamento de 25 a 200%, metrônomo, compasso e tempo, som).
+  barra inferior (tocar, parar, repetir, solo, andamento de 25 a 400% em passos de 5, metrônomo,
+  compasso e tempo, som).
+- **Tocar**, como no desktop: fora de Editar, um toque na música põe o cursor na nota que estiver
+  ali, e Tocar começa dela. *Repetir* repete os compassos das notas escolhidas, sombreados na
+  partitura, até ser desligado; uma edição mantém os mesmos compassos. *Solo* toca uma pauta
+  sozinha, ou todas as partes.
+- **Abrir com e Compartilhar:** um arquivo LilyPond, MusicXML, MIDI ou LaTeX aberto num gerenciador
+  de arquivos, ou compartilhado por outro aplicativo, abre no Euterpes como uma nova partitura.
 - **Escrever:** a faixa (abas Escrever, Marcas, Partitura, Instrumentos e Exibir; Novo, Abrir,
   Salvar, Importar, Gravar e Exportar à direita), o texto LilyPond colorido como no desktop e com aba deslizante, e a
   partitura desenhada pelo próprio motor de notação do Euterpes em folhas A4 com margens de 2 cm: pinça para zoom, arraste
@@ -38,7 +45,8 @@ novembro de 2026:
   acrescentar uma à seleção; pressione, segure e arraste para desenhar uma caixa (com uma
   ferramenta ativa, a caixa a aplica a todas as notas dentro). Somente Recortar, Copiar, Colar,
   Excluir e Duplicar atuam sobre a seleção, como os comandos de seleção do desktop: eles nunca são
-  ativados.
+  ativados. A seção *Seleção* da aba Escrever, como as teclas do desktop, seleciona todas as notas e
+  move as notas selecionadas um grau ou uma oitava para cima ou para baixo.
 - **Mover:** a mão da aba Escrever ativa o movimento, e um dedo sobre a nota a arrasta para cima ou
   para baixo para mudar a altura (indicada durante o movimento), para o lado até outro tempo da
   própria voz, ou até a outra pauta de um piano. Uma nota da seleção leva toda a seleção. Arrastar
@@ -51,9 +59,14 @@ novembro de 2026:
 - As ferramentas são as do desktop (`euterpes/core/editing/`). Desfazer e Refazer ficam no alto em
   qualquer aba. O painel de texto também é editável: a partitura acompanha depois de uma pausa na
   digitação.
-- **Instrumentos**, a aba que assumiu a página Composição, como no desktop: adicione uma pauta de um
-  dos instrumentos ou atribua outro a uma pauta (nome, som, clave e transposição). Extrair parte e
-  Transpor aparecem, mas ainda não podem ser usados.
+- **Instrumentos**, a aba que assumiu a página Composição, como no desktop. *Instrumentos…* abre a
+  janela do desktop: adicione uma pauta de um dos instrumentos; escolha uma pauta para subir ou
+  descer, renomear, remover ou extrair como parte própria; e diga quem a toca, o que verifica sua
+  extensão (uma nota fora da extensão, tocada na lista, é selecionada e trazida à vista) antes que
+  *Usar nesta pauta* lhe dê o nome, o som, a clave e a transposição do instrumento. *Títulos* edita
+  dedicatória, título, subtítulo, compositor e opus numa única etapa de Desfazer. *Transpor* desloca
+  por um intervalo para cima ou para baixo, ou para uma tonalidade pelo caminho mais curto, as notas
+  selecionadas ou a partitura inteira.
 - **Três maneiras de mostrar a partitura**, como no desktop, na aba Exibir: *Páginas* (folhas do
   papel escolhido), *Rolagem* (uma faixa contínua, com linhas da largura da visualização no zoom
   atual e reorganizadas ao alterar o zoom) e *Acompanhar* (uma linha sem títulos, que desliza por um
@@ -116,9 +129,10 @@ novembro de 2026:
   sessão. Sair do afinador para a escuta e o tom. O Android pede acesso ao microfone na primeira
   vez; nada do que for ouvido fica guardado.
 - **Silêncio global do microfone** na barra inferior, como no desktop: quando ativo, nada ouve.
-- **Opções**, nas páginas do desktop. *Geral*: nomes das notas (letras ou solfejo), abrir na última
-  peça, cópia da partitura mantida nos arquivos exportados (não no PDF), aviso do que um formato não
-  pode guardar e Doar. *Aparência*: temas, destaque, cores próprias para texto e seleção, tema da
+- **Opções**, nas páginas do desktop. *Geral*: nomes das notas (letras, letras alemãs ou solfejo), abrir na
+  última peça, cópia da partitura mantida nos arquivos exportados (não no PDF), aviso do que um
+  formato não pode guardar, Doar e o menu Ajuda do desktop (*Documentação*, *Relatar um problema…*,
+  ambos no navegador). *Aparência*: temas, destaque, cores próprias para texto e seleção, tema da
   partitura, tamanho do texto e quebras de linha do editor. *Visão da partitura*: papel,
   orientação, margens, tamanho da partitura impressa e espaçamento (folhas do tablet e PDF; no
   telefone, a música se distribui pela largura) e notas coloridas para leitura. *Prática*: modo da
@@ -153,11 +167,13 @@ novembro de 2026:
   Biblioteca põe os detalhes sob a árvore; os controles do Metrônomo quebram linha, e os cartões do
   Afinador rolam.
 
-Ainda não estão no Android: editar títulos na pauta, extrair partes, nomear, ordenar e remover
-pautas, verificar extensões e transpor; na Prática, escolher compassos de repetição na partitura e
+Ainda não estão no Android: gravar notas na partitura pelas teclas ou por um teclado MIDI (*Gravar*
+aparece, mas ainda não pode ser usado); na Prática, escolher compassos de repetição na partitura e
 exportar uma gravação em vídeo; os soundfonts do desktop (a reprodução usa o sintetizador General
 MIDI do Android, e o tom do afinador é o padrão), importar pela página Escrever e importar
-digitalizações e gravações, traduções e layout paisagem para telefone deitado.
+digitalizações e gravações, e layout paisagem para telefone deitado. A sombra da nota sob o
+ponteiro e suas linhas suplementares, que o desktop mostra quando o mouse passa, não têm lugar
+numa tela de toque.
 
 ## Compilar
 

@@ -1,6 +1,6 @@
 # Composition : instruments, étendues et parties
 
-Le groupe **Instruments** de l'onglet **Partition** permet d'ajouter des instruments à une partition, de vérifier que chaque portée convient à l'étendue de son instrument et de sauvegarder une portée comme partie séparée. Chaque modification est faite dans le texte : **Ctrl+Z** permet donc de l'annuler. (Ces outils occupaient auparavant une page distincte ; ils se trouvent désormais avec les autres outils d'écriture.)
+L'onglet **Instruments** permet d'ajouter des instruments à une partition, de vérifier que chaque portée convient à l'étendue de son instrument et de sauvegarder une portée comme partie séparée. Chaque modification est faite dans le texte : **Ctrl+Z** permet donc de l'annuler. (Ces outils occupaient auparavant une page distincte ; ils se trouvent désormais avec les autres outils d'écriture.)
 
 ## Ajouter un instrument
 
