@@ -12,7 +12,9 @@ All notable changes to Euterpes are documented here. The format follows
   hand-reviewed: wrong terms fixed, literalisms rewritten, accents restored; Arabic saw the
   largest corrections (~261 desktop values). The French and Italian followed: French note
   values and a few phrasings corrected (8 desktop, 2 Android values), Italian saw 47 desktop
-  and 10 Android values rewritten, including the broken Euterpe story lines.
+  and 10 Android values rewritten, including the broken Euterpe story lines. The Japanese
+  (33 desktop, 8 Android values) and Korean (8 desktop, 4 Android values) followed, fixing
+  wrong terms and stiff phrasings.
 
 - Android: the on-screen piano of Practice reaches the whole 88 keys, A0 to C8, not only C2 to
   C7. A phone still shows two octaves and a tablet five, and arrows at its ends move along it.
