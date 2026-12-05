@@ -18,17 +18,13 @@ Copyright: Steinberg Media Technologies GmbH
 License: OFL-1.1
  The Bravura music font, under the SIL Open Font License 1.1.
 
-Files: usr/lib/Euterpes/engines/audiveris/*
-Copyright: the Audiveris authors
+Files: usr/lib/Euterpes/engines/homr/* usr/lib/Euterpes/_internal/homr/*
+Copyright: the homr authors
 License: AGPL-3.0
- Audiveris, unmodified, run as a separate program. The full licence text is in LICENSE.txt
- and the link to its source in SOURCE.txt, both in that folder. The Java runtime inside it
- is under the GPL 2 with the Classpath Exception (runtime/legal, or lib/runtime/legal).
-
-Files: usr/lib/Euterpes/engines/tessdata/*
-Copyright: the Tesseract authors
-License: Apache-2.0
- The English text data of Tesseract; the full licence text is in LICENSE.txt beside it.
+ homr 0.7.1 and its models, unmodified, run in a process of their own to read printed music.
+ The full licence text is in engines/homr/LICENSE.txt and the link to its source in
+ engines/homr/SOURCE.txt. ONNX Runtime (MIT), OpenCV (Apache 2.0), Pillow (MIT-CMU) and
+ requests (Apache 2.0) come with it in _internal.
 
 License: Unlicense
  This is free and unencumbered software released into the public domain.

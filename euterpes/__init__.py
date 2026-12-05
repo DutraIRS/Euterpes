@@ -26,8 +26,6 @@ BUG_REPORT_URL = ISSUES_URL + "/new?template=bug_report.yml"
 """GitHub's form for a bug report, which ``.github/ISSUE_TEMPLATE/bug_report.yml`` shapes."""
 RELEASES_URL = REPO_URL + "/releases/latest"
 SPONSOR_URL = "https://ko-fi.com/dutrairs"
-AUDIVERIS_URL = "https://audiveris.github.io/audiveris/"
-"""Where to get Audiveris, the free program that reads printed music for the import."""
 
 SOUNDFONT_DOWNLOADS = (
     (

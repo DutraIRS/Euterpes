@@ -6,7 +6,25 @@ All notable changes to Euterpes are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
+  score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
+  file used to do nothing at all.
+
 ### Changed
+
+- **Scans and pictures are read by homr, in place of Audiveris.** On fifteen test pieces homr
+  gets more notes right in pitch and length (73 % against 64 % on the five held out) in about
+  two thirds of the time, and the Seikilos epitaph of the library comes in note for note. It
+  runs in a process of its own, beside the program, with its three models in the package
+  (157 MB, where Audiveris, its Java runtime and its text data took 229 MB), and Stop ends it.
+  It reads no words: a title comes from a PDF's text, as before, but not from a picture, and it
+  finds fewer articulations and dynamics than Audiveris did. A PDF page it finds no music on is
+  left out and the others kept. The *Get Audiveris* window is gone with it.
+
+- A recording being imported shows how much of it has been listened to, and Stop stops it.
+- Russian: the Write page is «Ноты»: it was «Запись», as Record and Recording are.
 
 - The German, Spanish and Arabic translations (desktop catalogues and Android strings) were
   hand-reviewed: wrong terms fixed, literalisms rewritten, accents restored; Arabic saw the

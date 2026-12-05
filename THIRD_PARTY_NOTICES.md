@@ -19,9 +19,11 @@ licence texts are in the repositories linked from each entry.
 | Fluent UI System Icons (Microsoft), a subset | MIT | Bundled as SVG files with their licence (`euterpes/resources/icons/fluent/`); drawn where the Windows icon fonts are missing |
 | Hypothesis, pytest and the other development tools | MIT / BSD / MPL-2.0 as marked on PyPI | Development only, not distributed |
 | LilyPond | GPL v3 or later | Never required. Detected when installed; if bundled, as an unmodified separate program with its licence and a source link |
-| Audiveris 5.7.1, with its Java runtime | AGPL v3; the runtime GPL v2 with the Classpath Exception | Bundled by the Windows and Linux packages, unmodified, in `engines/audiveris` with its licence (`LICENSE.txt`) and a link to its source (`SOURCE.txt`). Run as a separate program to read printed music |
-| Tesseract English text data (`eng.traineddata`, tessdata 4.1.0) | Apache 2.0 | Bundled in `engines/tessdata` with its licence; Audiveris reads words with it |
-| homr, oemer | AGPL v3 (homr); MIT (oemer) | Not bundled or used |
+| homr 0.7.1 and its three models | AGPL v3 | Bundled by the desktop packages, unmodified: the Python package with the program, the models in `engines/homr` with its licence (`LICENSE.txt`) and a link to its source (`SOURCE.txt`, <https://github.com/liebharc/homr/tree/v0.7.1>). Runs in a process of its own (`euterpes.omr_worker`) to read printed music |
+| ONNX Runtime | MIT | Bundled with homr; runs its models |
+| OpenCV (opencv-python-headless) | Apache 2.0 (OpenCV); MIT (the Python package) | Bundled with homr |
+| Pillow, requests | MIT-CMU (Pillow); Apache 2.0 (requests) | Bundled with homr, which imports them; Euterpes never lets homr download anything |
+| oemer, Audiveris | MIT (oemer); AGPL v3 (Audiveris) | Not bundled or used |
 
 No soundfont is bundled. Euterpes can play a SoundFont 2 file you bring yourself (Options,
 Sound), and downloads one of three free soundfonts there only when you press Download. Each has
@@ -31,7 +33,8 @@ On Windows LAME is built into the `lameenc` module (a separate `.pyd` file); on 
 `lameenc` loads a separate `libmp3lame.so`. Euterpes imports it for MP3 export.
 Redistributors must check and fulfil the applicable LGPL obligations for their package, including
 licence texts, source and replacement of the libraries. No component with a stronger copyleft licence is
-linked into Euterpes' own code: Audiveris comes beside it and is only run, so Euterpes stays in
-the public domain while whoever passes on a package passes on Audiveris under the AGPL. If you
-redistribute a
-Windows package, check `dist/` for the exact versions bundled with your build.
+linked into Euterpes' own code: homr is imported only by `euterpes.omr_worker`, which the
+program starts as a process of its own, and nothing else imports it. Euterpes' source stays in
+the public domain; a package that carries homr passes homr on under the AGPL, with its source a
+link away, and Euterpes' source is public too. If you redistribute a Windows package, check
+`dist/` for the exact versions bundled with your build.

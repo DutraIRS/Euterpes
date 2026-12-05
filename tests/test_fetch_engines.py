@@ -31,7 +31,6 @@ def test_a_file_other_than_the_one_expected_is_refused(tmp_path):
 
 
 def test_every_download_names_one_version_and_its_checksum():
-    for name in ("WINDOWS", "LINUX", "LICENCE", "WORDS", "WORDS_LICENCE"):
-        wanted = getattr(fetch_engines, name)
+    for wanted in (*fetch_engines.MODELS, fetch_engines.LICENCE):
         assert wanted.url.startswith("https://") and len(wanted.sha256) == 64
-        assert fetch_engines.AUDIVERIS in wanted.url or "4.1.0" in wanted.url
+    assert f"v{fetch_engines.HOMR}" in fetch_engines.LICENCE.url

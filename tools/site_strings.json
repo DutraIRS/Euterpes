@@ -88,7 +88,7 @@
   "more_title": "And everything around it",
   "more_lead": "A music editor should open your files and share yours.",
   "more_import_title": "Import",
-  "more_import_text": "Open MusicXML and MIDI files, or read printed music from a scan with Audiveris.",
+  "more_import_text": "Open MusicXML and MIDI files, or read printed music from a scan with homr.",
   "more_export_title": "Export",
   "more_export_text": "Save as PDF, PNG, SVG, MIDI, MusicXML, WAV or MP3, or keep the LilyPond text.",
   "more_library_title": "A library",

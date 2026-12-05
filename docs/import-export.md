@@ -10,20 +10,20 @@
 | MIDI | `.mid`, `.midi` | Notated by quantising to a grid: chords, rests, ties across bar lines. |
 | LilyPond | `.ly`, `.ily` | The file's own text, unchanged. It must be UTF-8. |
 | LaTeX | `.tex`, `.lytex` | The LilyPond inside the document. If it holds several pieces, Euterpes asks *Which one?* |
-| A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [Audiveris](https://audiveris.github.io/audiveris/). |
+| A scan or picture of printed music | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Read by [homr](https://github.com/liebharc/homr). |
 | A recording | `.wav`, `.mp3`, `.flac`, `.ogg` | One voice written down; see [Recordings](#recordings-experimental). |
 
 An exported file can carry the score text for reopening: see [A copy of the score in every file](#a-copy-of-the-score-in-every-file). Separate annotations are not included in that copy.
 
-### Scans and Audiveris (experimental)
+### Scans and homr (experimental)
 
-Printed music is read by **Audiveris**, a free program (AGPL) that comes with Euterpes, with the data it reads English words with: there is nothing to install, and nothing is uploaded. (Run from the source code, `python tools/fetch_engines.py` fetches both; an Audiveris installed on the computer is used otherwise.)
+Printed music is read by **homr**, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks; it does not read words, so a title, the lyrics and the instrument names are not read from a picture. (Run from the source code, `python tools/fetch_engines.py` fetches the models.)
 
-A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. Several pages are read side by side. A page takes some seconds; an orchestral score of a few pages about a minute or two.
+A window shows how far the reading is. **Continue in the background** moves it to the bottom bar, where you can stop it, and where **Open** waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.
 
 From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed *cresc.* or *dim.* line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.
 
-A PDF with a page that Audiveris stops on, or one it cannot use, is read a page at a time: a page that fails is drawn again at another size, and the pages that were read are joined, so one bad page no longer loses the piece. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.
+A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.
 
 Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see [Writing music](writing.md)), and play it to hear errors.
 

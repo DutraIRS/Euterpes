@@ -50,7 +50,7 @@ python tools/accuracy/omr_accuracy.py --cached
 python -m pytest tools/accuracy/check_accuracy.py
 ```
 
-By default the benchmark runs the PDF importer, requiring Audiveris. `--cached` scores the
+By default the benchmark runs the PDF importer, requiring homr's models (`python tools/fetch_engines.py`). `--cached` scores the
 saved `.read.ly` files instead. It reports recall for pitches and for pitches with exact
 durations, including dots and tuplets; unmatched recognised notes are reported separately.
 Notes are matched by bar rather than staff or position, and grace notes are counted by pitch

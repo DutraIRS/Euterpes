@@ -30,6 +30,7 @@ dependencies = [
     "lameenc>=1.8",
     "miniaudio>=1.60",
     "pypdfium2>=4.30",
+    "homr[cpu]==0.7.1",
 ]
 
 [project.optional-dependencies]

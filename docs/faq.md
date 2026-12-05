@@ -30,7 +30,7 @@ It follows a moment after you stop typing. If a line is underlined, there is a p
 
 ### Can I import a scan, a MIDI file or MusicXML?
 
-Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) are read by [Audiveris](https://audiveris.github.io/audiveris/), which comes with Euterpes; this is experimental, so check the result against the page. See [Import and export](import-export.md).
+Yes: *File ▸ Import…*. MusicXML, MIDI and LaTeX are read directly. Scans (PDF, PNG, JPG, TIFF) are read by [homr](https://github.com/liebharc/homr), which comes with Euterpes; this is experimental, so check the result against the page. See [Import and export](import-export.md).
 
 ### Can I play a piece in and get the score?
 

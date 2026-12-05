@@ -813,12 +813,6 @@
    "euterpes/core/quest.py:73"
   ]
  },
- "Audiveris is a free program that reads scanned music on this computer.": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/imports.py:356"
-  ]
- },
  "Augmented fourth": {
   "plural": null,
   "where": [
@@ -828,7 +822,7 @@
  "Auto-break lines to fit the panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:288"
+   "euterpes/ui/main_window.py:304"
   ]
  },
  "Automatic ({ms} ms)": {
@@ -864,7 +858,7 @@
  "Bar {bar} · {minutes}:{seconds:04.1f}": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:829"
+   "euterpes/ui/main_window.py:845"
   ]
  },
  "Bar {number} of {count}: Ins adds, Ctrl+D copies, Del removes, Alt+arrows move": {
@@ -1515,7 +1509,7 @@
  "Could not open {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:195",
+   "euterpes/ui/file_controller.py:196",
    "euterpes/ui/practice_controller.py:199"
   ]
  },
@@ -1528,7 +1522,7 @@
  "Could not save {name}: {error}": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:280"
+   "euterpes/ui/file_controller.py:281"
   ]
  },
  "Could not use this file: {reason}": {
@@ -2049,14 +2043,13 @@
  "early": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:432",
    "euterpes/ui/replay.py:66"
   ]
  },
  "Early by {ms} ms": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:452"
+   "euterpes/ui/practice_panel.py:462"
   ]
  },
  "Edit": {
@@ -2203,7 +2196,7 @@
   "plural": null,
   "where": [
    "euterpes/ui/export_checks.py:86",
-   "euterpes/ui/file_controller.py:92",
+   "euterpes/ui/file_controller.py:93",
    "euterpes/ui/window_ribbon.py:184"
   ]
  },
@@ -2599,12 +2592,6 @@
    "euterpes/ui/option_pages.py:717"
   ]
  },
- "Get Audiveris": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/imports.py:360"
-  ]
- },
  "Give a staff an instrument: its name, sound, clef and transposition": {
   "plural": null,
   "where": [
@@ -2716,31 +2703,31 @@
  "Hide the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:261"
+   "euterpes/ui/main_window.py:277"
   ]
  },
  "Hide the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:346"
+   "euterpes/ui/main_window.py:362"
   ]
  },
  "Hide the practice panel, or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:348"
+   "euterpes/ui/main_window.py:364"
   ]
  },
  "Hide the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:331"
+   "euterpes/ui/main_window.py:347"
   ]
  },
  "Hide the text of the score (Ctrl+T), or drag to resize it": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:333"
+   "euterpes/ui/main_window.py:349"
   ]
  },
  "High contrast": {
@@ -2820,7 +2807,7 @@
  "Imported {name}: save it to keep it": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:337"
+   "euterpes/ui/file_controller.py:358"
   ]
  },
  "In the lamp's circle the music grows large and clear, and the passage leads on.": {
@@ -2889,12 +2876,6 @@
   "plural": null,
   "where": [
    "euterpes/ui/replay.py:368"
-  ]
- },
- "Install it, then import the page again.": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/imports.py:358"
   ]
  },
  "Instrument (soundfont)": {
@@ -3043,14 +3024,13 @@
  "late": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:433",
    "euterpes/ui/replay.py:67"
   ]
  },
  "Late by {ms} ms": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:453"
+   "euterpes/ui/practice_panel.py:463"
   ]
  },
  "LaTeX": {
@@ -3062,7 +3042,7 @@
  "LaTeX annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:626"
+   "euterpes/ui/main_window.py:642"
   ]
  },
  "LaTeX block": {
@@ -3573,14 +3553,13 @@
  "missed": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:435",
    "euterpes/ui/replay.py:69"
   ]
  },
  "Missed a note": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:455"
+   "euterpes/ui/practice_panel.py:465"
   ]
  },
  "Modern": {
@@ -3920,7 +3899,7 @@
  "Not that note": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:454"
+   "euterpes/ui/practice_panel.py:464"
   ]
  },
  "Note": {
@@ -4153,7 +4132,7 @@
  "Open a score": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:181"
+   "euterpes/ui/file_controller.py:182"
   ]
  },
  "Open a score (Ctrl+O)": {
@@ -4243,7 +4222,7 @@
  "Opened {name}: save it to keep your changes": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:215"
+   "euterpes/ui/file_controller.py:216"
   ]
  },
  "Opening the file here again will not bring these back: the copy of the score kept inside exported files is turned off in Options.": {
@@ -4314,7 +4293,7 @@
    "euterpes/core/quest.py:26"
   ]
  },
- "Other programs see the music only as it is drawn. Reading it back as notes needs a recognition program such as Audiveris, which can make mistakes.": {
+ "Other programs see the music only as it is drawn. Reading it back as notes needs a recognition program, which can make mistakes.": {
   "plural": null,
   "where": [
    "euterpes/ui/export_checks.py:44"
@@ -4515,7 +4494,7 @@
  "Piece {number}": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:339"
+   "euterpes/ui/imports.py:332"
   ]
  },
  "Pinch the score with two fingers, or use Smaller and Larger on the View tab.": {
@@ -4838,12 +4817,6 @@
    "euterpes/ui/imports.py:223"
   ]
  },
- "Reading printed music needs Audiveris": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/imports.py:354"
-  ]
- },
  "Reading the music on {name}…": {
   "plural": null,
   "where": [
@@ -5117,16 +5090,10 @@
    "euterpes/ui/tutorial.py:501"
   ]
  },
- "right": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/practice_panel.py:431"
-  ]
- },
  "Right": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:451"
+   "euterpes/ui/practice_panel.py:461"
   ]
  },
  "Right hand": {
@@ -5204,13 +5171,13 @@
  "Save the changes to {name}?": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:149"
+   "euterpes/ui/file_controller.py:150"
   ]
  },
  "Save the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/file_controller.py:262"
+   "euterpes/ui/file_controller.py:263"
   ]
  },
  "Save the score (Ctrl+S)": {
@@ -5469,13 +5436,13 @@
  "Show the piano": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:261"
+   "euterpes/ui/main_window.py:277"
   ]
  },
  "Show the practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:347"
+   "euterpes/ui/main_window.py:363"
   ]
  },
  "Show the score": {
@@ -5488,13 +5455,13 @@
  "Show the text": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:332"
+   "euterpes/ui/main_window.py:348"
   ]
  },
  "Show the text of the score (Ctrl+T)": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:334"
+   "euterpes/ui/main_window.py:350"
   ]
  },
  "Show two pages side by side, as a book's spread": {
@@ -5834,7 +5801,7 @@
  "Stop practicing to change the score": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:653",
+   "euterpes/ui/main_window.py:669",
    "euterpes/ui/staff_editor.py:225",
    "euterpes/ui/staff_editor.py:760"
   ]
@@ -6032,7 +5999,7 @@
  "Text annotation": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:626"
+   "euterpes/ui/main_window.py:642"
   ]
  },
  "Text block": {
@@ -6068,7 +6035,7 @@
  "Text:": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:630"
+   "euterpes/ui/main_window.py:646"
   ]
  },
  "That staff cannot move: it is written in several places.": {
@@ -6510,7 +6477,7 @@
  "The run was recorded: Recordings… on the Practice panel": {
   "plural": null,
   "where": [
-   "euterpes/ui/main_window.py:403"
+   "euterpes/ui/main_window.py:419"
   ]
  },
  "The same as the system": {
@@ -6724,12 +6691,6 @@
    "euterpes/core/quest.py:98"
   ]
  },
- "The words on the page, instrument names among them, could not be read: this copy of Euterpes lacks its text recognition data.": {
-  "plural": null,
-  "where": [
-   "euterpes/ui/imports.py:320"
-  ]
- },
  "the words set under the music": {
   "plural": null,
   "where": [
@@ -6884,10 +6845,16 @@
    "euterpes/core/lilypond/commands.py:281"
   ]
  },
+ "This copy of Euterpes lacks the files it reads printed music with. Install Euterpes again to import scans and pictures.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/imports.py:347"
+  ]
+ },
  "This file holds {count} pieces of music. Which one?": {
   "plural": null,
   "where": [
-   "euterpes/ui/imports.py:343"
+   "euterpes/ui/imports.py:336"
   ]
  },
  "This mark is written somewhere the staff cannot change": {
@@ -7614,7 +7581,6 @@
  "wrong": {
   "plural": null,
   "where": [
-   "euterpes/ui/practice_panel.py:434",
    "euterpes/ui/replay.py:68"
   ]
  },
@@ -7721,6 +7687,24 @@
    "euterpes/ui/tuner_charts.py:165"
   ]
  },
+ "{count} early": {
+  "plural": "{count} early",
+  "where": [
+   "euterpes/ui/practice_panel.py:438"
+  ]
+ },
+ "{count} late": {
+  "plural": "{count} late",
+  "where": [
+   "euterpes/ui/practice_panel.py:439"
+  ]
+ },
+ "{count} missed": {
+  "plural": "{count} missed",
+  "where": [
+   "euterpes/ui/practice_panel.py:443"
+  ]
+ },
  "{count} notes fall outside {instrument}'s range. Click one to see it.": {
   "plural": null,
   "where": [
@@ -7739,10 +7723,22 @@
    "euterpes/ui/lilypond_preview.py:163"
   ]
  },
+ "{count} right": {
+  "plural": "{count} right",
+  "where": [
+   "euterpes/ui/practice_panel.py:435"
+  ]
+ },
  "{count} selected": {
   "plural": null,
   "where": [
    "euterpes/ui/staff_editor.py:378"
+  ]
+ },
+ "{count} wrong": {
+  "plural": "{count} wrong",
+  "where": [
+   "euterpes/ui/practice_panel.py:440"
   ]
  },
  "{date}: {minutes} min, {share} in tune, {drift}": {
@@ -7815,6 +7811,12 @@
   "plural": null,
   "where": [
    "euterpes/core/lilypond/parser.py:298"
+  ]
+ },
+ "{name} is not a file of music Euterpes can open or import.": {
+  "plural": null,
+  "where": [
+   "euterpes/ui/file_controller.py:339"
   ]
  },
  "{name} is ready, and plays from now on.": {

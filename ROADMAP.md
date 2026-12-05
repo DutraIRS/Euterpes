@@ -196,8 +196,26 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   endings* act at once on the bars already selected, and say only "Click a note first" when
   none are. Like the span tools (slurs, hairpins), they should arm on a click, then take the
   note the repeat starts on and the one it ends on.
-- [ ] test homr. let's try using homr/both homr and audiveris on desktop, check accuracy (especially that of marks, not only notes pitchs). idea: on desktop, just like the soundfont selection, have the option of toggling the omr effort: quick, moderate, high, ultra. warn that heavier ones may use a lot of cpu/be slow etc. we need to discuss this better.
-  Not started: installing homr (a download of its package and models) waits for a decision.
+- [x] **homr reads scans, Audiveris is gone.** Tested first (homr 0.7.1 beside Audiveris 5.7.1,
+  the 15 Mutopia pieces, outside the program). Test split (5 pieces, 2,138 notes, 555 marks):
+
+  | Engine | Pitch | Pitch and length | Marks found | Marks read right | Time |
+  |---|---|---|---|---|---|
+  | Audiveris (as the importer runs it) | 77.9 % | 64.1 % | 58.9 % | 80.7 % | 222 s |
+  | homr | 80.6 % | 73.2 % | 39.6 % | 82.7 % | 144 s |
+  | Both, keeping the page whose bars add up | 80.5 % | 72.9 % | 40.9 % | 81.4 % | 406 s (262 s side by side) |
+
+  Train split (10 pieces): pitch and length 68.8 % Audiveris, 71.6 % homr, 71.4 % both; marks found 68.1 %,
+  71.3 %, 69.5 %. So homr reads notes better and a third faster, but on the test pieces it finds far fewer
+  marks (the Chopin nocturne: 161 of 473 against 258). Picking one whole page from either engine is not worth
+  its doubled time: it never beat homr alone, and its bar-sum test chose the wrong engine on brahms-vals3.
+  Both engines can also collapse on one piece (homr read 15 of 153 notes of brahms-vals3; Audiveris 138).
+  Decided: homr alone. It runs as `euterpes.omr_worker`, a process of its own (the packaged
+  `euterpes-cli --read-music`), with its fp32 models in `engines/homr` (157 MB, where Audiveris
+  and its data took 229 MB); its title reader (rapidocr, which downloads its models on first
+  use) is kept from loading, so it reads no words. The packaged self-test reads the Seikilos
+  PDF with it. Int8-quantised models read the same but ten times slower on x86 (126 s against
+  13 s on BWV 510), so fp32 ships; phones may differ.
 - [x] **Slurs are heard, and the tools stand where they belong.** Staccato, staccatissimo and
   portato already shortened their notes; a slur changed nothing. Its notes now sound on into the
   next, as legato does, and its last note lets go on time. Legato stands with the Articulations
@@ -212,9 +230,20 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   pieces drawn at 96 and 120 DPI, of which none read before, read. The notes before a key
   signature Audiveris missed take its sharps, and an instruction printed over the music comes
   in as a text block, not as a title running off the page.
-- [ ] **Words of scanned pictures in other languages.** Only English text-recognition data is
-  shipped, so the Portuguese instruction over the Chopin reads "N50 faca" for "Não faça".
-  Shipping Portuguese, Spanish, French, German and Italian data adds about 60–90 MB.
+- [x] **Files dropped on the window, and recordings that show they are being heard.** Dragging
+  a file from Explorer onto the window did nothing at all, whatever the file: it now opens a
+  LilyPond score and imports anything else (a recording, a scan, MusicXML, MIDI). A recording
+  being listened to shows how far it has got, and Stop stops it.
+- [x] **Russian: the Write page no longer reads as "Recording".** Both were "Запись"; the page
+  is «Ноты» now, on the desktop and on Android.
+- [ ] **Words of a scanned picture.** homr reads no words, so a picture's title and the
+  instruction over its music are lost (a PDF's text still gives them). An offline text reader
+  that downloads nothing, run on the lines above the first staff, would bring them back.
+- [ ] **Marks from scans.** homr finds fewer articulations and dynamics than Audiveris did
+  (40 % against 59 % of the test pieces' marks).
+- [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
+  shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
+  and a camera capture handed to the same worker and the MusicXML import.
 
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen
@@ -223,13 +252,9 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - The benchmark measures what the importer can fix: a whole-piece tuplet hidden in a true file
     (the Scriabin prelude) is normalised or the piece replaced, and a piece with no time
     signature (Sa_Taille) is reported on its own.
-  - Bars that do not add up are repaired from the page data Audiveris keeps (beam groups, stems,
+  - Bars that do not add up are repaired from what homr read of each staff (beam groups, stems,
     tuplet signs) in place of cutting them at the bar line; dense piano in several voices and
     unmarked tuplets are where it matters.
-  - A second reader checks Audiveris note by note, and what both read is kept.
-- **Android, import of scans:** there is no server and Audiveris cannot run on a phone. The way
-  that stays offline is a neural reader through `onnxruntime-android` from Kotlin; it needs
-  trying on a device, and 95 % there is not assured.
 - **Android, import of recordings** (the desktop's transcription, on the phone).
 - **Android, the desktop's sound engine and soundfonts:** the Python SF2 synthesiser through
   Chaquopy, with a soundfont read from the app's storage; it needs measuring on a device.

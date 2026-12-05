@@ -27,9 +27,9 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **convert** imports a file of another kind and writes LilyPond text, to `-o` or to standard
   output; when `-o` names another format (`.musicxml`, `.mid`, `.pdf`, `.mp3`, anything
   `export` writes), the music goes on to it. `--piece N` chooses one fragment of a LaTeX file
-  that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) need
-  [Audiveris](https://audiveris.github.io/audiveris/) installed; recordings (WAV, MP3, FLAC,
-  Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
+  that holds several. Scans (PDF, PNG, JPG, TIFF, SVG) are read by
+  [homr](https://github.com/liebharc/homr), which comes with Euterpes; recordings (WAV, MP3,
+  FLAC, Ogg) are written down as one voice. A file Euterpes exported gives back its score exactly
   ([the copy inside it](import-export.md#a-copy-of-the-score-in-every-file)).
 - **export** writes a picture (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio, MusicXML
   (`.musicxml` or `.xml`) or a copy of the text, by the suffix of `-o`. The file carries a copy

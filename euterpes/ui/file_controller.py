@@ -19,6 +19,7 @@ from euterpes.core.lilypond.blank import BLANK_SCORE
 from euterpes.core.ports import Engraver, Mp3Encoder
 from euterpes.i18n import _
 from euterpes.paths import default_scores_dir
+from euterpes.services.importing import FileKind, kind_of
 from euterpes.services.player import Player
 from euterpes.ui import score_painter
 from euterpes.ui.export_controller import EXPORTS, ExportController, Exported
@@ -324,6 +325,26 @@ class Files(QObject):
     def import_path(self, path: Path) -> None:
         """Import a file as a new score: scans in the background, everything else at once."""
         self._parts.imports.read(path)
+
+    def take_dropped(self, path: Path) -> None:
+        """A file dropped on the window: a LilyPond score opens, any other music is imported.
+
+        Unsaved changes are offered for saving first, as when a file is chosen by hand.
+        """
+        kind = kind_of(path)
+        if kind is None:
+            QMessageBox.information(
+                self._window,
+                APP_NAME,
+                _("{name} is not a file of music Euterpes can open or import.").format(
+                    name=path.name
+                ),
+            )
+        elif self.confirm_discard():
+            if kind is FileKind.LILYPOND:
+                self.open_path(path)
+            else:
+                self.import_path(path)
 
     def add_to_library_dialog(self) -> None:
         """Choose a file of music to add to the library; the open score is never touched."""

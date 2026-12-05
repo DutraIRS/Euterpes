@@ -18,8 +18,16 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QEvent, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QCloseEvent, QDesktopServices, QResizeEvent, QShowEvent
+from PySide6.QtCore import QByteArray, QEvent, QMimeData, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import (
+    QCloseEvent,
+    QDesktopServices,
+    QDragEnterEvent,
+    QDragMoveEvent,
+    QDropEvent,
+    QResizeEvent,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -92,6 +100,13 @@ def fitted_size(available: QSize) -> QSize | None:
     if COMFORTABLE.width() <= available.width() and COMFORTABLE.height() <= available.height():
         return COMFORTABLE
     return None
+
+
+def dropped_file(data: QMimeData) -> Path | None:
+    """The file on this computer a drag carries (the first, if several), or None."""
+    if not data.hasUrls():
+        return None
+    return next((Path(url.toLocalFile()) for url in data.urls() if url.isLocalFile()), None)
 
 
 class PageScroller(QScrollArea):
@@ -168,6 +183,7 @@ class MainWindow(QMainWindow):
         """Edits made on the staff, which the tutorial watches for."""
         self.title_bar: title_bar.TitleBar | None = None
         self._frame: title_bar.WindowFrame | None = None
+        self.setAcceptDrops(True)  # files dragged in from outside open or import
         host = Host(session, lambda: self._document, self._reread_now, self.flash)
         parts = build(self, player, music_font, outside, host)
         self._take(parts)
@@ -967,6 +983,24 @@ class MainWindow(QMainWindow):
         super().showEvent(event)
         if self._frame is not None:
             self._frame.restyle()
+
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:  # noqa: N802 - Qt's name
+        """Accept a file dragged in from outside, from Explorer or a file manager."""
+        if dropped_file(event.mimeData()) is not None:
+            event.acceptProposedAction()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:  # noqa: N802 - Qt's name
+        """Keep accepting a dragged file wherever over the window it goes."""
+        if dropped_file(event.mimeData()) is not None:
+            event.acceptProposedAction()
+
+    def dropEvent(self, event: QDropEvent) -> None:  # noqa: N802 - Qt's name
+        """Open or import a dropped file, once the drag is over and the file manager let go."""
+        path = dropped_file(event.mimeData())
+        if path is None:
+            return
+        event.acceptProposedAction()
+        QTimer.singleShot(0, lambda: self.files.take_dropped(path))
 
     def changeEvent(self, event: QEvent) -> None:  # noqa: N802 - Qt's name
         """Keep the title bar's Maximise or Restore button in step with the window."""

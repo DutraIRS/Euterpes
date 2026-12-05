@@ -43,7 +43,7 @@ NO_COPY = N_(
 )
 PICTURE_NOTE = N_(
     "Other programs see the music only as it is drawn. Reading it back as notes needs a "
-    "recognition program such as Audiveris, which can make mistakes."
+    "recognition program, which can make mistakes."
 )
 RECORDING_NOTE = N_(
     "A recording holds only the sound. Reading it back writes down a single melody, as well as "

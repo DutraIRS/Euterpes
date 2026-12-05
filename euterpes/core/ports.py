@@ -336,8 +336,6 @@ class Watch:
     def __init__(self, progress: Callable[[float], None] | None = None) -> None:
         self.stopped = Event()
         """Set to ask the reading to give up."""
-        self.words_unread = False
-        """Set by an engine that found it cannot read the words on the page."""
         self._progress = progress
 
     def stop(self) -> None:
@@ -418,8 +416,11 @@ class SoundFileListener(Protocol):
         """Whether files with this suffix (``.wav``, ``.mp3``) can be read here."""
         ...
 
-    def listen(self, path: Path, limit: float) -> list[PitchFrame]:
+    def listen(self, path: Path, limit: float, watch: Watch | None = None) -> list[PitchFrame]:
         """The pitch frames of the file's first ``limit`` seconds, mixed down to one channel.
+
+        ``watch`` hears how far the listening is, and stops it: what was heard by then is
+        returned.
 
         Raises:
             OSError: If the file cannot be read or decoded.

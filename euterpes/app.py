@@ -108,7 +108,7 @@ def _devices(clock):  # type: ignore[no-untyped-def]
     """The microphone, the MIDI keyboards and the importer's engines, opened only when used."""
     from euterpes.adapters.audio import PortAudioInput
     from euterpes.adapters.midi import MidoInput
-    from euterpes.adapters.omr import AudiverisEngine
+    from euterpes.adapters.omr import HomrEngine
     from euterpes.adapters.pdf_pages import PdfiumAttachments
     from euterpes.adapters.sound_files import SoundFiles
     from euterpes.dsp.pitch import YinTracker
@@ -118,7 +118,7 @@ def _devices(clock):  # type: ignore[no-untyped-def]
 
     microphone = PortAudioInput()
     listener = Listener(microphone, YinTracker(microphone.sample_rate), clock)
-    engine = AudiverisEngine(shipped=engines_dir())
+    engine = HomrEngine(shipped=engines_dir())
     importer = Importer(engine, PdfiumAttachments(), SoundFiles())
     return listener, MidoInput(), importer
 
@@ -302,6 +302,35 @@ def _loads_the_sound_library() -> bool:
     return True
 
 
+def _reads_printed_music(pdf: Path) -> bool:
+    """Whether homr, its models and the worker that runs them came with the package, and read.
+
+    Only a package is asked: it takes some twenty seconds, and from the source tree the tests
+    stand for it.
+    """
+    import tempfile
+
+    from euterpes.adapters.omr import HomrEngine
+    from euterpes.core.importers.musicxml import read_musicxml
+    from euterpes.paths import engines_dir
+
+    engine = HomrEngine(shipped=engines_dir())
+    if not engine.available():
+        print("self-test failed: homr or its models are missing", file=sys.stderr)
+        return False
+    with tempfile.TemporaryDirectory(prefix="euterpes-self-test-") as folder:
+        try:
+            score = read_musicxml(engine.recognise(pdf, Path(folder)).read_bytes())
+        except (RuntimeError, ValueError, OSError) as error:
+            print(f"self-test failed: homr could not read a page: {error}", file=sys.stderr)
+            return False
+    events = [event for staff in score.staves for voice in staff.voices for event in voice.events]
+    if not any(event.notes for event in events):
+        print("self-test failed: homr read no notes", file=sys.stderr)
+        return False
+    return True
+
+
 def self_test() -> int:
     """Check every layer without a window on screen or a sound card. 0 means all is well."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -342,6 +371,8 @@ def self_test() -> int:
         print("self-test failed: the background renderer made no sound", file=sys.stderr)
         return 1
     if not _loads_the_sound_library():
+        return 1
+    if getattr(sys, "frozen", False) and not _reads_printed_music(pdf):
         return 1
     print(f"{APP_NAME} {__version__} self-test OK")
     return 0
