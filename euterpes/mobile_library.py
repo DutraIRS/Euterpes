@@ -9,7 +9,15 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from euterpes import APP_NAME, DOCS_URL, SCORE_SUFFIX, SPONSOR_URL, __version__, i18n
+from euterpes import (
+    APP_NAME,
+    BUG_REPORT_URL,
+    DOCS_URL,
+    SCORE_SUFFIX,
+    SPONSOR_URL,
+    __version__,
+    i18n,
+)
 from euterpes.core.annotations import (
     parse_annotations,
     read_annotations,
@@ -55,7 +63,13 @@ def bootstrap(files_dir: str, language: str = "en") -> str:
     set_android_home(files_dir)
     i18n.load(i18n.resolve(None, language))
     return json.dumps(
-        {"name": APP_NAME, "version": __version__, "sponsor": SPONSOR_URL, "docs": DOCS_URL}
+        {
+            "name": APP_NAME,
+            "version": __version__,
+            "sponsor": SPONSOR_URL,
+            "docs": DOCS_URL,
+            "report": BUG_REPORT_URL,
+        }
     )
 
 

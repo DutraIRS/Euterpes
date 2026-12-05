@@ -252,6 +252,15 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   - [x] ~~The app sleeps between frames when nothing moves~~, in place of waking at every one of
     the screen's; the pictures of scores and annotations are kept within 32 MB each; the text
     panel colours a large score again only when its text changes.
+  - [x] ~~The score's windows: Instruments, Titles and Transpose~~, as the desktop's: staves
+    moved, renamed, removed and extracted, ranges checked, the header edited, the music
+    transposed by an interval or to a key.
+  - [x] ~~Playing as on the desktop~~: Loop over the chosen bars, Solo, a tap on the music to
+    start from, the tempo from 25 to 400 % in steps of 5.
+  - [x] ~~The Selection keys and Help~~: select all, up or down a step or an octave; the
+    documentation and a problem report from Options.
+  - [ ] Record notes into the score from the keys or a MIDI keyboard, as the desktop's *Record*.
+  - [ ] Measured on a phone: opening, scrolling and playing a large score stay smooth.
 
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen

@@ -134,6 +134,19 @@ def by_name(name: str) -> Instrument:
     return found
 
 
+def guess_instrument(staff: Staff) -> Instrument | None:
+    """The instrument a staff's name or instrument name speaks of, such as "Violin I", or None."""
+    words = f"{staff.instrument} {staff.name}".lower()
+    return next(
+        (
+            instrument
+            for instrument in sorted(INSTRUMENTS, key=lambda each: -len(each.name))
+            if instrument.name.lower() in words or instrument.name.split()[0].lower() in words
+        ),
+        None,
+    )
+
+
 def unplayable_notes(score: Score) -> frozenset[tuple[int, int]]:
     """The notes their staff's instrument cannot play, by (event id, index in its chord).
 

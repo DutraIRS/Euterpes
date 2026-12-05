@@ -14,6 +14,7 @@ from euterpes.core.engraving import (
 )
 from euterpes.core.engraving.played import bar_end, played_place
 from euterpes.core.lilypond import parse
+from euterpes.core.looping import bars_region, loop_seconds
 from euterpes.core.metronome import clicks
 from euterpes.core.midifile import write_midi
 from euterpes.core.model import Score
@@ -47,13 +48,19 @@ _DIGITS = 3
 
 
 def write_midi_file(
-    path: str, percent: int = 100, metronome: bool = False, count_in: int = 0, silent: str = ""
+    path: str,
+    percent: int = 100,
+    metronome: bool = False,
+    count_in: int = 0,
+    silent: str = "",
+    solo: int = -1,
 ) -> str:
     """Write the score shown as a MIDI file to play, at a tempo in per cent of the written one.
 
     ``metronome`` writes a click on every beat of the score; ``count_in`` bars of clicks come
     before the music (with or without the metronome, as on the desktop). ``silent`` (a JSON
-    list of staff numbers) leaves those staves out: the part the player practices.
+    list of staff numbers) leaves those staves out: the part the player practices. ``solo``, a
+    staff's number, leaves out every other staff, as the desktop's Solo menu does.
 
     Returns JSON with the length of the performance at that tempo, in seconds; ``lead``, the
     seconds of count-in at the start of the file; and the ``clicks`` heard, each as
@@ -62,6 +69,8 @@ def write_midi_file(
     opened = _current()
     stretch = 100.0 / percent
     left_out = set(json.loads(silent)) if silent else set()
+    if solo >= 0:
+        left_out |= {staff.number for staff in opened.score.staves if staff.number != solo}
     notes = [
         note for note in performance(opened.score, opened.timeline) if note.staff not in left_out
     ]
@@ -88,6 +97,30 @@ def write_midi_file(
             "clicks": [[_r(at), accent, beat] for at, accent, beat in knocks],
         }
     )
+
+
+def play_loop(chosen: str, first: int = -1, last: int = -1) -> str:
+    """The bars the Loop button repeats: those of the chosen notes, or of numbers given.
+
+    ``chosen`` is a JSON list of note ids; with none chosen, the bars numbered ``first`` to
+    ``last`` are taken, as the loop is found again after an edit. Returns JSON with the
+    ``first`` and ``last`` bar numbers and the written seconds where the loop ``start``s and
+    ``end``s, the first time it is played; ``{}`` when no note is chosen, the bars are gone or
+    they are never played.
+    """
+    opened = _current()
+    wanted = set(json.loads(chosen))
+    bars = opened.score.bars
+    if wanted:
+        onsets = [event.onset for event in opened.score.events() if event.id in wanted]
+        found = [bar.number for bar in bars for onset in onsets if bar.start <= onset < bar.end]
+        first, last = (min(found), max(found)) if found else (-1, -1)
+    region = bars_region(bars, first, last) if min(first, last) >= 0 else None  # a pickup is 0
+    seconds = loop_seconds(opened.timeline, region) if region is not None else None
+    if seconds is None:
+        return "{}"
+    low, high = sorted((first, last))
+    return json.dumps({"first": low, "last": high, "start": _r(seconds[0]), "end": _r(seconds[1])})
 
 
 def _moved(played: PlayedNote, lead: float, factor: float) -> PlayedNote:

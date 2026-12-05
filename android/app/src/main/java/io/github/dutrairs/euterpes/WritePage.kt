@@ -170,6 +170,7 @@ private fun sectionsOf(state: AppState, tab: Int): List<String> {
         0 -> listOf(stringResource(R.string.group_mouse), stringResource(R.string.group_bars)) +
             captions("write") + stringResource(R.string.group_annotations) +
             stringResource(R.string.group_clipboard) +
+            stringResource(R.string.group_selection) +
             stringResource(R.string.group_words)
         1 -> captions("marks")
         2 -> captions("score") + stringResource(R.string.page_typesetting)
@@ -438,6 +439,7 @@ private fun WriteTab(state: AppState) {
     state.palette?.tab("write")?.forEach { SymbolGroupView(state, it) }
     AnnotationGroup(state)
     ClipboardGroup(state)
+    SelectionGroup(state)
     Group(stringResource(R.string.group_words)) {
         for ((tool, words) in listOf(LYRICS to R.string.lyrics_tool, CHORD to R.string.chord_tool)) {
             BigButton(tool, stringResource(words), { state.command(tool) }, checked = state.armed == tool)
@@ -509,6 +511,26 @@ private fun ClipboardGroup(state: AppState) {
             Triple("clear", R.string.delete, "delete"),
         )) {
             BigButton(icon, stringResource(words), { state.command(command) }, enabled = some, width = 56.dp)
+        }
+    }
+}
+
+/**
+ * What the desktop does with keys to the notes chosen: choose them all (Ctrl+A), move them a
+ * step (the arrows) or an octave (Ctrl and the arrows). They act at once, whatever is armed.
+ */
+@Composable
+private fun SelectionGroup(state: AppState) {
+    val some = state.chosen.isNotEmpty()
+    Group(stringResource(R.string.group_selection)) {
+        BigButton("select_all", stringResource(R.string.select_all), { state.selectionCommand("select all") }, width = 56.dp)
+        for ((icon, words, command) in listOf(
+            Triple("step_up", R.string.step_up, "up"),
+            Triple("step_down", R.string.step_down, "down"),
+            Triple("octave_up", R.string.octave_up_step, "octave up"),
+            Triple("octave_down", R.string.octave_down_step, "octave down"),
+        )) {
+            BigButton(icon, stringResource(words), { state.selectionCommand(command) }, enabled = some, width = 56.dp)
         }
     }
 }
@@ -660,57 +682,19 @@ private fun MusicGlyph(glyph: String, colour: Color) {
 }
 
 /**
- * The Instruments tab, as the desktop's, which took over the Composition page: add a staff for an
- * instrument or give a staff another, rename and order staves, extract parts and transpose.
+ * The Instruments tab, as the desktop's: the Instruments window (staves added, given an
+ * instrument, named, ordered, taken out, checked and extracted), the Titles and Transpose.
  */
 @Composable
 private fun InstrumentsTab(state: AppState) {
     Group(stringResource(R.string.group_instruments)) {
-        AddInstrument(state)
-        ChangeInstrument(state)
-        RenameStaff(state)
-        ExtractPart(state)
+        BigButton("composition", twoLines(R.string.instruments_window), state::openInstruments)
+    }
+    Group(stringResource(R.string.group_titles)) {
+        BigButton("write", stringResource(R.string.titles), state::askTitles)
     }
     Group(stringResource(R.string.group_transpose)) {
-        BigButton("transpose", stringResource(R.string.transpose), { state.asking = "transpose" })
-    }
-}
-
-@Composable
-private fun RenameStaff(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("titles", twoLines(R.string.titles), {
-            state.loadInstruments()
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            for (staff in state.instruments?.staves.orEmpty()) {
-                MenuChoice(staff.label) {
-                    open = false
-                    state.askStaffName(staff.number)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExtractPart(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("export", twoLines(R.string.extract_part), {
-            state.loadInstruments()
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            for (staff in state.instruments?.staves.orEmpty()) {
-                MenuChoice(staff.label) {
-                    open = false
-                    state.extractPart(staff.number)
-                }
-            }
-        }
+        BigButton("transpose", stringResource(R.string.transpose), state::askTranspose)
     }
 }
 
@@ -722,73 +706,7 @@ private fun twoLines(name: Int): String {
 }
 
 @Composable
-private fun AddInstrument(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        BigButton("composition", twoLines(R.string.add_instrument), {
-            state.loadInstruments()
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            for (name in state.instruments?.names.orEmpty()) {
-                MenuChoice(name) {
-                    open = false
-                    state.addInstrument(name)
-                }
-            }
-        }
-    }
-}
-
-/** The staves, then the instruments to give the one chosen; a single staff needs no choosing. */
-@Composable
-private fun ChangeInstrument(state: AppState) {
-    var open by remember { mutableStateOf(false) }
-    var picked by remember { mutableStateOf<StaffInfo?>(null) }
-    Box {
-        BigButton("composition", twoLines(R.string.change_instrument), {
-            state.loadInstruments()
-            picked = null
-            open = true
-        })
-        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = colours.surface) {
-            val choices = state.instruments ?: return@DropdownMenu
-            val staff = picked ?: choices.staves.singleOrNull()
-            if (choices.staves.isEmpty()) {
-                MenuChoice(stringResource(R.string.no_staff), enabled = false) {}
-            } else if (staff == null) {
-                for (each in choices.staves) MenuChoice("${each.label} ›") { picked = each }
-            } else {
-                staff.range?.let { range ->
-                    MenuChoice(
-                        "${range.lowest}–${range.highest}" +
-                            if (range.outOfRange == 0) "" else " (${range.outOfRange} out of range)",
-                        enabled = false,
-                    ) {}
-                }
-                if (choices.staves.size > 1) {
-                    MenuChoice(stringResource(R.string.semitone_up)) {
-                        state.moveStaff(staff.number, -1)
-                        open = false
-                    }
-                    MenuChoice(stringResource(R.string.semitone_down)) {
-                        state.moveStaff(staff.number, 1)
-                        open = false
-                    }
-                }
-                for (name in choices.names) {
-                    MenuChoice(name, chosen = name == staff.instrument) {
-                        open = false
-                        state.changeInstrument(staff.number, name)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean = false, onClick: () -> Unit) {
+internal fun MenuChoice(text: String, enabled: Boolean = true, chosen: Boolean = false, onClick: () -> Unit) {
     val palette = colours
     DropdownMenuItem(
         text = {

@@ -1,6 +1,7 @@
 package io.github.dutrairs.euterpes
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -122,6 +123,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var version = ""
         private set
     var sponsorUrl = ""
+        private set
+
+    /** The documentation, and the page that starts a report of a problem, as the desktop's Help menu. */
+    var docsUrl = ""
+        private set
+    var reportUrl = ""
         private set
 
     // The score ----------------------------------------------------------------------------
@@ -317,11 +324,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             val names = Core.start(context)
             version = names.getString("version")
             sponsorUrl = names.getString("sponsor")
+            docsUrl = names.optString("docs")
+            reportUrl = names.optString("report")
             ready = true
             loadLibrary()
+            applyLook() // before the palette: keys are named in letters or solfège
             loadPalette()
             refreshTempoWord()
-            applyLook()
             loadStrings()
             loadNoteNames()
             val handed = handedOver
@@ -350,6 +359,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         relook = scope.launch {
             delay(LOOK_PAUSE) // several taps on − or + engrave once
             applyLook()
+            loadPalette() // the keys' names follow letters or solfège
             loadNoteNames()
             loadStrings()
             if (sheets != null) engrave(keepView = !refit)
@@ -606,6 +616,8 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     /** Show a score just opened: its text with a new history, engraved and ready to play. */
     private suspend fun begin(opened: JSONObject, own: Boolean, showWrite: Boolean) {
         stop()
+        solo = null // a part or bars chosen in the last piece mean nothing in this one
+        loop = null
         annotationMode = null
         selectedAnnotation = null
         annotationEntry = null
@@ -1009,7 +1021,6 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** A command that needs words, a number or a choice first: its dialog is open. */
     var asking by mutableStateOf<String?>(null)
-    var namingStaff by mutableStateOf<Int?>(null)
     private val undone = ArrayDeque<String>()
     private val redone = ArrayDeque<String>()
     var canUndo by mutableStateOf(false)
@@ -1025,45 +1036,119 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     var instruments by mutableStateOf<InstrumentChoices?>(null)
         private set
 
+    /** Ask for the staves again; the ones shown stay until the new ones come, so nothing flickers. */
     fun loadInstruments() {
-        instruments = null
         scope.launch {
             val json = guarded { Core.call("instruments") } ?: return@launch
             instruments = InstrumentChoices.parse(json)
         }
     }
 
-    fun addInstrument(name: String) {
-        change { Core.call("add_instrument", name) }
+    /** Whether the Instruments window is open, as the desktop's, beside the score. */
+    var instrumentsOpen by mutableStateOf(false)
+
+    fun openInstruments() {
+        instruments = null // another score's staves are not shown while this one's come
+        loadInstruments()
+        rangeCheck = null
+        instrumentsOpen = true
     }
 
-    fun changeInstrument(staff: Int, name: String) {
-        change { Core.call("change_instrument", staff, name) }
+    fun addInstrument(name: String) = change({ Core.call("add_instrument", name) }) { loadInstruments() }
+
+    fun changeInstrument(staff: Int, name: String) =
+        change({ Core.call("change_instrument", staff, name) }) { loadInstruments() }
+
+    fun renameStaff(staff: Int, name: String) =
+        change({ Core.call("rename_instrument", staff, name) }) { loadInstruments() }
+
+    fun moveStaff(staff: Int, step: Int) =
+        change({ Core.call("move_instrument", staff, step) }) { loadInstruments() }
+
+    fun removeStaff(staff: Int) = change({ Core.call("remove_instrument", staff) }) {
+        rangeCheck = null
+        loadInstruments()
     }
 
-    fun renameStaff(staff: Int, name: String) {
-        change { Core.call("rename_instrument", staff, name) }
-    }
+    /** The notes of a staff outside an instrument's range: its own, or the one its name speaks of. */
+    var rangeCheck by mutableStateOf<RangeCheck?>(null)
+        private set
 
-    fun askStaffName(staff: Int) {
-        namingStaff = staff
-        asking = "staff title"
-    }
-
-    fun moveStaff(staff: Int, step: Int) {
-        change { Core.call("move_instrument", staff, step) }
-    }
-
-    fun transpose(interval: String) {
+    fun checkRange(staff: Int, instrument: String = "") {
         scope.launch {
-            val json = guarded { Core.call("transpose_score", interval) } ?: return@launch
-            val result = JSONObject(json)
-            val error = result.optString("error")
-            if (error.isNotEmpty()) {
-                flash(error)
-                return@launch
+            val json = guarded { Core.call("range_check", staff, instrument) } ?: return@launch
+            rangeCheck = RangeCheck.parse(staff, json)
+        }
+    }
+
+    /** Choose a note found out of range, or elsewhere, and bring it into view, as a tap on it would. */
+    fun showEvent(event: Int) {
+        staff { Core.call("staff_choose", JSONArray(listOf(event)).toString()) }
+        val shown = sheets ?: return
+        val head = shown.heads[event] ?: return
+        view.revealPoint(shown, head.page, head.x, head.y)
+    }
+
+    /**
+     * A selection command done at once, whatever is armed, as the desktop's keys do it: up and
+     * down a step or an octave, and choosing every note.
+     */
+    fun selectionCommand(command: String) {
+        editing = true
+        staff { Core.call("staff_command", command) }
+    }
+
+    // Titles and transposing, as the desktop's windows -------------------------------------------
+
+    var titleFields by mutableStateOf<List<TitleField>?>(null)
+        private set
+
+    /** Open the Titles window, filled in with the header as it is. */
+    fun askTitles() {
+        scope.launch {
+            val json = guarded { Core.call("titles") } ?: return@launch
+            val rows = JSONArray(json)
+            titleFields = (0 until rows.length()).map {
+                rows.getJSONArray(it).let { row -> TitleField(row.getString(0), row.getString(1), row.getString(2)) }
             }
-            change { json }
+        }
+    }
+
+    fun closeTitles() {
+        titleFields = null
+    }
+
+    /** Write the header's fields as one Undo step. */
+    fun setTitles(values: Map<String, String>) {
+        titleFields = null
+        change { Core.call("set_score_titles", JSONObject(values).toString()) }
+    }
+
+    var transposeChoices by mutableStateOf<TransposeChoices?>(null)
+        private set
+
+    fun askTranspose() {
+        scope.launch {
+            val json = guarded { Core.call("transpose_choices") } ?: return@launch
+            transposeChoices = TransposeChoices.parse(json)
+        }
+    }
+
+    fun closeTranspose() {
+        transposeChoices = null
+    }
+
+    /** Transpose by an interval, or to a key of the music's mode; the chosen notes, or all of them. */
+    fun transpose(steps: Int, semitones: Int, toKey: Int?, whole: Boolean) {
+        transposeChoices = null
+        val notes = JSONArray(if (whole) emptyList() else chosen).toString()
+        scope.launch {
+            val json = guarded {
+                if (toKey == null) Core.call("transpose_by", steps, semitones, notes)
+                else Core.call("transpose_to", toKey, notes)
+            } ?: return@launch
+            val error = JSONObject(json).optString("error")
+            if (error.isNotEmpty()) flash(error) else change { json }
         }
     }
 
@@ -1358,7 +1443,10 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     /** Make an editing call to the core and show what it did. */
-    private fun change(call: suspend () -> String) {
+    private fun change(call: suspend () -> String) = change(call, null)
+
+    /** As [change], then [then] once the change is shown (the Instruments window reads the staves again). */
+    private fun change(call: suspend () -> String, then: (() -> Unit)?) {
         scope.launch {
             val json = guarded { call() } ?: return@launch
             val done = JSONObject(json)
@@ -1373,6 +1461,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             waiting = false
             entry = null
             entryPlace = null
+            then?.invoke()
         }
     }
 
@@ -1438,10 +1527,14 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     private suspend fun prepareMidi() = loading.withLock {
         val file = File(context.cacheDir, "score.mid")
         val percent = tempoPercent
+        val alone = solo ?: -1
+        val looped = loop
         guarded {
             val made = JSONObject(
-                Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn),
+                Core.call("write_midi_file", file.absolutePath, percent, metronomeOn, countIn, "", alone),
             )
+            // The loop keeps its bars through an edit, wherever they now fall in time.
+            if (looped != null) loop = PlayLoop.parse(Core.call("play_loop", "[]", looped.first, looped.last))
             if (!withContext(Dispatchers.IO) { player.load(file) }) return@guarded
             lead = made.getDouble("lead").toFloat()
             val rows = made.getJSONArray("clicks")
@@ -1489,10 +1582,62 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             player.pause()
             playing = false
         } else {
+            // With a loop, playing starts at its start if the cursor is outside it.
+            loop?.let { if (writtenSeconds < it.start || writtenSeconds >= it.end) startAt(it.start) }
             player.play()
             playing = player.playing
         }
         followMetronome()
+    }
+
+    /** Move where the music plays from to a moment at the written tempo, playing or not. */
+    private fun startAt(written: Float) {
+        if (!player.loaded || reloading > 0) return
+        val at = written * stretch
+        player.seek(at + lead)
+        seconds = at
+        loopedBack = SystemClock.uptimeMillis()
+    }
+
+    /** Play from here: a tap on the music while reading puts the cursor on the note there. */
+    fun startFrom(page: Int, x: Float, y: Float) {
+        val written = sheets?.secondsAt(page, x, y) ?: return
+        startAt(written)
+    }
+
+    /** The staff heard alone, as the desktop's Solo menu, by its number; null for all parts. */
+    var solo by mutableStateOf<Int?>(null)
+        private set
+
+    fun hearAlone(staff: Int?) {
+        if (staff == solo) return
+        reload { solo = staff }
+    }
+
+    /** The bars repeated while the score plays, or null; they shade the score. */
+    var loop by mutableStateOf<PlayLoop?>(null)
+        private set
+
+    /** When playback last jumped, so that a seek still under way is not taken for the loop's end. */
+    private var loopedBack = 0L
+
+    /** The Loop button: repeat the bars of the chosen notes, or stop repeating. */
+    fun toggleLoop() {
+        if (loop != null) {
+            loop = null
+            return
+        }
+        val notes = JSONArray(chosen).toString()
+        scope.launch {
+            val found = guarded { PlayLoop.parse(Core.call("play_loop", notes)) }
+            if (found == null) {
+                flash(context.getString(R.string.loop_select_first))
+                return@launch
+            }
+            loop = found
+            flash(context.getString(R.string.loop_bars, found.first, found.last))
+            if (writtenSeconds < found.start || writtenSeconds >= found.end) startAt(found.start)
+        }
     }
 
     /**
@@ -1523,7 +1668,7 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
     /** Change the tempo, in per cent of the written tempo, keeping the place in the music. */
     fun changeTempo(percent: Int) {
-        val chosen = percent.coerceIn(25, 200)
+        val chosen = percent.coerceIn(TEMPO_LOWEST, TEMPO_HIGHEST)
         if (chosen == tempoPercent) return
         reload { tempoPercent = chosen }
     }
@@ -1551,6 +1696,12 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun tick() {
         val late = pictureDelay / 1000f // what is seen waits for what is heard
         if (player.loaded && reloading == 0) {
+            val looped = loop
+            val settled = SystemClock.uptimeMillis() - loopedBack > SEEK_SETTLE
+            if (playing && looped != null && settled && (player.finished || player.seconds - lead >= looped.end * stretch)) {
+                startAt(looped.start) // round again
+                if (!player.playing) player.play()
+            }
             val heard = if (playing) player.seconds - late else player.seconds
             seconds = (heard - lead).coerceAtLeast(0f) // the count-in shows the start
             if (player.finished && playing) {
@@ -1904,6 +2055,13 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         /** How long typing pauses before the score is read again, in milliseconds. */
         const val TYPING_PAUSE = 600L
 
+        /** The tempo's bounds, in per cent of the written tempo, as the desktop's. */
+        const val TEMPO_LOWEST = 25
+        const val TEMPO_HIGHEST = 400
+
+        /** How long a jump in the music may take to land, in milliseconds. */
+        const val SEEK_SETTLE = 250L
+
         /** Paper as wide, as high and with margins as wide, in millimetres: the desktop's A4. */
         val A4 = Triple(210.0, 297.0, 20.0)
 
@@ -1917,6 +2075,21 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
 /** A palette symbol: what it does, its music-font glyph (or words), and its name. */
 class Symbol(val command: String, val glyph: String, val tip: String)
+
+/** Bars repeated while the score plays: their numbers, and where they start and end at the written tempo. */
+class PlayLoop(val first: Int, val last: Int, val start: Float, val end: Float) {
+    companion object {
+        /** The facade's answer, or null when there are no bars to repeat. */
+        fun parse(json: String): PlayLoop? {
+            val found = JSONObject(json)
+            if (!found.has("start")) return null
+            return PlayLoop(
+                found.getInt("first"), found.getInt("last"),
+                found.getDouble("start").toFloat(), found.getDouble("end").toFloat(),
+            )
+        }
+    }
+}
 
 /** Symbols that belong together on a ribbon tab, under a caption. */
 class SymbolGroup(val caption: String, val tab: String, val symbols: List<Symbol>)
@@ -1998,15 +2171,23 @@ class StaffInfo(
 
 class StaffRange(val lowest: String, val highest: String, val outOfRange: Int)
 
-/** What the Instruments tab offers: every instrument's name, and the staves to give them to. */
-class InstrumentChoices(val names: List<String>, val staves: List<StaffInfo>) {
+/**
+ * What the Instruments window offers: every instrument's name as the core knows it, the same
+ * names as they are shown (translated), and the staves to give them to.
+ */
+class InstrumentChoices(val names: List<String>, val shown: List<String>, val staves: List<StaffInfo>) {
+    /** An instrument's name as it is shown. */
+    fun shownOf(name: String) = shown.getOrNull(names.indexOf(name)) ?: name
+
     companion object {
         fun parse(json: String): InstrumentChoices {
             val root = JSONObject(json)
             val names = root.getJSONArray("instruments")
+            val shown = root.optJSONArray("shown") ?: names
             val staves = root.getJSONArray("staves")
             return InstrumentChoices(
                 (0 until names.length()).map(names::getString),
+                (0 until shown.length()).map(shown::getString),
                 (0 until staves.length()).map {
                     val staff = staves.getJSONObject(it)
                     val range = staff.optJSONObject("range")?.let {
@@ -2023,6 +2204,53 @@ class InstrumentChoices(val names: List<String>, val staves: List<StaffInfo>) {
                         range,
                     )
                 },
+            )
+        }
+    }
+}
+
+/**
+ * A staff's notes checked against an instrument's range: the instrument (empty for none), what
+ * was found, and the notes outside, each its event and where it is ("C3 in bar 4").
+ */
+class RangeCheck(val staff: Int, val instrument: String, val message: String, val notes: List<Pair<Int, String>>) {
+    companion object {
+        fun parse(staff: Int, json: String): RangeCheck {
+            val root = JSONObject(json)
+            val notes = root.getJSONArray("notes")
+            return RangeCheck(
+                staff,
+                root.getString("instrument"),
+                root.getString("message"),
+                (0 until notes.length()).map { notes.getJSONArray(it).let { row -> row.getInt(0) to row.getString(1) } },
+            )
+        }
+    }
+}
+
+/** A field of the score's header the Titles window asks for: its name, label and value. */
+class TitleField(val name: String, val label: String, val value: String)
+
+/**
+ * What the Transpose window offers, as the desktop's: intervals (name, steps, semitones), the
+ * keys of the music's mode (name, fifths), and which of them is the music's own.
+ */
+class TransposeChoices(
+    val intervals: List<Triple<String, Int, Int>>,
+    val keys: List<Pair<String, Int>>,
+    val key: Int,
+) {
+    companion object {
+        fun parse(json: String): TransposeChoices {
+            val root = JSONObject(json)
+            val intervals = root.getJSONArray("intervals")
+            val keys = root.getJSONArray("keys")
+            return TransposeChoices(
+                (0 until intervals.length()).map {
+                    intervals.getJSONArray(it).let { row -> Triple(row.getString(0), row.getInt(1), row.getInt(2)) }
+                },
+                (0 until keys.length()).map { keys.getJSONArray(it).let { row -> row.getString(0) to row.getInt(1) } },
+                root.getInt("key"),
             )
         }
     }
