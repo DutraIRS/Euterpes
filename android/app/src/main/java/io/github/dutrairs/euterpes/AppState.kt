@@ -324,7 +324,9 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
             applyLook()
             loadStrings()
             loadNoteNames()
-            openFirst()
+            val handed = handedOver
+            handedOver = null
+            if (handed == null || !importFrom(handed.first, handed.second)) openFirst()
             quest.load()
         } catch (error: Exception) {
             Log.e(TAG, "Python did not start", error)
@@ -475,28 +477,52 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
     fun importScore() = whenSaved {
         chooseFile?.invoke { uri ->
             if (uri == null) return@invoke
-            scope.launch {
-                val opened = guarded {
-                    val copy = copyIn(uri)
-                    try {
-                        val read = JSONObject(Core.call("read_import", copy.absolutePath))
-                        if (read.getString("error").isNotEmpty()) {
-                            flash(read.getString("error"))
-                            return@guarded null
-                        }
-                        JSONObject(Core.call("open_text", read.getString("text")))
-                    } finally {
-                        withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
-                    }
-                } ?: return@launch
-                begin(opened, own = false, showWrite = true)
-            }
+            scope.launch { importFrom(uri) }
         }
     }
 
-    /** A copy of a chosen file, under its own name, which says what kind of file it is. */
-    private suspend fun copyIn(uri: android.net.Uri): File = withContext(Dispatchers.IO) {
-        val name = displayName(uri).substringAfterLast('/').ifBlank { "score" }
+    /** A file handed over by another app before the core was ready: opened in place of the last piece. */
+    private var handedOver: Pair<android.net.Uri, String?>? = null
+
+    /**
+     * Another app opens a file with Euterpes or shares one to it, as a file dropped on the
+     * desktop's window: it is imported as the current, unsaved score.
+     */
+    fun openHandedOver(uri: android.net.Uri, type: String?) {
+        if (!ready) {
+            handedOver = uri to type // start() opens it once the core is up
+            return
+        }
+        whenSaved { scope.launch { importFrom(uri, type) } }
+    }
+
+    /** Read a file of music and show it as the current, unsaved score; false if it could not be. */
+    private suspend fun importFrom(uri: android.net.Uri, type: String? = null): Boolean {
+        val opened = guarded {
+            val copy = copyIn(uri, type)
+            try {
+                val read = JSONObject(Core.call("read_import", copy.absolutePath))
+                if (read.getString("error").isNotEmpty()) {
+                    flash(read.getString("error"))
+                    return@guarded null
+                }
+                JSONObject(Core.call("open_text", read.getString("text")))
+            } finally {
+                withContext(Dispatchers.IO) { copy.parentFile?.deleteRecursively() }
+            }
+        } ?: return false
+        begin(opened, own = false, showWrite = true)
+        return true
+    }
+
+    /**
+     * A copy of a chosen file, under its own name, which says what kind of file it is. A name
+     * without a known ending takes one from the [type] the sender gave, when there is one.
+     */
+    private suspend fun copyIn(uri: android.net.Uri, type: String? = null): File = withContext(Dispatchers.IO) {
+        val given = displayName(uri).substringAfterLast('/').ifBlank { "score" }
+        val ending = given.substringAfterLast('.', "").lowercase()
+        val name = if (ending in READABLE_ENDINGS) given else given + (ENDING_OF_TYPE[type?.lowercase()] ?: "")
         val folder = File(context.cacheDir, "import").apply { mkdirs() }
         val copy = File(folder, name)
         val source = context.contentResolver.openInputStream(uri)
@@ -1509,7 +1535,19 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
         player.applyVolume()
     }
 
-    /** Called on every frame: follow playback, the metronome and the tone. */
+    /**
+     * Whether something changes from frame to frame: the music or a recording playing, the
+     * metronome, the tone, listening, or a practice run. Otherwise the app sleeps between
+     * frames, in place of waking on every one of the screen's.
+     */
+    val moving: Boolean
+        get() = playing || metronomeOn || toneOn || listening || practice.running || recordings.playing
+
+    /** The effects of hits still fading out after a run or a replay has stopped. */
+    val settling: Boolean
+        get() = practice.picture.moving || recordings.picture.moving
+
+    /** Called on every frame while something is [moving]: follow playback, the metronome and the tone. */
     fun tick() {
         val late = pictureDelay / 1000f // what is seen waits for what is heard
         if (player.loaded && reloading == 0) {
@@ -1841,6 +1879,24 @@ class AppState(private val context: Context, private val scope: CoroutineScope) 
 
         /** The question Save asks of a score that is not yet one of the player's own. */
         const val SAVE_AS = "save as"
+
+        /** The file endings the core reads on Android (`read_import`). */
+        val READABLE_ENDINGS = setOf("ly", "ily", "musicxml", "xml", "mxl", "mid", "midi", "tex", "lytex", "latex")
+
+        /** The ending a handed-over file without one is given, by the type its sender named. */
+        val ENDING_OF_TYPE = mapOf(
+            "text/x-lilypond" to ".ly",
+            "text/plain" to ".ly",
+            "application/vnd.recordare.musicxml+xml" to ".musicxml",
+            "application/vnd.recordare.musicxml" to ".mxl",
+            "application/xml" to ".xml",
+            "text/xml" to ".xml",
+            "audio/midi" to ".mid",
+            "audio/x-midi" to ".mid",
+            "audio/sp-midi" to ".mid",
+            "application/x-tex" to ".tex",
+            "text/x-tex" to ".tex",
+        )
 
         /** How many steps Undo goes back. */
         const val HISTORY = 100

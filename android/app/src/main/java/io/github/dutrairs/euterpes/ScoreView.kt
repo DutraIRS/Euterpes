@@ -315,7 +315,7 @@ internal class Painter(music: Typeface) {
     private val italic = Typeface.create(Typeface.SERIF, Typeface.ITALIC)
     val words = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = serif }
     private val path = Path()
-    private val pictures = HashMap<String, Bitmap?>()
+    private val pictures = PictureCache()
 
     fun ink(colour: Int) {
         glyph.color = colour
@@ -400,7 +400,7 @@ internal class Painter(music: Typeface) {
     }
 
     private fun picture(canvas: android.graphics.Canvas, p: PictureItem, left: Float, top: Float, z: Float) {
-        val bitmap = pictures.getOrPut(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
+        val bitmap = pictures.get(p.path) { BitmapFactory.decodeFile(p.path) } ?: return
         val height = p.height * z
         val width = height * bitmap.width / bitmap.height
         val x = left + p.x * z - when (p.anchor) {
@@ -410,6 +410,26 @@ internal class Painter(music: Typeface) {
         }
         val y = top + p.y * z
         canvas.drawBitmap(bitmap, null, RectF(x, y, x + width, y + height), fill)
+    }
+}
+
+/**
+ * Pictures decoded once and kept while they fit in [bytes], the least recently drawn let go
+ * first, so that opening score after score does not pile up the pictures of each. A picture
+ * that cannot be read is remembered too, so that it is not read again at every frame.
+ */
+internal class PictureCache(bytes: Int = 32 * 1024 * 1024) {
+    private val kept = object : android.util.LruCache<String, Bitmap>(bytes) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+    private val unreadable = android.util.LruCache<String, Boolean>(64)
+
+    fun get(key: String, decode: () -> Bitmap?): Bitmap? {
+        kept.get(key)?.let { return it }
+        if (unreadable.get(key) != null) return null
+        val decoded = decode()
+        if (decoded == null) unreadable.put(key, true) else kept.put(key, decoded)
+        return decoded
     }
 }
 

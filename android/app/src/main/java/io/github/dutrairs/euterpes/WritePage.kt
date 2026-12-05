@@ -895,11 +895,7 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
     // An edit, Undo or a new score makes a fresh field: the old one would report its stale
     // text back as if it had been typed.
     var field by remember(state.textVersion) { mutableStateOf(TextFieldValue(state.scoreText)) }
-    val colouring = remember(palette) {
-        VisualTransformation { shown ->
-            TransformedText(highlight(shown.text, palette.syntax, palette.text), OffsetMapping.Identity)
-        }
-    }
+    val colouring = remember(palette) { Colouring(palette.syntax, palette.text) }
     Box(
         modifier
             .background(palette.surface)
@@ -917,6 +913,25 @@ private fun TextPanel(state: AppState, modifier: Modifier) {
             cursorBrush = SolidColor(palette.accent),
             visualTransformation = colouring,
         ) }
+    }
+}
+
+/**
+ * The text panel's colouring. The field asks for it at every change of the cursor or the
+ * selection too; a large score's text is coloured again only when the text itself changed.
+ */
+private class Colouring(private val syntax: Syntax, private val plain: Color) : VisualTransformation {
+    private var colouredText: String? = null
+    private var coloured: AnnotatedString? = null
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val shown = text.text
+        val done = coloured?.takeIf { shown == colouredText }
+            ?: highlight(shown, syntax, plain).also {
+                colouredText = shown
+                coloured = it
+            }
+        return TransformedText(done, OffsetMapping.Identity)
     }
 }
 

@@ -244,6 +244,14 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
 - [ ] **Android: scan a page with the camera.** homr's models through `onnxruntime-android`,
   shipped in an install-time asset pack (Play allows 1 GB of those; the base APK stays small),
   and a camera capture handed to the same worker and the MusicXML import.
+- [ ] **Android, polished and level with the desktop.** The desktop's features were listed
+  against the app's; what a player or a writer would miss is brought over, and the app made
+  lighter on the phone.
+  - [x] ~~Open with Euterpes and Share to it~~: a score from a file manager, a mail or another
+    app is imported, as a file dropped on the desktop's window.
+  - [x] ~~The app sleeps between frames when nothing moves~~, in place of waking at every one of
+    the screen's; the pictures of scores and annotations are kept within 32 MB each; the text
+    panel colours a large score again only when its text changes.
 
 ## Later
 - **PDF import accuracy, 95 % of notes right in pitch and length** (now 64% over fifteen

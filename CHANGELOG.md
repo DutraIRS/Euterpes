@@ -11,6 +11,9 @@ All notable changes to Euterpes are documented here. The format follows
 - A file dragged from Explorer or a file manager onto the window opens, if it is a LilyPond
   score, and is imported otherwise (a recording, a scanned page, MusicXML, MIDI). Dropping a
   file used to do nothing at all.
+- Android: *Open with* Euterpes, and *Share* to it. A LilyPond, MusicXML, MIDI or LaTeX file
+  from a file manager, a mail or another app comes in as the current, unsaved score, as one
+  imported on the Write page does; unsaved changes are asked about first.
 
 ### Changed
 
@@ -52,9 +55,16 @@ All notable changes to Euterpes are documented here. The format follows
   before the click.
 - Android: *Two pages* and *Horizontal* join the View tab's Pages group, as on the desktop;
   practice's bars, shadows, bursts and word boxes follow the spread of two sheets.
+- Android: the app sleeps between the screen's frames while nothing moves (no music, metronome,
+  tone, listening, practice run or replay), where it used to wake at every one of them, 60 to
+  120 times a second, as long as it was open. The text panel colours a large score's text again
+  only when the text changes, not at every move of the cursor.
 
 ### Fixed
 
+- Android: the pictures of scores and of annotations were kept in memory for as long as the app
+  ran, those of every score opened and of every version of a text block; they are kept within
+  32 MB each now, the least recently drawn let go first.
 - A screenshot, or a picture cut out of a book at a few hundred pixels, whose staff lines
   stand under 10 pixels apart and grey enough to vanish when the picture is binarised, reads,
   and reads right. Such a picture is measured first and drawn again at once, with Lanczos
