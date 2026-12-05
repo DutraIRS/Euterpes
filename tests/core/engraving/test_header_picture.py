@@ -37,7 +37,7 @@ def test_a_dedication_s_picture_stands_over_the_title_and_pushes_it_down():
 
 
 LONG = (
-    "\\header { title = \"Chopin, Préludio, Op. 28, Nº 7 - Não faça essa bela peça de forma "
+    '\\header { title = "Chopin, Préludio, Op. 28, Nº 7 - Não faça essa bela peça de forma '
     'mecânica, se envolva a música" subtitle = "procure se expressar de forma sentimental. '
     'Fique atento à correta leitura rítmica." }\n'
     "{ c'4 d' e' f' }"

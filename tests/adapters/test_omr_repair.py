@@ -148,10 +148,10 @@ def _score(first: str, second: str, first_key: bool) -> bytes:
         '<measure number="1"><attributes>'
         f"<divisions>{DIVISIONS}</divisions>"
         + ("<key><fifths>2</fifths></key>" if first_key else "")
-        + '<time><beats>2</beats><beat-type>4</beat-type></time>'
+        + "<time><beats>2</beats><beat-type>4</beat-type></time>"
         f"<clef><sign>G</sign><line>2</line></clef></attributes>{first}</measure>"
         '<measure number="2"><attributes>'
-        '<key><fifths>2</fifths></key></attributes>'
+        "<key><fifths>2</fifths></key></attributes>"
         f"{second}</measure></part></score-partwise>"
     ).encode()
 
@@ -190,7 +190,7 @@ def test_an_opening_grace_chord_keeps_its_place_when_no_key_is_declared():
         '<score-partwise><part-list/><part id="P1">'
         '<measure number="1"><attributes>'
         f"<divisions>{DIVISIONS}</divisions>"
-        '<time><beats>2</beats><beat-type>4</beat-type></time>'
+        "<time><beats>2</beats><beat-type>4</beat-type></time>"
         f"<clef><sign>G</sign><line>2</line></clef></attributes>"
         f"{GRACE_CHORD}{_note('F', 4)}{_note('D', 5)}{_note('D', 5)}"
         "</measure></part></score-partwise>"
