@@ -14,6 +14,7 @@ from PySide6.QtCore import QSizeF
 from PySide6.QtGui import QPageSize
 
 from euterpes.core.page_scale import DEFAULT_SPACE_MM
+from euterpes.i18n import N_
 
 MM_PER_POINT = 25.4 / 72.0
 """A point is a twenty-fifth of an inch: 0.3528 mm."""
@@ -68,7 +69,7 @@ PAPERS: tuple[Paper, ...] = (
 )
 """The usual sheets, from the largest to the smallest named one."""
 
-FIT = Paper("fit", "Fit the window", 0.0, 0.0)
+FIT = Paper("fit", N_("Fit the window"), 0.0, 0.0)
 """No paper of one's own: the partiture's pages follow the window, as before."""
 
 

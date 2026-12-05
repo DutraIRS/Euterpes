@@ -33,7 +33,7 @@
 <tr>
 <td>A scan or picture of printed music</td>
 <td><code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.tif</code>, <code>.tiff</code>, <code>.svg</code></td>
-<td>Read by <a href="https://audiveris.github.io/audiveris/">Audiveris</a>.</td>
+<td>Read by <a href="https://github.com/liebharc/homr">homr</a>.</td>
 </tr>
 <tr>
 <td>A recording</td>
@@ -43,11 +43,11 @@
 </tbody>
 </table></div>
 <p>An exported file can carry the score text for reopening: see <a href="#a-copy-of-the-score-in-every-file">A copy of the score in every file</a>. Separate annotations are not included in that copy.</p>
-<h3 id="scans-and-audiveris-experimental">Scans and Audiveris (experimental)</h3>
-<p>Printed music is read by <strong>Audiveris</strong>, a free program (AGPL) that comes with Euterpes, with the data it reads English words with: there is nothing to install, and nothing is uploaded. (Run from the source code, <code>python tools/fetch_engines.py</code> fetches both; an Audiveris installed on the computer is used otherwise.)</p>
-<p>A window shows how far the reading is. <strong>Continue in the background</strong> moves it to the bottom bar, where you can stop it, and where <strong>Open</strong> waits for you when it is done: your open score is never replaced unasked. Several pages are read side by side. A page takes some seconds; an orchestral score of a few pages about a minute or two.</p>
+<h3 id="scans-and-homr-experimental">Scans and homr (experimental)</h3>
+<p>Printed music is read by <strong>homr</strong>, a free program (AGPL) that comes with Euterpes with the models it reads with: there is nothing to install, and nothing is uploaded. It reads the notes and the marks; it does not read words, so a title, the lyrics and the instrument names are not read from a picture. (Run from the source code, <code>python tools/fetch_engines.py</code> fetches the models.)</p>
+<p>A window shows how far the reading is. <strong>Continue in the background</strong> moves it to the bottom bar, where you can stop it, and where <strong>Open</strong> waits for you when it is done: your open score is never replaced unasked. A page takes some fifteen to thirty seconds.</p>
 <p>From a PDF that holds its words as text, the title, subtitle, composer and catalogue number are read too, and a dashed <em>cresc.</em> or <em>dim.</em> line that was read as tenuto marks is put back. A part named for a guitar is given a treble clef with a small 8, as guitar music sounds an octave below what is written.</p>
-<p>A PDF with a page that Audiveris stops on, or one it cannot use, is read a page at a time: a page that fails is drawn again at another size, and the pages that were read are joined, so one bad page no longer loses the piece. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.</p>
+<p>A PDF is read a page at a time, and the pages that were read are joined: a page homr finds no music on, such as a title page, is left out, and the others are kept. Staccato dots that stand alone are taken for specks and dropped, and a fermata under a note stays a fermata.</p>
 <p>Recognition is never perfect, least of all on full orchestral pages. Each bar is held to its time signature, so a misread value spoils its own bar and no other: what runs over the bar is left out and what is missing is a rest. Read the result against the page, fix what is wrong in the text (see <a href="writing.html">Writing music</a>), and play it to hear errors.</p>
 <h3 id="recordings-experimental">Recordings (experimental)</h3>
 <p>Euterpes listens to the recording, as the tuner listens to the microphone, and writes down the one voice it hears: each note's pitch, where it starts and how long it lasts. The tempo is found from where the notes fall, and the key from the notes; the bars are in 3/4 when the long and loud notes fall every third beat, else in 4/4, counted from the first note (a piece that begins with an upbeat needs its bars moved). A note struck again is told apart from a held one by its attack. It works best on one instrument or one singer at a time; chords and several instruments at once come out as a single line. The work happens in the background, on this computer. MP3, FLAC and Ogg are decoded by miniaudio, which ships with the program (MIT).</p>

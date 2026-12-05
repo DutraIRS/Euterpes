@@ -43,16 +43,16 @@ Jede beliebige SoundFont-2-Datei ist willkommen, unabhängig davon, woher du sie
 
 Öffne die Optionen und wähle „Klang“.
 
-1. Klicke auf **Soundfont hinzufügen** und wähle eine `.sf2`-Datei. Aktiviere vorher „Eine Kopie im eigenen Ordner dieses Programms behalten“, wenn die Datei nach `Soundfonts` im Ordner der lokalen Euterpes-Daten kopiert werden soll; andernfalls bleibt sie am bisherigen Ort und wird von dort gelesen.
+1. Klicke auf **Soundfont hinzufügen** und wähle eine `.sf2`-Datei. Aktiviere vorher „Eine Kopie im eigenen Ordner des Programms behalten“, wenn die Datei nach `Soundfonts` im Ordner der lokalen Euterpes-Daten kopiert werden soll; andernfalls bleibt sie am bisherigen Ort und wird von dort gelesen.
 2. Die Presets der Datei werden aufgelistet (Name, Bank, Programm). Das erste spielt die Musik sofort.
-3. Wähle aus den Listen „Klang der Musik“ und „Klang des Stimmgeräts“. Der Stimmton ist ein einfacher Stimmton, sofern du kein Preset wählst. Ein Preset mit gelooptem Sample hält den Ton beliebig lange; ein Einzelsample (etwa eine Trommel) klingt nur einmal.
+3. Wähle aus den Listen „Klang der Musik“ und „Klang des Stimmtons“. Der Stimmton ist ein einfacher Stimmton, sofern du kein Preset wählst. Ein Preset mit gelooptem Sample hält den Ton beliebig lange; ein Einzelsample (etwa eine Trommel) klingt nur einmal.
 4. Deine Soundfonts erscheinen unter „Deine Soundfonts“, jeweils mit **Verwenden** oder **In Verwendung** (die aktuelle ist fett) und **Löschen**. Löschen entfernt nach Rückfrage eine von Euterpes erstellte Kopie; eine am ursprünglichen Ort belassene Datei wird nur aus der Liste entfernt. Deine Originaldatei wird nie gelöscht. „Integrierter Synthesizer“ in derselben Liste beendet die Verwendung einer Soundfont und behält die Datei.
 
 Änderungen werden sofort wirksam, ohne den Klang neu zu starten. Lässt sich die Datei nicht lesen (beschädigt, keine SoundFont-2-Datei, verschoben oder gelöscht), nennt „Optionen“ den Grund und der integrierte Synthesizer spielt weiter.
 
 ## Unterstützte Funktionen
 
-Presets und Instrumente, Tonart- und Anschlagsbereiche, Grundton und Stimmung, Schleifen, Lautstärkehüllkurve (Verzögerung, Anschlag, Halten, Abklingen, Sustain, Loslassen) und Dämpfung. Filter, Modulatoren, Effekte, Panorama und SoundFont-3-Dateien (komprimiert) werden nicht unterstützt. Samples werden beim ersten Abspielen aus der Datei gelesen, daher benötigt auch eine große Datei nur wenig Speicher.
+Presets und Instrumente, Tasten- und Anschlagsstärkebereiche, Grundton und Stimmung, Schleifen, Lautstärkehüllkurve (Verzögerung, Anschlag, Halten, Abklingen, Sustain, Loslassen) und Dämpfung. Filter, Modulatoren, Effekte, Panorama und SoundFont-3-Dateien (komprimiert) werden nicht unterstützt. Samples werden beim ersten Abspielen aus der Datei gelesen, daher benötigt auch eine große Datei nur wenig Speicher.
 
 ## Exporte
 

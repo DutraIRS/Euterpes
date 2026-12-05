@@ -6,7 +6,7 @@
     <string name="engraving">Вёрстка…</string>
 
     <!-- The navigation rail -->
-    <string name="page_write">Запись</string>
+    <string name="page_write">Ноты</string>
     <string name="page_practice">Практика</string>
     <string name="page_tools">Инструменты</string>
     <string name="page_tuner">Тюнер</string>
@@ -17,14 +17,14 @@
     <string name="more">Ещё</string>
 
     <!-- The ribbon -->
-    <string name="tab_write">Запись</string>
+    <string name="tab_write">Ноты</string>
     <string name="tab_marks">Знаки</string>
     <string name="tab_score">Партитура</string>
     <string name="tab_instruments">Инструменты</string>
     <string name="tab_view">Вид</string>
     <string name="group_instruments">Инструменты</string>
     <string name="add_instrument">Добавить инструмент</string>
-    <string name="change_instrument">Изменить инструмент</string>
+    <string name="change_instrument">Сменить инструмент</string>
     <string name="extract_part">Извлечь партию</string>
     <string name="no_staff">В этой партитуре пока нет нотного стана</string>
     <string name="group_words">Слова</string>
@@ -51,7 +51,7 @@
     <string name="show_scroll">Прокрутка</string>
     <string name="show_follow">Следовать</string>
     <string name="two_pages">Две страницы</string>
-    <string name="pages_across">По горизонтали</string>
+    <string name="pages_across">Альбомная</string>
     <string name="text">Текст</string>
     <string name="page_of">%1$d из %2$d</string>
     <string name="editing_later">Правка появится в Android в одной из следующих версий: пока читайте и слушайте.</string>
@@ -117,7 +117,7 @@
     <string name="add_to_library_intro">В распознанных сканах и MIDI-файлах редко есть название или композитор. Проверьте их, прежде чем добавлять в библиотеку.</string>
     <string name="field_title">Название</string>
     <string name="field_composer">Композитор</string>
-    <string name="field_catalogue">Номер по каталогу</string>
+    <string name="field_catalogue">Каталожный номер</string>
     <string name="field_year">Год</string>
     <string name="field_character">Характер</string>
     <string name="field_source">Источник</string>
@@ -168,7 +168,7 @@
     <string name="bass">Бас-гитара</string>
     <string name="ukulele">Укулеле</string>
     <string name="violin">Скрипка</string>
-    <string name="viola">Виола</string>
+    <string name="viola">Альт</string>
     <string name="cello">Виолончель</string>
     <string name="tuning_for">Строй для</string>
     <string name="goal_note">Сделать целевой нотой</string>
@@ -176,8 +176,8 @@
     <string name="semitone_down">На полтона вниз</string>
     <string name="semitone_up">На полтона вверх</string>
     <string name="octave_up_step">На октаву вверх</string>
-    <string name="a4_lower">Ниже A4</string>
-    <string name="a4_higher">Выше A4</string>
+    <string name="a4_lower">Понизить A4</string>
+    <string name="a4_higher">Повысить A4</string>
     <string name="tuning_evolution">Изменение строя</string>
     <string name="chart_empty">Сыграйте ноту, чтобы запустить график</string>
     <string name="in_tune_band">в строе, ±%1$d ¢</string>
@@ -186,7 +186,7 @@
     <string name="last_session">Прошлое занятие</string>
     <string name="going_flat">занижается на %1$.0f ¢ в минуту</string>
     <string name="going_sharp">завышается на %1$.0f ¢ в минуту</string>
-    <string name="steady">ровно</string>
+    <string name="steady">стабильно</string>
     <string name="tuner_private">Звук анализируется на этом устройстве, пока тюнер слушает, и никогда не сохраняется.</string>
     <string name="stop_listening">Прекратить слушать</string>
     <string name="mic_on">Микрофон включён: нажмите, чтобы выключить</string>
@@ -205,7 +205,7 @@
     <string name="run_recorded">Занятие записано</string>
     <string name="recordings_title">Записи практики</string>
     <string name="no_recordings">Записей пока нет: отметьте «Записывать занятие» на странице практики, затем позанимайтесь.</string>
-    <string name="play">Играть</string>
+    <string name="play">Воспроизвести</string>
     <string name="pause">Пауза</string>
     <string name="preparing_sound">Подготовка звука…</string>
     <string name="mistakes">Ноты, где была ошибка (нажмите, чтобы перейти)</string>
@@ -218,7 +218,7 @@
     <string name="on_the_score">На партитуре</string>
     <string name="show_shadow">Показывать сыгранное — тенью</string>
     <string name="pulse_note">Заставить текущую ноту пульсировать</string>
-    <string name="length_bars">Показывать длительности нот как такты</string>
+    <string name="length_bars">Показывать длительности нот полосами</string>
     <string name="note_you_hit">Нота, в которую вы попали</string>
     <string name="effect_head">Пульсация на головке каждой ноты, в которую вы попали</string>
     <string name="effect_shake">Увеличивает и трясёт всю ноту, в которую вы попали</string>
@@ -284,12 +284,12 @@
     <string name="late">поздно</string>
     <string name="wrong">неверно</string>
     <string name="missed">пропущена</string>
-    <string name="last_right">Верно.</string>
+    <string name="last_right">Верно</string>
     <string name="last_early">Раньше на %1$d ms</string>
     <string name="last_late">Позже на %1$d ms</string>
     <string name="last_wrong">Не та нота</string>
     <string name="last_missed">Пропущена нота</string>
-    <string name="practice_next">Что практиковать дальше</string>
+    <string name="practice_next">Что разучивать дальше</string>
     <string name="no_suggestions">Продолжайте заниматься — здесь появятся советы.</string>
     <string name="loop_these">Повторять эти такты</string>
     <string name="forget_history">Забыть историю</string>
@@ -314,12 +314,12 @@
     <string name="discard">Не сохранять</string>
     <string name="about_title">О программе</string>
     <string name="sound">Звук</string>
-    <string name="picture_delay">Картинка позади звука</string>
+    <string name="picture_delay">Задержать курсор, чтобы он совпадал со звуком</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">Если ноты или щелчки слышны после того, как курсор или маятник их прошли, увеличьте её, пока они не совпадут: запустите метроном и, передвигая ползунок, следите за его маятником на панели ниже.</string>
     <string name="try_metronome">Запустить метроном, чтобы проверить</string>
     <string name="stop_trying">Остановить метроном</string>
-    <string name="donate_why">Записывайте, слушайте и разучивайте музыку. Бесплатно и общественное достояние (Unlicense). Ваша музыка остаётся на устройстве.</string>
+    <string name="donate_why">Пишите, слушайте и разучивайте музыку. Бесплатно, в общественном достоянии (Unlicense). Ваша музыка остаётся на устройстве.</string>
     <string name="donate_kofi">Пожертвовать на Ko-fi</string>
     <string name="something_wrong">Что-то пошло не так: %1$s</string>
 
@@ -343,7 +343,7 @@
     <string name="group_clipboard">Буфер обмена</string>
     <string name="delete">Удалить</string>
     <string name="stop_tool">Стоп</string>
-    <string name="armed_value">%1$s: нажмите на место, чтобы записать, или на ноту, чтобы изменить её длину</string>
+    <string name="armed_value">%1$s: нажмите на место, чтобы записать, или на ноту, чтобы изменить её длительность</string>
     <string name="armed_span">%1$s: нажмите на ноту, где он начинается, затем где заканчивается</string>
     <string name="armed_tool">%1$s: нажимайте на ноты, чтобы применить</string>
     <string name="group_mouse">Мышь</string>
@@ -363,14 +363,14 @@
     <string name="armed_bar_one">Такты, этот стан: нажмите, чтобы выбрать, тащите вбок, чтобы переместить, ⊕ — добавить</string>
     <string name="armed_bar_all">Такты, все станы: нажмите, чтобы выбрать, тащите вбок, чтобы переместить, ⊕ — добавить</string>
     <string name="options_general">Общие</string>
-    <string name="options_appearance">Оформление</string>
+    <string name="options_appearance">Внешний вид</string>
     <string name="keeps_on_device">Euterpes хранит ваши партитуры и настройки на этом устройстве. Микрофон открывается, только когда слушают тюнер или практика.</string>
     <string name="a_practice_run">Занятие</string>
     <string name="practice_mode">Режим практики</string>
     <string name="play_with">Играть с помощью</string>
     <string name="a_slow_loop">Медленный цикл</string>
     <string name="faster_by_each">Ускорение на каждый проход</string>
-    <string name="timing">Точность во времени</string>
+    <string name="timing">Синхронизация</string>
     <string name="input_delay">Задержка ввода при практике</string>
     <string name="input_delay_hint">Увеличьте его, если ноты, сыгранные вовремя, считаются поздними.</string>
     <string name="effects_title">Эффекты и курсор</string>
@@ -400,7 +400,7 @@
     <string name="accent_colour">Акцентный цвет</string>
     <string name="text_colour">Цвет текста</string>
     <string name="selection_colour">Цвет выделения</string>
-    <string name="theme_own_colour">Тема</string>
+    <string name="theme_own_colour">Как в теме</string>
     <string name="change_colour">Изменить</string>
     <string name="use_theme_colour">Как у темы</string>
     <string name="the_score">Партитура</string>

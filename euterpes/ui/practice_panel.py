@@ -417,7 +417,7 @@ class PracticePanel(QWidget):
         """Show the figures of the current or last run."""
         if not summary.expected:
             self._score.setText("–")
-            self._detail.setText(_("Choose your part and press Start."))
+            self._detail.setText(_("Choose your part and press Start practicing."))
             self._counts.setText("")
             return
         self._score.setText(f"{round(summary.accuracy * 100)} %")

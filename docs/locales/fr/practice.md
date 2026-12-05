@@ -6,28 +6,32 @@ Ouvrez **Exercice** (**Ctrl+2**). Euterpes joue le reste de la musique pendant q
 
 ## Organisation
 
-L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affichage) contient **Votre partie**, **La musique**, **Vous jouez avec** et **Sur la partition**. Le panneau gauche, à l'emplacement du texte de la page Écrire, contient **Boucle**, **Commencer l'exercice**, **Bilan** et **À travailler ensuite**. Son onglet le replie, le séparateur règle sa largeur, et ces choix sont mémorisés.
+L'onglet **Exercice** du ruban (visible sur cette seule page, à côté d'Affichage) contient **Partie**, **Tempo**, **Entrée** et **Sur la partition**. Le panneau de gauche, à l'emplacement du texte sur la page Écrire, contient **Boucle**, **Commencer l'exercice**, **Bilan** et **À travailler ensuite**. Son onglet sur le séparateur le replie et le ramène, et faire glisser le séparateur règle sa largeur ; les deux sont mémorisés.
 
 ## Démarrer une séance
 
-1. **Votre partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, une portée par le nom de son instrument (*Flûte*, *Cor en fa*), ou par son numéro et sa clé si elle n'en a pas. Une voix à la fois.
-2. **La musique.** Choisissez son comportement :
+1. **Partie.** Choisissez la portée jouée : *Main droite*, *Main gauche*, une portée par le nom de son instrument (*Flûte*, *Cor en fa*), ou par son numéro et sa clé si elle n'en a pas. Une voix à la fois.
+2. **Tempo.** Choisissez le comportement de la musique :
    - **Attendez-moi** s'arrête à chaque note jusqu'à ce qu'elle soit jouée. Les touches frappées avant que la musique n'atteigne une note ne comptent pas pour celle-ci, qu'elles soient justes ou fausses : la musique attend à chaque note, quel que soit le nombre de touches jouées en avance.
-   - **Garder le tempo** poursuit au tempo de la barre inférieure. Chaque note est jugée *juste*, *en avance*, *en retard*, *incorrecte* ou *manquée*.
-3. **Vous jouez avec.** Choisissez les touches à l'écran et du clavier, un clavier MIDI (*MIDI : nom* ; **Rechercher de nouveau les claviers MIDI** actualise la liste) ou *Microphone (une voix)*.
-4. Appuyez sur **Commencer l'exercice**, ou Lecture (**Ctrl+Espace**). Arrêter (**Ctrl+.**) termine aussi le métronome. **Recommencer** près d'Arrêter (**Ctrl+R**) repart du début de la séance ou de la boucle, avec les marques effacées ; une séance interrompue n'entre pas dans l'historique.
+   - **Garder le tempo** continue au tempo réglé dans la barre du bas. Chaque note est jugée *juste*, *en avance*, *en retard*, *fausse* ou *manquée*.
+3. **Entrée.** Choisissez *Touches à l'écran et du clavier*, un clavier MIDI (listé comme *MIDI : nom* ; **Rechercher de nouveau les claviers MIDI** actualise la liste) ou *Microphone (une voix)*.
+4. Appuyez sur **Commencer l'exercice**, ou sur Lecture dans la barre du bas (**Ctrl+Espace**) : sur la page Exercice, cela démarre une séance. Arrêter (**Ctrl+.**) la termine, et le métronome avec elle. **Recommencer**, à côté d'Arrêter (**Ctrl+R**), reprend la séance depuis le début, ou depuis le début de la boucle, avec les marques effacées ; la séance inachevée n'est pas comptée dans votre historique.
 
-Le curseur se place sur la première note. En Garder le tempo, les notes sont marquées pendant le jeu ; à l'arrêt, le résumé donne le nombre de notes attendues trouvées et leur part jouée à temps.
+**Vous devriez voir** le curseur aller sur votre première note. En Garder le tempo, chaque note est marquée sur la partition pendant que vous jouez, et quand vous arrêtez, un résumé indique combien de notes attendues vous avez trouvées et quelle part était à temps.
 
-Le groupe **Vous jouez avec** permet aussi de **Faire entendre ma partie**, de **Jouer les notes saisies** (activé par défaut) et d'**Accepter la bonne note dans toute octave**, utile au microphone ou pour une voix distante d'une octave.
+Aussi dans le groupe **Entrée** :
+
+- **Faire entendre aussi ma partie** joue votre partie avec le reste.
+- **Jouer les notes que je joue** fait sonner les notes que vous jouez (activé par défaut).
+- **Toutes les octaves sont acceptées** accepte la bonne note dans n'importe quelle octave. Utile avec le microphone, ou pour une voix à une octave de distance.
 
 ### Touches à l'écran
 
-Avec *Touches à l'écran et du clavier*, un piano apparaît. **A W S E D F T G Y H U J** jouent une octave depuis Do, **K O L P ; '** la prolongent, et **Z** / **X** changent d'octave. Voir [Raccourcis clavier](keyboard-shortcuts.md#le-clavier-à-lécran).
+Avec *Touches à l'écran et du clavier*, un piano apparaît. Cliquez dessus, ou jouez avec les touches de l'ordinateur : **A W S E D F T G Y H U J** forment une octave depuis Do, **K O L P ; '** la prolongent, **Z** et **X** descendent et montent d'une octave. Voir [Raccourcis clavier](keyboard-shortcuts.md#le-clavier-à-lécran).
 
 ### Microphone
 
-Le microphone suit une voix à la fois, ne s'ouvre que pendant l'exercice ou l'accordeur, et ne conserve rien. Son bouton de la barre inférieure le coupe pour tout le programme. Voir [Confidentialité](privacy.md).
+Le microphone suit une voix à la fois. Il ne s'ouvre que pendant que l'exercice (ou l'accordeur) écoute, et ce qu'il entend n'est jamais conservé. Le bouton du microphone dans la barre du bas le coupe pour tout le programme. Voir [Confidentialité](privacy.md).
 
 ## Délai d'entrée
 
@@ -37,48 +41,54 @@ Chaque note arrive au programme avec quelques millisecondes de retard, variable 
 2. Tapez une note ou une touche en rythme avec les clics.
 3. La distance médiane entre clic et frappe devient le délai d'entrée.
 
-Le message doit indiquer « Délai d'entrée : n ms. Il est réglé pour l'exercice. » Ce délai se règle aussi dans *Options ▸ Délai d'entrée pendant l'exercice* (0 à 400 ms). Augmentez-le si les notes jouées à temps sont comptées en retard.
+**Vous devriez voir** « Délai d'entrée : n ms. Il est réglé pour l'exercice. » Vous pouvez aussi le régler à la main dans *Options ▸ Délai d'entrée pendant l'exercice* (0 à 400 ms). Augmentez-le si les notes jouées à temps sont comptées en retard.
 
 ## Boucle
 
-Sélectionnez les notes difficiles, puis appuyez sur **Boucle** dans la barre inférieure : leurs mesures se répètent. Autres méthodes : maintenir **Alt** et cliquer ou faire glisser sur la partition, ou saisir *Depuis la mesure* et *à* dans le panneau, puis choisir **Boucle** ou **Répéter des mesures**. Sans sélection préalable, ce sont les mesures ainsi choisies (1 à 4 par défaut) qui sont répétées.
+Répétez les mesures que vous trouvez difficiles.
 
-Les mesures répétées sont ombrées et la lecture revient à leur début à la fin, même lors d'une lecture simple. Cochez **Commencer plus lentement, puis accélérer** pour partir d'un pourcentage du tempo écrit et gagner une valeur *à chaque passage*, jusqu'à 100 %. Le réglage Tempo reprend ses droits hors boucle.
+**Le plus rapide :** sélectionnez les notes (cliquez sur l'une, Maj+clic sur une autre), puis appuyez sur le bouton **Boucle** dans la barre du bas. Les mesures où se trouvent ces notes se répètent.
 
-En **Attendez-moi**, la musique attend les notes à chaque passage. En **Garder le tempo**, chaque passage est évalué séparément et seules les notes de la boucle comptent.
+**Autres façons :** maintenez **Alt** et cliquez ou faites glisser sur les mesures de la partition, ou réglez *Depuis la mesure* et *à* dans le panneau de gauche ; puis appuyez sur **Boucle**, ou cochez **Répéter des mesures**. Sans note sélectionnée, Boucle répète les mesures choisies de cette façon (mesures 1 à 4 si aucune ne l'a jamais été).
 
-## Affichage pendant le jeu
+Les mesures répétées sont ombrées sur la partition, et la lecture revient à leur début chaque fois qu'elle atteint leur fin, en lecture simple aussi.
 
-Sous **Sur la partition** :
+Cochez **Commencer plus lentement, puis accélérer** pour *Commencer à* un pourcentage du tempo écrit et aller *Plus vite de* un pas *à chaque fois*, jusqu'à 100 %. Le réglage Tempo s'applique de nouveau quand la boucle est désactivée.
 
-- **Afficher ce que j'ai joué, en ombre** entoure les notes jouées en bleu, à leur hauteur et moment, avec une barre correspondant à la durée tenue. Une note juste est autour de la tête écrite ; une note avancée, tardive ou fausse est séparée. Rien n'apparaît pendant le décompte.
-- **Faire pulser la note actuelle** agrandit et réduit une fois la note du curseur. En Attendez-moi, l'accord attendu respire jusqu'à son exécution.
-- **Afficher la durée des notes sous forme de barres** dessine après chaque note une barre à sa durée, comme un piano roll, colorée selon le résultat.
+En **Attendez-moi**, la musique attend aux notes de la boucle à chaque passage. En **Garder le tempo**, chaque passage est jugé à part, et les marques montrent le passage en cours. Seules les notes à l'intérieur de la boucle comptent dans le résultat.
+
+## Ce que la partition montre pendant que vous jouez
+
+Sous **Sur la partition**, trois interrupteurs, chacun indépendant et mémorisé :
+
+- **Afficher ce que j'ai joué, en ombre** entoure de bleu chaque note que vous jouez, à la hauteur et au moment où vous l'avez jouée, avec sous elle une fine barre bleue aussi longue que vous avez tenu la touche. Une note jouée juste est entourée autour de la tête écrite, pour que vous la voyiez aussi ; les notes en avance, en retard et fausses se détachent à part. Les touches enfoncées pendant un décompte ne laissent pas d'ombre.
+- **Faire pulser la note actuelle** fait gonfler puis rétrécir une fois la note au curseur. En Attendez-moi, l'accord que la musique attend respire jusqu'à ce que vous le jouiez.
+- **Afficher la durée des notes sous forme de barres** dessine après chaque note une barre aussi longue que la note dure, comme un piano roll, colorée selon la façon dont vous l'avez jouée.
 
 ## Comme un jeu de rythme
 
-Choisissez **Suivre** dans Affichage (ou *Affichage ▸ Suivre le curseur sur une ligne*) : la pièce devient une ligne sans fin, avec clé, tonalité et mesure fixes à gauche, tandis que les mesures défilent vers le curseur immobile. Avec le curseur **Point rebondissant** (*Options ▸ Exercice ▸ Style du curseur*), une balle atterrit sur chaque note à son moment. Le style s'applique pendant lecture et exercice.
+Pour l'impression d'un jeu de rythme, choisissez **Suivre** dans l'onglet Affichage du ruban (ou *Affichage ▸ Suivre le curseur sur une ligne*) : la pièce devient une ligne sans fin au milieu de la vue, la clé, la tonalité et le chiffrage de mesure restent fixes à gauche, et les mesures glissent vers un curseur qui reste immobile. Avec le curseur **Point rebondissant** (*Options ▸ Exercice ▸ Style du curseur*), une balle atterrit sur chaque note au moment voulu. Le style du curseur (une barre, un point, le point rebondissant ou un émoji) s'applique dès qu'il est choisi, aussi bien quand la partition joue que quand vous vous exercez.
 
-*Options ▸ Exercice* règle aussi les **effets** : pulsation de la note, halo, aura, étincelles, étoiles, cœurs ou feux d'artifice, seuls ou combinés. Halo et aura indiquent le résultat : vert si juste et à temps, orange si juste mais tôt ou tard. Les autres effets prennent les couleurs choisies. Une note incorrecte ou manquée ne produit aucun effet.
+*Options ▸ Exercice* choisit aussi les **effets**. **Faire battre la tête de note** fait gonfler la note au curseur, comme l'interrupteur de pulsation ci-dessus. Les autres jaillissent de chaque note réussie : un anneau de halo en expansion, un halo lumineux, des étincelles volantes, des étoiles scintillantes, des cœurs flottants ou un **feu d'artifice** (des étincelles qui montent, décrivent un arc et retombent), seuls ou ensemble. Le halo et la lueur disent comment la note s'est passée : vert quand elle était juste et à temps, orange quand elle était juste mais en avance ou en retard. Les étincelles, étoiles, cœurs et feux d'artifice brillent de toutes les couleurs. Une note fausse ou manquée ne jaillit pas, et sa couleur sur la partition dit ce qui s'est passé.
 
-## Enregistrer et revoir une séance
+## Enregistrer une séance et la revoir
 
-Cochez **Enregistrer cette séance** avant *Commencer l'exercice*. À la fin, elle est conservée si quelque chose a été joué ; recommencer supprime la prise interrompue. Un enregistrement s'arrête après 30 minutes.
+Cochez **Enregistrer cette séance** au-dessus de *Commencer l'exercice*, puis exercez-vous comme d'habitude. Quand la séance se termine, elle est sauvegardée, si vous avez joué quelque chose. Recommencer une séance jette l'enregistrement inachevé. Un enregistrement cesse de grandir après 30 minutes.
 
-**Enregistrements…** ouvre les séances :
+**Enregistrements…** ouvre les séances sauvegardées :
 
-- choisissez-en une à gauche ; **Renommer…** lui donne un nom et **Supprimer** la retire de l'ordinateur ;
-- **Lecture** rejoue le déroulement : curseur, résultats, ombres et effets ; le curseur temporel permet de se déplacer ;
-- la liste sous la partition contient notes avancées, tardives, fausses ou manquées, avec temps et mesure ; un clic s'y rend une seconde auparavant ;
-- les autres portées et le métronome sont entendus ; avec le microphone, votre enregistrement est rejoué, avec un clavier, les notes sont synthétisées ;
-- **Exporter l'audio…** écrit le mélange en WAV ou MP3 ; **Exporter la vidéo…** écrit un MP4. La vidéo exige [ffmpeg](https://ffmpeg.org/) dans le PATH ; Euterpes ne le télécharge pas.
+- Choisissez-en une à gauche. **Renommer…** lui donne un nom ; **Supprimer** la retire de l'ordinateur.
+- **Lecture** déroule la partition comme elle s'est déroulée : le curseur, la couleur de chaque note telle qu'elle a été jugée, les notes jouées en ombre, et les effets choisis. Faites glisser le curseur de position vers n'importe quel moment.
+- La liste sous la partition contient chaque note en avance, en retard, fausse ou manquée, avec son temps et sa mesure. Cliquez sur l'une d'elles pour aller une seconde avant.
+- Vous entendez les autres portées et le métronome comme ils ont sonné. Avec le microphone, vous entendez votre propre enregistrement ; avec un clavier, les notes que vous avez jouées, dans le son du programme.
+- **Exporter l'audio…** écrit ce mélange en WAV ou MP3. **Exporter la vidéo…** écrit un MP4 de la partition qui défile, avec le son. Il faut que [ffmpeg](https://ffmpeg.org/) soit installé et dans votre PATH ; Euterpes ne le télécharge jamais, et le bouton reste grisé sans lui.
 
-Chaque enregistrement est un dossier dans `Documents\Euterpes\Recordings\<piece>`, contenant `take.json` (texte, notes et marques) et, au microphone, `microphone.wav`.
+Chaque enregistrement est un dossier dans `Documents\Euterpes\Recordings\<piece>`, contenant `take.json` (le texte de la partition tel qu'il était, les notes, les marques) et, avec le microphone, `microphone.wav`.
 
 ## À travailler ensuite
 
-Chaque séance terminée alimente un petit historique des erreurs. Le panneau propose jusqu'à trois pistes : une main et des mesures problématiques, avec **Répéter ces mesures** ; une partie beaucoup plus souvent fautive que les autres (travaillez-la d'abord seule) ; une tendance à jouer en avance ou en retard (travaillez avec le métronome) ; ou une catégorie récurrente : grands intervalles, altérations, rythmes pointés ou syncopés, passages rapides, lignes supplémentaires, accords ou armures.
+Chaque séance terminée enrichit un petit historique des endroits où des notes ont été ratées. Le panneau en tire jusqu'à trois suggestions : une main et des mesures qui continuent de poser problème (avec un bouton **Répéter ces mesures**), une partie qui pose problème bien plus souvent que les autres (travaillez-la d'abord seule), une habitude de jouer en avance ou en retard (travaillez avec le métronome), ou un type de note qui pose plus de problèmes que les autres : sauts d'une sixte ou plus, notes avec altérations, rythmes pointés ou syncopés, passages rapides, notes sur lignes supplémentaires, accords, ou une armure.
 
-Les notes en avance ou en retard ne comptent pas comme erreurs : seules les notes incorrectes et manquées le font. Elles sont comptées séparément afin de déterminer si vous avez tendance à précipiter ou à ralentir (au moins 5 notes en avance ou en retard, soit un quart des notes jouées). Une fausse note isolée ne constitue pas une tendance : une catégorie nécessite au moins 8 essais et 3 erreurs, et une mesure doit avoir posé problème pendant deux séances. Sinon apparaît « Continuez à vous exercer… ».
+Les notes en avance ou en retard ne comptent pas comme erreurs : seules les notes fausses et manquées le font. Elles sont comptées séparément afin de déterminer si vous avez tendance à précipiter ou à ralentir (au moins 5 notes en avance ou en retard, soit un quart des notes jouées). Une fausse note isolée ne constitue pas une tendance : une catégorie nécessite au moins 8 essais et 3 erreurs, et une mesure doit avoir posé problème pendant deux séances. Tant qu'il n'y en a pas assez, le panneau affiche « Continuez à vous exercer et des suggestions apparaîtront ici. »
 
-Seuls des compteurs sont conservés, jamais les notes jouées ni le nom de la pièce (identifiée par une empreinte de ses notes). Les anciens compteurs s'effacent ; 200 pièces au plus sont mémorisées. Ils résident dans `practice-progress.json` des données locales ; **Oublier mon historique** supprime ce fichier.
+Seuls des compteurs sont conservés : jamais les notes que vous avez jouées ni le nom de la pièce (une pièce est distinguée par une empreinte de ses notes). Les anciens compteurs s'estompent, et 200 pièces au plus sont mémorisées. Les compteurs sont dans `practice-progress.json`, dans le dossier de données local. **Oublier mon historique** supprime le fichier.

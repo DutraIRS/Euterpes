@@ -149,7 +149,7 @@ WORDS: dict[str, tuple[str, str]] = {
     ),
     "fork": (
         N_("Open the Tuner and play its tone, or let it listen to you."),
-        N_("The Tuner is in the rail on the left (Ctrl+3). Play tone sounds the note you pick."),
+        N_("The Tuner is in the rail on the left (Ctrl+3). Long tone sounds the note you pick."),
     ),
     "glass": (
         N_("Zoom the score in or out (Ctrl+plus / Ctrl+minus)."),

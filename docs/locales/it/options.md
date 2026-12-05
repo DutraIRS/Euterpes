@@ -1,47 +1,56 @@
 # Opzioni
 
-**Opzioni** (l'ingranaggio in fondo alla barra, *Aiuto ▸ Opzioni…* o **Ctrl+,**) raccoglie le preferenze. Ogni modifica è immediata e viene conservata; **Chiudi** chiude soltanto la finestra. Le stesse impostazioni presenti altrove, come quelle di esercizio, restano sincronizzate.
+**Opzioni** (l'ingranaggio in fondo alla barra laterale, *Aiuto ▸ Opzioni…* o **Ctrl+,**) contiene tutte le preferenze di Euterpes. Come nelle finestre delle impostazioni di Windows, una modifica aspetta finché non premi **Applica** (grigio finché non è cambiato qualcosa) o **OK**, che applica e chiude; **Annulla**, Esc o il pulsante di chiusura della finestra dimenticano ciò che non è stato applicato. Così, cambiare un numero passo per passo, come la dimensione della partitura stampata, reimpagina una partitura grande una volta sola. I pulsanti che agiscono subito sui file, come aggiungere, scaricare o eliminare un soundfont o scegliere la cartella della libreria, hanno comunque effetto immediato. Le scelte che trovi anche altrove, come gli interruttori della pratica nel pannello di esercitazione o la modalità pagina nella scheda Vista, sono la stessa impostazione: cambiala in un posto e l'altro segue.
 
-## Generali
+## Generale
 
-- **Tema**: segui Windows, chiaro, scuro, seppia, notte, nero o contrasto elevato. **Nero** spegne i pixel neri sugli OLED.
-- **Colori** di accento, testo, collegamenti e selezione. I collegamenti e la selezione usano l'accento finché non scegli altro; **Usa il colore del tema** ripristina il predefinito.
-- **Lingua** dell'interfaccia, applicata al riavvio.
-- **Nomi delle note**: lettere (`C D E F G A B`) o solmisazione (`Do Re Mi Fa Sol La Si`).
-- **Biblioteca**: posizione dei brani; **Cambia…** la trasferisce ([La biblioteca](library.md)).
-- **Dimensione del testo** e a capo automatico al bordo della finestra.
-- **Controlla aggiornamenti all'avvio**, l'unico uso autonomo della rete ([Privacy](privacy.md)).
-- **Conserva una copia della partitura nei file esportati**, attiva inizialmente, per ritrovare tutto anche dopo l'importazione.
-- **Indica ciò che un formato non può conservare prima dell'esportazione**.
+- **Tema** del programma: segui Windows, chiaro, scuro, seppia, mezzanotte, nero o contrasto elevato. **Nero** è il tema scuro su nero vero: su uno schermo OLED i pixel neri sono spenti, il che risparmia energia e appare più profondo in una stanza buia.
+- **Colore d'accento**, **Colore del testo**, **Colore dei collegamenti** e **Colore di selezione**: i tuoi colori sopra qualunque tema sia scelto. Il colore dei collegamenti è per i collegamenti, come quelli sulle schede del tutorial; il colore di selezione è per il testo selezionato e per le note selezionate sulla partitura. Se non li scegli, i collegamenti e la selezione prendono il colore d'accento. Clicca il campione per scegliere un colore; il programma lo adotta con Applica e lo conserva, anche quando cambi tema. **Usa il colore del tema** rimette quello del tema. Il testo sul colore d'accento, e sulla selezione, diventa nero o bianco, quale si legge meglio.
+- **Lingua** dell'interfaccia. Si applica dal prossimo avvio.
+- **Nomi delle note**: **Lettere** (C D E F G A B) o **Solfeggio** (Do Re Mi Fa Sol La Si, con Do sempre uguale a C). Cambia i nomi che il programma mostra, come la nota che trascini, le tonalità nella finestra Trasporta, l'accordatore e gli elenchi delle note fuori estensione. Il testo della partitura conserva i nomi delle note di LilyPond.
+- **Libreria**: dove sono conservati i tuoi pezzi. **Cambia…** la sposta in un'altra cartella (vedi [La libreria](library.md)).
+- **Dimensione testo dell'editor**, e se le righe lunghe **vanno a capo al bordo della finestra**.
+- **Controlla gli aggiornamenti all'avvio**: l'unica volta in cui Euterpes usa la rete (vedi [Privacy](privacy.md)).
+- **Conserva una copia della partitura dentro i file esportati**, attivo all'inizio: un file PDF, immagine, MIDI, MusicXML o audio si riapre poi qui senza perdere nulla ([Importare ed esportare](import-export.md#una-copia-della-partitura-in-ogni-file)). Anche chiunque riceva il file da te riceve la copia.
+- **Di' cosa un formato non può contenere, prima di esportarvi**, attivo all'inizio ([Cosa contiene ogni formato](import-export.md#cosa-contiene-ogni-formato)).
 
 ## Vista della partitura
 
-- Tema indipendente della carta e dell'inchiostro.
-- Formato carta, orientamento, dimensioni personalizzate e margini; spazio fra righe, righi musicali, titolo/sottotitolo e compositore.
-- **Dimensione della partitura stampata**: cambia la dimensione reale della musica sulla carta e nel PDF, indipendentemente dallo zoom dello schermo. 100% è la dimensione automatica; una percentuale maggiore può richiedere più pagine. Un sistema troppo alto per il foglio scelto viene ridotto per entrare.
-- **Numeri di pagina, intestazione e piè di pagina**: posizione del numero (in alto a destra, in alto o in basso al centro, in basso a destra, o nessuno), numero della prima pagina e se questa ne ha uno, un'**intestazione** per le pagine dopo la prima e un **piè di pagina** per tutte. Al loro interno `{title}`, `{composer}` e `{page}` stanno per titolo, compositore e numero della pagina.
-- **Abbrevia i nomi degli strumenti dopo la prima pagina**, disattivato all'inizio: usa lo `shortInstrumentName` tra virgolette del blocco `\with` di un rigo o un `\set Staff.shortInstrumentName` iniziale nelle pagine successive, nella vista a pagine e nel PDF. Tutti i sistemi della prima pagina mantengono l'`instrumentName` completo, come un rigo senza nome breve.
-- Vista a scorrimento, una pagina alla volta o una riga seguita dal cursore.
-- **Spazia le note secondo il tempo**.
-- **Colora le note per leggerle**: alterazioni oppure nomi delle note, con colori configurabili.
+- **Tema della partitura**: i colori della carta e dell'inchiostro della partitura, separati dal tema del programma.
+- **Carta**, in orizzontale o no, oppure una dimensione **personalizzata**; i **margini pagina**; lo **spazio tra le righe di musica**, **tra i righi**, **tra titolo e sottotitolo** e **sopra il compositore**. La vista a pagine e un'esportazione PDF li seguono.
+- **Dimensione della partitura stampata** cambia la dimensione fisica della musica sulla carta e nel PDF, indipendentemente dall'ingrandimento sullo schermo. 100% usa la dimensione automatica; una percentuale più grande può richiedere più pagine. Un sistema troppo alto per il foglio scelto viene ridotto per entrarci.
+- **Numeri di pagina, intestazione e piè di pagina**: dove sta il numero di pagina (in alto a destra, in alto o in basso al centro, in basso a destra, o da nessuna parte), il numero della prima pagina e se quella pagina ne ha uno, un'**intestazione** per le pagine dopo la prima e un **piè di pagina** per ogni pagina. Nell'intestazione e nel piè di pagina, `{title}`, `{composer}` e `{page}` stanno per il titolo, il compositore della partitura e il numero della pagina.
+- **Abbrevia i nomi degli strumenti dopo la prima pagina**, disattivato all'inizio: nelle pagine fisiche successive, nella vista a pagine e nel PDF, usa lo `shortInstrumentName` tra virgolette del blocco `\with` di un rigo o un `\set Staff.shortInstrumentName` iniziale. Ogni sistema della prima pagina mantiene l'`instrumentName` completo; un rigo senza nome breve mantiene il nome completo.
+- **Mostra la partitura come** un unico lungo scorrimento, pagine una alla volta, oppure una riga con la musica che scorre oltre il cursore.
+- **Distribuisci le note nel tempo**, così il cursore procede a velocità costante.
+- **Colora le note per leggerle**: *Colora diesis e bemolli* dipinge ogni nota alterata (la testa, il segno, il gambo, la coda, i punti e il suo tratto di travatura) nel colore dei diesis o dei bemolli; *Colora ogni nota per nome* dipinge ogni do, re e così via in un colore proprio. Una nota in un accordo tiene il suo colore sulla propria testa, a meno che tutte le note dell'accordo non lo condividano. Ogni colore si può cambiare con un campione.
 
-## Esercizio
+## Pratica
 
-- Modalità **Aspettami** o **Mantieni il tempo**.
-- Ingresso da tastiera a schermo/computer, microfono o tastiera MIDI.
-- Suono della propria parte, suono delle note eseguite e accettazione in qualsiasi ottava.
-- Ombre delle note, pulsazione della nota corrente e durate a barre.
-- Cicli più lenti che accelerano, ritardo d'ingresso e pendolo.
-- Stile e dimensione del cursore; effetti e colori per note corrette o errate.
+- **Modalità pratica**: *Aspettami* (la partitura aspetta ogni nota giusta) o *Mantieni il tempo*.
+- **Suona con**: i tasti a schermo e del computer, il microfono, o una tastiera MIDI scelta nel pannello di esercitazione.
+- **Senti suonare anche la mia parte**, **fai suonare le note che suono**, **accetta una nota giusta in qualsiasi ottava**.
+- Cosa mostra la partitura mentre suoni: le note che hai suonato come **ombre**, la nota al cursore che **pulsa**, **quanto a lungo è stata tenuta ogni nota**.
+- **Un ciclo inizia più lentamente, poi accelera**: dove inizia un ciclo lento e di quanto accelera ogni passaggio. Le battute del ciclo appartengono al pezzo e si scelgono nel pannello di esercitazione.
+- **Tempistica**: il **ritardo dell'input** e il **pendolo** che oscilla con i clic.
+- **La nota che hai colpito**: la sua testa **pulsa**; oppure **tutta la nota cresce e trema**, poi torna normale.
+- **Schizzi da ogni nota che colpisci**: un alone in espansione, un'aura luminosa, scintille volanti, stelle scintillanti, cuori galleggianti. I **fuochi d'artificio** hanno un gruppo tutto loro.
+- **Colori degli effetti**: l'alone e il bagliore prendono sempre il colore di com'è andata la nota; scintille, stelle, cuori e fuochi d'artificio prendono la **palette** che scegli: arcobaleno (ogni colore, che cambia da nota a nota), caldo, freddo, pastello, oro, oppure **i miei tre colori**, che scegli con dei campioni.
+- **Il cursore**: il suo stile (una barra, un punto, un punto rimbalzante, un'emoji o un'emoji rimbalzante), la sua emoji e la sua dimensione.
 
-## Audio
+## Suono
 
-- Disattivazione dell'audio e chiusura del microfono per tutto il programma.
-- **Conteggio iniziale**, in misure.
-- Altezza di **La4**, da 400 a 480 Hz.
-- **Ritardo dell'immagine rispetto all'audio**, automatico o fino a 500 ms, per sincronizzare cursore e pendoli senza cambiare audio o valutazione.
-- [Soundfont](soundfonts.md) per musica e accordatore e percorso di LilyPond.
+- **Silenzia l'intero programma**, e **tieni il microfono chiuso**, qualunque cosa lo richieda. I due pulsanti a destra della barra in basso fanno lo stesso.
+- **Conteggio prima della riproduzione**, in battute: 0 fa partire subito la musica.
+- **Frequenza dell'A4 per l'accordatore**, da 400 a 480 Hz.
+- **Ritarda il cursore perché coincida col suono**: quanto il cursore, i pendoli e le altre viste del
+  battito aspettano che il suono si senta. Una scheda audio suona il suono un po' dopo averlo
+  ricevuto, quindi senza questa impostazione il cursore passa una nota, o il pendolo raggiunge il suo lato, poco prima
+  che tu la senta. **Automatico** aspetta quanto la scheda audio dice di impiegare; se il suono sembra ancora
+  in ritardo, alzalo (fino a 500 ms) mentre la musica o il metronomo suonano, finché si incontrano.
+  Non cambia nulla in quando suonano le note né in come viene giudicato il tuo modo di suonare nella pratica.
+- **Soundfont** per la musica e per il tono dell'accordatore (vedi [I tuoi soundfont](soundfonts.md)), e dove si trova LilyPond (vedi [Incisione con LilyPond](lilypond.md)).
 
-## Impostazioni mantenute nel punto d'uso
+## Conservate dove le usi
 
-Sono inoltre ricordati dimensioni e posizione della finestra, file recenti, zoom, pannello del testo e larghezza, barra degli strumenti raccolta, misure del ciclo, tempo e pulsazioni del metronomo, impostazioni dell'accordatore e avanzamento dell'avventura.
+Alcune scelte vengono ricordate dalla pagina che le usa e non sono ripetute nelle Opzioni: la dimensione e la posizione della finestra, i file recenti, l'ingrandimento, il testo accanto alla partitura e la sua larghezza, il nastro ripiegato, le battute di un ciclo, il tempo e i battiti della pagina Metronomo, lo strumento, la nota e il confronto della pagina Accordatore, e i progressi dell'avventura.

@@ -1,8 +1,8 @@
 # Ins Notenbild aufnehmen
 
-Spiele ein Stück, und Euterpes schreibt es auf. Öffne **Datei ▸ Von Tastatur oder Mikrofon aufnehmen…** oder klicke in der Werkzeugleiste auf **Aufnehmen**.
+Spiele ein Stück, und Euterpes schreibt es auf. Öffne **Datei ▸ Über Tastatur oder Mikrofon aufnehmen…** oder klicke in der Werkzeugleiste auf **Aufnehmen**.
 
-1. **Spielen mit**: den Bildschirm- und Computertasten (A S D F… für die weißen Tasten, Z und X zum Wechseln der Oktave), einem MIDI-Keyboard (klicke auf *Nach Keyboards suchen*, falls deines nicht aufgeführt ist) oder dem Mikrofon, das jeweils eine Note gleichzeitig hört.
+1. **Spielen mit**: den Bildschirm- und Computertasten (A S D F… für die weißen Tasten, Z und X zum Wechseln der Oktave), einem MIDI-Keyboard (klicke auf *Nach Keyboards suchen*, falls deines nicht aufgeführt ist) oder dem Mikrofon, das jeweils eine Note hört.
 2. Wähle **Tempo**, **Taktart**, ob das **Metronom** klickt und wie viele Takte **Vorzähler** vorher gespielt werden, sowie den Notenwert, auf den der **Rhythmus gerundet** werden soll.
 3. Klicke auf **Start**, spiele nach dem Vorzähler und klicke auf **Stoppen und Partitur erstellen**.
 
@@ -16,4 +16,4 @@ Das Mikrofon wird während des Spielens analysiert und niemals aufgezeichnet. Di
 
 ## Noch nicht verfügbar
 
-Triolen werden nicht angeboten: Sie würden auf die nächste Zweiunddreißigstelnote gerundet.
+Triolen werden nicht angeboten: Sie würden auf die nächste Sechzehntelnote gerundet.

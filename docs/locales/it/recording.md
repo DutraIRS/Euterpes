@@ -1,17 +1,31 @@
-# Registrazione in notazione
+# Registrare in notazione
 
-Suona un brano ed Euterpes lo trascrive. Apri **File ▸ Registra da tastiera o microfono…** oppure premi **Registra**.
+Suona un brano ed Euterpes lo trascrive. Apri **File ▸ Registra da tastiera o
+microfono…** oppure premi **Registra** nella barra degli strumenti.
 
-1. Scegli tastiera a schermo e del computer, tastiera MIDI oppure microfono (una nota alla volta).
-2. Imposta **tempo**, **metro**, eventuali clic del **metronomo**, numero di misure di **preparazione** e valore su cui **arrotondare il ritmo**.
-3. Premi **Inizia**, suona dopo il conteggio, quindi **Ferma e crea la partitura**.
+1. **Suona con**: i tasti a schermo e del computer (A S D F… per i tasti bianchi, Z e X per
+   spostare l'ottava), una tastiera MIDI (premi *Cerca tastiere* se la tua non è elencata), oppure
+   il microfono, che sente una nota alla volta.
+2. Scegli il **tempo**, l'**indicazione di tempo**, se il **metronomo** batte e quante
+   battute di **conteggio** vengono prima, e il valore di nota a cui **arrotondare il ritmo**.
+3. Premi **Avvia**, suona dopo il conteggio, e premi **Ferma e crea la partitura**.
 
-Il risultato è una nuova partitura non ancora salvata, notata come un'importazione MIDI. Le posizioni sono arrotondate alla griglia; note simultanee diventano accordi, l'esecuzione a due mani usa due righi, le note lunghe vengono legate oltre la stanghetta e i vuoti diventano pause. L'armatura è dedotta dalle note. Puoi correggere il testo LilyPond oppure registrare di nuovo.
+Il risultato si apre come nuova partitura non ancora salvata: salvala per conservarla. Viene trascritta
+come un file MIDI quando lo importi. Le posizioni sono arrotondate alla griglia che hai scelto, le note
+che iniziano insieme diventano accordi, un brano suonato a due mani va su due righi, le note lunghe
+sono legate attraverso le linee di battuta, una nota lasciata un po' in anticipo (meno di una croma prima
+della successiva, dopo tre quarti della sua durata) dura fino alla successiva, i vuoti più lunghi diventano pause, e l'armatura di chiave viene dedotta dalle
+note. La partitura è semplice testo LilyPond, quindi puoi sistemare qualsiasi cosa a mano, o registrare di nuovo.
 
-Senza metronomo non c'è conteggio iniziale: la prima nota apre la prima misura e il ritmo viene comunque confrontato con il tempo scelto.
+Senza il metronomo non c'è conteggio: la tua prima nota fa iniziare la prima battuta, e il
+tempo che hai scelto resta quello su cui viene misurato il ritmo.
 
 ## Privacy e limiti
 
-Il microfono è analizzato durante l'esecuzione e non registrato. Le note restano in memoria finché salvi. La presa termina automaticamente dopo venti minuti.
+Il microfono viene analizzato mentre suoni e non viene mai registrato. Le note che suoni restano in
+memoria solo finché non salvi la partitura. Una ripresa si ferma da sola dopo venti minuti, e la
+partitura lo dice.
 
-Le terzine non sono disponibili: verrebbero arrotondate alla semibiscroma più vicina.
+## Non ancora
+
+Le terzine non sono proposte: verrebbero arrotondate alla semicroma più vicina.

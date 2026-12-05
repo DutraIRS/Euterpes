@@ -1,8 +1,8 @@
 # Documentation d'Euterpes
 
-Euterpes est un programme gratuit pour Windows pour écrire, écouter et travailler la musique. Une partition est un simple fichier texte LilyPond. Vous pouvez modifier ce texte, ou cliquer et faire glisser sur la portée ; les deux changent le même texte.
+Euterpes est un programme gratuit pour Windows et Linux pour écrire, écouter et travailler la musique. Une partition est un simple fichier texte LilyPond. Vous pouvez modifier ce texte, ou cliquer et faire glisser sur la portée ; les deux changent le même texte.
 
-Euterpes est en bêta. Il fonctionne, mais reste rugueux : gardez une copie des partitions qui comptent pour vous.
+Euterpes 1.0 est la version stable. Gardez une copie des partitions qui comptent pour vous.
 
 ![La page Écrire : le texte de la partition à côté de la portée](../../../website/assets/screenshots/write-light.png)
 
@@ -15,14 +15,14 @@ Euterpes est en bêta. Il fonctionne, mais reste rugueux : gardez une copie des 
 ## Utiliser Euterpes
 
 - [Écrire de la musique](writing.md) : le texte et l'édition sur la portée.
-- [Texte de la partition](score-text.md) : les parties de LilyPond comprises par Euterpes.
+- [Texte de partition](score-text.md) : les parties de LilyPond comprises par Euterpes.
 - [Lecture et métronome](playback.md) : écouter la partition, régler le tempo et le décompte, utiliser une soundfont.
 - [Vos propres soundfonts](soundfonts.md) : ajouter un fichier SF2 pour la musique et la note de l'accordeur.
 - [Gravure avec LilyPond](lilypond.md) : PDF et aperçu imprimables facultatifs, si LilyPond est installé.
 - [S'exercer](practice.md) : jouer votre partie, obtenir une évaluation, boucler des mesures difficiles et choisir quoi travailler.
 - [L'accordeur](tuner.md) : accorder à l'oreille ou à l'aiguille.
 - [La bibliothèque](library.md) : conserver vos pièces ensemble.
-- [Composition](composition.md) : ajouter des portées d'instruments, vérifier leur étendue et extraire des parties.
+- [Composition](composition.md) : ajouter des portées d'instruments, vérifier leur étendue et extraire des parties, depuis l'onglet Instruments.
 - [Import et export](import-export.md) : MusicXML, MIDI, numérisations, PDF et audio.
 - [Enregistrer en notation](recording.md) : jouer un morceau pour en obtenir la partition.
 - [Ligne de commande](command-line.md) : faire tout cela depuis des scripts.
@@ -37,5 +37,5 @@ Euterpes est en bêta. Il fonctionne, mais reste rugueux : gardez une copie des 
 
 - [Architecture](architecture.md) : les couches et leurs règles.
 - [Développement](development.md) : préparer, vérifier, compiler et tester l'installateur.
-- [Journaux de décisions](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)
-- [Feuille de route](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md)
+- [Journaux de décisions](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr) : pourquoi les choses sont comme elles sont.
+- [Feuille de route](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

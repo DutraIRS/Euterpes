@@ -2,7 +2,7 @@
 
 Öffne **Stimmgerät** (**Strg+3**).
 
-![Die Seite des Stimmgeräts](../website/assets/screenshots/tuner-light.png)
+![Die Seite „Stimmgerät“](../../../website/assets/screenshots/tuner-light.png)
 
 ## Mit der Nadel stimmen
 
@@ -14,23 +14,23 @@ Klicke auf **Zuhören** und spiele jeweils eine Note. Das Stimmgerät zeigt:
 - eine **Nadel** auf einem Bogen von minus 50 bis plus 50 Cent: links bei zu tiefer und rechts bei zu hoher Tonhöhe,
 - die Abweichung als Centzahl.
 
-Innerhalb von 5 Cent zur Note liegt die Nadel im grünen Bereich und das Instrument ist gestimmt. Klicke anschließend auf **Nicht mehr zuhören**.
+Innerhalb von 5 Cent zur Note liegt die Nadel im grünen Bereich und das Instrument ist gestimmt. Klicke anschließend auf **Zuhören beenden**.
 
 Das Stimmgerät hört über das Mikrofon. Es öffnet dieses nur, während „Zuhören“ aktiv ist; Gehörtes wird sofort analysiert und nie gespeichert. Ist das Mikrofon in der unteren Leiste stummgeschaltet, weist die Schaltfläche darauf hin; aktiviere es dort zum Zuhören.
 
 ## Nach Gehör stimmen: der Ton
 
-**Langer Ton** spielt die Note auf dem Rad und hält sie mit dem eingestellten A4; **Ton stoppen** beendet sie. **Anspielen** klingt einmal an und verklingt. Beide Schaltflächen sind gleich breit.
+**Dauerton** spielt die Note auf dem Rad und hält sie mit dem eingestellten A4; **Ton stoppen** beendet sie. **Anschlagen** lässt sie einmal erklingen und verklingen. Beide Schaltflächen sind gleich breit.
 
-**Stimmen für.** Die Liste bestimmt das zu stimmende Ziel: *Beliebige Note* stimmt, was du spielst, mithilfe des Rads. *Gitarre*, *Bassgitarre*, *Ukulele*, *Violine*, *Viola* und *Violoncello* listen ihre Leersaiten in Standardstimmung auf. Wähle eine Saite; ihre Note wird ausgewählt und das Rad dreht sich dorthin.
+**Stimmen für.** Die Liste bestimmt das zu stimmende Ziel: *Beliebige Note* stimmt, was du spielst, mithilfe des Rads. *Gitarre*, *Bassgitarre*, *Ukulele*, *Violine*, *Bratsche* und *Violoncello* listen ihre Leersaiten in Standardstimmung auf. Wähle eine Saite; ihre Note wird ausgewählt und das Rad dreht sich dorthin.
 
-**Anspielen** klingt einmal an und verklingt wie eine gezupfte oder angeschlagene Saite: mit dem unter *Instrument* gewählten Klang, falls vorhanden; sonst mit dem eigenen Instrumentenklang aus der Soundfont; andernfalls als einfacher Ton.
+**Anschlagen** lässt die Note einmal erklingen und verklingen wie eine gezupfte oder angeschlagene Saite: mit dem unter *Instrument* gewählten Klang, falls vorhanden; sonst mit dem eigenen Instrumentenklang aus der Soundfont; andernfalls als einfacher Ton.
 
-**Instrument.** Die Liste nach **Instrument** bestimmt den Klang des gehaltenen Tons: einfacher Stimmton oder ein haltbares Instrument aus deiner Soundfont (Orgeln, Streicher, Bläser, Pads). Ein Klavier, eine Gitarre oder eine Glocke verklingt und wird nur über **Anspielen** angeboten. Bei Violine, Viola oder Violoncello wird zugleich deren Klang für den Ton gewählt. Ein gehaltener Ton bleibt mit dem neuen Klang bestehen. Ohne Soundfont bietet die Liste nur den einfachen Stimmton; füge eine unter *Optionen ▸ Klang* hinzu ([Eigene Soundfonts](soundfonts.md)) oder wähle eine im Installationsprogramm.
+**Instrument.** Die Liste nach **Instrument** bestimmt den Klang des gehaltenen Tons: einfacher Stimmton oder ein haltbares Instrument aus deiner Soundfont (Orgeln, Streicher, Bläser, Pads). Ein Klavier, eine Gitarre oder eine Glocke verklingt und wird nur über **Anschlagen** angeboten. Bei Violine, Bratsche oder Violoncello wird zugleich deren Klang für den Ton gewählt. Ein gehaltener Ton bleibt mit dem neuen Klang bestehen. Ohne Soundfont bietet die Liste nur den einfachen Stimmton; füge eine unter *Optionen ▸ Klang* hinzu ([Eigene Soundfonts](soundfonts.md)) oder wähle eine im Installationsprogramm.
 
 ## Zielnote
 
-Aktiviere **Als Zielnote setzen**, um das Rad auf der angezeigten Note zu sperren: Tasten und Schieber bewegen es nicht mehr, und die Nadel misst die Abweichung von dieser Note oder Saite statt von der nächstgelegenen Note. Der grüne Bereich liegt 5 Cent um das Ziel. Ohne Sperre dreht das Rad zur gespielten Note und zeigt deren Abweichung. So lässt sich auch eine stark verstimmte Saite stimmen: Du siehst, wie weit du drehen musst, statt nur einen anderen Notennamen.
+Aktiviere **Als Zielnote festlegen**, um das Rad auf der angezeigten Note zu sperren: Tasten und Schieber bewegen es nicht mehr, und die Nadel misst die Abweichung von dieser Note oder Saite statt von der nächstgelegenen Note. Der grüne Bereich liegt 5 Cent um das Ziel. Ohne Sperre dreht das Rad zur gespielten Note und zeigt deren Abweichung. So lässt sich auch eine stark verstimmte Saite stimmen: Du siehst, wie weit du drehen musst, statt nur einen anderen Notennamen.
 
 ## Referenztonhöhe
 

@@ -2,73 +2,86 @@
 
 ## Importare
 
-Usa *File ▸ Importa…* (**Ctrl+I**) oppure **Importa**. Il risultato è una **nuova partitura non salvata**, come testo LilyPond. In presenza di modifiche non salvate viene chiesta prima conferma.
+*File ▸ Importa…* (**Ctrl+I**) oppure **Importa** nella barra degli strumenti. Il risultato si apre come **nuova partitura non salvata**, in testo LilyPond. Salvala per conservarla. Se la partitura aperta ha modifiche non salvate, Euterpes chiede prima.
 
-| Contenuto | Tipi | Note |
+| Cosa importi | Tipi di file | Note |
 |---|---|---|
-| MusicXML | `.musicxml`, `.xml`, `.mxl` | Lettura diretta |
-| MIDI | `.mid`, `.midi` | Quantizzato in accordi, pause e legature sulle stanghette |
-| LilyPond | `.ly`, `.ily` | Testo invariato, UTF-8 |
-| LaTeX | `.tex`, `.lytex` | Estrae il LilyPond; chiede quale brano se ce ne sono diversi |
-| Scansione o immagine | PDF, PNG, JPG, JPEG, TIF, TIFF, SVG | Tramite [Audiveris](https://audiveris.github.io/audiveris/) |
-| Registrazione | WAV, MP3, FLAC, Ogg | Una sola voce; vedi sotto |
+| MusicXML | `.musicxml`, `.xml`, `.mxl` (compresso) | Letto direttamente. |
+| MIDI | `.mid`, `.midi` | Trascritto quantizzando su una griglia: accordi, pause, legature di valore attraverso le linee di battuta. |
+| LilyPond | `.ly`, `.ily` | Il testo del file, invariato. Deve essere in UTF-8. |
+| LaTeX | `.tex`, `.lytex` | Il LilyPond contenuto nel documento. Se ne contiene più brani, Euterpes chiede *Quale?* |
+| Una scansione o un'immagine di musica stampata | `.pdf`, `.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.svg` | Letta da [homr](https://github.com/liebharc/homr). |
+| Una registrazione | `.wav`, `.mp3`, `.flac`, `.ogg` | Una voce trascritta; vedi [Registrazioni](#registrazioni-sperimentale). |
 
-Un file esportato può contenere il testo della partitura per poterla riaprire: vedi [Una copia della partitura in ogni file](#una-copia-della-partitura-in-ogni-file). Le annotazioni separate non sono incluse in quella copia.
+Un file esportato può contenere il testo della partitura per riaprirla: vedi [Una copia della partitura in ogni file](#una-copia-della-partitura-in-ogni-file). Le annotazioni separate non sono incluse in quella copia.
 
-### Scansioni e Audiveris (sperimentale)
+### Scansioni e homr (sperimentale)
 
-Audiveris, software libero AGPL, legge la musica stampata insieme ai dati linguistici necessari. È incluso; nulla viene caricato. Dal sorgente, `python tools/fetch_engines.py` lo recupera; altrimenti viene usata un'installazione locale.
+La musica stampata viene letta da **homr**, un programma libero (AGPL) che viene fornito con Euterpes insieme ai modelli con cui legge: non c'è nulla da installare, e nulla viene caricato in rete. Legge le note e i segni; non legge le parole, quindi titolo, testo e nomi degli strumenti non vengono letti da un'immagine. (Avviando dal codice sorgente, `python tools/fetch_engines.py` scarica i modelli.)
 
-La finestra mostra l'avanzamento. **Continua in background** la sposta sulla barra inferiore; al termine **Apri** attende una tua scelta e non sostituisce la partitura aperta. Le pagine vengono lette in parallelo. Da PDF con testo si recuperano titolo, sottotitolo, compositore e numero di catalogo; una linea tratteggiata di *cresc.* o *dim.* letta come segni di tenuto viene ripristinata. Una parte identificata come chitarra riceve una chiave di violino con un piccolo 8, perché la chitarra suona un'ottava sotto quanto scritto.
+Una finestra mostra a che punto è la lettura. **Continua in secondo piano** la sposta nella barra in basso, dove puoi fermarla, e dove **Apri** ti aspetta quando ha finito: la partitura che hai aperta non viene mai sostituita senza chiedere. Una pagina richiede dai quindici ai trenta secondi circa.
 
-Un PDF con una pagina su cui Audiveris si blocca, o che non riesce a usare, viene letto una pagina alla volta: una pagina non riuscita viene ridisegnata a un'altra dimensione e le pagine lette vengono unite, così una sola pagina errata non fa più perdere il brano. I punti di staccato isolati vengono considerati macchie ed eliminati, mentre una fermata sotto una nota resta una fermata.
+Da un PDF che contiene le sue parole come testo vengono letti anche titolo, sottotitolo, compositore e numero di catalogo, e una linea tratteggiata di *cresc.* o *dim.* letta come segni di tenuto viene rimessa a posto. A una parte intitolata a una chitarra viene data una chiave di violino con un piccolo 8, perché la musica per chitarra suona un'ottava sotto quella scritta.
 
-Il riconoscimento non è perfetto. Ogni misura è vincolata al metro, limitando gli errori alla misura: le eccedenze vengono omesse, le carenze diventano pause. Confronta il risultato con l'immagine, correggi il testo e ascoltalo.
+Un PDF viene letto una pagina alla volta, e le pagine lette vengono unite: una pagina su cui homr non trova musica, come un frontespizio, viene tralasciata, e le altre vengono tenute. I punti di staccato isolati vengono presi per macchie ed eliminati, e una fermata sotto una nota resta una fermata.
+
+Il riconoscimento non è mai perfetto, meno che mai su pagine orchestrali complete. Ogni battuta è vincolata alla sua indicazione di tempo, così un valore letto male rovina la sua battuta e nessun'altra: ciò che sborda dalla battuta viene tolto e ciò che manca diventa una pausa. Confronta il risultato con la pagina, correggi nel testo ciò che è sbagliato (vedi [Scrivere musica](writing.md)), e suonalo per sentire gli errori.
 
 ### Registrazioni (sperimentale)
 
-Euterpes rileva altezza, inizio e durata delle note di una voce. Deduce tempo, tonalità e metro da note e accentazioni; distingue attacchi ripetuti da suoni tenuti. Funziona meglio con un solo strumento o cantante: accordi e più strumenti diventano una linea. L'elaborazione resta sul computer; miniaudio decodifica MP3, FLAC e Ogg.
+Euterpes ascolta la registrazione, come l'accordatore ascolta il microfono, e trascrive l'unica voce che sente: l'altezza di ogni nota, dove inizia e quanto dura. Il tempo si ricava da dove cadono le note, e la tonalità dalle note; le battute sono in 3/4 quando le note lunghe e forti cadono ogni tre battiti, altrimenti in 4/4, contate dalla prima nota (un brano che inizia in anacrusi richiede di spostare le battute). Una nota ribattuta si distingue da una tenuta per il suo attacco. Funziona meglio con un solo strumento o un solo cantante alla volta; accordi e più strumenti insieme escono come un'unica linea. Il lavoro avviene in secondo piano, su questo computer. MP3, FLAC e Ogg vengono decodificati da miniaudio, che è incluso nel programma (MIT).
 
-Puoi anche suonare direttamente la notazione: vedi [Registrare in notazione](recording.md).
+### Registrare in notazione
+
+Puoi anche suonare un brano per scriverlo. Vedi [Registrare in notazione](recording.md).
 
 ## Esportare
 
-Premi **Esporta** o *File ▸ Esporta*. I file vengono creati solo dove scegli.
+Clicca **Esporta** nella barra degli strumenti, oppure apri *File ▸ Esporta*. Euterpes scrive il file solo dove scegli tu.
 
-| Voce | Risultato |
+| Voce di menu | Ottieni |
 |---|---|
-| PDF | Partitura incisa dall'incisore interno sulla carta scelta |
-| PNG/JPEG/SVG | Immagine equivalente |
-| MIDI | Esecuzione Standard MIDI con tempo e metro |
-| WAV | Audio a 16 bit |
-| MP3 | MP3 mono 192 kbit/s, 44,1 kHz |
-| MusicXML | Partitura per altri programmi |
-| Copia LilyPond | Testo invariato |
+| Esporta come PDF | La partitura, incisa dall'incisore di Euterpes, sulla carta scelta nelle Opzioni. |
+| Esporta come immagine PNG | La stessa cosa, come immagine. |
+| Esporta come immagine JPEG | La stessa cosa, come immagine JPEG. |
+| Esporta come immagine SVG | La stessa cosa, come disegno scalabile. |
+| Esporta come MIDI | L'esecuzione come Standard MIDI File, con le indicazioni di andamento e le indicazioni di tempo della partitura, così un altro programma (o Euterpes, reimportandolo) ritrova il metro e le durate scritte. |
+| Esporta come WAV | L'esecuzione come audio a 16 bit. |
+| Esporta come MP3 | L'esecuzione come MP3 mono a 192 kbit/s, 44,1 kHz. |
+| Esporta come MusicXML | La partitura per altri programmi di notazione. |
+| Salva una copia come LilyPond | Il testo così com'è. |
 
-Con LilyPond installato sono disponibili anche esportazioni PDF, PNG, SVG e anteprima tramite [LilyPond](lilypond.md).
+Quando LilyPond è installato, ci sono anche *Esporta come PDF/PNG/SVG con LilyPond* e un'anteprima di stampa. Vedi [Incisione con LilyPond](lilypond.md).
 
-Le normali esportazioni PDF, PNG, JPEG e SVG includono le annotazioni visibili. Le esportazioni e l'anteprima LilyPond no; Euterpes avvisa prima di escluderle. Gli altri formati e la copia incorporata della partitura non conservano le annotazioni. Conserva il file `.annotations.json` a fianco della partitura per poterle modificare di nuovo. Su Android l'avviso distingue inoltre le annotazioni visibili da quelle modificabili e può essere disattivato nelle opzioni di esportazione.
+Le normali esportazioni PDF, PNG, JPEG e SVG includono le annotazioni visibili. Le esportazioni e
+l'anteprima di LilyPond no; Euterpes avvisa prima di lasciare fuori le annotazioni. Gli altri formati e la copia
+incorporata della partitura non conservano le annotazioni. Conserva il file `.annotations.json` accanto alla partitura per
+modificarle di nuovo. Su Android, l'avviso distingue anche le annotazioni visibili da quelle modificabili;
+si può disattivare nelle opzioni di esportazione.
 
 ### Audio
 
-WAV e MP3 sono renderizzati in background con il sintetizzatore o il [soundfont](soundfonts.md) scelto. MP3 usa LAME tramite `lameenc`.
+WAV e MP3 vengono generati in secondo piano, con una nota di avanzamento, usando il sintetizzatore integrato o il [soundfont](playback.md#il-tuo-soundfont) che hai scelto. L'MP3 è codificato da LAME tramite `lameenc`, che è incluso nel programma (LGPL, elencato in `THIRD_PARTY_NOTICES.md`); se manca, la voce di menu lo dice.
 
-### MusicXML e MIDI
+### MusicXML
 
-MusicXML conserva note, legature, accordi, gruppi irregolari, abbellimenti, voci, righi di pianoforte, armature, chiavi, metri, tempo, dinamiche, forcelle, articolazioni, legature espressive, testo, pedali, stanghette, ritornelli, nomi e intestazioni. Non contiene paragrafi `\markup` o immagini.
+L'esportazione contiene note, legature di valore, accordi, gruppi irregolari, appoggiature, voci, righi di pianoforte, tonalità, chiavi, metri, tempo, dinamica, forcelle, articolazioni, legature di portamento, testi, parole sulle note, il pedale di risonanza, linee di battuta, ripetizioni con le loro parentesi di volta, i nomi dei righi e ogni campo dell'intestazione. Le parole messe sotto la musica (paragrafi `\markup`) e le immagini non hanno posto in MusicXML. Rilette da Euterpes, note e segni tornano come scritti: una dinamica o una forcella su una pausa invisibile (`s`, come i pianisti le scrivono tra le note) torna su una pausa invisibile, e le appoggiature mantengono le loro. Le ripetizioni tornano come `\repeat volta` con i loro finali `\alternative`, e suonano come scritte. Da un altro programma, un segno che sta dove non inizia nessuna nota viene messo su una pausa invisibile.
 
-MIDI conserva note, tempo, metro, tonalità, titolo, strumenti, timbri e testo; non legature espressive, chiavi, gruppi irregolari, abbellimenti o grafie delle note.
+MIDI contiene le note, il tempo, il metro, la tonalità, il titolo, lo strumento e il suono di ogni rigo (`midiInstrument`) e i testi; non legature di portamento, chiavi, gruppi irregolari, appoggiature né come sono scritte le note.
 
 ### Cosa contiene ogni formato
 
-Prima di scrivere un formato limitato, Euterpes elenca ciò che andrebbe perso. Scegli **Esporta** o **Annulla**; **Non dirmelo più** può essere annullata da *Opzioni ▸ Generali*.
+Prima di scrivere un formato che non può contenere tutta la tua partitura, Euterpes elenca cosa perderebbe, per questa partitura: le parole sotto la musica per MusicXML, le legature di portamento e le chiavi per MIDI, tutto ciò che è scritto per una registrazione. Premi **Esporta** per proseguire, oppure **Annulla**. Spunta *Non avvisarmi più* per non vedere più l'elenco; *Opzioni ▸ Generale ▸ Di' cosa un formato non può contenere, prima di esportarvi* lo riporta.
 
 ### Una copia della partitura in ogni file
 
-Ogni file esportato incorpora il testo LilyPond dove il formato ammette dati privati: allegato `score.ly` nel PDF, blocco di testo in PNG, commenti in JPEG/MusicXML/SVG, traccia aggiuntiva MIDI, blocco WAV o etichetta MP3. All'importazione la partitura torna esattamente, anche dopo più conversioni.
+Ogni file che Euterpes esporta porta anche il testo LilyPond della tua partitura, dove il formato conserva dati privati e gli altri programmi li ignorano: un allegato chiamato `score.ly` in un PDF (i lettori PDF possono salvarlo), un blocco di testo in PNG, commenti in JPEG, MusicXML e SVG, una traccia in più in MIDI, un blocco in WAV e un tag in MP3. Importa un file così e riavrai la tua partitura esattamente, commenti compresi, anche attraverso una catena di formati (un MIDI esportato, aperto, esportato come MP3 e riaperto).
 
-Su Android i file PDF non contengono il testo incorporato della partitura. La copia incorporata su entrambe le piattaforme non contiene annotazioni.
+Su Android, le esportazioni PDF non portano il testo incorporato della partitura. La copia incorporata, su entrambe
+le piattaforme, non contiene le annotazioni.
 
-La copia contiene un'impronta del resto del file. Se un altro programma lo modifica senza aggiornare la copia, Euterpes legge normalmente il file modificato. Il destinatario riceve anche la copia; disattivala in *Opzioni ▸ Generali* o con `--no-copy`.
+La copia porta un'impronta del resto del file. Se un altro programma modifica il file, la copia non corrisponde più ed Euterpes legge il file nel modo normale, così una modifica fatta altrove non viene mai annullata. Chiunque riceva il file da te riceve anche la copia; disattivala in *Opzioni ▸ Generale ▸ Conserva una copia della partitura dentro i file esportati*, oppure con `--no-copy` dalla riga di comando.
 
-Le stesse operazioni sono disponibili da [riga di comando](command-line.md).
+### Da script
+
+Le stesse esportazioni, e importazioni, funzionano senza finestra: vedi [Riga di comando](command-line.md).

@@ -1,17 +1,41 @@
 # Euterpes 문서
 
-Euterpes는 베타 소프트웨어입니다. 이 문서는 현재 애플리케이션을 설명하며, 동작하는 기능과 로드맵 항목을 구분합니다.
+Euterpes는 Windows와 Linux에서 음악을 쓰고, 듣고, 연습할 수 있는 무료 프로그램입니다. 악보는 평범한 LilyPond 텍스트 파일입니다. 이 텍스트를 직접 편집하거나 오선 위에서 클릭하고 드래그할 수 있으며, 어느 쪽이든 같은 텍스트가 바뀝니다.
 
-## 사용자용
+Euterpes 1.0은 안정 버전입니다. 소중한 악보는 사본을 보관하세요.
 
-- [시작하기](getting-started.md): 애플리케이션 실행, 악보 열기, 현재 제한 사항 이해.
-- [악보 텍스트](score-text.md): `.ly` 원본 모델과 지원되는 편집 절차.
-- [재생 및 메트로놈](playback.md): 현재 트랜스포트, 타이밍, 오디오 동작.
-- [FAQ](faq.md): LilyPond, 오디오, 악보 호환성 및 계획된 기능.
+![기보 페이지: 오선 옆에 놓인 악보 텍스트](../../../website/assets/screenshots/write-light.png)
+
+## 여기서 시작하세요
+
+- [튜토리얼: 첫 30분](tutorial.md): 설치하고, 곡을 재생하고, 편집하고, 연습하고, 악기를 조율합니다.
+- [시작하기](getting-started.md): 설치, 처음 실행, 업데이트, 제거.
+- [키보드 단축키](keyboard-shortcuts.md): 프로그램에서 하나하나 확인한 모든 키.
+
+## Euterpes 사용하기
+
+- [음악 쓰기](writing.md): 텍스트, 그리고 오선 위에서 편집하기.
+- [악보 텍스트](score-text.md): Euterpes가 이해하는 LilyPond의 범위.
+- [재생 및 메트로놈](playback.md): 악보 듣기, 빠르기, 박자 세기, 나만의 사운드폰트.
+- [나만의 사운드폰트](soundfonts.md): 음악과 튜너 기준음에 쓸 SF2 파일 추가.
+- [LilyPond 조판](lilypond.md): LilyPond가 설치되어 있을 때 쓸 수 있는 인쇄 품질의 PDF와 미리 보기(선택 사항).
+- [연습](practice.md): 내 파트를 연주하고, 판정을 받고, 어려운 마디를 반복하고, 다음에 연습할 내용을 알아봅니다.
+- [튜너](tuner.md): 귀로, 또는 바늘을 보며 조율합니다.
+- [라이브러리](library.md): 곡을 한곳에 모아 둡니다.
+- [작곡](composition.md): 악기 탭에서 악기 보표를 추가하고, 음역을 확인하고, 파트를 추출합니다.
+- [가져오기와 내보내기](import-export.md): MusicXML, MIDI, 스캔, PDF, 오디오.
+- [악보로 녹음](recording.md): 곡을 연주해 넣고 악보를 얻습니다.
+- [명령줄](command-line.md): 이 모든 것을 스크립트로 합니다.
+
+## 알아 두면 좋은 것
+
+- [옵션](options.md): 페이지별로 정리한 모든 설정.
+- [개인정보](privacy.md): 컴퓨터에 남는 것과 어디에 무엇이 저장되는지.
+- [자주 묻는 질문](faq.md)
 
 ## 기여자용
 
-- [아키텍처](architecture.md): 패키지 경계와 설계 결정.
-- [개발 환경 설정](development.md): 환경, 검사, 기여 절차.
-- [결정 기록](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): 주요 설계 결정의 배경.
+- [아키텍처](architecture.md): 계층과 계층 사이의 규칙.
+- [개발](development.md): 환경 준비, 검사, 빌드, 설치 프로그램 테스트.
+- [결정 기록](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr): 지금의 모습이 된 이유.
 - [로드맵](https://github.com/DutraIRS/Euterpes/blob/main/ROADMAP.md).

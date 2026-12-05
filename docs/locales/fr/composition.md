@@ -1,6 +1,6 @@
 # Composition : instruments, étendues et parties
 
-Le groupe **Instruments** de l'onglet **Partition** permet d'ajouter des instruments à une partition, de vérifier que chaque portée convient à l'étendue de son instrument et d'enregistrer une portée comme partie séparée. Chaque modification est faite dans le texte : **Ctrl+Z** permet donc de l'annuler. (Ces outils occupaient auparavant une page distincte ; ils se trouvent désormais avec les autres outils d'écriture.)
+Le groupe **Instruments** de l'onglet **Partition** permet d'ajouter des instruments à une partition, de vérifier que chaque portée convient à l'étendue de son instrument et de sauvegarder une portée comme partie séparée. Chaque modification est faite dans le texte : **Ctrl+Z** permet donc de l'annuler. (Ces outils occupaient auparavant une page distincte ; ils se trouvent désormais avec les autres outils d'écriture.)
 
 ## Ajouter un instrument
 
@@ -24,4 +24,4 @@ Les étendues indiquées sont des étendues écrites, de la note pratique la plu
 
 ## Extraire une partie
 
-Appuyez sur **Extraire la partie** et choisissez la portée dans le menu (ou **Extraire cette partie…** dans la fenêtre Instruments). Euterpes enregistre cette portée comme partition distincte, dans le fichier de votre choix : il s'agit du texte de la partition privé des autres portées, de sorte que la partie conserve ses liaisons, nuances, indications et paroles. L'original n'est pas modifié.
+Appuyez sur **Extraire la partie** et choisissez la portée dans le menu (ou **Extraire cette partie…** dans la fenêtre Instruments). Euterpes sauvegarde cette portée comme partition distincte, dans le fichier de votre choix : il s'agit du texte de la partition privé des autres portées, de sorte que la partie conserve ses liaisons, nuances, indications et paroles. L'original n'est pas modifié.

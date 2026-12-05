@@ -1,40 +1,124 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>개발 – Euterpes 문서</title><meta name="description" content="(Linux 및 macOS에서는 .venv/bin/pip을 사용합니다.)"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ko/docs/development.html"></head><body><div><a class="skip" href="#content">본문으로 건너뛰기</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="주 메뉴"><ul class="nav"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 후원</a></li><li><a class="nav-cta" href="../#download">다운로드</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">언어</span></summary><ul class="lang-switch-panel" aria-label="언어"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/development.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="development.html" lang="ko" hreflang="ko" aria-current="true">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="테마" title="테마" data-label="테마" data-system="시스템" data-light="밝게" data-dark="어둡게"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">테마</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="후원"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">후원</span></a><a class="hbtn cta" href="../#download">다운로드</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">메뉴</span></summary><ul class="menu-panel"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="문서"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">문서</span><span class="docs-menu-current">개발</span></span></summary><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트 및 편집</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html">아키텍처</a></li><li><a href="development.html" aria-current="page">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">기보로 녹음</a></li><li><a href="soundfonts.html">나만의 soundfont</a></li></ul></details><div class="docs-list"><h2>문서</h2><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트 및 편집</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">Options</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html">아키텍처</a></li><li><a href="development.html" aria-current="page">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">기보로 녹음</a></li><li><a href="soundfonts.html">나만의 soundfont</a></li></ul></div></nav><main class="doc" id="content"><h1 id="개발">개발</h1>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>개발 – Euterpes 문서</title><meta name="description" content="(Linux와 macOS에서는 .venv/bin/python.) Python 3.12 이상이 필요합니다. 모든 것이 .venv 안에 설치되며, 시스템 Python에는 아무것도 들어가지 않습니다."><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/ko/docs/development.html"></head><body><div><a class="skip" href="#content">본문으로 건너뛰기</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="주 메뉴"><ul class="nav"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> 후원</a></li><li><a class="nav-cta" href="../#download">다운로드</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">언어</span></summary><ul class="lang-switch-panel" aria-label="언어"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/development.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="development.html" lang="ko" hreflang="ko" aria-current="true">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="테마" title="테마" data-label="테마" data-system="시스템" data-light="밝게" data-dark="어둡게"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">테마</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="후원"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">후원</span></a><a class="hbtn cta" href="../#download">다운로드</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">메뉴</span></summary><ul class="menu-panel"><li><a href="../#features">기능</a></li><li><a href="tutorial.html">튜토리얼</a></li><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="문서"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">문서</span><span class="docs-menu-current">개발</span></span></summary><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">옵션</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html">아키텍처</a></li><li><a href="development.html" aria-current="page">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">악보로 녹음</a></li><li><a href="soundfonts.html">나만의 사운드폰트</a></li></ul></details><div class="docs-list"><h2>문서</h2><ul><li><a href="index.html">Euterpes 문서</a></li><li><a href="tutorial.html">튜토리얼: 첫 30분</a></li><li><a href="getting-started.html">시작하기</a></li><li><a href="writing.html">음악 쓰기</a></li><li><a href="score-text.html">악보 텍스트</a></li><li><a href="playback.html">재생 및 메트로놈</a></li><li><a href="practice.html">연습</a></li><li><a href="tuner.html">튜너</a></li><li><a href="library.html">라이브러리</a></li><li><a href="composition.html">작곡: 악기, 음역, 파트</a></li><li><a href="import-export.html">가져오기와 내보내기</a></li><li><a href="command-line.html">명령줄</a></li><li><a href="options.html">옵션</a></li><li><a href="privacy.html">개인정보</a></li><li><a href="keyboard-shortcuts.html">키보드 단축키</a></li><li><a href="faq.html">자주 묻는 질문</a></li><li><a href="architecture.html">아키텍처</a></li><li><a href="development.html" aria-current="page">개발</a></li><li><a href="android.html">Android의 Euterpes</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">LilyPond 조판</a></li><li><a href="recording.html">악보로 녹음</a></li><li><a href="soundfonts.html">나만의 사운드폰트</a></li></ul></div></nav><main class="doc" id="content"><h1 id="개발">개발</h1>
 <h2 id="설정">설정</h2>
-<pre><code>python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+<pre><code>py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 </code></pre>
-<p>(Linux 및 macOS에서는 <code>.venv/bin/pip</code>을 사용합니다.)</p>
-<p>Python 3.12 이상이 필요합니다. 모든 항목은 <code>.venv</code> 안에 설치하며 시스템 Python에는 설치하지 않습니다.</p>
+<p>(Linux와 macOS에서는 <code>.venv/bin/python</code>.) Python 3.12 이상이 필요합니다. 모든 것이 <code>.venv</code> 안에 설치되며, 시스템 Python에는 아무것도 들어가지 않습니다.</p>
+<p>Linux에서는 먼저 시스템 패키지 두 개가 필요합니다. <code>python-rtmidi</code>에는 Linux wheel이 없어 설치 중에 컴파일되므로 ALSA 헤더가, 소리를 내려면 PortAudio가 필요합니다(Debian과 Ubuntu:
+<code>sudo apt install libasound2-dev libportaudio2</code>). <code>bash packaging/build-linux.sh</code>는 앱 폴더, <code>.tar.gz</code>, <code>.deb</code>를 빌드하고, <code>packaging/make_appimage.sh</code>는 그 폴더를 AppImage로 만듭니다.</p>
 <h2 id="실행">실행</h2>
-<pre><code>.venv\Scripts\python -m euterpes
+<pre><code>.venv\Scripts\python -m euterpes            # the app
+.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 </code></pre>
+<p><code>--self-test</code>는 창 없이 모든 부분이 import되고 동작하는지 확인합니다. 빌드는 패키징된 프로그램에서 이를 실행합니다.</p>
 <h2 id="검사">검사</h2>
-<p>커밋 전에 다음 항목을 모두 실행하세요. CI에서도 동일한 항목을 실행합니다.</p>
+<p>커밋할 때마다 먼저 다음을 모두 실행하세요. CI도 같은 묶음을 실행합니다.</p>
 <pre><code>.venv\Scripts\python -m pytest
 .venv\Scripts\python -m ruff check .
 .venv\Scripts\python -m ruff format --check .
 .venv\Scripts\python -m mypy
 </code></pre>
 <ul>
-<li>pytest: 단위, 속성(Hypothesis), 골든, 아키텍처 및 계약 테스트. 분기 커버리지 기준은 전체 85%, <code>core</code> 90%입니다.</li>
-<li>ruff: 독스트링 규칙과 함수별 복잡도 상한 10을 적용하는 린트.</li>
-<li>mypy: <code>euterpes/core</code>와 <code>euterpes/services</code>에 대한 엄격 검사.</li>
+<li><strong>pytest</strong>: 분기 커버리지(기준: 85퍼센트)를 포함한 단위, 속성(Hypothesis), 골든, 아키텍처, 계약 테스트. 테스트는 패키지 구조를 따릅니다. <code>core/model.py</code>의 테스트는 <code>tests/core/test_model.py</code>입니다. 공용 악보 빌더는 <code>tests/builders.py</code>에, 포트의 가짜 구현은 <code>tests/fakes.py</code>에 있습니다. UI 테스트는 오프스크린으로 실행됩니다.</li>
+<li><strong>ruff</strong>: 독스트링 규칙(Google 스타일)과 함수별 복잡도 상한 10을 적용하는 린트.</li>
+<li><strong>mypy</strong>: <code>euterpes/core</code>와 <code>euterpes/services</code>에 대한 엄격 검사.</li>
 </ul>
-<p><code>lilypond</code> 마크가 붙은 테스트는 LilyPond가 설치된 환경에서만 실행됩니다. <code>hardware</code> 테스트는 실제 장치가 필요하며 <code>-m hardware</code>로 선택한 경우에만 실행됩니다.</p>
-<p>문서 원본은 <code>docs/</code>에 있으며 정적 Rational Web 사이트는 해당 Markdown 페이지에서 생성됩니다. <code>.venv\Scripts\python -m tools.build_site</code>로 다시 생성하세요. 문서 또는 사이트를 변경할 때는 결과물인 <code>website/</code> 트리도 함께 커밋하세요. 생성된 HTML을 직접 편집하지 마세요. Pages 워크플로는 <code>website/</code>를 다시 빌드한 뒤 배포합니다. 기여 내용은 코드와 테스트로 확인된 기능만 설명해야 합니다. 프로젝트 계획은 기능 목록이 아닙니다.</p>
-<h2 id="구성">구성</h2>
-<p><a href="architecture.html">architecture.md</a>를 참고하세요. 새 기여자가 기억해야 할 핵심 규칙은 <code>core/</code>가 표준 라이브러리만 사용하고, 각 계층은 <code>tests/test_architecture.py</code>에서 허용한 항목만 import할 수 있다는 것입니다.</p>
-<h2 id="모듈-살펴보기">모듈 살펴보기</h2>
-<p>기능 추가는 보통 다음 순서로 진행됩니다.</p>
-<ol>
-<li><code>core/</code> — 도메인 로직과 단위 및 속성 테스트.</li>
-<li><code>services/</code> — 로직을 조합하는 유스케이스와 테스트용 가짜 구현.</li>
-<li><code>adapters/</code> — 실제 하드웨어 또는 외부 프로그램과 가짜 구현에 대한 계약 테스트.</li>
-<li><code>ui/</code> — 오프스크린으로 테스트하는 위젯.</li>
-<li><code>docs/</code> 및 <code>CHANGELOG.md</code>.</li>
-</ol>
+<p>마크: <code>-m &quot;not lilypond&quot;</code>는 LilyPond가 필요한 테스트를 건너뛰고, <code>-m hardware</code>는 실제 장치가 필요한 테스트만 실행합니다.</p>
+<p><code>tests/test_architecture.py</code>가 계층 규칙을 강제합니다. import를 추가한 뒤에는 꼭 실행하세요.</p>
+<h3 id="테스트만이-아니라-실제-창에서-확인하기">테스트만이 아니라 실제 창에서 확인하기</h3>
+<p>테스트가 모두 통과해도 사람이 보는 화면에 대해서는 증명하는 것이 거의 없습니다. 많은 UI 테스트는 화면이 아니라 숫자를 확인합니다. 기능은 실제 창에서 직접 조작하고 눈으로 확인했을 때 비로소 동작한다고 봅니다.</p>
+<ul>
+<li><strong>읽을 수 있는 오프스크린 스크린샷</strong>에는 <code>QT_QPA_PLATFORM=offscreen</code>과 <code>QT_QPA_FONTDIR=C:/Windows/Fonts</code>가 모두 필요합니다. 둘째가 없으면 모든 글자가 빈 상자로 나옵니다.</li>
+<li><strong>자신의 설정은 절대 건드리지 마세요.</strong> Qt를 import하기 전에 <code>EUTERPES_SETTINGS_FILE=&lt;scratch&gt;/settings.ini</code>와 <code>LOCALAPPDATA=&lt;scratch&gt;/local</code>을 설정하세요. 테스트 스위트와 <code>tools/screenshots.py</code>는 이미 그렇게 합니다.</li>
+<li><strong>사람처럼 조작하세요.</strong> <code>MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())</code>를 만들어 표시하고, 실제 위젯에 <code>QTest</code>로 클릭과 키를 보냅니다. 재생은 <code>clock.advance(dt)</code>와 <code>window._tick()</code>으로 진행합니다. 세션의 텍스트와 <code>RecordingSynth</code>가 재생을 요청받은 내용을 읽어 본 다음, <code>window.grab()</code>을 저장해 눈으로 확인하세요.</li>
+<li><strong>경계를 시험하세요.</strong> 두 보표, 화음, 쉼표, 붙임줄, 잇단음표, 첫 음표와 마지막 음표, 페이지·스크롤·따라 보기 모드, 확대/축소, 다른 테마, 라이브러리의 큰 곡, 실행 취소와 다시 실행.</li>
+</ul>
+<h2 id="디스크에-저장되는-것">디스크에 저장되는 것</h2>
+<p>첫 베타인 0.9.0에서 고정되었습니다. 이후의 모든 버전은 이것들을 읽으며, 바꾸려면 마이그레이션이 필요합니다.
+하나라도 깨지면 <code>tests/test_formats.py</code>가 실패합니다.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>무엇</th>
+<th>어디에</th>
+<th>버전</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>악보</td>
+<td><code>.ly</code> 파일</td>
+<td>LilyPond 자체 형식</td>
+</tr>
+<tr>
+<td>라이브러리의 곡</td>
+<td>곡 이름을 딴 폴더 안, 악보 옆의 <code>metadata.json</code></td>
+<td><code>format</code>, 1(없으면 1). 다른 프로그램이 추가한 필드는 유지</td>
+</tr>
+<tr>
+<td>녹음된 연주</td>
+<td><code>take.json</code>과 <code>microphone.wav</code></td>
+<td><code>format</code>, 1</td>
+</tr>
+<tr>
+<td>연습 기록</td>
+<td><code>practice-progress.json</code></td>
+<td><code>version</code>, 1. 더 나중 버전의 파일은 그대로 두고, 읽을 수 없는 파일은 <code>.unreadable</code>로 이름을 바꿈</td>
+</tr>
+<tr>
+<td>환경 설정</td>
+<td>QSettings: <code>euterpes/settings.py</code>의 키</td>
+<td>키를 없애거나 종류를 바꾸지 않음</td>
+</tr>
+</tbody>
+</table></div>
+<p>악보, 메타데이터, 연습 기록은 <code>core.files.write_safely</code>로 씁니다. 전부 쓰이거나, 전혀 쓰이지 않습니다.</p>
+<h2 id="도구">도구</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>도구</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools/screenshots.py &lt;folder&gt;</code></td>
+<td>실제 프로그램의 모든 페이지를 밝은 테마와 어두운 테마로 PNG 파일에 렌더링합니다.</td>
+</tr>
+<tr>
+<td><code>tools/build_site.py</code> (<code>python -m tools.build_site</code>)</td>
+<td><code>docs/</code>와 웹사이트를 <code>website/</code>로 렌더링합니다.</td>
+</tr>
+<tr>
+<td><code>tools/make_icon.py</code>, <code>make_smufl_subset.py</code></td>
+<td>아이콘과 음악 글꼴 부분 집합.</td>
+</tr>
+</tbody>
+</table></div>
+<p>문서는 <code>docs/</code>에, 번역은 <code>docs/locales/&lt;code&gt;/</code>에 있습니다. 사이트는 생성되는 것이므로 생성된 HTML을 손으로 편집하지 말고, 문서를 바꿀 때는 다시 빌드한 <code>website/</code>를 함께 커밋하세요. 코드와 테스트가 보여 주는 내용만 쓰세요.</p>
 <h2 id="windows-패키지-빌드">Windows 패키지 빌드</h2>
 <pre><code>powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 </code></pre>
-<p>PyInstaller 폴더, 포터블 zip, Inno Setup 설치 프로그램, MSIX 패키지를 생성하며, 각 항목은 패키징된 프로그램의 <code>--self-test</code>로 확인합니다.</p>
+<p>이 스크립트는 테스트를 실행하고, PyInstaller 폴더, 휴대용 zip(<code>dist\Euterpes-Portable.zip</code>), Inno Setup 설치 프로그램(<code>dist\Euterpes-Setup.exe</code>, Inno Setup 6 필요)을 빌드한 뒤, 패키징된 프로그램의 <code>--self-test</code>를 실행합니다. <code>Euterpes.exe</code> 옆에 <code>euterpes-cli.exe</code>도 함께 넣습니다.</p>
+<h2 id="설치-프로그램-테스트">설치 프로그램 테스트</h2>
+<p>빌드한 뒤:</p>
+<pre><code>powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+</code></pre>
+<p>이 스크립트는 여러분의 Euterpes를 절대 건드리지 않습니다. <code>dist\Euterpes</code>에서 다른 이름(<em>EuterpesProbe</em>: 자체 제거 항목, 설정 키, 데이터 폴더를 가짐)으로 시험용 설치 프로그램을 만들어 임시 폴더에 자동 설치하고, 그 폴더에 설정을 둔 채 설치된 프로그램의 자체 테스트를 실행하며, 시작 메뉴 바로 가기와 제거 항목을 확인하고, 제거한 뒤 남기기로 한 것 외에는 아무것도 남지 않았는지 확인합니다. <code>-DeleteData</code>를 주면 제거 프로그램이 버려도 되는 라이브러리, 시험용 설정, 데이터 폴더를 삭제합니다. <code>-Interactive</code>를 주면 제거가 제거 프로그램 자체의 창을 거칩니다. <code>packaging\test_data_form.py</code>가 &quot;완전히 제거하시겠습니까?&quot;에 답하고, 데이터 양식이 체크 상자가 비어 있는 상태로 열리는지 확인하고, <code>-DeleteData</code>라면 체크한 뒤 확인을 누르고, 양식의 그림을 저장하고, 마지막 메시지를 닫습니다. 창 메시지를 보낼 뿐 마우스는 움직이지 않지만, 창이 잠깐 보입니다. 마지막에 스크립트는 실제 설정을 시작할 때 떠 둔 사본과 비교해, 바뀌었으면 실패합니다. 로그와 양식의 그림은 임시 폴더에 남습니다. <code>-Soundfont light|standard|best</code>는 사운드폰트 다운로드도 테스트합니다.</p>
+<h2 id="모듈-살펴보기">모듈 살펴보기</h2>
+<p>기능을 추가하면 보통 다음 순서로 손대게 됩니다.</p>
+<ol>
+<li><code>core/</code>: 도메인 로직과 단위 및 속성 테스트.</li>
+<li><code>services/</code>: 로직을 조합하는 유스케이스와, 테스트의 가짜 구현.</li>
+<li><code>adapters/</code>: 실제 하드웨어나 프로그램, 그리고 가짜 구현에 대한 계약 테스트.</li>
+<li><code>ui/</code>: 오프스크린으로 테스트하는 위젯.</li>
+<li><code>docs/</code>와 <code>CHANGELOG.md</code>.</li>
+</ol>
+<p><a href="architecture.html">아키텍처</a>를 참고하세요.</p>
 <p class="doc-footer">오류를 발견하셨나요? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/ko/development.md">GitHub에서 이 페이지 편집</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · 퍼블릭 도메인 (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">The Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">문서</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">이슈</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">후원</a></li></ul></div><ul class="nav lang-row" aria-label="언어"><li><a href="../../docs/development.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/development.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/development.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="../../es/docs/development.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/development.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/development.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/development.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="development.html" lang="ko" hreflang="ko" aria-current="true">한국어</a></li><li><a href="../../pt-br/docs/development.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/development.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/development.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

@@ -48,10 +48,10 @@
     <string name="larger">Più grande</string>
     <string name="fit">Adatta</string>
     <string name="show_pages">Pagine</string>
-    <string name="show_scroll">Scorri</string>
+    <string name="show_scroll">Scorrimento</string>
     <string name="show_follow">Segui</string>
     <string name="two_pages">Due pagine</string>
-    <string name="pages_across">Affiancate</string>
+    <string name="pages_across">Orizzontale</string>
     <string name="text">Testo</string>
     <string name="page_of">%1$d di %2$d</string>
     <string name="editing_later">La modifica arriva su Android in una versione successiva: per ora, leggi e ascolta.</string>
@@ -101,7 +101,7 @@
     <string name="rename_category">Rinomina categoria…</string>
     <string name="remove_category">Rimuovi categoria</string>
     <string name="rename_piece">Rinomina pezzo…</string>
-    <string name="remove_piece">Rimuovi pezzo</string>
+    <string name="remove_piece">Rimuovi pezzo…</string>
     <string name="move_to">Sposta in…</string>
     <string name="new_category_title">Nuova categoria</string>
     <string name="rename_category_title">Rinomina categoria</string>
@@ -159,7 +159,7 @@
     <string name="a4">A4 =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Nota tenuta</string>
-    <string name="stop_tone">Ferma il tono</string>
+    <string name="stop_tone">Ferma la nota</string>
     <string name="strike">Pizzica</string>
     <string name="any_note">Qualsiasi nota</string>
     <string name="guitar">Chitarra</string>
@@ -170,7 +170,7 @@
     <string name="cello">Violoncello</string>
     <string name="tuning_for">Accordatura per</string>
     <string name="goal_note">Imposta come nota obiettivo</string>
-    <string name="octave_down_step">Giù un\'ottava</string>
+    <string name="octave_down_step">Giù di un\'ottava</string>
     <string name="semitone_down">Giù di un semitono</string>
     <string name="semitone_up">Su di un semitono</string>
     <string name="octave_up_step">Su di un\'ottava</string>
@@ -190,7 +190,7 @@
     <string name="mic_on">Microfono attivo: tocca per disattivare</string>
     <string name="mic_muted">Microfono disattivato: tocca per consentire l\'ascolto</string>
     <string name="mic_muted_first">Il microfono è disattivato: tocca il microfono nella barra per consentirlo</string>
-    <string name="mic_refused">Euterpes non può usare il microfono: consentilo nelle impostazioni di Android per ascoltare.</string>
+    <string name="mic_refused">Euterpes non può usare il microfono: consentilo nelle impostazioni di Android per ascoltare</string>
     <string name="mic_failed">Non è stato possibile aprire il microfono</string>
 
     <!-- Pages still to come -->
@@ -206,7 +206,7 @@
     <string name="play">Riproduci</string>
     <string name="pause">Pausa</string>
     <string name="preparing_sound">Preparazione del suono…</string>
-    <string name="mistakes">Note che non sono andate bene (tocca una per andarci)</string>
+    <string name="mistakes">Note che non sono andate bene (toccane una per andarci)</string>
     <string name="all_right">Tutte le note sono giuste.</string>
     <string name="mistake_line">%1$s  %2$s  %3$s, battuta %4$s</string>
     <string name="rename">Rinomina…</string>
@@ -256,14 +256,14 @@
     <string name="calibration_found">Ritardo dell\'input: %1$d ms. È impostato per l\'esercitazione.</string>
     <string name="calibration_too_few">Sono stati contati troppo pochi tocchi.</string>
     <string name="try_again">Riprova</string>
-    <string name="hear_my_part">Senti suonare anche la mia parte</string>
+    <string name="hear_my_part">Ascolta anche la mia parte</string>
     <string name="sound_my_notes">Fai suonare le note che suono</string>
     <string name="any_octave">Contano tutte le ottave</string>
     <string name="repeat_bars">Ripeti battute</string>
     <string name="from_bar">Dalla battuta</string>
     <string name="to_bar">a</string>
     <string name="start_slower">Parti più lento, poi accelera</string>
-    <string name="begin_at">Parti da</string>
+    <string name="begin_at">Inizia a</string>
     <string name="faster_by">Accelera di</string>
     <string name="each_time">ogni volta</string>
     <string name="less">Meno</string>
@@ -289,12 +289,12 @@
     <string name="last_missed">Nota mancata</string>
     <string name="practice_next">Cosa esercitare dopo</string>
     <string name="no_suggestions">Continua a esercitarti e qui appariranno suggerimenti.</string>
-    <string name="loop_these">Ripeti queste battute</string>
+    <string name="loop_these">Ripeti in ciclo queste battute</string>
     <string name="forget_history">Dimentica la mia cronologia</string>
 
     <!-- Options -->
     <string name="theme">Tema</string>
-    <string name="theme_system">Come il sistema</string>
+    <string name="theme_system">Segui il sistema</string>
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
     <string name="theme_sepia">Seppia</string>
@@ -312,7 +312,7 @@
     <string name="discard">Non salvare</string>
     <string name="about_title">Informazioni</string>
     <string name="sound">Suono</string>
-    <string name="picture_delay">Immagine in ritardo sul suono</string>
+    <string name="picture_delay">Ritarda il cursore perché coincida col suono</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">Se le note o i clic si sentono dopo il passaggio del cursore o del pendolo, alzalo finché si incontrano: avvia il metronomo e guarda il suo pendolo nella barra sotto, mentre lo muovi.</string>
     <string name="try_metronome">Avvia il metronomo per provarlo</string>
@@ -366,31 +366,31 @@
     <string name="a_practice_run">Una prova di esercitazione</string>
     <string name="practice_mode">Modalità pratica</string>
     <string name="play_with">Suona con</string>
-    <string name="a_slow_loop">Un loop lento</string>
+    <string name="a_slow_loop">Un ciclo lento</string>
     <string name="faster_by_each">Accelera di, a ogni passaggio</string>
     <string name="timing">Tempistica</string>
     <string name="input_delay">Ritardo dell\'input durante l\'esercitazione</string>
     <string name="input_delay_hint">Alzalo quando le note suonate a tempo contano come in ritardo.</string>
     <string name="effects_title">Effetti e cursore</string>
     <string name="silence_all">Silenzia l\'intero programma</string>
-    <string name="keep_mic_closed">Tieni il microfono chiuso, qualsiasi cosa lo chieda.</string>
+    <string name="keep_mic_closed">Tieni il microfono chiuso, qualsiasi cosa lo chieda</string>
     <string name="count_in_bars">Conteggio prima della riproduzione, in battute</string>
     <string name="pitch_of_a4">Frequenza dell\'A4 per l\'accordatore</string>
     <string name="theme_black">Nero</string>
     <string name="theme_match">Come il programma</string>
-    <string name="options_view">Vista</string>
+    <string name="options_view">Vista della partitura</string>
     <string name="names_title">Nomi</string>
-    <string name="note_names_choice">Nome della nota</string>
+    <string name="note_names_choice">Nomi delle note</string>
     <string name="names_letters">Lettere: C D E F G A B</string>
     <string name="names_solfege">Solfeggio: Do Re Mi Fa Sol La Si</string>
     <string name="note_names_hint">Come sono chiamate le note sullo schermo. Il testo della partitura conserva i nomi di LilyPond.</string>
-    <string name="starting_up">Avvio in corso</string>
+    <string name="starting_up">Avvio</string>
     <string name="open_last">Parti dal pezzo aperto l\'ultima volta</string>
     <string name="open_last_hint">Altrimenti l\'app si apre sull\'Epitaffio di Seikilos, la sua partitura d\'apertura.</string>
     <string name="exporting_title">Esportazione</string>
     <string name="export_keep_copy">Conserva una copia della partitura dentro i file esportati</string>
     <string name="export_keep_copy_hint">Un\'immagine, un file MIDI, MusicXML o audio porta con sé il testo della partitura, ma non le annotazioni, a meno che un altro programma non lo modifichi. Un PDF fatto qui non porta nessuna copia.</string>
-    <string name="export_say_losses">Di\' cosa un formato non può contenere prima di esportarlo</string>
+    <string name="export_say_losses">Di\' cosa un formato non può contenere, prima di esportarvi</string>
     <string name="loses_title">%1$s non può contenere tutto di questa partitura. Perde:</string>
     <string name="loses_but_kept">Euterpes conserva una copia della tua partitura dentro il file, quindi riaprendolo qui ritrovi tutto, a meno che un altro programma lo modifichi.</string>
     <string name="loses_for_good">Riaprire il file qui non li restituirà: nessuna copia della partitura è conservata dentro di esso.</string>
@@ -414,8 +414,8 @@
     <string name="page_margins">Margini pagina</string>
     <string name="paper_hint">Un tablet mostra questi fogli, e un PDF viene stampato su di essi. Un telefono dispone la musica alla propria larghezza.</string>
     <string name="spacing_title">Spaziatura</string>
-    <string name="line_space">Spazio tra le linee della musica</string>
-    <string name="staff_space">Spazio tra righi</string>
+    <string name="line_space">Spazio tra le righe di musica</string>
+    <string name="staff_space">Spazio tra i righi</string>
     <string name="title_space">Spazio tra titolo e sottotitolo</string>
     <string name="composer_space">Spazio sopra il compositore</string>
     <string name="spacing_hint">In spazi di rigo: la distanza tra due linee di un rigo.</string>

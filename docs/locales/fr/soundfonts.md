@@ -13,15 +13,15 @@ L'installateur Windows propose, sur sa page Son, l'une des soundfonts General MI
 | Standard (recommandée) | GeneralUser GS 2.0.3 | environ 32 Mo | licence GeneralUser GS |
 | Meilleure | MuseScore General | environ 216 Mo | MIT |
 
-Le fichier est téléchargé pendant l'installation, avec progression, depuis une adresse correspondant à une version fixe, puis vérifié par SHA-256 ; un échec de correspondance est refusé. Il est placé dans le dossier `Soundfonts` des données locales, choisi pour la musique et la note de l'accordeur (piano à queue), puis listé sous Soundfonts installées dans Options. Si le téléchargement échoue ou est annulé, Euterpes utilise son synthétiseur intégré.
+Le fichier est téléchargé pendant l'installation, avec progression, depuis une adresse correspondant à une version fixe, puis vérifié par SHA-256 ; un fichier qui ne correspond pas est refusé. Il est placé dans le dossier `Soundfonts` des données locales, choisi pour la musique et la note de l'accordeur (piano à queue), puis listé sous Soundfonts installées dans Options. Si le téléchargement échoue ou est annulé, Euterpes utilise son synthétiseur intégré.
 
 Une installation silencieuse ne télécharge rien sauf demande explicite : `/SOUNDFONT=light`, `standard` ou `best`.
 
 ## Télécharger depuis Options
 
-Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur, avec taille et licence.
+Ouvrez Options, puis Son. Sous *Soundfonts gratuites à télécharger* se trouvent les trois choix de l'installateur (Légère, Standard et Meilleure, comme dans le tableau ci-dessus), avec taille et licence.
 
-En dessous, sous *Pour le plaisir*, se trouvent des soundfonts ludiques que l'installateur ne propose pas :
+En dessous, sous *Juste pour s'amuser*, se trouvent des soundfonts ludiques que l'installateur ne propose pas :
 
 | Soundfont | Taille | Licence | Ce que c'est |
 |---|---|---|---|
@@ -31,7 +31,7 @@ En dessous, sous *Pour le plaisir*, se trouvent des soundfonts ludiques que l'in
 
 Elles ne conviennent pas à toutes les pièces (celle des dessins animés a quatre instruments, et les autres omettent certains instruments General MIDI, joués alors au piano).
 
-- **Télécharger** récupère le fichier, affiche la progression et permet d'**Annuler**, depuis la même adresse fixe, puis ne le conserve que si son SHA-256 est correct. Il joue immédiatement la musique ; le bouton devient *En cours d'utilisation*.
+- **Télécharger** récupère le fichier, affiche la progression et permet d'**Annuler**, depuis la même adresse fixe, puis ne le conserve que si son SHA-256 est correct. Il joue immédiatement la musique (son piano à queue) ; le bouton devient *En cours d'utilisation*.
 - **Utiliser** revient à un fichier téléchargé précédemment, sans nouveau téléchargement. Le changement ne supprime jamais les autres.
 - **Supprimer** le retire de l'ordinateur, après confirmation. S'il était actif, le synthétiseur intégré prend le relais.
 
@@ -43,10 +43,10 @@ Tout fichier SoundFont 2 est accepté, quelle que soit sa provenance.
 
 Ouvrez Options, puis Son.
 
-1. Appuyez sur Ajouter une soundfont et choisissez un `.sf2`. Cochez d'abord « Conserver une copie dans le dossier propre au programme » si le fichier doit être copié dans `Soundfonts` ; sinon, il reste à son emplacement et y est lu.
+1. Appuyez sur Ajouter une soundfont et choisissez un `.sf2`. Cochez d'abord « Conserver une copie dans le dossier du programme » si le fichier doit être copié dans `Soundfonts` ; sinon, il reste à son emplacement et y est lu.
 2. Les préréglages sont listés (nom, banque, programme). Le premier joue immédiatement la musique.
 3. Choisissez « Son de la musique » et « Son de la note de l'accordeur ». Pour l'accordeur, la simple note est utilisée sauf choix d'un préréglage. Un échantillon bouclé se tient aussi longtemps que voulu ; un échantillon ponctuel ne joue qu'une fois.
-4. Vos soundfonts apparaissent sous « Vos soundfonts », chacune avec **Utiliser** ou **En cours d'utilisation** et **Supprimer**. Supprimer retire une copie créée par Euterpes après confirmation ; pour un fichier resté en place, seule son entrée disparaît. Votre original n'est jamais supprimé. « Synthétiseur intégré » cesse d'utiliser une soundfont tout en conservant le fichier.
+4. Vos soundfonts apparaissent sous « Vos soundfonts », chacune avec **Utiliser** ou **En cours d'utilisation** (celle qui joue est en gras) et **Supprimer**. Supprimer retire une copie créée par Euterpes après confirmation ; pour un fichier resté en place, seule son entrée disparaît. Votre original n'est jamais supprimé. « Synthétiseur intégré », dans la même liste, cesse d'utiliser une soundfont tout en conservant le fichier.
 
 Les changements sont immédiats, sans redémarrer le son. Si le fichier est illisible (endommagé, mauvais format, déplacé ou supprimé), Options explique pourquoi et le synthétiseur intégré joue.
 

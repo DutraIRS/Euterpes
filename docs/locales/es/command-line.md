@@ -1,8 +1,8 @@
-# Línea de comando
+# Línea de comandos
 
-`euterpes-cli` hace sin ventana lo que hace el programa con una. Está instalado al lado
+`euterpes-cli` hace sin ventana lo que el programa hace con una. Se instala junto a
 `Euterpes.exe` (y como `euterpes-cli` con `pip install`), y está pensado para scripts y
-trabajo por lotes: comprobar una carpeta de partituras, convertir un montón de archivos MusicXML o renderizar
+trabajo por lotes: comprobar una carpeta de partituras, convertir un montón de archivos MusicXML o generar
 el audio de una biblioteca.
 
 ```
@@ -24,47 +24,47 @@ euterpes-cli library add song.musicxml --folder romantic/chopin
 - **check** lee cada partitura y enumera lo que no pudo entender, con línea y columna. Con
   `--left-out` también enumera, como notas que no hacen fallar la comprobación, los ajustes y
   comandos que el texto conserva, pero que la partitura ni muestra ni reproduce.
-  Las cosas que el lector guarda pero no dibuja no son problemas. Un comando que no conoce es un
-  Advertencia, a menos que el archivo `\include`s tenga otro que pueda definirlo.
-- **convert** importa un archivo de otro tipo y escribe texto LilyPond, con `-o` o en la salida
-  salida; cuando `-o` nombra otro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, cualquier cosa
-  `export` escribe), la música continúa. `--piece N` elige un fragmento de un archivo LaTeX
-  que sostiene varios. Se necesitan escaneos (PDF, PNG, JPG, TIFF, SVG)
-  [Audiveris](https://audiveris.github.io/audiveris/) instalado; grabaciones (WAV, MP3, FLAC,
-  Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes recupera su partitura exacta
+  Las cosas que el lector conserva pero no dibuja no son problemas. Un comando que no conoce es un
+  aviso, a menos que el archivo incluya con `\include` otro que pueda definirlo.
+- **convert** importa un archivo de otro tipo y escribe texto LilyPond, en `-o` o en la salida
+  estándar; cuando `-o` indica otro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, cualquiera que
+  escriba `export`), la música se convierte también a ese formato. `--piece N` elige un fragmento de un archivo LaTeX
+  que contiene varios. Los escaneos (PDF, PNG, JPG, TIFF, SVG) los lee
+  [homr](https://github.com/liebharc/homr), que viene con Euterpes; las grabaciones (WAV, MP3, FLAC,
+  Ogg) se escriben como una sola voz. Un archivo exportado por Euterpes devuelve su partitura exacta
   ([la copia que contiene](import-export.md#una-copia-de-la-partitura-en-cada-archivo)).
 - **export** escribe una imagen (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio, MusicXML
-  (`.musicxml` o `.xml`) o copia del texto, con el sufijo de `-o`. El expediente lleva una copia.
-  de la partitura a menos que se proporcione `--no-copy`, y lo que el formato no puede contener de esta partitura es
-  anotado en el error estándar (bajo `"loses"` con `--json`).
-  Los cuadros están pintados por el propio grabador del programa; con `--engraver lilypond` y `.pdf`,
-  `.png` o `.svg` se configura mediante [LilyPond](lilypond.md) en su lugar (entregue `--lilypond PATH` cuando
-  no está en `PATH`). Una imagen de varias páginas se escribe como `name-1`, `name-2`, etc.
-- **render** escribe la interpretación como un archivo WAV de 16 bits, o como un MP3 mono de 192 kbit/s en
-  44,1 kHz cuando `-o` termina en `.mp3`. MP3 necesita el codificador `lameenc`, que se envía con el
-  programa; si falta el comando lo dice y sale con 1. `--soundfont FILE.sf2`
-  lo reproduce con su propio [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por defecto
-  primero); si el archivo no es utilizable, se informa y el comando termina con 1.
+  (`.musicxml` o `.xml`) o una copia del texto, según la extensión de `-o`. El archivo lleva una copia
+  de la partitura salvo que se indique `--no-copy`, y lo que el formato no puede guardar de esta partitura se
+  indica en la salida de errores (en `"loses"` con `--json`).
+  Las imágenes las dibuja el motor de grabado propio del programa; con `--engraver lilypond`, un `.pdf`,
+  `.png` o `.svg` lo compone [LilyPond](lilypond.md) (indica `--lilypond PATH` cuando
+  no está en el PATH). Una imagen de varias páginas se escribe como `name-1`, `name-2`, etc.
+- **render** escribe la interpretación como un archivo WAV de 16 bits, o como un MP3 mono de 192 kbit/s a
+  44,1 kHz cuando `-o` termina en `.mp3`. MP3 necesita el codificador `lameenc`, que viene con el
+  programa; si falta, el comando lo indica y sale con 1. `--soundfont FILE.sf2`
+  la toca con tu propio [soundfont](soundfonts.md) (`--preset BANK:PROGRAM`, por defecto el
+  primero); si el archivo no se puede usar, se informa y el comando sale con 1.
 
-- **info** indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la armadura, las marcas de tempo, su duración en segundos y los problemas que indicaría `check`
-  en una lista, y para cada pentagrama su nombre, sus notas más baja y más alta y, cuando tiene asignado
-  un instrumento, cuántas notas quedan fuera del rango de ese instrumento.
-- **transpose** escribe la partitura transpuesta `--to` por tecla (`D`, `Bb`, `F#m`, `c minor`) o por
-  un `--interval`: calidad y número, arriba o abajo, como `"up M3"`, `"down P5"`, `+m2` o
-  `--interval=-A4` (P perfecto, M mayor, m menor, La aumentado, re disminuido). la clave
-  las firmas también se mueven; todo lo demás en el texto se mantiene tal como está escrito.
+- **info** indica lo que contiene una partitura: su título y compositor, el número de compases, las indicaciones de compás, la tonalidad, las indicaciones de tempo, su duración en segundos, los problemas que
+  listaría `check` y, para cada pentagrama, su nombre, sus notas más grave y más aguda y, cuando lleva el nombre de
+  un instrumento, cuántas notas quedan fuera del registro de ese instrumento.
+- **transpose** escribe la partitura transpuesta a una tonalidad con `--to` (`D`, `Bb`, `F#m`, `c minor`) o por
+  un intervalo con `--interval`: especie y número, hacia arriba o hacia abajo, como `"up M3"`, `"down P5"`, `+m2` o
+  `--interval=-A4` (P justo, M mayor, m menor, A aumentado, d disminuido). Las
+  armaduras también cambian; todo lo demás en el texto se conserva tal como está escrito.
 - **part** enumera los pentagramas de una partitura o, con `--staff` y el número o nombre de un pentagrama,
-  escribe ese pentagrama como una partitura propia: el texto con los otros pentagramas eliminados, por lo que
-  se mantienen las ligaduras de expresión, la letra y el encabezado, como en *Extraer parte* de la pestaña Instrumentos.
+  escribe ese pentagrama como una partitura aparte: el texto sin los demás pentagramas, de modo que
+  conserva las ligaduras de expresión, la letra y la cabecera, como hace *Extraer parte* de la pestaña Instrumentos.
 - **library** trabaja con la [biblioteca](library.md), la del programa salvo que `--root FOLDER`
-  nombra a otro. `list` muestra cada pieza bajo sus carpetas; `add FILE` agrega un archivo `.ly`, o
-  cualquier cosa que lea `convert`, con su PDF, MIDI y audio, `--folder` para colocarlo
-  (`romantic/chopin`, escrito en kebab-case) y `--title` y `--composer` anulando lo que
-  indique el archivo; `move PIECE-OR-FOLDER INTO` mueve una pieza (por su identificador) o una carpeta, con `/`
-  como nivel superior; `render-audio` vuelve a renderizar el audio de cada pieza.
+  indique otra. `list` muestra cada pieza bajo sus carpetas; `add FILE` añade un archivo `.ly`, o
+  cualquier cosa que lea `convert`, con su PDF, MIDI y audio; `--folder` lo coloca
+  (`romantic/chopin`, escrito en kebab-case) y `--title` y `--composer` sustituyen lo que
+  diga el archivo; `move PIECE-OR-FOLDER INTO` mueve una pieza (por su identificador) o una carpeta, siendo `/`
+  el nivel superior; `render-audio` vuelve a generar el audio de cada pieza.
 
-`--version` imprime la versión y sale. `--json` va antes del comando. Cada comando responde con un objeto como
-`{"ok": true, "written": "piece.pdf"}` o `{"ok": false, "error": "..."}`; `check` respuestas
+`--version` muestra la versión y sale. `--json` va antes del comando. Cada comando responde con un objeto como
+`{"ok": true, "written": "piece.pdf"}` o `{"ok": false, "error": "..."}`; `check` responde
 con los problemas de cada archivo.
 
 ## Códigos de salida
@@ -73,6 +73,6 @@ con los problemas de cada archivo.
 |---|---|
 | 0 | Todo salió bien. |
 | 1 | Una partitura tiene problemas, falta un archivo o no se pudo crear un archivo. |
-| 2 | Los argumentos estaban equivocados. |
+| 2 | Los argumentos eran incorrectos. |
 
-No se envía nada a ninguna parte: la línea de comando lee y escribe solo los archivos que usted nombra.
+No se envía nada a ninguna parte: la línea de comandos lee y escribe solo los archivos que indicas.

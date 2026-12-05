@@ -7,18 +7,18 @@
 | Moment | Contacté par Euterpes | Données envoyées |
 |---|---|---|
 | Environ 4 secondes après le démarrage (désactivable) | `https://dutrairs.github.io/Euterpes/version.json` | Une requête HTTPS avec `User-Agent: Euterpes/<version>`. Aucune partition, préférence ou identité. Les échecs sont silencieux. |
-| Clic sur un lien, **Faire un don**, *Aide ▸ Documentation*, **Télécharger** dans l'avis de mise à jour, ou **Obtenir Audiveris** | Le navigateur ouvre la page | Rien depuis Euterpes. |
+| Clic sur un lien, **Faire un don**, *Aide ▸ Documentation*, ou **Télécharger** dans l'avis de mise à jour | Le navigateur ouvre la page | Rien depuis Euterpes. |
 | **Signaler sur GitHub…** dans la fenêtre d'erreur | Un formulaire de ticket vide s'ouvre dans le navigateur | Rien jusqu'à ce que vous y colliez le rapport et l'envoyiez. |
-| Installation avec une soundfont choisie sur la page Son | GitHub, ou le miroir MuseScore de l'OSU Open Source Lab | Un téléchargement HTTPS du fichier, sans information sur vous ou l'ordinateur. |
+| Installation avec une soundfont choisie sur la page Son | GitHub, ou le miroir MuseScore de l'OSU Open Source Lab pour la meilleure | Un téléchargement HTTPS du fichier, sans information sur vous ou l'ordinateur. |
 | **Télécharger** près d'une soundfont gratuite dans *Options ▸ Son* | Mêmes adresses que l'installateur | Un téléchargement HTTPS vérifié par SHA-256, avec `User-Agent: Euterpes/<version>`. Rien sur vous ou l'ordinateur. |
 
 Pour arrêter la vérification, décochez *Aide ▸ Rechercher des mises à jour au démarrage* (ou son équivalent dans Options). Euterpes n'effectue alors aucune requête réseau de sa propre initiative.
 
-LilyPond, Audiveris et les soundfonts s'exécutent ou sont lus **sur cet ordinateur**. Leur travail n'est jamais envoyé.
+LilyPond, homr et les soundfonts s'exécutent ou sont lus **sur cet ordinateur**. Leur travail n'est jamais envoyé.
 
 ## Le microphone
 
-Le microphone ne s'ouvre que pendant l'écoute de l'accordeur, de l'exercice ou de l'enregistrement. Le son est analysé à l'arrivée pour trouver la hauteur, **jamais envoyé** ni écrit dans les journaux. Il n'est conservé que si vous cochez **Enregistrer cette séance** sur la page Exercice en jouant au microphone. Il reste alors dans `Documents\Euterpes\Recordings` jusqu'à sa suppression, depuis *Enregistrements…* ou manuellement. L'enregistrement en notation ne conserve les notes en mémoire que jusqu'à l'enregistrement de la partition.
+Le microphone ne s'ouvre que pendant l'écoute de l'accordeur, de l'exercice ou de l'enregistrement. Le son est analysé à l'arrivée pour trouver la hauteur, **jamais envoyé** ni écrit dans les journaux. Il n'est conservé que si vous cochez **Enregistrer cette séance** sur la page Exercice en jouant au microphone. Il reste alors dans `Documents\Euterpes\Recordings` jusqu'à sa suppression, depuis *Enregistrements…* ou manuellement. L'enregistrement en notation ne garde les notes jouées qu'en mémoire, jusqu'à ce que vous sauvegardiez la partition.
 
 Les boutons **microphone** et **son** de la barre inférieure prennent le pas sur tout le reste : le premier garde le microphone fermé, le second coupe le programme entier. Leur état est mémorisé.
 
@@ -26,12 +26,12 @@ Les boutons **microphone** et **son** de la barre inférieure prennent le pas su
 
 | Donnée | Emplacement |
 |---|---|
-| Partitions | Là où vous les enregistrez. |
+| Partitions | Là où vous les sauvegardez. |
 | Bibliothèque : LilyPond, MIDI, PDF, audio et `metadata.json` | Dossier choisi, par défaut *Documents\Euterpes\Library*. |
-| Préférences et progression | Registre, sous `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
+| Préférences et progression de l'aventure | Registre, sous `HKEY_CURRENT_USER\Software\Euterpes\Euterpes`. |
 | Suggestions d'exercice | `practice-progress.json` dans `%LOCALAPPDATA%\Euterpes`. Compteurs seulement, jamais vos notes ni le nom du morceau. 200 pièces au plus. **Oublier mon historique** le supprime. |
 | Journaux | `%LOCALAPPDATA%\Euterpes\Logs`, rotation vers 1 Mo, quatre fichiers. Erreurs seulement, pas votre musique. |
-| Copies de soundfonts ajoutées | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
+| Copies des soundfonts ajoutées avec *Conserver une copie* | `%LOCALAPPDATA%\Euterpes\Soundfonts` |
 | Copie du texte de la partition | Dans chaque fichier exporté (PDF, images, MIDI, MusicXML, audio), récupérée sans perte à la réouverture. Le destinataire reçoit aussi cette copie, commentaires inclus ; désactivation dans *Options ▸ Général* ([détails](import-export.md#une-copie-de-la-partition-dans-chaque-fichier)). |
 
 La fenêtre d'erreur affiche la trace complète. **Copier le rapport** la place dans le presse-papiers en remplaçant votre dossier personnel par `~`, afin que votre nom d'utilisateur ne soit pas partagé.

@@ -32,11 +32,11 @@ mouse sobre um botão para ver o atalho na dica.
 
 | Ação | Atalho |
 |---|---|
-| Reproduzir ou pausar | Ctrl+Espaço |
+| Tocar ou pausar | Ctrl+Espaço |
 | Parar e voltar ao início (e parar o metrônomo) | Ctrl+. |
-| Recomeçar a sessão de prática | Ctrl+R |
-| Silenciar ou ativar o alto-falante | Ctrl+Shift+K |
-| Silenciar ou ativar o microfone | Ctrl+Shift+M |
+| Recomeçar a rodada de prática | Ctrl+R |
+| Silenciar ou reativar o alto-falante | Ctrl+Shift+K |
+| Silenciar ou reativar o microfone | Ctrl+Shift+M |
 
 ## A partitura
 
@@ -82,7 +82,7 @@ Clique primeiro em uma nota. Estas teclas funcionam quando a partitura está em 
 
 ## O teclado na tela
 
-Durante a prática ou gravação com *Teclas na tela e do computador*, a fileira central toca as notas
+Durante a prática ou gravação com *Teclas na tela e no computador*, a fileira central toca as notas
 de uma oitava.
 
 | Teclas | Notas |
@@ -96,4 +96,4 @@ de uma oitava.
 | Ação | Tecla |
 |---|---|
 | Fechar a medição do atraso | Escape |
-| Tocar durante a medição do atraso | Qualquer outra tecla |
+| Bater durante a medição do atraso | Qualquer outra tecla |

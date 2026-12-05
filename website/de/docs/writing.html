@@ -1,9 +1,9 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Musik schreiben – Euterpes-Dokumentation</title><meta name="description" content="Eine Partitur in Euterpes ist eine LilyPond-Textdatei .ly. Auf der Seite Schreiben bearbeitest du sie auf zwei nebeneinander liegenden Wegen: im Text und im Notensystem. Beide verä"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/de/docs/writing.html"></head><body><div><a class="skip" href="#content">Zum Inhalt springen</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Hauptnavigation"><ul class="nav"><li><a href="../#features">Funktionen</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Doku</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Spenden</a></li><li><a class="nav-cta" href="../#download">Herunterladen</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Sprachen</span></summary><ul class="lang-switch-panel" aria-label="Sprachen"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="writing.html" lang="de" hreflang="de" aria-current="true">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Darstellung" title="Darstellung" data-label="Darstellung" data-system="System" data-light="Hell" data-dark="Dunkel"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Darstellung</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Spenden"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Spenden</span></a><a class="hbtn cta" href="../#download">Herunterladen</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menü</span></summary><ul class="menu-panel"><li><a href="../#features">Funktionen</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Doku</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Dokumentation"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Dokumentation</span><span class="docs-menu-current">Musik schreiben</span></span></summary><ul><li><a href="index.html">Euterpes-Dokumentation</a></li><li><a href="tutorial.html">Tutorial: deine ersten 30 Minuten</a></li><li><a href="getting-started.html">Erste Schritte</a></li><li><a href="writing.html" aria-current="page">Musik schreiben</a></li><li><a href="score-text.html">Notentext und Bearbeitung</a></li><li><a href="playback.html">Wiedergabe und Metronom</a></li><li><a href="practice.html">Üben</a></li><li><a href="tuner.html">Das Stimmgerät</a></li><li><a href="library.html">Die Bibliothek</a></li><li><a href="composition.html">Komposition: Instrumente, Tonumfänge und Einzelstimmen</a></li><li><a href="import-export.html">Import und Export</a></li><li><a href="command-line.html">Kommandozeile</a></li><li><a href="options.html">Optionen</a></li><li><a href="privacy.html">Datenschutz</a></li><li><a href="keyboard-shortcuts.html">Tastenkürzel</a></li><li><a href="faq.html">Häufige Fragen</a></li><li><a href="architecture.html">Architektur</a></li><li><a href="development.html">Entwicklung</a></li><li><a href="android.html">Euterpes unter Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Notensatz mit LilyPond</a></li><li><a href="recording.html">Ins Notenbild aufnehmen</a></li><li><a href="soundfonts.html">Eigene Soundfonts</a></li></ul></details><div class="docs-list"><h2>Dokumentation</h2><ul><li><a href="index.html">Euterpes-Dokumentation</a></li><li><a href="tutorial.html">Tutorial: deine ersten 30 Minuten</a></li><li><a href="getting-started.html">Erste Schritte</a></li><li><a href="writing.html" aria-current="page">Musik schreiben</a></li><li><a href="score-text.html">Notentext und Bearbeitung</a></li><li><a href="playback.html">Wiedergabe und Metronom</a></li><li><a href="practice.html">Üben</a></li><li><a href="tuner.html">Das Stimmgerät</a></li><li><a href="library.html">Die Bibliothek</a></li><li><a href="composition.html">Komposition: Instrumente, Tonumfänge und Einzelstimmen</a></li><li><a href="import-export.html">Import und Export</a></li><li><a href="command-line.html">Kommandozeile</a></li><li><a href="options.html">Optionen</a></li><li><a href="privacy.html">Datenschutz</a></li><li><a href="keyboard-shortcuts.html">Tastenkürzel</a></li><li><a href="faq.html">Häufige Fragen</a></li><li><a href="architecture.html">Architektur</a></li><li><a href="development.html">Entwicklung</a></li><li><a href="android.html">Euterpes unter Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Notensatz mit LilyPond</a></li><li><a href="recording.html">Ins Notenbild aufnehmen</a></li><li><a href="soundfonts.html">Eigene Soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="musik-schreiben">Musik schreiben</h1>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Musik schreiben – Euterpes-Dokumentation</title><meta name="description" content="Eine Partitur in Euterpes ist eine LilyPond-Textdatei .ly. Auf der Seite Schreiben bearbeitest du sie auf zwei nebeneinander liegenden Wegen: im Text und im Notensystem. Beide verä"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/de/docs/writing.html"></head><body><div><a class="skip" href="#content">Zum Inhalt springen</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Hauptnavigation"><ul class="nav"><li><a href="../#features">Funktionen</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Doku</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Spenden</a></li><li><a class="nav-cta" href="../#download">Herunterladen</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Sprachen</span></summary><ul class="lang-switch-panel" aria-label="Sprachen"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="writing.html" lang="de" hreflang="de" aria-current="true">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Design" title="Design" data-label="Design" data-system="System" data-light="Hell" data-dark="Dunkel"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Design</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Spenden"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Spenden</span></a><a class="hbtn cta" href="../#download">Herunterladen</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menü</span></summary><ul class="menu-panel"><li><a href="../#features">Funktionen</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Doku</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Dokumentation"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Dokumentation</span><span class="docs-menu-current">Musik schreiben</span></span></summary><ul><li><a href="index.html">Euterpes-Dokumentation</a></li><li><a href="tutorial.html">Tutorial: deine ersten 30 Minuten</a></li><li><a href="getting-started.html">Erste Schritte</a></li><li><a href="writing.html" aria-current="page">Musik schreiben</a></li><li><a href="score-text.html">Partiturtext</a></li><li><a href="playback.html">Wiedergabe und Metronom</a></li><li><a href="practice.html">Üben</a></li><li><a href="tuner.html">Das Stimmgerät</a></li><li><a href="library.html">Die Bibliothek</a></li><li><a href="composition.html">Komposition: Instrumente, Tonumfänge und Einzelstimmen</a></li><li><a href="import-export.html">Import und Export</a></li><li><a href="command-line.html">Kommandozeile</a></li><li><a href="options.html">Optionen</a></li><li><a href="privacy.html">Datenschutz</a></li><li><a href="keyboard-shortcuts.html">Tastenkürzel</a></li><li><a href="faq.html">Häufige Fragen</a></li><li><a href="architecture.html">Architektur</a></li><li><a href="development.html">Entwicklung</a></li><li><a href="android.html">Euterpes unter Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Notensatz mit LilyPond</a></li><li><a href="recording.html">Ins Notenbild aufnehmen</a></li><li><a href="soundfonts.html">Eigene Soundfonts</a></li></ul></details><div class="docs-list"><h2>Dokumentation</h2><ul><li><a href="index.html">Euterpes-Dokumentation</a></li><li><a href="tutorial.html">Tutorial: deine ersten 30 Minuten</a></li><li><a href="getting-started.html">Erste Schritte</a></li><li><a href="writing.html" aria-current="page">Musik schreiben</a></li><li><a href="score-text.html">Partiturtext</a></li><li><a href="playback.html">Wiedergabe und Metronom</a></li><li><a href="practice.html">Üben</a></li><li><a href="tuner.html">Das Stimmgerät</a></li><li><a href="library.html">Die Bibliothek</a></li><li><a href="composition.html">Komposition: Instrumente, Tonumfänge und Einzelstimmen</a></li><li><a href="import-export.html">Import und Export</a></li><li><a href="command-line.html">Kommandozeile</a></li><li><a href="options.html">Optionen</a></li><li><a href="privacy.html">Datenschutz</a></li><li><a href="keyboard-shortcuts.html">Tastenkürzel</a></li><li><a href="faq.html">Häufige Fragen</a></li><li><a href="architecture.html">Architektur</a></li><li><a href="development.html">Entwicklung</a></li><li><a href="android.html">Euterpes unter Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Notensatz mit LilyPond</a></li><li><a href="recording.html">Ins Notenbild aufnehmen</a></li><li><a href="soundfonts.html">Eigene Soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="musik-schreiben">Musik schreiben</h1>
 <p>Eine Partitur in Euterpes ist eine LilyPond-Textdatei <code>.ly</code>. Auf der Seite <strong>Schreiben</strong> bearbeitest du sie auf zwei nebeneinander liegenden Wegen: im Text und im Notensystem. Beide verändern denselben Text und können jederzeit gewechselt werden.</p>
-<p><img loading="lazy" src="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/website/assets/screenshots/write-light.png" alt="Die Seite Schreiben" /></p>
+<p><img loading="lazy" src="../../assets/screenshots/write-light.png" alt="Die Seite „Schreiben“" /></p>
 <h2 id="der-text-ist-maßgeblich">Der Text ist maßgeblich</h2>
 <p>Euterpes hält keine separate Musikkopie, die später in die Datei zurückgeschrieben wird. Ein Klick oder Zug im Notensystem wird als kleine Textänderung ausgeführt, als hättest du sie getippt. Der übrige Dateiinhalt bleibt exakt erhalten: Kommentare, Abstände und unbekannte Befehle. Freihand- und Textanmerkungen sind eine Ausnahme: Sie werden in einer separaten Begleitdatei gespeichert.</p>
-<p>Auch eine Bearbeitung im Notensystem nimmt <strong>Strg+Z</strong> deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. <strong>Rückgängig</strong> und <strong>Wiederholen</strong> stehen nach den Ribbon-Tabs neben Neu, Öffnen und Speichern und sind in jedem Tab verfügbar.</p>
+<p>Auch eine Bearbeitung im Notensystem nimmt <strong>Strg+Z</strong> deshalb wie jede Texteingabe zurück, pro Aktion ein Schritt. Die Pfeile <strong>Rückgängig</strong> und <strong>Wiederherstellen</strong> stehen direkt nach den Reitern des Menübands neben Neu, Öffnen und Speichern, sodass sie in jedem Reiter da sind; sie sind ausgegraut, solange es nichts rückgängig zu machen oder wiederherzustellen gibt.</p>
 <h2 id="im-text-schreiben">Im Text schreiben</h2>
 <p>Schreibe LilyPond. Eine minimale Partitur:</p>
 <pre><code class="language-lilypond">\version &quot;2.24.0&quot;
@@ -17,51 +17,54 @@
 }
 </code></pre>
 <p>Nach kurzer Tippause folgt das Notensystem. Die untere Leiste spielt die sichtbare Musik.</p>
-<p><strong>Probleme.</strong> Unlesbarer Inhalt wird im Text unterstrichen; der Maus-Hinweis erklärt warum. Das Warnsymbol der unteren Leiste zählt und findet Probleme. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Fehler. <a href="score-text.html">Partiturtext</a> listet die verstandene Syntax.</p>
+<p><strong>Probleme.</strong> Was Euterpes nicht lesen kann, wird im Text unterstrichen. Halte die Maus über die Unterstreichung, um zu lesen, warum. Ein Symbol in der unteren Leiste zählt die Probleme; ein Klick darauf springt zum nächsten. Ein Problem verhindert Anzeige und Wiedergabe des übrigen Inhalts nicht. Bewahrte, aber nicht gezeichnete Bestandteile gelten nicht als Fehler. <a href="score-text.html">Partiturtext</a> listet die verstandene Syntax.</p>
 <p><strong>Text und Notensystem gemeinsam.</strong> Ein Klick auf eine Note wählt ihren Text; der Textcursor hebt die zugehörige Note hervor.</p>
-<p><strong>Text ausblenden.</strong> Die Schaltfläche links, <strong>Strg+T</strong> oder der Tab am Trenner schiebt den Text mit seiner letzten Breite weg oder zurück. <em>Ansicht ▸ Text anzeigen</em> tut dasselbe. Die Schriftgröße steht in Optionen.</p>
+<p><strong>Text ausblenden.</strong> Die Schaltfläche links in der Werkzeugleiste, <strong>Strg+T</strong> oder die Lasche am Trenner schiebt den Text mit seiner letzten Breite weg oder zurück. <em>Ansicht ▸ Text anzeigen</em> tut dasselbe. Die Schriftgröße steht in Optionen.</p>
 <h2 id="im-notensystem-schreiben">Im Notensystem schreiben</h2>
 <h3 id="lesen-und-bearbeiten">Lesen und Bearbeiten</h3>
-<p>Stücke öffnen im Modus <strong>Lesen</strong>: Klick, Ziehen und Tastatur ändern die Partitur nicht. Ein Notenklick setzt den Start der Wiedergabe. <strong>E</strong> oder der Stift neben Rückgängig wechselt zu <strong>Bearbeiten</strong>, wo Auswahl, Palette, Tasten und Ziehen die Partitur verändern. <strong>E</strong> wechselt wieder zurück. Der Wiedergabecursor bewegt sich im Bearbeitungsmodus nicht. Ein Änderungsversuch im Lesemodus meldet „E drücken, um die Partitur zu ändern“. Werkzeuge zum Setzen wechseln automatisch in den Bearbeitungsmodus.</p>
+<p>Ein Stück öffnet sich im Modus <strong>Lesen</strong>: Nichts, was du im Notensystem tust, ändert es – kein Klick, kein Ziehen, keine Taste. Ein Klick auf eine Note verschiebt die Stelle, an der die Wiedergabe beginnt, damit du von dort aus zuhören kannst. Drücke <strong>E</strong> oder die Stiftschaltfläche neben Rückgängig, um zu <strong>Bearbeiten</strong> zu wechseln, wo Klicks auswählen und Palette, Tasten und Ziehen die Partitur ändern; <strong>E</strong> führt wieder zu Lesen zurück. Der Wiedergabecursor bewegt sich in Bearbeiten nie, damit er nicht im Weg ist. Versuchst du in Lesen eine Änderung, steht in der unteren Leiste „Drücke E, um die Partitur zu ändern“; ein Klick auf ein Werkzeug, das sich scharfschaltet – ein Zeichen, ein Vorzeichen, ein Notenwert, Verschieben oder ein Taktmodus –, wechselt stattdessen zu Bearbeiten und schaltet es dort scharf.</p>
 <h3 id="auswahlen">Auswählen</h3>
 <ul>
-<li>Klicke eine Note oder Pause an; eine Note erklingt dabei.</li>
-<li>Ziehe ein Rechteck, um alles Berührte auszuwählen.</li>
-<li>Mit <strong>Umschalt</strong> oder <strong>Strg</strong> und Klick wird die Auswahl erweitert oder verkleinert.</li>
+<li>Klicke eine Note oder Pause an, um sie auszuwählen. Ein Klick auf eine Note lässt sie auch erklingen.</li>
+<li>Ziehe ein Rechteck über das Notensystem, um alles auszuwählen, was es berührt.</li>
+<li>Mit <strong>Umschalt</strong> oder <strong>Strg</strong> und Klick fügst du eine Note der Auswahl hinzu oder nimmst sie heraus.</li>
 <li><strong>Strg+A</strong> wählt alle Noten und Pausen (<em>Bearbeiten ▸ Alle Noten auswählen</em>).</li>
-<li>Ein Klick auf ein leeres Notensystem hebt die Auswahl auf, sofern kein Notenwert gewählt ist.</li>
+<li>Ein Klick auf eine leere Stelle des Notensystems hebt die Auswahl auf, wenn in der Palette kein Notenwert gewählt ist.</li>
 </ul>
-<p><strong>Wiedergabestart.</strong> Im Modus <strong>Lesen</strong> setzt ein Klick bei angehaltener oder pausierter Wiedergabe den Cursor. Im Bearbeitungsmodus bewegt der Cursor sich nicht. Der Zeiger zeigt die Aktion: Kreuz zum Schreiben, sonst Pfeil.</p>
+<p><strong>Wo die Wiedergabe beginnt.</strong> Im Modus <strong>Lesen</strong> verschiebt ein Klick auf eine Note oder auf das leere Notensystem bei gestoppter oder pausierter Musik den Wiedergabecursor dorthin, und die Wiedergabe beginnt dort. In <strong>Bearbeiten</strong> bewegt sich der Cursor nie: Klicks wählen aus. Der Mauszeiger zeigt, was ein Klick tun wird: ein Kreuz, wo er eine Note schreibt, sonst der einfache Pfeil (über einer Note wählt er aus; auf dem leeren Notensystem verschiebt er in Lesen den Wiedergabecursor). Der Textcursor ist für Text da, den du tippst, nie für das Notensystem.</p>
 <h3 id="verschieben">Verschieben</h3>
 <ul>
-<li>Ziehe eine Note nach oben oder unten. Loslassen ändert die Tonhöhe im Text. Aus einer Mehrfachauswahl werden alle verschoben.</li>
-<li><strong>Auf</strong> und <strong>Ab</strong> bewegen einen Schritt, <strong>Strg+Auf</strong> und <strong>Strg+Ab</strong> eine Oktave.</li>
+<li>Drücke auf eine Note und ziehe sie nach oben oder unten. Sie springt am Notensystem entlang; beim Loslassen ändert sich die Tonhöhe im Text. Sind mehrere Noten ausgewählt, drücke auf eine davon, um alle zu verschieben.</li>
+<li><strong>Auf</strong> und <strong>Ab</strong> verschieben die Auswahl um einen Schritt, <strong>Strg+Auf</strong> und <strong>Strg+Ab</strong> um eine Oktave.</li>
 <li>Ziehe eine Note <strong>seitwärts</strong> zu einem anderen Schlag ihrer Stimme und in derselben Bewegung nach oben oder unten, um ihre Tonhöhe zu ändern. Gehört sie zu mehreren aufeinanderfolgenden ausgewählten Noten, bewegen sie sich gemeinsam: Sie nimmt den Platz der gleich langen Note oder Pause dort ein und ihr alter Platz wird zur Pause, damit der Takt vollständig bleibt. Ein Rückgängig stellt alles her. Für eine zeitliche Verschiebung muss der Zug mehr als eine Notenbreite seitwärts gehen; ein überwiegend senkrechter Zug verändert nur die Tonhöhe.</li>
 </ul>
 <h3 id="die-palette">Die Palette</h3>
-<p>Die Palette liegt über dem Notensystem:</p>
+<p>Die Palette liegt über dem Notensystem, in den Reitern des Menübands:</p>
 <ul>
-<li><strong>Schreiben</strong>: Mausmodus, Takte, Anmerkungen, Zwischenablage und Wörter.</li>
+<li><strong>Schreiben</strong>: Mausmodus, Takte, Anmerkungen, Zwischenablage und Wörter (Liedtext).</li>
 <li><strong>Noten</strong>: Notenwerte, Pausen und Vorzeichen (unter Android bleiben sie auf Schreiben).</li>
-<li><strong>Zeichen</strong>: Artikulationen, Verzierungen, Dynamik, Zeichen, Ausdruck, Tempo, Wiederholungen und Pedale.</li>
-<li><strong>Partitur</strong>: Schlüssel, Tonart, Taktart, Takte und Titel.</li>
-<li><strong>Instrumente</strong>: System hinzufügen, Tonumfang prüfen, Stimme herauslösen und transponieren.</li>
-<li><strong>Ansicht</strong>: Zoom, Seiten-, Darstellungs- und Textmodi.</li>
+<li><strong>Zeichen</strong>: alles, was zum Spielen und Lesen an Noten geschrieben wird: Artikulationen, Verzierungen, Dynamik, Zeichen, Ausdruck, Tempo, Wiederholungen und die Pedale.</li>
+<li><strong>Partitur</strong>: wie das Stück angelegt ist: Schlüssel, Tonart, Taktart, Takte und Titel.</li>
+<li><strong>Instrumente</strong>: das Notensystem eines Instruments hinzufügen, Tonumfänge prüfen, eine Stimme extrahieren und transponieren.</li>
+<li><strong>Ansicht</strong>: Zoom, wie die Partitur angezeigt wird, die Seiten und der Text.</li>
 </ul>
-<p>Neu, Öffnen, Speichern, Rückgängig und Wiederholen stehen nach den Tabs; Import, Aufnahme und Export rechts. Ein angeklicktes Symbol wird scharfgeschaltet und dann auf Noten angewendet oder gezogen. Wiederholtes Anwenden desselben Zeichens, Worts, Emojis oder Probezeichens entfernt es. Ein Vorzeichen betrifft im Akkord die angeklickte Note. <strong>Text</strong> und <strong>Akkord</strong> funktionieren ebenso. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.</p>
+<p>Neu, Öffnen, Speichern, Rückgängig und Wiederherstellen stehen direkt nach den Reitern, Importieren, Aufnehmen und Exportieren ganz rechts, in jedem Reiter.</p>
 <h3 id="anmerkungen">Anmerkungen</h3>
-<p>Wähle auf dem Tab <strong>Schreiben</strong> in <strong>Anmerkungen</strong> <strong>Freihand</strong> und ziehe, um zu zeichnen, oder
+<p>Wähle im Reiter <strong>Schreiben</strong> in <strong>Anmerkungen</strong> <strong>Freihand</strong> und ziehe, um zu zeichnen, oder
 <strong>Textblock</strong> und klicke, um mehrere Zeilen einzugeben. Textblöcke umbrechen am rechten
 Seitenrand. <strong>LaTeX-Block</strong> akzeptiert ein LaTeX-Textfragment, auch Formeln wie <code>$x^2$</code>; zum
-Anlegen oder Bearbeiten muss <code>pdflatex</code> lokal installiert sein. Euterpes nutzt das LaTeX-Programm aus den Optionen (Allgemein ▸ LaTeX), sonst <code>pdflatex</code> oder <code>xelatex</code>, wenn installiert; fehlt beides, bietet Euterpes unter Windows an, ein kleines (Tectonic) herunterzuladen, nur wenn du zustimmst. Es holt beim ersten Mal die TeX-Pakete, die ein Block braucht, aus dem Internet. Wähle <strong>Anmerk. verschieben</strong>, um
+Anlegen oder Bearbeiten braucht es ein LaTeX-Programm: das in den Optionen genannte (Allgemein ▸
+LaTeX), sonst <code>pdflatex</code> oder <code>xelatex</code>, wenn installiert. Fehlt beides, bietet Euterpes unter Windows an,
+ein kleines (Tectonic) herunterzuladen, nur wenn du zustimmst; es holt beim ersten Mal die TeX-Pakete, die ein Block braucht, aus dem Internet.
+Ein Werkzeug hier scharfzuschalten wechselt von Lesen zu Bearbeiten, und Rückgängig nimmt eine Markierung zurück. Wähle <strong>Anmerk. versch.</strong>, um
 eine Markierung zu ziehen, doppelklicke einen Text- oder LaTeX-Block, um ihn zu bearbeiten, oder
 wähle ihn aus und drücke Entf, um ihn zu entfernen. Mit Rechtsklick oder Escape beendest du das
 Werkzeug.</p>
-<p>Mit <strong>Freihand</strong> werden in <strong>Schreiben ▸ Anmerkungen</strong> die Bedienelemente für Stiftfarbe, -breite
-(in Notensystemabständen) und Deckkraft aktiviert. Die Standardbreite ist 0,2; die Pfeile ändern
-die Breite um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
+<p>Mit <strong>Freihand</strong> werden in <strong>Schreiben ▸ Anmerkungen</strong> die Bedienelemente für Stiftfarbe, -stärke
+(in Linienabständen) und Deckkraft aktiviert. Die Standardstärke ist 0,2; die Pfeile ändern
+die Stärke um 0,1 und die Deckkraft um 10 %. Jeder Strich behält seine eigenen Einstellungen,
 auch in gerenderten Exporten.</p>
-<p><strong>Text an Note</strong> und <strong>Emoji an Note</strong> in derselben Gruppe setzen Markierungen über einer Note,
+<p><strong>Text an der Note</strong> und <strong>Emoji an der Note</strong> in derselben Gruppe setzen Markierungen über einer Note,
 statt Anmerkungsblöcke frei auf der Seite zu platzieren.</p>
 <p>Unter Android verwende <strong>Schreiben ▸ Anmerkungen</strong>, um zu zeichnen oder einen Textblock zu
 platzieren. Wähle <strong>Anmerkungen verschieben</strong>, um eine Markierung auszuwählen und zu ziehen;
@@ -71,6 +74,7 @@ exportiert; sie lassen sich nur am Desktop anlegen und bearbeiten.</p>
 <p>Anmerkungen werden separat neben der Partitur als <code>&lt;score filename&gt;.annotations.json</code> gespeichert;
 behalte beide Dateien zusammen. Sie sind kein LilyPond-Text und nehmen an Rückgängig im
 Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, welche Formate sie enthalten.</p>
+<p>Klicke auf ein Symbol, um es scharfzuschalten, und dann auf die Noten, zu denen es gehört, oder ziehe es auf eine Note. Dasselbe Zeichen, dieselben Wörter, dasselbe Emoji oder Studierzeichen ein zweites Mal entfernt es wieder. Ein Vorzeichen ändert die eine Note eines Akkords, die du anklickst. <strong>Liedtext</strong> und <strong>Akkord</strong> funktionieren genauso: Klicke auf die Schaltfläche, dann auf eine Note, und tippe. Tonart, Schlüssel oder Taktart können an beliebiger Stelle eines Takts abgelegt werden.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -84,24 +88,24 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 <td>ganze, halbe, Viertel-, Achtel-, Sechzehntel-, Zweiunddreißigstelnote (Tasten 1 bis 6)</td>
 </tr>
 <tr>
-<td>Punkt und Bogen</td>
-<td>Punkt (<code>.</code>), Bindung zur nächsten Note</td>
+<td>Punkte und Haltebögen</td>
+<td>Punkt (.), Haltebogen zur nächsten Note</td>
 </tr>
 <tr>
 <td>Pausen</td>
-<td>gleich lang (Entf); ganz bis 32tel, ändern die Auswahl zur entsprechenden Pause</td>
+<td>eine Pause gleicher Länge (Entf); ganze, halbe, Viertel-, Achtel-, Sechzehntel- und Zweiunddreißigstelpausen, die die Auswahl in eine Pause dieses Werts verwandeln</td>
 </tr>
 <tr>
 <td>Vorzeichen</td>
-<td>Kreuz (<code>+</code>), b (<code>-</code>), Auflösung (<code>=</code>), Doppelkreuz/-b; erzwungen (<code>!</code>) oder eingeklammert als Warnzeichen (<code>?</code>)</td>
+<td>Kreuz (+), b (-), Auflösungszeichen (=), Doppelkreuz, Doppel-b; das Vorzeichen in jedem Fall gedruckt (!) oder eingeklammert als Warnvorzeichen (?). Ein Auflösungszeichen auf einer Note ohne Vorzeichen druckt ein Erinnerungs-Auflösungszeichen.</td>
 </tr>
 <tr>
-<td>Artikulation</td>
-<td>Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermaten</td>
+<td>Artikulationen</td>
+<td>Staccato, Staccatissimo, Akzent, Tenuto, Marcato, Portato; Fermate, kurz und lang</td>
 </tr>
 <tr>
 <td>Verzierungen</td>
-<td>Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur; die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag zeigt diese an.</td>
+<td>Triller, Mordent, Pralltriller, Doppelschlag, Arpeggio und Zäsur. Die Wiedergabe spielt die Noten der Verzierungen. Ein mit Vorzeichen geschriebener Doppelschlag wird mit ihnen gezeichnet.</td>
 </tr>
 <tr>
 <td>Trillerlinie</td>
@@ -113,63 +117,63 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 </tr>
 <tr>
 <td>Oktave</td>
-<td>8va und 8vb: erste und letzte Note anklicken; wiederholtes Anwenden entfernt das Zeichen</td>
+<td>8va und 8vb: Klicke die erste Note an, dann die letzte. Die Noten klingen wie zuvor und werden eine Oktave versetzt gedruckt; dasselbe noch einmal über denselben Noten entfernt das Zeichen.</td>
 </tr>
 <tr>
 <td>Dynamik</td>
-<td>ppp bis fff, sfz und fp; Crescendo/Decrescendo als Keil oder Wort mit Linie; Wiedergabe folgt ihnen</td>
+<td>ppp bis fff, sfz und fp; Crescendo und Decrescendo, als Gabeln oder als <em>cresc.</em> und <em>dim.</em> mit gestrichelter Linie. Die Wiedergabe folgt ihnen. Sind mehrere Noten ausgewählt, reicht eine Gabel von der ersten bis zur letzten. Für <em>p</em> &lt; <em>f</em>: Wähle die Noten aus, wähle Crescendo, klicke dann die erste Note an und wähle <em>p</em>, dann die letzte und wähle <em>f</em>.</td>
 </tr>
 <tr>
 <td>Ausdruck</td>
-<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, beliebige Wörter; Symbol- und Emoji-Auswahl mit <strong>☺</strong></td>
+<td><em>dolce</em>, <em>espressivo</em>, <em>cantabile</em>, <em>con fuoco</em>, <em>maestoso</em>, <em>agitato</em>, kursiv an der ausgewählten Note; <em>T</em> in Zeichen schreibt beliebige andere Wörter; sein Feld hat wie das Titelfeld eine Schaltfläche <strong>☺</strong>, die ein Raster mit Symbolen und Emojis öffnet (Musikzeichen, Pfeile, Mathematik und Griechisch, Buchstaben mit Akzenten, Emojis), die du in den Text klicken kannst</td>
 </tr>
 <tr>
 <td>Tempo</td>
-<td>Wort, Viertel pro Minute oder beides, etwa <code>\tempo &quot;Allegro&quot; 4 = 132</code>; <em>rit.</em>, <em>accel.</em>, <em>a tempo</em></td>
+<td>eine Tempoangabe an der ausgewählten Note: ein Wort (Allegro, Andante … oder ein eigenes), Viertel pro Minute oder beides, geschrieben als <code>\tempo &quot;Allegro&quot; 4 = 132</code>; die Wahl eines Worts schlägt sein übliches Tempo vor. <em>rit.</em>, <em>accel.</em> und <em>a tempo</em> kursiv.</td>
 </tr>
 <tr>
-<td>Wiederholung</td>
-<td>ausgewählte Takte, zwei Endungen, Segno, Coda, <em>D.C. al Fine</em>, <em>D.S. al Coda</em>, <em>Fine</em></td>
+<td>Wiederholungen</td>
+<td>Wiederholungszeichen und Wiederholung mit zwei Volten: scharfgeschaltet wie ein Bogen; klicke die Note an, mit der die Wiederholung beginnt, dann die, mit der sie endet (bei zwei Volten ist der Takt dieser letzten Note die erste Volta und der Takt danach die zweite); Segno; Coda; <em>D.C. al Fine</em>, <em>D.S. al Coda</em> und <em>Fine</em> an der ausgewählten Note</td>
 </tr>
 <tr>
 <td>Pedal</td>
-<td>Haltepedal (<em>Ped.</em>), loslassen (<code>✱</code>) und wechseln; Sostenuto; Una corda und tre corde. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten zur letzten angeklickten Note.</td>
+<td>das Haltepedal treten (<em>Ped.</em>), lösen (✱) oder wechseln (lösen und wieder treten) an der ausgewählten Note; dasselbe noch einmal entfernt es. Noten klingen weiter, bis das Pedal gelöst wird, und das Pedal eines Klaviers hält beide Hände. Das <strong>Sostenuto</strong>-Pedal (<em>Sost. Ped.</em> und sein Lösen) hält nur die Noten, die schon klingen, wenn es getreten wird. <strong>Una corda</strong> und <strong>tre corde</strong> treten und lösen das Leisepedal: Darunter angeschlagene Noten klingen leiser. Jedes Pedal ist eigenständig: Eines zu setzen lässt die anderen unberührt. Das Pedallinien-Werkzeug zeichnet das Pedal als Linie von der ersten angeklickten Note bis zur letzten.</td>
 </tr>
 <tr>
-<td>Zweitonstrémolo</td>
+<td>Zweiton-Tremolo</td>
 <td><strong>a~b</strong> benötigt zwei aufeinanderfolgende Noten gleicher Dauer (erst die erste, dann die zweite anklicken) und schreibt sie als Tremolo zwischen den beiden mit <code>\repeat tremolo</code>; bei denselben zwei Noten wird es erneut entfernt. Es wird als eines gezeichnet und als abwechselnde Noten gespielt.</td>
 </tr>
 <tr>
 <td>Zweite Stimme</td>
-<td><strong>2.</strong> legt den Takt der angeklickten Note als zwei Stimmen an: Der Takt bleibt wie zuvor, und eine zweite Stimme mit nach unten gerichteten Hälsen enthält eine Pause, in die du Noten klicken kannst.</td>
+<td><strong>2nd</strong> legt den Takt der angeklickten Note als zwei Stimmen an: Der Takt bleibt wie zuvor, und eine zweite Stimme mit nach unten gerichteten Hälsen enthält eine Pause, in die du Noten klicken kannst.</td>
 </tr>
 <tr>
-<td>Triole und Vorschlag</td>
-<td><strong>Triole</strong> teilt die Note in drei; Vorschläge stehen eine Stufe darüber vor der Note</td>
+<td>Triolen und Vorschlagsnoten</td>
+<td><strong>Triole</strong> teilt eine Note in eine Triole gleicher Länge. Die beiden Vorschlagsnoten-Werkzeuge schreiben eine vor eine Note, eine Stufe darüber.</td>
 </tr>
 <tr>
 <td>Fingersatz</td>
-<td>0 bis 5; wird in MusicXML ausgetauscht</td>
+<td>Zahlen 0 bis 5 über einer Note, gesetzt aus der Gruppe Fingersatz im Reiter Zeichen auf die angeklickte Note; wird über MusicXML ausgetauscht</td>
 </tr>
 <tr>
 <td>Glissando</td>
-<td>Linie zur nächsten Note, in Halbtönen gespielt</td>
+<td>eine Linie von einer Note zur nächsten, gespielt als Gleiten durch die Halbtöne dazwischen; gesetzt im Reiter Zeichen</td>
 </tr>
 <tr>
 <td>Tremolo</td>
-<td>Striche am Hals, als Achtel, Sechzehntel oder Zweiunddreißigstel gespielt; ein Tremolo zwischen zwei Noten ist das Zweitonstrémolo oben.</td>
+<td>Striche durch den Hals, gespielt als wiederholte Note; gesetzt im Reiter Zeichen in Achteln, Sechzehnteln oder Zweiunddreißigsteln. Ein Tremolo zwischen zwei Noten ist das Zweiton-Tremolo oben.</td>
 </tr>
 <tr>
-<td>Zäsur und Atem</td>
-<td>Zäsurschlag mit Schlag Stille; kurze Atempause</td>
+<td>Zäsur und Atemzeichen</td>
+<td>Eine Zäsur wird durch die oberste Linie gezeichnet und als ein Schlag Stille gehört; ein Atemzeichen ist als kurzes Absetzen vor der nächsten Note zu hören. Beide sind im Reiter Zeichen.</td>
 </tr>
 <tr>
 <td>Taktstriche</td>
-<td>doppelter und Schlussstrich</td>
+<td>doppelter Taktstrich und Schlussstrich, geschrieben am Ende des Takts der angeklickten Note</td>
 </tr>
 <tr>
 <td>Schlüssel</td>
-<td>Violin, Tenor, Bass, Alt</td>
+<td>Violin-, Tenor-, Bass-, Altschlüssel</td>
 </tr>
 <tr>
 <td>Taktarten</td>
@@ -177,12 +181,12 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 </tr>
 </tbody>
 </table></div>
-<p>Die Wahl eines Notenwerts ändert die Auswahl und bestimmt neue Noten.</p>
+<p>Die Wahl eines Notenwerts ändert die ausgewählten Noten auf diesen Wert, und <strong>neue Noten erhalten diesen Wert</strong>.</p>
 <h3 id="neue-noten">Neue Noten</h3>
 <ul>
-<li>Mit gewähltem Wert auf eine freie Stelle klicken.</li>
-<li>Mit <strong>A</strong> bis <strong>G</strong> eine Note dieses Werts nach der Auswahl einfügen.</li>
-<li>Einen Notenwert aus der Palette auf das System ziehen.</li>
+<li>Klicke mit gewähltem Notenwert auf eine freie Stelle des Notensystems: Dort wird eine Note geschrieben, in eine Pause oder nach der letzten Note.</li>
+<li>Drücke <strong>A</strong> bis <strong>G</strong>, um diese Note im gewählten Wert nach der Auswahl einzufügen.</li>
+<li>Ziehe einen Notenwert aus der Palette auf das Notensystem, um dort, wo du ihn ablegst, eine Note zu schreiben.</li>
 </ul>
 <h3 id="mehrere-noten-bearbeiten">Mehrere Noten bearbeiten</h3>
 <p>Auswählen und anschließend:</p>
@@ -196,29 +200,30 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 <tbody>
 <tr>
 <td>Kopieren, Ausschneiden, Einfügen</td>
-<td><strong>Strg+C</strong>, <strong>Strg+X</strong>, <strong>Strg+V</strong>; eingefügte Noten folgen der Auswahl.</td>
+<td><strong>Strg+C</strong>, <strong>Strg+X</strong>, <strong>Strg+V</strong>. Noten werden nach der ausgewählten Note eingefügt.</td>
 </tr>
 <tr>
 <td>Duplizieren</td>
-<td><strong>Strg+D</strong></td>
+<td><strong>Strg+D</strong> fügt direkt nach der Auswahl eine Kopie ein.</td>
 </tr>
 <tr>
 <td>Löschen</td>
-<td><strong>Entf</strong> oder <strong>Rücktaste</strong> ersetzt durch Pausen.</td>
+<td><strong>Entf</strong> oder <strong>Rücktaste</strong> verwandelt die Noten in Pausen.</td>
 </tr>
 <tr>
 <td>Transponieren</td>
-<td><em>Bearbeiten ▸ Transponieren…</em> (<strong>Strg+Umschalt+T</strong>) nach Intervall oder <em>In eine Tonart</em>.</td>
+<td><em>Bearbeiten ▸ Transponieren…</em> (<strong>Strg+Umschalt+T</strong>), um ein Intervall aufwärts oder abwärts oder <em>In eine Tonart</em>, für die ausgewählten Noten oder die ganze Partitur.</td>
 </tr>
 <tr>
 <td>Titel</td>
-<td><em>Partitur ▸ Titel</em> oder Doppelklick: Widmung, Titel, Untertitel, Komponist und Katalognummer im <code>\header</code>. Ein Bild über dem Komponisten bleibt.</td>
+<td><em>Partitur ▸ Titel</em> oder Doppelklick auf die Titel oben auf der Seite: Widmung, Titel, Untertitel, Komponist und Katalognummer (<em>Op.</em>, <em>BWV</em>), geschrieben in den <code>\header</code>. Ein Bild über dem Namen des Komponisten bleibt. Ein Rückgängig nimmt die Änderung zurück.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Jede Aktion ist ein Rückgängig-Schritt und verändert nichts außerhalb der Auswahl. Dasselbe findet sich im Menü <em>Bearbeiten</em>.</p>
+<p>Jede Aktion ist ein Schritt für Rückgängig, und keine Note außerhalb der Auswahl ändert sich.</p>
+<p>All das findet sich auch im Menü <em>Bearbeiten</em>.</p>
 <h2 id="ganze-takte">Ganze Takte</h2>
-<p>Aktiviere ein <strong>Takt</strong>-Werkzeug (<em>Schreiben ▸ Takte</em>): <strong>Alle Systeme</strong> oder <strong>Dieses System</strong>. <strong>⊕</strong> über Taktstrichen fügt einen leeren Takt ein. Ziehen verschiebt Takte; Klick wählt, Umschalt-Klick erweitert auf einen Bereich. Anschließend funktionieren Taktaktionen oder Tasten:</p>
+<p>Schalte ein <strong>Takt</strong>-Werkzeug scharf (<em>Schreiben ▸ Takte</em>): <strong>Alle Notensysteme</strong> oder <strong>Dieses Notensystem</strong>, um die Musik eines einzelnen Systems allein zu verschieben. Über jedem Taktstrich erscheint ein <strong>⊕</strong> (bei <em>Dieses Notensystem</em> über jedem System): Ein Klick darauf schreibt dort einen leeren Takt. <strong>Ziehe</strong> einen Takt auf einen anderen, um ihn an diese Stelle zu verschieben. Klicke auf einen Takt, um ihn auszuwählen; <strong>Umschalt</strong> und ein Klick auf einen anderen Takt wählt alle Takte dazwischen, und das Ziehen eines davon verschiebt sie alle. Verwende dann <em>Taktaktionen</em> unter den beiden Werkzeugen oder die Tasten:</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -228,12 +233,12 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 </thead>
 <tbody>
 <tr>
-<td>Leeren Takt davor einfügen</td>
+<td>Davor einen leeren Takt einfügen</td>
 <td><strong>Einfg</strong></td>
 </tr>
 <tr>
-<td>Leeren Takt am Ende</td>
-<td><em>Taktaktionen ▸ Leeren Takt am Ende hinzufügen</em></td>
+<td>Am Ende einen leeren Takt hinzufügen</td>
+<td><em>Taktaktionen ▸ Am Ende einen leeren Takt hinzufügen</em></td>
 </tr>
 <tr>
 <td>Duplizieren</td>
@@ -244,20 +249,21 @@ Partiturtext nicht teil. Siehe <a href="import-export.html#export">Exporte</a>, 
 <td><strong>Entf</strong></td>
 </tr>
 <tr>
-<td>Leeren und Pausen behalten</td>
+<td>Leeren, sodass Pausen bleiben</td>
 <td><em>Taktaktionen ▸ Leeren: Pausen</em></td>
 </tr>
 <tr>
-<td>Früher oder später</td>
+<td>Früher oder später verschieben</td>
 <td><strong>Alt+Links</strong>, <strong>Alt+Rechts</strong></td>
 </tr>
 </tbody>
 </table></div>
-<p>Auf einem System verschiebt sich dessen spätere Musik; Pausen gleichen unterschiedliche Systemlängen aus. Zeichen zwischen Takten behalten ihre Stelle. Jede Operation ist ein Rückgängig-Schritt und wird nur angewendet, wenn danach jeder Takt vollständig ist. Ungewöhnlich strukturierte Musik wie über Taktstriche laufende Stimmen oder <code>\parallelMusic</code> muss im Text bearbeitet werden.</p>
+<p>Auf einem System verschiebt ein eingefügter, duplizierter oder gelöschter Takt die spätere Musik dieses Systems, und Pausen füllen das Ende jedes Systems, das zu kurz wird. Zeichen zwischen Takten, etwa ein Tonartwechsel oder ein Wiederholungszeichen, bleiben stehen, wenn Takte verschoben werden. Jede Aktion ist ein Rückgängig-Schritt.</p>
+<p>Jede Änderung wird geprüft: Wenn danach nicht jeder Takt jedes Systems genau seine Noten enthält, wird nichts geändert, und die untere Leiste sagt es. Das passiert bei mancher ungewöhnlich geschriebenen Musik, etwa bei Stimmen, die über Taktstriche laufen, oder <code>\parallelMusic</code>, und wenn eine Verschiebung einen Takt an die Stelle eines Takts anderer Länge setzen würde. Ändere solche Takte im Text.</p>
 <h2 id="tonarten-taktarten-und-schlussel">Tonarten, Taktarten und Schlüssel</h2>
-<p>Ziehe Schlüssel oder Taktart auf eine Note, um <code>\clef</code> oder <code>\time</code> einzusetzen. Eine Tonart wählst du auf der Partitur-Palette in <strong>Tonart</strong>; sie wird am Taktanfang als etwa <code>\key d \major</code> geschrieben. Tonart- und Taktartwechsel gelten für alle Systeme; transponierende Instrumente erhalten die lesbare Tonart, Schlüssel nur ihr eigenes System. Ganze Instrumentensysteme ergänzt <em>Instrument hinzufügen</em> (<a href="composition.html">Komposition</a>).</p>
+<p>Ziehe einen Schlüssel oder eine Taktart aus der Palette auf eine Note, um <code>\clef</code> oder <code>\time</code> davor zu setzen. Für eine neue Tonart wähle eine in der Gruppe <strong>Tonart</strong> im Reiter Partitur und klicke auf eine Note (sieben gängige Tonarten oder <em>Andere Tonart…</em> für alle dreißig); sie wird als <code>\key d \major</code> am Anfang dieses Takts geschrieben. Ein Tonart- oder Taktartwechsel gilt für alle Systeme der Partitur, und das System eines transponierenden Instruments erhält die Tonart, die es liest (klingendes D-Dur ist E-Dur für eine Klarinette in B); ein Schlüssel ändert nur sein eigenes System. Ganze Instrumentensysteme fügst du mit <strong>Instrument hinzufügen</strong> im Reiter Instrumente hinzu (<a href="composition.html">Komposition</a>).</p>
 <h2 id="wahrend-des-schreibens-spielen">Während des Schreibens spielen</h2>
-<p>Mit <strong>Strg+Leertaste</strong> jederzeit abspielen. Leere Systemzeilen werden ausgelassen.</p>
+<p>Spiele jederzeit ab (<strong>Strg+Leertaste</strong>). Systeme ohne Note in einer Zeile werden in dieser Zeile weggelassen, wie es das Präludium von Rachmaninow verlangt, und Klicks finden trotzdem das richtige System.</p>
 <p>Die Partiturzeilen erhalten Abstand nach dem Gezeichneten: Berühren Noten, Zeichen oder Wörter
 eines Systems die des darunterliegenden Systems, wird diese Zeile mit mehr Platz neu gezeichnet.
 Der Instrumentenname steht bei jeder Zeile links und überschneidet keine Klammern; ein mehrwortiger
@@ -265,9 +271,10 @@ Name kann in zwei Zeilen stehen, wenn die Spalte dadurch schmaler wird. Ein Wort
 Legatobogen kreuzen würde, wird aus dessen Weg verschoben, und ein Oktavzeichen über mehreren
 Stimmen eines Systems wird nur einmal gezeichnet.</p>
 <h2 id="partiturseiten">Partiturseiten</h2>
-<p>Die Partitur kann eine Seite anzeigen (<strong>Ansicht ▸ Jeweils eine Seite anzeigen</strong>, Strg+Umschalt+P), mit <strong>Strg+Links</strong> und <strong>Strg+Rechts</strong> blättern oder dem Cursor auf einer langen Zeile folgen. Optionen wählen A3, A4, A5, Letter, Legal, Tabloid oder eigene Millimetermaße sowie Hoch-/Querformat. Zeilen enden an Taktstrichen. Standard ist A4 mit 2 cm Rand; <em>An Fenster anpassen</em> nutzt stattdessen die Fenstergröße. Die Bildschirmseite ist eine Druckvorschau; <em>Als PDF exportieren</em> verwendet dasselbe Papier.</p>
+<p>Die Partitur kann jeweils eine Seite zeigen (<strong>Ansicht ▸ Jeweils eine Seite anzeigen</strong>, Strg+Umschalt+P) und mit <strong>Strg+Links</strong> und <strong>Strg+Rechts</strong> neben den Seitenpfeilen über der Partitur umblättern, oder dem Cursor entlang einer Musikzeile folgen. Eine Seite ist ein Blatt Papier: Optionen ▸ Allgemein wählt das Papier – A3, A4, A5, Letter, Legal oder Tabloid, ein selbst in Millimetern vermessenes Blatt, hochkant oder quer –, und die Seiten brechen an Taktstrichen um, sodass eine Musikzeile nie zerschnitten wird. Das Papier ist A4 mit 2 cm Rand, bis du ein anderes wählst; <em>An Fenster anpassen</em> gibt den Seiten stattdessen die Größe des Fensters.</p>
+<p>Die Bildschirmseite ist eine Vorschau des Drucks: <em>Als PDF exportieren</em> legt ihre Seiten auf dasselbe Papier, in derselben Größe, in der ein Drucker sie drucken würde.</p>
 <h2 id="druckqualitat">Druckqualität</h2>
-<p>Der editierbare Satz stammt vom schnellen internen Notensetzer. Mit installiertem <a href="https://lilypond.org/">LilyPond</a> bietet <em>Export</em> zusätzlich PDF, PNG, SVG und Druckvorschau. Fehlt LilyPond, gib seinen Ort in Optionen an. Fehlermeldungen enthalten <strong>Zur Zeile</strong>. Siehe <a href="lilypond.html">Notensatz mit LilyPond</a>.</p>
+<p>Das Notensystem, das du bearbeitest, ist Euterpes’ eigener schneller Notensatz. Ist <a href="https://lilypond.org/">LilyPond</a> installiert, bietet <em>Exportieren</em> zusätzlich von LilyPond gesetzte PDF-, PNG- und SVG-Dateien sowie eine Druckvorschau. LilyPond wird an den üblichen Orten gesucht; wird es nicht gefunden, gib seinen Ort in den Optionen an. Kann LilyPond eine Partitur nicht setzen, zeigt ein Fenster, was es gemeldet hat, mit einer Schaltfläche <strong>Zur Zeile gehen</strong>. Siehe <a href="lilypond.html">Notensatz mit LilyPond</a>.</p>
 <h2 id="sicherheit">Sicherheit</h2>
 <p>LilyPond-Dateien können Programme (Scheme) enthalten. Euterpes' eigener Leser führt sie nicht aus, LilyPond aber beim Satz. Setze keine Partitur aus unbekannter Quelle, ohne sie geprüft zu haben.</p>
 <p class="doc-footer">Fehler gefunden? <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/locales/de/writing.md">Diese Seite auf GitHub bearbeiten</a>.</p></main></div><footer class="site-footer"><div class="wrap footer-row"><p><img src="../../assets/favicon.png" alt="" width="20" height="20"> <span>Euterpes · gemeinfrei (<a href="https://github.com/DutraIRS/Euterpes/blob/main/LICENSE">Die Unlicense</a>)</span></p><ul class="nav"><li><a href="index.html">Dokumentation</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a href="https://github.com/DutraIRS/Euterpes/issues">Probleme melden</a></li><li><a href="https://ko-fi.com/dutrairs" rel="noopener">Spenden</a></li></ul></div><ul class="nav lang-row" aria-label="Sprachen"><li><a href="../../docs/writing.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/writing.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="writing.html" lang="de" hreflang="de" aria-current="true">Deutsch</a></li><li><a href="../../es/docs/writing.html" lang="es" hreflang="es">Español</a></li><li><a href="../../fr/docs/writing.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/writing.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/writing.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/writing.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/writing.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/writing.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/writing.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul><p class="made-with">Proudly developed with <a href="https://github.com/DutraIRS/Rational-Web">RationalWeb</a></p></footer></div></body></html>

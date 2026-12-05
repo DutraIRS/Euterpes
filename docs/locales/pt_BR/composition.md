@@ -20,7 +20,7 @@ si bemol, trombone, tuba, violino, viola, violoncelo, contrabaixo e piano.
 
 ## Alterar o instrumento de uma pauta
 
-Pressione **Alterar instrumento**, escolha a pauta e depois o instrumento (uma partitura com uma
+Pressione **Trocar instrumento**, escolha a pauta e depois o instrumento (uma partitura com uma
 única pauta lista os instrumentos imediatamente). O Euterpes escreve nessa pauta o nome, o som
 (`midiInstrument`), a transposição e a clave do instrumento; as notas permanecem como escritas, e
 as demais configurações da pauta também. Um piano não altera nenhuma clave, pois suas duas pautas
@@ -28,7 +28,7 @@ usam uma cada. Música escrita fora de qualquer `\new Staff` recebe uma pauta. S
 ser alterada sem modificar outra — como quando duas pautas compartilham a música que contém a clave
 delas — o Euterpes avisa e deixa o texto intacto.
 
-Com uma [soundfont](playback.md#sua-propria-soundfont), a pauta passa a usar o som do instrumento.
+Com um [soundfont](playback.md#seu-proprio-soundfont), a pauta passa a usar o som do instrumento.
 
 ## Verificar a extensão de uma pauta
 

@@ -3,19 +3,24 @@
 ## セットアップ
 
 ```
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-（Linux と macOS の場合：`.venv/bin/pip`。）
+（Linux と macOS の場合：`.venv/bin/python`。）Python 3.12 以降が必要です。すべて `.venv` 内にインストールし、システムの Python には何も追加しません。
 
-Python 3.12 以降が必要です。すべて `.venv` 内にインストールし、システムの Python には何も追加しません。
+Linux では、先に 2 つのシステムパッケージが必要です。`python-rtmidi` には Linux 用の wheel がなくインストール時にコンパイルされるため ALSA のヘッダーと、音を出すための PortAudio です（Debian と Ubuntu：`sudo apt install libasound2-dev libportaudio2`）。`bash packaging/build-linux.sh` はアプリのフォルダー、`.tar.gz`、`.deb` をビルドし、`packaging/make_appimage.sh` はそのフォルダーを AppImage にします。
 
 ## 実行
 
 ```
-.venv\Scripts\python -m euterpes
+.venv\Scripts\python -m euterpes            # the app
+.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 ```
+
+`--self-test` は、ウィンドウを開かずに、すべての部分が import でき動作することを確認します。ビルドはパッケージ化したプログラムでこれを実行します。
 
 ## チェック
 
@@ -28,16 +33,67 @@ Python 3.12 以降が必要です。すべて `.venv` 内にインストール�
 .venv\Scripts\python -m mypy
 ```
 
-- pytest：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジの基準は全体85%、`core` で90%です。
-- ruff：docstring 規則と関数あたり複雑度上限10を含む静的チェック。
-- mypy：`euterpes/core` と `euterpes/services` を厳格モードで検査。
+- **pytest**：ユニット、プロパティ（Hypothesis）、ゴールデン、アーキテクチャ、契約テスト。分岐カバレッジ付きで、基準は 85% です。テストはパッケージと同じ構成です（`core/model.py` には `tests/core/test_model.py`）。共通の楽譜ビルダーは `tests/builders.py`、ポートのフェイクは `tests/fakes.py` にあります。UI テストはオフスクリーンで実行します。
+- **ruff**：docstring 規則（Google スタイル）と関数あたり複雑度上限 10 を含む静的チェック。
+- **mypy**：`euterpes/core` と `euterpes/services` を厳格モードで検査。
 
-`lilypond` マーク付きテストは LilyPond がインストールされた環境でのみ実行されます。`hardware` マーク付きテストは実機が必要で、`-m hardware` を指定した場合のみ実行されます。
+マーク：`-m "not lilypond"` で LilyPond が必要なテストを省き、`-m hardware` で実機が必要なテストだけを実行します。
 
-ドキュメントのソースは `docs/` にあり、静的 Rational Web サイトはこれらの Markdown ページから生成されます。`.venv\Scripts\python -m tools.build_site` で再生成してください。ドキュメントまたはサイトを変更した場合は、生成された `website/` ツリーもコミットしてください。生成 HTML を手作業で編集しないでください。Pages ワークフローは `website/` を再ビルドしてからデプロイします。貢献時の説明は、コードとテストで確認できる機能に限ってください。プロジェクト計画は機能一覧ではありません。
-## 構成
+`tests/test_architecture.py` がレイヤーの規則を強制します。import を追加したら実行してください。
 
-[architecture.md](architecture.md) を参照してください。新規参加者が特に注意すべきルールは、`core/` は標準ライブラリのみを使い、各レイヤーは `tests/test_architecture.py` が許可するものだけを import できることです。
+### テストだけでなく実際のウィンドウで確認する
+
+テストがすべて通っても、人が目にするものについてはあまりわかりません。多くの UI テストは画面ではなく数値を確認しているからです。機能が動くと言えるのは、実際のウィンドウで操作して目で確かめてからです。
+
+- **読めるオフスクリーンのスクリーンショット**には `QT_QPA_PLATFORM=offscreen` と `QT_QPA_FONTDIR=C:/Windows/Fonts` の両方が必要です。後者がないと、文字がすべて空の四角になります。
+- **自分の設定には決して触れない：** Qt を import する前に `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` と `LOCALAPPDATA=<scratch>/local` を設定します。テストスイートと `tools/screenshots.py` はすでにそうしています。
+- **人と同じように操作する：** `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())` を作って表示し、実際のウィジェットに `QTest` でクリックやキーを送ります。再生は `clock.advance(dt)` と `window._tick()` で進めます。セッションのテキストと `RecordingSynth` が演奏を求められた内容を読み返し、`window.grab()` を保存して目で確かめます。
+- **端のケースを試す：** 2 つの譜表、和音、休符、タイ、連符、最初と最後の音符、ページ・スクロール・追従の各モード、ズーム、別のテーマ、ライブラリの大きな曲、元に戻すとやり直し。
+
+## ディスク上の形式
+
+最初のベータ版である 0.9.0 で固定されました。以降のすべてのバージョンはこれらを読み込み、変更には移行処理が必要です。どれかが壊れると `tests/test_formats.py` が失敗します。
+
+| 内容 | 場所 | バージョン |
+|---|---|---|
+| 楽譜 | `.ly` ファイル | LilyPond 自身のもの |
+| ライブラリの曲 | 曲名のフォルダー内、楽譜の横の `metadata.json` | `format`、1（ないファイルは 1）。他のプログラムが加えたフィールドは保持 |
+| 記録した練習 | `take.json` と `microphone.wav` | `format`、1 |
+| 練習履歴 | `practice-progress.json` | `version`、1。より新しいバージョンのファイルには手を付けず、読めないファイルは `.unreadable` に名前を変更 |
+| 設定 | QSettings：`euterpes/settings.py` のキー | キーを削除したり、種類を変えたりしない |
+
+楽譜、メタデータ、練習履歴は `core.files.write_safely` で書き込みます。全部書けるか、何も書かないかのどちらかです。
+
+## ツール
+
+| ツール | 役割 |
+|---|---|
+| `tools/screenshots.py <folder>` | 実際のプログラムのすべてのページを、ライトとダークで PNG ファイルに描画します。 |
+| `tools/build_site.py`（`python -m tools.build_site`） | `docs/` とウェブサイトを `website/` に生成します。 |
+| `tools/make_icon.py`、`make_smufl_subset.py` | アイコンと、音楽フォントのサブセット。 |
+
+ドキュメントは `docs/` に、翻訳は `docs/locales/<code>/` にあります。サイトは生成物です。生成された HTML を手で編集せず、ドキュメントを変更したら再生成した `website/` も一緒にコミットしてください。説明は、コードとテストで確認できることに限ってください。
+
+## Windows パッケージのビルド
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+```
+
+テストを実行し、PyInstaller のフォルダー、ポータブル zip（`dist\Euterpes-Portable.zip`）、Inno Setup インストーラー（`dist\Euterpes-Setup.exe`。Inno Setup 6 が必要）をビルドし、パッケージ化したプログラムの `--self-test` を実行します。`Euterpes.exe` の横に `euterpes-cli.exe` も同梱します。
+
+## インストーラーのテスト
+
+ビルドの後で：
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+```
+
+このスクリプトは、あなた自身の Euterpes には決して触れません。`dist\Euterpes` から別名（*EuterpesProbe*：独自のアンインストール項目、設定キー、データフォルダーを持つ）の試験用インストーラーを作り、一時フォルダーにサイレントインストールし、設定をそのフォルダーに置いてインストールしたプログラムのセルフテストを実行し、スタートメニューのショートカットとアンインストール項目を確認し、アンインストールして、残すべきもの以外が残っていないことを確認します。`-DeleteData` を付けると、アンインストーラーは使い捨てのライブラリ、試験用の設定、そのデータフォルダーを削除します。`-Interactive` を付けると、アンインストールはアンインストーラー自身のウィンドウを通ります。`packaging\test_data_form.py` が「完全に削除しますか？」に答え、データのフォームがチェックなしで開くことを確認し、`-DeleteData` ならチェックを入れ、OK を押し、フォームの画像を保存して、最後のメッセージを閉じます。ウィンドウメッセージを送るだけでマウスは動かしませんが、ウィンドウは一瞬表示されます。最後に、開始時に取った実際の設定のコピーと比べ、変わっていれば失敗します。ログとフォームの画像は一時フォルダーに残ります。`-Soundfont light|standard|best` を付けると、サウンドフォントのダウンロードもテストします。
 
 ## モジュール追加の流れ
 
@@ -49,10 +105,4 @@ Python 3.12 以降が必要です。すべて `.venv` 内にインストール�
 4. `ui/` — オフスクリーンでテストするウィジェット。
 5. `docs/` と `CHANGELOG.md`。
 
-## Windows パッケージのビルド
-
-```
-powershell -ExecutionPolicy Bypass -File packaging\build.ps1
-```
-
-PyInstaller のフォルダー、ポータブル zip、Inno Setup インストーラー、MSIX パッケージが生成されます。それぞれパッケージ化されたプログラムの `--self-test` で検証されます。
+[アーキテクチャ](architecture.md)を参照してください。

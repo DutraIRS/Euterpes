@@ -4,9 +4,9 @@ Euterpes 分为五层；测试（`tests/test_architecture.py`）会在导入违�
 
 ```text
 ui/         Qt 控件。唯一导入 PySide6 控件的软件包。
-services/   不依赖 Qt 的用例：打开的文档、播放、练习、导入。
-adapters/   硬件和外部程序：声卡、MIDI 端口、LilyPond、OMR 引擎。
-dsp/        使用 numpy 进行信号处理：合成器声部、节拍声、音高跟踪。
+services/   不依赖 Qt 的用例：打开的文档、播放、练习、录制、导入。
+adapters/   硬件和外部程序：声卡、MIDI 端口、LilyPond、homr、MP3。
+dsp/        使用 numpy 进行信号处理：合成器音色、音色库、节拍声、音高跟踪。
 core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模型、计时、排版布局、
             练习逻辑和端口。
 ```
@@ -15,25 +15,43 @@ core/       纯 Python 领域层，仅用标准库：LilyPond 子集、乐谱模
 - `dsp` 导入 numpy 和 `core`。
 - `adapters` 导入各自的第三方库、`core` 和 `dsp`；绝不导入 Qt。
 - `services` 只导入 `core`。适配器作为构造函数参数传入。
-- `ui` 可以导入所有内容。除组合根 `app.py` 外，没有模块导入 `ui`。
+- `ui` 可以导入所有内容。除组合根 `app.py` 和 `cli.py`（它借助排版器的绘制器在屏幕外绘制图片）外，没有模块导入 `ui`。
 
-每项外部依赖——时钟、声卡、MIDI 端口、合成器、印刷排版器、识别引擎——都由 `core/ports.py` 中的小型 `Protocol` 表示，并在测试中提供伪实现。因此整个程序无需硬件即可测试；移植时只需重写 `adapters/` 和 `ui/`。
+每项外部依赖（时钟、声卡、MIDI 端口、合成器、印刷排版器、识别引擎、MP3 编码器）都是 `core/ports.py` 中的一个小型 `Protocol`，并在测试中提供伪实现。正因如此，整个程序无需硬件即可测试。
 
-这一结构背后的决定见[决策记录](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)：技术栈（ADR 1）、分层（ADR 2）、文本作为唯一事实来源（ADR 3）、双排版器（ADR 4）和统一时钟（ADR 5）。
+代码遵循三条规则：
+
+1. **文本即真相。** 乐谱是一个 `.ly` 文件。在谱表上所做的编辑是返回文本编辑的纯函数（`core/lilypond/note_edits.py`、`editing.py`）；乐谱模型从不被修改后再写回。
+2. **精确时间。** 书写位置和时值是全音符的 `Fraction`（分数）。只有到边界处才转换为浮点秒数。
+3. **端口，而非硬件。** 端口与它的第一个使用者一起添加。
+
+这一结构背后的决定见[决策记录](https://github.com/DutraIRS/Euterpes/tree/main/docs/adr)：技术栈（ADR 1）、分层（ADR 2）、文本作为唯一事实来源（ADR 3）、两种排版引擎（ADR 4）和统一时钟（ADR 5）。
 
 ## core 模块
 
 | 模块 | 职责 |
 |---|---|
-| `core/pitch.py` | 拼写音高、音程、调号、MIDI 音符编号 |
-| `core/duration.py` | 以全音符精确分数表示记谱时值 |
+| `core/pitch.py`、`duration.py` | 拼写音高、调、音程；以精确分数表示的时值 |
 | `core/model.py` | 乐谱模型：事件、声部、谱表、小节、反复 |
-| `core/bars.py` | 将书写时值划分为小节 |
-| `core/timing.py` | 速度映射、播放顺序、小节和拍点 |
+| `core/lilypond/` | 词法分析器、解析器、解释器、写入器、文本编辑、文档 |
+| `core/bars.py`、`timing.py` | 将时间划分为小节；速度映射、播放顺序 |
 | `core/playback.py` | 将乐谱转换为带时间信息的发声音符 |
-| `core/metronome.py` | 节拍声安排、预备拍、跟拍定速 |
-| `core/transport.py` | 播放、暂停、定位、循环、速度比例、保持 |
+| `core/metronome.py`、`transport.py`、`looping.py` | 节拍声和预备拍；播放、定位、速度；循环和速度渐变 |
+| `core/engraving/`、`engraved.py` | 实时排版引擎的布局；LilyPond 的排版结果 |
+| `core/practice/` | 预期音符、跟随器、评判、校准、薄弱点统计、建议 |
+| `core/recording.py` | 实时演奏的音符，转换为乐谱 |
+| `core/importers/`、`core/exporters/` | 导入 MusicXML、MIDI、LaTeX；导出 MusicXML |
+| `core/instruments.py`、`tuning.py` | 乐器音域；调音器的数学计算和琴弦 |
+| `core/library.py` | 曲库中乐曲的元数据 |
 | `core/midifile.py` | 最简标准 MIDI 文件写入器 |
-| `core/lilypond/` | 词法分析器、解析器、解释器、写入器、编辑、文档 |
-| `core/engraving/` | 实时排版器的布局 |
-| `core/practice/` | 预期音符、跟随器、评估、分段 |
+
+## 其他各层
+
+| 层 | 示例 |
+|---|---|
+| `dsp/` | `synth.py`（内置音色）、`sf2.py` 和 `soundfont.py`（SoundFont 2 文件）、`switching.py`、`offline.py`（渲染为采样）、`pitch.py`（YIN）、`click.py` |
+| `adapters/` | `audio.py`（声卡）、`midi.py`、`lilypond.py`、`omr.py`（homr，由 `omr_worker.py` 在独立进程中运行）、`mp3.py`（LAME）、`updates.py` |
+| `services/` | `session.py`、`player.py`、`practice.py`、`progress.py`、`recorder.py`、`library.py`、`importing.py`、`listening.py` |
+| `ui/` | `main_window.py`（连接各部分；`window_parts.py` 构建其组成部分，`*_controller.py` 文件承载其各项功能）、各页面、`staff_editor.py`（把谱表手势转换为文本编辑）、`score_view.py`、`theme.py`、`tutorial.py` |
+
+可变状态只存在于少数几个服务中；`core` 中的模型是冻结的（`slots` 数据类）。

@@ -19,7 +19,7 @@ or none:
 The file is downloaded while installing, with a progress bar, from an address that names one
 fixed version of it, and checked against that version's SHA-256 checksum; a file that does not
 match is refused. It is kept in the `Soundfonts` folder of Euterpes's local data, chosen for the
-music and the tuner's tone (its grand piano), and listed under Installed soundfonts in Options.
+music and the tuner's tone (its grand piano), and listed under *Your soundfonts* in Options.
 If the download fails or is cancelled, Euterpes is installed with its built-in synthesizer.
 
 A silent install downloads nothing unless asked: `/SOUNDFONT=light`, `standard` or `best`.
@@ -48,7 +48,7 @@ some General MIDI instruments out, which then play as the piano).
   takes over.
 
 Downloaded soundfonts are kept in the `Soundfonts` folder of Euterpes's local data, beside any
-copy you added, and are listed under Installed soundfonts too. **Open the soundfonts folder**
+copy you added, and are listed under *Your soundfonts* too. **Open the soundfonts folder**
 shows that folder, to see the files or to put others there by hand.
 
 ## Adding one

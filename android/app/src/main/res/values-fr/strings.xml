@@ -18,7 +18,7 @@
 
     <!-- The ribbon -->
     <string name="tab_write">Écrire</string>
-    <string name="tab_marks">Marques</string>
+    <string name="tab_marks">Signes</string>
     <string name="tab_score">Partition</string>
     <string name="tab_instruments">Instruments</string>
     <string name="tab_view">Affichage</string>
@@ -34,7 +34,7 @@
     <string name="group_zoom">Zoom</string>
     <string name="group_show">Afficher la partition</string>
     <string name="group_text">Texte</string>
-    <string name="group_marks">Marques</string>
+    <string name="group_marks">Signes</string>
     <string name="paste">Coller</string>
     <string name="cut">Couper</string>
     <string name="copy">Copier</string>
@@ -57,7 +57,7 @@
     <string name="editing_later">L’édition arrivera sur Android dans une version ultérieure : pour l’instant, lisez et écoutez.</string>
     <string name="new_score">Nouveau</string>
     <string name="open_score">Ouvrir</string>
-    <string name="save_score">Enregistrer</string>
+    <string name="save_score">Sauvegarder</string>
     <string name="import_score">Importer</string>
     <string name="record">Enregistrer</string>
     <string name="export">Exporter</string>
@@ -69,7 +69,7 @@
     <string name="export_wav">Exporter en WAV…</string>
     <string name="export_mp3">Exporter en MP3…</string>
     <string name="export_musicxml">Exporter en MusicXML…</string>
-    <string name="export_lilypond">Enregistrer une copie en LilyPond…</string>
+    <string name="export_lilypond">Sauvegarder une copie en LilyPond…</string>
     <string name="still_exporting">Le dernier export est encore en cours d’écriture : veuillez patienter.</string>
     <string name="rendering">Génération du son : cela peut prendre quelques secondes…</string>
     <string name="not_written">Le fichier n’a pas pu être écrit</string>
@@ -156,11 +156,11 @@
 
     <!-- The tuner -->
     <string name="listen">Écouter</string>
-    <string name="a4">A4 =</string>
+    <string name="a4">La4 =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Son long</string>
     <string name="stop_tone">Arrêter le son</string>
-    <string name="strike">Pincé</string>
+    <string name="strike">Frapper</string>
     <string name="any_note">N\'importe quelle note</string>
     <string name="guitar">Guitare</string>
     <string name="bass">Guitare basse</string>
@@ -174,9 +174,9 @@
     <string name="semitone_down">Un demi-ton plus bas</string>
     <string name="semitone_up">Un demi-ton plus haut</string>
     <string name="octave_up_step">Une octave plus haut</string>
-    <string name="a4_lower">Baisser le A4</string>
-    <string name="a4_higher">Monter le A4</string>
-    <string name="tuning_evolution">Évolution de l\'accord</string>
+    <string name="a4_lower">Baisser le La4</string>
+    <string name="a4_higher">Monter le La4</string>
+    <string name="tuning_evolution">Évolution de l\'accordage</string>
     <string name="chart_empty">Jouez une note pour commencer le graphique</string>
     <string name="in_tune_band">accordé, ±%1$d ¢</string>
     <string name="session_text">%1$s : %2$.1f min, %3$d%% juste, %4$s</string>
@@ -302,17 +302,17 @@
     <string name="theme_contrast">Contraste élevé</string>
     <string name="about">%1$s %2$s pour Android (alpha)</string>
     <string name="close">Fermer</string>
-    <string name="save_title">Enregistrer la partition</string>
+    <string name="save_title">Sauvegarder la partition</string>
     <string name="save_prompt">Son titre, tel que la bibliothèque l’affichera :</string>
     <string name="save_folder">Dans le dossier de la bibliothèque :</string>
     <string name="library_top">Aucun : à la racine de la bibliothèque</string>
-    <string name="saved">%1$s enregistré</string>
+    <string name="saved">%1$s sauvegardé</string>
     <string name="untitled">Sans titre</string>
-    <string name="confirm_title">Enregistrer les modifications de %1$s ?</string>
-    <string name="discard">Ne pas enregistrer</string>
+    <string name="confirm_title">Sauvegarder les modifications de %1$s ?</string>
+    <string name="discard">Ne pas sauvegarder</string>
     <string name="about_title">À propos</string>
     <string name="sound">Son</string>
-    <string name="picture_delay">Retard de l’image sur le son</string>
+    <string name="picture_delay">Retarder le curseur pour qu’il corresponde au son</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">Si les notes ou les clics sont entendus après le passage du curseur ou du pendule, augmentez cette valeur jusqu’à les aligner : démarrez le métronome et regardez son pendule dans la barre inférieure pendant que vous la déplacez.</string>
     <string name="try_metronome">Démarrer le métronome pour l’essayer</string>
@@ -331,9 +331,9 @@
     <string name="text_prompt">Écrivez du texte, un émoji, ou laissez vide pour effacer :</string>
     <string name="tempo_title">Tempo</string>
     <string name="tempo_prompt">Un mot, un nombre ou les deux, par exemple Allegro 120 :</string>
-    <string name="metre_title">Mesure</string>
+    <string name="metre_title">Chiffrage de mesure</string>
     <string name="metre_prompt">Deux nombres, par exemple 3/4 ou 3+2/8 :</string>
-    <string name="metre_wrong">Saisissez une mesure telle que 3/4 ou 3+2/8.</string>
+    <string name="metre_wrong">Saisissez un chiffrage de mesure tel que 3/4 ou 3+2/8.</string>
     <string name="key_title">Tonalité</string>
     <string name="key_prompt">La tonalité à partir de la note sélectionnée :</string>
     <string name="ok">OK</string>
@@ -386,7 +386,7 @@
     <string name="note_names_hint">Façon dont les notes sont nommées à l’écran. Le texte de la partition conserve les noms de LilyPond.</string>
     <string name="starting_up">Démarrage</string>
     <string name="open_last">Ouvrir le morceau qui était ouvert la dernière fois</string>
-    <string name="open_last_hint">Sinon, l’application s’ouvre sur l’Épitaphe de Séikilos, sa partition initiale.</string>
+    <string name="open_last_hint">Sinon, l’application s’ouvre sur l’Épitaphe de Seikilos, sa partition initiale.</string>
     <string name="exporting_title">Exportation</string>
     <string name="export_keep_copy">Conserver une copie de la partition dans les fichiers exportés</string>
     <string name="export_keep_copy_hint">Un fichier image, MIDI, MusicXML ou audio embarque le texte de la partition, mais pas les annotations, sauf si un autre programme le modifie. Un PDF créé ici n’embarque aucune copie.</string>
@@ -394,7 +394,7 @@
     <string name="loses_title">%1$s ne peut pas tout conserver dans cette partition. Éléments perdus :</string>
     <string name="loses_but_kept">Euterpes conserve une copie de votre partition à l\'intérieur du fichier ; l\'ouvrir ici restitue donc tout, sauf si un autre programme modifie le fichier.</string>
     <string name="loses_for_good">Rouvrir le fichier ne les restaurera pas : aucune copie de la partition n’y est conservée.</string>
-    <string name="not_again">Ne plus me le demander</string>
+    <string name="not_again">Ne plus me le signaler</string>
     <string name="accent_colour">Couleur d\'accentuation</string>
     <string name="text_colour">Couleur du texte</string>
     <string name="selection_colour">Couleur de sélection</string>
@@ -418,7 +418,7 @@
     <string name="staff_space">Espace entre les portées</string>
     <string name="title_space">Espace entre le titre et le sous-titre</string>
     <string name="composer_space">Espace au-dessus du compositeur</string>
-    <string name="spacing_hint">En espaces de portée : l’écart entre deux lignes d’une portée.</string>
+    <string name="spacing_hint">En interlignes : l’écart entre deux lignes d’une portée.</string>
     <string name="colour_notes">Colorer les notes pour les lire</string>
     <string name="colour_accidentals">Colorer les dièses et les bémols</string>
     <string name="colour_names">Colorer chaque note selon son nom (tous les Do pareils…)</string>

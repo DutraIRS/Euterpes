@@ -3,23 +3,31 @@
 ## الإعداد
 
 ```
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -r requirements-dev.txt
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-(على Linux وmacOS: `.venv/bin/pip`.)
+(على Linux وmacOS: `.venv/bin/python`.) يلزم Python 3.12 أو أحدث. يُثبَّت كل شيء داخل `.venv`، ولا يذهب شيء إلى Python الخاص بالنظام.
 
-يلزم Python 3.12 أو أحدث. يُثبّت كل شيء داخل `.venv`، ولا يُثبّت شيء في Python الخاص بالنظام.
+على Linux، تأتي حزمتا نظام أولًا: ترويسات ALSA، لأن `python-rtmidi` ليس له wheel لنظام Linux
+فيُترجَم أثناء التثبيت، وPortAudio للصوت (على Debian وUbuntu:
+`sudo apt install libasound2-dev libportaudio2`). يبني `bash packaging/build-linux.sh` مجلد التطبيق
+وملف `.tar.gz` وحزمة `.deb`؛ ويحوّل `packaging/make_appimage.sh` المجلد إلى AppImage.
 
 ## التشغيل
 
 ```
-.venv\Scripts\python -m euterpes
+.venv\Scripts\python -m euterpes            # the app
+.venv\Scripts\python -m euterpes piece.ly   # open a file
+.venv\Scripts\python -m euterpes --self-test
+.venv\Scripts\python -m euterpes.cli check piece.ly
 ```
+
+يتحقق `--self-test`، دون نافذة، من أن كل جزء يُستورد ويعمل. ويشغّله البناء على البرنامج المعبّأ.
 
 ## الفحوصات
 
-شغّل جميع هذه الفحوصات قبل كل إيداع؛ إذ يشغّل CI المجموعة نفسها تماماً.
+شغّل كل هذه الفحوصات قبل كل إيداع؛ إذ يشغّل CI المجموعة نفسها.
 
 ```
 .venv\Scripts\python -m pytest
@@ -28,32 +36,78 @@ python -m venv .venv
 .venv\Scripts\python -m mypy
 ```
 
-- pytest: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85% إجمالاً، و90% في `core`).
-- ruff: فحص الأسلوب، بما في ذلك قواعد سلاسل التوثيق وحد أقصى للتعقيد قدره 10 لكل دالة.
-- mypy: فحص صارم على `euterpes/core` و`euterpes/services`.
+- **pytest**: اختبارات الوحدات والخصائص (Hypothesis) والنتائج المرجعية والبنية والعقود، مع تغطية الفروع (الحد الأدنى: 85 في المئة). تحاكي الاختبارات بنية الحزمة: `tests/core/test_model.py` لـ `core/model.py`. أدوات بناء المدونات المشتركة في `tests/builders.py`؛ والبدائل الوهمية للمنافذ في `tests/fakes.py`. وتعمل اختبارات الواجهة خارج الشاشة.
+- **ruff**: فحص الأسلوب مع قواعد سلاسل التوثيق (أسلوب Google) وحدّ أقصى للتعقيد قدره 10 لكل دالة.
+- **mypy**: صارم، على `euterpes/core` و`euterpes/services`.
 
-علامات الاختبار: لا تعمل اختبارات `lilypond` إلا حيث يكون LilyPond مثبتاً؛ أما اختبارات `hardware` فتحتاج جهازاً فعلياً ولا تعمل إلا عند اختيارها باستخدام `-m hardware`.
+العلامات: `-m "not lilypond"` يتخطى الاختبارات التي تحتاج إلى LilyPond؛ و`-m hardware` لا يشغّل إلا الاختبارات التي تحتاج إلى جهاز حقيقي.
 
-مصدر التوثيق موجود في `docs/`، ويُنشأ موقع Rational Web الثابت انطلاقاً من صفحات Markdown هذه. أعد توليده بالأمر `.venv\Scripts\python -m tools.build_site`، وأودع شجرة `website/` الناتجة مع تغييرات التوثيق أو الموقع. لا تعدّل HTML المولّد يدوياً. ينشر سير عمل Pages محتويات `website/` بعد إعادة بنائها. ينبغي أن تقتصر مساهمات التوثيق على ادعاءات تؤكدها الشيفرة والاختبارات؛ فخطة المشروع ليست قائمة بالميزات.
+يفرض `tests/test_architecture.py` الطبقات. شغّله بعد إضافة أي استيراد.
 
-## التخطيط
+### تحقّق في النافذة الحقيقية، لا في الاختبارات فقط
 
-راجع [البنية](architecture.md). القاعدة الأهم للمساهمين الجدد: يجب أن تعتمد `core/` على المكتبة القياسية فقط، ولا يجوز لكل طبقة استيراد إلا ما تسمح به `tests/test_architecture.py`.
+نجاح مجموعة الاختبارات لا يثبت إلا القليل عمّا يراه الإنسان: كثير من اختبارات الواجهة تتحقق من أرقام لا من الشاشة. لا تُعدّ الميزة عاملة إلا بعد تشغيلها في النافذة الحقيقية والنظر إليها.
 
-## جولة على الوحدات
+- **لقطات شاشة مقروءة خارج الشاشة** تحتاج إلى `QT_QPA_PLATFORM=offscreen` و`QT_QPA_FONTDIR=C:/Windows/Fonts` معًا؛ ودون الثاني يصير كل حرف مربعًا فارغًا.
+- **لا تمسّ تفضيلاتك الخاصة أبدًا:** اضبط `EUTERPES_SETTINGS_FILE=<scratch>/settings.ini` و`LOCALAPPDATA=<scratch>/local` قبل استيراد Qt. مجموعة الاختبارات و`tools/screenshots.py` تفعلان ذلك مسبقًا.
+- **شغّلها كما يفعل الإنسان:** ابنِ `MainWindow(Session(text), Player(FakeClock(10.0), RecordingSynth()), load_music_font())`، واعرضها، واستخدم نقرات `QTest` ومفاتيحه على عناصر الواجهة الحقيقية. قدّم التشغيل بـ `clock.advance(dt)` و`window._tick()`. اقرأ نص الجلسة وما طُلب من `RecordingSynth` عزفه، ثم احفظ `window.grab()` وانظر إليها.
+- **جرّب الحالات الحدّية:** مدرجان، وكوردات، وسكتات، وأقواس ربط، ومجموعات نغمية، والنوتة الأولى والأخيرة، وأوضاع الصفحات والتمرير والمتابعة، والتكبير، ونمط آخر، وقطعة كبيرة من المكتبة، والتراجع والإعادة.
 
-عادةً ما يمر تنفيذ ميزة جديدة على الترتيب التالي:
+## ما على القرص
 
-1. `core/` — منطق المجال، مع اختبارات الوحدات والخصائص.
-2. `services/` — حالة الاستخدام التي تجمع مكوناته، مع بدائل وهمية في الاختبارات.
-3. `adapters/` — الجهاز الفعلي أو البرنامج الخارجي، مع اختبارات عقود مقابل البديل الوهمي.
-4. `ui/` — عناصر الواجهة، مع اختبارها في وضع بلا شاشة.
-5. `docs/` و`CHANGELOG.md`.
+مجمَّد منذ 0.9.0، أول إصدار بيتا: كل إصدار لاحق يقرأ هذه الملفات، وأي تغيير يحتاج إلى ترحيل.
+يفشل `tests/test_formats.py` حين ينكسر أحدها.
 
-## إنشاء حزم Windows
+| ماذا | أين | الإصدار |
+|---|---|---|
+| مدونة | ملف `.ly` | إصدار LilyPond نفسه |
+| قطعة في المكتبة | `metadata.json` بجانب المدونة، في مجلد يحمل اسم القطعة | `format`، 1 (الملف الذي يخلو منه هو 1)؛ وتُحفظ الحقول التي يضيفها الآخرون |
+| جلسة مسجّلة | `take.json` و`microphone.wav` | `format`، 1 |
+| سجل التدريب | `practice-progress.json` | `version`، 1؛ يُترك ملف الإصدار اللاحق كما هو، ويُعاد تسمية الملف غير المقروء إلى `.unreadable` |
+| التفضيلات | QSettings: مفاتيح `euterpes/settings.py` | لا يُحذف مفتاح ولا يُعطى نوعًا آخر |
+
+تُكتب المدونات والبيانات الوصفية وسجل التدريب بـ `core.files.write_safely`: كاملةً أو
+لا تُكتب أبدًا.
+
+## الأدوات
+
+| الأداة | ما تفعله |
+|---|---|
+| `tools/screenshots.py <folder>` | ترسم كل صفحة من البرنامج الحقيقي، بالفاتح والداكن، في ملفات PNG. |
+| `tools/build_site.py` (`python -m tools.build_site`) | تولّد `docs/` والموقع في `website/`. |
+| `tools/make_icon.py`، `make_smufl_subset.py` | الأيقونة، والمجموعة الفرعية من خط الموسيقى. |
+
+يوجد التوثيق في `docs/`؛ والترجمات في `docs/locales/<code>/`. الموقع مولَّد: لا تعدّل HTML المولَّد يدويًا، وأودِع `website/` بعد إعادة بنائه مع تغييرات التوثيق. اقتصر في ادعاءاتك على ما تُظهره الشيفرة والاختبارات.
+
+## بناء حزم Windows
 
 ```
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-ينتج مجلد PyInstaller، وملف zip محمولاً، ومثبّت Inno Setup، وحزمة MSIX؛ ويُتحقق من كل منها بواسطة الخيار `--self-test` في البرنامج المعبأ.
+يشغّل هذا الاختبارات، ويبني مجلد PyInstaller، والملف المحمول (`dist\Euterpes-Portable.zip`) ومثبّت Inno Setup (`dist\Euterpes-Setup.exe`، ويحتاج إلى Inno Setup 6)، ويشغّل `--self-test` في البرنامج المعبّأ. ويضع أيضًا `euterpes-cli.exe` بجانب `Euterpes.exe`.
+
+## اختبار المثبّت
+
+بعد البناء:
+
+```
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -DeleteData
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive
+powershell -ExecutionPolicy Bypass -File packaging\test_installer.ps1 -Interactive -DeleteData
+```
+
+لا يمسّ السكربت نسخة Euterpes الخاصة بك أبدًا. فهو يبني مثبّتًا تجريبيًا من `dist\Euterpes` باسم آخر (*EuterpesProbe*: له مدخل إلغاء تثبيت ومفتاح إعدادات ومجلد بيانات خاصة به)، ويثبّته بصمت في مجلد مؤقت، ويشغّل الاختبار الذاتي للبرنامج المثبّت مع إعداداته في ذلك المجلد، ويتحقق من اختصار قائمة ابدأ ومن مدخل إلغاء التثبيت، ثم يلغي التثبيت، ويتحقق من أنه لم يبقَ شيء إلا ما يُفترض أن يبقى. مع `-DeleteData` يحذف برنامج إلغاء التثبيت مكتبة مؤقتة، وإعدادات النسخة التجريبية ومجلد بياناتها. ومع `-Interactive` يمرّ إلغاء التثبيت عبر نوافذ برنامج إلغاء التثبيت نفسه: يجيب `packaging\test_data_form.py` على سؤال "remove completely?"، ويتحقق من أن استمارة البيانات تُفتح ومربعها غير محدد، ويحدده في حالة `-DeleteData`، ويضغط OK، ويحفظ صورة الاستمارة ويغلق الرسالة الأخيرة. إنه يرسل رسائل إلى النوافذ ولا يحرّك الفأرة أبدًا، وإن ظهرت النوافذ للحظة. في النهاية يقارن السكربت إعداداتك الحقيقية بنسخة أُخذت في البداية ويفشل إن تغيّرت. ويبقى السجل وصورة الاستمارة في المجلد المؤقت. ويختبر `-Soundfont light|standard|best` أيضًا تنزيل ملف SoundFont.
+
+## جولة على الوحدات
+
+إضافة ميزة تمسّ عادةً، بالترتيب:
+
+1. `core/`: منطق المجال، مع اختبارات الوحدات والخصائص.
+2. `services/`: حالة الاستخدام التي تركّبه، مع بدائل وهمية في الاختبارات.
+3. `adapters/`: الجهاز أو البرنامج الحقيقي، مع اختبارات عقود مقابل البديل الوهمي.
+4. `ui/`: عناصر الواجهة، مُختبَرة خارج الشاشة.
+5. `docs/` و`CHANGELOG.md`.
+
+راجع [البنية](architecture.md).

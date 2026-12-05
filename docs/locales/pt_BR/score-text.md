@@ -28,7 +28,7 @@ O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
 
 - alturas relativas e absolutas em qualquer idioma de nomes de nota do LilyPond (também escolhido
   com `\include "english.ly"`);
-- acordes, ligaduras, ligaduras de expressão, quiálteras (também `\scaleDurations`), ornamentos e várias vozes e pautas
+- acordes, ligaduras, ligaduras de expressão, quiálteras (também `\scaleDurations`), apojaturas e várias vozes e pautas
   (`\new Staff`, `\new PianoStaff`, `\parallelMusic`, `\change Staff`);
 - claves, tonalidades, fórmulas de compasso, indicações de andamento e repetições;
 - dinâmicas, articulações, fermatas, trinados e outros ornamentos e sinais comuns;
@@ -45,7 +45,8 @@ O Euterpes lê a parte comum do LilyPond, inclusive as dez peças da biblioteca:
 - pautas vazias ocultas, também na primeira linha, com
   `\with { \override VerticalAxisGroup.remove-first = ##t }`.
 
-Ligaduras, articulações, fermatas, trinados e dinâmicas são desenhados na pauta.
+Ligaduras de expressão, ligaduras, articulações, fermatas, trinados e dinâmicas são desenhados na
+pauta.
 
 O que o Euterpes não entende permanece no texto, nunca é apagado e é listado como problema:
 sublinhado, explicado ao passar o mouse e contado na barra inferior. O restante da partitura ainda
@@ -66,14 +67,14 @@ duas formas seguras para o LilyPond:
 
 Ambas são lidas silenciosamente: não são problemas e nenhuma nota é perdida.
 
-## Dois gravadores
+## Dois motores de notação
 
-A pauta editada usa o gravador ao vivo próprio do Euterpes: rápido e suficiente para leitura e
-edição. Para a página impressa, o LilyPond grava melhor o mesmo texto. Veja [Gravação com o
-LilyPond](lilypond.md).
+A pauta editada usa o motor de notação ao vivo próprio do Euterpes: rápido e suficiente para leitura
+e edição. Para a página impressa, o LilyPond gera uma partitura melhor a partir do mesmo texto. Veja
+[Gerar a partitura com o LilyPond](lilypond.md).
 
 ## Segurança
 
-O leitor do Euterpes nunca executa código Scheme. O LilyPond executa ao gravar, então não grave uma
-partitura de fonte não confiável sem ter lido seu conteúdo. Veja
+O leitor do Euterpes nunca executa código Scheme. O LilyPond executa ao gerar a partitura, então não
+gere uma partitura de fonte não confiável sem ter lido seu conteúdo. Veja
 [Privacidade](privacy.md#seguranca-dos-arquivos-de-partitura).

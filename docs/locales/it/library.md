@@ -1,47 +1,55 @@
-# La biblioteca
+# La libreria
 
-La biblioteca è una cartella in cui Euterpes tiene insieme i tuoi brani.
+La libreria è una cartella in cui Euterpes tiene insieme i tuoi pezzi, come Calibre tiene i libri.
 
-![La pagina Biblioteca](../website/assets/screenshots/library-light.png)
+![La pagina Libreria](../../../website/assets/screenshots/library-light.png)
 
 ## Scegliere la posizione
 
-L'installatore Windows suggerisce *Documents\Euterpes\Library*, o la cartella usata in precedenza. La versione portatile e Linux chiedono **Dove deve essere salvata?** al primo avvio. Puoi cambiarla con **Cambia posizione della biblioteca…**; **Scegli una biblioteca…** compare se non ne esiste una.
+Il programma di installazione per Windows lo chiede nella sua pagina *Library*; il suggerimento è *Documents\Euterpes\Library*, o la cartella che hai usato prima. Scegli una cartella qualsiasi. Installare di nuovo lascia la libreria dov'è e non vi aggiunge nulla. Con lo zip portatile e su Linux, dove nessun programma di installazione lo chiede, Euterpes chiede invece **Dove deve stare?** la prima volta. Puoi cambiarla in seguito con **Cambia la posizione della libreria…** nella pagina Libreria; **Scegli una libreria…** compare quando non ce n'è ancora una.
 
-Una biblioteca nuova contiene dieci brani ordinati per epoca e autore (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
+Una libreria nuova viene riempita con dieci pezzi da provare, ordinati in cartelle per epoca, poi per autore (`antiquity/seikilos/seikilos-epitaph/`, `romantic/chopin/…`):
 
-- Seikilos, *L'epitaffio di Seikilos*
-- Bach, *Polonaise in fa maggiore*
-- Petzold, *Minuetto in sol*
-- Mozart, *Minuetto KV 2*
+- Seikilos, *L'epitaffio di Seikilos*, sotto *Antichità* (la partitura con cui Euterpes si apre, con il suo disegno di Seikilos)
+- Bach, *Polacca in fa maggiore*
+- Petzold, *Minuetto in sol* (le sue prime otto battute: la partitura con cui Euterpes si apriva prima)
+- Mozart, *Menuet KV 2*
 - Beethoven, *Sonata per pianoforte n. 1, I. Allegro*
 - Chopin, *Notturno op. 9 n. 2*
 - Debussy, *Clair de lune*
 - Rachmaninov, *Preludio op. 3 n. 2*
 - Beethoven, *Sinfonia n. 5, I. Allegro con brio*, e *Concerto per pianoforte n. 3, I. Allegro con brio*: interi primi movimenti, partiture complete rispettivamente di dodici e diciassette righi, con strumenti traspositori e un suono per ciascuno, per provare impaginazione e riproduzione di un'orchestra. Sono ricavati dai sorgenti LilyPond del Mutopia Project, che Euterpes apre così come sono scritti.
 
-In una biblioteca creata con una versione precedente vengono aggiunti una sola volta i brani distribuiti dalle versioni più recenti; un brano rimosso non viene aggiunto di nuovo.
+A una libreria creata da una versione precedente vengono dati i pezzi che le versioni più recenti includono, una volta ciascuno; un pezzo che rimuovi non viene aggiunto di nuovo.
 
-Preparazione e audio vengono generati in background.
+La preparazione e la generazione dell'audio avvengono in secondo piano, e la pagina lo dice mentre sono in corso.
 
 ## Sfogliare e aprire
 
-Apri **Biblioteca** (**Ctrl+5**). **Cerca** trova titolo, compositore, numero di catalogo, anno, carattere, fonte o cartella contenenti ogni parola digitata; maiuscole e accenti non contano. L'albero riproduce esattamente le cartelle sul disco. Fai clic su un brano per vedere i dettagli e, se presente, l'anteprima delle prime dodici pagine del PDF.
+Apri **Libreria** (**Ctrl+5**). **Cerca**, sopra l'albero, tiene i pezzi il cui titolo, compositore, numero di catalogo, anno, carattere, fonte o cartella contiene ogni parola che digiti; maiuscole e accenti non contano. L'albero è esattamente l'albero delle cartelle della libreria: ogni cartella è una categoria, ogni pezzo una foglia. I nomi delle cartelle sono in kebab-case sul disco e mostrati con le iniziali maiuscole (`late-romantic` appare come *Late Romantic*); un pezzo mostra il suo titolo. Cliccane uno per vederne compositore, numero di catalogo, anno, carattere, fonte e licenza. Quando la cartella del pezzo contiene un PDF, le sue pagine compaiono accanto ai dettagli, le prime dodici, da scorrere.
 
 ## Organizzare
 
-Il menu contestuale di una cartella offre **Nuova categoria…**, **Rinomina categoria…** ed **Elimina categoria** (solo se vuota). Su un brano, **Rinomina brano…** rinomina anche cartella e file; **Elimina brano…** sposta il brano nel cestino. **Mostra nella cartella** apre il percorso. Trascina brani o categorie per spostarli.
+Fai clic destro sull'albero per **Nuova categoria…**, **Rinomina categoria…** e **Rimuovi categoria** (solo se vuota). Su un pezzo, **Rinomina pezzo…** gli dà un nuovo titolo, e alla sua cartella e ai file che portano il suo nome (`.ly`, `.pdf`, `.wav`, `.mid`) il nome che va con il titolo; **Rimuovi pezzo…** chiede prima, poi sposta la sua cartella nel cestino, da cui si può ripristinare. **Mostra nella cartella** apre la cartella di un pezzo o di una categoria nel gestore dei file. Trascina un pezzo o una categoria su un'altra categoria per spostarlo lì, o nello spazio vuoto per spostarlo in cima. Ognuna di queste azioni fa subito lo stesso alle cartelle sul disco, così la cartella della libreria e la pagina non differiscono mai. Funziona anche al contrario: crea, rinomina, sposta o elimina cartelle nel gestore dei file, o modifica il `metadata.json` di un pezzo, e la pagina mostra il cambiamento un momento dopo. Una libreria creata da una versione precedente, con i pezzi direttamente sotto la cartella di un'epoca, viene riordinata per epoca e autore la volta successiva che si apre; i pezzi che hai messo altrove restano dove sono.
 
-Le modifiche avvengono anche sul disco. Puoi quindi organizzare le cartelle nel file manager; le modifiche compaiono dopo poco nell'app. Una biblioteca creata da versioni precedenti viene riorganizzata per epoca e autore al successivo avvio, senza spostare i brani collocati altrove.
-
-**Apri questo brano** apre una copia **nuova e non salvata** nella pagina Scrivi. Il doppio clic fa lo stesso. La biblioteca non viene cambiata: salva la copia con **Ctrl+S** per conservarne le modifiche.
+**Apri questo brano** apre il pezzo nella pagina Scrivi come partitura **nuova e non salvata**. Un doppio clic su un pezzo nell'albero lo apre subito, senza passare dal pulsante. La libreria non viene mai cambiata da ciò che fai alla copia. Salvala per conservare le tue modifiche (**Ctrl+S**).
 
 ## Aggiungere un brano
 
-Premi **Aggiungi un brano…**, o **Ctrl+Shift+I**, e scegli LilyPond, MusicXML, MIDI, LaTeX, una scansione o una registrazione. Controlla titolo e compositore dedotti, completa numero di catalogo, anno, carattere, fonte, licenza e cartella (per esempio `romantic/chopin`), quindi conferma. Euterpes crea PDF, MIDI e audio.
+Premi **Aggiungi un pezzo…** nella pagina Libreria, oppure **Ctrl+Shift+I** (*File ▸ Aggiungi alla libreria…*), e scegli un file da portare dentro: un file LilyPond, MusicXML, MIDI, un file LaTeX, una scansione o una registrazione (vedi [Importare ed esportare](import-export.md)). Un file LilyPond entra così com'è scritto, con le immagini accanto che nomina. La partitura che hai aperta non viene mai toccata. Euterpes legge il file e deduce un titolo e un compositore. Controllali, compila *Numero di catalogo*, *Anno*, *Carattere*, *Fonte*, *Licenza* e *Cartella* (per esempio `romantic/chopin`), e conferma. Euterpes crea poi il PDF, il MIDI e l'audio del pezzo.
 
 ## Contenuto sul disco
 
-Ogni brano ha una cartella contenente sorgente `.ly`, MIDI, PDF, audio WAV e `metadata.json`. Le cartelle superiori sono organizzabili liberamente. Una cartella con `metadata.json` rappresenta un brano; tutta la biblioteca può essere copiata, archiviata o sincronizzata normalmente.
+Ogni pezzo ha una cartella, che porta il nome del pezzo, con dentro:
 
-L'audio creato da versioni precedenti viene rigenerato una volta. I brani inclusi sono di pubblico dominio o sotto licenze Creative Commons Attribution-ShareAlike; fonte e licenza compaiono nei dettagli.
+- il sorgente LilyPond (`.ly`),
+- il suo file MIDI,
+- il suo PDF inciso,
+- il suo audio (WAV, generato dal sintetizzatore integrato),
+- `metadata.json`.
+
+Le cartelle sopra quella di un pezzo sono tue da organizzare per compositore, epoca o qualsiasi altra cosa, profonde quanto vuoi, dalla pagina o nel gestore dei file. Una cartella con un `metadata.json` è un pezzo. Puoi copiare, fare il backup o sincronizzare la cartella della libreria come qualsiasi altra.
+
+Una libreria il cui audio è stato creato da una versione precedente viene rigenerata una volta, in secondo piano.
+
+I pezzi inclusi in Euterpes sono di pubblico dominio o sotto licenze Creative Commons Attribuzione-Condividi allo stesso modo; ognuno mostra la sua fonte e la sua licenza nei dettagli.

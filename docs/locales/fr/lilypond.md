@@ -7,7 +7,7 @@ Euterpes dessine lui-même la partition en direct pendant la saisie. Pour la pag
 Lorsque Euterpes trouve LilyPond, le menu **Exporter** propose quatre entrées supplémentaires :
 
 - **Exporter en PDF avec LilyPond**, et les équivalents en **PNG** et **SVG**.
-- **Aperçu avant impression avec LilyPond** : les pages dans une fenêtre à défilement. Zoomez, dézoomez ou ajustez la largeur. Cliquez près d'une note pour accéder à son texte dans l'éditeur. (LilyPond relie les notes au texte ; Euterpes choisit le lien le plus proche du clic.)
+- **Aperçu avant impression avec LilyPond** : les pages dans une fenêtre à défilement. Zoomez, dézoomez ou ajustez la largeur. Cliquez près d'une note pour accéder à son texte dans l'éditeur. (LilyPond relie les notes au texte ; Euterpes choisit le lien le plus proche du clic : cliquez donc près de la tête de note.)
 
 La gravure prend de quelques secondes à une minute et s'effectue en arrière-plan. Le fichier n'est écrit que là où vous l'avez choisi. Un document de plusieurs pages produit `nom-1.png`, `nom-2.png`, etc.
 
@@ -19,7 +19,7 @@ Un fichier gravé par LilyPond conserve une copie de la partition, comme les exp
 
 ## Indiquer son emplacement à Euterpes
 
-Euterpes cherche, dans cet ordre, l'emplacement choisi dans **Options**, votre `PATH`, les dossiers d'installation habituels de Windows (`Program Files\LilyPond*` et `Programs\LilyPond*` dans le dossier local des applications), puis `lilypond.exe` dans un dossier choisi. Options ▸ LilyPond indique s'il a été trouvé, permet de choisir son fichier ou dossier, et propose **Rechercher le suivant** après une installation. Si vous choisissez un emplacement vide, Euterpes n'utilise pas silencieusement un autre programme.
+Euterpes cherche, dans cet ordre, l'emplacement choisi dans **Options**, votre `PATH`, les dossiers d'installation habituels de Windows (`Program Files\LilyPond*` et `Programs\LilyPond*` dans le dossier local des applications), puis `lilypond.exe` dans un dossier choisi. Options ▸ LilyPond indique s'il a été trouvé, permet de choisir son fichier ou dossier, et propose **Rechercher de nouveau** pour après une installation. Si vous choisissez un emplacement vide, Euterpes n'utilise pas silencieusement un autre programme.
 
 En ligne de commande : `euterpes-cli export piece.ly -o piece.pdf --engraver lilypond`.
 
@@ -28,7 +28,7 @@ En ligne de commande : `euterpes-cli export piece.ly -o piece.pdf --engraver lil
 LilyPond exécute une partition comme un programme : les fichiers peuvent utiliser `\include` et contenir du code Scheme (`#( ... )`). Euterpes demande donc :
 
 - une confirmation avant de graver une partition contenant `\include` ou du Scheme, afin qu'une partition téléchargée ne puisse exécuter du code sans avertissement. N'acceptez que pour des partitions écrites par vous ou dignes de confiance : le code dispose des mêmes accès que vous à l'ordinateur ;
-- et lance LilyPond sans shell, avec une limite de temps et dans un dossier temporaire systématiquement supprimé ensuite, la partition étant passée comme fichier dans ce dossier.
+- et lance LilyPond sans shell, avec une limite de temps (le programme est arrêté s'il prend trop de temps) et dans un dossier temporaire systématiquement supprimé ensuite, la partition étant passée comme fichier dans ce dossier.
 
 LilyPond n'a plus de mode sûr : ses développeurs l'ont retiré en 2.23.12 car il était impossible à sécuriser, et les versions ultérieures renvoient une erreur si on le demande. Euterpes ne demande le mode sûr (`-dsafe`) qu'aux anciennes versions qui le proposent encore.
 

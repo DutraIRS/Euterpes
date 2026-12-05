@@ -1,35 +1,35 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Euterpes en Android – documentación de Euterpes</title><meta name="description" content="Euterpes se ejecuta en tabletas y teléfonos Android mediante Chaquopy, que integra Python en una aplicación Android normal: las pantallas nativas en Kotlin y Jetpack Compose, dispu"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/es/docs/android.html"></head><body><div><a class="skip" href="#content">Saltar al contenido</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donar</a></li><li><a class="nav-cta" href="../#download">Descargar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/android.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="android.html" lang="es" hreflang="es" aria-current="true">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/android.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/android.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Oscuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donar</span></a><a class="hbtn cta" href="../#download">Descargar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menú</span></summary><ul class="menu-panel"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentación"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentación</span><span class="docs-menu-current">Euterpes en Android</span></span></summary><ul><li><a href="index.html">Documentación Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Empezando</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, rangos y partes.</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comando</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html" aria-current="page">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propias fuentes de sonido</a></li></ul></details><div class="docs-list"><h2>Documentación</h2><ul><li><a href="index.html">Documentación Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Empezando</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, rangos y partes.</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comando</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html" aria-current="page">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propias fuentes de sonido</a></li></ul></div></nav><main class="doc" id="content"><h1 id="euterpes-en-android">Euterpes en Android</h1>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Euterpes en Android – documentación de Euterpes</title><meta name="description" content="Euterpes se ejecuta en tabletas y teléfonos Android mediante Chaquopy, que integra Python en una aplicación Android normal: las pantallas nativas en Kotlin y Jetpack Compose, dispu"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="stylesheet" href="../../style.css"><script src="../../site.js"></script><script src="../../assets/lang.js" defer></script><link rel="canonical" href="https://dutrairs.github.io/Euterpes/es/docs/android.html"></head><body><div><a class="skip" href="#content">Saltar al contenido</a><header class="site-header"><div class="wrap header-row"><a class="brand" href="../"><img src="../../assets/favicon.png" alt="" width="28" height="28"> <span class="brand-name">Euterpes</span></a><nav class="nav-wide" aria-label="Principal"><ul class="nav"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li><li><a class="nav-donate" href="https://ko-fi.com/dutrairs" rel="noopener"><span aria-hidden="true">♥</span> Donar</a></li><li><a class="nav-cta" href="../#download">Descargar</a></li></ul></nav><details class="lang-switch"><summary><svg class="globe" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9s1.2-6.5 3.6-9z"/></svg><span class="sr-only">Idiomas</span></summary><ul class="lang-switch-panel" aria-label="Idiomas"><li><a href="../../docs/android.html" lang="en" hreflang="en">English</a></li><li><a href="../../ar/docs/android.html" lang="ar" hreflang="ar">العربية</a></li><li><a href="../../de/docs/android.html" lang="de" hreflang="de">Deutsch</a></li><li><a href="android.html" lang="es" hreflang="es" aria-current="true">Español</a></li><li><a href="../../fr/docs/android.html" lang="fr" hreflang="fr">Français</a></li><li><a href="../../it/docs/android.html" lang="it" hreflang="it">Italiano</a></li><li><a href="../../ja/docs/android.html" lang="ja" hreflang="ja">日本語</a></li><li><a href="../../ko/docs/android.html" lang="ko" hreflang="ko">한국어</a></li><li><a href="../../pt-br/docs/android.html" lang="pt-BR" hreflang="pt-BR">Português (Brasil)</a></li><li><a href="../../ru/docs/android.html" lang="ru" hreflang="ru">Русский</a></li><li><a href="../../zh-cn/docs/android.html" lang="zh-CN" hreflang="zh-CN">简体中文</a></li></ul></details><button class="theme-toggle" type="button" id="theme-toggle" aria-label="Tema" title="Tema" data-label="Tema" data-system="Sistema" data-light="Claro" data-dark="Oscuro"><svg class="i-system" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg><svg class="i-light" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><svg class="i-dark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="sr-only">Tema</span></button><div class="header-actions"><a class="hbtn donate" href="https://ko-fi.com/dutrairs" rel="noopener" aria-label="Donar"><span aria-hidden="true">♥</span><span class="hbtn-text" aria-hidden="true">Donar</span></a><a class="hbtn cta" href="../#download">Descargar</a><details class="menu"><summary><span class="menu-icon" aria-hidden="true"></span><span class="sr-only">Menú</span></summary><ul class="menu-panel"><li><a href="../#features">Funciones</a></li><li><a href="tutorial.html">Tutorial</a></li><li><a href="index.html">Documentación</a></li><li><a href="https://github.com/DutraIRS/Euterpes">GitHub</a></li></ul></details></div></div></header><div class="wrap docs-layout"><nav class="docs-nav" aria-label="Documentación"><details class="docs-menu"><summary><span class="docs-menu-text"><span class="docs-menu-label">Documentación</span><span class="docs-menu-current">Euterpes en Android</span></span></summary><ul><li><a href="index.html">Documentación de Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, registros y partes</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comandos</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html" aria-current="page">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propios soundfonts</a></li></ul></details><div class="docs-list"><h2>Documentación</h2><ul><li><a href="index.html">Documentación de Euterpes</a></li><li><a href="tutorial.html">Tutorial: tus primeros 30 minutos</a></li><li><a href="getting-started.html">Primeros pasos</a></li><li><a href="writing.html">Escribir música</a></li><li><a href="score-text.html">Texto de la partitura</a></li><li><a href="playback.html">Reproducción y metrónomo</a></li><li><a href="practice.html">Practicar</a></li><li><a href="tuner.html">El afinador</a></li><li><a href="library.html">La biblioteca</a></li><li><a href="composition.html">Composición: instrumentos, registros y partes</a></li><li><a href="import-export.html">Importar y exportar</a></li><li><a href="command-line.html">Línea de comandos</a></li><li><a href="options.html">Opciones</a></li><li><a href="privacy.html">Privacidad</a></li><li><a href="keyboard-shortcuts.html">Atajos de teclado</a></li><li><a href="faq.html">Preguntas frecuentes</a></li><li><a href="architecture.html">Arquitectura</a></li><li><a href="development.html">Desarrollo</a></li><li><a href="android.html" aria-current="page">Euterpes en Android</a></li><li><a href="../../docs/code-review.html" lang="en">Code review: 1.1.0 work</a></li><li><a href="lilypond.html">Grabado LilyPond</a></li><li><a href="recording.html">Grabar en notación</a></li><li><a href="soundfonts.html">Tus propios soundfonts</a></li></ul></div></nav><main class="doc" id="content"><h1 id="euterpes-en-android">Euterpes en Android</h1>
 <p>Euterpes se ejecuta en tabletas y teléfonos Android mediante <strong>Chaquopy</strong>, que integra Python en una aplicación Android normal:
 las pantallas nativas en Kotlin y Jetpack Compose, dispuestas como en el escritorio, controlan el mismo núcleo Python
-sin depender de Qt a través de <a href="https://github.com/DutraIRS/Euterpes/blob/main/euterpes/mobile.py"><code>euterpes.mobile</code></a>. La decisión está documentada en
+que usa el escritorio a través de la fachada sin Qt <a href="https://github.com/DutraIRS/Euterpes/blob/main/euterpes/mobile.py"><code>euterpes.mobile</code></a>. La decisión está documentada en
 <a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/adr/007-android-with-chaquopy.md">ADR 7</a>.</p>
 <h2 id="estado-alfa-tabletas-primero-telefonos-iniciados">Estado (alfa, tabletas primero, teléfonos iniciados)</h2>
 <p>Comprobado en un emulador del tamaño de una tableta (1280 × 800 dp, horizontal), claro y oscuro, 23 de noviembre de 2026:</p>
 <ul>
-<li><strong>La ventana</strong> como la del escritorio: el carril de páginas (Donar y Opciones al pie), la página,
-y la barra inferior (reproducir, detener, tempo de 25 a 200 %, el metrónomo, el compás y tiempo, sonido).</li>
-<li><strong>Escribir:</strong> la cinta (pestañas Escribir, Marcas, Partitura, Instrumentos y Ver; Nuevo, Abrir,
-Guardar, Importar, Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante, y el
-partitura grabada por el propio grabador de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
-desplazar, ajustar, cambiar de página y un cursor que sigue la reproducción. La partitura es clara sea cual sea el
+<li><strong>La ventana</strong> como la del escritorio: la barra de páginas de la izquierda (Donar y Opciones al pie), la página,
+y la barra inferior (reproducir, detener, tempo de 25 a 200 %, el metrónomo, el compás y el tiempo, el sonido).</li>
+<li><strong>Escribir:</strong> la cinta (pestañas Escribir, Marcas, Partitura, Instrumentos y Vista; Nuevo, Abrir,
+Guardar, Importar, Grabar y Exportar a su derecha), el texto LilyPond coloreado como en el escritorio con su pestaña deslizante, y la
+partitura dibujada por el motor de grabado propio de Euterpes en hojas A4 con márgenes de 2 cm: pellizcar para ampliar, arrastrar para
+desplazar, Ajustar, pasar de página y un cursor que sigue la reproducción. La partitura es clara sea cual sea el
 tema del programa, como en el escritorio.</li>
 <li><strong>Edición, armar y aplicar, como en el escritorio</strong> (<a href="https://github.com/DutraIRS/Euterpes/blob/main/docs/adr/009-read-and-edit.md">ADR 9</a>):
 un símbolo de la cinta se arma y permanece pulsado, una línea bajo la cinta indica qué está
 armado y cada toque en una nota lo aplica; el mismo símbolo otra vez, o <em>Detener</em>, lo desarma.
-Un valor de nota escribe donde tocas el pentagrama y cambia la duración de la nota que
-pulsas. Ligados, horquillas y signos de octava requieren dos toques, el primero en la primera
+Un valor de nota escribe donde pulsas en el pentagrama y cambia la duración de la nota que
+pulsas. Legato, horquillas y signos de octava requieren dos toques, el primero en la primera
 nota y el segundo en la última, igual que las repeticiones para la primera y la última nota
 de sus compases. La pestaña Escribir incluye Mover, las herramientas de compás, valores de
-nota, silencios, alteraciones y el Portapapeles (con Borrar, una tecla en el escritorio). En
+nota, silencios, alteraciones y el Portapapeles (con Eliminar, una tecla en el escritorio). En
 el escritorio, los valores de nota, silencios y alteraciones están en su propia pestaña
-Notas. La pestaña Marcas contiene articulaciones, adornos, dinámicas, palabras, repeticiones
-y pedal; la pestaña Partitura, claves, tonalidades (<em>Otra tonalidad…</em> enumera las treinta) y
-compases. Una pulsación larga nombra un símbolo. Un teléfono muestra una sección de una
+Notas. La pestaña Marcas contiene articulaciones, ornamentos, dinámicas, palabras, repeticiones
+y pedal; la pestaña Partitura, claves, tonalidades (<em>Otra tonalidad…</em> enumera las treinta) e
+indicaciones de compás. Una pulsación larga nombra un símbolo. Un teléfono muestra una sección de una
 pestaña cada vez, con su nombre en una fila bajo ella.</li>
 <li><strong>Palabras:</strong> <em>Letra</em> o <em>Acorde</em> se arma; un toque en una nota abre un cuadro bajo ella, como
 en el escritorio, y desarma la herramienta. En la letra, Espacio pasa a la siguiente nota
 y un guion une la sílaba con la siguiente; la tecla Listo o ✓ del teclado escribe y cierra;
-‹ y › van hacia atrás y adelante (Shift+Tab y Tab con un teclado conectado); ✕ cierra sin
+‹ y › van hacia atrás y adelante (Mayús+Tab y Tab con un teclado conectado); ✕ cierra sin
 escribir. En un teléfono, las barras se ocultan mientras el cuadro está abierto.</li>
 <li><strong>Elegir notas:</strong> sin ninguna herramienta armada, un toque elige una nota. Pulsa y suelta para
 añadir una nota a la selección; mantén pulsado y arrastra para trazar un rectángulo (con una
@@ -42,8 +42,8 @@ posición temporal en su propia voz, o al otro pentagrama de un piano. Una nota 
 selección mueve toda la selección. Arrastrar en cualquier otro lugar sigue moviendo la
 página.</li>
 <li><strong>Compases:</strong> se arma <em>Este pentagrama</em> o <em>Todos los pentagramas</em> y las líneas divisorias
-muestran signos ⊕: toca uno para añadir ahí un compás, toca un compás para elegirlo (se
-tintará; mantén pulsado para llegar hasta otro) y arrastra un compás hacia los lados sobre
+muestran signos ⊕: pulsa uno para añadir ahí un compás, pulsa un compás para elegirlo (se
+colorea; mantén pulsado para llegar hasta otro) y arrastra un compás hacia los lados sobre
 otro para moverlo. El menú <em>Acciones de compás</em> inserta, duplica, elimina, vacía o mueve los
 compases elegidos.</li>
 <li>Las herramientas son las del escritorio (<code>euterpes/core/editing/</code>). Deshacer y Rehacer
@@ -52,9 +52,9 @@ partitura sigue los cambios cuando se pausa la escritura.</li>
 <li><strong>Instrumentos</strong>, la pestaña que sustituyó a la página Composición, como en el escritorio:
 añade un pentagrama para uno de los instrumentos o cambia el de un pentagrama (nombre, sonido,
 clave y transposición). Extraer parte y Transponer aparecen, pero aún no se pueden usar.</li>
-<li><strong>Tres formas de mostrar la partitura</strong>, como en el escritorio, en la pestaña Ver: <em>Páginas</em>
+<li><strong>Tres formas de mostrar la partitura</strong>, como en el escritorio, en la pestaña Vista: <em>Páginas</em>
 (hojas del papel elegido), <em>Desplazamiento</em> (una tira larga, cuyas líneas ocupan el ancho de la
-vista con el zoom actual y se vuelven a disponer al acercar o alejar) y <em>Seguir</em> (una línea
+vista con el zoom actual y se vuelven a disponer al ampliar o reducir) y <em>Seguimiento</em> (una línea
 interminable sin los títulos, que se desliza dejando el cursor inmóvil a un quinto del
 principio; la clave, la tonalidad y el compás permanecen a la izquierda sobre los compases que
 pasan). <em>Velocidad constante</em>, en la barra inferior, espacia las notas por tiempo para que el
@@ -63,20 +63,20 @@ cursor se mueva a una sola velocidad en cualquiera de las tres formas. La elecci
 fuera de Editar, un dedo mueve la música en cualquier dirección y la impulsa, dos pellizcan
 para ampliar, un doble toque amplía o vuelve al ancho de la hoja, y no se elige ni se arma
 nada. Un teléfono muestra las pestañas de la cinta solo en Editar.</li>
-<li><strong>Nuevo y Guardar</strong>, como en el escritorio: Nuevo comienza desde la breve melodía del escritorio; un paquete
-La pieza se abre como una copia, por lo que su primer guardado solicita un título y lo mantiene como propio del jugador.
-en <em>Mis partituras</em> en la biblioteca (sus imágenes con ellas), y luego guarda y escribe allí. un
-estrella antes del título marca los cambios no guardados, y Nuevo o al abrir una pieza pregunta primero si desea
-salvarlos.</li>
-<li><strong>Exportar</strong>, la lista del escritorio, cada uno pregunta dónde con el selector de archivos de Android: PDF en el
-papel elegido con números de página, encabezado y pie de página, una imagen alta PNG o SVG (la SVG lleva el
-glifos musicales como contornos y las imágenes dentro de ellos, por lo que no necesita fuente), MIDI, WAV (el
+<li><strong>Nuevo y Guardar</strong>, como en el escritorio: Nuevo empieza con la breve melodía del escritorio; una pieza
+incluida se abre como copia, así que su primer Guardar pide un título y la guarda como tuya
+en <em>Mis partituras</em> de la biblioteca (con sus imágenes), y los guardados siguientes escriben allí. Un
+asterisco antes del título marca los cambios sin guardar, y Nuevo o abrir una pieza preguntan antes si quieres
+guardarlos.</li>
+<li><strong>Exportar</strong>, la lista del escritorio, en la que cada formato pregunta dónde con el selector de archivos de Android: PDF en el
+papel elegido con números de página, encabezado y pie de página, una imagen alta PNG o SVG (el SVG lleva los
+glifos musicales como contornos y las imágenes dentro, así que no necesita ninguna fuente), MIDI, WAV (el
 sintetizador aditivo del escritorio, llevado a Kotlin en <code>Rendering.kt</code>), MP3 (el mismo
-sonido, a 192 kbit/s, mediante LAME: <code>lameenc</code>, cuya rueda Chaquopy ha compilado para
+sonido, a 192 kbit/s, mediante LAME: <code>lameenc</code>, que el índice de paquetes de Chaquopy ha compilado para
 Android), MusicXML y una copia del texto LilyPond.</li>
 <li><strong>Biblioteca</strong>, como la del escritorio: un cuadro de búsqueda (título, compositor, número o
 carpeta), el árbol de carpetas, los detalles de la pieza elegida con <em>Abrir esta pieza</em>
-y sus páginas (hasta doce, tomadas de su PDF o grabadas por el núcleo si no existe). Una
+y sus páginas (hasta doce, tomadas de su PDF o dibujadas por el núcleo si no tiene). Una
 pulsación larga crea, cambia el nombre, mueve (<em>Mover a…</em>, en vez de arrastrar) o elimina
 categorías y piezas; eliminar una pieza borra sus archivos porque Android no tiene
 papelera. <em>Añadir pieza…</em> lee un archivo LilyPond, MusicXML, MIDI o LaTeX y pide sus
@@ -84,55 +84,55 @@ detalles. La biblioteca vive en el almacenamiento de la aplicación: no se puede
 carpeta. Un teléfono muestra los detalles bajo el árbol y las páginas a pantalla completa
 (<em>Vista previa</em>).</li>
 <li><strong>Práctica</strong>, como en el escritorio: elige tu parte; <em>Espérame</em> o <em>Mantener el tempo</em>; oye
-también tu parte, haz sonar las notas que tocas, cualquier octava; repite compases, empieza
+también tu parte, haz sonar las notas que tocas, cualquier octava; repite compases en bucle, empieza
 más lento y acelera; Iniciar, Detener y Reiniciar (el Reproducir de la barra hace lo mismo);
 notas evaluadas coloreadas en la partitura, las esperadas en el color de acento; el
-resultado, la última nota y <em>Qué practicar a continuación</em>, guardados en el dispositivo.
-Se toca en el piano en pantalla (cinco octavas en una tableta, dos con flechas en un
-teléfono), con el tempo de la barra inferior y la cuenta previa del Metrónomo. El servicio
+resultado, la última nota y <em>Qué practicar después</em>, guardados en el dispositivo.
+Se toca en el piano en pantalla, con las 88 teclas de La0 a Do8 (cinco octavas visibles en una
+tableta, dos en un teléfono, con flechas para recorrerlo), con el tempo de la barra inferior y la cuenta previa del Metrónomo. El servicio
 de práctica del escritorio la evalúa (<code>euterpes/services/app_practice.py</code>) con un reproductor
 silencioso; la aplicación hace sonar las partes que deben oírse a partir de un archivo MIDI
 sincronizado con él. La entrada puede ser las teclas en pantalla, un teclado MIDI (USB o
 Bluetooth, mediante el servicio MIDI de Android) o el micrófono, una voz; <em>Calibrar</em> mide el
-retardo de entrada tocando al ritmo de los clics. <em>En la partitura</em> muestra como sombra las
-notas tocadas, hace pulsar la nota actual y dibuja las duraciones como barras; Opciones
-guarda los efectos al pulsar una nota (vibración, halo, brillo, chispas, estrellas,
+retardo de entrada pulsando al ritmo de los clics. <em>En la partitura</em> muestra como sombra las
+notas tocadas, hace palpitar la nota actual y dibuja las duraciones como barras; Opciones
+guarda los efectos al acertar una nota (sacudida, anillo, aura, chispas, estrellas,
 corazones, fuegos artificiales), su paleta y el aspecto del cursor (barra, punto, punto que
-rebota, emoji), como en el escritorio. <em>Grabar esta ejecución</em> la guarda en el dispositivo,
+rebota, emoji), como en el escritorio. <em>Grabar esta sesión</em> la guarda en el dispositivo,
 con el sonido del micrófono si es la entrada; <em>Grabaciones…</em> la reproduce sobre la partitura,
 enumera los errores, cambia el nombre, elimina y exporta su sonido como WAV o MP3. No se
 puede exportar vídeo.</li>
-<li><strong>Herramientas:</strong> el Afinador y el Metrónomo en una página del carril. Desliza a la izquierda
-desde el Afinador para llegar al Metrónomo, a la derecha para volver, o toca sus nombres en
-el título, que indica cuál se muestra. La varilla del péndulo y el dial del afinador se
-arrastran desde ellos mismos.</li>
+<li><strong>Herramientas:</strong> el Afinador y el Metrónomo en una sola página de la barra de páginas. Desliza a la izquierda
+desde el Afinador para llegar al Metrónomo, a la derecha para volver, o pulsa sus nombres en
+el título, que indica cuál se muestra. La varilla del péndulo y la rueda del afinador responden
+a los arrastres que empiezan sobre ellas.</li>
 <li><strong>Metrónomo</strong>, como en el escritorio: arrastra la varilla del péndulo para fijar el tempo
-(silenciosa mientras se mantiene pulsada, marcando desde el lugar donde se suelta), tócala
-para detenerlo; de 30 a 250 pulsos por minuto, pulsos por compás, acento, tempo por toques y
+(silenciosa mientras se mantiene pulsada, marcando desde el lugar donde se suelta), púlsala
+para detenerlo; de 30 a 250 pulsos por minuto, pulsos por compás, acento, marcar el tempo con Pulsar y
 una cuenta previa de hasta cuatro compases antes de la partitura. Es el único metrónomo de la
 barra inferior: mientras suena la partitura marca sus pulsos (bloques de madera escritos en
 el archivo MIDI que se reproduce) y, en los demás casos, marca por sí solo.</li>
-<li><strong>Afinador</strong>, como en el escritorio: la rueda de notas, que se gira arrastrándola o tocando
-junto al visor o los botones de paso, con la aguja de centésimas dentro y <em>Escuchar</em> en el
-centro; <em>Fijar como nota objetivo</em>; La4 de 400 a 480 Hz; el tono de referencia, mantenido o
-pulsado, para las cuerdas de cada instrumento o cualquier nota; y el gráfico y resumen de la
+<li><strong>Afinador</strong>, como en el escritorio: la rueda de notas, que se gira arrastrándola, pulsando
+junto al visor o con los botones de paso, con la aguja de centésimas dentro y <em>Escuchar</em> en el
+centro; <em>Definir como nota objetivo</em>; La4 de 400 a 480 Hz; el tono de referencia, largo o
+breve (<em>Tono largo</em> o <em>Hacer sonar</em>), para las cuerdas de cada instrumento o cualquier nota; y el gráfico y resumen de la
 sesión. El detector de altura YIN (<code>euterpes/dsp/pitch.py</code>, en Kotlin en <code>Listening.kt</code>)
 escucha de 40 a 4300 Hz; el núcleo guarda la sesión. Salir del afinador detiene la escucha y el
 tono. Android solicita el micrófono la primera vez; no se guarda nada de lo escuchado.</li>
-<li><strong>Mute global del micrófono</strong> en la barra inferior, como en el escritorio: silenciado, no escucha nada.</li>
+<li><strong>El silencio general del micrófono</strong> en la barra inferior, como en el escritorio: silenciado, no escucha nada.</li>
 <li><strong>Opciones</strong>, en las páginas del escritorio. <em>General</em>: nombres de notas (letras o solfeo),
 empezar con la última pieza, la copia de la partitura guardada en los archivos exportados
 (no en PDF) y el aviso de lo que no puede contener un formato, Donar. <em>Apariencia</em>: temas,
 acento, colores propios para texto y selección, tema de la partitura, tamaño y saltos de
-línea del editor. <em>Vista de la partitura</em>: papel, orientación, márgenes y espaciado (las hojas
-de una tableta y el PDF; un teléfono adapta la música al ancho), y notas coloreadas para
-leerlas. <em>Práctica</em>: modo, entrada e interruptores de la ejecución, bucle lento, retardo de
-entrada, efectos y cursor. <em>Sonido</em>: silencio, mute del micrófono, cuenta previa, altura de
+línea del editor. <em>Vista de la partitura</em>: papel, orientación, márgenes, tamaño de la partitura
+impresa y espaciado (las hojas de una tableta y el PDF; un teléfono adapta la música a su ancho), y notas coloreadas para
+leerlas. <em>Práctica</em>: modo, entrada e interruptores de la sesión, bucle lento, retardo de
+entrada, efectos y cursor. <em>Sonido</em>: silencio, silencio del micrófono, cuenta previa, altura de
 La4 y retraso de la imagen respecto al sonido (de 0 a 500 ms, ajustado de oído con el
-metrónomo). Aquí no están el idioma, la carpeta de biblioteca, la comprobación de
-actualizaciones, la elección del micrófono ni las fuentes de sonido del escritorio.</li>
+metrónomo en marcha). Aquí no están el idioma, la carpeta de la biblioteca, la comprobación de
+actualizaciones, la elección del micrófono ni los soundfonts del escritorio.</li>
 <li><strong>Tamaño de la partitura impresa</strong> es un porcentaje del tamaño físico automático del pentagrama, aparte del zoom de la pantalla. Un valor mayor puede necesitar más páginas de PDF; un sistema demasiado alto para una hoja se reduce para que quepa. En un teléfono, la hoja en pantalla es más estrecha que el papel elegido para el PDF.</li>
-<li><strong>Abreviar los nombres de los instrumentos después de la primera página</strong>, desactivado al principio: usa el <code>shortInstrumentName</code> entre comillas de un pentagrama en las páginas siguientes de la vista y del PDF; los sistemas de la primera página y los pentagramas sin nombre corto conservan el nombre completo.</li>
+<li><strong>Abreviar los nombres de los instrumentos después de la primera página</strong>, desactivado al principio: usa el <code>shortInstrumentName</code> entre comillas de un pentagrama en su bloque <code>\with</code>, o un <code>\set Staff.shortInstrumentName</code> inicial, en las páginas físicas siguientes de la vista y del PDF; todos los sistemas de la primera página y los pentagramas sin nombre corto conservan el nombre completo.</li>
 <li><strong>Decoración de página</strong>, en <em>Opciones ▸ Vista de la partitura</em> y en la pestaña Partitura de la página Escribir, se aplica a la vista de páginas y al PDF: la posición del número de página o ninguno, si se numera la primera página y el primer número. Las plantillas de encabezado y pie aceptan <code>{title}</code>, <code>{composer}</code>, <code>{page}</code> y <code>{pages}</code>; el encabezado empieza en la segunda página.</li>
 <li><strong>El viaje de Orfeo</strong>, la aventura del escritorio, ofrecida una vez al primer inicio y
 guardada en <em>Opciones ▸ General</em> (reanudar, reiniciar). La historia, el orden de sus once
@@ -140,53 +140,76 @@ capítulos y lo que resuelve cada uno están en el núcleo (<code>euterpes/core/
 con el escritorio; la aplicación adapta cada tarea al uso táctil, destaca el control que hay
 que usar y vigila si se ha completado. En un teléfono, la tarjeta se contrae hasta quedar en la
 tarea en cuanto avanzas más allá de ella.</li>
-<li><strong>Vistas del ritmo</strong>, como en el escritorio: además del péndulo, un compás de ritmos, un balanceo
-bola y círculo (Metrónomo, <em>Ver</em>); un toque en ellos inicia y detiene el metrónomo.</li>
-<li><strong>El ícono</strong> es adaptable, hecho a partir del dibujo del escritorio (<code>tools/lyre.svg</code>) por
-<code>tools/make_icon.py</code>: el lanzador lo enmascara según su propia forma y los íconos temáticos tiñen la lira.</li>
-<li><strong>Teléfonos</strong> (primero el retrato; una aplicación, que toma el diseño del teléfono en una pantalla más estrecha que
-600 dp o menos de 480 dp, y cambia inmediatamente cuando se gira una tableta o se abre un teléfono):
+<li><strong>Vistas del pulso</strong>, como en el escritorio: además del péndulo, una barra de tiempos, una bola
+que se balancea y un círculo (Metrónomo, <em>Vista</em>); un toque en ellos inicia y detiene el metrónomo.</li>
+<li><strong>El icono</strong> es adaptable, hecho a partir del dibujo del escritorio (<code>tools/lyre.svg</code>) por
+<code>tools/make_icon.py</code>: el lanzador lo recorta con su propia forma y los iconos con tema tiñen la lira.</li>
+<li><strong>Teléfonos</strong> (primero en vertical; una sola aplicación, que adopta el diseño de teléfono en una pantalla de menos de
+600 dp de ancho o de menos de 480 dp de alto, y cambia al instante cuando se gira una tableta o se despliega un teléfono):
 Escribir, Práctica, Herramientas, Biblioteca y Opciones (≡) en la parte inferior, con accesos
-directos al Afinador y al Metrónomo en la barra de controles; una delgada barra superior con
+directos al Afinador y al Metrónomo en la barra de controles; una barra superior delgada con
 el nombre de la página (el título de la partitura en Escribir, con Editar, Deshacer, Rehacer,
-el texto y los comandos de archivo; en Herramientas, los dos nombres para cambiar entre
-ellas);
-las pestañas de la cinta a lo largo del pie de Escribir, cada una abriendo una fila de sus
-secciones (Marcas: Articulaciones, Adornos, Dinámicas, etc.) y, sobre ella, los símbolos de la
-sección elegida,
-la partitura sigue visible para pulsar notas; el texto ocupa el lugar de la partitura; y la partitura
-grabado en papel de 100 mm de ancho, por lo que el pentagrama mantiene un tamaño legible y la música fluye hacia
-la pantalla. Reproducir, detener, dónde está la música, el afinador, el metrónomo, el tempo (su menú contiene
-el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca fija los detalles
-debajo del árbol; los controles del Metrónomo se ajustan y las tarjetas del Afinador se desplazan.</li>
+el texto y los comandos de archivo; en Herramientas, los dos nombres entre los que cambiar);
+las pestañas de la cinta a lo largo del pie de Escribir, cada una de las cuales abre una fila con sus
+secciones (Marcas: Articulaciones, Ornamentos, Dinámicas, etc.) y, encima, los símbolos de la
+sección elegida, con la partitura todavía a la vista para pulsar notas; el texto en lugar de la partitura; y la partitura
+dibujada en papel de 100 mm de ancho, para que el pentagrama conserve un tamaño legible y la música se redistribuya según
+la pantalla. Reproducir, detener, dónde está la música, el Afinador, el Metrónomo, el tempo (su menú contiene
+el interruptor del metrónomo), el micrófono y el sonido permanecen a la vista. La Biblioteca coloca los detalles
+debajo del árbol; los controles del Metrónomo pasan a varias líneas y las tarjetas del Afinador se desplazan.</li>
 </ul>
 <p>Todavía no en Android: editar títulos en la partitura, extraer partes, nombrar, ordenar y
 eliminar pentagramas, comprobar registros y transponer; en Práctica, elegir compases de bucle
-en la partitura y exportar una grabación como vídeo; las fuentes de sonido del escritorio (la
+en la partitura y exportar una grabación como vídeo; los soundfonts del escritorio (la
 reproducción usa el sintetizador General MIDI de Android y el tono del afinador es el sencillo),
-importar en la página Escribir y desde escaneos y grabaciones, traducciones, y un teléfono
-horizontal con diseño para paisaje.</p>
-<h2 id="edificio">Edificio</h2>
-<p>Antes de compilar hay que generar las ruedas de LAME con NDK 30.0.16248370. Consulte las
-<a href="../../docs/android.html#building">instrucciones de compilación actuales</a>.</p>
-<p>El proyecto Gradle vive en <code>android/</code>.</p>
+importar en la página Escribir y desde escaneos y grabaciones, traducciones, y un diseño
+horizontal para un teléfono girado.</p>
+<h2 id="compilacion">Compilación</h2>
+<p>El proyecto Gradle está en <code>android/</code>.</p>
 <ul>
-<li>Abra <code>android/</code> en Android Studio o ejecute <code>gradlew assembleDebug</code> allí con un JDK 17 o posterior
-y el SDK Android (API 36). En Windows, por ejemplo:
-<code>set JAVA_HOME=%LOCALAPPDATA%\Programs\Eclipse Adoptium\jdk-21…</code> luego <code>gradlew assembleDebug</code>.</li>
+<li>Instala el SDK de Android (API 36 y build-tools 36.0.0), el NDK 30.0.16248370, JDK 17 o
+posterior, Python 3.13, Bash y GNU make. Primero compila los wheels locales de LAME desde la raíz
+del repositorio (sustituye la ruta del NDK):
+<code>python android/build_lame_wheels.py --ndk &quot;$ANDROID_HOME/ndk/30.0.16248370&quot;</code>.
+En Windows usa Git Bash y GNU make, e indica las rutas de sus ejecutables con <code>--bash</code>, <code>--shell</code>
+y <code>--make</code> si no están en el PATH. La ruta del shell debe tener una ruta corta sin espacios.
+Después abre <code>android/</code> en Android Studio o ejecuta allí <code>gradlew assembleDebug</code>.</li>
 <li>La versión de la aplicación es la del programa, leída de <code>euterpes/__init__.py</code>.</li>
-<li>El <code>pip</code> de Chaquopy instala las ruedas locales de LAME durante la compilación y necesita
-Python 3.13 en la computadora, igual que la aplicación. Si el <code>python</code>
-predeterminado es otro, establece <code>euterpes.buildPython=&lt;path to a python&gt;</code> en
-<code>android/local.properties</code>.</li>
-<li>La compilación copia el paquete <code>euterpes</code> del repositorio en la aplicación, sin <code>ui/</code>, el escritorio.
-adaptadores y la línea de comando, y la fuente Bravura y el ícono como recursos Android.</li>
-<li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> lo coloca en un dispositivo o
-emulador. Para probar un diseño de tableta en un emulador de teléfono: <code>adb shell wm size 2560x1600</code> y
-<code>adb shell wm density 320</code> (deshacer con <code>wm size reset</code> y <code>wm density reset</code>, lo que trae
-recuperar el diseño del teléfono mientras se ejecuta la aplicación).</li>
+<li>Chaquopy instala <code>lameenc</code> y la biblioteca LAME recompilada solo desde <code>android/build/lame-wheels</code>;
+no puede volver sin avisar a la antigua biblioteca alineada a 4 KB del índice de paquetes. El generador
+de wheels comprueba los hashes fijados del código fuente y del wheel original, usa el NDK para enlazar LAME con
+alineación de 16 KB y quita el antiguo ejecutable de línea de comandos, que no se usa. Estos wheels son de uso
+exclusivo de esta aplicación: la biblioteca recompilada apunta a la API 26 aunque la etiqueta heredada de su wheel diga API 21;
+la compilación de Gradle exige la API 26 o superior. El generador necesita acceso a la red para sus entradas fijadas.
+Chaquopy necesita Python 3.13 en el ordenador, igual que la aplicación. Si el <code>python</code> predeterminado
+es otro, establece <code>euterpes.buildPython=&lt;path to a python&gt;</code> en <code>android/local.properties</code>.</li>
+<li>El código fuente de la biblioteca LAME 3.100 tiene licencia LGPL versión 2 o posterior; el wheel <code>lameenc</code> 1.7.0 declara
+la LGPL versión 3. Sus archivos de licencia se conservan en las dependencias empaquetadas. El generador usa el
+<a href="https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz">archivo de código fuente de LAME</a> sin modificar
+y el <a href="https://chaquo.com/pypi-13.1/lameenc/">wheel del codificador de Chaquopy</a>, basado en
+<a href="https://github.com/chrisstaite/lameenc/tree/v1.7.0">lameenc 1.7.0</a> con
+<a href="https://github.com/chaquo/chaquopy/blob/0438424bfc4cb582e4b214bbabfcd4bdf1152bb5/server/pypi/packages/lameenc/patches/chaquopy.patch">el parche de compilación de Chaquopy</a>.
+El wheel de la interfaz incluye el texto de la LGPLv3, pero no el de la GPLv3 que esta incorpora.
+Quien distribuya la aplicación debe valorar los textos GPL/LGPL aplicables y los requisitos de código fuente, avisos,
+sustitución e instalación; conservar solo los archivos de licencia del wheel no garantiza
+el cumplimiento.</li>
+<li>El código fuente, los hashes de los wheels de entrada, la revisión del NDK y las opciones de compilación están fijados. Las marcas de
+tiempo del archivo del wheel recompilado son fijas; no se garantizan bytes idénticos en distintos equipos o
+cadenas de herramientas.</li>
+<li>Después de compilar, ejecuta <code>python android/verify_16k.py android/app/build/outputs/apk/debug/app-debug.apk</code>
+y el mismo comando con <code>android/app/build/outputs/bundle/release/app-release.aab</code> después de
+<code>bundleRelease</code>. Comprueban los segmentos de carga ELF, incluidos los archivos anidados de Chaquopy, no la
+alineación ZIP. Comprueba el APK aparte con <code>zipalign -c -P 16 4 &lt;apk&gt;</code> del SDK. Un bundle de publicación
+también necesita firma, la comprobación de alineación de los APK que genera Play y pruebas en un dispositivo o
+emulador Android con páginas de 16 KB antes de publicarlo.</li>
+<li>La compilación copia en la aplicación el paquete <code>euterpes</code> del repositorio, sin <code>ui/</code>, los adaptadores
+del escritorio ni la línea de comandos, y la fuente Bravura y el icono como recursos de Android.</li>
+<li><code>adb install -r android/app/build/outputs/apk/debug/app-debug.apk</code> la instala en un dispositivo o
+emulador. Para probar el diseño de tableta en un emulador de teléfono: <code>adb shell wm size 2560x1600</code> y
+<code>adb shell wm density 320</code> (se deshace con <code>wm size reset</code> y <code>wm density reset</code>, lo que
+devuelve el diseño de teléfono mientras la aplicación se ejecuta).</li>
 </ul>
-<h2 id="donde-vive-el-codigo">Dónde vive el código</h2>
+<h2 id="donde-esta-el-codigo">Dónde está el código</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -208,7 +231,7 @@ recuperar el diseño del teléfono mientras se ejecuta la aplicación).</li>
 <td><code>euterpes/paths.py</code></td>
 </tr>
 <tr>
-<td>La ventana: barandilla, barra inferior, Opciones; qué diseño</td>
+<td>La ventana: barra de páginas, barra inferior, Opciones; qué diseño</td>
 <td><code>android/app/src/main/java/io/github/dutrairs/euterpes/Shell.kt</code></td>
 </tr>
 <tr>
@@ -244,11 +267,11 @@ recuperar el diseño del teléfono mientras se ejecuta la aplicación).</li>
 <td><code>Player.kt</code>, <code>Sound.kt</code></td>
 </tr>
 <tr>
-<td>Escucha: el micrófono y el rastreador de tono YIN</td>
+<td>Escucha: el micrófono y el detector de altura YIN</td>
 <td><code>Listening.kt</code> (pruebas en <code>app/src/test/</code>)</td>
 </tr>
 <tr>
-<td>Exportar: dibujo PDF y PNG, contornos de glifos para SVG; Representación WAV</td>
+<td>Exportar: dibujo PDF y PNG, contornos de glifos para SVG; generación de WAV</td>
 <td><code>Exports.kt</code>, <code>Rendering.kt</code></td>
 </tr>
 <tr>
@@ -264,7 +287,7 @@ recuperar el diseño del teléfono mientras se ejecuta la aplicación).</li>
 <td><code>Theme.kt</code>, <code>Widgets.kt</code></td>
 </tr>
 <tr>
-<td>Pruebas de fachada</td>
+<td>Pruebas de la fachada</td>
 <td><code>tests/test_mobile.py</code></td>
 </tr>
 </tbody>

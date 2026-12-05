@@ -2,30 +2,30 @@
 
 Eine praktische Tour. Jeder Schritt sagt, was du tun sollst und was du sehen solltest. Schritte mit *optional* brauchen ein MIDI-Keyboard, ein Mikrofon oder ein Instrument; überspringe sie, wenn du keins hast.
 
-Lieber ein Spiel? *Help ▸ Orpheus' Journey* vermittelt dieselben Fähigkeiten als kurzes Abenteuer.
+Lieber ein Spiel? *Hilfe ▸ Orpheus’ Reise* vermittelt dieselben Fähigkeiten als kurzes Abenteuer.
 
 ## 1. Installieren und die erste Partitur öffnen
 
 1. Lade **Euterpes-Setup.exe** vom [neuesten Release](https://github.com/DutraIRS/Euterpes/releases/latest) herunter und starte sie.
 2. Starte Euterpes.
 
-**Du solltest sehen:** die Seite Write mit dem *Song of Seikilos*, dem ältesten vollständig erhaltenen Lied: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm vorerst den Vorschlag.
+**Du solltest sehen:** die Seite „Schreiben“ mit dem *Epitaph des Seikilos*, dem ältesten vollständig erhaltenen Lied: links LilyPond-Text, rechts das Notensystem. Fragt ein Fenster, wo deine Bibliothek liegen soll, nimm vorerst den Vorschlag.
 
-![Die Seite Write](../../../website/assets/screenshots/write-light.png)
+![Die Seite „Schreiben“](../../../website/assets/screenshots/write-light.png)
 
 ## 2. Abspielen
 
-Drücke **Strg+Leertaste** oder die grüne Play-Schaltfläche unten links.
+Drücke **Strg+Leertaste** oder die grüne Schaltfläche Wiedergeben unten links.
 
 **Du solltest sehen:** einen Cursor, der über das Notensystem wandert, während die Musik erklingt. Mit **Strg+Leertaste** pausierst du, mit **Strg+.** hältst du an und springst zum Anfang.
 
-Probiere das Feld **Tempo** neben Play: 50 spielt halb so schnell. Die Partitur bleibt unverändert, nur die Wiedergabe wird langsamer.
+Probiere das Feld **Tempo** neben Wiedergeben: 50 spielt halb so schnell. Die Partitur bleibt unverändert, nur die Wiedergabe wird langsamer.
 
 ## 3. Den Takt halten
 
-Klicke in der unteren Leiste auf **Metronome**: Das Metronom tickt. Drücke Play: Jetzt klickt es mit der Musik. Ein weiterer Klick hält es an. Sein kleiner Pfeil öffnet die Metronom-Seite und den Einzähler.
+Klicke in der unteren Leiste auf **Metronom**: Das Metronom tickt. Drücke Wiedergeben: Jetzt klickt es mit der Musik. Ein weiterer Klick hält es an. Sein kleiner Pfeil öffnet die Seite „Metronom“ und stellt das Vorzählen ein.
 
-**Du solltest sehen:** ein kleines Pendel neben dem Metronome-Knopf, solange es tickt, und du hörst auf jeden Schlag einen Klick, betont auf dem ersten jedes Takts.
+**Du solltest sehen:** ein kleines Pendel neben der Schaltfläche Metronom, solange es tickt, und du hörst auf jeden Schlag einen Klick, betont auf dem ersten jedes Takts.
 
 ## 4. Eine Note im Text ändern
 
@@ -38,7 +38,7 @@ Klicke in der unteren Leiste auf **Metronome**: Das Metronom tickt. Drücke Play
 
 Tippe irgendwo zwischen die Noten `zz4`.
 
-**Du solltest sehen:** den Unsinn im Text unterstrichen. Halte die Maus darüber, um zu lesen, was falsch ist. Die untere Leiste zählt die Probleme; ein Klick auf ihr Symbol springt zum nächsten. Lösche `zz4`, und die Linie verschwindet. Alles andere wurde weiter gespielt und gezeichnet: Euterpes behält, was es nicht lesen kann, und sagt es dir.
+**Du solltest sehen:** den ungültigen Text unterstrichen. Halte die Maus darüber, um zu lesen, was falsch ist. Die untere Leiste zählt die Probleme; ein Klick auf ihr Symbol springt zum nächsten. Lösche `zz4`, und die Unterstreichung verschwindet. Alles andere wird weiter gespielt und gezeichnet: Euterpes behält, was es nicht lesen kann, und sagt es dir.
 
 ## 6. Eine Note anklicken
 
@@ -48,13 +48,13 @@ Ein Stück öffnet sich in **Lesen**; ein Klick auf eine Note setzt dort nur die
 
 ## 7. Eine Note ziehen
 
-Wähle in Bearbeiten **Verschieben**, die Hand auf dem Tab Schreiben. Drücke auf einen Notenkopf und ziehe ihn nach oben oder unten.
+Wähle in Bearbeiten **Verschieben**, die Hand im Reiter Schreiben. Drücke auf einen Notenkopf und ziehe ihn nach oben oder unten.
 
 **Du solltest sehen:** einen Schatten der Note, der am Notensystem entlangschreitet. Lässt du los, ändert sich der Text (anderer Buchstabe oder andere Oktave), und **Strg+Z** macht es in einem Schritt rückgängig. Keine andere Note der Datei ändert sich.
 
 ## 8. Die Palette benutzen
 
-Klicke auf ein Symbol im Ribbon über dem Notensystem, um es scharfzuschalten: einen anderen Notenwert (im Tab Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, und eine Zeile unter dem Ribbon zeigt, was scharfgeschaltet ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals oder **Stopp** legt es ab.
+Klicke auf ein Symbol im Menüband über dem Notensystem, um es scharfzuschalten: einen anderen Notenwert (im Reiter Noten), eine Pause, einen Punkt, ein Kreuz, einen Staccato-Punkt (Zeichen), *mf*. Es bleibt gedrückt, und eine Zeile unter dem Menüband zeigt, was scharfgeschaltet ist. Klicke dann jede Note an, auf die es angewendet werden soll, oder ziehe das Symbol auf eine Note. Dasselbe Symbol nochmals oder **Stopp** legt es ab.
 
 Ist ein Notenwert scharfgeschaltet, schreibt ein Klick auf eine freie Stelle des Notensystems dort eine Note.
 
@@ -62,9 +62,9 @@ Ist ein Notenwert scharfgeschaltet, schreibt ein Klick auf eine freie Stelle des
 
 ## 9. Auswählen, kopieren und transponieren
 
-1. Ziehe ein Rechteck über mehrere Noten. (Umschalt- oder Strg-Klick fügt eine Note hinzu oder nimmt sie heraus; **Strg+A** wählt alles.)
+1. Ziehe ein Rechteck über mehrere Noten im Notensystem. (Umschalt- oder Strg-Klick fügt eine Note hinzu oder nimmt sie heraus; **Strg+A** wählt alles.)
 2. Drücke **Strg+C**, klicke eine spätere Note an und drücke **Strg+V**.
-3. Wähle *Edit ▸ Transpose…*, dann *By an interval*, *Up*, *Major second* und wende es auf *The selected notes* an.
+3. Wähle *Bearbeiten ▸ Transponieren…*, dann *Um ein Intervall*, *Aufwärts*, *Große Sekunde* und wende es auf *Die ausgewählten Noten* an.
 
 **Du solltest sehen:** die Kopie nach der angeklickten Note eingefügt und die gewählten Noten einen Ganzton höher. Jede Aktion ist ein Schritt für Rückgängig.
 
@@ -76,40 +76,39 @@ Drücke **Strg+T** oder die erste Schaltfläche der Werkzeugleiste.
 
 ## 11. Speichern und exportieren
 
-Drücke **Strg+S** und gib der Partitur einen Namen. Klicke dann in der Werkzeugleiste auf **Export**.
+Drücke **Strg+S** und gib der Partitur einen Namen. Klicke dann in der Werkzeugleiste auf **Exportieren**.
 
-**Du solltest sehen:** ein Menü: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML und eine Kopie als LilyPond. Wähle *Export as PDF* und öffne die Datei.
+**Du solltest sehen:** ein Menü: PDF, PNG, SVG, MIDI, WAV, MP3, MusicXML und eine Kopie als LilyPond. Wähle *Als PDF exportieren* und öffne die Datei.
 
 ## 12. Üben
 
-Öffne **Practice** (**Strg+2**). Wähle deinen Part, zum Beispiel *Right hand*, lasse die Eingabe auf *On-screen and computer keys* und drücke **Start practicing**.
+Öffne **Üben** (**Strg+2**). Wähle deine Stimme, zum Beispiel *Rechte Hand*, lasse die Eingabe auf *Bildschirm- und Computertasten* und drücke **Üben beginnen**.
 
-![Die Seite Practice](../../../website/assets/screenshots/practice-light.png)
+![Die Seite „Üben“](../../../website/assets/screenshots/practice-light.png)
 
-Spiele die markierte Note auf der Bildschirmklaviatur (oder der Tastenreihe A, S, D, F …). Bei *Wait for me* wartet die Musik, bis du die richtige Note spielst.
+Spiele die markierte Note auf der Bildschirmklaviatur (oder der Tastenreihe A, S, D, F …). Bei *Warte auf mich* wartet die Musik, bis du die richtige Note spielst.
 
-**Du solltest sehen:** die Musik an jeder Note anhalten und weiterlaufen, wenn du sie spielst. Am Ende zeigt eine Zusammenfassung, wie viele Noten du gefunden hast und wie viele pünktlich waren. Mit einem MIDI-Keyboard wählst du es unter *You play on*.
+**Du solltest sehen:** die Musik an jeder Note anhalten und weiterlaufen, wenn du sie spielst. Am Ende zeigt eine Zusammenfassung, wie viele Noten du gefunden hast und wie viele pünktlich waren. Mit einem MIDI-Keyboard wählst du es unter *Eingabe*.
 
 ## 13. Eine schwere Stelle wiederholen
 
-Halte **Alt** gedrückt und ziehe über zwei, drei Takte der Partitur, dann drücke die Loop-Schaltfläche in der unteren Leiste. Setze den Haken bei *Start slower, then speed up*, um mit 60 Prozent zu beginnen und bei jedem Durchgang 10 Prozent zuzulegen.
+Halte **Alt** gedrückt und ziehe über zwei, drei Takte der Partitur, dann drücke die Schaltfläche Schleife in der unteren Leiste. Setze den Haken bei *Langsamer beginnen, dann schneller werden*, um mit 60 Prozent zu beginnen und bei jedem Durchgang 10 Prozent zuzulegen.
 
 **Du solltest sehen:** die Takte schattiert und die Musik jedes Mal zu ihrem Anfang zurückspringen. Siehe [Üben](practice.md).
 
 ## 14. Ein Instrument stimmen (optional)
 
-Öffne **Tuner** (**Strg+3**). Wähle ein Instrument, zum Beispiel *Violin*, und drücke **Play tone**, um den Ton einer Saite zu hören. Oder drücke **Listen** und spiele eine Saite.
+Öffne **Stimmgerät** (**Strg+3**). Wähle ein Instrument, zum Beispiel *Violine*, und drücke **Dauerton**, um den Ton einer Saite zu hören. Oder drücke **Zuhören** und spiele eine Saite.
 
-![Die Seite Tuner](../../../website/assets/screenshots/tuner-light.png)
+![Die Seite „Stimmgerät“](../../../website/assets/screenshots/tuner-light.png)
 
 **Du solltest sehen:** eine Nadel, die sich mittig einstellt, wenn die Saite gestimmt ist, mit Notennamen und den Cent darüber oder darunter.
 
 ## 15. Umsehen
 
-- **Metronome** (**Strg+4**): ein eigenständiger Klick mit Tap-Tempo.
-- **Composition** (**Strg+5**): ein System für Flöte, Cello und mehr hinzufügen.
-- **Library** (**Strg+6**): deine Stücke. *Open to practice* öffnet eines.
-- *View ▸ Theme*: probiere Dark oder Sepia.
+- **Metronom** (**Strg+4**): ein eigenständiger Klick mit Tap-Tempo.
+- **Bibliothek** (**Strg+5**): deine Stücke. *Dieses Stück öffnen* öffnet eines.
+- *Ansicht ▸ Design*: probiere Dunkel oder Sepia.
 
 ## Wie weiter?
 

@@ -8,8 +8,8 @@ Chaque menu possède également des touches d'accès : appuyez sur **Alt**, puis
 |---|---|
 | Nouvelle partition | Ctrl+N |
 | Ouvrir | Ctrl+O |
-| Enregistrer | Ctrl+S |
-| Enregistrer sous | Ctrl+Maj+S |
+| Sauvegarder | Ctrl+S |
+| Sauvegarder sous | Ctrl+Maj+S |
 | Importer | Ctrl+I |
 | Ajouter à la bibliothèque | Ctrl+Maj+I |
 | Options | Ctrl+, |
@@ -57,7 +57,7 @@ Cliquez d'abord sur une note. Ces touches fonctionnent lorsque la partition a le
 | Monter ou descendre d'un degré | Haut, Bas |
 | Déplacer d'une octave | Ctrl+Haut, Ctrl+Bas |
 | Sélectionner la note précédente ou suivante | Gauche, Droite |
-| Valeur : ronde, blanche, noire, croche, double croche, quadruple croche | 1, 2, 3, 4, 5, 6 |
+| Valeur : ronde, blanche, noire, croche, double croche, triple croche | 1, 2, 3, 4, 5, 6 |
 | Ajouter une note après la sélection | A à D, F, G (E bascule entre Lire et Modifier) |
 | Point | . |
 | Dièse, bémol, bécarre | +, -, = |

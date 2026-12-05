@@ -1,40 +1,77 @@
 # Riga di comando
 
-`euterpes-cli` esegue senza finestra le stesse operazioni del programma. È installato accanto a `Euterpes.exe` (e come `euterpes-cli` con `pip install`) ed è pensato per script e operazioni in blocco: controllare una cartella di partiture, convertire molti file MusicXML o generare l'audio di una biblioteca.
+`euterpes-cli` fa senza finestra ciò che il programma fa con una. È installato accanto a
+`Euterpes.exe` (e come `euterpes-cli` con `pip install`), ed è pensato per script e
+lavori in blocco: controllare una cartella di partiture, convertire una pila di file MusicXML o generare
+l'audio di una libreria.
 
 ```
-euterpes-cli check piece.ly
-euterpes-cli convert song.musicxml -o song.ly
-euterpes-cli convert take.mp3 -o take.musicxml
-euterpes-cli export piece.ly -o piece.pdf
-euterpes-cli render piece.ly -o piece.mp3
-euterpes-cli --json check *.ly
-euterpes-cli info piece.ly
-euterpes-cli transpose piece.ly --to Bb -o b.ly
-euterpes-cli part piece.ly --staff cello -o c.ly
-euterpes-cli library list
+euterpes-cli check piece.ly                      # problemi; codice di uscita 1 se ce ne sono
+euterpes-cli convert song.musicxml -o song.ly    # MusicXML, MIDI, LaTeX, una scansione o una registrazione
+euterpes-cli convert take.mp3 -o take.musicxml   # qualsiasi formato in qualsiasi altro, passando per LilyPond
+euterpes-cli export piece.ly -o piece.pdf        # .pdf .png .jpg .svg .mid .wav .mp3 .musicxml .ly
+euterpes-cli render piece.ly -o piece.mp3        # il suono (.wav o .mp3); aggiungi --soundfont your.sf2 per il tuo
+euterpes-cli --json check *.ly                   # risposte in JSON, per gli script
+euterpes-cli info piece.ly                       # titoli, metro, tonalità, tempo, durata, ogni rigo
+euterpes-cli transpose piece.ly --to Bb -o b.ly  # in una tonalità, o --interval "up M3"
+euterpes-cli part piece.ly --staff cello -o c.ly # un rigo come partitura a sé; senza --staff li elenca
+euterpes-cli library list                        # la libreria, sotto le sue cartelle
 euterpes-cli library add song.musicxml --folder romantic/chopin
 ```
 
 ## Comandi
 
-- **check** legge ogni partitura ed elenca ciò che non comprende, con riga e colonna. Con `--left-out` elenca anche, come note che non fanno fallire il controllo, le impostazioni e i comandi conservati nel testo ma che la partitura né mostra né riproduce. Il contenuto conservato ma non disegnato non è un problema; un comando ignoto è un avviso, salvo quando un file incluso potrebbe definirlo.
-- **convert** importa un altro formato e scrive testo LilyPond in `-o` o sullo standard output. Se `-o` indica un altro formato supportato, la conversione prosegue in quel formato. `--piece N` sceglie un frammento di un file LaTeX che ne contiene più d'uno. Le scansioni richiedono [Audiveris](https://audiveris.github.io/audiveris/); le registrazioni vengono trascritte come una sola voce. Un file esportato da Euterpes restituisce esattamente la partitura grazie alla [copia interna](import-export.md#una-copia-della-partitura-in-ogni-file).
-- **export** scrive immagini, MIDI, audio, MusicXML o testo secondo l'estensione di `-o`. Salvo `--no-copy`, il file contiene una copia della partitura. I dati non supportati vengono segnalati sullo standard error (sotto `"loses"` con `--json`). Le immagini usano l'incisore interno; `--engraver lilypond` usa [LilyPond](lilypond.md). Per immagini multipagina vengono creati `nome-1`, `nome-2` e così via.
-- **render** scrive WAV a 16 bit oppure MP3 mono a 192 kbit/s e 44,1 kHz. MP3 richiede `lameenc`, incluso nel programma. `--soundfont FILE.sf2` usa il [soundfont](soundfonts.md) indicato (`--preset BANCA:PROGRAMMA`, per impostazione predefinita il primo).
-- **info** mostra titolo, compositore, numero di misure, metri, tonalità, indicazioni di tempo, durata, problemi e, per ogni rigo, nome, note estreme ed eventuali note fuori estensione.
-- **transpose** trasporta `--to` una tonalità (`D`, `Bb`, `F#m`, `c minor`) oppure di un `--interval`, come `"up M3"`, `"down P5"`, `+m2` o `--interval=-A4`. Le armature cambiano; il resto del testo resta invariato.
-- **part** elenca i righi oppure, con `--staff` e numero o nome, salva un rigo come partitura autonoma conservandone legature, testo e intestazione.
-- **library** opera sulla [biblioteca](library.md). `list` elenca i brani; `add FILE` aggiunge un `.ly` o qualsiasi formato importabile, con PDF, MIDI e audio; `--folder`, `--title` e `--composer` ne modificano destinazione e metadati; `move` sposta brani o cartelle; `render-audio` rigenera l'audio.
+- **check** legge ogni partitura ed elenca ciò che non ha capito, con riga e colonna. Con `--left-out` elenca anche, come note che non fanno fallire il controllo, le impostazioni e i comandi che il testo conserva ma che la partitura né mostra né suona.
+  Le cose che il lettore conserva ma non disegna non sono problemi. Un comando che non conosce è un
+  avviso, a meno che il file non faccia `\include` di un altro che potrebbe definirlo.
+- **convert** importa un file di un altro tipo e scrive testo LilyPond, in `-o` o sullo standard
+  output; quando `-o` indica un altro formato (`.musicxml`, `.mid`, `.pdf`, `.mp3`, qualsiasi cosa
+  scriva `export`), la musica prosegue fino a quello. `--piece N` sceglie un frammento di un file LaTeX
+  che ne contiene più d'uno. Le scansioni (PDF, PNG, JPG, TIFF, SVG) vengono lette da
+  [homr](https://github.com/liebharc/homr), che viene fornito con Euterpes; le registrazioni (WAV, MP3, FLAC,
+  Ogg) vengono trascritte come una voce sola. Un file esportato da Euterpes restituisce esattamente la sua partitura
+  ([la copia al suo interno](import-export.md#una-copia-della-partitura-in-ogni-file)).
+- **export** scrive un'immagine (`.pdf`, `.png`, `.jpg`, `.svg`), MIDI, audio, MusicXML
+  (`.musicxml` o `.xml`) o una copia del testo, secondo l'estensione di `-o`. Il file porta una copia
+  della partitura a meno che non si indichi `--no-copy`, e ciò che il formato non può contenere di questa partitura viene
+  segnalato sullo standard error (sotto `"loses"` con `--json`).
+  Le immagini sono disegnate dall'incisore del programma; con `--engraver lilypond` un `.pdf`,
+  `.png` o `.svg` viene invece impaginato da [LilyPond](lilypond.md) (indica `--lilypond PERCORSO` quando
+  non è nel PATH). Un'immagine di più pagine viene scritta come `nome-1`, `nome-2` e così via.
+- **render** scrive l'esecuzione come file WAV a 16 bit, oppure come MP3 mono a 192 kbit/s a
+  44,1 kHz quando `-o` finisce in `.mp3`. L'MP3 richiede il codificatore `lameenc`, che è incluso nel
+  programma; se manca, il comando lo dice ed esce con 1. `--soundfont FILE.sf2`
+  la suona con il tuo [soundfont](soundfonts.md) (`--preset BANCO:PROGRAMMA`, di base il
+  primo); un file inutilizzabile viene segnalato ed esce con 1.
 
-`--version` mostra la versione. `--json` va prima del comando. I comandi restituiscono oggetti come `{"ok": true, "written": "piece.pdf"}`.
+- **info** dice cosa contiene una partitura: titolo e compositore, numero di battute, le indicazioni
+  di tempo, la tonalità, le indicazioni di andamento, la durata in secondi, i problemi che `check`
+  elencherebbe, e per ogni rigo il nome, le note più gravi e più acute e, quando porta il nome di
+  uno strumento, quante note escono dall'estensione di quello strumento.
+- **transpose** scrive la partitura trasportata `--to` una tonalità (`D`, `Bb`, `F#m`, `c minor`) o di
+  un `--interval`: qualità e numero, su o giù, come `"up M3"`, `"down P5"`, `+m2` o
+  `--interval=-A4` (P giusta, M maggiore, m minore, A eccedente, d diminuita). Anche le armature
+  di chiave si spostano; tutto il resto del testo resta come scritto.
+- **part** elenca i righi di una partitura oppure, con `--staff` e il numero o il nome di un rigo,
+  scrive quel rigo come partitura a sé: il testo senza gli altri righi, così le sue
+  legature, i testi e l'intestazione vengono conservati, come fa *Estrai parte* della scheda Strumenti.
+- **library** lavora sulla [libreria](library.md), quella del programma a meno che `--root CARTELLA`
+  non ne indichi un'altra. `list` mostra ogni pezzo sotto le sue cartelle; `add FILE` aggiunge un file `.ly`, o
+  qualsiasi cosa legga `convert`, con il suo PDF, MIDI e audio, con `--folder` che lo colloca
+  (`romantic/chopin`, scritto in kebab-case) e `--title` e `--composer` che sostituiscono ciò che
+  dice il file; `move PEZZO-O-CARTELLA DENTRO` sposta un pezzo (con il suo slug) o una cartella, `/`
+  essendo la cima; `render-audio` rigenera l'audio di ogni pezzo.
+
+`--version` stampa la versione ed esce. `--json` va prima del comando. Ogni comando risponde con un oggetto come
+`{"ok": true, "written": "piece.pdf"}`, oppure `{"ok": false, "error": "..."}`; `check` risponde
+con i problemi di ogni file.
 
 ## Codici di uscita
 
 | Codice | Significato |
 |---|---|
-| 0 | Tutto riuscito |
-| 1 | Partitura con problemi, file mancante o impossibile da creare |
-| 2 | Argomenti non validi |
+| 0 | Tutto è andato bene. |
+| 1 | Una partitura ha problemi, manca un file, o non è stato possibile creare un file. |
+| 2 | Gli argomenti erano sbagliati. |
 
-Nulla viene inviato: la riga di comando legge e scrive solo i file indicati.
+Nulla viene inviato da nessuna parte: la riga di comando legge e scrive solo i file che indichi.

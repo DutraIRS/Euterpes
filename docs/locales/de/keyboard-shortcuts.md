@@ -44,7 +44,7 @@ Jedes Menü hat Zugriffstasten: Drücke **Alt** und anschließend den unterstric
 | Vergrößern | Strg++ oder Strg+Mausrad nach oben |
 | Verkleinern | Strg+- oder Strg+Mausrad nach unten |
 | Rückgängig | Strg+Z |
-| Wiederholen | Strg+Y |
+| Wiederherstellen | Strg+Y |
 | Transponieren | Strg+Umschalt+T |
 
 ## Direkt im Notensystem bearbeiten

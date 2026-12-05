@@ -326,7 +326,7 @@
     <string name="discard">Don\'t save</string>
     <string name="about_title">About</string>
     <string name="sound">Sound</string>
-    <string name="picture_delay">Picture behind the sound</string>
+    <string name="picture_delay">Delay the cursor to match the sound</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">If the notes or clicks are heard after the cursor or the pendulum passes them, raise it until they meet: start the metronome and watch its pendulum in the bar below as you move it.</string>
     <string name="try_metronome">Start the metronome to try it</string>

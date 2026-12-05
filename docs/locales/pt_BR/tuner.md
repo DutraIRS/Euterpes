@@ -12,9 +12,9 @@ Gire arrastando o anel, clicando numa nota ao lado da janela, com as setas (esqu
 um semitom; cima e baixo, uma oitava) ou com os botões redondos nas laterais: *‹‹* desce uma oitava,
 *‹* desce um semitom, *›* sobe um semitom e *››* sobe uma oitava. Cada nota mostra seu nome e oitava
 com a outra grafia: *C4 / B♯3*, *C♯4 / D♭4*. No solfejo, os nomes aparecem em solfejo. Dentro da
-roda, o ponteiro mostra os cents, e o botão redondo **Ouvir** fica no centro.
+roda, o ponteiro mostra os cents, e o botão redondo **Escutar** fica no centro.
 
-Pressione **Ouvir** e toque uma nota de cada vez. O afinador mostra:
+Pressione **Escutar** e toque uma nota de cada vez. O afinador mostra:
 
 - o **nome da nota** no centro;
 - um **ponteiro** em um arco de menos 50 a mais 50 cents: inclina-se à esquerda quando a nota está
@@ -22,31 +22,32 @@ Pressione **Ouvir** e toque uma nota de cada vez. O afinador mostra:
 - a diferença em **cents**, como número.
 
 A até 5 cents da nota, o ponteiro fica na faixa verde e você está afinado. Pressione **Parar de
-ouvir** ao terminar.
+escutar** ao terminar.
 
-O afinador usa o microfone. Ele o abre apenas enquanto Ouvir está ativo; o que ouve é analisado
+O afinador escuta o microfone. Ele o abre apenas enquanto Escutar está ativo; o que ouve é analisado
 imediatamente e nunca guardado. Se o microfone estiver silenciado na barra inferior, o botão avisa;
-clique nele para permitir a audição.
+clique nele para permitir escutar.
 
 ## Afinar de ouvido: o som
 
-**Tom contínuo** toca a nota da roda na referência de Lá4 configurada; pressione **Parar tom** para
-encerrá-lo. **Tocar** faz o som uma vez e deixa-o diminuir. Os dois botões têm a mesma largura.
+**Tom longo** toca a nota da roda, sustentada, na referência de Lá4 configurada; pressione **Parar o
+tom** para encerrá-lo. **Tocar uma vez** faz soar a nota uma vez e deixa-a sumir. Os dois botões têm
+a mesma largura.
 
-**Afinando.** A lista escolhe o que você afina: *Qualquer nota* ajusta o que você tocar, usando a
-roda. *Violão*, *Baixo*, *Ukulele*, *Violino*, *Viola* e *Violoncelo* listam as cordas soltas na
+**Afinar para.** A lista escolhe o que você afina: *Qualquer nota* ajusta o que você tocar, usando a
+roda. *Violão*, *Contrabaixo elétrico*, *Ukulele*, *Violino*, *Viola* e *Violoncelo* listam as cordas soltas na
 afinação padrão; escolha uma corda e sua nota é selecionada, com a roda girando até ela.
 
-**Tocar** produz a nota uma vez e deixa-a diminuir, como uma corda dedilhada ou percutida: no som
-escolhido em *Instrumento*, quando houver; caso contrário, no som próprio do instrumento quando sua
-soundfont o tiver; ou então em um tom simples.
+**Tocar uma vez** produz a nota uma vez e deixa-a sumir, como uma corda dedilhada ou percutida: no
+som escolhido em *Instrumento*, quando houver; caso contrário, no som próprio do instrumento quando
+seu soundfont o tiver; ou então em um tom simples.
 
-**Instrumento.** A lista depois de **Instrumento** dá ao tom contínuo seu timbre: o tom de afinação
-simples ou um instrumento de sua soundfont que sustente o som (órgãos, cordas friccionadas, sopros,
-texturas). Piano, violão ou sino diminuem naturalmente, então só são oferecidos por **Tocar**.
-Escolher violino, viola ou violoncelo também escolhe o som correspondente para o tom. Um tom
-contínuo continua no novo som. Sem uma soundfont, a lista só oferece o tom de afinação simples;
-adicione uma em *Opções ▸ Som* ([Suas próprias soundfonts](soundfonts.md)) ou escolha uma no
+**Instrumento.** A lista depois de **Instrumento** dá ao tom sustentado seu timbre: o tom de
+afinação simples ou um instrumento do seu soundfont que sustente o som (órgãos, cordas friccionadas,
+sopros, texturas). Piano, violão ou sino se extinguem naturalmente, então só são oferecidos por
+**Tocar uma vez**. Escolher violino, viola ou violoncelo também escolhe o som correspondente para o
+tom. Um tom sustentado continua no novo som. Sem um soundfont, a lista só oferece o tom de afinação
+simples; adicione um em *Opções ▸ Som* ([Seus próprios soundfonts](soundfonts.md)) ou escolha um no
 instalador.
 
 ## Nota-alvo

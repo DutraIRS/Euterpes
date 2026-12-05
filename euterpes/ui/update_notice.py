@@ -136,7 +136,7 @@ class UpdateNotice(QFrame):
     def _silence(self) -> None:
         self.window.set_update_checks(False)
         self.window.statusBar().showMessage(
-            _("Update checks are off. Turn them on in Tools → Check for updates at startup."),
+            _("Update checks are off. Turn them on in Help ▸ Check for updates at startup."),
             8000,
         )
         self.close()

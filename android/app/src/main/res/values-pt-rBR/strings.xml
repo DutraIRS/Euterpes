@@ -3,7 +3,7 @@
 <resources>
     <string name="app_name">Euterpes</string>
     <string name="starting">Iniciando…</string>
-    <string name="engraving">Gravando…</string>
+    <string name="engraving">Gerando a partitura…</string>
 
     <!-- The navigation rail -->
     <string name="page_write">Escrever</string>
@@ -48,7 +48,7 @@
     <string name="larger">Maior</string>
     <string name="fit">Ajustar</string>
     <string name="show_pages">Páginas</string>
-    <string name="show_scroll">Rolar</string>
+    <string name="show_scroll">Rolagem</string>
     <string name="show_follow">Acompanhar</string>
     <string name="two_pages">Duas páginas</string>
     <string name="pages_across">Horizontal</string>
@@ -70,16 +70,16 @@
     <string name="export_mp3">Exportar como MP3…</string>
     <string name="export_musicxml">Exportar como MusicXML…</string>
     <string name="export_lilypond">Salvar uma cópia em LilyPond…</string>
-    <string name="still_exporting">Ainda gravando a última exportação: aguarde.</string>
+    <string name="still_exporting">Ainda salvando a última exportação: aguarde.</string>
     <string name="rendering">Gerando o som: pode levar alguns segundos…</string>
-    <string name="not_written">Não foi possível gravar o arquivo</string>
+    <string name="not_written">Não foi possível salvar o arquivo</string>
 
     <!-- The transport bar -->
     <string name="play_pause">Tocar ou pausar</string>
     <string name="stop">Parar e voltar ao início</string>
     <string name="loop">Repetir os compassos escolhidos</string>
     <string name="tempo">Andamento</string>
-    <string name="slower">Mais lento</string>
+    <string name="slower">Mais devagar</string>
     <string name="faster">Mais rápido</string>
     <string name="metronome">Metrônomo</string>
     <string name="constant_speed">Velocidade constante</string>
@@ -196,7 +196,7 @@
     <!-- Pages still to come -->
     <string name="practice_part">Parte</string>
     <string name="practice_input">Entrada</string>
-    <string name="practice_loop">Repetição</string>
+    <string name="practice_loop">Repetir</string>
     <string name="practice_record">Gravar</string>
     <string name="record_run">Gravar esta rodada</string>
     <string name="recordings">Gravações…</string>
@@ -257,7 +257,7 @@
     <string name="calibration_too_few">Poucas batidas foram contadas.</string>
     <string name="try_again">Tentar de novo</string>
     <string name="hear_my_part">Ouvir também a minha parte</string>
-    <string name="sound_my_notes">Soar as notas que toco</string>
+    <string name="sound_my_notes">Fazer soar as notas que toco</string>
     <string name="any_octave">Vale qualquer oitava</string>
     <string name="repeat_bars">Repetir compassos</string>
     <string name="from_bar">Do compasso</string>
@@ -312,7 +312,7 @@
     <string name="discard">Não salvar</string>
     <string name="about_title">Sobre</string>
     <string name="sound">Som</string>
-    <string name="picture_delay">Imagem atrás do som</string>
+    <string name="picture_delay">Atrasar o cursor para acompanhar o som</string>
     <string name="picture_delay_ms">%1$d ms</string>
     <string name="picture_delay_hint">Se as notas ou os cliques são ouvidos depois que o cursor ou o pêndulo passa por eles, aumente até coincidirem: ligue o metrônomo e observe o pêndulo dele na barra de baixo enquanto o move.</string>
     <string name="try_metronome">Ligar o metrônomo para experimentar</string>
@@ -331,9 +331,9 @@
     <string name="text_prompt">Escreva um texto, um emoji, ou deixe vazio para limpar:</string>
     <string name="tempo_title">Andamento</string>
     <string name="tempo_prompt">Uma palavra, um número ou ambos, como Allegro 120:</string>
-    <string name="metre_title">Compasso</string>
+    <string name="metre_title">Fórmula de compasso</string>
     <string name="metre_prompt">Dois números, como 3/4 ou 3+2/8:</string>
-    <string name="metre_wrong">Escreva um compasso como 3/4 ou 3+2/8.</string>
+    <string name="metre_wrong">Escreva uma fórmula de compasso como 3/4 ou 3+2/8.</string>
     <string name="key_title">Tonalidade</string>
     <string name="key_prompt">A tonalidade a partir da nota selecionada:</string>
     <string name="ok">OK</string>
@@ -460,11 +460,11 @@
     <string name="loses_but_kept_annotations">A cópia incorporada contém o texto da partitura, não as anotações. Guarde a partitura original e o arquivo auxiliar de anotações para editá-las.</string>
     <string name="page_typesetting">Composição da página</string>
     <string name="page_number_position">Posição do número da página</string>
-    <string name="page_numbers_off">Desativado</string>
-    <string name="page_numbers_top_right">Superior direito</string>
-    <string name="page_numbers_top_center">Central superior</string>
-    <string name="page_numbers_bottom_center">Central inferior</string>
-    <string name="page_numbers_bottom_right">Inferior direito</string>
+    <string name="page_numbers_off">Desligado</string>
+    <string name="page_numbers_top_right">Canto superior direito</string>
+    <string name="page_numbers_top_center">Centro, no alto</string>
+    <string name="page_numbers_bottom_center">Centro, embaixo</string>
+    <string name="page_numbers_bottom_right">Canto inferior direito</string>
     <string name="page_number_first">Numerar a primeira página</string>
     <string name="page_number_start">Número da primeira página</string>
     <string name="page_running_header">Cabeçalho corrente</string>

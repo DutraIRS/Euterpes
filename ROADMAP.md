@@ -184,7 +184,20 @@ What is planned for Euterpes. An item is ticked in the change that finishes it; 
   (`euterpes/resources/locales`) and every Android `strings.xml` in context, the same word for
   the same control on both, and translate the 130 to 180 Android strings per language still in
   English ("Names", "Starting up", "Tools", "Strike", "a minute", "Accent the first beat").
-  Then the translated guides (`docs/locales`), several still partly English.
+  Then the translated guides (`docs/locales`), several still partly English. Done in two passes:
+  the catalogues and Android strings first, then every locale's guides, website and Android
+  strings again with the app's labels side by side.
+- [ ] **Translations to 99 % and over.** A sample of 734 units found 98.8 % correct (95 %
+  interval 97.7–99.4 %), about 280 wrong of some 23,600. Review again in smaller batches, each
+  string beside the code that shows it and the app's own labels, starting with the guide
+  paragraphs and the longer app strings, where every error sampled was; then sample until a 95 %
+  interval lies within 99–100 % (367 units with none wrong).
+- [ ] **What the translation review left in the English source.** Counted messages built without
+  `n_()` ("Copied {count}", "{count} selected"), so no language can choose its plural; *Key*
+  and *Record* each one msgid for two meanings (key signature and keyboard key; to record and
+  a record); the " ms" suffix added outside the catalogue; Ctrl+Plus written two ways;
+  `android.md` saying the Android app is not translated; `composition.md`'s Instruments group,
+  which the ribbon names otherwise; the ▸ of menu paths pointing the wrong way in Arabic.
 - [x] **Android: the whole piano.** The on-screen piano of Practice stops at the desktop's five
   octaves (C2 to C7), but a phone already moves along it with its arrows, so nothing keeps it
   from the full 88 keys, A0 to C8; a tablet gets the same arrows. The desktop keeps its keyboard.

@@ -1,36 +1,79 @@
 # 入门指南
 
-Euterpes 是一款处于早期阶段的桌面软件。目前它通过 Python 环境运行；尚无稳定的公开安装程序。请经常保存工作，并备份乐谱文件。
+## 系统要求
 
-首次选择[曲库](library.md)时，默认位置是 *Documents\Euterpes\Library*，其中会放入十首可供试奏的作品。Windows 安装程序若已询问过，则会跳过这一步并立即填充曲库。
+- Windows 10 或更高版本（64 位），或 64 位 Linux 桌面：已在 Debian 13 上测试；Ubuntu 24.04 或更新版本，以及 glibc 2.39 或更新版本的其他发行版应可运行。
+- 一个声音输出设备。
+- 可选：MIDI 键盘或麦克风，用于[练习](practice.md)和[录制](recording.md)。
+- 可选：[LilyPond](https://lilypond.org/) 2.24 或更高版本，用于印刷品质的排版。
 
-## 要求
+## 安装
 
-- Windows 10 或更高版本,64 位;或 64 位 Linux 桌面(已在 Debian 13 上测试;Ubuntu 24.04 及更高版本,以及 glibc 2.39 或更高版本的其他发行版应可运行)。
-- Python 3.12 或更高版本。
-- 用于播放的音频输出设备。
-- LilyPond 2.24 或更高版本为可选项，仅在需要 LilyPond 排版/预览时使用。请谨慎处理来自不可信来源的乐谱文件：LilyPond 文件可能包含可执行的 Scheme 表达式。
+1. 从[最新发布版](https://github.com/DutraIRS/Euterpes/releases/latest)下载 **Euterpes-Setup.exe** 并运行。或者解压 **Euterpes-Portable.zip** 并运行 `Euterpes.exe`。
+2. 安装程序会询问要下载哪个音色库（也可以不下载），以及把你的乐曲**曲库**放在哪里（除非你选择其他文件夹，否则为 *Documents\Euterpes\Library*）；参见[曲库](library.md#choose-where-it-lives)。静默安装可使用 `/LIBRARY=<folder>` 和 `/SOUNDFONT=light|standard|best|none`。
+3. 安装程序还可以创建桌面图标，并将 `.ly` 文件与 Euterpes 关联，双击即可打开。Euterpes 只保留一个窗口：运行期间打开的文件会进入该窗口，窗口会先询问是否保存你的更改，然后切换到最前面。
 
-在 Linux 上，可在 Debian 或 Ubuntu 中安装 **Euterpes-Linux-amd64.deb**（`sudo apt install ./Euterpes-Linux-amd64.deb`），或将 **Euterpes-Linux-x86_64.tar.gz** 解压到任意位置并运行 `Euterpes/Euterpes`。在支持 Flatpak 的系统中，从发布页面下载 [**Euterpes-Linux-x86_64.flatpak**](https://github.com/DutraIRS/Euterpes/releases/latest/download/Euterpes-Linux-x86_64.flatpak)，用 `flatpak install --user ./Euterpes-Linux-x86_64.flatpak` 安装这个本地文件，再用 `flatpak run io.github.dutrairs.euterpes` 启动。这不是 Flathub 软件包。声音需要 PortAudio（`libportaudio2`），`.deb` 会一并安装；如需印刷品质的刻谱，请运行 `sudo apt install lilypond`。Flatpak 可以读取主目录并使用音频设备。
+所有软件包都在[最新发布版](https://github.com/DutraIRS/Euterpes/releases/latest)中，各自的 SHA-256 校验和列在 `SHA256SUMS.txt` 里：
+
+| 软件包 | 适用于 | 方法 |
+|---|---|---|
+| **Euterpes-Setup.exe** | Windows 10 和 11，64 位 | 运行它。它会像上面那样询问音色库和曲库。 |
+| **Euterpes-Portable.zip** | Windows，无需安装 | 解压到任意位置并运行 `Euterpes.exe`。设置和日志与安装版一样保存在 `%LOCALAPPDATA%\Euterpes`，首次运行时会询问曲库放在哪里。 |
+| **Microsoft Store** | Windows | 上架后从 Store 获取；Store 会自动保持更新。 |
+| **Euterpes-Linux-amd64.deb** | Debian 和 Ubuntu | `sudo apt install ./Euterpes-Linux-amd64.deb` |
+| **Euterpes-Linux-x86_64.tar.gz** | 任何 64 位 Linux | 解压到任意位置并运行 `Euterpes/Euterpes`。 |
+| **Euterpes-Linux-x86_64.flatpak** | 任何支持 Flatpak 的 Linux | `flatpak install --user ./Euterpes-Linux-x86_64.flatpak`，然后 `flatpak run io.github.dutrairs.euterpes` |
+| **Snap Store** | 任何安装了 snapd 的 Linux | 发布后运行 `sudo snap install euterpes`。 |
+
+声音需要 PortAudio（`libportaudio2`），`.deb` 会一并安装；如需印刷品质的排版，请运行 `sudo apt install lilypond`。Flatpak 可以读取你的主目录并使用声音设备；snap 则通过其接口插槽请求同样的权限。
+
+Euterpes 无需账号，也无需联网。
+
+## 首次启动
+
+**你应当看到**“写谱”页面，并已打开《塞基洛斯墓志铭》：左侧是 LilyPond 文本，右侧是谱表，底部是播放栏。
+
+有两项内容可能会出现一次：
+
+- **选择你的曲库。** 为你的[曲库](library.md)选择一个文件夹。默认是 *Documents\Euterpes\Library*。其中会放入十首可供试奏的乐曲。如果是通过已询问过此项的 Windows 安装程序安装，则跳过此步，并立即填充曲库。
+- **俄耳甫斯之旅。** 一场简短的冒险，一次教一项技能，带你熟悉程序。选择*开始冒险*或*暂不*。它会一直在**帮助**菜单中等你。
+
+## 窗口
+
+左侧导航栏用于选择页面：
+
+| 页面 | 快捷键 | 用途 |
+|---|---|---|
+| 写谱 | Ctrl+1 | 文本和谱表。 |
+| 练习 | Ctrl+2 | 演奏你的声部。 |
+| 调音器 | Ctrl+3 | 为乐器调音。 |
+| 节拍器 | Ctrl+4 | 带摆动钟摆的节拍声。 |
+| 曲库 | Ctrl+5 | 你的乐曲。 |
+
+导航栏下方是**捐赠**（Euterpes 是免费的；“捐赠”会打开 Ko-fi）和**选项**（Ctrl+,）。
+
+底栏包含“播放”“停止”、速度、节拍器按钮、麦克风和声音开关，以及文本中问题的计数。
+
+## 打开乐谱
+
+按 **Ctrl+O** 并选择一个 `.ly` 文件。也可以带着文件启动 Euterpes：`Euterpes.exe piece.ly`。要导入其他类型的文件，请参见[导入与导出](import-export.md)。
+
+按 **Ctrl+S** 保存。Euterpes 保存的正是你看到的文本。
+
+## 主题和语言
+
+*查看 ▸ 主题*（或“选项”）提供跟随 Windows（在 Linux 上为跟随系统）、浅色、深色、棕褐色、午夜色和高对比度。所做选择会被记住。“选项”中还有*在窗口边缘将编辑器中的长行换行显示*：默认关闭，因此较长的小节会保持在文本的同一行；勾选后，文本会按面板宽度换行。
+
+## 更新
+
+启动约四秒后，Euterpes 会向 `https://dutrairs.github.io/Euterpes/version.json` 发出一次 HTTPS 请求。它只在用户代理中发送程序版本，别无其他。如果有更新的版本，一条小提示会提供**下载**（打开发布页面）；每个版本只提示一次。失败时不会有任何提示。
+
+要停止检查，请取消勾选*帮助 ▸ 启动时检查更新*，或“选项”中的*启动时检查更新*。
+
+## 卸载
+
+使用*设置 ▸ 应用*，或安装文件夹中的卸载程序。它会询问是否删除**你的曲库和 Euterpes 的所有数据**（设置、日志、缓存、音色库副本）。默认保留全部内容，因此重新安装不会丢失任何东西。各项内容的位置请参见[隐私](privacy.md#where-your-data-lives)。
 
 ## 从源代码运行
 
-在检出的仓库目录中创建环境并安装声明的依赖：
-
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
-.venv\Scripts\python -m euterpes
-```
-
-若要运行测试套件，请使用 `.venv\Scripts\python -m pytest`。开发者使用的 lint、格式化和类型检查命令见[开发环境设置](development.md)。
-
-## 打开并编辑乐谱
-
-使用应用的 Open 命令打开 `.ly` 文件，或从随附的欢迎乐谱开始。文本编辑器是权威来源：乐谱视图由该文本解析而来。请编辑源文本；不受支持的 LilyPond 结构可能无法在实时视图中正确显示。参阅[乐谱文本](score-text.md)。
-
-使用传输栏播放、暂停并在乐谱中移动。使用节拍器控件设置速度或跟拍。音频后端取决于系统可用的音频设备；如果没有声音，请先检查 Windows 中选定的输出设备和应用音量。
-
-## 当前限制
-
-Euterpes 处于测试版 阶段。兼容性仅限于文档所述的解析器子集。OCR/OMR 转换、完整 LilyPond 语言编辑、麦克风音高识别和引导式练习模式都属于路线图工作，并非此版本承诺提供的功能。实时乐谱视图不能替代 LilyPond 的出版级排版。
+开发者可以在 Python 3.12 环境中运行 Euterpes；参见[开发](development.md)。

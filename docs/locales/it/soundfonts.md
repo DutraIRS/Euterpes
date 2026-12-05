@@ -1,10 +1,13 @@
 # I tuoi soundfont
 
-Euterpes include un piccolo sintetizzatore e non richiede altro. Per un suono più naturale puoi scaricare uno dei tre soundfont gratuiti da Opzioni oppure usare qualsiasi file SoundFont 2 (`.sf2`). Il programma non ne distribuisce uno e scarica soltanto su richiesta.
+Euterpes suona con un piccolo sintetizzatore integrato e non ha bisogno d'altro. Se vuoi un suono più
+naturale, scarica uno dei tre soundfont gratuiti dalle Opzioni, oppure porta qualsiasi file SoundFont 2
+(`.sf2`) che hai. Il programma non ne include nessuno e ne scarica uno solo quando lo chiedi tu.
 
-## Dall'installatore
+## Dal programma di installazione
 
-L'installatore Windows offre:
+Il programma di installazione per Windows ha una pagina Sound che propone uno di tre soundfont General MIDI gratuiti,
+oppure nessuno:
 
 | Scelta | Soundfont | Dimensione | Licenza |
 |---|---|---|---|
@@ -13,13 +16,19 @@ L'installatore Windows offre:
 | Standard (consigliato) | GeneralUser GS 2.0.3 | circa 32 MB | licenza GeneralUser GS |
 | Migliore | MuseScore General | circa 216 MB | MIT |
 
-Il file arriva da un indirizzo a versione fissa ed è verificato con SHA-256. Viene conservato in `Soundfonts`, usato per musica e tono dell'accordatore e elencato fra quelli installati. Se il download fallisce o viene annullato, resta il sintetizzatore integrato. Un'installazione silenziosa non scarica nulla salvo ` /SOUNDFONT=light`, `standard` o `best`.
+Il file viene scaricato durante l'installazione, con una barra di avanzamento, da un indirizzo che indica una
+sua versione fissa, e controllato con il checksum SHA-256 di quella versione; un file che non
+corrisponde viene rifiutato. Viene conservato nella cartella `Soundfonts` dei dati locali di Euterpes, scelto per la
+musica e per il tono dell'accordatore (il suo pianoforte a coda), ed elencato tra i soundfont installati nelle Opzioni.
+Se il download non riesce o viene annullato, Euterpes viene installato con il suo sintetizzatore integrato.
 
-## Scaricare da Opzioni
+Un'installazione silenziosa non scarica nulla se non le viene chiesto: `/SOUNDFONT=light`, `standard` o `best`.
 
-*Opzioni ▸ Audio* mostra le tre opzioni gratuite con dimensione e licenza.
+## Scaricarne uno dalle Opzioni
 
-Sotto, in *Solo per divertimento*, ci sono soundfont giocosi che l'installer non offre:
+Apri le Opzioni e trova Suono. In *Soundfont gratuiti da scaricare* ci sono i tre del programma di installazione
+(Leggero, Standard e Migliore, come nella tabella qui sopra), ciascuno con dimensione e licenza. Sotto,
+in *Solo per divertimento*, ci sono soundfont giocosi che il programma di installazione non propone:
 
 | Soundfont | Dimensione | Licenza | Che cos'è |
 |---|---|---|---|
@@ -29,31 +38,54 @@ Sotto, in *Solo per divertimento*, ci sono soundfont giocosi che l'installer non
 
 Non sono adatti a ogni brano (quello a cartoni ha quattro strumenti, e gli altri omettono alcuni strumenti General MIDI, che suonano allora come pianoforte).
 
-- **Scarica** recupera il file con avanzamento e **Annulla**, lo accetta solo con checksum corretto e lo usa subito; il pulsante diventa *In uso*.
-- **Usa** richiama uno già scaricato senza nuovo download.
-- **Elimina** lo rimuove dopo conferma; se era in uso, torna il sintetizzatore.
+- **Scarica** lo scarica, con una barra di avanzamento e **Annulla**, dallo stesso indirizzo fisso del
+  programma di installazione, e lo conserva solo se il suo checksum SHA-256 è giusto. Suona subito la musica
+  (il suo pianoforte a coda); il pulsante dice poi *In uso*.
+- **Usa** torna a uno scaricato in precedenza, senza scaricare nulla di nuovo. Cambiare non
+  elimina mai gli altri.
+- **Elimina** lo rimuove dal computer, dopo aver chiesto. Se stava suonando, subentra il sintetizzatore integrato.
 
-I file restano nella cartella `Soundfonts`, raggiungibile con **Apri la cartella dei soundfont**.
+I soundfont scaricati sono conservati nella cartella `Soundfonts` dei dati locali di Euterpes, accanto a qualsiasi
+copia che hai aggiunto, e sono elencati anche tra i soundfont installati. **Apri la cartella dei soundfont**
+mostra quella cartella, per vedere i file o per metterne altri a mano.
 
 ## Aggiungerne uno
 
-Qualsiasi file SoundFont 2 è accettato.
+Qualsiasi file SoundFont 2 che hai è il benvenuto, da dovunque l'abbia trovato.
 
-1. Premi **Aggiungi soundfont** e scegli `.sf2`; seleziona **Conserva una copia nella cartella del programma** se vuoi copiarlo.
-2. Esamina preset, banca e programma; il primo viene riprodotto subito.
-3. Scegli suoni per musica e tono dell'accordatore. Campioni ciclici mantengono il tono, quelli singoli suonano una sola volta.
-4. Gestisci i tuoi soundfont con **Usa**, **In uso** ed **Elimina**. Un file esterno viene solo tolto dall'elenco; l'originale non è mai eliminato.
 
-Le modifiche sono immediate. Se un file è danneggiato, spostato o eliminato, viene mostrato il motivo e il sintetizzatore interno prende il posto.
+Apri le Opzioni e trova Suono.
 
-## Supporto
+1. Premi Aggiungi un soundfont e scegli un file `.sf2`. Spunta prima «Conserva una copia nella cartella di questo
+   programma» se vuoi che il file venga copiato in `Soundfonts` nella cartella dei dati locali di Euterpes;
+   altrimenti resta dov'è e viene letto da lì.
+2. I preset del file vengono elencati (nome, banco, programma). Il primo suona subito la
+   musica.
+3. Scegli «Suono della musica» e «Suono del tono dell'accordatore» dagli elenchi. Il tono
+   dell'accordatore è il tono puro a meno che tu non scelga un preset. Un preset con un campione in loop tiene il
+   tono quanto vuoi; un campione singolo (una batteria, per esempio) suona una volta.
+4. I tuoi soundfont sono elencati in «I tuoi soundfont», ciascuno con **Usa** o **In uso** (quello che suona è in grassetto) ed **Elimina**. Elimina rimuove una copia fatta da Euterpes, dopo aver chiesto; un file lasciato al suo posto esce solo dall'elenco. Il tuo file originale non viene mai eliminato. «Sintetizzatore integrato», nello stesso elenco, smette di usare un soundfont e conserva il file.
 
-Sono supportati preset, strumenti, intervalli di tono e velocità, chiave di base, accordatura, cicli, inviluppo e attenuazione. Non sono supportati filtri, modulatori, effetti, panning e SoundFont 3 compressi. I campioni sono caricati al primo uso.
+Le modifiche hanno effetto subito, senza riavviare il suono. Se il file non si può leggere (danneggiato,
+non è un file SoundFont 2, spostato o eliminato), le Opzioni dicono perché e suona il sintetizzatore integrato.
+
+## Cosa è supportato
+
+Preset e strumenti, intervalli di tasti e di velocity, nota base e accordatura, loop, l'inviluppo
+del volume (delay, attack, hold, decay, sustain, release) e l'attenuazione. Filtri, modulatori,
+effetti, panoramica e file SoundFont 3 (compressi) non sono supportati. I campioni vengono letti dal
+file quando vengono suonati la prima volta, così un file grande costa poca memoria.
 
 ## Esportazioni
 
-WAV, MP3, anteprima della biblioteca e `render --soundfont` usano il preset scelto. Il clic del metronomo resta quello integrato.
+L'esportazione WAV e MP3, il primo ascolto di un pezzo da parte della libreria e il `render --soundfont`
+della riga di comando usano tutti il preset scelto per la musica (la riga di comando usa solo il
+file che indichi). Il clic del metronomo è sempre quello integrato.
 
 ## Privacy
 
-Nulla viene inviato. Il percorso del file resta nelle preferenze locali. I download avvengono solo su richiesta, da GitHub oppure dal mirror MuseScore OSU.
+Nulla viene inviato da nessuna parte. Il percorso del tuo file è conservato nelle tue preferenze su questo computer.
+Un download, dal programma di installazione o dalle Opzioni e solo quando ne scegli uno, scarica soltanto il
+file da dove è pubblicato
+(GitHub per quelli leggero e standard, il mirror di MuseScore presso l'OSU Open Source Lab per
+quello migliore).
