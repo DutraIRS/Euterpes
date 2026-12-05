@@ -147,8 +147,8 @@
     <string name="count_in">乐谱开始前的预备拍：</string>
     <string name="off">关闭</string>
     <plurals name="bars">
-        <item quantity="one">%1$d bar</item>
-        <item quantity="other">%1$d bars</item>
+        <item quantity="one">%1$d 小节</item>
+        <item quantity="other">%1$d 小节</item>
     </plurals>
     <string name="fewer_bars">Fewer bars of count-in</string>
     <string name="more_bars">More bars of count-in</string>
