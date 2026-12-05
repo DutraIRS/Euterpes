@@ -555,7 +555,7 @@
  "Accidentals": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:83"
+   "euterpes/core/symbols.py:82"
   ]
  },
  "Add a piece…": {
@@ -786,7 +786,7 @@
  "Articulations": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:97"
+   "euterpes/core/symbols.py:96"
   ]
  },
  "As in a rhythm game, each hit throws these out around its note.": {
@@ -1576,7 +1576,7 @@
  "Courtesy accidental, in brackets (?)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:93"
+   "euterpes/core/symbols.py:92"
   ]
  },
  "Creative Commons Attribution-ShareAlike 3.0": {
@@ -1892,19 +1892,19 @@
  "Double flat": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:90"
+   "euterpes/core/symbols.py:89"
   ]
  },
  "Double sharp": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:89"
+   "euterpes/core/symbols.py:88"
   ]
  },
  "Double-click a tab to fold the ribbon away; click one to bring it back": {
   "plural": null,
   "where": [
-   "euterpes/ui/ribbon.py:248"
+   "euterpes/ui/ribbon.py:270"
   ]
  },
  "Down": {
@@ -2111,7 +2111,7 @@
  "Eighth rest": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:77"
+   "euterpes/core/symbols.py:76"
   ]
  },
  "elegant": {
@@ -2469,7 +2469,7 @@
  "Flat (-)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:87"
+   "euterpes/core/symbols.py:86"
   ]
  },
  "Flats": {
@@ -2650,13 +2650,13 @@
  "Grace note with a slash, before the note": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:65"
+   "euterpes/core/symbols.py:64"
   ]
  },
  "Grace note, before the note": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:66"
+   "euterpes/core/symbols.py:65"
   ]
  },
  "graceful": {
@@ -2686,7 +2686,7 @@
  "Half rest": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:75"
+   "euterpes/core/symbols.py:74"
   ]
  },
  "Harmonic": {
@@ -3104,7 +3104,7 @@
  "Legato": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:61"
+   "euterpes/core/symbols.py:99"
   ]
  },
  "Legato needs two notes": {
@@ -3834,7 +3834,7 @@
  "Natural (=); on a natural, a reminder": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:88"
+   "euterpes/core/symbols.py:87"
   ]
  },
  "Need a hint?": {
@@ -4757,7 +4757,7 @@
  "Print the accidental anyway (!)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:91"
+   "euterpes/core/symbols.py:90"
   ]
  },
  "Printed score size": {
@@ -4799,7 +4799,7 @@
  "Quarter rest": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:76"
+   "euterpes/core/symbols.py:75"
   ]
  },
  "Quavers (1/8)": {
@@ -5084,7 +5084,7 @@
  "Rest of the same length (Delete)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:73"
+   "euterpes/core/symbols.py:72"
   ]
  },
  "Restart": {
@@ -5108,7 +5108,7 @@
  "Rests": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:70"
+   "euterpes/core/symbols.py:69"
   ]
  },
  "Resume the adventure where you left it": {
@@ -5291,7 +5291,7 @@
  "Second voice: give the note's bar two voices": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:63"
+   "euterpes/core/symbols.py:62"
   ]
  },
  "See why": {
@@ -5403,7 +5403,7 @@
  "Sharp (+)": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:86"
+   "euterpes/core/symbols.py:85"
   ]
  },
  "Sharps": {
@@ -5530,7 +5530,7 @@
  "Sixteenth rest": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:78"
+   "euterpes/core/symbols.py:77"
   ]
  },
  "Skill learned!": {
@@ -6849,7 +6849,7 @@
  "Thirty-second rest": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:79"
+   "euterpes/core/symbols.py:78"
   ]
  },
  "This bar cannot be given a second voice here; do it in the text": {
@@ -7174,7 +7174,7 @@
  "Triplet: split the note in three": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:62"
+   "euterpes/core/symbols.py:61"
   ]
  },
  "triplets and other tuplets": {
@@ -7522,7 +7522,7 @@
  "Whole rest": {
   "plural": null,
   "where": [
-   "euterpes/core/symbols.py:74"
+   "euterpes/core/symbols.py:73"
   ]
  },
  "Width ": {

@@ -54,7 +54,7 @@
     <string name="pages_across">Horizontal</string>
     <string name="text">Text</string>
     <string name="page_of">%1$d von %2$d</string>
-    <string name="editing_later">Bearbeiten kommt in einer späteren Version auf Android: Vorerst lesen und hören.</string>
+    <string name="editing_later">Bearbeiten kommt in einer späteren Version auf Android: Vorerst kannst du lesen und zuhören.</string>
     <string name="new_score">Neu</string>
     <string name="open_score">Öffnen</string>
     <string name="save_score">Speichern</string>
@@ -92,7 +92,7 @@
 
     <!-- The library -->
     <string name="open_to_practice">Zum Üben öffnen</string>
-    <string name="library_hint">Drücke und halte, um Kategorien und Stücke zu erstellen, umzubenennen, zu verschieben oder zu entfernen. Tippe zweimal auf ein Stück, um es zu öffnen.</string>
+    <string name="library_hint">Halte gedrückt, um Kategorien und Stücke zu erstellen, umzubenennen, zu verschieben oder zu entfernen. Tippe zweimal auf ein Stück, um es zu öffnen.</string>
     <string name="library_search">Nach Titel, Komponist, Nummer oder Ordner suchen</string>
     <string name="clear_search">Suche löschen</string>
     <string name="library_nothing_found">Nichts gefunden.</string>
@@ -140,7 +140,7 @@
     <string name="beat_view_hint">Tippe auf die Ansicht oder auf Start, um zu starten und zu stoppen; stelle das Tempo mit dem Regler oder durch Tippen ein.</string>
     <string name="show_beat">Ansicht</string>
     <string name="view_pendulum">Pendel</string>
-    <string name="view_bar">Taktschläge</string>
+    <string name="view_bar">Takt aus Schlägen</string>
     <string name="view_ball">Schwingende Kugel</string>
     <string name="view_circle">Kreis</string>
 
@@ -254,7 +254,7 @@
     <string name="calibration_title">Eingabeverzögerung messen</string>
     <string name="calibration_tap">Tippe im Takt der Klicks: auf das Pad, eine Taste oder deine Tastatur. Gezählt: %1$d</string>
     <string name="calibration_found">Eingabeverzögerung: %1$d ms. Sie ist für das Üben eingestellt.</string>
-    <string name="calibration_too_few">Es wurden zu wenige Tippen gezählt.</string>
+    <string name="calibration_too_few">Es wurde zu wenig getippt.</string>
     <string name="try_again">Erneut versuchen</string>
     <string name="hear_my_part">Meine Stimme ebenfalls hören</string>
     <string name="sound_my_notes">Meine gespielten Noten erklingen lassen</string>
@@ -275,7 +275,7 @@
     <string name="octave_higher">Höhere Tasten</string>
     <string name="tick_a_staff">Wähle mindestens ein Notensystem als deine Stimme aus.</string>
     <string name="how_it_went">Wie es lief</string>
-    <string name="choose_and_start">Wähle deine Stimme und klicke auf Start.</string>
+    <string name="choose_and_start">Wähle deine Stimme und tippe auf Start.</string>
     <string name="found_notes">%1$d von %2$d Noten · pünktlich %3$d %%</string>
     <string name="right">richtig</string>
     <string name="early">zu früh</string>
@@ -326,7 +326,7 @@
     <string name="nothing_written">Es wurde nichts geschrieben</string>
     <string name="edit">Bearbeiten</string>
     <string name="editing_on">Bearbeiten: Wähle ein Werkzeug und tippe dorthin, wo es hingehört</string>
-    <string name="editing_off">Lesen: Ziehe zum Verschieben, ziehe zusammen oder tippe doppelt zum Zoomen</string>
+    <string name="editing_off">Lesen: Ziehe zum Verschieben; zum Zoomen zwei Finger zusammenziehen oder doppelt tippen</string>
     <string name="text_title">Text über der Note</string>
     <string name="text_prompt">Schreibe Text oder ein Emoji oder lasse es leer zum Löschen:</string>
     <string name="tempo_title">Tempo</string>
@@ -346,7 +346,7 @@
     <string name="armed_tool">%1$s: Tippe auf Noten, um es anzuwenden</string>
     <string name="group_mouse">Maus</string>
     <string name="move_tool">Verschieben</string>
-    <string name="armed_move">Verschieben: Ziehe eine Note auf oder ab für ihre Tonhöhe, seitwärts für ihren Schlag</string>
+    <string name="armed_move">Verschieben: Ziehe eine Note nach oben oder unten für ihre Tonhöhe, seitwärts für ihren Schlag</string>
     <string name="group_bars">Takte</string>
     <string name="bar_one">Dieses Notensystem</string>
     <string name="bar_all">Alle Notensysteme</string>
@@ -358,8 +358,8 @@
     <string name="bar_clear">Leeren</string>
     <string name="bar_left">Früher verschieben</string>
     <string name="bar_right">Später verschieben</string>
-    <string name="armed_bar_one">Takte dieses Systems: Tippe auf einen, um ihn zu wählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
-    <string name="armed_bar_all">Takte aller Notensysteme: Tippe auf einen, um ihn zu wählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
+    <string name="armed_bar_one">Takte dieses Systems: Tippe auf einen, um ihn auszuwählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
+    <string name="armed_bar_all">Takte aller Notensysteme: Tippe auf einen, um ihn auszuwählen, ziehe ihn seitwärts zum Verschieben, tippe auf ⊕, um einen hinzuzufügen</string>
     <string name="options_general">Allgemein</string>
     <string name="options_appearance">Erscheinungsbild</string>
     <string name="keeps_on_device">Euterpes speichert deine Partituren und Einstellungen auf diesem Gerät. Das Mikrofon öffnet sich nur, während Stimmgerät oder Üben zuhören.</string>
@@ -373,7 +373,7 @@
     <string name="input_delay_hint">Erhöhe ihn, wenn pünktliche Noten als zu spät gelten.</string>
     <string name="effects_title">Effekte und Cursor</string>
     <string name="silence_all">Das gesamte Programm stummschalten</string>
-    <string name="keep_mic_closed">Mikrofon geschlossen halten, unabhängig von Anfragen</string>
+    <string name="keep_mic_closed">Mikrofon geschlossen halten, egal was es verlangt</string>
     <string name="count_in_bars">Vorzähler vor Wiedergabe, in Takten</string>
     <string name="pitch_of_a4">Tonhöhe von A4 für das Stimmgerät</string>
     <string name="theme_black">Schwarz</string>
@@ -389,7 +389,7 @@
     <string name="open_last_hint">Andernfalls öffnet die App das Epitaph von Seikilos, ihre Startpartitur.</string>
     <string name="exporting_title">Export</string>
     <string name="export_keep_copy">Eine Kopie der Partitur in exportierten Dateien behalten</string>
-    <string name="export_keep_copy_hint">Eine Bild-, MIDI-, MusicXML- oder Audiodatei trägt den Partiturtext in sich, aber keine Anmerkungen, sofern kein anderes Programm sie verändert. Ein hier erzeugtes PDF enthält keine Kopie.</string>
+    <string name="export_keep_copy_hint">Eine Bild-, MIDI-, MusicXML- oder Audiodatei enthält den Partiturtext, aber keine Anmerkungen, sofern kein anderes Programm sie verändert hat. Ein hier erzeugtes PDF enthält keine Kopie.</string>
     <string name="export_say_losses">Vor dem Export mitteilen, was ein Format nicht speichern kann</string>
     <string name="loses_title">%1$s kann nicht alles in dieser Partitur speichern. Verloren geht:</string>
     <string name="loses_but_kept">Euterpes bewahrt eine Kopie deiner Partitur in der Datei auf, sodass beim erneuten Öffnen alles wiederhergestellt wird, sofern kein anderes Programm die Datei verändert.</string>
@@ -412,7 +412,7 @@
     <string name="custom_height">Benutzerdefinierte Höhe</string>
     <string name="paper_sideways">Seite quer ausrichten</string>
     <string name="page_margins">Seitenränder</string>
-    <string name="paper_hint">Ein Tablet zeigt diese Seiten, und ein PDF wird darauf gedruckt. Ein Telefon setzt die Musik auf seine eigene Breite.</string>
+    <string name="paper_hint">Ein Tablet zeigt diese Seiten, und ein PDF wird darauf gedruckt. Ein Telefon passt die Musik an seine eigene Breite an.</string>
     <string name="spacing_title">Abstände</string>
     <string name="line_space">Abstand zwischen Musikzeilen</string>
     <string name="staff_space">Abstand zwischen Notensystemen</string>
@@ -443,8 +443,8 @@
     <string name="quest_resume">Fortsetzen</string>
     <string name="quest_restart">Abenteuer neu starten</string>
     <string name="quest_hint">Brauchst du einen Hinweis?</string>
-    <string name="quest_fold">Nur die Aufgabe zeigen</string>
-    <string name="quest_unfold">Die Geschichte zeigen</string>
+    <string name="quest_fold">Nur die Aufgabe anzeigen</string>
+    <string name="quest_unfold">Die Geschichte anzeigen</string>
     <string name="export_jpeg">Als JPEG-Bild exportieren…</string>
     <string name="group_annotations">Anmerkungen</string>
     <string name="annotation_freehand">Freihand</string>
@@ -457,7 +457,7 @@
     <string name="annotation_changed">Die Partitur wurde während des Zeichnens geändert; bitte erneut versuchen.</string>
     <string name="annotation_export_visible">Die Anmerkungen erscheinen im Bild, können nach dem erneuten Öffnen aber nicht bearbeitet werden.</string>
     <string name="annotation_export_omitted">Diese Datei enthält keine Anmerkungen.</string>
-    <string name="loses_but_kept_annotations">Die eingebettete Kopie enthält den Partiturtext, aber keine Anmerkungen. Zum Bearbeiten die Originalpartitur und ihre Anmerkungsdatei behalten.</string>
+    <string name="loses_but_kept_annotations">Die eingebettete Kopie enthält den Partiturtext, aber keine Anmerkungen. Behalte zum Bearbeiten die Originalpartitur und ihre Anmerkungsdatei.</string>
     <string name="page_typesetting">Seitengestaltung</string>
     <string name="page_number_position">Position der Seitenzahl</string>
     <string name="page_numbers_off">Aus</string>

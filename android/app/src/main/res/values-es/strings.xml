@@ -156,7 +156,7 @@
 
     <!-- The tuner -->
     <string name="listen">Escuchar</string>
-    <string name="a4">La4 =</string>
+    <string name="a4">A4 =</string>
     <string name="hz">%1$.1f Hz</string>
     <string name="long_tone">Tono largo</string>
     <string name="stop_tone">Parar el tono</string>
@@ -368,14 +368,14 @@
     <string name="play_with">Tocar con</string>
     <string name="a_slow_loop">Una repetición lenta</string>
     <string name="faster_by_each">Acelerar en cada pasada</string>
-    <string name="timing">Sincronia</string>
+    <string name="timing">Sincronía</string>
     <string name="input_delay">Retardo de entrada al practicar</string>
     <string name="input_delay_hint">Súbelo cuando notas tocadas a tiempo cuenten como atrasadas.</string>
     <string name="effects_title">Efectos y cursor</string>
     <string name="silence_all">Silenciar todo el programa</string>
     <string name="keep_mic_closed">Mantener el micrófono cerrado, lo pida quien lo pida</string>
     <string name="count_in_bars">Cuenta antes de tocar, en compases</string>
-    <string name="pitch_of_a4">Altura del La4 para el afinador</string>
+    <string name="pitch_of_a4">Altura del A4 para el afinador</string>
     <string name="theme_black">Negro</string>
     <string name="theme_match">Igualar al programa</string>
     <string name="options_view">Vista de la partitura</string>
@@ -472,5 +472,5 @@
     <string name="page_templates_hint">Use {title}, {composer}, {page} y {pages}. El encabezado comienza en la segunda página.</string>
     <string name="abbreviate_instruments">Abreviar los nombres de los instrumentos después de la primera página</string>
     <string name="printed_score_size">Tamaño de la partitura impresa</string>
-    <string name="printed_score_size_hint">Porcentaje del tamaño automático del pentagrama en las páginas impresas y en el PDF. Una música más grande puede necesitar más páginas; los sistemas muy altos se reducen para que quepan.</string>
+    <string name="printed_score_size_hint">Porcentaje del tamaño automático del pentagrama en las páginas impresas y en el PDF. Una partitura más grande puede necesitar más páginas; los sistemas muy altos se reducen para que quepan.</string>
 </resources>
